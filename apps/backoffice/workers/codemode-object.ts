@@ -214,6 +214,7 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
   readonly #executor: CodemodeExecutor | null;
   readonly #runtime: BackofficeRuntimeServices;
   readonly #scope: BackofficeContextScope;
+  readonly #implementation: BackofficeObjectImplementation;
   readonly #nowEpochMs: () => number;
   /** Each site's latest build, which the next build of that site waits for. */
   readonly #siteBuilds = new Map<string, Promise<unknown>>();
@@ -237,6 +238,7 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
     super();
     this.#executor = runtime.codemodeExecutor;
     this.#runtime = runtime;
+    this.#implementation = implementation;
     this.#nowEpochMs = nowEpochMs;
     const scope = requireBackofficeContextScopeFromDurableObjectId(state.id, "CODEMODE");
     this.#scope = scope;
@@ -343,6 +345,8 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
     const runId = await fragment.callServices(() =>
       fragment.services.startRun(activation, context, new Date(this.#nowEpochMs())),
     );
+    // The executor call waits behind the run's write, so slow confirmation delays every run.
+    this.#implementation.observeStorageConfirmation({ event: "codemode.run_started", runId });
     // The run is recorded first, so history shows it running while it waits for a slot. A child
     // waits for its parent's slot instead: when every scope slot holds a parent awaiting its child,
     // waiting for a scope slot would hold both until the parents time out.

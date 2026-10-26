@@ -16,7 +16,10 @@ import {
 } from "@/backoffice-runtime/backoffice-telemetry";
 import type { BackofficeDatabaseAdapterFactory } from "@/backoffice-runtime/database-adapters";
 import { decodeBackofficeObjectScope } from "@/backoffice-runtime/object-registry";
-import type { BackofficeRuntimeInstrumentation } from "@/backoffice-runtime/runtime-instrumentation";
+import type {
+  BackofficeRuntimeInstrumentation,
+  BackofficeStorageConfirmation,
+} from "@/backoffice-runtime/runtime-instrumentation";
 
 import {
   createBackofficeFragmentDurableObject,
@@ -82,6 +85,8 @@ export type BackofficeObjectImplementation = {
    */
   hostTelemetry(host: string): BackofficeHostTelemetry;
   checkSqlQueries: SqlQueryChecker;
+  /** Observes, without waiting, when this object's writes so far become durable. */
+  observeStorageConfirmation(confirmation: BackofficeStorageConfirmation): void;
 };
 
 /** Telemetry names the host that reported a signal. */
@@ -169,6 +174,9 @@ export function createBackofficeObjectImplementation<TEnv>(
     },
     hostTelemetry,
     checkSqlQueries: options.checkSqlQueries,
+    observeStorageConfirmation(confirmation) {
+      instrumentation.storageConfirmation(options.state.storage, confirmation);
+    },
   };
 }
 
