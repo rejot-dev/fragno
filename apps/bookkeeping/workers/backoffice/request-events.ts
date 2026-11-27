@@ -5,6 +5,8 @@ import {
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import type { RequestChange } from "../books/proposals/schema";
+import { agentPackageListingId } from "./agent-package-releases";
+import { AGENT_PACKAGES } from "./agents";
 import { connectWithAppToken, requestAppToken } from "./client";
 import { BOOKKEEPER_AGENT_NAME } from "./connection";
 import { requestSubject } from "./proposal-requests";
@@ -12,8 +14,8 @@ import { requestSubject } from "./proposal-requests";
 /**
  * The events by which the books tell a firm what its bookkeeping agent is asked, in the firm's
  * agent project: one when a request is asked, and one when it ends. Their type's state keeps each
- * subject's latest, which is the agent's to-do list: the subjects whose state says `requested`.
- * The agent's package routes them to the agent, which starts a subagent for each request.
+ * subject's latest: the subjects whose state says `requested` await the agent. The agent's package
+ * starts a run of its request workflow for each request, which asks the agent.
  */
 export const REQUEST_EVENT_TYPE = "proposal.changed";
 
@@ -31,27 +33,6 @@ export type RequestEventPayload = {
   client: string;
   administration: string;
 };
-
-/** The payload's JSON Schema, which Backoffice checks every event of the type against. */
-export const REQUEST_EVENT_PAYLOAD_SCHEMA = {
-  type: "object",
-  properties: {
-    subject: { type: "string", minLength: 1 },
-    requestId: { type: "string", minLength: 1 },
-    status: { type: "string", enum: ["requested", "proposed", "declined", "withdrawn"] },
-    prompt: { type: ["string", "null"] },
-    title: { type: "string" },
-    client: { type: "string" },
-    administration: { type: "string" },
-  },
-  required: ["subject", "requestId", "status", "prompt", "title", "client", "administration"],
-  additionalProperties: false,
-};
-
-/** The prompt starting the bookkeeping agent's conversation, and its request ID. */
-const START_REQUEST_ID = "bookkeeping:start";
-const START_PROMPT =
-  "Bookkeeping set you up to propose how to book what your firm's clients' books ask about. Hand out the requests waiting for you, as your instructions say.";
 
 /** How long a connection to a firm's agent project is reused: Backoffice rate-limits credentials. */
 const CONNECTION_REUSE_MS = 60_000;
@@ -85,11 +66,11 @@ export function createFirmTeller(env: CloudflareEnv): (change: RequestChange) =>
     if (!backoffice) {
       throw new Error(`Bookkeeping is not installed for the bookkeeping agent of firm ${firmId}.`);
     }
-    // The agent's package routes the events to it, so without the agent, as once the firm removed
-    // the package, nobody would hear of them: it is installed again, and the next attempt tells.
-    let agent;
+    // The agent's package routes the events to runs asking the agent, so without the agent, as once
+    // the firm removed the package, nobody would answer them: it is installed again, and the next
+    // attempt tells.
     try {
-      agent = await backoffice.call(scope, "pi.agent.get", { agentName: BOOKKEEPER_AGENT_NAME });
+      await backoffice.call(scope, "pi.agent.get", { agentName: BOOKKEEPER_AGENT_NAME });
     } catch (error) {
       if (error instanceof BackofficeApiRequestError && error.code === "not_found") {
         await env.DIRECTORY.getByName("directory").reinstallAgentPackage(projectId);
@@ -97,15 +78,14 @@ export function createFirmTeller(env: CloudflareEnv): (change: RequestChange) =>
       }
       throw error;
     }
-    // Backoffice notifies only an agent whose conversation a prompt started, so Bookkeeping starts
-    // it, asking for what an event would: to hand out the requests waiting. Its request ID makes it
-    // the one prompt that ever starts it.
-    if (!agent.provisioned) {
-      await backoffice.call(scope, "pi.prompt.submit", {
-        agentName: BOOKKEEPER_AGENT_NAME,
-        requestId: START_REQUEST_ID,
-        content: START_PROMPT,
-      });
+    // The events start runs of the request workflow of the version Bookkeeping ships. Backoffice
+    // accepts them under an older one too, as while an upgrade runs, which may start none, and
+    // would not start them later: the next attempt tells, once the upgrade finished.
+    const installation = await backoffice.call(scope, "packages.get", {
+      listingId: agentPackageListingId(AGENT_PACKAGES.bookkeeper),
+    });
+    if (installation?.version !== AGENT_PACKAGES.bookkeeper.version) {
+      throw new Error(`The bookkeeping agent of firm ${firmId} is not upgraded yet.`);
     }
     return { scope, backoffice };
   }

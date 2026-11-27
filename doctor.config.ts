@@ -43,6 +43,11 @@ export default {
         rules: ["react-doctor/async-await-in-loop"],
       },
       {
+        // Bookkeeping's fake Backoffice runs a package's own workflow script, as Backoffice does.
+        files: ["scenario/fake-backoffice.ts"],
+        rules: ["react-doctor/no-eval"],
+      },
+      {
         // Authorization gates intentionally short-circuit in declaration order.
         files: ["app/backoffice-runtime/kernel.ts", "app/fragno/runtime-tools/runtime-tools.ts"],
         rules: ["react-doctor/async-await-in-loop"],
