@@ -12,10 +12,11 @@ import {
   type SettledSubmissionRecord,
   type Storage,
   type TaskId,
+  type Tx,
 } from "@earendil-works/pi-durable";
 
 import type { PiAgentTurn } from "./pi-agent-contract";
-import { forgetRunningPiSubagent, piSubagentConversation } from "./pi-agent-subagents";
+import { piSubagentConversation } from "./pi-agent-subagents";
 
 // Turns are stored as JSON; this module writes every value, so reads cast them back.
 type PiAgentTurnsState = {
@@ -55,11 +56,19 @@ export async function recordPiAgentTurn(
   context: Context,
 ): Promise<void> {
   await harness.commit(async (tx) => {
-    const turns = await tx.doc(PiAgentTurnsDoc);
     if (!(await tx.submissionByRequest(conversationId, requestId))) {
-      turns.pending[requestId] = storedTurn(turn);
+      await recordPendingPiAgentTurn(tx, requestId, turn);
     }
   }, context);
+}
+
+/** Records a turn in the commit that admits its prompt, which no other admission precedes. */
+export async function recordPendingPiAgentTurn(
+  tx: Tx,
+  requestId: string,
+  turn: PiAgentTurn,
+): Promise<void> {
+  (await tx.doc(PiAgentTurnsDoc)).pending[requestId] = storedTurn(turn);
 }
 
 /**
@@ -106,10 +115,7 @@ export async function readReportablePiAgentTurns(
   return reportable;
 }
 
-/**
- * Forgets a settled turn once its turn event is recorded, and that its subagent may run; running
- * turns keep their authority.
- */
+/** Forgets a settled turn once its turn event is recorded; running turns keep their authority. */
 export async function forgetReportedPiAgentTurn(
   harness: Harness,
   requestId: string,
@@ -117,7 +123,6 @@ export async function forgetReportedPiAgentTurn(
 ): Promise<void> {
   await harness.commit(async (tx) => {
     delete (await tx.doc(PiAgentTurnsDoc)).pending[requestId];
-    await forgetRunningPiSubagent(tx, requestId);
   }, context);
 }
 
