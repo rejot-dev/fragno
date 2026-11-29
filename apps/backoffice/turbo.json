@@ -7,6 +7,7 @@
         "dist/rejot_backoffice/**",
         "dist/cf_sandbox_bridge/**",
         ".react-router/**",
+        ".wrangler/deploy/**",
         "!build/**/.dev.vars",
         "!dist/**/.dev.vars"
       ],
