@@ -15,6 +15,7 @@ import {
   SurfaceTable,
   SurfaceTableRow,
 } from "@fragno-private/design-system/layout/surface-panel";
+import { Fragment, useRef } from "react";
 import { Form, Link, redirect, useNavigation, useOutletContext } from "react-router";
 import { z } from "zod";
 
@@ -487,7 +488,8 @@ const DETAIL_FIELDS = [
 
 /**
  * The company details the books keep, and filling them in from the person's own connections: what
- * a lookup found fills in the form, for them to check and save.
+ * a lookup found fills in the form once the person applies it, so what they typed meanwhile stays
+ * until they choose, and they check and save it.
  */
 function CompanyDetails({
   details,
@@ -503,14 +505,16 @@ function CompanyDetails({
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   usePollWhile(lookup?.status === "looking");
-  const found = lookup?.status === "found" ? lookup.details : null;
-  const value = (name: keyof PartyDetails) => {
-    // An IBAN the source gave that is not one fills in as given, so saving it unseen fails.
-    if (name === "iban" && lookup?.status === "found" && lookup.invalidIban !== null) {
-      return lookup.invalidIban;
+  const form = useRef<HTMLFormElement>(null);
+  const saved = (name: keyof PartyDetails) => shownDetail(name, details[name]) ?? "";
+  // Fills in only what the lookup found, leaving what the person typed in the other fields.
+  const apply = (found: FoundDetails) => {
+    for (const [name, value] of found) {
+      const field = form.current?.elements.namedItem(name);
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+        field.value = value;
+      }
     }
-    const known = found?.[name] ?? details[name];
-    return name === "iban" && known !== null ? formatIban(known) : (known ?? "");
   };
   return (
     <SurfaceSection
@@ -537,9 +541,8 @@ function CompanyDetails({
       <SurfacePanelBody>
         <div className="space-y-4">
           <FormError result={actionData} intent={LOOK_UP_DETAILS} />
-          {lookup ? <LookupState lookup={lookup} role={role} /> : null}
-          {/* Keyed by what fills it in, so a lookup's answer replaces what the form showed. */}
-          <Form method="post" className="space-y-4" key={found ? "found" : "saved"}>
+          {lookup ? <LookupState lookup={lookup} role={role} onApply={apply} /> : null}
+          <Form method="post" className="space-y-4" ref={form}>
             <input type="hidden" name="intent" value={SAVE_DETAILS} />
             <div className="grid gap-4 sm:grid-cols-3">
               {DETAIL_FIELDS.map((field) => (
@@ -548,12 +551,12 @@ function CompanyDetails({
                   label={field.label}
                   {...(field.hint ? { description: field.hint } : {})}
                 >
-                  <Input className="w-full" name={field.name} defaultValue={value(field.name)} />
+                  <Input className="w-full" name={field.name} defaultValue={saved(field.name)} />
                 </Field>
               ))}
             </div>
-            <Field label="Address">
-              <TextArea name="address" rows={2} defaultValue={value("address")} />
+            <Field label={ADDRESS_LABEL}>
+              <TextArea name="address" rows={2} defaultValue={saved("address")} />
             </Field>
             <div className="flex flex-wrap items-center justify-end gap-3">
               <div className="mr-auto">
@@ -570,8 +573,41 @@ function CompanyDetails({
   );
 }
 
+/** A detail as the form shows it; null for one not known. */
+function shownDetail(name: keyof PartyDetails, value: string | null): string | null {
+  return name === "iban" && value !== null ? formatIban(value) : value;
+}
+
+/** What a lookup found, by the form field it fills in, in the form's order. */
+type FoundDetails = [name: keyof PartyDetails, value: string][];
+
+function foundDetails(lookup: Extract<CompanyDetailsLookup, { status: "found" }>): FoundDetails {
+  return [...DETAIL_FIELDS.map(({ name }) => name), "address" as const].flatMap((name) => {
+    // An IBAN the source gave that is not one fills in as given, so saving it unseen fails.
+    const value =
+      name === "iban" && lookup.invalidIban !== null
+        ? lookup.invalidIban
+        : shownDetail(name, lookup.details[name]);
+    return value === null ? [] : [[name, value] as const];
+  });
+}
+
+const ADDRESS_LABEL = "Address";
+
+function detailLabel(name: keyof PartyDetails): string {
+  return DETAIL_FIELDS.find((field) => field.name === name)?.label ?? ADDRESS_LABEL;
+}
+
 /** Where a lookup in the person's own connections stands. */
-function LookupState({ lookup, role }: { lookup: CompanyDetailsLookup; role: string }) {
+function LookupState({
+  lookup,
+  role,
+  onApply,
+}: {
+  lookup: CompanyDetailsLookup;
+  role: string;
+  onApply: (found: FoundDetails) => void;
+}) {
   switch (lookup.status) {
     case "looking":
       return (
@@ -579,15 +615,36 @@ function LookupState({ lookup, role }: { lookup: CompanyDetailsLookup; role: str
           Looking for the {role} in your connections
         </BackofficeStatusLight>
       );
-    case "found":
+    case "found": {
+      const found = foundDetails(lookup);
       return (
         <Callout tone="info" title={`Found in ${lookup.source}`}>
-          Check what it filled in below, and save it.
+          <dl className="my-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            {found.map(([name, value]) => (
+              <Fragment key={name}>
+                <dt className="font-medium">{detailLabel(name)}</dt>
+                <dd className="whitespace-pre-line">{value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          Fill these in, check them, and save.
           {lookup.invalidIban === null
             ? null
             : ` The IBAN it gave, ${lookup.invalidIban}, is not a valid IBAN: correct it before saving.`}
+          <div className="mt-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                onApply(found);
+              }}
+            >
+              Fill in
+            </Button>
+          </div>
         </Callout>
       );
+    }
     case "not-found":
       return (
         <Callout tone="waiting" title="Nothing found">
