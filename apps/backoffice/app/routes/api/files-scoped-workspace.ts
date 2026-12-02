@@ -67,6 +67,7 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
   }
   const written = await routes("PUT", "/uploads/:uploadId/content", {
     pathParams: { uploadId: created.data.uploadId },
+    query: { key: created.data.fileKey },
     headers: { "content-type": "application/octet-stream" },
     body: request.body,
   });

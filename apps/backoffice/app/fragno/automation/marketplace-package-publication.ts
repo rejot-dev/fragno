@@ -101,6 +101,7 @@ export async function publishMarketplacePackageFiles({
         transferMarketplacePackageUpload({
           routes,
           uploadId: session.uploadId,
+          fileKey: file.fileKey,
           content: decodeMarketplaceReleaseBytes(file.content),
         }),
     );
@@ -126,6 +127,7 @@ export async function publishMarketplacePackageFiles({
     const entries: PreparedFileBatchEntry[] = writes.map((write) => ({
       kind: "write",
       uploadId: write.uploadId,
+      fileKey: write.fileKey,
       precondition: preconditions.get(write.fileKey)!,
     }));
     entries.push(

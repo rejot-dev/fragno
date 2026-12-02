@@ -1,3 +1,5 @@
+import type { FragnoId } from "@fragno-dev/db/schema";
+
 import type { TypedUnitOfWork } from "@fragno-dev/db";
 
 import { uploadExpiresInSeconds, type UploadFragmentConfig } from "../config";
@@ -14,6 +16,7 @@ import {
   type StoredFileRow,
   toPreparedFileWrite,
 } from "./file-publication";
+import { assertFileTree, findFileTree, planFileTree, type FileTreeReads } from "./file-tree";
 import { resolveFileKeyInput } from "./helpers";
 import {
   type CreateUploadInput,
@@ -21,6 +24,7 @@ import {
   isTerminalUploadStatus,
   normalizeUploadInput,
   pickActiveUpload,
+  type UploadRow,
   type UploadSessionSnapshot,
   type UploadSnapshot,
   toUploadSnapshot,
@@ -30,6 +34,11 @@ import {
 export const MAX_PREPARED_FILE_BATCH_ENTRIES = 5_000;
 
 type UploadWithFile = UploadSnapshot & { file: StoredFileRow | null };
+/** An upload with the file it replaces and the content a failed attempt may have left. */
+type UploadWithStoredContent = UploadRow & {
+  file: StoredFileRow | null;
+  object: { id: FragnoId } | null;
+};
 
 export const createUploadServices = (config: UploadFragmentConfig) => {
   return {
@@ -39,7 +48,6 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
       assertFileSize(normalized.sizeBytes, config.maxFileBytes, `File '${resolved.fileKey}'`);
       const objectKey = newObjectKey(resolved.fileKey);
       const expiresAt = new Date(Date.now() + uploadExpiresInSeconds(config) * 1000);
-
       return this.serviceTx(uploadSchema)
         .retrieve((uow) =>
           uow.find("upload", (b) =>
@@ -130,14 +138,23 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
      * Stores the upload's content and, unless the upload is part of a batch, publishes it as the
      * file in the same transaction.
      */
+    /**
+     * Stores an upload's content for the file `fileKey` names, which must be the upload's: a batch
+     * upload's is prepared, and an immediate one's published, where the file tree allows it.
+     */
     storeUploadContent: function (
       this: UploadServiceContext,
       uploadId: string,
+      fileKey: string,
       content: Uint8Array,
     ) {
+      // The upload's mode is known only once read, so a batch upload's place is read too, unused:
+      // its commit checks it.
+      const tree = planFileTree([fileKey], []);
       return this.serviceTx(uploadSchema)
-        .retrieve((uow) =>
-          uow
+        .retrieve((uow) => {
+          const retrieval = uow as UploadMutationUnitOfWork;
+          retrieval
             .findFirst("upload", (b) =>
               b
                 .whereIndex("primary", (eb) => eb("id", "=", uploadId))
@@ -164,14 +181,28 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
               b.whereIndex("idx_upload_id_expiresAt", (eb) =>
                 eb.and(eb("id", "=", uploadId), eb("expiresAt", ">", eb.now())),
               ),
-            ),
-        )
-        .mutate(({ uow, retrieveResult: [uploadRow, unexpiredUpload] }) => {
+            );
+          findFileTree(retrieval, tree);
+          return retrieval as TypedUnitOfWork<
+            typeof uploadSchema,
+            [UploadWithStoredContent | null, UploadRow | null, ...FileTreeReads],
+            unknown,
+            UploadHooks
+          >;
+        })
+        .mutate(({ uow, retrieveResult: [uploadRow, unexpiredUpload, ...treeReads] }) => {
           if (!uploadRow) {
             throw new UploadServiceError("UPLOAD_NOT_FOUND", "The upload does not exist.");
           }
           const { file, object, ...row } = uploadRow;
           const upload = toUploadSnapshot(row);
+          if (upload.key !== fileKey) {
+            throw new UploadServiceError(
+              "INVALID_REQUEST",
+              "The content names a file key other than its upload's.",
+              { uploadId, fileKey },
+            );
+          }
           // A retried request finds its content already prepared.
           if (upload.status === "prepared" && upload.publicationMode === "batch") {
             return { kind: "prepared" as const, write: toPreparedFileWrite(upload) };
@@ -179,6 +210,9 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
           ensureActiveUpload(upload);
           if (!unexpiredUpload) {
             throw new UploadServiceError("UPLOAD_EXPIRED", "The upload has expired.");
+          }
+          if (upload.publicationMode === "immediate") {
+            assertFileTree(tree, treeReads);
           }
 
           const sizeBytes = BigInt(content.byteLength);
@@ -308,6 +342,10 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
       const fileKeys = Array.from(
         new Set([...deletions, ...assertions].map((entry) => entry.fileKey)),
       );
+      const tree = planFileTree(
+        writes.map((entry) => entry.fileKey),
+        deletions.map((entry) => entry.fileKey),
+      );
 
       return this.serviceTx(uploadSchema)
         .retrieve((uow) => {
@@ -343,14 +381,15 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
                   .select(["id"]),
               ),
           );
+          findFileTree(retrieval, tree);
           return retrieval as TypedUnitOfWork<
             typeof uploadSchema,
-            [UploadWithFile[], UploadSnapshot[], StoredFileRow[]],
+            [UploadWithFile[], UploadSnapshot[], StoredFileRow[], ...FileTreeReads],
             unknown,
             UploadHooks
           >;
         })
-        .mutate(({ uow, retrieveResult: [uploads, unexpiredUploads, files] }) => {
+        .mutate(({ uow, retrieveResult: [uploads, unexpiredUploads, files, ...treeReads] }) => {
           const mutation = uow as UploadMutationUnitOfWork;
           const unexpiredUploadIds = new Set(
             unexpiredUploads.map((upload) => upload.id.toString()),
@@ -374,6 +413,13 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
               );
             }
 
+            if (upload.key !== entry.fileKey) {
+              throw new UploadServiceError(
+                "INVALID_REQUEST",
+                "A prepared write names a file key other than its upload's.",
+                { uploadId: entry.uploadId, fileKey: entry.fileKey },
+              );
+            }
             if (mutationDestinations.has(upload.key)) {
               throw new UploadServiceError(
                 "INVALID_REQUEST",
@@ -458,6 +504,8 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
               });
             }
           }
+
+          assertFileTree(tree, treeReads);
 
           const databaseNow = mutation.now();
           const writtenFiles = plans.map((plan) => {

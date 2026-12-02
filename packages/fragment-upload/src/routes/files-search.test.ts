@@ -62,6 +62,7 @@ describe("text index search", () => {
     });
     const prepared = await fragment.callRoute("PUT", "/uploads/:uploadId/content", {
       pathParams: { uploadId: created.data.uploadId },
+      query: { key: created.data.fileKey },
       body: stream,
     });
     assert(prepared.type === "json");
@@ -337,6 +338,7 @@ describe("text index search", () => {
           {
             kind: "write",
             uploadId: prepared.write.uploadId,
+            fileKey: prepared.write.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -405,6 +407,7 @@ describe("text index search", () => {
           {
             kind: "write",
             uploadId: replacement.write.uploadId,
+            fileKey: replacement.write.fileKey,
             precondition: { kind: "revision", revision: initialSnapshot.data.revision },
           },
         ],

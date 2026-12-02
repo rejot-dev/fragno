@@ -51,9 +51,13 @@ describe("upload sessions", async () => {
     });
   }
 
-  async function putContent(uploadId: string, content: string) {
+  async function putContent(
+    { uploadId, fileKey }: { uploadId: string; fileKey: string },
+    content: string,
+  ) {
     return await fragment.callRoute("PUT", "/uploads/:uploadId/content", {
       pathParams: { uploadId },
+      query: { key: fileKey },
       body: new Blob([content]).stream(),
     });
   }
@@ -126,7 +130,7 @@ describe("upload sessions", async () => {
     assert(created.type === "json");
     expect(created.data).toMatchObject({ status: "created", publicationMode: "immediate" });
 
-    const stored = await putContent(created.data.uploadId, "first draft");
+    const stored = await putContent(created.data, "first draft");
     assert(stored.type === "json");
     assert(stored.data.kind === "published");
     expect(stored.data.file).toMatchObject({ fileKey: "notes/today.txt", sizeBytes: 11 });
@@ -139,14 +143,14 @@ describe("upload sessions", async () => {
     expect(status.data).toMatchObject({ status: "completed", bytesUploaded: 11 });
 
     // A completed session takes no more content.
-    const again = await putContent(created.data.uploadId, "first draft");
+    const again = await putContent(created.data, "first draft");
     assert(again.type === "error");
     assert(again.error.code === "UPLOAD_INVALID_STATE");
 
     // A second upload replaces the file and the content it published.
     const replacement = await createUpload("notes/today.txt", "final");
     assert(replacement.type === "json");
-    assert((await putContent(replacement.data.uploadId, "final")).type === "json");
+    assert((await putContent(replacement.data, "final")).type === "json");
     assert((await readFile("notes/today.txt")) === "final");
     expect(await listStoredContents()).toEqual(["final"]);
 
@@ -185,13 +189,13 @@ describe("upload sessions", async () => {
       [aborted, "aborted"],
       [expired, "expired"],
     ] as const) {
-      const prepared = await putContent(upload.data.uploadId, content);
+      const prepared = await putContent(upload.data, content);
       assert(prepared.type === "json");
       assert(prepared.data.kind === "prepared");
     }
 
     // A retried transfer finds its content already prepared.
-    const retried = await putContent(committed.data.uploadId, "committed");
+    const retried = await putContent(committed.data, "committed");
     assert(retried.type === "json");
     assert(retried.data.kind === "prepared");
     const preparedContent = await fragment.callRouteRaw("GET", "/uploads/:uploadId/content", {
@@ -201,7 +205,11 @@ describe("upload sessions", async () => {
     assert((await readFile("batch/committed.txt")) === 404);
 
     const commit = await fragment.callRoute("POST", "/files/commit-prepared", {
-      body: { entries: [{ kind: "write", uploadId: committed.data.uploadId }] },
+      body: {
+        entries: [
+          { kind: "write", uploadId: committed.data.uploadId, fileKey: "batch/committed.txt" },
+        ],
+      },
     });
     assert(commit.type === "json");
     assert((await readFile("batch/committed.txt")) === "committed");
@@ -245,10 +253,10 @@ describe("upload sessions", async () => {
       replaceActiveUpload: true,
     });
     assert(replacing.type === "json");
-    const replaced = await putContent(first.data.uploadId, "report");
+    const replaced = await putContent(first.data, "report");
     assert(replaced.type === "error");
     assert(replaced.error.code === "UPLOAD_INVALID_STATE");
-    assert((await putContent(replacing.data.uploadId, "newest")).type === "json");
+    assert((await putContent(replacing.data, "newest")).type === "json");
     assert((await readFile("shared/report.txt")) === "newest");
   });
 
@@ -260,7 +268,7 @@ describe("upload sessions", async () => {
     // The session declared a small file, but the request sends more.
     const understated = await createUpload("large/understated.txt", "small");
     assert(understated.type === "json");
-    const sent = await putContent(understated.data.uploadId, "x".repeat(MAX_FILE_BYTES + 1));
+    const sent = await putContent(understated.data, "x".repeat(MAX_FILE_BYTES + 1));
     assert(sent.type === "error");
     assert(sent.error.code === "FILE_TOO_LARGE");
     expect(await listStoredContents()).toEqual([]);
@@ -288,7 +296,7 @@ describe("upload sessions", async () => {
         .execute();
     });
 
-    assert((await putContent(created.data.uploadId, "retried")).type === "json");
+    assert((await putContent(created.data, "retried")).type === "json");
     assert((await readFile("legacy/retried.txt")) === "retried");
     expect(await listStoredContents()).toEqual(["retried"]);
   });

@@ -219,8 +219,14 @@ export function createClient(config: ClientConfig) {
     getUpload: (uploadId: string) => requestJson(config, `/uploads/${uploadId}`),
     abortUpload: (uploadId: string) =>
       requestJson(config, `/uploads/${uploadId}/abort`, { method: "POST" }),
-    uploadContent: async (uploadId: string, body: BodyInit, contentType: string) => {
+    uploadContent: async (
+      uploadId: string,
+      fileKey: string,
+      body: BodyInit,
+      contentType: string,
+    ) => {
       const response = await requestResponse(config, `/uploads/${uploadId}/content`, {
+        query: { key: fileKey },
         method: "PUT",
         body,
         headers: { "Content-Type": contentType },

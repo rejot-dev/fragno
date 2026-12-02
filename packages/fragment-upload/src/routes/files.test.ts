@@ -102,12 +102,154 @@ describe("upload file routes", async () => {
     });
     const prepared = await fragment.callRoute("PUT", "/uploads/:uploadId/content", {
       pathParams: { uploadId: created.data.uploadId },
+      query: { key: created.data.fileKey },
       body: stream,
     });
     assert(prepared.type === "json");
     assert(prepared.data.kind === "prepared");
     return prepared.data.write;
   };
+
+  it("never publishes a file below another file, by any write", async () => {
+    const write = (fileKey: string) =>
+      fragment.callRoute("POST", "/files", {
+        body: createFileForm({ content: fileKey, filename: path.basename(fileKey), fileKey }),
+      });
+    const failure = (response: Awaited<ReturnType<typeof write>>) => {
+      assert(response.type === "error");
+      return [response.status, response.error.code];
+    };
+    assert((await write("notes")).type === "json");
+    assert((await write("docs/guide.md")).type === "json");
+
+    expect(failure(await write("notes/today.md"))).toEqual([409, "FILE_PARENT_IS_FILE"]);
+    expect(failure(await write("docs"))).toEqual([409, "FILE_HAS_CHILDREN"]);
+
+    const edited = await fragment.callRoute("POST", "/files/apply-edits", {
+      body: { edits: [{ kind: "write", fileKey: "notes/today.md", content: "today" }] },
+    });
+    assert(edited.type === "error");
+    expect([edited.status, edited.error.code]).toEqual([409, "FILE_PARENT_IS_FILE"]);
+
+    const parent = await prepareProxyFile("drafts", "parent");
+    const child = await prepareProxyFile("drafts/one.md", "child");
+    const together = await fragment.callRoute("POST", "/files/commit-prepared", {
+      body: {
+        entries: [parent, child].map((prepared) => ({
+          kind: "write" as const,
+          uploadId: prepared.uploadId,
+          fileKey: prepared.fileKey,
+        })),
+      },
+    });
+    assert(together.type === "error");
+    expect([together.status, together.error.code]).toEqual([409, "FILE_HAS_CHILDREN"]);
+    const misnamed = await fragment.callRoute("POST", "/files/commit-prepared", {
+      body: { entries: [{ kind: "write", uploadId: child.uploadId, fileKey: "drafts/two.md" }] },
+    });
+    assert(misnamed.type === "error");
+    expect([misnamed.status, misnamed.error.code]).toEqual([400, "INVALID_REQUEST"]);
+
+    // A batch that deletes a file may write below it, and a deleted file no longer counts.
+    const notes = await fragment.callRoute("GET", "/files/by-key", { query: { key: "notes" } });
+    assert(notes.type === "json");
+    const below = await prepareProxyFile("notes/today.md", "today");
+    const replaced = await fragment.callRoute("POST", "/files/commit-prepared", {
+      body: {
+        entries: [
+          { kind: "write", uploadId: below.uploadId, fileKey: below.fileKey },
+          {
+            kind: "delete",
+            fileKey: "notes",
+            precondition: { kind: "revision", revision: notes.data.revision },
+          },
+        ],
+      },
+    });
+    assert(replaced.type === "json");
+    const deleted = await fragment.callRoute("DELETE", "/files/by-key", {
+      query: { key: "docs/guide.md" },
+    });
+    assert(deleted.type === "json");
+    assert((await write("docs")).type === "json");
+  });
+
+  it("publishes an immediate upload where the files stored by then allow it", async () => {
+    const startUpload = async (fileKey: string) => {
+      const created = await fragment.callRoute("POST", "/uploads", {
+        body: {
+          fileKey,
+          filename: path.basename(fileKey),
+          sizeBytes: 5,
+          contentType: "text/plain",
+        },
+      });
+      assert(created.type === "json");
+      return created.data.uploadId;
+    };
+    const sendContent = (uploadId: string, key: string) =>
+      fragment.callRoute("PUT", "/uploads/:uploadId/content", {
+        pathParams: { uploadId },
+        query: { key },
+        body: new Blob(["hello"]).stream(),
+      });
+    const writeFile = (fileKey: string) =>
+      fragment.callRoute("POST", "/files", {
+        body: createFileForm({ content: fileKey, filename: path.basename(fileKey), fileKey }),
+      });
+
+    // Nothing is below or above it when the upload starts; a file takes its parent's place before
+    // its content arrives.
+    const below = await startUpload("inbox/today.md");
+    assert((await writeFile("inbox")).type === "json");
+    const refused = await sendContent(below, "inbox/today.md");
+    assert(refused.type === "error");
+    expect([refused.status, refused.error.code]).toEqual([409, "FILE_PARENT_IS_FILE"]);
+    const missing = await fragment.callRoute("GET", "/files/by-key", {
+      query: { key: "inbox/today.md" },
+    });
+    assert(missing.type === "error" && missing.error.code === "FILE_NOT_FOUND");
+
+    const above = await startUpload("later");
+    const child = await startUpload("later/one.md");
+    // The content names the upload's file, so the place it checks is the one it publishes.
+    const misnamed = await sendContent(child, "later/two.md");
+    assert(misnamed.type === "error");
+    expect([misnamed.status, misnamed.error.code]).toEqual([400, "INVALID_REQUEST"]);
+    const published = await sendContent(child, "later/one.md");
+    assert(published.type === "json" && published.data.kind === "published");
+    const hasChildren = await sendContent(above, "later");
+    assert(hasChildren.type === "error");
+    expect([hasChildren.status, hasChildren.error.code]).toEqual([409, "FILE_HAS_CHILDREN"]);
+  });
+
+  it("bounds the folders a write reads", async () => {
+    const deep = Array(65).fill("d").join("/");
+    const tooDeep = await fragment.callRoute("POST", "/files", {
+      body: createFileForm({ content: "deep", filename: "d", fileKey: deep }),
+    });
+    assert(tooDeep.type === "error");
+    expect([tooDeep.status, tooDeep.error.code]).toEqual([400, "INVALID_FILE_KEY"]);
+    // A prepared write's key is checked too, before its upload is looked up.
+    const misnamed = await fragment.callRoute("POST", "/files/commit-prepared", {
+      body: { entries: [{ kind: "write", uploadId: "missing-upload", fileKey: deep }] },
+    });
+    assert(misnamed.type === "error");
+    expect([misnamed.status, misnamed.error.code]).toEqual([400, "INVALID_FILE_KEY"]);
+
+    // Each key is valid, but together their folders are too many to read in one request.
+    const segment = "s".repeat(15);
+    const entries = Array.from({ length: 300 }, (_, index) => ({
+      kind: "write" as const,
+      uploadId: `upload-${index}`,
+      fileKey: [`batch-${index}`, ...Array(62).fill(segment), "file.md"].join("/"),
+    }));
+    const tooMany = await fragment.callRoute("POST", "/files/commit-prepared", {
+      body: { entries },
+    });
+    assert(tooMany.type === "error");
+    expect([tooMany.status, tooMany.error.code]).toEqual([400, "INVALID_REQUEST"]);
+  });
 
   it("batch snapshots preserve revisions and distinguish ready, deleted, and missing files", async () => {
     for (const fileKey of ["ready.txt", "deleted.txt"]) {
@@ -173,6 +315,7 @@ describe("upload file routes", async () => {
     const entries = [first, second].map((prepared) => ({
       kind: "write" as const,
       uploadId: prepared.uploadId,
+      fileKey: prepared.fileKey,
       precondition: { kind: "absent" as const },
     }));
     const committed = await fragment.callRoute("POST", "/files/commit-prepared", {
@@ -220,6 +363,7 @@ describe("upload file routes", async () => {
       {
         kind: "write" as const,
         uploadId: prepared.uploadId,
+        fileKey: prepared.fileKey,
         precondition: { kind: "absent" as const },
       },
       {
@@ -283,6 +427,7 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: prepared.uploadId,
+            fileKey: prepared.fileKey,
             precondition: { kind: "absent" },
           },
           {
@@ -320,6 +465,7 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: prepared.uploadId,
+            fileKey: prepared.fileKey,
             precondition: { kind: "absent" },
           },
           {
@@ -369,6 +515,7 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: prepared.uploadId,
+            fileKey: prepared.fileKey,
             precondition: { kind: "revision", revision: changed.data.revision },
           },
           {
@@ -416,6 +563,7 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: prepared.uploadId,
+            fileKey: prepared.fileKey,
             precondition: { kind: "absent" },
           },
           {
@@ -439,6 +587,7 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: alreadyCommitted.uploadId,
+            fileKey: alreadyCommitted.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -452,11 +601,13 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: alreadyCommitted.uploadId,
+            fileKey: alreadyCommitted.fileKey,
             precondition: { kind: "absent" },
           },
           {
             kind: "write",
             uploadId: stillPrepared.uploadId,
+            fileKey: stillPrepared.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -497,6 +648,7 @@ describe("upload file routes", async () => {
           {
             kind: "write",
             uploadId: prepared.uploadId,
+            fileKey: prepared.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -556,6 +708,7 @@ describe("upload file routes", async () => {
         entries: prepared.map((upload, index) => ({
           kind: "write" as const,
           uploadId: upload.uploadId,
+          fileKey: upload.fileKey,
           precondition: {
             kind: "revision" as const,
             revision: snapshots[index]?.revision ?? -1,
@@ -579,8 +732,18 @@ describe("upload file routes", async () => {
     const duplicateUploadId = await fragment.callRoute("POST", "/files/commit-prepared", {
       body: {
         entries: [
-          { kind: "write", uploadId: first.uploadId, precondition: { kind: "absent" } },
-          { kind: "write", uploadId: first.uploadId, precondition: { kind: "absent" } },
+          {
+            kind: "write",
+            uploadId: first.uploadId,
+            fileKey: first.fileKey,
+            precondition: { kind: "absent" },
+          },
+          {
+            kind: "write",
+            uploadId: first.uploadId,
+            fileKey: first.fileKey,
+            precondition: { kind: "absent" },
+          },
         ],
       },
     });
@@ -592,8 +755,18 @@ describe("upload file routes", async () => {
     const duplicateDestination = await fragment.callRoute("POST", "/files/commit-prepared", {
       body: {
         entries: [
-          { kind: "write", uploadId: first.uploadId, precondition: { kind: "absent" } },
-          { kind: "write", uploadId: second.uploadId, precondition: { kind: "absent" } },
+          {
+            kind: "write",
+            uploadId: first.uploadId,
+            fileKey: first.fileKey,
+            precondition: { kind: "absent" },
+          },
+          {
+            kind: "write",
+            uploadId: second.uploadId,
+            fileKey: second.fileKey,
+            precondition: { kind: "absent" },
+          },
         ],
       },
     });
@@ -615,6 +788,7 @@ describe("upload file routes", async () => {
       batch.map((prepared) => ({
         kind: "write" as const,
         uploadId: prepared.uploadId,
+        fileKey: prepared.fileKey,
         precondition: { kind: "absent" as const },
       }));
 
@@ -653,6 +827,7 @@ describe("upload file routes", async () => {
               {
                 kind: "write",
                 uploadId: prepared.uploadId,
+                fileKey: prepared.fileKey,
                 precondition: { kind: "absent" },
               },
             ],
@@ -700,11 +875,16 @@ describe("upload file routes", async () => {
     }
 
     const cases = [
-      { uploadId: "missing-upload", code: "UPLOAD_NOT_FOUND", status: 404 },
-      { uploadId: active.data.uploadId, code: "UPLOAD_INVALID_STATE", status: 409 },
-      { uploadId: failed.uploadId, code: "UPLOAD_INVALID_STATE", status: 409 },
-      { uploadId: aborted.uploadId, code: "UPLOAD_INVALID_STATE", status: 409 },
-      { uploadId: expired.uploadId, code: "UPLOAD_EXPIRED", status: 410 },
+      {
+        uploadId: "missing-upload",
+        fileKey: "prepared/missing.txt",
+        code: "UPLOAD_NOT_FOUND",
+        status: 404,
+      },
+      { ...active.data, code: "UPLOAD_INVALID_STATE", status: 409 },
+      { ...failed, code: "UPLOAD_INVALID_STATE", status: 409 },
+      { ...aborted, code: "UPLOAD_INVALID_STATE", status: 409 },
+      { ...expired, code: "UPLOAD_EXPIRED", status: 410 },
     ];
     for (const expected of cases) {
       const response = await fragment.callRoute("POST", "/files/commit-prepared", {
@@ -713,6 +893,7 @@ describe("upload file routes", async () => {
             {
               kind: "write",
               uploadId: expected.uploadId,
+              fileKey: expected.fileKey,
               precondition: { kind: "absent" },
             },
           ],

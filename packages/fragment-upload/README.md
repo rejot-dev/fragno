@@ -44,8 +44,8 @@ Content-Type: application/json
 }
 ```
 
-Then send the content with `PUT /uploads/:uploadId/content` and
-`Content-Type: application/octet-stream`. The fragment reads the body, rejecting it with
+Then send the content with `PUT /uploads/:uploadId/content?key=<fileKey>`, naming the upload's file
+key, and `Content-Type: application/octet-stream`. The fragment reads the body, rejecting it with
 `FILE_TOO_LARGE` once it outgrows `maxFileBytes`, and stores it in one transaction.
 
 `publicationMode` decides what storing the content does:
@@ -97,8 +97,18 @@ Content-Type: application/json
 
 {
   "entries": [
-    { "kind": "write", "uploadId": "upload_123", "precondition": { "kind": "absent" } },
-    { "kind": "write", "uploadId": "upload_456", "precondition": { "kind": "revision", "revision": 4 } },
+    {
+      "kind": "write",
+      "uploadId": "upload_123",
+      "fileKey": "reports/q3.csv",
+      "precondition": { "kind": "absent" }
+    },
+    {
+      "kind": "write",
+      "uploadId": "upload_456",
+      "fileKey": "reports/q4.csv",
+      "precondition": { "kind": "revision", "revision": 4 }
+    },
     {
       "kind": "delete",
       "fileKey": "reports/old.csv",
@@ -115,8 +125,8 @@ Content-Type: application/json
 
 Entries support:
 
-- `write` with `{ kind: "absent" }` when no ready file may exist, or
-  `{ kind: "revision", revision }` for compare-and-swap replacement;
+- `write` of a prepared upload, naming its `fileKey`, with `{ kind: "absent" }` when no ready file
+  may exist, or `{ kind: "revision", revision }` for compare-and-swap replacement;
 - `delete` of a file at a revision;
 - `assert` to require a file's state without changing it.
 
@@ -125,6 +135,18 @@ the content it replaces, and queues ready and text-index hooks. An identical ret
 response succeeds when every upload is already published.
 
 Prepared uploads that are aborted, or whose session expires before a commit, lose their content.
+
+## File Keys Are Paths
+
+A file key is a `/`-separated path of at most 1,024 bytes and 64 segments, and no file sits below
+another: with `notes` a file, `notes/today.md` cannot be written (`FILE_PARENT_IS_FILE`), and with
+`notes/today.md` a file, `notes` cannot (`FILE_HAS_CHILDREN`). Deleted files do not count, nor do
+files a batch deletes.
+
+Every write checks this as it publishes, an immediate upload when its content arrives, which catches
+a conflict with what is stored by then. It is not a guarantee under concurrency: two writes at once,
+one of a key and one below it, can both commit. A request whose keys have more distinct folders than
+a write reads at once fails with `INVALID_REQUEST`.
 
 ## Client Helper
 
@@ -143,7 +165,12 @@ if (result.kind === "prepared") {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       entries: [
-        { kind: "write", uploadId: result.write.uploadId, precondition: { kind: "absent" } },
+        {
+          kind: "write",
+          uploadId: result.write.uploadId,
+          fileKey: result.write.fileKey,
+          precondition: { kind: "absent" },
+        },
       ],
     }),
   });

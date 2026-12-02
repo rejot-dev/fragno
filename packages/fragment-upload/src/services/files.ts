@@ -1,3 +1,5 @@
+import type { FragnoId } from "@fragno-dev/db/schema";
+
 import type { TypedUnitOfWork } from "@fragno-dev/db";
 
 import type { UploadFragmentConfig } from "../config";
@@ -22,8 +24,13 @@ import {
   assertFileWritePrecondition,
   deleteFileContent,
   publishFileContent,
+  type FileRow,
   type StoredFileRow,
 } from "./file-publication";
+import { assertFileTree, findFileTree, planFileTree, type FileTreeReads } from "./file-tree";
+
+/** A file read with its content, which edits start from. */
+type ReadFileRow = FileRow & { object: { id: FragnoId; body: Uint8Array } | null };
 
 export const MAX_FILE_EDIT_TEXT_BYTES = 10 * 1024 * 1024;
 
@@ -236,6 +243,7 @@ export const createFileServices = (config: UploadFragmentConfig) => {
       if (new Set(fileKeys).size !== fileKeys.length) {
         throw new UploadServiceError("INVALID_REQUEST", "A file can be written only once.");
       }
+      const tree = planFileTree(fileKeys, []);
 
       return this.serviceTx(uploadSchema)
         .retrieve((uow) => {
@@ -251,14 +259,15 @@ export const createFileServices = (config: UploadFragmentConfig) => {
                   .select(["id"]),
               ),
           );
+          findFileTree(retrieval, tree);
           return retrieval as TypedUnitOfWork<
             typeof uploadSchema,
-            [StoredFileRow[]],
+            [StoredFileRow[], ...FileTreeReads],
             unknown,
             UploadHooks
           >;
         })
-        .mutate(({ uow, retrieveResult: [files] }) => {
+        .mutate(({ uow, retrieveResult: [files, ...treeReads] }) => {
           const filesByKey = new Map(files.map((file) => [file.key, file]));
           for (const write of writes) {
             assertFileWritePrecondition(
@@ -267,6 +276,7 @@ export const createFileServices = (config: UploadFragmentConfig) => {
               { fileKey: write.fileKey },
             );
           }
+          assertFileTree(tree, treeReads);
 
           return writes.map(({ fileKey, content, precondition: _precondition, ...file }) => {
             const objectKey = newObjectKey(fileKey);
@@ -300,32 +310,41 @@ export const createFileServices = (config: UploadFragmentConfig) => {
         (fileKey) => edits.find((edit) => edit.fileKey === fileKey)?.kind === "replace",
       );
       const overwrittenKeys = fileKeys.filter((fileKey) => !readKeys.includes(fileKey));
+      // Files the edits leave as they are already have their place.
+      const tree = planFileTree(fileKeys, []);
 
       return this.serviceTx(uploadSchema)
-        .retrieve((uow) =>
-          uow
-            .find("file", (b) =>
-              b
-                .whereIndex("idx_file_key", (eb) => eb("key", "in", readKeys))
-                .joinOne("object", "storage_object", (object) =>
-                  object.onIndex("idx_storage_object_key", (eb) =>
+        .retrieve((uow) => {
+          const retrieval = uow as UploadMutationUnitOfWork;
+          retrieval.find("file", (b) =>
+            b
+              .whereIndex("idx_file_key", (eb) => eb("key", "in", readKeys))
+              .joinOne("object", "storage_object", (object) =>
+                object.onIndex("idx_storage_object_key", (eb) =>
+                  eb("storageKey", "=", eb.parent("objectKey")),
+                ),
+              ),
+          );
+          retrieval.find("file", (b) =>
+            b
+              .whereIndex("idx_file_key", (eb) => eb("key", "in", overwrittenKeys))
+              .joinOne("object", "storage_object", (object) =>
+                object
+                  .onIndex("idx_storage_object_key", (eb) =>
                     eb("storageKey", "=", eb.parent("objectKey")),
-                  ),
-                ),
-            )
-            .find("file", (b) =>
-              b
-                .whereIndex("idx_file_key", (eb) => eb("key", "in", overwrittenKeys))
-                .joinOne("object", "storage_object", (object) =>
-                  object
-                    .onIndex("idx_storage_object_key", (eb) =>
-                      eb("storageKey", "=", eb.parent("objectKey")),
-                    )
-                    .select(["id"]),
-                ),
-            ),
-        )
-        .mutate(({ uow, retrieveResult: [readFiles, overwrittenFiles] }) => {
+                  )
+                  .select(["id"]),
+              ),
+          );
+          findFileTree(retrieval, tree);
+          return retrieval as TypedUnitOfWork<
+            typeof uploadSchema,
+            [ReadFileRow[], StoredFileRow[], ...FileTreeReads],
+            unknown,
+            UploadHooks
+          >;
+        })
+        .mutate(({ uow, retrieveResult: [readFiles, overwrittenFiles, ...treeReads] }) => {
           // Deleted files keep their rows, which a new write publishes over.
           const existingFiles = new Map<string, StoredFileRow>(
             [...readFiles, ...overwrittenFiles].map((file) => [file.key, file]),
@@ -340,6 +359,8 @@ export const createFileServices = (config: UploadFragmentConfig) => {
           }
 
           const { results, finalContents } = evaluateFileEdits(edits, initialContents);
+
+          assertFileTree(tree, treeReads);
 
           let totalChanged = 0;
           for (const fileKey of fileKeys) {

@@ -77,8 +77,18 @@ export async function initializeMarketplaceListingRootFiles(
         checksum: { algo: "sha256", value: await sha256Hex(content) },
       },
     });
-    const prepared = await transferMarketplacePackageUpload({ routes, uploadId, content });
-    entries.push({ kind: "write", uploadId: prepared.uploadId, precondition: { kind: "absent" } });
+    const prepared = await transferMarketplacePackageUpload({
+      routes,
+      uploadId,
+      fileKey: file.fileKey,
+      content,
+    });
+    entries.push({
+      kind: "write",
+      uploadId: prepared.uploadId,
+      fileKey: prepared.fileKey,
+      precondition: { kind: "absent" },
+    });
   }
   if (entries.length === 0) {
     return;

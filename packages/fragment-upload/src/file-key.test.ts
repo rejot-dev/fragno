@@ -44,11 +44,13 @@ describe("file key validator", () => {
     });
   });
 
-  it("enforces optional max byte length", () => {
-    expect(validateFileKey("abc", { maxBytes: 3 })).toEqual({ valid: true });
-    expect(validateFileKey("abcd", { maxBytes: 3 })).toEqual({
+  it("bounds a key's bytes and depth", () => {
+    expect(validateFileKey("a".repeat(1_024))).toEqual({ valid: true });
+    expect(validateFileKey("é".repeat(513))).toEqual({ valid: false, reason: "TOO_LONG" });
+    expect(validateFileKey(Array(64).fill("a").join("/"))).toEqual({ valid: true });
+    expect(validateFileKey(Array(65).fill("a").join("/"))).toEqual({
       valid: false,
-      reason: "TOO_LONG",
+      reason: "TOO_DEEP",
     });
   });
 

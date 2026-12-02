@@ -1,6 +1,8 @@
 export type UploadServiceErrorCode =
   | "FILE_DELETED"
+  | "FILE_HAS_CHILDREN"
   | "FILE_NOT_FOUND"
+  | "FILE_PARENT_IS_FILE"
   | "FILE_PRECONDITION_FAILED"
   | "FILE_TOO_LARGE"
   | "INVALID_CHECKSUM"

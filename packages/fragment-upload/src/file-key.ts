@@ -1,15 +1,22 @@
 export type FileKey = string;
 
+// As long as an S3 object key may be. A key is a path whose parents a write reads, so its length
+// and depth bound that work.
+const MAX_FILE_KEY_BYTES = 1_024;
+const MAX_FILE_KEY_SEGMENTS = 64;
+
 export type FileKeyValidationResult =
   | { valid: true }
   | {
       valid: false;
-      reason: "EMPTY" | "TOO_LONG" | "EMPTY_SEGMENT" | "DOT_SEGMENT" | "CONTROL_CHARACTERS";
+      reason:
+        | "EMPTY"
+        | "TOO_LONG"
+        | "TOO_DEEP"
+        | "EMPTY_SEGMENT"
+        | "DOT_SEGMENT"
+        | "CONTROL_CHARACTERS";
     };
-
-export type ValidateFileKeyOptions = {
-  maxBytes?: number;
-};
 
 const hasControlCharacters = (value: string): boolean => {
   for (let index = 0; index < value.length; index += 1) {
@@ -30,10 +37,7 @@ const utf8ByteLength = (value: string): number => {
   return new TextEncoder().encode(value).byteLength;
 };
 
-export const validateFileKey = (
-  value: string,
-  options: ValidateFileKeyOptions = {},
-): FileKeyValidationResult => {
+export const validateFileKey = (value: string): FileKeyValidationResult => {
   if (value.length === 0) {
     return { valid: false, reason: "EMPTY" };
   }
@@ -42,7 +46,14 @@ export const validateFileKey = (
     return { valid: false, reason: "CONTROL_CHARACTERS" };
   }
 
+  if (utf8ByteLength(value) > MAX_FILE_KEY_BYTES) {
+    return { valid: false, reason: "TOO_LONG" };
+  }
+
   const segments = value.split("/");
+  if (segments.length > MAX_FILE_KEY_SEGMENTS) {
+    return { valid: false, reason: "TOO_DEEP" };
+  }
   for (const segment of segments) {
     if (segment.length === 0) {
       return { valid: false, reason: "EMPTY_SEGMENT" };
@@ -53,15 +64,11 @@ export const validateFileKey = (
     }
   }
 
-  if (typeof options.maxBytes === "number" && utf8ByteLength(value) > options.maxBytes) {
-    return { valid: false, reason: "TOO_LONG" };
-  }
-
   return { valid: true };
 };
 
-export const assertFileKey = (value: string, options?: ValidateFileKeyOptions): FileKey => {
-  const result = validateFileKey(value, options);
+export const assertFileKey = (value: string): FileKey => {
+  const result = validateFileKey(value);
   if (!result.valid) {
     throw new Error("INVALID_FILE_KEY");
   }

@@ -211,37 +211,6 @@ describe("Upload file collection", () => {
     assert(requests[1]?.searchParams.has("cursor"));
   });
 
-  test("rejects an Upload file used as another file's parent directory", async () => {
-    const { object } = createUploadObject();
-    await uploadFile(object, {
-      fileKey: "workspace/docs",
-      content: "This is a file",
-    });
-    await uploadFile(object, {
-      fileKey: "workspace/docs/README.md",
-      content: "# Nested file",
-    });
-
-    await expect(createCollection(object, "workspace/").getTree()).rejects.toThrow();
-  });
-
-  test("rejects an Upload directory marker that projects onto a file", async () => {
-    const { object } = createUploadObject();
-    await uploadFile(object, {
-      fileKey: "workspace/empty",
-      content: "This is a file",
-    });
-    await uploadFile(object, {
-      fileKey: "workspace/empty/.fragno/dir-marker",
-      filename: "dir-marker",
-      content: "",
-      contentType: "application/x.fragno-directory-marker",
-      metadata: { __docsDirectoryMarker: true },
-    });
-
-    await expect(createCollection(object, "workspace/").getTree()).rejects.toThrow();
-  });
-
   test("normalizes a prefix before matching Upload records", async () => {
     const { object } = createUploadObject();
     await uploadFile(object, {

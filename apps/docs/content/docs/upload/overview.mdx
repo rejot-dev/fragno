@@ -18,8 +18,8 @@ description: What the Upload fragment provides out of the box.
 ## Typical flow
 
 1. Create an upload with `POST /uploads`.
-2. Send its content with `PUT /uploads/:uploadId/content`, which publishes the file, or prepares it
-   when the upload belongs to a batch.
+2. Send its content with `PUT /uploads/:uploadId/content?key=<fileKey>`, which publishes the file,
+   or prepares it when the upload belongs to a batch.
 3. Fetch metadata or download the file when needed.
 
 `POST /files` does both steps in one multipart request.

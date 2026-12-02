@@ -47,7 +47,8 @@ const getHeaderValue = (headers: HeadersInit | undefined, name: string): string 
 const byKeyContentPath = (fileKey: string) =>
   `/files/by-key/content?${new URLSearchParams({ key: fileKey }).toString()}`;
 
-const uploadContentPath = (uploadId: string) => `/uploads/${uploadId}/content`;
+const uploadContentPath = (uploadId: string, fileKey: string) =>
+  `/uploads/${uploadId}/content?${new URLSearchParams({ key: fileKey }).toString()}`;
 
 describe("upload client helpers", () => {
   it("streams upload content and reports progress", async () => {
@@ -68,7 +69,7 @@ describe("upload client helpers", () => {
         });
       }
 
-      if (url.endsWith(uploadContentPath("proxy-1"))) {
+      if (url.endsWith(uploadContentPath("proxy-1", "files.assets.banner"))) {
         const init = _init as (RequestInit & { duplex?: string }) | undefined;
         assert(init?.duplex === "half");
         assert(getHeaderValue(init?.headers, "content-type") === "application/octet-stream");
@@ -118,7 +119,7 @@ describe("upload client helpers", () => {
         });
       }
 
-      if (url.endsWith(uploadContentPath("prepared-proxy"))) {
+      if (url.endsWith(uploadContentPath("prepared-proxy", "files/prepared.txt"))) {
         return jsonResponse({
           kind: "prepared",
           write: {
@@ -170,7 +171,7 @@ describe("upload client helpers", () => {
         });
       }
 
-      if (url.endsWith(uploadContentPath("proxy-2"))) {
+      if (url.endsWith(uploadContentPath("proxy-2", "files.assets.logo"))) {
         attempts += 1;
         if (attempts === 1) {
           throw new TypeError("Failed to fetch");
@@ -219,7 +220,7 @@ describe("upload client helpers", () => {
         });
       }
 
-      if (url.endsWith(uploadContentPath("proxy-3"))) {
+      if (url.endsWith(uploadContentPath("proxy-3", "files.assets.fail"))) {
         throw new TypeError("ALPN negotiation failed");
       }
 
@@ -263,7 +264,7 @@ describe("upload client helpers", () => {
         });
       }
 
-      if (url.endsWith(uploadContentPath("proxy-4"))) {
+      if (url.endsWith(uploadContentPath("proxy-4", "files.assets.protocol"))) {
         contentEndpointCalled = true;
       }
 
