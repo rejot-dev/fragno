@@ -11,7 +11,7 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
-    "types:generate": "react-router typegen",
+    "types:generate": "rm -rf .react-router/types && react-router typegen",
     "types:check": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "format:package": "node ../../scripts/run-package-quality.mjs format",
