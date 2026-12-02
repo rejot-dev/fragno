@@ -9,6 +9,7 @@ import {
 } from "@/backoffice-runtime/object-registry";
 import type { BlobsR2Access } from "@/fragno/blobs-r2-buckets";
 import {
+  createBlobsRouteCaller,
   createBlobsServer,
   scopeStorageKeyPrefix,
   type BlobsFragment,
@@ -18,6 +19,7 @@ import {
   loadDurableHookQueue,
   type DurableHookQueueOptions,
 } from "@/fragno/durable-hooks";
+import { isSuccessStatus } from "@/fragno/runtime-tools/runtime-errors";
 
 import type { BackofficeObjectState } from "./lib/backoffice-fragment-durable-object";
 import type { BackofficeObjectImplementation } from "./lib/backoffice-object-implementation";
@@ -26,12 +28,15 @@ const BLOBS_NOT_CONFIGURED = "Blobs are not configured: this deployment has no R
 
 /**
  * Records one scope's blobs. Their bytes live under the scope's prefix in the R2 bucket of the
- * scope's jurisdiction, which other scopes share; callers move them through presigned URLs, never
- * through this object.
+ * scope's jurisdiction, which other scopes share; callers move them through presigned URLs rather
+ * than through this object. Only bytes Backoffice itself produces, such as agent transcripts, pass
+ * through it, with `storeBlob`.
  */
 export class BlobsObject implements BlobsCommands {
   readonly #host: FragmentDurableObjectHost<void, BlobsFragment> | null;
   readonly #initialization: Promise<void>;
+  // Sends `storeBlob`'s bytes to storage; null when the deployment has no buckets.
+  readonly #storageFetch: typeof fetch | null;
   #fragment: BlobsFragment | null = null;
 
   constructor({
@@ -55,6 +60,7 @@ export class BlobsObject implements BlobsCommands {
         storage.buckets[backofficeScopeJurisdiction(objectScopeToContextScope(scope)) ?? "none"],
       fetch: storage.fetch,
     };
+    this.#storageFetch = storage?.fetch ?? null;
 
     this.#host = scopeStorage
       ? implementation.createFragmentHost({
@@ -109,6 +115,42 @@ export class BlobsObject implements BlobsCommands {
   async alarm(): Promise<void> {
     await this.#initialization;
     await this.#host?.alarm();
+  }
+
+  async storeBlob({
+    key,
+    contentType,
+    bytes,
+  }: {
+    key: string;
+    contentType: string;
+    bytes: Uint8Array<ArrayBuffer>;
+  }): Promise<"stored" | "unconfigured"> {
+    await this.#initialization;
+    const storageFetch = this.#storageFetch;
+    if (!this.#fragment || !storageFetch) {
+      return "unconfigured";
+    }
+    const routes = createBlobsRouteCaller(this);
+    const upload = await routes("POST", "/uploads", { body: { key, contentType } });
+    if (upload.type !== "json" || !isSuccessStatus(upload.status)) {
+      throw new Error(`Blob ${key} could not be uploaded: ${JSON.stringify(upload)}`);
+    }
+    const put = await storageFetch(upload.data.url, {
+      method: "PUT",
+      headers: upload.data.headers,
+      body: bytes,
+    });
+    if (!put.ok) {
+      throw new Error(`Blob ${key} could not be stored: storage answered ${put.status}.`);
+    }
+    const completed = await routes("POST", "/uploads/:uploadId/complete", {
+      pathParams: { uploadId: upload.data.uploadId },
+    });
+    if (completed.type !== "json" || !isSuccessStatus(completed.status)) {
+      throw new Error(`Blob ${key} could not be completed: ${JSON.stringify(completed)}`);
+    }
+    return "stored";
   }
 
   async fetch(request: Request): Promise<Response> {

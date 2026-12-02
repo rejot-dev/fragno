@@ -573,6 +573,54 @@ defined agent without turns, so a typo is not mistaken for an idle agent. A dele
 conversation stays readable. Models asked about "the assistant" tend to read their own conversation,
 so the operations tell them to find the agent meant with `pi.listAgents`.
 
+## Transcripts
+
+Each agent keeps a transcript of its root conversation in its scope
+(`agent/pi-agent-transcript.ts`), for people and agents to read and search, and to draw memories
+from. Subagents are not transcribed.
+
+- **Prose, as it is said.** `/workspace/agents/<agentName>/transcript/<yyyy-mm-dd>.md` holds what
+  was said on that UTC day: user messages, events the agent was given with their subject and
+  payload, the agent's answers with the full input of each tool they called (a codemode program as a
+  `js` block, any other call's input as `json`), and what failed when a tool ran: a failed run with
+  its error, and each failed call of a codemode run with its error, said once when the run failed of
+  it, and how many earlier calls the run did not record. A run without failures adds nothing, since
+  its input says what it did. Thinking, tool output, and answers a stop cut short are left out. Each
+  message and each call's input is cut at 64,000 characters, so one always fits a file of its own. A
+  day past a workspace file's 1.9 MB continues in `<date>-2.md`, and so on. The files are workspace
+  files like any other, so anyone with `upload.read` reads them, though the conversation itself
+  needs `pi.read`. Each starts with frontmatter, rendered again on every append: `agent`, `scope`
+  (as `backofficeScopePathSegment` writes it), `date`, `timezone` (`UTC`), `part`, `firstEntryId`
+  and `lastEntryId`, the entries the file covers, so readers such as memory extraction can tell what
+  is new and find it in the archive, `updatedAt`, and `archive`, the key of the day's first blob,
+  named before it exists. An append keeps an edited body; frontmatter that no longer names its first
+  entry is written anew, and frontmatter that does not parse stays in the body below the new one.
+- **Entries, once the day is over.** When the conversation reaches a new day, the day before's
+  entries, everything Pi recorded, are stored as JSONL blobs under the same keys,
+  `agents/<agentName>/transcript/<yyyy-mm-dd>.jsonl` (`-2` and on past 8 MiB), each with the
+  export's entry lines after a header naming the agent and day. A part is assembled in memory and
+  stored in one request, which bounds it. A deployment without blobs keeps no archive; the agent's
+  own storage still holds every entry.
+
+The agent's alarm (see Turn events) writes the transcript after reporting turns, so turn reports
+never wait for it, and prose is written once the agent's work stops. A record in the agent's
+`backoffice.pi.transcript` document says how far the prose got, which day and part it is in with the
+part's first entry, which days wait to be archived with the part to store next, and how many passes
+failed in a row. Each pass writes the entries since the last, at most 2,048, and stores at most one
+archive part, then asks the alarm for the next: right away while it is behind, so an agent's history
+is written a bounded pass at a time; after a minute, doubling, when it failed, which it reports, up
+to six retries, about an hour, after which the next turn tries again; or never. A message's day is
+its timestamp's, but never earlier than the day before it.
+
+Prose is written through the scope's Upload routes. Each part is read with its revision and written
+back only at that revision, so an edit meanwhile fails the write instead of being overwritten; the
+retry reads the file again. The agent's record and the files live in different objects, so a write
+can land without being recorded. The newest part's `lastEntryId` then says so, and the next batch
+skips what it covers, trusting it only between the recorded entry and the batch's last. Parts are
+written in order, and an entry starts the next part when the current one cannot hold all of it, so
+the newest part always says how far the prose got; only an entry too large for a part splits between
+parts. Upload refuses a part below a file or in place of a directory, as it does any write.
+
 ## Backoffice agents UI
 
 The agent route loaders and actions call the scoped manager through `http.fetchAuthorized` and the

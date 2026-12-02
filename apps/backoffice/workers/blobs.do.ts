@@ -47,6 +47,10 @@ export class Blobs extends DurableObject<CloudflareEnv> implements BlobsCommands
     await this.#object.alarm();
   }
 
+  async storeBlob(input: Parameters<BlobsCommands["storeBlob"]>[0]) {
+    return await this.#object.storeBlob(input);
+  }
+
   async fetch(request: Request): Promise<Response> {
     return await this.#object.fetch(request);
   }

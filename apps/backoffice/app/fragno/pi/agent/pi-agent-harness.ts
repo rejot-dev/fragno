@@ -1,7 +1,10 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
 import type { PiAgentConfig, PiAgentSkillReload } from "@fragno-dev/backoffice-api/v0/pi";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import {
+  isBackofficeRoutableScope,
+  type BackofficeContextScope,
+} from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import {
   createRegistry,
@@ -44,6 +47,7 @@ import {
   type PiLiveSubagents,
   type PiAnchoredSubagent,
 } from "./pi-agent-subagents";
+import { createPiAgentTranscript } from "./pi-agent-transcript";
 import { startReportingPiAgentTurns } from "./pi-agent-turn-events";
 import { readActivePiAgentTurn } from "./pi-agent-turns";
 import { createPiModels } from "./pi-models";
@@ -72,6 +76,8 @@ export type OpenPiAgent = {
   subagents: PiLiveSubagents;
   /** Reports the turns started and settled since the last report to Automations and the manager. */
   reportTurns: (context: Context) => Promise<void>;
+  /** Continues the conversation's transcript; see `createPiAgentTranscript`. */
+  writeTranscript: (context: Context) => Promise<{ nextPassAt: number | null }>;
   /** Reloads the agent's skills as `turn`'s submitter; see `pi.agent.reload`. */
   reloadSkills: (turn: PiAgentTurn, context: Context) => Promise<PiAgentSkillReload>;
 };
@@ -297,6 +303,21 @@ export async function openPiAgentHarness(input: {
     throw cause;
   }
   opened = { harness, storage, subagents };
+  const routable = isBackofficeRoutableScope(config.scope);
+  const transcript = createPiAgentTranscript({
+    config,
+    harness,
+    workspace:
+      routable && runtime.config.bindings.upload
+        ? runtime.objects.upload.for(config.scope).http
+        : null,
+    blobs:
+      routable && runtime.config.bindings.blobs
+        ? runtime.objects.blobs.for(config.scope).commands
+        : null,
+    nowEpochMs: input.nowEpochMs,
+    report,
+  });
   const reportTurns = startReportingPiAgentTurns({
     config,
     agent,
@@ -314,6 +335,7 @@ export async function openPiAgentHarness(input: {
   try {
     // A turn sets the effort it runs at before Pi starts it, so this only seeds the conversation.
     await harness.root(BACKGROUND_CONTEXT, { agent: { thinkingLevel: "low" } });
+    await transcript.start(BACKGROUND_CONTEXT);
   } catch (cause) {
     await harness.close(BACKGROUND_CONTEXT);
     throw cause;
@@ -325,6 +347,7 @@ export async function openPiAgentHarness(input: {
     awaitSubagentsTool,
     subagents,
     reportTurns,
+    writeTranscript: transcript.writeTranscript,
     reloadSkills: (turn, context) => agent.turn(turn).reloadSkills(context),
   };
 }
