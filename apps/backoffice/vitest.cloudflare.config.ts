@@ -42,6 +42,7 @@ export default defineProject({
     globals: true,
     setupFiles: [
       "./workers/vitest-console-setup.ts",
+      "./workers/vitest-alarm-setup.ts",
       "./workers/vitest-codemode-executor-setup.ts",
       "./workers/vitest-codemode-setup.ts",
     ],
