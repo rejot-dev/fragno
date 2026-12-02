@@ -26,8 +26,17 @@ type HeroPhotoLook = {
    * How far the photo overhangs the hero above and below, as a percentage of the hero's height.
    * Overhanging more below moves the photo, and its summits, down. The drift moves the photo by up
    * to 3% of its own height, and its scale covers the rest, so 2% above still hides the top edge.
+   * Negative above starts the photo that far down the hero, for a photo whose white sky meets the
+   * hero's white.
    */
   overhang: { above: number; below: number };
+  /**
+   * The ink of the copy over the photo. Under white ink the photo is graded like golden hour and
+   * shaded behind the copy, with a day's light passing over it. Under black ink, for a photo with a
+   * white sky, it is only brightened, so the sky stays white, and its line and markers are drawn in
+   * black.
+   */
+  ink: "white" | "black";
 };
 
 // The look the first photos were tuned with: lightly dimmed, barely softened, centered.
@@ -35,6 +44,7 @@ const FIRST_LOOK: HeroPhotoLook = {
   brightness: 0.85,
   blurPx: 1,
   overhang: { above: 10, below: 10 },
+  ink: "white",
 };
 
 // Darker and softer than the first look, and lower, so the line runs under the heading. Tuned on
@@ -43,6 +53,7 @@ const LOW_LOOK: HeroPhotoLook = {
   brightness: 0.68,
   blurPx: 3,
   overhang: { above: 2, below: 32 },
+  ink: "white",
 };
 
 // Free under the Unsplash License.
@@ -190,6 +201,25 @@ const HERO_PHOTOS = {
     // Brighter and sharper than the low look, so it reads as clear golden-hour light.
     look: { ...LOW_LOOK, brightness: 0.82, blurPx: 1, overhang: { above: 2, below: 80 } },
   },
+  // Dolomite ridges in layers, fading into the haze under a white sky:
+  // https://unsplash.com/photos/black-and-white-mountains-under-white-sky-during-daytime-NuBvAE6VfSM
+  "layered-dolomites": {
+    url: "https://images.unsplash.com/photo-1609342122563-a43ac8917a3a?auto=format&fit=crop&w=2400&q=70",
+    height: 800,
+    placeholder: ["#fefdf8", "#c9c9c7", "#81858e", "#484c57", "#171b24"],
+    summits: [
+      { x: 84, y: 319 },
+      { x: 360, y: 242 },
+      { x: 560, y: 147 },
+      { x: 720, y: 187 },
+      { x: 980, y: 268 },
+      { x: 1152, y: 277 },
+    ],
+    // Its peaks stand high in the frame, so it starts 30% down the hero, its sky, brightened to
+    // white, running on into the hero's above it. It reaches far below, so it keeps about the
+    // photo's shape and the peaks land under the copy, with the dark foreground out of sight.
+    look: { brightness: 1.02, blurPx: 0, overhang: { above: -30, below: 75 }, ink: "black" },
+  },
 } satisfies Record<string, HeroPhoto>;
 
 // Each summit's marker, in screen pixels: a ring this wide, and the line's gap around it. They are
@@ -281,8 +311,8 @@ export function LandingHeroPhotoPlaceholder({ photo }: { photo: keyof typeof HER
     <div
       className="landing-hero-photo-placeholder"
       style={{
-        top: `-${look.overhang.above}%`,
-        bottom: `-${look.overhang.below}%`,
+        top: `${-look.overhang.above}%`,
+        bottom: `${-look.overhang.below}%`,
         background: `linear-gradient(to bottom, ${placeholder.join(", ")})`,
       }}
     />
@@ -298,6 +328,7 @@ export function LandingHeroPhotoPlaceholder({ photo }: { photo: keyof typeof HER
  */
 export function LandingHeroPhoto({ photo }: { photo: keyof typeof HERO_PHOTOS }) {
   const { url, height, summits, look }: HeroPhoto = HERO_PHOTOS[photo];
+  const ink = look.ink === "white" ? "#ffffff" : "#0b0b0a";
   // Names the line's gradient and mask; the photo's name keeps them apart when several photos are
   // on one page, as in Storybook.
   const id = `landing-ley-${photo}`;
@@ -313,11 +344,12 @@ export function LandingHeroPhoto({ photo }: { photo: keyof typeof HERO_PHOTOS })
       {/* The placeholder colors lie still behind the drifting photo rather than on it: a browser can
           show the moving layer late when it scrolls back into view, and the hero then shows the
           photo's colors instead of its dark background. */}
-      <LandingHeroPhotoPlaceholder photo={photo} />
+      {/* Under black ink the hero is white, and shows its own white until the photo loads. */}
+      {look.ink === "white" && <LandingHeroPhotoPlaceholder photo={photo} />}
       <div
         className="landing-hero-photo"
         data-loaded={loaded || undefined}
-        style={{ top: `-${look.overhang.above}%`, bottom: `-${look.overhang.below}%` }}
+        style={{ top: `${-look.overhang.above}%`, bottom: `${-look.overhang.below}%` }}
       >
         <img
           src={url}
@@ -334,15 +366,18 @@ export function LandingHeroPhoto({ photo }: { photo: keyof typeof HERO_PHOTOS })
               setLoaded(true);
             }
           }}
-          // Graded like golden hour: a little sepia warms the rock without greying the blue sky,
-          // and softer contrast keeps it light. The sunlight on the peaks lies over it
-          // (components.css).
+          // Under white ink, graded like golden hour: a little sepia warms the rock without greying
+          // the blue sky, and softer contrast keeps it light. The sunlight on the peaks lies over it
+          // (components.css). Under black ink, only brightened: either would grey a white sky.
           style={{
-            filter: `brightness(${look.brightness}) sepia(0.18) saturate(1.15) contrast(0.92) blur(${look.blurPx}px)`,
+            filter:
+              look.ink === "white"
+                ? `brightness(${look.brightness}) sepia(0.18) saturate(1.15) contrast(0.92) blur(${look.blurPx}px)`
+                : `brightness(${look.brightness}) blur(${look.blurPx}px)`,
           }}
         />
         {/* Under the line, so the shade that keeps the copy readable does not dim the flash. */}
-        <div className="landing-hero-photo-shade" />
+        {look.ink === "white" && <div className="landing-hero-photo-shade" />}
         {/* Scaled and cropped exactly as the photo is, so its coordinates land on the peaks. */}
         <svg viewBox={`0 0 1200 ${height}`} preserveAspectRatio="xMidYMid slice" fill="none">
           <defs>
@@ -356,10 +391,10 @@ export function LandingHeroPhoto({ photo }: { photo: keyof typeof HERO_PHOTOS })
               x2="1200"
               y2="0"
             >
-              <stop offset="0.04" stopColor="#ffffff" stopOpacity="0" />
-              <stop offset="0.2" stopColor="#ffffff" />
-              <stop offset="0.8" stopColor="#ffffff" />
-              <stop offset="0.96" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="0.04" stopColor={ink} stopOpacity="0" />
+              <stop offset="0.2" stopColor={ink} />
+              <stop offset="0.8" stopColor={ink} />
+              <stop offset="0.96" stopColor={ink} stopOpacity="0" />
             </linearGradient>
             {/* Cuts the line around each summit, so it meets the marker's ring with a small gap. */}
             <mask
@@ -418,20 +453,25 @@ export function LandingHeroPhoto({ photo }: { photo: keyof typeof HERO_PHOTOS })
           <g className="landing-ley-summit">
             <g mask={`url(#${id}-rings)`} opacity="0.6">
               {summits.map((summit) => (
-                <Dot key={summit.x} point={summit} size={MARKER_SIZE} color="#ffffff" />
+                <Dot key={summit.x} point={summit} size={MARKER_SIZE} color={ink} />
               ))}
             </g>
             {summits.map((summit) => (
-              <Dot key={summit.x} point={summit} size={3.2} color="#ffffff" />
+              <Dot key={summit.x} point={summit} size={3.2} color={ink} />
             ))}
           </g>
         </svg>
       </div>
-      {/* A day's light passing over the photo (components.css). */}
-      <div className="landing-hero-light landing-hero-light-golden" />
-      <div className="landing-hero-light landing-hero-light-dusk" />
-      <div className="landing-hero-light landing-hero-light-dawn" />
-      <div className="landing-hero-light landing-hero-light-day" />
+      {/* A day's light passing over the photo (components.css), under white ink only: it would tint
+          a white sky. */}
+      {look.ink === "white" && (
+        <>
+          <div className="landing-hero-light landing-hero-light-golden" />
+          <div className="landing-hero-light landing-hero-light-dusk" />
+          <div className="landing-hero-light landing-hero-light-dawn" />
+          <div className="landing-hero-light landing-hero-light-day" />
+        </>
+      )}
     </>
   );
 }

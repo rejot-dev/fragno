@@ -108,26 +108,21 @@ export default function LandingPage() {
       data-backoffice-root
       className="bo-grid-backdrop min-h-svh overflow-x-clip bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
-      <LandingHeader startsOverDark={true} nav="product" />
+      <LandingHeader startsOverDark={false} nav="product" />
       {/* Only the page's own content is main, so the header and footer keep their banner and
           contentinfo landmarks. */}
       <main>
-        {/* The hero's grainy black and gray stays fixed in both themes, so it reads the same for
-          everyone. It runs up behind the header, the header's height and its border, and is padded
-          back down by the same, so the header blurs it from the top of the page. */}
+        {/* The hero's peaks under a white sky, in black ink, stay fixed in both themes, so they read
+          the same for everyone. It runs up behind the header, the header's height and its border,
+          and is padded back down by the same, so the white header sits on the white sky from the
+          top of the page. */}
         <section
           data-scrolled={scrolled || undefined}
-          data-landing-dark
-          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-white pt-[calc(var(--spacing)*16+1px)] text-[#0b0b0a]"
         >
-          {/* The photo lies inside the film, so its grain covers the photo too. */}
-          {/* The film's vignette at about half its usual strength: the photo's shade adds its own,
-            and together they closed in on the photo. */}
-          <div
-            aria-hidden="true"
-            className="landing-film-mono shadow-[inset_0_0_14rem_2rem_rgb(0_0_0/0.28)]!"
-          >
-            <LandingHeroPhoto photo="fitz-roy" />
+          {/* Without the film, whose vignette and shadows would grey the white sky. */}
+          <div aria-hidden="true" className="absolute inset-0">
+            <LandingHeroPhoto photo="layered-dolomites" />
           </div>
           {/* The bottom padding is the dashboard's overlap (-mt-36, -mt-44 on lg) plus the YC pill's
             reach below the copy (its offset plus half its height, 0.75rem) plus a 1.5rem gap, so
@@ -136,7 +131,7 @@ export default function LandingPage() {
             <div className="landing-hero-fold relative min-w-0 flex-1">
               <div className="landing-hero-copy relative z-10 text-center lg:text-left">
                 {/* Set open rather than tight: near-natural spacing and a little air between the
-                  lines, in one white, so the heading reads calm over the photo. */}
+                  lines, in one black, so the heading reads calm over the photo. */}
                 {/* From lg up, where the copy sits left, the "A"'s ink starts 0.037em right of its
                   origin in this font, weight and tracking; the margin pulls it back so the
                   heading's ink lines up with the paragraph below. */}
@@ -145,7 +140,7 @@ export default function LandingPage() {
                   <br />
                   business with AI
                 </h1>
-                <p className="mx-auto mt-8 max-w-2xl text-xl leading-8 text-pretty text-white lg:mx-0">
+                <p className="mx-auto mt-8 max-w-2xl text-xl leading-8 text-pretty lg:mx-0">
                   Turn business processes into workflows. Connect your tools and apps to Leyway and
                   let AI build automations. Deterministic and auditable.
                 </p>
@@ -154,8 +149,8 @@ export default function LandingPage() {
                   same distance from the next line, so the two sit as close as they did side by side.
                   The first column's lines both lie inside it, a pixel further in. Until the header
                   publishes its columns, the two sit side by side. The pills draw in the hero's
-                  white ink. */}
-                <div className="mt-10 flex flex-wrap justify-center gap-3 [--bo-bg:var(--bo-ink)] [--bo-fg:#ffffff] lg:-mx-4 lg:grid lg:grid-cols-[var(--landing-header-columns,auto_1fr)] lg:gap-0">
+                  black ink. */}
+                <div className="mt-10 flex flex-wrap justify-center gap-3 [--bo-bg:#ffffff] [--bo-fg:#0b0b0a] lg:-mx-4 lg:grid lg:grid-cols-[var(--landing-header-columns,auto_1fr)] lg:gap-0">
                   <PillButtonLink
                     to="/backoffice"
                     variant="filled"
@@ -185,9 +180,9 @@ export default function LandingPage() {
                   href="https://www.ycombinator.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group/yc inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/20 py-1 pr-4 pl-2 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="group/yc inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/75 py-1 pr-4 pl-2 text-xs font-medium text-[#0b0b0a] no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b0b0a]"
                 >
-                  {/* A white disc with the Y cut out of it, so the pill shows through the letter. The
+                  {/* A black disc with the Y cut out of it, so the pill shows through the letter. The
                     baseline sits half the font's cap height below the center, centering the Y. On
                     hover, Y Combinator's own orange with a white Y grows out of its center over it,
                     overshooting a little before it settles; with reduced motion it only fades in. */}
@@ -205,7 +200,7 @@ export default function LandingPage() {
                         Y
                       </text>
                     </mask>
-                    <circle cx="7" cy="7" r="7" fill="#ffffff" mask="url(#landing-yc-cutout)" />
+                    <circle cx="7" cy="7" r="7" fill="#0b0b0a" mask="url(#landing-yc-cutout)" />
                     <g className="origin-center scale-0 opacity-0 transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] [transform-box:fill-box] group-hover/yc:scale-100 group-hover/yc:opacity-100 motion-reduce:scale-100">
                       <circle cx="7" cy="7" r="7" fill="#ff6600" />
                       <text

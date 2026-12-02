@@ -63,6 +63,17 @@ export function HeroPhotoFitzRoy() {
   return <HeroPhotoFrame photo="fitz-roy" />;
 }
 
+// A photo for black ink sits on the hero's white, without the dark film.
+export function HeroPhotoLayeredDolomites() {
+  return (
+    <div className="relative h-[640px] overflow-hidden bg-white">
+      <div aria-hidden="true" className="absolute inset-0">
+        <LandingHeroPhoto photo="layered-dolomites" />
+      </div>
+    </div>
+  );
+}
+
 function HeroPhotoFrame({ photo }: { photo: ComponentProps<typeof LandingHeroPhoto>["photo"] }) {
   return (
     <div className="relative h-[640px] overflow-hidden bg-[var(--bo-charcoal)]">
