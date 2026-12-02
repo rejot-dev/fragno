@@ -1051,7 +1051,18 @@ export type McpCommands = DurableHookCommands;
 /** Connector has HTTP operations only; provider tokens stay upstream. */
 export type ProjectConnectorCommands = Record<never, never>;
 export type UploadCommands = WarmableCommands & DurableHookCommands;
-export type BlobsCommands = WarmableCommands & DurableHookCommands;
+export type BlobsCommands = WarmableCommands &
+  DurableHookCommands & {
+    /**
+     * Stores bytes Backoffice itself produced as the blob at `key`, replacing any blob there;
+     * `unconfigured` when the deployment has no R2 bucket for blobs.
+     */
+    storeBlob(input: {
+      key: string;
+      contentType: string;
+      bytes: Uint8Array<ArrayBuffer>;
+    }): Promise<"stored" | "unconfigured">;
+  };
 export type CloudflareCommands = Record<never, never>;
 export type GitHubCommands = DurableHookCommands & {
   ensureAdminConfig(): Promise<AwaitedMethodReturn<GitHub, "ensureAdminConfig">>;

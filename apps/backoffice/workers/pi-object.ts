@@ -1215,6 +1215,8 @@ export class PiObject extends RpcTarget implements PiAgent {
     } finally {
       clearTimeout(timer);
     }
+    // After the turns' reports, so they never wait for it; alarms do not overlap, nor do passes.
+    const { nextPassAt } = await opened.writeTranscript(BACKGROUND_CONTEXT);
     await this.#state.blockConcurrencyWhile(async () => {
       await this.#ensureBillingDelivery(opened);
       const wake = harness.wake();
@@ -1222,11 +1224,13 @@ export class PiObject extends RpcTarget implements PiAgent {
       if (wake.active || this.#admitting > 0) {
         return;
       }
-      // Parked tasks wait for a retry, so an agent with only those, or nothing, needs no wakeup.
-      if (wake.at === undefined) {
+      // Parked tasks wait for a retry, so an agent with only those, or nothing, needs no wakeup
+      // but the transcript's next pass.
+      const at = Math.min(wake.at ?? Infinity, nextPassAt ?? Infinity);
+      if (at === Infinity) {
         await this.#state.storage.deleteAlarm();
       } else {
-        await this.#state.storage.setAlarm(wake.at);
+        await this.#state.storage.setAlarm(at);
       }
     });
   }
