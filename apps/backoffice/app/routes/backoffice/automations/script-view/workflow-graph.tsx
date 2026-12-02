@@ -560,10 +560,10 @@ function TryCatchCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="border border-orange-500/35 bg-orange-500/8 p-3">
+    <div className="border border-[color-mix(in_srgb,var(--bo-blue-2)_35%,transparent)] bg-[color-mix(in_srgb,var(--bo-blue-2)_8%,transparent)] p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-orange-800 uppercase dark:text-orange-200">
+          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-blue-1)] uppercase">
             <Icon name="git-branch" className="h-3.5 w-3.5" />
             Error boundary
           </div>

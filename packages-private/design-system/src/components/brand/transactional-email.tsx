@@ -22,12 +22,12 @@ const PALETTE = {
   foreground: "#25211c",
   muted: "#56647a",
   muted2: "#7a889d",
-  primary: "#c2560a",
+  primary: "#0b0b0a",
   primaryForeground: "#ffffff",
   live: "#12856f",
   waiting: "#a7650c",
   // The fragment mark's third square: --bo-accent at 45% opacity, flattened onto the panel.
-  primaryFaded: "#9aa1db",
+  primaryFaded: "#919190",
 };
 
 // Mirrors --font-sans. Most clients do not load web fonts, so recipients without Plus Jakarta Sans

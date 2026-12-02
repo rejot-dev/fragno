@@ -65,7 +65,7 @@ export function HeroPhotoFitzRoy() {
 
 function HeroPhotoFrame({ photo }: { photo: ComponentProps<typeof LandingHeroPhoto>["photo"] }) {
   return (
-    <div className="relative h-[640px] overflow-hidden bg-[#232322]">
+    <div className="relative h-[640px] overflow-hidden bg-[var(--bo-charcoal)]">
       <div aria-hidden="true" className="landing-film-mono">
         <LandingHeroPhoto photo={photo} />
       </div>

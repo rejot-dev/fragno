@@ -38,6 +38,17 @@ const GROUPS: { title: string; tokens: string[] }[] = [
     ],
   },
   {
+    title: "Landing",
+    tokens: [
+      "--bo-ink",
+      "--bo-charcoal",
+      "--bo-charcoal-border",
+      "--bo-stone",
+      "--bo-stone-button",
+      "--bo-stone-button-hover",
+    ],
+  },
+  {
     title: "Blues",
     tokens: ["--bo-blue-1", "--bo-blue-2", "--bo-blue-3", "--bo-blue-4"],
   },

@@ -17,6 +17,11 @@ import {
   LANDING_SECTION_INTRO_CLASS_NAME,
   LANDING_SECTION_TITLE_CLASS_NAME,
 } from "@fragno-private/design-system/landing/landing-section";
+import {
+  LandingColumnLines,
+  LandingHeader,
+} from "@fragno-private/design-system/layout/landing-header";
+import { useScrolled } from "@fragno-private/design-system/layout/use-scrolled";
 import { Form, Link } from "react-router";
 
 import { MarketplaceListingCard } from "@/components/marketplace/listing-card";
@@ -30,8 +35,6 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import { loadMarketplaceListingRefs } from "../backoffice/marketplace/listing-route.server";
 import { LandingFooter } from "../landing/landing-footer";
-import { LandingColumnLines, LandingHeader } from "../landing/landing-header";
-import { useScrolled } from "../landing/use-scrolled";
 import type { Route } from "./+types/index";
 
 function publicMarketplaceSearchPath(query: string, cursor: string): string {
@@ -110,7 +113,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
         <section
           data-scrolled={scrolled || undefined}
           data-landing-dark
-          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[#232322] pt-[calc(var(--spacing)*16+1px)] text-white"
+          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
         >
           <div aria-hidden="true" className="landing-film-mono">
             <LandingHeroPhotoPlaceholder photo="fitz-roy" />
@@ -154,7 +157,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
                 variant="filled"
                 size="compact"
                 ring={false}
-                className="shrink-0 [--bo-bg:#0b0b0a] [--bo-fg:#ffffff]"
+                className="shrink-0 [--bo-bg:var(--bo-ink)] [--bo-fg:#ffffff]"
               >
                 <PillLabel>Search</PillLabel>
                 <PillArrow />

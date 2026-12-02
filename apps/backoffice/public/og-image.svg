@@ -3,9 +3,9 @@
   <path d="M0 1H1200M0 629H1200" stroke="#d8d2c9" />
 
   <g transform="translate(72 64)">
-    <rect width="25" height="25" fill="#ea580c" />
+    <rect width="25" height="25" fill="#0b0b0a" />
     <rect x="33" width="25" height="25" fill="#12856f" />
-    <rect y="33" width="25" height="25" fill="#f29a6d" />
+    <rect y="33" width="25" height="25" fill="#919190" />
     <rect x="33" y="33" width="25" height="25" fill="#a7650c" />
     <text x="82" y="38" fill="#24211e" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="3">LEYWAY</text>
   </g>
@@ -18,8 +18,8 @@
 
   <g transform="translate(72 494)">
     <rect width="310" height="72" fill="#fffdf9" stroke="#d8d2c9" />
-    <rect x="18" y="20" width="32" height="32" fill="#ea580c" fill-opacity="0.1" />
-    <path d="M31 26L24 37H32L29 46L42 33H34L38 26Z" fill="#c2410c" />
+    <rect x="18" y="20" width="32" height="32" fill="#0b0b0a" fill-opacity="0.1" />
+    <path d="M31 26L24 37H32L29 46L42 33H34L38 26Z" fill="#0b0b0a" />
     <text x="66" y="31" fill="#8a837b" font-family="monospace" font-size="11" letter-spacing="1.5">TRIGGER</text>
     <text x="66" y="51" fill="#24211e" font-family="monospace" font-size="14">github.pull_request.opened</text>
 

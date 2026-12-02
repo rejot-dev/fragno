@@ -1,8 +1,21 @@
 import type { ReactNode } from "react";
 
+import { Icon, type IconName } from "../icon";
 import type { BackofficeStatusTone } from "./status-tone";
 
-/** A short note set apart from the content around it, such as a sync that is still running. */
+const TONE_ICONS: Record<BackofficeStatusTone, IconName> = {
+  info: "info",
+  live: "check-circle",
+  waiting: "alert-circle",
+  failed: "alert-triangle",
+  muted: "minus-circle",
+};
+
+/**
+ * A short note set apart from the content around it, such as a sync that is still running. A quiet
+ * card in the ink and stone of the rest of the page; only the badge carries the tone, so a
+ * warning stands out without tinting everything around it.
+ */
 export function Callout({
   tone,
   title,
@@ -16,10 +29,15 @@ export function Callout({
     <aside
       role={tone === "failed" ? "alert" : "status"}
       data-tone={tone}
-      className="bo-status-tone bo-status-surface border-l-2 p-3"
+      className="bo-status-tone flex gap-3 rounded-[10px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4"
     >
-      <p className="text-[10px] font-semibold tracking-[0.16em] uppercase">{title}</p>
-      <div className="mt-1 text-xs leading-5 text-[var(--bo-fg)]">{children}</div>
+      <span className="bo-status-surface flex size-8 shrink-0 items-center justify-center rounded-full">
+        <Icon name={TONE_ICONS[tone]} className="size-4" strokeWidth={2.25} />
+      </span>
+      <div className="min-w-0 pt-1">
+        <p className="text-sm leading-6 font-semibold text-[var(--bo-fg)]">{title}</p>
+        <div className="text-sm leading-6 text-pretty text-[var(--bo-muted)]">{children}</div>
+      </div>
     </aside>
   );
 }

@@ -37,7 +37,7 @@ export function LandingSection({
  * soft shadow. The visual sets its own background and overflow.
  */
 export const LANDING_FRAME_CLASS_NAME =
-  "rounded-[14px] border border-[color:var(--bo-border)] shadow-[0_1px_2px_rgb(11_11_10/0.06),0_24px_48px_-24px_rgb(11_11_10/0.3)]";
+  "rounded-[14px] border border-[color:var(--bo-border)] shadow-[0_1px_2px_color-mix(in_srgb,var(--bo-ink)_6%,transparent),0_24px_48px_-24px_color-mix(in_srgb,var(--bo-ink)_30%,transparent)]";
 
 /** A framed stage for a section's visual, set on the second panel color like the app's canvas. */
 export function LandingStage({ children }: { children: ReactNode }) {

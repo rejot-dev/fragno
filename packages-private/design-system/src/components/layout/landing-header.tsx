@@ -1,11 +1,11 @@
-import { LeywayMark } from "@fragno-private/design-system/brand/leyway-mark";
-import { LeywayWordmark } from "@fragno-private/design-system/brand/leyway-wordmark";
-import { cn } from "@fragno-private/design-system/cn";
-import { PillLabel, pillClassName } from "@fragno-private/design-system/controls/pill-button";
-import { Icon } from "@fragno-private/design-system/icon";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
+import { cn } from "../../cn";
+import { LeywayMark } from "../brand/leyway-mark";
+import { LeywayWordmark } from "../brand/leyway-wordmark";
+import { PillLabel, pillClassName } from "../controls/pill-button";
+import { Icon } from "../icon";
 import { useScrolled } from "./use-scrolled";
 
 // Mirrors the cells of the app's top bar, aligned to the page's content column. Every cell hugs
@@ -116,15 +116,16 @@ function usePublishedColumns() {
 /**
  * Provides the public Leyway product header, Marketplace link, and app entry point.
  * `startsOverDark` says whether the page opens on a dark surface marked `data-landing-dark`.
- * `nav` is the product's links and entry point, or, on pages that are already the way into the
- * app, only the way back home.
+ * `nav` is the product's links and entry point; on pages that are already the way into the app,
+ * only the way back home; or, on pages inside the app's flows such as approving a sign-in, what the
+ * page puts at the header's end, such as who is signed in.
  */
 export function LandingHeader({
   startsOverDark,
   nav,
 }: {
   startsOverDark: boolean;
-  nav: "product" | "back-home";
+  nav: "product" | "back-home" | { end: ReactNode };
 }) {
   const scrolled = useScrolled();
   const gridRef = usePublishedColumns();
@@ -139,7 +140,7 @@ export function LandingHeader({
       ref={headerRef}
       data-scrolled={scrolled || undefined}
       data-over-dark={overDarkSurface || undefined}
-      className="group/header sticky top-0 z-30 border-b border-transparent bg-white transition-[border-color,background-color] duration-400 ease-out [--landing-header-ink:#0b0b0a] data-[over-dark]:bg-transparent data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff] data-[scrolled]:border-[color-mix(in_srgb,var(--landing-header-ink)_8%,transparent)]"
+      className="group/header sticky top-0 z-30 border-b border-transparent bg-white transition-[border-color,background-color] duration-400 ease-out [--landing-header-ink:var(--bo-ink)] data-[over-dark]:bg-transparent data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff] data-[scrolled]:border-[color-mix(in_srgb,var(--landing-header-ink)_8%,transparent)]"
     >
       <div className={containerClassName}>
         <div
@@ -191,6 +192,14 @@ export function LandingHeader({
                 </span>
               </Link>
             </nav>
+          ) : typeof nav === "object" ? (
+            // Framed like the back link's cell, but reaching back over the free middle, so a long
+            // email can shrink into it. It is no column of its own, so it publishes none.
+            <div
+              className={`col-span-3 col-start-2 flex min-w-0 items-center justify-self-end border-l pl-4 max-[379px]:pl-2.5 md:border-r md:pr-4 ${cellSeparatorClassName}`}
+            >
+              {nav.end}
+            </div>
           ) : (
             // A single cell in the last column, framed on both sides from md up like the logo's.
             <nav aria-label="Back" className="col-start-4">

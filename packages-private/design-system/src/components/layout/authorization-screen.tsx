@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { FormContainer } from "../forms/form-container";
+import { LandingHeader } from "./landing-header";
 
 /** Shared approval presentation; callers own grant validation and protocol-specific forms. */
 export function AuthorizationScreen({
@@ -17,15 +17,22 @@ export function AuthorizationScreen({
   return (
     <div
       data-backoffice-root
-      className="relative isolate min-h-screen bg-[var(--bo-bg)] text-[var(--bo-fg)]"
+      className="relative isolate flex min-h-screen flex-col bg-[var(--bo-bg)] text-[var(--bo-fg)]"
     >
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(var(--bo-overlay),0.96),rgba(var(--bo-overlay),0.96)),linear-gradient(90deg,rgba(var(--bo-grid),0.45)_1px,transparent_1px),linear-gradient(0deg,rgba(var(--bo-grid),0.45)_1px,transparent_1px)] bg-[size:100%_100%,28px_28px,28px_28px]" />
-      <div className="relative mx-auto flex min-h-screen max-w-5xl items-center justify-center px-4 py-8">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(var(--bo-overlay),0.96),rgba(var(--bo-overlay),0.96)),linear-gradient(90deg,rgba(var(--bo-grid),0.45)_1px,transparent_1px),linear-gradient(0deg,rgba(var(--bo-grid),0.45)_1px,transparent_1px)] bg-[size:100%_100%,28px_28px,28px_28px]" />
+      <LandingHeader startsOverDark={false} nav="back-home" />
+      <div className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-8">
         <div className="w-full max-w-md">
           <h1 className="sr-only">{title}</h1>
-          <FormContainer title={title} description={description} eyebrow={eyebrow}>
-            {children}
-          </FormContainer>
+          {/* Stands out like the landing page's preview screen. */}
+          <section className="bo-screen-surface p-4">
+            <div className="space-y-2 border-b border-[color:var(--bo-border)] pb-3">
+              <p className="text-xs font-semibold text-[var(--bo-muted-2)]">{eyebrow}</p>
+              <h2 className="text-xl font-semibold text-[var(--bo-fg)]">{title}</h2>
+              <p className="text-sm text-[var(--bo-muted)]">{description}</p>
+            </div>
+            <div className="mt-3 space-y-3">{children}</div>
+          </section>
         </div>
       </div>
     </div>

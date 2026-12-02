@@ -2,6 +2,7 @@ import "@fragno-private/design-system/components.css";
 
 import { ButtonLink } from "@fragno-private/design-system/controls/button";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
+import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 import { Link } from "react-router";
 
 import {
@@ -13,7 +14,6 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 import { resolveMarketplaceListingRoute } from "../backoffice/marketplace/listing-route.server";
 import { marketplaceInstallEntryPath } from "../backoffice/marketplace/navigation";
 import { LandingFooter } from "../landing/landing-footer";
-import { LandingHeader } from "../landing/landing-header";
 import type { Route } from "./+types/listing";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {

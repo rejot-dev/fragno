@@ -38,7 +38,7 @@ export function LandingGetStarted() {
             <div className="mt-auto pt-10">
               <Link
                 to="/backoffice"
-                className="group inline-flex h-12 items-center gap-2 bg-[#0b0b0a] px-9 text-sm font-semibold text-white no-underline transition-opacity duration-150 outline-none [clip-path:polygon(0.75rem_0,100%_0,calc(100%-0.75rem)_100%,0_100%)] hover:opacity-85 focus-visible:opacity-85"
+                className="group inline-flex h-12 items-center gap-2 bg-[var(--bo-ink)] px-9 text-sm font-semibold text-white no-underline transition-opacity duration-150 outline-none [clip-path:polygon(0.75rem_0,100%_0,calc(100%-0.75rem)_100%,0_100%)] hover:opacity-85 focus-visible:opacity-85"
               >
                 {/* Trimmed to cap height and baseline, so the letters center in the button. */}
                 <span className="[text-box:trim-both_cap_alphabetic]">Start automating</span>
@@ -63,7 +63,7 @@ export function LandingGetStarted() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Talk to Velocity"
-                className="group inline-flex h-12 items-center gap-3 bg-[#e6e3df] px-9 no-underline transition-colors duration-150 outline-none [clip-path:polygon(0.75rem_0,100%_0,calc(100%-0.75rem)_100%,0_100%)] hover:bg-[#dcd8d3] focus-visible:bg-[#dcd8d3]"
+                className="group inline-flex h-12 items-center gap-3 bg-[var(--bo-stone-button)] px-9 no-underline transition-colors duration-150 outline-none [clip-path:polygon(0.75rem_0,100%_0,calc(100%-0.75rem)_100%,0_100%)] hover:bg-[var(--bo-stone-button-hover)] focus-visible:bg-[var(--bo-stone-button-hover)]"
               >
                 <VelocityLogo tone="brand" />
                 <Icon

@@ -42,7 +42,7 @@ export function ScreenFrame({
       {/* A low block resting on the page: a hard edge straight below, without blur like the app's
           selected-item shadow, reads as its side, in the border color so it shows in either theme;
           a faint soft shadow under it sets it down. */}
-      <div className="relative mx-auto w-[88cqw] overflow-hidden rounded-[1cqw] shadow-[0_0.5cqw_0_0_var(--bo-border),0_0.6cqw_1.6cqw_-0.2cqw_rgba(11,11,10,0.08)]">
+      <div className="relative mx-auto w-[88cqw] overflow-hidden rounded-[1cqw] shadow-[0_0.5cqw_0_0_var(--bo-border),0_0.6cqw_1.6cqw_-0.2cqw_color-mix(in_srgb,var(--bo-ink)_8%,transparent)]">
         {/* The bar sits outside the figure: inside an image, its controls would be hidden from
             assistive technology. */}
         <figure
@@ -72,7 +72,7 @@ export function ScreenFrame({
                 the part in focus stays the brightest. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-30 bg-[linear-gradient(102.34deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0.1)_20%,rgba(11,11,10,0.03)_20.3%,rgba(11,11,10,0.05)_100%)]"
+              className="pointer-events-none absolute inset-0 z-30 bg-[linear-gradient(102.34deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0.1)_20%,color-mix(in_srgb,var(--bo-ink)_3%,transparent)_20.3%,color-mix(in_srgb,var(--bo-ink)_5%,transparent)_100%)]"
             />
           </div>
         </figure>
