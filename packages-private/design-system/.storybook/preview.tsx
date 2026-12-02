@@ -8,18 +8,23 @@ import type { Preview } from "@storybook/react-vite";
 type BackofficeTheme = "light" | "dark";
 /** Whether animations run: as the system prefers, or as if chosen in the appearance menu. */
 type BackofficeMotion = "system" | "on" | "off";
+/** How a story sits in the frame: inset like a component on a canvas, or edge to edge like a page. */
+type BackofficeFrameKind = "component" | "page";
 
 // Stories render outside Backoffice, so this supplies what the app shell normally does: the
 // `.dark` class the theme keys off, the motion choice the appearance menu sets, the
 // [data-backoffice-root] scope the --bo-* tokens live under, and a router for components that
-// render links.
+// render links. Pages opt out of the inset with `parameters: { frame: "page" }`, so a sticky
+// header meets the top edge.
 function BackofficeFrame({
   theme,
   motion,
+  kind,
   children,
 }: {
   theme: BackofficeTheme;
   motion: BackofficeMotion;
+  kind: BackofficeFrameKind;
   children: ReactNode;
 }) {
   const isDark = theme === "dark";
@@ -42,7 +47,7 @@ function BackofficeFrame({
     <MemoryRouter>
       <div
         data-backoffice-root
-        className="min-h-screen bg-[var(--bo-bg)] p-6 font-sans text-[var(--bo-fg)]"
+        className={`min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] ${kind === "page" ? "" : "p-6"}`}
       >
         {children}
       </div>
@@ -89,6 +94,7 @@ const preview: Preview = {
             ? context.globals.motion
             : "system"
         }
+        kind={context.parameters.frame === "page" ? "page" : "component"}
       >
         <Story />
       </BackofficeFrame>

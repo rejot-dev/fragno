@@ -68,7 +68,7 @@ export function Sizes() {
 /** On a dark surface the pills follow the ink it sets, here white on the hero's film gray. */
 export function OnDarkSurface() {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[#232322] p-8 [--bo-bg:#0b0b0a] [--bo-fg:#ffffff]">
+    <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--bo-charcoal)] p-8 [--bo-bg:var(--bo-ink)] [--bo-fg:#ffffff]">
       <PillButtonLink to="/backoffice" variant="filled" size="default" ring={false}>
         <PillLabel>Open app</PillLabel>
         <PillArrow />

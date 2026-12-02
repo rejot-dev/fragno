@@ -291,7 +291,7 @@ function ProcessPanel({ process }: { process: Process }) {
             {/* Round like the page's calls to action, in their light gray. */}
             <button
               type="button"
-              className="mt-2 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-[#e6e3df] px-6 py-2 text-left text-sm transition-colors duration-150 outline-none hover:bg-[#dcd8d3] focus-visible:bg-[#dcd8d3]"
+              className="mt-2 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-[var(--bo-stone-button)] px-6 py-2 text-left text-sm transition-colors duration-150 outline-none hover:bg-[var(--bo-stone-button-hover)] focus-visible:bg-[var(--bo-stone-button-hover)]"
               onClick={() => {
                 setChanged(true);
                 // The next run already follows the changed workflow.

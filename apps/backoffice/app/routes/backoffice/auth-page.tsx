@@ -5,10 +5,10 @@ import {
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
 import { LandingHeroPhotoPlaceholder } from "@fragno-private/design-system/landing/hero-photo";
+import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 import type { ReactNode } from "react";
 
 import { LandingFooter } from "../landing/landing-footer";
-import { LandingHeader } from "../landing/landing-header";
 
 export const INK_LINK_CLASS_NAME =
   "font-semibold text-[var(--bo-fg)] underline decoration-[color-mix(in_srgb,var(--bo-fg)_30%,transparent)] underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current";
@@ -46,7 +46,7 @@ export function GitHubButton({
       <PillLabel>{label}</PillLabel>
       {/* At the pill's end, like the button inside the marketplace's search pill, so the label
           stays centered with the other pills'. */}
-      <span className="absolute top-1/2 right-1.5 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#0b0b0a] text-white">
+      <span className="absolute top-1/2 right-1.5 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--bo-ink)] text-white">
         <GitHubMark />
       </span>
     </PillButton>
@@ -103,7 +103,7 @@ export function AuthPage({
           screen behind the header and padded back down by its height and border. */}
       <main
         data-landing-dark
-        className="relative -mt-[calc(var(--spacing)*16+1px)] flex min-h-svh overflow-hidden bg-[#232322] pt-[calc(var(--spacing)*16+1px)] text-white"
+        className="relative -mt-[calc(var(--spacing)*16+1px)] flex min-h-svh overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
       >
         <div aria-hidden="true" className="landing-film-mono">
           <LandingHeroPhotoPlaceholder photo="fitz-roy" />

@@ -433,7 +433,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
             {/* Not a link yet: the case pages stay unpublished until they are ready, so the card
                 does not navigate. Hovering still clears its glass, to show the photo. */}
             <div
-              className={`group relative isolate flex min-h-[26rem] w-full flex-col overflow-hidden bg-[#0b0b0a] p-6 text-white ${fillsRow ? "sm:aspect-[2/1]" : "sm:aspect-square"} sm:min-h-0 xl:block xl:aspect-auto xl:h-[var(--case-height)] xl:pt-[calc(var(--case-height)*0.3)] xl:pb-20 ${slantClassNames.clip} ${slantClassNames.text}`}
+              className={`group relative isolate flex min-h-[26rem] w-full flex-col overflow-hidden bg-[var(--bo-ink)] p-6 text-white ${fillsRow ? "sm:aspect-[2/1]" : "sm:aspect-square"} sm:min-h-0 xl:block xl:aspect-auto xl:h-[var(--case-height)] xl:pt-[calc(var(--case-height)*0.3)] xl:pb-20 ${slantClassNames.clip} ${slantClassNames.text}`}
             >
               <img
                 src={`${story.image}?auto=format&fit=crop&w=1200&q=70`}
@@ -476,7 +476,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                     >
                       {/* Logos sit on a white disc so their own colors read over any photo. */}
                       <span className="flex size-5 items-center justify-center rounded-full bg-white">
-                        <ToolMark tool={tool} className="size-3 text-[#0b0b0a]" />
+                        <ToolMark tool={tool} className="size-3 text-[var(--bo-ink)]" />
                       </span>
                       {tool.name}
                     </span>

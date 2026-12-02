@@ -1,9 +1,9 @@
 import "@fragno-private/design-system/components.css";
 
 import { LANDING_CASES, LandingCase } from "@fragno-private/design-system/landing/cases";
+import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 
 import { LandingFooter } from "../landing/landing-footer";
-import { LandingHeader } from "../landing/landing-header";
 import type { Route } from "./+types/case";
 
 type CaseSlug = keyof typeof LANDING_CASES;

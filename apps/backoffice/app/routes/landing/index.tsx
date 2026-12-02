@@ -11,12 +11,15 @@ import {
 import { LoadingBar } from "@fragno-private/design-system/feedback/loading-bar";
 import { LandingHeroPhoto } from "@fragno-private/design-system/landing/hero-photo";
 import { LandingHomeSections } from "@fragno-private/design-system/landing/home";
+import {
+  LandingColumnLines,
+  LandingHeader,
+} from "@fragno-private/design-system/layout/landing-header";
+import { useScrolled } from "@fragno-private/design-system/layout/use-scrolled";
 import { lazy, Suspense } from "react";
 
 import { ScreenFrame } from "./dashboard-demo/screen-frame";
 import { LandingFooter } from "./landing-footer";
-import { LandingColumnLines, LandingHeader } from "./landing-header";
-import { useScrolled } from "./use-scrolled";
 
 // Preloaded like the brand font in root.tsx, so the headings paint in Outfit from the start.
 export function links() {
@@ -115,7 +118,7 @@ export default function LandingPage() {
         <section
           data-scrolled={scrolled || undefined}
           data-landing-dark
-          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[#232322] pt-[calc(var(--spacing)*16+1px)] text-white"
+          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
         >
           {/* The photo lies inside the film, so its grain covers the photo too. */}
           {/* The film's vignette at about half its usual strength: the photo's shade adds its own,
@@ -152,7 +155,7 @@ export default function LandingPage() {
                   The first column's lines both lie inside it, a pixel further in. Until the header
                   publishes its columns, the two sit side by side. The pills draw in the hero's
                   white ink. */}
-                <div className="mt-10 flex flex-wrap justify-center gap-3 [--bo-bg:#0b0b0a] [--bo-fg:#ffffff] lg:-mx-4 lg:grid lg:grid-cols-[var(--landing-header-columns,auto_1fr)] lg:gap-0">
+                <div className="mt-10 flex flex-wrap justify-center gap-3 [--bo-bg:var(--bo-ink)] [--bo-fg:#ffffff] lg:-mx-4 lg:grid lg:grid-cols-[var(--landing-header-columns,auto_1fr)] lg:gap-0">
                   <PillButtonLink
                     to="/backoffice"
                     variant="filled"

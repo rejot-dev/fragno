@@ -1,6 +1,7 @@
 import "./legal-document.css";
 import "@fragno-private/design-system/components.css";
 
+import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 import { Link } from "react-router";
 import rehypeSlug from "rehype-slug";
 import { type Components, defaultRehypePlugins, Streamdown } from "streamdown";
@@ -8,7 +9,6 @@ import { type Components, defaultRehypePlugins, Streamdown } from "streamdown";
 import privacyPolicy from "../../../content/legal/privacy-policy.md?raw";
 import subprocessors from "../../../content/legal/subprocessors.md?raw";
 import { LandingFooter } from "../landing/landing-footer";
-import { LandingHeader } from "../landing/landing-header";
 import type { Route } from "./+types/legal-document";
 
 const LEGAL_DOCUMENTS = {

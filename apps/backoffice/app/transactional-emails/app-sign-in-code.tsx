@@ -50,7 +50,7 @@ AppSignInCodeEmail.PreviewProps = {
   branding: {
     displayName: "Bookkeeping",
     logoUrl: "https://bookkeeping.example/logo.svg",
-    accentColor: "#c2560a",
+    accentColor: "#12856f",
     homeUrl: "https://bookkeeping.example",
     supportUrl: "https://bookkeeping.example/help",
   },

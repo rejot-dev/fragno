@@ -6,7 +6,7 @@ import { LandingHomeSections } from "./home";
 import { LandingPageColumn } from "./landing-section";
 import { LandingTools } from "./tools";
 
-export default { title: "Landing/Pages" };
+export default { title: "Landing/Pages", parameters: { frame: "page" } };
 
 /** The homepage as Backoffice renders it, between its header and footer. */
 export function Home() {

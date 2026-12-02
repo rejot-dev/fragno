@@ -1,10 +1,12 @@
 import "@fragno-private/design-system/components.css";
 
-import { Button } from "@fragno-private/design-system/controls/button";
-import { AuthorizationScreen } from "@fragno-private/design-system/layout/authorization-screen";
+import { AuthorizationDecision } from "@fragno-private/design-system/authorization/authorization-decision";
+import {
+  OAuthConsentReview,
+  OAuthConsentUnavailable,
+} from "@fragno-private/design-system/authorization/oauth-consent";
 import {
   Form,
-  Link,
   data,
   redirect,
   useNavigation,
@@ -106,101 +108,38 @@ export default function BackofficeOAuthConsent({
   actionData,
 }: Pick<Route.ComponentProps, "loaderData" | "actionData">) {
   const navigation = useNavigation();
-  const pending = navigation.state !== "idle";
   return (
-    <AuthorizationScreen
-      title="Authorize application"
-      description={`${consent.clientName} is requesting access to your account.`}
-      eyebrow="Leyway OAuth"
-    >
-      <div className="space-y-4">
-        <p className="text-sm text-[var(--bo-muted)]">
-          Signed in as <strong className="text-[var(--bo-fg)]">{consent.userEmail}</strong>
-        </p>
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-          <p className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Requested OAuth scopes
-          </p>
-          <ul className="mt-2 space-y-1 text-sm text-[var(--bo-fg)]">
-            {consent.scopes.map((scope) => (
-              <li key={scope} className="font-mono">
-                {scope}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-sm leading-6 text-pretty text-[var(--bo-muted)]">
-          {consent.scopes.includes(LEYWAY_MCP_OAUTH_SCOPE)
-            ? "Approval allows this MCP client to run Codemode as you, including in the Leyway workspaces you can access."
-            : "Approval allows this client to use the scopes and any additional requests listed here. It does not install an app or approve organization permissions; an app can act in an organization only after an owner or admin installs it there."}
-        </p>
-        {consent.resources.length > 0 ? (
-          <div className="text-xs text-[var(--bo-muted)]">
-            <p>Requested resources</p>
-            <ul className="mt-1 space-y-1 font-mono break-all">
-              {consent.resources.map((resource) => (
-                <li key={resource}>{resource}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {consent.claimsRequest !== null ? (
-          <div className="text-xs text-[var(--bo-muted)]">
-            <p>Additional OIDC claims request</p>
-            <pre className="mt-1 break-all whitespace-pre-wrap">{consent.claimsRequest}</pre>
-          </div>
-        ) : null}
-        <dl className="space-y-2 text-xs text-[var(--bo-muted)]">
-          <div>
-            <dt>Client ID</dt>
-            <dd className="mt-1 font-mono break-all">{consent.clientId}</dd>
-          </div>
-          <div>
-            <dt>Return to</dt>
-            <dd className="mt-1 break-all">{consent.redirectUri}</dd>
-          </div>
-        </dl>
-        {actionData ? (
-          <p role="alert" className="text-sm text-[var(--bo-failed)]">
-            {actionData.message}
-          </p>
-        ) : null}
-        <Form method="post" className="flex flex-col gap-2 sm:flex-row">
-          <Button variant="accent" type="submit" name="intent" value="approve" disabled={pending}>
-            {pending ? "Completing…" : "Approve"}
-          </Button>
-          <Button variant="secondary" type="submit" name="intent" value="deny" disabled={pending}>
-            Deny
-          </Button>
+    <OAuthConsentReview
+      request={consent}
+      grantSummary={
+        consent.scopes.includes(LEYWAY_MCP_OAUTH_SCOPE)
+          ? "Approval allows this MCP client to run Codemode as you, including in the Leyway workspaces you can access."
+          : "Approval allows this client to use the scopes and any additional requests listed here. It does not install an app or approve organization permissions; an app can act in an organization only after an owner or admin installs it there."
+      }
+      error={actionData?.message ?? null}
+      decision={
+        <Form method="post">
+          <AuthorizationDecision
+            approveLabel="Approve"
+            pendingLabel="Completing…"
+            pending={navigation.state !== "idle"}
+          />
         </Form>
-        <p className="text-xs leading-5 text-[var(--bo-muted-2)]">
-          Review or revoke this authorization in{" "}
-          <Link
-            to="/backoffice/settings/authorized-applications"
-            className="underline underline-offset-4 hover:text-[var(--bo-fg)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--bo-accent)]"
-          >
-            Settings → Authorized applications
-          </Link>
-          .
-        </p>
-      </div>
-    </AuthorizationScreen>
+      }
+      authorizedApplicationsHref="/backoffice/settings/authorized-applications"
+    />
   );
 }
 
 export function ErrorBoundary() {
   const error = useRouteError();
   return (
-    <AuthorizationScreen
-      title="Authorization unavailable"
-      description="Return to the application and start a new login."
-      eyebrow="Leyway OAuth"
-    >
-      <p role="alert" className="text-sm text-[var(--bo-failed)]">
-        {isRouteErrorResponse(error) && typeof error.data === "string"
+    <OAuthConsentUnavailable
+      message={
+        isRouteErrorResponse(error) && typeof error.data === "string"
           ? error.data
-          : "This authorization request could not be loaded."}
-      </p>
-    </AuthorizationScreen>
+          : "This authorization request could not be loaded."
+      }
+    />
   );
 }

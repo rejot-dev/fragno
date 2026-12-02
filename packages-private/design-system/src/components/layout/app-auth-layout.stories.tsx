@@ -3,7 +3,7 @@ import { Field } from "../controls/field";
 import { Input } from "../controls/input";
 import { AppAuthLayout } from "./app-auth-layout";
 
-export default { title: "Layout/App auth layout" };
+export default { title: "Layout/App auth layout", parameters: { frame: "page" } };
 
 const brand = {
   name: "Bookkeeping",

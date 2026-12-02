@@ -1,9 +1,9 @@
 import "@fragno-private/design-system/components.css";
 
 import { LandingAbout } from "@fragno-private/design-system/landing/about";
+import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 
 import { LandingFooter } from "../landing/landing-footer";
-import { LandingHeader } from "../landing/landing-header";
 
 export function meta() {
   return [

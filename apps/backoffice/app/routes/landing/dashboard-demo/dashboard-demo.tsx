@@ -316,7 +316,7 @@ function TopBar({ state, drawerOpen }: { state: DashboardDemoState; drawerOpen: 
     <header className="flex h-16 shrink-0 items-stretch border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)]">
       {/* The workspace tile takes the primary color; the demo's organization tile is black. */}
       {/* As wide as the collapsed sidebar below it, as the app's top bar is. */}
-      <div className="flex w-16 items-stretch border-r border-[color:var(--bo-border)] [--primary-foreground:#ffffff] [--primary:#0b0b0a]">
+      <div className="flex w-16 items-stretch border-r border-[color:var(--bo-border)]">
         <SelectorMenu>
           <SelectorMenuTrigger
             label="Organization"
@@ -476,7 +476,7 @@ function Shade({ shown }: { shown: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 z-40 bg-[#0b0b0a]/[0.07] transition-opacity duration-500 ease-out ${shown ? "opacity-100" : "opacity-0"}`}
+      className={`pointer-events-none absolute inset-0 z-40 bg-[var(--bo-ink)]/[0.07] transition-opacity duration-500 ease-out ${shown ? "opacity-100" : "opacity-0"}`}
     />
   );
 }

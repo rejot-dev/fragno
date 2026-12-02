@@ -13,7 +13,7 @@ export function LandingFooter() {
     // the theme colors its content reads instead of each element naming its own.
     <footer
       data-landing-dark
-      className="bg-[#232322] [--bo-accent:#f58a1f] [--bo-border:#3a3a38] [--bo-fg:#f1f4f9] [--bo-muted-2:#7d899c] [--bo-muted:#a8b3c5]"
+      className="bg-[var(--bo-charcoal)] [--bo-accent:#ffffff] [--bo-border:var(--bo-charcoal-border)] [--bo-fg:#f1f4f9] [--bo-muted-2:#7d899c] [--bo-muted:#a8b3c5]"
     >
       <div className="max-w-landing mx-auto px-7 py-16 sm:px-8 lg:px-12">
         <div className="grid gap-10 md:grid-cols-[1.3fr_0.7fr_0.7fr]">

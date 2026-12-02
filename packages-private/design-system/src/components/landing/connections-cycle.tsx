@@ -174,7 +174,7 @@ export function LandingConnectionsCycle() {
 
       <span
         aria-hidden="true"
-        className="absolute flex h-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[14px] bg-white text-[#0b0b0a] shadow-[0_1px_2px_rgba(11,11,10,0.12),0_10px_30px_-12px_rgba(11,11,10,0.35)]"
+        className="absolute flex h-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[14px] bg-white text-[var(--bo-ink)] shadow-[0_1px_2px_color-mix(in_srgb,var(--bo-ink)_12%,transparent),0_10px_30px_-12px_color-mix(in_srgb,var(--bo-ink)_35%,transparent)]"
         style={{ left: HUB_X, top: CENTER_Y, width: HUB_WIDTH }}
       >
         <LeywayMark className="h-7 w-auto" />
@@ -195,8 +195,8 @@ export function LandingConnectionsCycle() {
               reentering ? "" : "transition-[top,width,height,box-shadow] ease-out"
             } ${
               highlighted
-                ? "shadow-[0_0_0_2px_currentColor,0_18px_40px_-14px_rgba(11,11,10,0.55)]"
-                : "shadow-[0_1px_2px_rgba(11,11,10,0.12)]"
+                ? "shadow-[0_0_0_2px_currentColor,0_18px_40px_-14px_color-mix(in_srgb,var(--bo-ink)_55%,transparent)]"
+                : "shadow-[0_1px_2px_color-mix(in_srgb,var(--bo-ink)_12%,transparent)]"
             }`}
             style={{
               left: PIPE_X,

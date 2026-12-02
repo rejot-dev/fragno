@@ -183,9 +183,18 @@
   --radius: 0.75rem;
   --spacing: 0.2rem;
 
-  /* Light theme: warm paper + navy ink, with a bright orange primary. The primary is the one brand hue,
-     with navy text on it; the deeper burnt orange rings focus, and the navy is the ink and the dark
-     surfaces. */
+  /* The brand's monochrome: near-black ink, the charcoal of the public pages' hero and footer, and
+     the stone of light bands and secondary buttons. The same in both themes, because the public
+     pages always render light. */
+  --bo-ink: #0b0b0a;
+  --bo-charcoal: #232322;
+  --bo-charcoal-border: #3a3a38;
+  --bo-stone: #ececea;
+  --bo-stone-button: #e6e3df;
+  --bo-stone-button-hover: #dcd8d3;
+
+  /* Light theme: warm paper + navy text, with the ink as the brand's primary and white labels on
+     it. */
   --background: #fbf9f8;
   --foreground: #111827;
   --card: oklch(0.995 0.006 255);
@@ -193,22 +202,22 @@
   --popover: oklch(0.995 0.006 255);
   --popover-foreground: #111827;
 
-  --primary: #f58a1f;
-  --primary-foreground: #111827;
+  --primary: var(--bo-ink);
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.965 0.01 255);
   --secondary-foreground: oklch(0.23 0.04 265);
   --muted: oklch(0.965 0.01 255);
   --muted-foreground: oklch(0.54 0.04 265);
-  --accent: #fff0e0;
+  --accent: var(--bo-stone);
   --accent-foreground: #111827;
 
   --destructive: oklch(0.6 0.23 25);
   --border: #ece9e6;
   --input: #ece9e6;
-  --ring: #c2560a;
+  --ring: var(--bo-ink);
 
   /* Charts: slightly more vibrant (still accessible on light bg) */
-  --chart-1: oklch(0.62 0.23 40);
+  --chart-1: oklch(0.55 0.22 295);
   --chart-2: oklch(0.6 0.14 185);
   --chart-3: oklch(0.5 0.14 230);
   --chart-4: oklch(0.74 0.2 85);
@@ -219,14 +228,14 @@
   --sidebar-foreground: #111827;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: #fff0e0;
+  --sidebar-accent: var(--bo-stone);
   --sidebar-accent-foreground: #111827;
   --sidebar-border: #ece9e6;
-  --sidebar-ring: #c2560a;
+  --sidebar-ring: var(--bo-ink);
 }
 
 .dark {
-  /* Dark theme: the footer's navy with a bright orange primary */
+  /* Dark theme: navy surfaces, with the primary inverted to near-white and ink labels on it. */
   --background: #0b111d;
   --foreground: oklch(0.97 0.01 255);
   --card: #111827;
@@ -234,19 +243,19 @@
   --popover: #111827;
   --popover-foreground: oklch(0.97 0.01 255);
 
-  --primary: #f58a1f;
-  --primary-foreground: #111827;
+  --primary: #f4f4f2;
+  --primary-foreground: var(--bo-ink);
   --secondary: oklch(0.26 0.03 265);
   --secondary-foreground: oklch(0.97 0.01 255);
   --muted: oklch(0.26 0.03 265);
   --muted-foreground: oklch(0.75 0.02 255);
-  --accent: #3a1f0a;
+  --accent: #1c2536;
   --accent-foreground: oklch(0.97 0.01 255);
 
   --destructive: oklch(0.72 0.2 25);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: #f58a1f;
+  --ring: var(--primary);
 
   --chart-1: oklch(0.7 0.2 264);
   --chart-2: oklch(0.78 0.16 165);
@@ -258,15 +267,15 @@
   --sidebar-foreground: oklch(0.97 0.01 255);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: #3a1f0a;
+  --sidebar-accent: #1c2536;
   --sidebar-accent-foreground: oklch(0.97 0.01 255);
   --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: #f58a1f;
+  --sidebar-ring: var(--primary);
 }
 
 /* Backoffice + landing palette. Both surfaces render inside [data-backoffice-root];
    this file is the single source of truth for all theme tokens. The accent resolves --primary per
-   theme, so the brand hue is defined once above. */
+   theme, so the brand colour is defined once above. */
 [data-backoffice-root] {
   --bo-bg: #fbf9f8;
   /* Resolved here, so surfaces that redefine --bo-bg (the side drawer) still match the top bar. */
@@ -284,19 +293,17 @@
   --bo-border: #ece9e6;
   --bo-border-strong: #ece9e6;
   --bo-accent: var(--primary);
-  --bo-accent-strong: #8a3a05;
-  --bo-accent-bg: #fff0e0;
-  --bo-accent-fg: #8a3a05;
-  /* The bright primary reads at only 2.3:1 on the light surfaces, so accent text and icons use this
-     deeper orange (5.3:1 or more) and the primary stays for fills. */
-  --bo-accent-text: #a84a08;
+  --bo-accent-strong: var(--bo-ink);
+  --bo-accent-bg: var(--bo-stone);
+  --bo-accent-fg: var(--bo-ink);
+  --bo-accent-text: var(--bo-ink);
   /* rgba() needs channels, so this mirrors --primary and must change with it. */
-  --bo-accent-rgb: 245, 138, 31;
-  /* Buttons are the brighter orange from the landing hero, with navy labels for contrast; the deeper
-     --bo-accent-text stays for text and links. Hover deepens the orange. */
-  --bo-btn-bg: #e8730f;
-  --bo-btn-bg-hover: #d4650c;
-  --bo-btn-fg: #111827;
+  --bo-accent-rgb: 11, 11, 10;
+  /* Buttons are ink with white labels, like the public pages' calls to action. Hover lifts the ink
+     to charcoal. */
+  --bo-btn-bg: var(--bo-ink);
+  --bo-btn-bg-hover: var(--bo-charcoal);
+  --bo-btn-fg: #ffffff;
   --bo-blue-1: #1f4ecc;
   --bo-blue-2: #2b5ce6;
   --bo-blue-3: #6f91ed;
@@ -334,13 +341,14 @@
   --bo-muted-2: #8f9bb2;
   --bo-border: #273145;
   --bo-border-strong: #4a5a78;
-  --bo-accent-strong: #ffc58f;
-  --bo-accent-bg: #3a1f0a;
-  --bo-accent-fg: #ffe0c2;
+  --bo-accent-strong: #ffffff;
+  --bo-accent-bg: #1c2536;
+  --bo-accent-fg: #f8fbff;
   --bo-accent-text: var(--primary);
-  --bo-accent-rgb: 245, 138, 31;
-  --bo-btn-bg: #f58a1f;
-  --bo-btn-bg-hover: #ffa040;
+  --bo-accent-rgb: 244, 244, 242;
+  --bo-btn-bg: var(--primary);
+  --bo-btn-bg-hover: #ffffff;
+  --bo-btn-fg: var(--bo-ink);
   --bo-blue-1: #6e9cff;
   --bo-blue-2: #8eb2ff;
   --bo-blue-3: #abc7ff;

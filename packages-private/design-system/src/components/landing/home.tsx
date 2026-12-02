@@ -52,7 +52,7 @@ export function LandingHomeSections() {
       </div>
       {/* The page closes on a plain light gray, with the light theme's ink in both themes, so the
           footer's dark gray below reads as the page's end. */}
-      <div className="mt-24 bg-[#ececea] pt-24 pb-24 text-[#111827] [--bo-bg:#ececea] [--bo-fg:#111827] [--bo-muted:#56647a] sm:mt-32 sm:pt-32 sm:pb-32">
+      <div className="mt-24 bg-[var(--bo-stone)] pt-24 pb-24 text-[#111827] [--bo-bg:var(--bo-stone)] [--bo-fg:#111827] [--bo-muted:#56647a] sm:mt-32 sm:pt-32 sm:pb-32">
         <Column>
           <LandingClosing />
         </Column>

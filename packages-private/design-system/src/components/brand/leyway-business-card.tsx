@@ -19,7 +19,7 @@ export type LeywayBusinessCardPerson = {
  */
 export function LeywayBusinessCardFront() {
   return (
-    <CardFace className="bg-[#0b0b0a] text-white">
+    <CardFace className="bg-[var(--bo-ink)] text-white">
       <div className="absolute inset-0 flex items-center justify-center">
         <Lockup wordmarkHeightMm={10} />
       </div>
@@ -34,7 +34,7 @@ export function LeywayBusinessCardFront() {
  */
 export function LeywayBusinessCardBack({ person }: { person: LeywayBusinessCardPerson }) {
   return (
-    <CardFace className="bg-white text-[#0b0b0a]">
+    <CardFace className="bg-white text-[var(--bo-ink)]">
       <div className="absolute inset-0 flex flex-col justify-between px-[6mm] pt-[5.5mm] pb-[6mm]">
         <Lockup wordmarkHeightMm={4.5} />
         <div className="flex items-end justify-between gap-[3mm]">
@@ -43,7 +43,7 @@ export function LeywayBusinessCardBack({ person }: { person: LeywayBusinessCardP
               <p className="font-heading text-[5.2mm] leading-[1.05] font-light tracking-[-0.02em]">
                 {person.name}
               </p>
-              <p className="mt-[1mm] text-[2.4mm] leading-tight font-light text-[#0b0b0a]/60">
+              <p className="mt-[1mm] text-[2.4mm] leading-tight font-light text-[var(--bo-ink)]/60">
                 {person.role}
               </p>
             </div>
@@ -52,7 +52,7 @@ export function LeywayBusinessCardBack({ person }: { person: LeywayBusinessCardP
               <ContactLine label="Phone" value={person.phone} />
             </dl>
           </div>
-          <p className="inline-flex h-[6.5mm] shrink-0 items-center gap-[1mm] rounded-full border border-[#0b0b0a]/30 px-[3mm] text-[2.2mm] font-semibold">
+          <p className="inline-flex h-[6.5mm] shrink-0 items-center gap-[1mm] rounded-full border border-[var(--bo-ink)]/30 px-[3mm] text-[2.2mm] font-semibold">
             {/* Trimmed to cap height and baseline, so the letters center on the arrow, as in every
                 round button on the landing page. */}
             <span className="[text-box:trim-both_cap_alphabetic]">{person.website}</span>
@@ -88,7 +88,7 @@ function Lockup({ wordmarkHeightMm }: { wordmarkHeightMm: number }) {
 function ContactLine({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="text-[#0b0b0a]/45">{label}</dt>
+      <dt className="text-[var(--bo-ink)]/45">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </>
   );

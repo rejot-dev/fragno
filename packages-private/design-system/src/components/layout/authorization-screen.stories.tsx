@@ -2,7 +2,7 @@ import { Button } from "../controls/button";
 import { Checkbox } from "../controls/checkbox";
 import { AuthorizationScreen } from "./authorization-screen";
 
-export default { title: "Layout/Authorization screen" };
+export default { title: "Layout/Authorization screen", parameters: { frame: "page" } };
 
 export function Default() {
   return (

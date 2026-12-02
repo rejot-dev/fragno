@@ -1,7 +1,7 @@
 import { Button } from "../controls/button";
 import { StandalonePage, StandalonePageAccount } from "./standalone-page";
 
-export default { title: "Layout/Standalone page" };
+export default { title: "Layout/Standalone page", parameters: { frame: "page" } };
 
 export function AccountSetup() {
   return (
