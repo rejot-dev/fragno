@@ -33,6 +33,7 @@ import type {
 } from "@/file-collection/file-collection";
 import { inferFileContentType } from "@/file-collection/file-content-type";
 import { createBackofficeSystemFileCollection } from "@/files/content/system";
+import { isSuccessStatus } from "@/fragno/runtime-tools/runtime-errors";
 import { createUploadRouteCaller, type UploadRouteCaller } from "@/fragno/upload-server";
 import { readBoundedBytes } from "@/lib/bounded-bytes";
 
@@ -606,7 +607,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
   async appendFile(path: string, content: string | Uint8Array): Promise<void> {
     const resolved = this.#resolveWritableUploadPath(path, "append");
     const appendedBytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
-    const existingEntry = await this.#assertWritableFilePath(resolved, "append");
+    const existingEntry = await this.#getWritableFileEntry(resolved, "append");
     if (existingEntry) {
       const existingFile = await this.#upload.collection.getFile(resolved.relativePath);
       if (!existingFile || existingEntry.contentVersion === undefined) {
@@ -774,7 +775,6 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
   async cp(src: string, dest: string): Promise<void> {
     const source = this.#resolveWritableUploadPath(src, "cp");
     const destination = this.#resolveWritableUploadPath(dest, "cp");
-    await this.#assertWritableFilePath(destination, "cp");
     await this.#writeResolvedUploadFile(destination, await this.readFileBytes(source.absolutePath));
   }
 
@@ -785,9 +785,17 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
     if (source.absolutePath === destination.absolutePath) {
       return;
     }
+    // Upload lets a batch write where the files it deletes were, which a move must not: a file
+    // cannot move below itself, nor onto a folder it is the last file of.
+    if (destination.absolutePath.startsWith(`${source.absolutePath}/`)) {
+      throw stateError("ENOTDIR", "mv", destination.absolutePath);
+    }
+    if (source.absolutePath.startsWith(`${destination.absolutePath}/`)) {
+      throw stateError("EISDIR", "mv", destination.absolutePath);
+    }
 
     const [destinationEntry, content] = await Promise.all([
-      this.#assertWritableFilePath(destination, "mv"),
+      this.#getWritableFileEntry(destination, "mv"),
       this.readFileBytes(source.absolutePath),
     ]);
     const preparedUploadId = await this.#prepareUploadFile(
@@ -808,6 +816,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
           {
             kind: "write",
             uploadId: preparedUploadId,
+            fileKey: this.#toUploadKey(destination.relativePath),
             precondition: destinationPrecondition,
           },
           {
@@ -818,10 +827,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
         ],
       },
     });
-    requireUploadMutation(
-      response,
-      `move '${source.absolutePath}' to '${destination.absolutePath}'`,
-    );
+    requireUploadWrite(response, "mv", destination.absolutePath);
     this.#invalidateUploadTree();
   }
 
@@ -931,8 +937,10 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
         `Unable to apply file edits: ${response.error.message} (${response.error.code}, HTTP ${response.status}).`,
       );
     }
-    if (response.type !== "json") {
-      throw new Error(`Unable to apply file edits: Upload returned ${response.type}.`);
+    if (response.type !== "json" || !isSuccessStatus(response.status)) {
+      throw new Error(
+        `Unable to apply file edits: Upload returned ${response.type}, HTTP ${response.status}.`,
+      );
     }
     this.#invalidateUploadTree();
     return {
@@ -1045,38 +1053,21 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
   }
 
   async #writeUploadFile(path: string, content: string | Uint8Array): Promise<void> {
-    const resolved = this.#resolveWritableUploadPath(path, "write");
-    await this.#assertWritableFilePath(resolved, "write");
-    await this.#writeResolvedUploadFile(resolved, content);
+    await this.#writeResolvedUploadFile(this.#resolveWritableUploadPath(path, "write"), content);
   }
 
-  async #assertWritableFilePath(
+  /**
+   * The file a write replaces; null when there is none. Upload refuses a file below another file
+   * or in place of a directory, which `requireUploadWrite` reports.
+   */
+  async #getWritableFileEntry(
     resolved: ResolvedStatePath,
     operation: string,
   ): Promise<UploadFileEntry | null> {
     if (!resolved.relativePath) {
       throw stateError("EISDIR", operation, resolved.absolutePath);
     }
-
-    const existingFile = await this.#getUploadFileEntry(resolved.relativePath);
-    if (existingFile) {
-      return existingFile;
-    }
-
-    const tree = await this.#getUploadTree();
-    const target = tree.entries.find((entry) => entry.path === resolved.relativePath);
-    if (target?.kind === "directory") {
-      throw stateError("EISDIR", operation, resolved.absolutePath);
-    }
-
-    const parentFile = tree.entries.find(
-      (entry) => entry.kind === "file" && resolved.relativePath.startsWith(`${entry.path}/`),
-    );
-    if (parentFile) {
-      throw stateError("ENOTDIR", operation, resolved.absolutePath);
-    }
-
-    return null;
+    return await this.#getUploadFileEntry(resolved.relativePath);
   }
 
   async #requireUploadFileEntry(
@@ -1125,6 +1116,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
     }
     const prepared = await this.#upload.routes("PUT", "/uploads/:uploadId/content", {
       pathParams: { uploadId: created.data.uploadId },
+      query: { key: created.data.fileKey },
       headers: { "content-type": "application/octet-stream" },
       body: new Blob([Uint8Array.from(content)]).stream(),
     });
@@ -1157,9 +1149,10 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
     if (precondition) {
       form.set("precondition", JSON.stringify(precondition));
     }
-    requireUploadMutation(
+    requireUploadWrite(
       await this.#upload.routes("POST", "/files", { body: form }),
-      `write '${resolved.absolutePath}'`,
+      "write",
+      resolved.absolutePath,
     );
     this.#invalidateUploadTree();
   }
@@ -1170,9 +1163,10 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
     form.set("filename", "dir-marker");
     form.set("metadata", JSON.stringify({ __docsDirectoryMarker: true }));
     form.set("file", new Blob([""], { type: DIRECTORY_MARKER_CONTENT_TYPE }));
-    requireUploadMutation(
+    requireUploadWrite(
       await this.#upload.routes("POST", "/files", { body: form }),
-      `create directory '${this.#toUploadAbsolutePath(relativePath)}'`,
+      "mkdir",
+      this.#toUploadAbsolutePath(relativePath),
     );
     this.#invalidateUploadTree();
   }
@@ -1483,15 +1477,11 @@ const requireContentRevision = (
   return Number(entry.contentVersion);
 };
 
+// A body without a Fragno error code, such as an empty 5xx, still failed.
 const requireUploadMutation = (
   response:
-    | { type: "json" }
-    | {
-        type: "error";
-        error: { message: string; code: string };
-        status: number;
-      }
-    | { type: string },
+    | { type: "error"; error: { message: string; code: string }; status: number }
+    | { type: string; status: number },
   operation: string,
 ): void => {
   if (response.type === "error" && "error" in response) {
@@ -1499,9 +1489,28 @@ const requireUploadMutation = (
       `Unable to ${operation}: ${response.error.message} (${response.error.code}, HTTP ${response.status}).`,
     );
   }
-  if (response.type !== "json") {
-    throw new Error(`Unable to ${operation}: Upload returned ${response.type}.`);
+  if (response.type !== "json" || !isSuccessStatus(response.status)) {
+    throw new Error(
+      `Unable to ${operation}: Upload returned ${response.type}, HTTP ${response.status}.`,
+    );
   }
+};
+
+/** A write's failure; one Upload refuses for the file's place carries its POSIX code. */
+const requireUploadWrite = (
+  response: Parameters<typeof requireUploadMutation>[0],
+  operation: string,
+  path: string,
+): void => {
+  if (response.type === "error" && "error" in response) {
+    if (response.error.code === "FILE_PARENT_IS_FILE") {
+      throw stateError("ENOTDIR", operation, path);
+    }
+    if (response.error.code === "FILE_HAS_CHILDREN") {
+      throw stateError("EISDIR", operation, path);
+    }
+  }
+  requireUploadMutation(response, `${operation} '${path}'`);
 };
 
 const sharedMountPath = (name: string): string => `${SHARED_MOUNT_POINT}/${name}`;

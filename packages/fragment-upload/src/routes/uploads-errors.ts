@@ -8,6 +8,8 @@ export const uploadErrorCodes = [
   "UPLOAD_EXPIRED",
   "UPLOAD_INVALID_STATE",
   "FILE_PRECONDITION_FAILED",
+  "FILE_PARENT_IS_FILE",
+  "FILE_HAS_CHILDREN",
   "FILE_TOO_LARGE",
   "INVALID_FILE_KEY",
   "INVALID_CHECKSUM",
@@ -35,6 +37,9 @@ export function handleUploadServiceError<Code extends string>(
       return error({ message: "File deleted", code }, 410);
     case "FILE_PRECONDITION_FAILED":
       return error({ message: "File changed after it was read", code }, 412);
+    case "FILE_PARENT_IS_FILE":
+    case "FILE_HAS_CHILDREN":
+      return error({ message: cause.message, code }, 409);
     case "FILE_TOO_LARGE":
       return error({ message: cause.message, code }, 413);
     case "UPLOAD_NOT_FOUND":

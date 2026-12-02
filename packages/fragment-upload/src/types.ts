@@ -32,6 +32,8 @@ export type PreparedFileBatchEntry =
   | {
       kind: "write";
       uploadId: string;
+      /** The upload's file key, so the batch knows every key it writes before reading. */
+      fileKey: string;
       precondition?: UploadFileWritePrecondition;
     }
   | {

@@ -7,8 +7,8 @@ description: HTTP endpoints for uploads and files.
 
 - `POST /uploads` — create an upload session.
 - `GET /uploads/:uploadId` — read upload status.
-- `PUT /uploads/:uploadId/content` — send the upload's content. It publishes the file, or prepares
-  it when the upload's `publicationMode` is `batch`.
+- `PUT /uploads/:uploadId/content?key=<fileKey>` — send the upload's content, naming its file key.
+  It publishes the file, or prepares it when the upload's `publicationMode` is `batch`.
 - `GET /uploads/:uploadId/content` — read a prepared upload's content before its batch commits.
 - `POST /uploads/:uploadId/abort` — abort an upload.
 
@@ -23,8 +23,8 @@ Notes:
 
 - `POST /files` — upload and publish a file in one multipart request, optionally with a
   `precondition`.
-- `POST /files/commit-prepared` — atomically publish prepared uploads, delete files, and assert file
-  revisions.
+- `POST /files/commit-prepared` — atomically publish prepared uploads, each named with its
+  `fileKey`, delete files, and assert file revisions.
 - `POST /files/apply-edits` — apply text edits to files atomically.
 - `GET /files` — list files with cursor pagination and an optional `prefix` filter.
 - `POST /files/snapshots` — read many files' metadata and revisions at once.
@@ -43,6 +43,8 @@ Notes:
 - `FILE_NOT_FOUND`
 - `FILE_DELETED`
 - `FILE_PRECONDITION_FAILED`
+- `FILE_PARENT_IS_FILE` — the write would put a file below another file.
+- `FILE_HAS_CHILDREN` — the write would put a file where files sit below its key.
 - `FILE_TOO_LARGE`
 - `INVALID_FILE_KEY`
 - `INVALID_CHECKSUM`

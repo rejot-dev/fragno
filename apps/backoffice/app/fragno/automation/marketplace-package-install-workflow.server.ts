@@ -582,6 +582,9 @@ export function defineMarketplacePackageInstallWorkflow(
       for (const planned of installationPlan.writes) {
         const { source } = planned;
         const targetPath = `${input.installationRoot}/${source.relativePath}`;
+        // From the plan, not a step's stored output, so installs that began before uploads named
+        // their file key replay unchanged.
+        const fileKey = targetPath.slice("/workspace/".length);
         // Synchronous: workflow code may await only steps.
         const stepKey = createHash("sha256").update(source.relativePath).digest("hex");
 
@@ -596,7 +599,7 @@ export function defineMarketplacePackageInstallWorkflow(
             await assertMarketplaceSourceBytesMatch(source, sourceBytes);
             const response = await destinationUploadRoutes("POST", "/uploads", {
               body: {
-                fileKey: targetPath.slice("/workspace/".length),
+                fileKey,
                 filename: source.relativePath.split("/").at(-1)!,
                 sizeBytes: sourceBytes.byteLength,
                 contentType: source.contentType,
@@ -641,7 +644,7 @@ export function defineMarketplacePackageInstallWorkflow(
             await assertMarketplaceSourceBytesMatch(source, sourceBytes);
             const response = await destinationUploadRoutes("PUT", "/uploads/:uploadId/content", {
               pathParams: { uploadId: uploadSession.uploadId },
-              query: {},
+              query: { key: fileKey },
               headers: { "content-type": "application/octet-stream" },
               body: new Blob([Uint8Array.from(sourceBytes)]),
             });
@@ -696,6 +699,7 @@ export function defineMarketplacePackageInstallWorkflow(
                 ...preparedWrites.map((write) => ({
                   kind: "write" as const,
                   uploadId: write.uploadId,
+                  fileKey: write.fileKey,
                   precondition: write.precondition,
                 })),
                 ...installationPlan.deletes.map((deletion) => ({

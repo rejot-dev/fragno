@@ -2,6 +2,8 @@ import { defineRoutes } from "@fragno-dev/core";
 
 import { uploadFragmentDefinition } from "../definition";
 import { readContent } from "../services/content";
+import { UploadServiceError } from "../services/errors";
+import { resolveFileKeyInput } from "../services/helpers";
 import { toFileMutationResult, uploadCompletionResultSchema } from "./shared";
 import {
   abortUploadOutputSchema,
@@ -117,19 +119,26 @@ export const uploadRoutesFactory = defineRoutes(uploadFragmentDefinition).create
       defineRoute({
         method: "PUT",
         path: "/uploads/:uploadId/content",
+        // The file the upload stores, which publishing an immediate upload checks the place of.
+        queryParameters: ["key"],
         contentType: "application/octet-stream",
         outputSchema: uploadCompletionResultSchema,
         errorCodes: uploadErrorCodes,
         handler: async function storeUploadContent(context, { json, error }) {
           const { uploadId } = context.pathParams;
           try {
+            const key = context.query.get("key");
+            if (key === null) {
+              throw new UploadServiceError("INVALID_REQUEST", "The upload's file key is missing.");
+            }
+            const { fileKey } = resolveFileKeyInput({ fileKey: key });
             const content = await readContent(
               context.bodyStream(),
               config.maxFileBytes,
               `Upload ${uploadId}`,
             );
             const stored = await this.handlerTx()
-              .withServiceCalls(() => [services.storeUploadContent(uploadId, content)])
+              .withServiceCalls(() => [services.storeUploadContent(uploadId, fileKey, content)])
               .transform(({ serviceResult: [result] }) => result)
               .execute();
 

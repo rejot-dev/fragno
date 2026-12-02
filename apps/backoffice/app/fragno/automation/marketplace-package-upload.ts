@@ -51,15 +51,18 @@ export async function createMarketplacePackageUpload({
 export async function transferMarketplacePackageUpload({
   routes,
   uploadId,
+  fileKey,
   content,
 }: {
   routes: UploadRouteCaller;
   uploadId: string;
+  /** The upload's file key, which the content names. */
+  fileKey: string;
   content: Uint8Array;
 }): Promise<PreparedFileWrite> {
   const response = await routes("PUT", "/uploads/:uploadId/content", {
     pathParams: { uploadId },
-    query: {},
+    query: { key: fileKey },
     headers: { "content-type": "application/octet-stream" },
     body: new Blob([Uint8Array.from(content)]),
   });

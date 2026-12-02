@@ -62,6 +62,7 @@ const preparedFileBatchEntrySchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("write"),
     uploadId: z.string().min(1),
+    fileKey: z.string().min(1),
     precondition: fileWritePreconditionSchema.optional(),
   }),
   z.object({
@@ -202,6 +203,8 @@ const stateTextMatchSchema = z.object({
 const errorCodes = [
   "UPLOAD_NOT_FOUND",
   "FILE_PRECONDITION_FAILED",
+  "FILE_PARENT_IS_FILE",
+  "FILE_HAS_CHILDREN",
   "FILE_NOT_FOUND",
   "FILE_DELETED",
   "FILE_TOO_LARGE",
@@ -497,14 +500,10 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
         handler: async function ({ input }, { json, error }) {
           const payload = await input.valid();
           try {
-            const entries = payload.entries.map((entry) =>
-              entry.kind === "write"
-                ? entry
-                : {
-                    ...entry,
-                    fileKey: resolveFileKeyInput({ fileKey: entry.fileKey }).fileKey,
-                  },
-            );
+            const entries = payload.entries.map((entry) => ({
+              ...entry,
+              fileKey: resolveFileKeyInput({ fileKey: entry.fileKey }).fileKey,
+            }));
             const result = await this.handlerTx()
               .withServiceCalls(() => [services.commitPreparedFileWrites(entries)])
               .transform(({ serviceResult: [committed] }) => committed)

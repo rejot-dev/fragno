@@ -41,9 +41,12 @@ export const uploadsContentCommand = define({
     const contentType = ctx.values["content-type"] ?? DEFAULT_CONTENT_TYPE;
 
     const client = createClientFromContext(ctx);
+    // The content names the file it stores, which the upload knows.
+    const { fileKey } = (await client.getUpload(uploadId)) as { fileKey: string };
     const stream = createReadStream(filePath);
     const response = await client.uploadContent(
       uploadId,
+      fileKey,
       Readable.toWeb(stream) as BodyInit,
       contentType,
     );

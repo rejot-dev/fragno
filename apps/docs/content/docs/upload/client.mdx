@@ -37,8 +37,8 @@ await helpers.createUploadAndTransfer(file, {
 ### `createUploadAndTransfer`
 
 - Creates an upload.
-- Streams the file's content to `PUT /uploads/:uploadId/content`, reporting progress, and falls back
-  to a buffered request when the browser cannot stream request bodies.
+- Streams the file's content to `PUT /uploads/:uploadId/content?key=<fileKey>`, reporting progress,
+  and falls back to a buffered request when the browser cannot stream request bodies.
 - Returns the published file, or the prepared write for a `batch` upload.
 
 ### `downloadFile`

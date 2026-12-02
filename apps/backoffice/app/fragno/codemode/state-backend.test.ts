@@ -876,6 +876,19 @@ describe("BackofficeStateBackend", () => {
       );
     });
 
+    test("moving a file below itself or onto its own folder throws and preserves it", async () => {
+      const upload = new MemoryUploadObject({ notes: "notes", "drafts/only.md": "only" });
+      const tools = createStateTools(upload);
+
+      await expect(
+        tools.mv?.execute({ src: "/workspace/notes", dest: "/workspace/notes/today.md" }),
+      ).rejects.toThrow("ENOTDIR");
+      await expect(
+        tools.mv?.execute({ src: "/workspace/drafts/only.md", dest: "/workspace/drafts" }),
+      ).rejects.toThrow("EISDIR");
+      expect(upload.readyKeys()).toEqual(["drafts/only.md", "notes"]);
+    });
+
     test("moving a directory throws EISDIR and preserves every source descendant", async () => {
       const upload = new MemoryUploadObject({
         "source/first.txt": "first",

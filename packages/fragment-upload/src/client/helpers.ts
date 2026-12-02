@@ -345,7 +345,9 @@ export const createUploadHelpers = (input: {
     const totalBytes = sizeBytes;
     let bytesUploaded = 0;
 
-    const contentUrl = buildUrl(`/uploads/${encodeURIComponent(upload.uploadId)}/content`);
+    const contentUrl = buildUrl(
+      `/uploads/${encodeURIComponent(upload.uploadId)}/content?${new URLSearchParams({ key: upload.fileKey })}`,
+    );
     const contentUrlValidationError = validateContentUrl(contentUrl);
     if (contentUrlValidationError) {
       throw new Error(`${contentUrlValidationError} ${UPLOAD_CONTENT_RECOVERY_HINT}`);

@@ -83,7 +83,7 @@ type MemoryPreparedUpload = {
 type MemoryWritePrecondition = { kind: "absent" } | { kind: "revision"; revision: number };
 
 type MemoryPreparedBatchEntry =
-  | { kind: "write"; uploadId: string; precondition: MemoryWritePrecondition }
+  | { kind: "write"; uploadId: string; fileKey: string; precondition: MemoryWritePrecondition }
   | {
       kind: "delete";
       provider: string;
@@ -210,6 +210,10 @@ export class MemoryUploadObject implements FetchCommands {
       );
     }
 
+    const placeConflict = this.#placeConflict([...currentContent.keys()], []);
+    if (placeConflict) {
+      return placeConflict;
+    }
     let totalChanged = 0;
     for (const [fileKey, content] of currentContent) {
       if (content === null || content === originalContent.get(fileKey)) {
@@ -336,6 +340,11 @@ export class MemoryUploadObject implements FetchCommands {
       );
     }
 
+    const placeConflict = this.#placeConflict([fileKey], []);
+    if (placeConflict) {
+      return placeConflict;
+    }
+
     const metadataValue = form.get("metadata");
     const metadata =
       typeof metadataValue === "string" && metadataValue
@@ -413,6 +422,12 @@ export class MemoryUploadObject implements FetchCommands {
       );
     }
 
+    if (new URL(request.url).searchParams.get("key") !== upload.fileKey) {
+      return Response.json(
+        { message: "Invalid request", code: "INVALID_REQUEST" },
+        { status: 400 },
+      );
+    }
     upload.content = new Uint8Array(await request.arrayBuffer());
     return Response.json({
       kind: "prepared",
@@ -436,12 +451,26 @@ export class MemoryUploadObject implements FetchCommands {
     for (const entry of body.entries) {
       if (entry.kind === "write") {
         const upload = this.#preparedUploads.get(entry.uploadId);
-        if (!upload?.content || !this.#matchesPrecondition(upload.fileKey, entry.precondition)) {
+        if (upload?.fileKey !== entry.fileKey) {
+          return Response.json(
+            { message: "Invalid request", code: "INVALID_REQUEST" },
+            { status: 400 },
+          );
+        }
+        if (!upload.content || !this.#matchesPrecondition(upload.fileKey, entry.precondition)) {
           return this.#preconditionFailedResponse();
         }
       } else if (!this.#matchesPrecondition(entry.fileKey, entry.precondition)) {
         return this.#preconditionFailedResponse();
       }
+    }
+
+    const placeConflict = this.#placeConflict(
+      body.entries.flatMap((entry) => (entry.kind === "write" ? [entry.fileKey] : [])),
+      body.entries.flatMap((entry) => (entry.kind === "delete" ? [entry.fileKey] : [])),
+    );
+    if (placeConflict) {
+      return placeConflict;
     }
 
     const files = body.entries.map((entry) => {
@@ -465,6 +494,30 @@ export class MemoryUploadObject implements FetchCommands {
     });
 
     return Response.json({ files });
+  }
+
+  /** Upload's refusal to publish a file below another file, or in place of a directory. */
+  #placeConflict(published: string[], deleted: string[]): Response | null {
+    const ready = new Set([
+      ...this.readyKeys().filter((key) => !deleted.includes(key)),
+      ...published,
+    ]);
+    for (const fileKey of published) {
+      const segments = fileKey.split("/");
+      if (segments.slice(1).some((_, index) => ready.has(segments.slice(0, index + 1).join("/")))) {
+        return Response.json(
+          { message: "Parent is a file", code: "FILE_PARENT_IS_FILE" },
+          { status: 409 },
+        );
+      }
+      if ([...ready].some((key) => key.startsWith(`${fileKey}/`))) {
+        return Response.json(
+          { message: "File has children", code: "FILE_HAS_CHILDREN" },
+          { status: 409 },
+        );
+      }
+    }
+    return null;
   }
 
   #matchesPrecondition(fileKey: string, precondition: MemoryWritePrecondition): boolean {

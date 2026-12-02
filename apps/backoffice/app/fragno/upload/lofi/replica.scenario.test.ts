@@ -67,11 +67,14 @@ async function uploadFile(
   assert(created.ok, await created.clone().text());
   const { uploadId } = (await created.json()) as { uploadId: string };
   const stored = await upload.fetch(
-    new Request(`https://backoffice.example/api/upload/uploads/${uploadId}/content`, {
-      method: "PUT",
-      headers: { "content-type": "application/octet-stream" },
-      body: file.content,
-    }),
+    new Request(
+      `https://backoffice.example/api/upload/uploads/${uploadId}/content?${new URLSearchParams({ key: file.key })}`,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/octet-stream" },
+        body: file.content,
+      },
+    ),
   );
   assert(stored.ok, await stored.clone().text());
   if (file.publicationMode === "batch") {
@@ -79,7 +82,7 @@ async function uploadFile(
       new Request("https://backoffice.example/api/upload/files/commit-prepared", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ entries: [{ kind: "write", uploadId }] }),
+        body: JSON.stringify({ entries: [{ kind: "write", uploadId, fileKey: file.key }] }),
       }),
     );
     assert(committed.ok, await committed.clone().text());

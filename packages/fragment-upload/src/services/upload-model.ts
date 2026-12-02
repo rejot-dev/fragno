@@ -19,7 +19,7 @@ export type CreateUploadInput = {
   replaceActiveUpload?: boolean;
 };
 
-type UploadRow = TableToColumnValues<typeof uploadSchema.tables.upload>;
+export type UploadRow = TableToColumnValues<typeof uploadSchema.tables.upload>;
 
 export type UploadSnapshot = Omit<UploadRow, "status" | "publicationMode"> & {
   status: UploadStatus;

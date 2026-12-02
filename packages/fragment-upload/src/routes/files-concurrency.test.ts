@@ -48,7 +48,8 @@ const isUploadTimeoutRetrieval = (context: UOWInstrumentationContext): boolean =
 
 const isFileEditRetrieval = (context: UOWInstrumentationContext): boolean => {
   const operations = retrievedTables(context);
-  return operations.length === 2 && operations.every(({ table }) => table === "file");
+  // An edit reads its files, the files above them, and the files below each.
+  return operations.length === 5 && operations.every(({ table }) => table === "file");
 };
 
 const buildUploadRoutesTest = async (instrumentation?: UOWInstrumentation) => {
@@ -95,6 +96,7 @@ const prepareProxyFile = async (
   });
   const completed = await fragment.callRoute("PUT", "/uploads/:uploadId/content", {
     pathParams: { uploadId: created.data.uploadId },
+    query: { key: created.data.fileKey },
     body,
   });
   assert(completed.type === "json");
@@ -195,6 +197,7 @@ describe("prepared file commit concurrency", () => {
           {
             kind: "write",
             uploadId: prepared.uploadId,
+            fileKey: prepared.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -250,6 +253,7 @@ describe("prepared file commit concurrency", () => {
           {
             kind: "write",
             uploadId: replayed.uploadId,
+            fileKey: replayed.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -264,11 +268,13 @@ describe("prepared file commit concurrency", () => {
           {
             kind: "write",
             uploadId: replayed.uploadId,
+            fileKey: replayed.fileKey,
             precondition: { kind: "absent" },
           },
           {
             kind: "write",
             uploadId: pending.uploadId,
+            fileKey: pending.fileKey,
             precondition: { kind: "absent" },
           },
         ],
@@ -321,6 +327,7 @@ describe("prepared file commit concurrency", () => {
           {
             kind: "write",
             uploadId: pending.uploadId,
+            fileKey: pending.fileKey,
             precondition: { kind: "absent" },
           },
           {
@@ -433,6 +440,7 @@ describe("prepared file commit concurrency", () => {
           {
             kind: "write",
             uploadId: active.data.uploadId,
+            fileKey: active.data.fileKey,
             precondition: { kind: "absent" },
           },
         ],

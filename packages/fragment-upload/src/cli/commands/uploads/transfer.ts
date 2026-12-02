@@ -99,10 +99,11 @@ export const uploadsTransferCommand = define({
       uploaderId: ctx.values["uploader-id"],
       metadata,
       publicationMode,
-    })) as { uploadId: string };
+    })) as { uploadId: string; fileKey: string };
 
     const response = await client.uploadContent(
       upload.uploadId,
+      upload.fileKey,
       Readable.toWeb(createReadStream(filePath)) as BodyInit,
       contentType,
     );
