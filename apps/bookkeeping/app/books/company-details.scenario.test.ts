@@ -121,7 +121,7 @@ test("a supplier's company details are filled in from the person's own connectio
       partyPage(await ada.navigate(`${path}?lookup=company-details:other:x`)).lookup,
     ).toMatchObject({ status: "failed" });
 
-    // Once she allowed it, it finds the details, which fill in the form for her to check.
+    // Once she allowed it, it finds the details, which she fills in, checks, and saves.
     const second = await lookUp(ada, path);
     scenario.backoffice.settlePrompt(second.requestId, {
       status: "completed",
