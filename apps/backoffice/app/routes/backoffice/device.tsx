@@ -1,16 +1,17 @@
 import "@fragno-private/design-system/components.css";
 
+import { AuthorizationDecision } from "@fragno-private/design-system/authorization/authorization-decision";
+import {
+  DeviceAuthorizationOutcome,
+  type DeviceAuthorizationPermission,
+  DeviceAuthorizationReview,
+} from "@fragno-private/design-system/authorization/device-authorization";
 import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Callout } from "@fragno-private/design-system/feedback/callout";
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
-import { Icon, type IconName } from "@fragno-private/design-system/icon";
 import { StandalonePageAccount } from "@fragno-private/design-system/layout/standalone-page";
-import type { ReactNode } from "react";
 import {
   data,
   Form,
   isRouteErrorResponse,
-  Link,
   redirect,
   useActionData,
   useLoaderData,
@@ -48,7 +49,8 @@ const deviceActionInputSchema = z.object({
 });
 
 type BackofficeDeviceLoaderData = {
-  account: { name: string; email: string };
+  /** `name` is null for people who never gave one. */
+  account: { name: string | null; email: string };
   /** `firstParty` is the deployment's own client, which acts as the person everywhere. */
   client: { name: string; firstParty: boolean };
   userCode: string;
@@ -97,7 +99,8 @@ async function loadBackofficeDeviceAuthorization(
   }
 
   return {
-    account: { name: user.name, email: user.email },
+    // Better Auth keeps an empty name for people who never gave one.
+    account: { name: user.name.trim() || null, email: user.email },
     client: { name: client.name ?? client.clientId, firstParty: client.managedByBackoffice },
     userCode: userCode.data,
     scopes: deviceAuthorization.data.scope.split(/\s+/).filter(Boolean),
@@ -170,7 +173,7 @@ export function meta() {
 function describeDeviceScopes(
   scopes: readonly string[],
   firstParty: boolean,
-): { scope: string; description: string | null }[] {
+): DeviceAuthorizationPermission[] {
   const descriptions = [
     [
       "backoffice",
@@ -192,6 +195,7 @@ function describeDeviceScopes(
 export default function BackofficeDeviceAuthorization() {
   const authorization = useLoaderData<BackofficeDeviceLoaderData>();
   const actionData = useActionData<BackofficeDeviceActionData>();
+  const navigation = useNavigation();
 
   const { email } = authorization.account;
   const { name } = authorization.client;
@@ -203,14 +207,13 @@ export default function BackofficeDeviceAuthorization() {
           <StandalonePageAccount email={email} signOut={<DeviceSignOut variant="ghost" />} />
         }
       >
-        <DeviceColumn>
-          <DeviceOutcome
-            tone="muted"
-            icon="x"
-            title="Sign-in denied"
-            description={`${name} was not signed in and received no access. You can close this page.`}
-          />
-        </DeviceColumn>
+        <DeviceAuthorizationOutcome
+          tone="muted"
+          icon="x"
+          title="Sign-in denied"
+          description={`${name} was not signed in and received no access. You can close this page.`}
+          action={null}
+        />
       </BackofficeStandaloneLayout>
     );
   }
@@ -221,17 +224,13 @@ export default function BackofficeDeviceAuthorization() {
           <StandalonePageAccount email={email} signOut={<DeviceSignOut variant="ghost" />} />
         }
       >
-        <DeviceColumn>
-          <DeviceOutcome
-            tone="muted"
-            icon="log-out"
-            title="Start the sign-in again"
-            description={`Opening this request linked it to ${email}, so it was cancelled. Sign out, sign in with the account you want, then start the sign-in again on your device.`}
-          />
-          <div>
-            <DeviceSignOut variant="accent" />
-          </div>
-        </DeviceColumn>
+        <DeviceAuthorizationOutcome
+          tone="muted"
+          icon="log-out"
+          title="Start the sign-in again"
+          description={`Opening this request linked it to ${email}, so it was cancelled. Sign out, sign in with the account you want, then start the sign-in again on your device.`}
+          action={<DeviceSignOut variant="accent" />}
+        />
       </BackofficeStandaloneLayout>
     );
   }
@@ -250,21 +249,24 @@ export default function BackofficeDeviceAuthorization() {
         />
       }
     >
-      <DeviceColumn>
-        <DeviceReview
-          authorization={authorization}
-          error={actionData?.status === "error" ? actionData.message : null}
-        />
-      </DeviceColumn>
+      <DeviceAuthorizationReview
+        account={authorization.account}
+        clientName={name}
+        userCode={authorization.userCode}
+        permissions={describeDeviceScopes(authorization.scopes, authorization.client.firstParty)}
+        error={actionData?.status === "error" ? actionData.message : null}
+        decision={
+          <Form method="post">
+            <AuthorizationDecision
+              approveLabel="Approve sign-in"
+              pendingLabel="Updating…"
+              pending={navigation.state !== "idle"}
+            />
+          </Form>
+        }
+        authorizedApplicationsHref={AUTHORIZED_APPLICATIONS_PATH}
+      />
     </BackofficeStandaloneLayout>
-  );
-}
-
-function DeviceColumn({ children }: { children: ReactNode }) {
-  return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-5 py-10">
-      {children}
-    </div>
   );
 }
 
@@ -274,145 +276,6 @@ function DeviceSignOut({ variant }: { variant: "ghost" | "accent" }) {
     <Button variant={variant} type="button" disabled={signingOut} onClick={signOut}>
       {signingOut ? "Signing out…" : "Sign out"}
     </Button>
-  );
-}
-
-function DeviceReview({
-  authorization,
-  error,
-}: {
-  authorization: BackofficeDeviceLoaderData;
-  error: string | null;
-}) {
-  const navigation = useNavigation();
-  const pending = navigation.state !== "idle";
-  const { account, client } = authorization;
-  // Better Auth keeps an empty name for people who never gave one.
-  const displayName = account.name.trim() || account.email;
-
-  return (
-    <>
-      <DeviceHeading
-        title={`Sign in to ${client.name}?`}
-        description={`${client.name} on another device is asking to sign in to your account.`}
-      />
-      <section
-        aria-label="Sign-in request"
-        className="bo-panel-surface rounded-[6px] bg-[var(--bo-panel)]"
-      >
-        <div className="flex items-center gap-3 p-4">
-          <span
-            aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary)] text-base font-semibold text-[var(--primary-foreground)]"
-          >
-            {displayName.charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0">
-            <DeviceCaption>Signing in as</DeviceCaption>
-            <p className="mt-0.5 truncate text-base font-semibold text-[var(--bo-fg)]">
-              {displayName}
-            </p>
-            {displayName === account.email ? null : (
-              <p className="truncate text-sm text-[var(--bo-muted)]">{account.email}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-[color:var(--bo-border)] p-4">
-          <div>
-            <DeviceCaption>Code</DeviceCaption>
-            <p className="mt-1 font-mono text-2xl tracking-[0.18em] text-[var(--bo-fg)] tabular-nums">
-              {authorization.userCode}
-            </p>
-          </div>
-          <p className="max-w-56 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
-            Check that it matches the code on your device.
-          </p>
-        </div>
-        <div className="border-t border-[color:var(--bo-border)] p-4">
-          <DeviceCaption>{`${client.name} will be able to`}</DeviceCaption>
-          <ul className="mt-2 space-y-2 text-sm text-[var(--bo-fg)]">
-            {describeDeviceScopes(authorization.scopes, client.firstParty).map(
-              ({ scope, description }) => (
-                <li key={scope} className="flex gap-2">
-                  <Icon
-                    name="check"
-                    className="mt-0.5 size-4 shrink-0 text-[var(--bo-accent-text)]"
-                    strokeWidth={2.25}
-                  />
-                  {description ?? <span className="font-mono">{scope}</span>}
-                </li>
-              ),
-            )}
-          </ul>
-        </div>
-      </section>
-      <Callout tone="waiting" title="Only approve your own sign-in">
-        Anyone can send you a sign-in link. If you did not just start this sign-in yourself, deny
-        this request.
-      </Callout>
-      {error === null ? null : (
-        <Callout tone="failed" title="Request not updated">
-          {error}
-        </Callout>
-      )}
-      <Form method="post" className="flex flex-col gap-2 sm:flex-row">
-        <Button variant="accent" type="submit" name="intent" value="approve" disabled={pending}>
-          {pending ? "Updating…" : "Approve sign-in"}
-        </Button>
-        <Button variant="secondary" type="submit" name="intent" value="deny" disabled={pending}>
-          Deny
-        </Button>
-      </Form>
-      <p className="text-xs leading-5 text-[var(--bo-muted-2)]">
-        Review or revoke access in{" "}
-        <Link
-          to={AUTHORIZED_APPLICATIONS_PATH}
-          className="underline underline-offset-4 hover:text-[var(--bo-fg)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--bo-accent)]"
-        >
-          Settings → Authorized applications
-        </Link>
-        .
-      </p>
-    </>
-  );
-}
-
-function DeviceOutcome({
-  tone,
-  icon,
-  title,
-  description,
-}: {
-  tone: BackofficeStatusTone;
-  icon: IconName;
-  title: string;
-  description: ReactNode;
-}) {
-  return (
-    <>
-      <span
-        data-tone={tone}
-        className="bo-status-tone bo-status-surface flex size-11 items-center justify-center rounded-full border"
-      >
-        <Icon name={icon} className="size-5" strokeWidth={2.25} />
-      </span>
-      <DeviceHeading title={title} description={description} />
-    </>
-  );
-}
-
-function DeviceHeading({ title, description }: { title: string; description: ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <h1 className="text-3xl leading-tight font-semibold text-balance">{title}</h1>
-      <p className="text-sm leading-6 text-pretty text-[var(--bo-muted)]">{description}</p>
-    </div>
-  );
-}
-
-function DeviceCaption({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">{children}</p>
   );
 }
 
@@ -426,18 +289,17 @@ export function ErrorBoundary() {
         </ButtonLink>
       }
     >
-      <DeviceColumn>
-        <DeviceOutcome
-          tone="failed"
-          icon="alert-triangle"
-          title="This sign-in link no longer works"
-          description={`${
-            isRouteErrorResponse(error) && typeof error.data === "string"
-              ? error.data
-              : "This sign-in request could not be loaded."
-          } Start the sign-in again on your device for a new code.`}
-        />
-      </DeviceColumn>
+      <DeviceAuthorizationOutcome
+        tone="failed"
+        icon="alert-triangle"
+        title="This sign-in link no longer works"
+        description={`${
+          isRouteErrorResponse(error) && typeof error.data === "string"
+            ? error.data
+            : "This sign-in request could not be loaded."
+        } Start the sign-in again on your device for a new code.`}
+        action={null}
+      />
     </BackofficeStandaloneLayout>
   );
 }
