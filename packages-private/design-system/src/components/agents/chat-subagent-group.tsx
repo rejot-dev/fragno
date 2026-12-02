@@ -188,7 +188,8 @@ function SubagentRow({ subagent }: { subagent: ChatSubagentRun }) {
           <span className="flex h-4 items-center justify-center self-start">
             <RowMarker status={subagent.status} />
           </span>
-          <span className="min-w-0 truncate text-xs font-medium text-[var(--bo-fg)]">
+          {/* The transcript leaves the task out, so the open row shows all of it. */}
+          <span className="min-w-0 truncate text-xs font-medium text-[var(--bo-fg)] group-data-[panel-open]/subagent:break-words group-data-[panel-open]/subagent:whitespace-pre-wrap">
             {subagent.task}
           </span>
           <span className="flex items-center gap-2 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
