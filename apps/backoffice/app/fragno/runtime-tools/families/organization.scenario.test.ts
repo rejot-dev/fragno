@@ -166,6 +166,9 @@ describe("account and organization runtime tool scenarios", () => {
               );
               expect(added).toMatchObject({ kind: "provisioned", roles: ["owner"] });
               ctx.vars.patUserId = added.userId;
+              // Pat did not sign up, so nothing asks them to verify; an administrator does.
+              await ctx.drain();
+              expect(ctx.fakes.resend?.queueEmailCalls).toEqual([]);
               expect((await runJson(bash, "org.members.list")).members).toMatchObject([
                 { userId: added.userId, email: "pat@example.com", name: "Pat", roles: ["owner"] },
               ]);
