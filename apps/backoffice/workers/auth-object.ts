@@ -49,12 +49,14 @@ import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runti
 import type {
   AdminOrganizationMemberRecord,
   AdminOrganizationRecord,
+  AdminProvisionedMemberRecord,
   AccountInvitationListing,
   AdminUserEmailVerificationRecord,
   AuthCommands,
   GrantBackofficeAdminResult,
   OrganizationManagerRecord,
   OrganizationRelations,
+  ProvisionedOrganizationMember,
   ScenarioAuthFixture,
 } from "@/backoffice-runtime/object-registry";
 import {
@@ -2594,11 +2596,19 @@ export class AuthObject implements AuthCommands {
     if (!inviter.ok) {
       return inviter;
     }
-    if (inviter.value.through.kind === "managing-organization") {
-      return await this.#inviteThroughManagingOrganization(parsed, inviter.value.roles);
+    return await this.#inviteAs(parsed, inviter.value);
+  }
+
+  /** Invites as someone acting in the organization, by membership or through its managing one. */
+  async #inviteAs(
+    input: CreateInvitationInput,
+    access: OrganizationAccess,
+  ): Promise<AppProvisioningResult<OrganizationInvitationRecord>> {
+    if (access.through.kind === "managing-organization") {
+      return await this.#inviteThroughManagingOrganization(input, access.roles);
     }
     try {
-      return { ok: true, value: await this.createOrganizationInvitation(parsed) };
+      return { ok: true, value: await this.createOrganizationInvitation(input) };
     } catch (error) {
       if (!(error instanceof APIError)) {
         throw error;
@@ -2612,7 +2622,7 @@ export class AuthObject implements AuthCommands {
       }
       // Better Auth checks the inviter's role before refusing a second invitation.
       if (error.body?.code === "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION") {
-        return await this.#reusePendingInvitation(parsed);
+        return await this.#reusePendingInvitation(input);
       }
       throw error;
     }
@@ -2787,6 +2797,173 @@ export class AuthObject implements AuthCommands {
       throw new Error(`Admin organization member add refused: ${added.error.message}`);
     }
     return added.value;
+  }
+
+  async provisionAdminOrganizationMember(input: {
+    organizationId: string;
+    email: string;
+    name: string;
+    roles: readonly OrganizationRole[];
+  }): Promise<AdminProvisionedMemberRecord> {
+    const email = input.email.trim().toLowerCase();
+    const created = await this.#createProvisionedMember({ ...input, email, owners: "any" });
+    if (!created.ok) {
+      throw new Error(`Admin member provisioning refused: ${created.error.message}`);
+    }
+    if (created.value.kind === "has-account") {
+      return {
+        ...(await this.addAdminOrganizationMember({ ...input, userEmail: email })),
+        created: false,
+      };
+    }
+    return { ...created.value.member, created: true };
+  }
+
+  async provisionOrganizationMember(input: {
+    organizationId: string;
+    actorUserId: string;
+    email: string;
+    name: string;
+    roles: readonly OrganizationRole[];
+  }): Promise<AppProvisioningResult<ProvisionedOrganizationMember>> {
+    await this.#ready;
+    const roles = organizationRoleSchema.array().min(1).parse(input.roles);
+    const email = input.email.trim().toLowerCase();
+    const access = await findOrganizationAccess(this.#database, {
+      userId: input.actorUserId,
+      organizationId: input.organizationId,
+    });
+    if (!access || !administersMembers(access.roles)) {
+      return {
+        ok: false,
+        error: { code: "forbidden", message: "Only owners and admins add members." },
+      };
+    }
+    // Better Auth applies the same rule to members' invitations.
+    if (
+      roles.includes(BACKOFFICE_ORGANIZATION_OWNER_ROLE) &&
+      access.through.kind === "membership" &&
+      !access.roles.includes(BACKOFFICE_ORGANIZATION_OWNER_ROLE)
+    ) {
+      return { ok: false, error: { code: "forbidden", message: "Only owners add owners." } };
+    }
+    const created = await this.#createProvisionedMember({
+      ...input,
+      email,
+      roles,
+      // Management never confers owner, so a managing organization adds one only while there is none.
+      owners: access.through.kind === "managing-organization" ? "only-while-none" : "any",
+    });
+    if (!created.ok) {
+      return created;
+    }
+    if (created.value.kind === "created") {
+      const { userId, roles: memberRoles } = created.value.member;
+      return { ok: true, value: { kind: "provisioned", userId, roles: memberRoles } };
+    }
+    const invited = await this.#inviteAs(
+      { organizationId: input.organizationId, inviterUserId: input.actorUserId, email, roles },
+      access,
+    );
+    return invited.ok
+      ? { ok: true, value: { kind: "invited", invitation: invited.value } }
+      : invited;
+  }
+
+  /**
+   * Creates an account for an address that has none and makes it a member, or reports that it has
+   * one, deciding both in one transaction. The account has no password or linked GitHub; its owner
+   * signs in with either once the address is verified. It is onboarded into the organization's
+   * jurisdiction, so its personal scope exists for the organization to set up.
+   */
+  async #createProvisionedMember(input: {
+    organizationId: string;
+    email: string;
+    name: string;
+    roles: readonly OrganizationRole[];
+    owners: "any" | "only-while-none";
+  }): Promise<
+    AppProvisioningResult<
+      { kind: "created"; member: AdminOrganizationMemberRecord } | { kind: "has-account" }
+    >
+  > {
+    const { adapter } = await this.#authContext();
+    const created = await adapter.transaction(
+      async (
+        transaction,
+      ): Promise<
+        AppProvisioningResult<
+          { kind: "created"; member: AdminOrganizationMemberRecord } | { kind: "has-account" }
+        >
+      > => {
+        if (await findStoreUserByEmail(transaction, input.email)) {
+          return { ok: true, value: { kind: "has-account" } };
+        }
+        const organization = await transaction.findOne<StoreOrganization>({
+          model: "organization",
+          where: [{ field: "id", value: input.organizationId }],
+        });
+        if (!organization) {
+          throw new Error(
+            `Member provisioning could not find organization '${input.organizationId}'.`,
+          );
+        }
+        if (
+          input.owners === "only-while-none" &&
+          input.roles.includes(BACKOFFICE_ORGANIZATION_OWNER_ROLE) &&
+          (await organizationHasOwner(transaction, input.organizationId))
+        ) {
+          return {
+            ok: false,
+            error: {
+              code: "forbidden",
+              message:
+                "Only the organization's own owners add owners, once it has one: its managing organization adds one only while it has none.",
+            },
+          };
+        }
+        // A new account is no member yet; only the organization's size can refuse it.
+        const refusal = await refuseMembership(transaction, {
+          organizationId: input.organizationId,
+          userId: null,
+        });
+        if (refusal) {
+          return refusal;
+        }
+        const now = new Date();
+        // Created with the adapter, Better Auth's user hooks do not run: the access-code gate
+        // guards only self sign-up, and its create hook's defaults are set here.
+        const user = await transaction.create<StoreUser>({
+          model: "user",
+          data: {
+            name: input.name,
+            email: input.email,
+            emailVerified: !this.#runtime.config.authEmailVerification.enabled,
+            image: null,
+            role: "user",
+            banned: false,
+            banReason: null,
+            banExpires: null,
+            jurisdiction: organization.jurisdiction,
+            onboardedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
+        const member = await insertMembership(transaction, {
+          organizationId: input.organizationId,
+          userId: user.id,
+          email: input.email,
+          roles: input.roles,
+        });
+        return { ok: true, value: { kind: "created", member } };
+      },
+    );
+    if (created.ok && created.value.kind === "created") {
+      // The user's insert queued its creation hook, which sends the verification email.
+      await this.#scheduleNextHookAlarm();
+    }
+    return created;
   }
 
   async removeAdminOrganizationMember(input: {

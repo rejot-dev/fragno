@@ -103,7 +103,10 @@ import type {
   BackofficeAppInstallationsCommands,
 } from "@/fragno/app-installations/contracts";
 import type { BackofficeAppsCommands } from "@/fragno/apps/contracts";
-import type { AuthAppProvisioningCommands } from "@/fragno/auth/app-provisioning";
+import type {
+  AppProvisioningResult,
+  AuthAppProvisioningCommands,
+} from "@/fragno/auth/app-provisioning";
 import type {
   AdministeredMember,
   LeywayCliOAuthConfig,
@@ -396,6 +399,14 @@ export type AdminOrganizationMemberRecord = {
   roles: string[];
 };
 
+/** A member an administrator provisioned, and whether their account was created for it. */
+export type AdminProvisionedMemberRecord = AdminOrganizationMemberRecord & { created: boolean };
+
+/** What provisioning a member did: made a new account a member, or invited an existing one. */
+export type ProvisionedOrganizationMember =
+  | { kind: "provisioned"; userId: string; roles: string[] }
+  | { kind: "invited"; invitation: OrganizationInvitationRecord };
+
 /** The organization whose members act in another, or null when only its own members do. */
 export type OrganizationManagerRecord = {
   organizationId: string;
@@ -534,6 +545,16 @@ export type AuthCommands = DurableHookCommands &
       organizationId: string;
       userEmail: string;
     }): Promise<AdminOrganizationMemberRecord>;
+    /**
+     * Makes the address a member, creating its account, already onboarded, when it has none. An
+     * administrator adds an existing account directly.
+     */
+    provisionAdminOrganizationMember(input: {
+      organizationId: string;
+      email: string;
+      name: string;
+      roles: readonly OrganizationRole[];
+    }): Promise<AdminProvisionedMemberRecord>;
     // Directory commands do not authorize: callers pass the principal or organization that kernel
     // authorization already established for the execution.
     getAccountProfile(input: { userId: string }): Promise<AccountProfile>;
@@ -591,6 +612,18 @@ export type AuthCommands = DurableHookCommands &
       email: string;
       roles: readonly OrganizationRole[];
     }): Promise<OrganizationInvitationRecord>;
+    /**
+     * Makes the address a member as one of the organization's owners or admins, or of the
+     * organization managing it, creating its account, already onboarded, when it has none. An
+     * existing account is invited instead: no one joins an organization they did not choose.
+     */
+    provisionOrganizationMember(input: {
+      organizationId: string;
+      actorUserId: string;
+      email: string;
+      name: string;
+      roles: readonly OrganizationRole[];
+    }): Promise<AppProvisioningResult<ProvisionedOrganizationMember>>;
     getAllOrganizations(): Promise<Organization[]>;
     getOrganizationBySlug(
       slug: string,

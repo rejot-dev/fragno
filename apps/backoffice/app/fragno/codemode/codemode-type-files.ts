@@ -49,7 +49,7 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
     "Your own account: profile, organizations, invitations, authorized apps. Read when the user asks about themselves.",
   admin:
     "System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features. Read in System scope.",
-  org: "Current organization: name, members, invitations. Read to rename it, list members, or invite someone.",
+  org: "Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.",
   apps: "Installed apps: review, install, grants, action approval, uninstall. Read to install or manage an app.",
   hooks: "Durable hook queues. Read to debug stuck or retrying background delivery.",
   integrations:

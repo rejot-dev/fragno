@@ -2,7 +2,10 @@ import { assert, describe, expect, test } from "vitest";
 
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
-import { createBackofficeUserExecution } from "@/backoffice-runtime/context";
+import {
+  createBackofficeSystemExecution,
+  createBackofficeUserExecution,
+} from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import {
@@ -11,7 +14,10 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import {
+  createCodemodeRouteBackedRuntimeContext,
+  createRouteBackedRuntimeContext,
+} from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { ApiObject } from "../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../workers/app-installations-object";
@@ -19,6 +25,8 @@ import { AppsObject } from "../../../../workers/apps-object";
 import { AuthObject } from "../../../../workers/auth-object";
 import { AutomationsObject } from "../../../../workers/automations-object";
 import { McpObject } from "../../../../workers/mcp-object";
+import { OtpObject } from "../../../../workers/otp-object";
+import { OverridesObject } from "../../../../workers/overrides-object";
 import { TelegramObject } from "../../../../workers/telegram-object";
 import { UploadObject } from "../../../../workers/upload-object";
 
@@ -29,6 +37,8 @@ const scenarioObjects = {
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
   AUTOMATIONS: (input) => new AutomationsObject(input),
   MCP: (input) => new McpObject(input),
+  OTP: (input) => new OtpObject(input),
+  OVERRIDES: (input) => new OverridesObject(input),
   TELEGRAM: (input) => new TelegramObject(input),
   UPLOAD: (input) => new UploadObject(input),
 } satisfies LocalBackofficeObjects;
@@ -52,6 +62,35 @@ async function terminal(
   ).bash;
 }
 
+async function systemTerminal(ctx: BackofficeScenarioContext) {
+  return (
+    await createInteractiveBashHost({
+      context: createCodemodeRouteBackedRuntimeContext({
+        emitter: { kind: "caller" },
+        runtime: ctx.runtime.services,
+        kernel: new BackofficeKernel(ctx.runtime.services),
+        execution: createBackofficeSystemExecution({ kind: "system" }),
+      }),
+    })
+  ).bash;
+}
+
+const authOrigin = "https://backoffice.example";
+
+async function callAuth(ctx: BackofficeScenarioContext, path: string, body: unknown) {
+  return await ctx.runtime.objects.auth.singleton().http.fetch(
+    new Request(`${authOrigin}/api/auth${path}`, {
+      method: "POST",
+      headers: {
+        origin: authOrigin,
+        "content-type": "application/json",
+        "x-forwarded-for": "192.0.2.10",
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
 async function runJson(bash: Awaited<ReturnType<typeof terminal>>, command: string) {
   const result = await bash.exec(`${command} --format json`);
   assert.equal(result.exitCode, 0, result.stderr);
@@ -59,6 +98,231 @@ async function runJson(bash: Awaited<ReturnType<typeof terminal>>, command: stri
 }
 
 describe("account and organization runtime tool scenarios", () => {
+  test("an agency adds a client's people, who sign in without signing up or onboarding", async () => {
+    await runBackofficeScenario(
+      defineBackofficeScenario({
+        objects: scenarioObjects,
+        name: "member provisioning through runtime tools",
+        env: {
+          DOCS_PUBLIC_BASE_URL: "https://backoffice.test/",
+          AUTH_EMAIL_VERIFICATION_ENABLED: "true",
+          SIGN_UP_ACCESS_CODES_REQUIRED: "true",
+        },
+        fakes: ({ fake }) => ({ resend: fake.resend() }),
+        vars: () => ({ patUserId: "" }),
+        setup: ({ given }) => [
+          given.auth.user({ id: "agency-owner", email: "owner@agency.example" }),
+          given.auth.user({ id: "founder", email: "founder@example.com" }),
+          given.auth.user({ id: "existing", email: "existing@example.com" }),
+          given.auth.organization({
+            id: "org-agency",
+            name: "Agency",
+            slug: "agency",
+            ownerUserId: "agency-owner",
+          }),
+          given.auth.organization({
+            id: "org-acme",
+            name: "Acme",
+            slug: "acme",
+            ownerUserId: "founder",
+          }),
+        ],
+        steps: ({ when, then }) => [
+          {
+            kind: "when",
+            type: "auth.setOrganizationManager",
+            label: "the agency manages Acme",
+            async run(ctx) {
+              await ctx.runtime.objects.auth.singleton().commands.setOrganizationManager({
+                organizationId: "org-acme",
+                managingOrganizationId: "org-agency",
+              });
+            },
+          },
+          when.auth.removeMember({ orgId: "org-acme", userId: "founder" }),
+          then.assert("an agency administrators have not vouched for only invites", async (ctx) => {
+            const bash = await terminal(ctx, "agency-owner", acme);
+            const refused = await bash.exec(
+              'org.members.provision --email pat@example.com --name "Pat" --role owner',
+            );
+            assert.equal(refused.exitCode, 1);
+            expect(refused.stderr).toContain("members.provision entitlement");
+            expect((await runJson(bash, "org.members.list")).members).toEqual([]);
+
+            const granted = await (
+              await systemTerminal(ctx)
+            ).exec(
+              "admin.entitlements.set --scope org:agency --key members.provision --value create-accounts",
+            );
+            assert.equal(granted.exitCode, 0, granted.stderr);
+          }),
+          then.assert("the agency adds Acme's owner with an onboarded account", async (ctx) => {
+            const bash = await terminal(ctx, "agency-owner", acme);
+            const added = await runJson(
+              bash,
+              'org.members.provision --email Pat@Example.com --name "Pat" --role owner',
+            );
+            expect(added).toMatchObject({ kind: "provisioned", roles: ["owner"] });
+            ctx.vars.patUserId = added.userId;
+            expect((await runJson(bash, "org.members.list")).members).toMatchObject([
+              { userId: added.userId, email: "pat@example.com", name: "Pat", roles: ["owner"] },
+            ]);
+            expect(
+              await ctx.runtime.objects.auth
+                .singleton()
+                .commands.findRootOwnerScope({ kind: "user", userId: added.userId }),
+            ).toEqual({ kind: "user", userId: added.userId, jurisdiction: null });
+
+            const secondOwner = await bash.exec(
+              'org.members.provision --email sam@example.com --name "Sam" --role owner',
+            );
+            assert.equal(secondOwner.exitCode, 1);
+            expect(
+              (await runJson(bash, "org.members.list")).members.map(
+                ({ email }: { email: string }) => email,
+              ),
+            ).toEqual(["pat@example.com"]);
+          }),
+          then.assert("an address with an account is invited instead", async (ctx) => {
+            const bash = await terminal(ctx, "agency-owner", acme);
+            const invited = await runJson(
+              bash,
+              'org.members.provision --email existing@example.com --name "Ex" --role member',
+            );
+            expect(invited).toMatchObject({
+              kind: "invited",
+              invitation: { email: "existing@example.com", roles: ["member"] },
+            });
+            expect(invited.invitation.url).toBe(
+              `https://backoffice.test/backoffice/invitations/${invited.invitation.invitationId}`,
+            );
+            expect(
+              (await runJson(bash, "org.members.list")).members.map(
+                ({ email }: { email: string }) => email,
+              ),
+            ).toEqual(["pat@example.com"]);
+          }),
+          then.assert("an administrator verifies the address", async (ctx) => {
+            const verified = await (
+              await systemTerminal(ctx)
+            ).exec("admin.users.verify-email --email pat@example.com");
+            assert.equal(verified.exitCode, 0, verified.stderr);
+            assert.equal(verified.stdout, "Verified pat@example.com.\n");
+          }),
+          {
+            kind: "when",
+            type: "auth.requestPasswordReset",
+            label: "Pat asks to reset the password they never had",
+            async run(ctx) {
+              const requested = await callAuth(ctx, "/request-password-reset", {
+                email: "pat@example.com",
+              });
+              assert(requested.ok, await requested.text());
+            },
+          },
+          then.resend.queuedEmail({
+            to: "pat@example.com",
+            subject: "Reset your Leyway password",
+          }),
+          then.assert("the password from the reset signs Pat in", async (ctx) => {
+            const link = ctx.fakes.resend?.queueEmailCalls
+              .map(
+                (call) =>
+                  /https:\S+\/backoffice\/reset-password\?token=\S+/u.exec(
+                    call.input.text ?? "",
+                  )?.[0],
+              )
+              .find((match) => match !== undefined);
+            assert(link, "Expected a reset link.");
+            const token = new URL(link).searchParams.get("token");
+            const reset = await callAuth(ctx, "/reset-password", {
+              token,
+              newPassword: "pats-new-password",
+            });
+            assert(reset.ok, await reset.text());
+            const signedIn = await callAuth(ctx, "/sign-in/email", {
+              email: "pat@example.com",
+              password: "pats-new-password",
+            });
+            assert(signedIn.ok, await signedIn.clone().text());
+            expect(await signedIn.json()).toMatchObject({
+              user: { id: ctx.vars.patUserId, emailVerified: true },
+            });
+            expect(
+              await runJson(await terminal(ctx, ctx.vars.patUserId, acme), "org.get"),
+            ).toMatchObject({ roles: ["owner"], through: "membership" });
+          }),
+        ],
+      }),
+    );
+  });
+
+  test("an administrator adds people to any organization, creating accounts as needed", async () => {
+    await runBackofficeScenario(
+      defineBackofficeScenario({
+        objects: scenarioObjects,
+        name: "administrator member provisioning",
+        env: { DOCS_PUBLIC_BASE_URL: "https://backoffice.test/" },
+        setup: ({ given }) => [
+          given.auth.user({ id: "owner", email: "owner@example.com" }),
+          given.auth.user({ id: "existing", email: "existing@example.com" }),
+          given.auth.organization({
+            id: "org-acme",
+            name: "Acme",
+            slug: "acme",
+            ownerUserId: "owner",
+          }),
+        ],
+        steps: ({ then }) => [
+          then.assert("new and existing addresses both become members", async (ctx) => {
+            const owner = await terminal(ctx, "owner", acme);
+            await runJson(
+              owner,
+              "org.invitations.create --email existing@example.com --role owner",
+            );
+            const bash = await systemTerminal(ctx);
+            const created = await runJson(
+              bash,
+              'admin.org.members.provision --org acme --email new@example.com --name "New" --role admin',
+            );
+            expect(created).toMatchObject({
+              organizationId: "org-acme",
+              roles: ["admin"],
+              created: true,
+            });
+            expect(
+              await runJson(
+                bash,
+                'admin.org.members.provision --org acme --email existing@example.com --name "Ex" --role member',
+              ),
+            ).toEqual({
+              organizationId: "org-acme",
+              userId: "existing",
+              roles: ["member"],
+              created: false,
+            });
+            const members = (await runJson(bash, "admin.org.members.list --org acme")).members;
+            expect(
+              members.map(({ email, roles }: { email: string; roles: string[] }) => ({
+                email,
+                roles,
+              })),
+            ).toEqual(
+              expect.arrayContaining([
+                { email: "new@example.com", roles: ["admin"] },
+                { email: "existing@example.com", roles: ["member"] },
+              ]),
+            );
+            // An invitation still pending would add a second membership when accepted.
+            expect(await runJson(owner, "org.invitations.list")).toMatchObject({
+              invitations: [],
+            });
+          }),
+        ],
+      }),
+    );
+  });
+
   test("an organization admin invites a user who accepts from their own account", async () => {
     await runBackofficeScenario(
       defineBackofficeScenario({

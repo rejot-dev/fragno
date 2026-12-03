@@ -112,6 +112,9 @@ describe("admin runtime tools", () => {
         userId: "user-1",
         roles: [...input.roles],
       })),
+      provisionOrganizationMember: async () => {
+        throw new Error("Member provisioning is not configured in this fixture.");
+      },
       removeOrganizationMember: vi.fn(async () => ({
         organizationId: "org-1",
         userId: "user-1",

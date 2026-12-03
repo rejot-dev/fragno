@@ -2,6 +2,7 @@ import type {
   OrganizationInvitationLink,
   OrganizationInvitationLinkPage,
   OrganizationMemberPage,
+  OrganizationMemberProvision,
   OrganizationAccessRecord,
   OrganizationRecord,
   OrganizationRole,
@@ -28,6 +29,11 @@ export type OrganizationRuntime = {
     email: string;
     roles: OrganizationRole[];
   }): Promise<OrganizationInvitationLink>;
+  provisionMember(input: {
+    email: string;
+    name: string;
+    roles: OrganizationRole[];
+  }): Promise<OrganizationMemberProvision>;
 };
 
 type OrganizationToolContext = BackofficeToolContext<{ org?: OrganizationRuntime }>;
@@ -283,10 +289,68 @@ const createInvitationTool = defineBackofficeRuntimeTool({
   },
 });
 
+const provisionMemberTool = defineBackofficeRuntimeTool({
+  ...backofficeApiOperationToolFields("org.members.provision"),
+  namespace: "org",
+  name: "membersProvision",
+  activity: { label: "Add organization member", target: (input) => input.email },
+  execute: async (input, context: OrganizationToolContext) =>
+    await getOrganizationRuntime(context.runtimes.org).provisionMember(input),
+  adapters: {
+    bash: {
+      command: "org.members.provision",
+      help: {
+        summary:
+          "org.members.provision adds someone to the current organization, creating their account if they have none; someone with an account is invited instead.",
+        options: [
+          {
+            name: "email",
+            valueRequired: true,
+            valueName: "email",
+            description: "Email address to add",
+          },
+          {
+            name: "name",
+            valueRequired: true,
+            valueName: "name",
+            description: "The person's name, for an account created for them",
+          },
+          {
+            name: "role",
+            valueRequired: true,
+            valueName: "role",
+            description: "owner, admin, or member; repeat for multiple roles",
+          },
+        ],
+        examples: [
+          'org.members.provision --email person@example.com --name "Pat Doe" --role member',
+          'org.members.provision --email person@example.com --name "Pat Doe" --role admin --format json',
+        ],
+      },
+      parse: defineCliArgsParser("org.members.provision", {
+        email: { kind: "string", required: true },
+        name: { kind: "string", required: true },
+        roles: { kind: "stringArray", required: true, option: "role" },
+      }),
+      format: (result, options) =>
+        options.format === "json" || options.print
+          ? { data: result }
+          : {
+              data: result,
+              stdout:
+                result.kind === "provisioned"
+                  ? `Created an account and added it (${result.roles.join(", ")}).\n`
+                  : `The address already has an account, so it was invited instead:\n${result.invitation.url}\n`,
+            },
+    },
+  },
+});
+
 export const organizationRuntimeTools = [
   getOrganizationTool,
   updateOrganizationTool,
   listMembersTool,
+  provisionMemberTool,
   listInvitationsTool,
   createInvitationTool,
 ] as const;

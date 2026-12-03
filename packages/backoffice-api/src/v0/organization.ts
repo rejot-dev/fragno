@@ -109,6 +109,21 @@ const organizationInvitationLinkSchema = z
   .meta({ id: "OrganizationInvitationLink" });
 export type OrganizationInvitationLink = z.output<typeof organizationInvitationLinkSchema>;
 
+/** What org.members.provision did: made a new account a member, or invited an existing one. */
+const organizationMemberProvisionSchema = z
+  .lazy(() =>
+    z.discriminatedUnion("kind", [
+      z.strictObject({
+        kind: z.literal("provisioned"),
+        userId: z.string().min(1),
+        roles: z.array(z.string().min(1)).min(1),
+      }),
+      z.strictObject({ kind: z.literal("invited"), invitation: organizationInvitationLinkSchema }),
+    ]),
+  )
+  .meta({ id: "OrganizationMemberProvision" });
+export type OrganizationMemberProvision = z.output<typeof organizationMemberProvisionSchema>;
+
 const organizationInvitationLinkPageSchema = z
   .lazy(() =>
     z.strictObject({
@@ -160,5 +175,19 @@ export const organizationOperations = {
       }),
     ),
     output: organizationInvitationLinkSchema,
+  },
+  "org.members.provision": {
+    description:
+      "Add someone to the current organization without their signing up. An address without an account gets one, already onboarded and a member; they sign in once the address is verified, by the verification email or an administrator, with GitHub or a password set through password reset. An address with an account is invited instead, and the invitation link returned. Requires the owner or admin role, and the members.provision entitlement on the organization the role comes from; only owners may add owners, and the organization managing this one adds an owner only while it has none.",
+    permissions: [BACKOFFICE_PERMISSION.org.manage],
+    input: z.lazy(() =>
+      z.strictObject({
+        // Sign-in and password reset accept addresses of at most 191 characters.
+        email: z.string().trim().toLowerCase().pipe(z.email().max(191)),
+        name: z.string().trim().min(1).max(191),
+        roles: z.array(organizationRoleSchema).min(1),
+      }),
+    ),
+    output: organizationMemberProvisionSchema,
   },
 } satisfies Record<string, BackofficeApiOperation>;

@@ -423,6 +423,55 @@
     ]
   },
   {
+    "command": "admin.org.members.provision",
+    "summary": "admin.org.members.provision adds someone to an organization, creating their account if they have none.",
+    "options": [
+      {
+        "name": "org",
+        "valueRequired": true,
+        "valueName": "slug",
+        "description": "Organization slug"
+      },
+      {
+        "name": "email",
+        "valueRequired": true,
+        "valueName": "email",
+        "description": "Email address to add"
+      },
+      {
+        "name": "name",
+        "valueRequired": true,
+        "valueName": "name",
+        "description": "The person's name, for an account created for them"
+      },
+      {
+        "name": "role",
+        "valueRequired": true,
+        "valueName": "role",
+        "description": "owner, admin, or member; repeat for multiple roles"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "admin.org.manager.set",
     "summary": "admin.org.manager.set lets a managing organization's members act in an organization.",
     "options": [
@@ -2037,6 +2086,49 @@
         "valueRequired": true,
         "valueName": "cursor",
         "description": "Cursor from the previous page; keep the same page size"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
+    "command": "org.members.provision",
+    "summary": "org.members.provision adds someone to the current organization, creating their account if they have none; someone with an account is invited instead.",
+    "options": [
+      {
+        "name": "email",
+        "valueRequired": true,
+        "valueName": "email",
+        "description": "Email address to add"
+      },
+      {
+        "name": "name",
+        "valueRequired": true,
+        "valueName": "name",
+        "description": "The person's name, for an account created for them"
+      },
+      {
+        "name": "role",
+        "valueRequired": true,
+        "valueName": "role",
+        "description": "owner, admin, or member; repeat for multiple roles"
       },
       {
         "name": "help",

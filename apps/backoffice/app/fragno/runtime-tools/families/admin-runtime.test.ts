@@ -30,6 +30,9 @@ function createAdminRuntimeDependencies() {
         email: input.email,
         status: "verified" as const,
       }),
+      provisionAdminOrganizationMember: async () => {
+        throw new Error("Member provisioning is not configured in this fixture.");
+      },
       getOrganizationBySlug: async (slug: string) =>
         slug === "acme" ? { id: "org-1", slug, jurisdiction: null } : null,
       getOrganization: async () => null,

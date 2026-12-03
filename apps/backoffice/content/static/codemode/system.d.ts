@@ -15,7 +15,7 @@
 /// <reference path="/static/codemode/providers/account.d.ts" />
 // System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features. Read in System scope.
 /// <reference path="/static/codemode/providers/admin.d.ts" />
-// Current organization: name, members, invitations. Read to rename it, list members, or invite someone.
+// Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.
 /// <reference path="/static/codemode/providers/org.d.ts" />
 // Installed apps: review, install, grants, action approval, uninstall. Read to install or manage an app.
 /// <reference path="/static/codemode/providers/apps.d.ts" />

@@ -12,6 +12,15 @@ export const entitlementDefinitions = {
     default: "own-and-verified-senders",
     scopes: ["system", "user"],
   },
+  // A provisioned account's personal workspace is administered by the organization before its
+  // owner ever signs in, so only organizations administrators vouch for may create them.
+  "members.provision": {
+    description:
+      "Whether an organization's owners and admins may create accounts for the people they add with org.members.provision, in it and in the organizations it manages, or only invite them.",
+    schema: z.enum(["invite-only", "create-accounts"]),
+    default: "invite-only",
+    scopes: ["system", "org"],
+  },
 } satisfies Record<string, OverrideDefinition>;
 
 export type EntitlementKey = keyof typeof entitlementDefinitions;

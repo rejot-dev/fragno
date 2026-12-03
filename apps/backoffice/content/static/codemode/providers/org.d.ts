@@ -1,4 +1,4 @@
-// Current organization: name, members, invitations. Read to rename it, list members, or invite someone.
+// Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.
 type OrgCodemodeProvider = {
   /**
    * Read the current organization, your roles in it, and whether you act here as a member or through the organization managing it. List every organization you belong to with account.orgs.list.
@@ -15,6 +15,11 @@ type OrgCodemodeProvider = {
    * Requires `org.read`.
    */
   membersList(input: OrgMembersListInput): Promise<OrgMembersListOutput>;
+  /**
+   * Add someone to the current organization without their signing up. An address without an account gets one, already onboarded and a member; they sign in once the address is verified, by the verification email or an administrator, with GitHub or a password set through password reset. An address with an account is invited instead, and the invitation link returned. Requires the owner or admin role, and the members.provision entitlement on the organization the role comes from; only owners may add owners, and the organization managing this one adds an owner only while it has none.
+   * Requires `org.manage`.
+   */
+  membersProvision(input: OrgMembersProvisionInput): Promise<OrgMembersProvisionOutput>;
   /**
    * List pending, unexpired invitations to the current organization with their shareable links, using cursor pagination.
    * Requires `org.read`.
@@ -65,11 +70,16 @@ type OrganizationMemberRecord = {
   /** ISO 8601 datetime string. */
   joinedAt: string;
 };
-type OrganizationInvitationLinkPage = {
-  invitations: OrganizationInvitationLink[];
-  nextCursor: string | null;
-  hasNextPage: boolean;
-};
+type OrganizationMemberProvision =
+  | {
+      kind: "provisioned";
+      userId: string;
+      roles: string[];
+    }
+  | {
+      kind: "invited";
+      invitation: OrganizationInvitationLink;
+    };
 type OrganizationInvitationLink = {
   invitationId: string;
   organizationId: string;
@@ -81,6 +91,11 @@ type OrganizationInvitationLink = {
   createdAt: string;
   url: string;
 };
+type OrganizationInvitationLinkPage = {
+  invitations: OrganizationInvitationLink[];
+  nextCursor: string | null;
+  hasNextPage: boolean;
+};
 type OrgGetOutput = OrganizationAccessRecord;
 type OrgUpdateInput = {
   name: string;
@@ -88,6 +103,12 @@ type OrgUpdateInput = {
 type OrgUpdateOutput = OrganizationRecord;
 type OrgMembersListInput = DirectoryPageInput;
 type OrgMembersListOutput = OrganizationMemberPage;
+type OrgMembersProvisionInput = {
+  email: string;
+  name: string;
+  roles: ("owner" | "admin" | "member")[];
+};
+type OrgMembersProvisionOutput = OrganizationMemberProvision;
 type OrgInvitationsListInput = DirectoryPageInput;
 type OrgInvitationsListOutput = OrganizationInvitationLinkPage;
 type OrgInvitationsCreateInput = {

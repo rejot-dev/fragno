@@ -16,6 +16,7 @@ import { z } from "zod";
 import type {
   AdminOrganizationMemberRecord,
   AdminOrganizationRecord,
+  AdminProvisionedMemberRecord,
   AdminUserEmailVerificationRecord,
   OrganizationManagerRecord,
 } from "@/backoffice-runtime/object-registry";
@@ -143,6 +144,12 @@ export type AdminRuntime = {
     organizationSlug: string;
     userEmail: string;
   }): Promise<AdminOrganizationMemberRecord>;
+  provisionOrganizationMember(input: {
+    organizationSlug: string;
+    email: string;
+    name: string;
+    roles: readonly OrganizationRole[];
+  }): Promise<AdminProvisionedMemberRecord>;
   setOrganizationManager(input: {
     organizationSlug: string;
     managingOrganizationSlug: string | null;
@@ -527,6 +534,69 @@ const addOrganizationMemberTool = defineBackofficeRuntimeTool({
   },
 });
 
+const provisionOrganizationMemberTool = defineBackofficeRuntimeTool({
+  id: "admin.org.members.provision",
+  namespace: "admin",
+  name: "orgMembersProvision",
+  activity: {
+    label: "Provision organization member",
+    target: (input) => `${input.email} to ${input.organizationSlug}`,
+  },
+  description:
+    "Add someone to an organization without their signing up: an address without an account gets one, already onboarded into the organization's jurisdiction, with no password or linked GitHub; an existing account is added directly. They sign in once the address is verified, which admin.usersVerifyEmail does, with GitHub or a password set through password reset.",
+  requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
+  inputSchema: z.strictObject({
+    organizationSlug: z.string().trim().min(1),
+    // Sign-in and password reset accept addresses of at most 191 characters.
+    email: z.string().trim().toLowerCase().pipe(z.email().max(191)),
+    name: z.string().trim().min(1).max(191),
+    roles: z.array(organizationRoleSchema).min(1),
+  }),
+  outputSchema: organizationMemberChangeRecordSchema.extend({ created: z.boolean() }),
+  execute: async (input, context: AdminToolContext) =>
+    await getAdminRuntime(context.runtimes.admin).provisionOrganizationMember(input),
+  adapters: {
+    bash: {
+      command: "admin.org.members.provision",
+      help: {
+        summary:
+          "admin.org.members.provision adds someone to an organization, creating their account if they have none.",
+        options: [
+          organizationSlugOption,
+          {
+            name: "email",
+            valueRequired: true,
+            valueName: "email",
+            description: "Email address to add",
+          },
+          {
+            name: "name",
+            valueRequired: true,
+            valueName: "name",
+            description: "The person's name, for an account created for them",
+          },
+          {
+            name: "role",
+            valueRequired: true,
+            valueName: "role",
+            description: "owner, admin, or member; repeat for multiple roles",
+          },
+        ],
+        examples: [
+          'admin.org.members.provision --org acme --email person@example.com --name "Pat Doe" --role member --format json',
+        ],
+      },
+      parse: defineCliArgsParser("admin.org.members.provision", {
+        organizationSlug: { kind: "string", required: true, option: "org" },
+        email: { kind: "string", required: true },
+        name: { kind: "string", required: true },
+        roles: { kind: "stringArray", required: true, option: "role" },
+      }),
+      format: (result) => ({ data: result }),
+    },
+  },
+});
+
 const removeOrganizationMemberTool = defineBackofficeRuntimeTool({
   id: "admin.org.members.remove",
   namespace: "admin",
@@ -680,6 +750,7 @@ export const adminRuntimeTools = [
   createOrganizationTool,
   addOrganizationMemberTool,
   removeOrganizationMemberTool,
+  provisionOrganizationMemberTool,
   setOrganizationManagerTool,
   clearOrganizationManagerTool,
   publishOrganizationProjectWiringTool,

@@ -365,10 +365,9 @@ const createRuntimeContext = ({
       runtime.config.bindings.auth && userId && selectedOrg
         ? {
             runtime: createOrganizationRuntime({
-              objects: runtime.objects,
+              runtime,
               organizationId: selectedOrg.orgId,
               userId,
-              publicBaseUrl: runtime.config.docsPublicBaseUrl ?? null,
             }),
           }
         : null,

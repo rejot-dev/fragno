@@ -16,6 +16,13 @@ type AdminCodemodeProvider = {
    */
   orgMembersRemove(input: AdminOrgMembersRemoveInput): Promise<AdminOrgMembersRemoveOutput>;
   /**
+   * Add someone to an organization without their signing up: an address without an account gets one, already onboarded into the organization's jurisdiction, with no password or linked GitHub; an existing account is added directly. They sign in once the address is verified, which admin.usersVerifyEmail does, with GitHub or a password set through password reset.
+   * Requires `admin.organizations.manage`.
+   */
+  orgMembersProvision(
+    input: AdminOrgMembersProvisionInput,
+  ): Promise<AdminOrgMembersProvisionOutput>;
+  /**
    * Let the members of a managing organization, such as an agency, act in an organization: in its workspace, its projects, and, as its owners and admins, its members' personal workspaces. They act with their role in the managing organization, owners as admins, without becoming members. It replaces any previous managing organization and does not chain.
    * Requires `admin.organizations.manage`.
    */
@@ -519,6 +526,18 @@ type AdminOrgMembersRemoveOutput = {
   userId: string;
   roles: string[];
 };
+type AdminOrgMembersProvisionInput = {
+  organizationSlug: string;
+  email: string;
+  name: string;
+  roles: ("owner" | "admin" | "member")[];
+};
+type AdminOrgMembersProvisionOutput = {
+  organizationId: string;
+  userId: string;
+  roles: string[];
+  created: boolean;
+};
 type AdminOrgManagerSetInput = {
   organizationSlug: string;
   managingOrganizationSlug: string;
@@ -814,51 +833,51 @@ type AdminFeatureFlagsListOutput = {
 type AdminEntitlementsGetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
 };
 type AdminEntitlementsGetOutput = {
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
   description: string;
-  default: "own-and-verified-senders" | "anyone";
-  value: "own-and-verified-senders" | "anyone";
+  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone";
+    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   }[];
 };
 type AdminEntitlementsSetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
   /** A value the entitlement accepts, as list describes it */
   value: string;
 };
 type AdminEntitlementsSetOutput = {
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
   description: string;
-  default: "own-and-verified-senders" | "anyone";
-  value: "own-and-verified-senders" | "anyone";
+  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone";
+    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   }[];
 };
 type AdminEntitlementsClearInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
 };
 type AdminEntitlementsClearOutput = {
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
   description: string;
-  default: "own-and-verified-senders" | "anyone";
-  value: "own-and-verified-senders" | "anyone";
+  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone";
+    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   }[];
 };
 type AdminEntitlementsListInput = {
@@ -866,14 +885,14 @@ type AdminEntitlementsListInput = {
   scope: string;
 };
 type AdminEntitlementsListOutput = {
-  key: "email.recipients";
+  key: "email.recipients" | "members.provision";
   description: string;
-  default: "own-and-verified-senders" | "anyone";
-  value: "own-and-verified-senders" | "anyone";
+  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone";
+    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   }[];
 }[];
 type AdminInboundEmailReplaceInput = {

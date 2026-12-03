@@ -74,6 +74,7 @@ type AdminAuthCommands = Pick<
   | "listOrganizationMembers"
   | "addAdminOrganizationMember"
   | "removeAdminOrganizationMember"
+  | "provisionAdminOrganizationMember"
   | "setOrganizationManager"
   | "findRootOwnerScope"
 >;
@@ -369,6 +370,11 @@ export function createAdminRuntime({
       }),
     addOrganizationMember: async ({ organizationSlug, ...input }) =>
       await auth.addAdminOrganizationMember({
+        ...input,
+        organizationId: await requireAdminOrganizationId(auth, organizationSlug),
+      }),
+    provisionOrganizationMember: async ({ organizationSlug, ...input }) =>
+      await auth.provisionAdminOrganizationMember({
         ...input,
         organizationId: await requireAdminOrganizationId(auth, organizationSlug),
       }),

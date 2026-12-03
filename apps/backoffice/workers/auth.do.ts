@@ -286,6 +286,25 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
     return await this.#object.removeAdminOrganizationMember(input);
   }
 
+  async provisionAdminOrganizationMember(input: {
+    organizationId: string;
+    email: string;
+    name: string;
+    roles: readonly OrganizationRole[];
+  }) {
+    return await this.#object.provisionAdminOrganizationMember(input);
+  }
+
+  async provisionOrganizationMember(input: {
+    organizationId: string;
+    actorUserId: string;
+    email: string;
+    name: string;
+    roles: readonly OrganizationRole[];
+  }) {
+    return await this.#object.provisionOrganizationMember(input);
+  }
+
   async getAccountProfile(input: { userId: string }) {
     return await this.#object.getAccountProfile(input);
   }
