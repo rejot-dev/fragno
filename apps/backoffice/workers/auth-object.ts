@@ -652,6 +652,89 @@ type BetterAuthAdapter = BetterAuthContext["adapter"];
 type BetterAuthTransaction = Parameters<Parameters<BetterAuthAdapter["transaction"]>[0]>[0];
 
 /** The address's pending invitation, when it is for the same roles. */
+type AuthTransaction = Omit<BetterAuthAdapter, "transaction">;
+
+/** Better Auth's default limit, which its own member additions and acceptances enforce. */
+const MEMBERSHIP_LIMIT = 100;
+
+/** Why the user may not join the organization, as Better Auth's member additions refuse; null admits them. */
+async function refuseMembership(
+  transaction: AuthTransaction,
+  input: { organizationId: string; userId: string | null },
+): Promise<Extract<AppProvisioningResult<never>, { ok: false }> | null> {
+  const [member, members] = await Promise.all([
+    input.userId === null
+      ? null
+      : transaction.findOne<{ id: string }>({
+          model: "member",
+          select: ["id"],
+          where: [
+            { field: "organizationId", value: input.organizationId },
+            { field: "userId", value: input.userId },
+          ],
+        }),
+    transaction.count({
+      model: "member",
+      where: [{ field: "organizationId", value: input.organizationId }],
+    }),
+  ]);
+  if (member) {
+    return {
+      ok: false,
+      error: { code: "conflict", message: "The user is already a member of this organization." },
+    };
+  }
+  if (members >= MEMBERSHIP_LIMIT) {
+    return {
+      ok: false,
+      error: {
+        code: "forbidden",
+        message: `The organization has ${MEMBERSHIP_LIMIT} members, the most it may have.`,
+      },
+    };
+  }
+  return null;
+}
+
+/**
+ * Adds the user to the organization and cancels the invitations to their address: Better Auth
+ * accepts an invitation from someone already a member, giving them a second membership.
+ */
+async function insertMembership(
+  transaction: AuthTransaction,
+  input: {
+    organizationId: string;
+    userId: string;
+    email: string;
+    roles: readonly OrganizationRole[];
+  },
+): Promise<AdminOrganizationMemberRecord> {
+  const role = joinOrganizationRoles(input.roles);
+  await transaction.create<StoreMember>({
+    model: "member",
+    data: {
+      organizationId: input.organizationId,
+      userId: input.userId,
+      role,
+      createdAt: new Date(),
+    },
+  });
+  await transaction.updateMany({
+    model: "invitation",
+    where: [
+      { field: "organizationId", value: input.organizationId },
+      { field: "email", value: input.email },
+      { field: "status", value: "pending" },
+    ],
+    update: { status: "canceled" },
+  });
+  return {
+    organizationId: input.organizationId,
+    userId: input.userId,
+    roles: splitOrganizationRoles(role),
+  };
+}
+
 function samePendingInvitation(
   pending: StoreInvitation,
   input: Pick<CreateInvitationInput, "email" | "roles">,
@@ -719,7 +802,7 @@ const findStoreUser = async (
   });
 
 const findStoreUserByEmail = async (
-  adapter: BetterAuthAdapter,
+  adapter: Pick<BetterAuthAdapter, "findOne">,
   userEmail: string,
 ): Promise<StoreUser | null> =>
   await adapter.findOne<StoreUser>({
@@ -2682,24 +2765,28 @@ export class AuthObject implements AuthCommands {
     const roles = organizationRoleSchema.array().min(1).parse(input.roles);
     const { adapter } = await this.#authContext();
     const userEmail = input.userEmail.trim().toLowerCase();
-    const user = await findStoreUserByEmail(adapter, userEmail);
-    if (!user) {
-      throw new Error(`Admin organization member add could not find user email '${userEmail}'.`);
-    }
-    const member = await getOrganizationAdminEndpoints(this.#getAuth("http://localhost")).addMember(
-      {
-        body: {
-          organizationId: input.organizationId,
-          userId: user.id,
-          role: roles,
-        },
+    const added = await adapter.transaction(
+      async (transaction): Promise<AppProvisioningResult<AdminOrganizationMemberRecord>> => {
+        const user = await findStoreUserByEmail(transaction, userEmail);
+        if (!user) {
+          throw new Error(
+            `Admin organization member add could not find user email '${userEmail}'.`,
+          );
+        }
+        const membership = { organizationId: input.organizationId, userId: user.id };
+        const refusal = await refuseMembership(transaction, membership);
+        return (
+          refusal ?? {
+            ok: true,
+            value: await insertMembership(transaction, { ...membership, email: user.email, roles }),
+          }
+        );
       },
     );
-    return {
-      organizationId: member.organizationId,
-      userId: member.userId,
-      roles: splitOrganizationRoles(member.role),
-    };
+    if (!added.ok) {
+      throw new Error(`Admin organization member add refused: ${added.error.message}`);
+    }
+    return added.value;
   }
 
   async removeAdminOrganizationMember(input: {

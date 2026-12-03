@@ -21,16 +21,17 @@ export function createOrganizationRuntime({
   // Resolve Auth per command so building a tool context never instantiates the Auth object.
   const auth = () => objects.auth.singleton().commands;
 
-  function withInvitationLink(invitation: OrganizationInvitationRecord) {
+  /** Checked before an invitation is made, so a link that cannot be built leaves none behind. */
+  function requireInvitationLinks() {
     if (!publicBaseUrl) {
       throw new Error(
         "Organization invitation links require DOCS_PUBLIC_BASE_URL to be configured.",
       );
     }
-    return {
+    return (invitation: OrganizationInvitationRecord) => ({
       ...invitation,
       url: new URL(backofficeInvitationPath(invitation.invitationId), publicBaseUrl).toString(),
-    };
+    });
   }
 
   return {
@@ -47,17 +48,20 @@ export function createOrganizationRuntime({
     update: async ({ name }) => await auth().updateOrganization({ organizationId, name }),
     listMembers: async (page) => await auth().listOrganizationMembers({ organizationId, ...page }),
     listInvitations: async (page) => {
+      const withInvitationLink = requireInvitationLinks();
       const result = await auth().listOrganizationInvitations({ organizationId, ...page });
       return { ...result, invitations: result.invitations.map(withInvitationLink) };
     },
-    createInvitation: async ({ email, roles }) =>
-      withInvitationLink(
+    createInvitation: async ({ email, roles }) => {
+      const withInvitationLink = requireInvitationLinks();
+      return withInvitationLink(
         await auth().createOrganizationInvitation({
           organizationId,
           inviterUserId: userId,
           email,
           roles,
         }),
-      ),
+      );
+    },
   };
 }
