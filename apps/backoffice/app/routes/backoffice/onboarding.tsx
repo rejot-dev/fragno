@@ -17,6 +17,7 @@ import {
   useRevalidator,
 } from "react-router";
 
+import type { PersonalWorkspaceAdministration } from "@/backoffice-runtime/object-registry";
 import { getBackofficeMe } from "@/fragno/auth/auth-server";
 import { reopenWithBackofficeCredential } from "@/fragno/auth/browser-credential.server";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
@@ -79,6 +80,17 @@ export async function loader(args: Route.LoaderArgs) {
     state,
     email: me.user.email,
     memberOf: me.organizations.map(({ organization }) => organization.name),
+    // Before onboarding fixes it, a fixed jurisdiction means an organization created the account
+    // and its workspace.
+    workspaceSetUp: me.user.jurisdictionFixedAt !== null,
+    // Read as the question is shown, so it names who may act in the workspace now.
+    administrations:
+      state.status === "asking" && state.prompt.question === "administration"
+        ? await args.context
+            .get(BackofficeWorkerContext)
+            .runtime.objects.auth.singleton()
+            .commands.listPersonalWorkspaceAdministrations({ userId: me.user.id })
+        : [],
   };
 }
 
@@ -90,6 +102,15 @@ function readOnboardingAnswer(
   // A form without the field, or with a file in it, answers no question.
   const question = form.get("question");
   switch (typeof question === "string" ? question : "") {
+    case "administration": {
+      const parsed = ONBOARDING_QUESTIONS.administration.schema.safeParse({
+        // Continue sends none; an organization's leave button sends it.
+        leave: form.getAll("leave"),
+      });
+      return parsed.success
+        ? { answer: { question: "administration", answer: parsed.data } }
+        : { answer: null, error: "Continue, or leave an organization." };
+    }
     case "usage": {
       const parsed = ONBOARDING_QUESTIONS.usage.schema.safeParse({ usage: form.get("usage") });
       return parsed.success
@@ -165,11 +186,17 @@ export function meta() {
 }
 
 export default function BackofficeOnboarding({ loaderData, actionData }: Route.ComponentProps) {
-  const { state, email, memberOf } = loaderData;
+  const { state, email, memberOf, administrations, workspaceSetUp } = loaderData;
   return (
     <BackofficeStandaloneLayout headerEnd={<OnboardingAccount email={email} />}>
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-5 py-10">
-        <OnboardingStep state={state} memberOf={memberOf} error={actionData?.error ?? null} />
+        <OnboardingStep
+          state={state}
+          memberOf={memberOf}
+          administrations={administrations}
+          workspaceSetUp={workspaceSetUp}
+          error={actionData?.error ?? null}
+        />
       </div>
     </BackofficeStandaloneLayout>
   );
@@ -193,10 +220,14 @@ function OnboardingAccount({ email }: { email: string }) {
 function OnboardingStep({
   state,
   memberOf,
+  administrations,
+  workspaceSetUp,
   error,
 }: {
   state: UserOnboardingState;
   memberOf: readonly string[];
+  administrations: readonly PersonalWorkspaceAdministration[];
+  workspaceSetUp: boolean;
   error: string | null;
 }) {
   switch (state.status) {
@@ -207,6 +238,8 @@ function OnboardingStep({
           key={promptKey(state.prompt)}
           prompt={state.prompt}
           memberOf={memberOf}
+          administrations={administrations}
+          workspaceSetUp={workspaceSetUp}
           error={error}
         />
       );
@@ -240,6 +273,7 @@ function promptKey(prompt: OnboardingPrompt): string {
       return `${prompt.question}:${prompt.client}`;
     case "more-clients":
       return `${prompt.question}:${prompt.clients.length}`;
+    case "administration":
     case "usage":
     case "jurisdiction":
     case "organization-name":
@@ -254,13 +288,25 @@ function promptKey(prompt: OnboardingPrompt): string {
 function Question({
   prompt,
   memberOf,
+  administrations,
+  workspaceSetUp,
   error,
 }: {
   prompt: OnboardingPrompt;
   memberOf: readonly string[];
+  administrations: readonly PersonalWorkspaceAdministration[];
+  workspaceSetUp: boolean;
   error: string | null;
 }) {
   switch (prompt.question) {
+    case "administration":
+      return (
+        <AdministrationQuestion
+          administrations={administrations}
+          workspaceSetUp={workspaceSetUp}
+          error={error}
+        />
+      );
     case "usage":
       return <UsageQuestion error={error} />;
     case "jurisdiction":
@@ -432,6 +478,90 @@ function MoreClientsQuestion({
 /** "Acme", "Acme and Globex", or "Acme, Globex, and Initech". */
 function listNames(names: readonly string[]): string {
   return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(names);
+}
+
+/**
+ * Tells the person who else may see and act in their personal workspace, and who set it up when an
+ * organization created their account, then lets them continue or leave an organization instead.
+ */
+function AdministrationQuestion({
+  administrations,
+  workspaceSetUp,
+  error,
+}: {
+  administrations: readonly PersonalWorkspaceAdministration[];
+  workspaceSetUp: boolean;
+  error: string | null;
+}) {
+  // An organization that created the account set the workspace up; one managed by another was set
+  // up by that other, which is who the person deals with.
+  const setUpBy = administrations.map(
+    ({ name, managingOrganizationName }) => managingOrganizationName ?? name,
+  );
+  return (
+    <QuestionForm
+      question="administration"
+      title={
+        workspaceSetUp
+          ? new Set(setUpBy).size === 1
+            ? `${setUpBy[0]} set up your workspace`
+            : "Your workspace is set up"
+          : "Who can see your workspace"
+      }
+      description={
+        workspaceSetUp
+          ? "Your Leyway account and personal workspace were created for you, ready to use. Your workspace holds your own automations, files, and connected accounts."
+          : "Your personal workspace holds your own automations, files, and connected accounts. The owners and admins of the organizations you belong to can see and act in it."
+      }
+      error={error}
+      actions={<SubmitButton label="Continue" variant="accent" value={null} />}
+    >
+      <ul className="space-y-3">
+        {administrations.map(({ organizationId, name, managingOrganizationName, leavable }) => (
+          <li
+            key={organizationId}
+            className="space-y-2 rounded-[4px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-4 py-3.5"
+          >
+            <p className="text-sm font-semibold">{name}</p>
+            <p className="text-sm text-pretty text-[var(--bo-muted)]">
+              {managingOrganizationName === null
+                ? `${name}'s owners and admins`
+                : `${name}'s owners and admins, and ${managingOrganizationName}'s, which manages it,`}{" "}
+              {workspaceSetUp
+                ? "can see and act in your workspace, so they can set it up and help you with it."
+                : "can see and act in your workspace."}
+            </p>
+            {leavable ? (
+              <LeaveButton organizationId={organizationId} name={name} />
+            ) : (
+              <p className="text-xs text-[var(--bo-muted)]">
+                You are its only owner, so you stay in it.
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </QuestionForm>
+  );
+}
+
+/** Leaving is the exception, so it is a quiet link-sized button beside the main Continue. */
+function LeaveButton({ organizationId, name }: { organizationId: string; name: string }) {
+  const navigation = useNavigation();
+  const submitting = navigation.state !== "idle" && navigation.formMethod === "POST";
+  return (
+    <button
+      type="submit"
+      name="leave"
+      value={organizationId}
+      disabled={submitting}
+      className="cursor-pointer text-xs text-[var(--bo-muted)] underline-offset-2 transition-colors duration-150 hover:text-[var(--bo-fg)] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {submitting && navigation.formData?.get("leave") === organizationId
+        ? "Leaving…"
+        : `Leave ${name} instead`}
+    </button>
+  );
 }
 
 type Usage = OnboardingAnswerTo<"usage">["usage"];

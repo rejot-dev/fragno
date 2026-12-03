@@ -263,6 +263,37 @@
     ]
   },
   {
+    "command": "account.orgs.leave",
+    "summary": "account.orgs.leave leaves an organization, which ends its access to your personal workspace.",
+    "options": [
+      {
+        "name": "org",
+        "valueRequired": true,
+        "valueName": "slug",
+        "description": "Organization slug from account.orgs.list"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "account.applications.list",
     "summary": "account.applications.list lists OAuth applications you have authorized.",
     "options": [

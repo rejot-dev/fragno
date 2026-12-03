@@ -23,11 +23,13 @@ function onboardingOrganizationId(userId: string, position: string): string {
 }
 
 /**
- * Onboards one person, a question at a time: what they use Backoffice for, unless they already
- * belong to an organization, and where their Durable Objects are kept, which every organization
- * they set up then shares. Each organization is created as soon as it is named; an agency names its
- * clients one by one until it finishes. Finishing creates their personal scope. It runs in System's
- * Automations, so nothing in the person's own scope exists before they choose its jurisdiction.
+ * Onboards one person, a question at a time: whether they continue with the organizations through
+ * which others may act in their personal workspace, or leave them; what they use Backoffice for,
+ * unless they belong to an organization; and where their Durable Objects are kept, which every
+ * organization they set up then shares, unless an organization that created their account fixed it.
+ * Fixing it creates their personal scope. Each organization is created as soon as it is named; an
+ * agency names its clients one by one until it finishes. It runs in System's Automations, so
+ * nothing in the person's own scope exists before its jurisdiction is fixed.
  */
 export function defineOnboardingWorkflow(config: {
   ownerScope: BackofficeContextScope;
@@ -56,21 +58,55 @@ export function defineOnboardingWorkflow(config: {
         return answer.data;
       };
 
-      const { member } = await step.do("find the person's organizations", async () => ({
-        member: (await auth.listAccountOrganizations({ userId })).length > 0,
-      }));
+      // Someone invited, or whose account an organization created, learns who else may act in
+      // their personal workspace before anything is set up for them.
+      const { administered } = await step.do(
+        "find who may act in the personal workspace",
+        async () => ({
+          administered: (await auth.listPersonalWorkspaceAdministrations({ userId })).length > 0,
+        }),
+      );
+      if (administered) {
+        const { leave } = await ask(
+          ONBOARDING_QUESTIONS.administration,
+          "continue with the organizations acting in the personal workspace",
+        );
+        await step.do("leave the organizations the person declined", async () => {
+          for (const organizationId of leave) {
+            const left = await auth.leaveOrganization({ userId, organizationId });
+            // Leaving again, as a repeated step does, finds the membership gone.
+            if (!left.ok && left.error.code !== "not_found") {
+              throw new NonRetryableError(left.error.message);
+            }
+          }
+        });
+      }
+
+      const { member, jurisdictionFixed } = await step.do(
+        "find the person's organizations and jurisdiction",
+        async () => {
+          const [organizations, personalScope] = await Promise.all([
+            auth.listAccountOrganizations({ userId }),
+            auth.findRootOwnerScope({ kind: "user", userId }),
+          ]);
+          return { member: organizations.length > 0, jurisdictionFixed: personalScope !== null };
+        },
+      );
       // Someone who already belongs to an organization, such as one that invited them, sets none up.
       const { usage } = member
         ? { usage: "personal" as const }
         : await ask(ONBOARDING_QUESTIONS.usage, "choose how Backoffice is used");
-      const { jurisdiction } = await ask(
-        ONBOARDING_QUESTIONS.jurisdiction,
-        "choose a jurisdiction",
-      );
-      // Organizations keep their objects where their creator's are, so this comes before any.
-      await step.do("fix the jurisdiction", async () => {
-        await auth.chooseUserJurisdiction({ userId, jurisdiction });
-      });
+      // An organization that created the account fixed the jurisdiction as its own.
+      if (!jurisdictionFixed) {
+        const { jurisdiction } = await ask(
+          ONBOARDING_QUESTIONS.jurisdiction,
+          "choose a jurisdiction",
+        );
+        // Organizations keep their objects where their creator's are, so this comes before any.
+        await step.do("fix the jurisdiction", async () => {
+          await auth.chooseUserJurisdiction({ userId, jurisdiction });
+        });
+      }
 
       if (usage === "organization") {
         const { name } = await ask(

@@ -51,6 +51,7 @@ const authenticatedMe: BackofficeMeData = {
     updatedAt: new Date("2026-09-01T00:00:00.000Z"),
     jurisdiction: null,
     onboardedAt: new Date("2026-01-01T00:00:00.000Z"),
+    jurisdictionFixedAt: new Date("2026-01-01T00:00:00.000Z"),
   },
   organizations: [activeOrganization, otherOrganization],
   activeOrganizationId: activeOrganization.organization.id,

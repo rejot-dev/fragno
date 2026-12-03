@@ -428,6 +428,16 @@ export type OrganizationRelations = {
   managedOrganizations: ManagedOrganizationRecord[];
 };
 
+/**
+ * An organization through which someone else may act in a user's personal workspace, as the user
+ * is told while onboarding, and whether the user may leave it.
+ */
+export type PersonalWorkspaceAdministration = OrganizationReference & {
+  /** The organization managing it, whose owners and admins act in it too; null when none does. */
+  managingOrganizationName: string | null;
+  leavable: boolean;
+};
+
 export type AuthCommands = DurableHookCommands &
   AuthAppProvisioningCommands & {
     enqueueEmailVerificationHook(
@@ -527,13 +537,25 @@ export type AuthCommands = DurableHookCommands &
       managingOrganizationId: string;
       name: string;
     }): Promise<{ id: string; slug: string }>;
-    /** Fixes the jurisdiction of a user's personal scope, before onboarding creates it. */
+    /** Fixes the jurisdiction of a user's personal scope, which creates it; once fixed, it stays. */
     chooseUserJurisdiction(input: {
       userId: string;
       jurisdiction: BackofficeJurisdiction | null;
     }): Promise<void>;
-    /** Ends a user's onboarding, which creates their personal scope; again, it changes nothing. */
+    /** Ends a user's onboarding, which opens Backoffice to them; again, it changes nothing. */
     finishUserOnboarding(input: { userId: string }): Promise<void>;
+    /** The organizations through which someone else may act in the user's personal workspace. */
+    listPersonalWorkspaceAdministrations(input: {
+      userId: string;
+    }): Promise<PersonalWorkspaceAdministration[]>;
+    /**
+     * Removes the user from the organization, which ends its owners' and admins' access to their
+     * personal workspace. An organization's last owner may not leave unless another manages it.
+     */
+    leaveOrganization(input: {
+      userId: string;
+      organizationId: string;
+    }): Promise<AppProvisioningResult<null>>;
     /** Marks an email address verified without the owner proving it, as an administrator. */
     verifyAdminUserEmail(input: { email: string }): Promise<AdminUserEmailVerificationRecord>;
     addAdminOrganizationMember(input: {
@@ -546,7 +568,7 @@ export type AuthCommands = DurableHookCommands &
       userEmail: string;
     }): Promise<AdminOrganizationMemberRecord>;
     /**
-     * Makes the address a member, creating its account, already onboarded, when it has none. An
+     * Makes the address a member, creating its account, with its personal workspace, when it has none. An
      * administrator adds an existing account directly.
      */
     provisionAdminOrganizationMember(input: {
@@ -614,7 +636,7 @@ export type AuthCommands = DurableHookCommands &
     }): Promise<OrganizationInvitationRecord>;
     /**
      * Makes the address a member as one of the organization's owners or admins, or of the
-     * organization managing it, creating its account, already onboarded, when it has none. An
+     * organization managing it, creating its account, with its personal workspace, when it has none. An
      * existing account is invited instead: no one joins an organization they did not choose.
      */
     provisionOrganizationMember(input: {

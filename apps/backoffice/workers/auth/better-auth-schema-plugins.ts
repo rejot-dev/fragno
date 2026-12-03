@@ -67,10 +67,14 @@ export function createBackofficeBetterAuthSchemaPlugins(input: {
         user: {
           fields: {
             // Where the user's personal scope keeps its Durable Objects; null leaves it to
-            // Cloudflare. Only Backoffice sets it, once, while the user is onboarded.
+            // Cloudflare. Only Backoffice sets it, once, before the personal scope exists.
             jurisdiction: { type: "string", required: false, input: false },
-            // When the user finished onboarding; null until then.
+            // When the user finished onboarding, which Backoffice opens only once it has; null
+            // until then.
             onboardedAt: { type: "date", required: false, input: false },
+            // When the jurisdiction was fixed, which creates the personal scope: onboarding fixes
+            // it, or an organization that creates the account fixes it as its own.
+            jurisdictionFixedAt: { type: "date", required: false, input: false },
           },
         },
       },

@@ -64,16 +64,16 @@ export function backofficeOrganizationContextScope(
 }
 
 /**
- * A user's personal scope, which exists once onboarding has fixed where it is kept. Nothing may
- * open it before then: an object made in it would stay in the jurisdiction it was made in.
+ * A user's personal scope, which exists once their jurisdiction is fixed. Nothing may open it
+ * before then: an object made in it would stay in the jurisdiction it was made in.
  */
 export function backofficePersonalScope(user: {
   id: string;
   jurisdiction: BackofficeJurisdiction | null;
   // Auth's stored rows hold the raw column; only whether it is set matters here.
-  onboardedAt: Date | string | number | null;
+  jurisdictionFixedAt: Date | string | number | null;
 }): BackofficeUserContextScope | null {
-  return user.onboardedAt === null
+  return user.jurisdictionFixedAt === null
     ? null
     : { kind: "user", userId: user.id, jurisdiction: user.jurisdiction };
 }

@@ -21,16 +21,20 @@ function createMigrationDatabase(): Kysely<unknown> {
   return database;
 }
 
-// v4 is the committed schema with Better Auth 1.7.1's required account issuer.
-const V4_SCHEMA = betterAuthSchemaSql
-  .replace(
-    '"id" text NOT NULL PRIMARY KEY,\n  "accountId"',
-    '"id" text NOT NULL PRIMARY KEY,\n  "issuer" text NOT NULL,\n  "accountId"',
-  )
-  .replace(
-    'CREATE UNIQUE INDEX "oauthClientResource',
-    'CREATE UNIQUE INDEX "account_issuer_accountId_uidx" ON "account" ("issuer", "accountId");\n\nCREATE UNIQUE INDEX "oauthClientResource',
-  );
+// v5 is the committed schema before jurisdictions were fixed apart from onboarding.
+const V5_SCHEMA = betterAuthSchemaSql.replace(
+  ',\n  "onboardedAt" date,\n  "jurisdictionFixedAt" date',
+  ',\n  "onboardedAt" date',
+);
+
+// v4 is the v5 schema with Better Auth 1.7.1's required account issuer.
+const V4_SCHEMA = V5_SCHEMA.replace(
+  '"id" text NOT NULL PRIMARY KEY,\n  "accountId"',
+  '"id" text NOT NULL PRIMARY KEY,\n  "issuer" text NOT NULL,\n  "accountId"',
+).replace(
+  'CREATE UNIQUE INDEX "oauthClientResource',
+  'CREATE UNIQUE INDEX "account_issuer_accountId_uidx" ON "account" ("issuer", "accountId");\n\nCREATE UNIQUE INDEX "oauthClientResource',
+);
 
 // v3 is the committed schema before jurisdictions and onboarding.
 const V3_SCHEMA = V4_SCHEMA.replace(
@@ -159,6 +163,7 @@ describe("Backoffice Better Auth SQL migrations", () => {
     ["better-auth-v2", V2_SCHEMA],
     ["better-auth-v3", V3_SCHEMA],
     ["better-auth-v4", V4_SCHEMA],
+    ["better-auth-v5", V5_SCHEMA],
   ])("upgrades a %s database to the schema a new database gets", async (version, schema) => {
     const database = createMigrationDatabase();
     for (const statement of schema.trim().slice(0, -1).split(/;\n\n/u)) {
@@ -184,10 +189,16 @@ describe("Backoffice Better Auth SQL migrations", () => {
 
     await applyBackofficeBetterAuthSchemaMigrations(database, "better-auth-v3");
 
-    const users = await sql<{ jurisdiction: string | null; onboardedAt: string | null }>`
-      SELECT "jurisdiction", "onboardedAt" FROM "user"
+    const users = await sql<{
+      jurisdiction: string | null;
+      onboardedAt: string | null;
+      jurisdictionFixedAt: string | null;
+    }>`
+      SELECT "jurisdiction", "onboardedAt", "jurisdictionFixedAt" FROM "user"
     `.execute(database);
-    expect(users.rows).toEqual([{ jurisdiction: null, onboardedAt: "2026-01-01" }]);
+    expect(users.rows).toEqual([
+      { jurisdiction: null, onboardedAt: "2026-01-01", jurisdictionFixedAt: "2026-01-01" },
+    ]);
   });
 
   test("rejects an installed schema version without a committed migration path", async () => {
@@ -198,6 +209,6 @@ describe("Backoffice Better Auth SQL migrations", () => {
     ).rejects.toThrow(
       "Backoffice Better Auth schema version 'better-auth-unknown' has no migration path.",
     );
-    expect(BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION).toBe("better-auth-v5");
+    expect(BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION).toBe("better-auth-v6");
   });
 });

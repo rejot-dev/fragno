@@ -37,7 +37,7 @@ export const backofficeJwtPayloadSchema = z.object({
   sub: z.string().min(1),
   email: z.email(),
   globalRole: z.enum(["user", "admin"]),
-  // Null until onboarding creates the personal workspace and fixes where it is kept.
+  // Null until where the personal workspace is kept is fixed, which creates it.
   personal: z.object({ jurisdiction: backofficeJurisdictionSchema.nullable() }).nullable(),
   scopeRestriction: backofficeContextScopeSchema.nullable(),
   organization: z

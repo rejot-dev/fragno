@@ -543,7 +543,7 @@ const provisionOrganizationMemberTool = defineBackofficeRuntimeTool({
     target: (input) => `${input.email} to ${input.organizationSlug}`,
   },
   description:
-    "Add someone to an organization without their signing up: an address without an account gets one, already onboarded into the organization's jurisdiction, with no password or linked GitHub; an existing account is added directly. They sign in once the address is verified, which admin.usersVerifyEmail does, with GitHub or a password set through password reset.",
+    "Add someone to an organization without their signing up: an address without an account gets one, its personal workspace kept in the organization's jurisdiction, with no password or linked GitHub; an existing account is added directly. They sign in once the address is verified, which admin.usersVerifyEmail does, with GitHub or a password set through password reset.",
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.strictObject({
     organizationSlug: z.string().trim().min(1),
