@@ -26,6 +26,11 @@ type AccountCodemodeProvider = {
    */
   invitationsAccept(input: AccountInvitationsAcceptInput): Promise<AccountInvitationsAcceptOutput>;
   /**
+   * Leave an organization you belong to, which ends its owners' and admins' access to your personal workspace, and its managing organization's. An organization's only owner cannot leave it, unless another organization manages it.
+   * Requires `account.manage`.
+   */
+  orgsLeave(input: AccountOrgsLeaveInput): Promise<AccountOrgsLeaveOutput>;
+  /**
    * List OAuth applications you have authorized and their granted scopes, using cursor pagination. Never exposes tokens.
    * Requires `account.read`.
    */
@@ -92,5 +97,9 @@ type AccountInvitationsAcceptInput = {
   invitationId: string;
 };
 type AccountInvitationsAcceptOutput = OrganizationMembershipRecord;
+type AccountOrgsLeaveInput = {
+  organizationSlug: string;
+};
+type AccountOrgsLeaveOutput = OrganizationRecord;
 type AccountApplicationsListInput = DirectoryPageInput;
 type AccountApplicationsListOutput = OAuthConsentPage;

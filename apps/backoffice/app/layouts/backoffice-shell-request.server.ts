@@ -108,14 +108,15 @@ export async function establishBackofficeShellRequest(
   const { request, context, params, url } = args;
   const authenticatedRequest = getBackofficeAuthenticatedRequest(context);
   const { me } = authenticatedRequest;
-  const personalScope = backofficePersonalScope(me.user);
-  // Backoffice opens nothing in the person's own scope before onboarding chooses its jurisdiction.
-  if (personalScope === null && !opensBeforeOnboarding(url.pathname)) {
+  // Backoffice opens nothing but onboarding until the person finishes it, though an organization
+  // that created their account may have fixed where their personal scope is kept already.
+  if (me.user.onboardedAt === null && !opensBeforeOnboarding(url.pathname)) {
     throw redirect(BACKOFFICE_ONBOARDING_PATH);
   }
+  const personalScope = backofficePersonalScope(me.user);
   const principal = await requireBackofficePrincipal(request, context);
   const issuedPersonalScope = principal.user.personalScope;
-  // The token names the personal scope as it was when issued, before onboarding created it.
+  // The token names the personal scope as it was when issued, before its jurisdiction was fixed.
   if (
     issuedPersonalScope === null || personalScope === null
       ? issuedPersonalScope !== personalScope

@@ -98,7 +98,7 @@ async function runJson(bash: Awaited<ReturnType<typeof terminal>>, command: stri
 }
 
 describe("account and organization runtime tool scenarios", () => {
-  test("an agency adds a client's people, who sign in without signing up or onboarding", async () => {
+  test("an agency adds a client's people, who sign in without signing up", async () => {
     await runBackofficeScenario(
       defineBackofficeScenario({
         objects: scenarioObjects,
@@ -156,33 +156,36 @@ describe("account and organization runtime tool scenarios", () => {
             );
             assert.equal(granted.exitCode, 0, granted.stderr);
           }),
-          then.assert("the agency adds Acme's owner with an onboarded account", async (ctx) => {
-            const bash = await terminal(ctx, "agency-owner", acme);
-            const added = await runJson(
-              bash,
-              'org.members.provision --email Pat@Example.com --name "Pat" --role owner',
-            );
-            expect(added).toMatchObject({ kind: "provisioned", roles: ["owner"] });
-            ctx.vars.patUserId = added.userId;
-            expect((await runJson(bash, "org.members.list")).members).toMatchObject([
-              { userId: added.userId, email: "pat@example.com", name: "Pat", roles: ["owner"] },
-            ]);
-            expect(
-              await ctx.runtime.objects.auth
-                .singleton()
-                .commands.findRootOwnerScope({ kind: "user", userId: added.userId }),
-            ).toEqual({ kind: "user", userId: added.userId, jurisdiction: null });
+          then.assert(
+            "the agency adds Acme's owner, whose personal workspace exists",
+            async (ctx) => {
+              const bash = await terminal(ctx, "agency-owner", acme);
+              const added = await runJson(
+                bash,
+                'org.members.provision --email Pat@Example.com --name "Pat" --role owner',
+              );
+              expect(added).toMatchObject({ kind: "provisioned", roles: ["owner"] });
+              ctx.vars.patUserId = added.userId;
+              expect((await runJson(bash, "org.members.list")).members).toMatchObject([
+                { userId: added.userId, email: "pat@example.com", name: "Pat", roles: ["owner"] },
+              ]);
+              expect(
+                await ctx.runtime.objects.auth
+                  .singleton()
+                  .commands.findRootOwnerScope({ kind: "user", userId: added.userId }),
+              ).toEqual({ kind: "user", userId: added.userId, jurisdiction: null });
 
-            const secondOwner = await bash.exec(
-              'org.members.provision --email sam@example.com --name "Sam" --role owner',
-            );
-            assert.equal(secondOwner.exitCode, 1);
-            expect(
-              (await runJson(bash, "org.members.list")).members.map(
-                ({ email }: { email: string }) => email,
-              ),
-            ).toEqual(["pat@example.com"]);
-          }),
+              const secondOwner = await bash.exec(
+                'org.members.provision --email sam@example.com --name "Sam" --role owner',
+              );
+              assert.equal(secondOwner.exitCode, 1);
+              expect(
+                (await runJson(bash, "org.members.list")).members.map(
+                  ({ email }: { email: string }) => email,
+                ),
+              ).toEqual(["pat@example.com"]);
+            },
+          ),
           then.assert("an address with an account is invited instead", async (ctx) => {
             const bash = await terminal(ctx, "agency-owner", acme);
             const invited = await runJson(
@@ -450,6 +453,27 @@ describe("account and organization runtime tool scenarios", () => {
               consents: [],
               hasNextPage: false,
             });
+          }),
+          then.assert("members leave, but not the only owner", async (ctx) => {
+            const owner = await (
+              await terminal(ctx, "owner", { kind: "user", userId: "owner", jurisdiction: null })
+            ).exec("account.orgs.leave --org acme");
+            assert.equal(owner.exitCode, 1);
+            const invitee = await terminal(ctx, "invitee", {
+              kind: "user",
+              userId: "invitee",
+              jurisdiction: null,
+            });
+            const left = await invitee.exec("account.orgs.leave --org acme");
+            assert.equal(left.exitCode, 0, left.stderr);
+            assert.equal(left.stdout, "Left Acme Inc. (acme).\n");
+            expect(await runJson(invitee, "account.orgs.list")).toEqual({ organizations: [] });
+            const members = (await runJson(await terminal(ctx, "owner", acme), "org.members.list"))
+              .members;
+            expect(members.map(({ email }: { email: string }) => email)).toContain(
+              "owner@example.com",
+            );
+            expect(members).toHaveLength(3);
           }),
         ],
       }),

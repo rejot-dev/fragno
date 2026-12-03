@@ -89,6 +89,13 @@ export const accountOperations = {
     input: z.lazy(() => z.strictObject({ invitationId: z.string().trim().min(1) })),
     output: organizationMembershipRecordSchema,
   },
+  "account.orgs.leave": {
+    description:
+      "Leave an organization you belong to, which ends its owners' and admins' access to your personal workspace, and its managing organization's. An organization's only owner cannot leave it, unless another organization manages it.",
+    permissions: [BACKOFFICE_PERMISSION.account.manage],
+    input: z.lazy(() => z.strictObject({ organizationSlug: z.string().trim().min(1) })),
+    output: organizationRecordSchema,
+  },
   "account.applications.list": {
     description:
       "List OAuth applications you have authorized and their granted scopes, using cursor pagination. Never exposes tokens.",

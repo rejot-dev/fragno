@@ -348,7 +348,7 @@ type BackofficeAuthorityRole = keyof typeof BACKOFFICE_AUTHORITY_ROLE_GRANTS;
  */
 export type BackofficeUserAuthority = Readonly<{
   userId: string;
-  /** Null until onboarding fixes where it is kept, so the user cannot open it before then. */
+  /** Null until where it is kept is fixed, so the user cannot open it before then. */
   personalScope: BackofficeUserContextScope | null;
   role: Role;
   organization: BackofficeOrganizationContextScope | null;

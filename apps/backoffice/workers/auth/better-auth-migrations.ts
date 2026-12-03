@@ -3,7 +3,7 @@ import { sql, type Kysely } from "kysely";
 import betterAuthSchemaSql from "./migrations/better-auth.sql?raw";
 
 /** Current application-owned Better Auth schema version stored by the Auth Durable Object. */
-export const BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION = "better-auth-v5";
+export const BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION = "better-auth-v6";
 
 function readBetterAuthGeneratedMigrationStatements(migrationSql: string): string[] {
   const trimmedMigration = migrationSql.trim();
@@ -53,6 +53,16 @@ async function dropAccountIssuer<Database>(database: Kysely<Database>): Promise<
   await sql`ALTER TABLE "account" DROP COLUMN "issuer"`.execute(database);
 }
 
+/**
+ * v6 records when a user's jurisdiction was fixed, which creates their personal scope, apart from
+ * when they finished onboarding: an organization that creates an account fixes it before its owner
+ * signs in. Until now finishing onboarding fixed it, so onboarded users' was fixed then.
+ */
+async function addJurisdictionFixedAt<Database>(database: Kysely<Database>): Promise<void> {
+  await sql`ALTER TABLE "user" ADD COLUMN "jurisdictionFixedAt" date`.execute(database);
+  await sql`UPDATE "user" SET "jurisdictionFixedAt" = "onboardedAt"`.execute(database);
+}
+
 /** Applies the committed Better Auth SQL schema to a fresh database, or upgrades an older one. */
 export async function applyBackofficeBetterAuthSchemaMigrations<Database>(
   database: Kysely<Database>,
@@ -68,13 +78,19 @@ export async function applyBackofficeBetterAuthSchemaMigrations<Database>(
       await addManagingOrganization(database);
       await addJurisdictionsAndOnboarding(database);
       await dropAccountIssuer(database);
+      await addJurisdictionFixedAt(database);
       return;
     case "better-auth-v3":
       await addJurisdictionsAndOnboarding(database);
       await dropAccountIssuer(database);
+      await addJurisdictionFixedAt(database);
       return;
     case "better-auth-v4":
       await dropAccountIssuer(database);
+      await addJurisdictionFixedAt(database);
+      return;
+    case "better-auth-v5":
+      await addJurisdictionFixedAt(database);
       return;
     case null:
       for (const statement of readBetterAuthGeneratedMigrationStatements(betterAuthSchemaSql)) {

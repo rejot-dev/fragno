@@ -42,6 +42,8 @@ export type AuthUser = {
   jurisdiction: BackofficeJurisdiction | null;
   /** When the user finished onboarding; Backoffice opens only onboarding until then. */
   onboardedAt: Date | null;
+  /** When the jurisdiction was fixed, which creates the personal scope; null until then. */
+  jurisdictionFixedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -134,6 +136,7 @@ const authUserSchema = z.object({
   banned: z.boolean(),
   jurisdiction: backofficeJurisdictionSchema.nullable(),
   onboardedAt: z.coerce.date().nullable(),
+  jurisdictionFixedAt: z.coerce.date().nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 }) satisfies z.ZodType<AuthUser>;
@@ -198,7 +201,7 @@ export const backofficeSignOutResultSchema = z.object({
 export type UserAuthorityFacts = Readonly<{
   active: boolean;
   role: Role | null;
-  /** Null until onboarding fixes where the user's personal scope is kept. */
+  /** Null until where the user's personal scope is kept is fixed, which creates it. */
   personalScope: BackofficeUserContextScope | null;
   /** The organization asked about, when the user acts in it. */
   organization: BackofficeOrganizationContextScope | null;
@@ -218,9 +221,9 @@ export type UserOrganizationAuthorityFacts = Readonly<{
 
 /**
  * A user whose personal workspace another user may act in, because that user is an owner or admin
- * of an organization the member belongs to, or of the organization managing it, and whose
- * onboarding has created that workspace. `organization` is the member's organization that grants
- * it, one the administrator belongs to when there is one.
+ * of an organization the member belongs to, or of the organization managing it, once that
+ * workspace exists. `organization` is the member's organization that grants it, one the
+ * administrator belongs to when there is one.
  */
 export type AdministeredMember = Readonly<{
   userId: string;
@@ -272,7 +275,7 @@ export type BackofficeTokenOrganization = {
 
 export type BackofficeAuthPrincipal = {
   user: Pick<AuthUser, "id" | "email" | "role"> & {
-    /** Null until onboarding fixes where it is kept, so nothing opens it before then. */
+    /** Null until where it is kept is fixed, so nothing opens it before then. */
     personalScope: BackofficeUserContextScope | null;
   };
   auth: {

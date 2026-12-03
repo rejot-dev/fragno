@@ -215,6 +215,8 @@ test("someone using Backoffice on their own chooses where their workspace is kep
             state: { status: "asking", prompt: { question: "usage" } },
             email: "ada@example.test",
             memberOf: [],
+            workspaceSetUp: false,
+            administrations: [],
           });
         }),
         then.assert("they use it on their own, so nothing else is set up", async (ctx) => {
@@ -492,7 +494,7 @@ test("an agency sets up its clients, all kept where it chose, and adds clients l
   );
 });
 
-test("someone invited to an organization is asked only where their own data is kept", async () => {
+test("someone invited to an organization learns who acts in their workspace, then where it is kept", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects: scenarioObjects,
@@ -527,9 +529,23 @@ test("someone invited to an organization is asked only where their own data is k
           await openOnboarding(ctx, cookie, ONBOARDING);
           await ctx.drain();
           expect(await openOnboarding(ctx, cookie, ONBOARDING)).toEqual({
-            state: { status: "asking", prompt: { question: "jurisdiction" } },
+            state: { status: "asking", prompt: { question: "administration" } },
             email: "bea@acme.test",
             memberOf: ["Acme"],
+            workspaceSetUp: false,
+            administrations: [
+              {
+                organizationId: ctx.vars.organizationId,
+                name: "Acme",
+                slug: "acme",
+                managingOrganizationName: null,
+                leavable: true,
+              },
+            ],
+          });
+          await answerOnboarding(ctx, cookie, ONBOARDING, { question: "administration" });
+          expect(await openOnboarding(ctx, cookie, ONBOARDING)).toMatchObject({
+            state: { status: "asking", prompt: { question: "jurisdiction" } },
           });
           await answerOnboarding(ctx, cookie, ONBOARDING, {
             question: "jurisdiction",
@@ -541,6 +557,151 @@ test("someone invited to an organization is asked only where their own data is k
           const me = await authUser(ctx, cookie);
           expect(me.user).toMatchObject({ jurisdiction: null, onboardedAt: expect.any(Date) });
           expect(me.organizations.map(({ organization }) => organization.slug)).toEqual(["acme"]);
+        }),
+      ],
+    }),
+  );
+});
+
+test("someone an agency added sees who acts in their workspace, and leaves", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "Provisioned member onboarding",
+      env: { ...env, DOCS_PUBLIC_BASE_URL: ORIGIN },
+      fakes: ({ fake }) => ({ resend: fake.resend() }),
+      vars: () => ({ userId: "", cookie: "" }),
+      setup: ({ given }) => [
+        given.auth.user({ id: "agency-owner", email: "owner@agency.test" }),
+        given.auth.user({ id: "founder", email: "founder@client.test" }),
+        given.auth.organization({
+          id: "org-agency",
+          name: "Agency",
+          slug: "agency",
+          ownerUserId: "agency-owner",
+        }),
+        given.auth.organization({
+          id: "org-client",
+          name: "Client",
+          slug: "client",
+          ownerUserId: "founder",
+        }),
+      ],
+      steps: ({ then }) => [
+        {
+          kind: "when",
+          type: "auth.provisionMember",
+          label: "the agency manages Client, and Pat is added to it",
+          async run(ctx) {
+            const auth = ctx.runtime.objects.auth.singleton().commands;
+            await auth.setOrganizationManager({
+              organizationId: "org-client",
+              managingOrganizationId: "org-agency",
+            });
+            const added = await auth.provisionAdminOrganizationMember({
+              organizationId: "org-client",
+              email: "pat@client.test",
+              name: "Pat",
+              roles: ["member"],
+            });
+            ctx.vars.userId = added.userId;
+            const reset = await ctx.runtime.objects.auth.singleton().http.fetch(
+              new Request(`${ORIGIN}/api/auth/request-password-reset`, {
+                method: "POST",
+                headers: { origin: ORIGIN, "content-type": "application/json" },
+                body: JSON.stringify({ email: "pat@client.test" }),
+              }),
+            );
+            assert(reset.ok, await reset.clone().text());
+          },
+        },
+        then.assert("Pat sets a password and signs in", async (ctx) => {
+          const link = ctx.fakes.resend?.queueEmailCalls
+            .map(
+              (call) =>
+                /https:\S+\/backoffice\/reset-password\?token=\S+/u.exec(
+                  call.input.text ?? "",
+                )?.[0],
+            )
+            .find((match) => match !== undefined);
+          assert(link, "Expected a reset link.");
+          const auth = ctx.runtime.objects.auth.singleton().http;
+          const post = (path: string, body: unknown) =>
+            auth.fetch(
+              new Request(`${ORIGIN}/api/auth${path}`, {
+                method: "POST",
+                headers: { origin: ORIGIN, "content-type": "application/json" },
+                body: JSON.stringify(body),
+              }),
+            );
+          const reset = await post("/reset-password", {
+            token: new URL(link).searchParams.get("token"),
+            newPassword: "pats-new-password",
+          });
+          assert(reset.ok, await reset.clone().text());
+          const signedIn = await post("/sign-in/email", {
+            email: "pat@client.test",
+            password: "pats-new-password",
+          });
+          assert(signedIn.ok, await signedIn.clone().text());
+          ctx.vars.cookie = await backofficeCookie(
+            ctx,
+            signedIn.headers
+              .getSetCookie()
+              .map((header) => header.split(";", 1)[0])
+              .join("; "),
+          );
+        }),
+        then.assert("the agency set up her workspace before she onboards", async (ctx) => {
+          const auth = ctx.runtime.objects.auth.singleton().commands;
+          expect(
+            await auth.findAdministeredMember({
+              administratorId: "agency-owner",
+              memberId: ctx.vars.userId,
+            }),
+          ).toMatchObject({ userId: ctx.vars.userId, organization: { slug: "client" } });
+          const dashboard = await redirection(
+            openDashboard(ctx, ctx.vars.cookie, { scopeKind: "user", scopeId: ctx.vars.userId }),
+          );
+          assert(dashboard.location === "/backoffice/onboarding");
+          await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING);
+          await ctx.drain();
+          expect(await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING)).toMatchObject({
+            state: { status: "asking", prompt: { question: "administration" } },
+            workspaceSetUp: true,
+            administrations: [
+              {
+                organizationId: "org-client",
+                name: "Client",
+                managingOrganizationName: "Agency",
+                leavable: true,
+              },
+            ],
+          });
+        }),
+        then.assert("leaving Client ends the agency's access", async (ctx) => {
+          await answerOnboarding(ctx, ctx.vars.cookie, ONBOARDING, {
+            question: "administration",
+            leave: "org-client",
+          });
+          // She belongs to no organization now; her jurisdiction is the one Client fixed.
+          await answerOnboarding(ctx, ctx.vars.cookie, ONBOARDING, {
+            question: "usage",
+            usage: "personal",
+          });
+          expect(await redirection(openOnboarding(ctx, ctx.vars.cookie, ONBOARDING))).toEqual({
+            location: "/backoffice",
+          });
+          const auth = ctx.runtime.objects.auth.singleton().commands;
+          expect(
+            await auth.findAdministeredMember({
+              administratorId: "agency-owner",
+              memberId: ctx.vars.userId,
+            }),
+          ).toBeNull();
+          const me = await authUser(ctx, ctx.vars.cookie);
+          expect(me.user.onboardedAt).toEqual(expect.any(Date));
+          expect(me.organizations).toEqual([]);
         }),
       ],
     }),

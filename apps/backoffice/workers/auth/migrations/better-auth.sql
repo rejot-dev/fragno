@@ -11,7 +11,8 @@ CREATE TABLE "user" (
   "banReason" text,
   "banExpires" date,
   "jurisdiction" text,
-  "onboardedAt" date
+  "onboardedAt" date,
+  "jurisdictionFixedAt" date
 );
 
 CREATE TABLE "session" (

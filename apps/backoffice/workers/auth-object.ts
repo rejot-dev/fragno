@@ -56,6 +56,7 @@ import type {
   GrantBackofficeAdminResult,
   OrganizationManagerRecord,
   OrganizationRelations,
+  PersonalWorkspaceAdministration,
   ProvisionedOrganizationMember,
   ScenarioAuthFixture,
 } from "@/backoffice-runtime/object-registry";
@@ -210,6 +211,7 @@ import {
   findManagingOrganization,
   findOrganizationAccess,
   listAccessibleOrganizations,
+  listPersonalWorkspaceAdministrations,
   readOrganizationRelations,
 } from "./auth/organization-access";
 import { type StoredDate, toDate } from "./auth/stored-date";
@@ -250,6 +252,7 @@ export type AuthDatabase = BetterAuthDurableHooksDatabase & {
     banExpires: StoredDate | null;
     jurisdiction: BackofficeJurisdiction | null;
     onboardedAt: StoredDate | null;
+    jurisdictionFixedAt: StoredDate | null;
   };
   session: {
     id: string;
@@ -390,6 +393,7 @@ const toAuthUser = (user: StoreUser): AuthUser => ({
   banned: normalizeBoolean(user.banned),
   jurisdiction: user.jurisdiction,
   onboardedAt: user.onboardedAt === null ? null : toDate(user.onboardedAt),
+  jurisdictionFixedAt: user.jurisdictionFixedAt === null ? null : toDate(user.jurisdictionFixedAt),
   createdAt: toDate(user.createdAt),
   updatedAt: toDate(user.updatedAt),
 });
@@ -2077,9 +2081,9 @@ export class AuthObject implements AuthCommands {
   }
 
   /**
-   * Fixes where the user's personal scope will keep its objects, and the organizations they create
-   * theirs. Onboarding chooses it before creating anything; once onboarding has finished and the
-   * personal scope exists, it cannot change.
+   * Fixes where the user's personal scope keeps its objects, and the organizations they create
+   * theirs, which creates the personal scope. Onboarding chooses it before creating anything;
+   * once fixed, it cannot change, and fixing it again as it is changes nothing.
    */
   async chooseUserJurisdiction(input: {
     userId: string;
@@ -2094,25 +2098,24 @@ export class AuthObject implements AuthCommands {
       if (!user) {
         throw new Error(`Onboarding could not find user '${input.userId}'.`);
       }
-      if (user.jurisdiction === input.jurisdiction) {
+      if (user.jurisdictionFixedAt !== null) {
+        if (user.jurisdiction !== input.jurisdiction) {
+          throw new Error(`User '${input.userId}' already has a fixed jurisdiction.`);
+        }
         return;
       }
-      if (user.onboardedAt !== null) {
-        throw new Error(
-          `User '${input.userId}' has finished onboarding, fixing their jurisdiction.`,
-        );
-      }
+      const now = new Date();
       await transaction.update<StoreUser>({
         model: "user",
         where: [{ field: "id", value: input.userId }],
-        update: { jurisdiction: input.jurisdiction, updatedAt: new Date() },
+        update: { jurisdiction: input.jurisdiction, jurisdictionFixedAt: now, updatedAt: now },
       });
     });
   }
 
   /**
-   * Ends the user's onboarding, which creates their personal scope in the jurisdiction they chose.
-   * Finishing it again changes nothing.
+   * Ends the user's onboarding, which opens Backoffice to them. Onboarding fixes their jurisdiction
+   * before it finishes. Finishing it again changes nothing.
    */
   async finishUserOnboarding(input: { userId: string }): Promise<void> {
     const { adapter } = await this.#authContext();
@@ -2127,12 +2130,74 @@ export class AuthObject implements AuthCommands {
       if (user.onboardedAt !== null) {
         return;
       }
+      if (user.jurisdictionFixedAt === null) {
+        throw new Error(`User '${input.userId}' finished onboarding without a fixed jurisdiction.`);
+      }
       const now = new Date();
       await transaction.update<StoreUser>({
         model: "user",
         where: [{ field: "id", value: input.userId }],
         update: { onboardedAt: now, updatedAt: now },
       });
+    });
+  }
+
+  async listPersonalWorkspaceAdministrations(input: {
+    userId: string;
+  }): Promise<PersonalWorkspaceAdministration[]> {
+    await this.#ready;
+    return await listPersonalWorkspaceAdministrations(this.#database, input.userId);
+  }
+
+  async leaveOrganization(input: {
+    userId: string;
+    organizationId: string;
+  }): Promise<AppProvisioningResult<null>> {
+    const { adapter } = await this.#authContext();
+    return await adapter.transaction(async (transaction): Promise<AppProvisioningResult<null>> => {
+      const [organization, member] = await Promise.all([
+        transaction.findOne<StoreOrganization>({
+          model: "organization",
+          where: [{ field: "id", value: input.organizationId }],
+        }),
+        transaction.findOne<StoreMember>({
+          model: "member",
+          where: [
+            { field: "organizationId", value: input.organizationId },
+            { field: "userId", value: input.userId },
+          ],
+        }),
+      ]);
+      if (!organization || !member) {
+        return {
+          ok: false,
+          error: { code: "not_found", message: "You are not a member of this organization." },
+        };
+      }
+      // A managed organization may have no owner: its managing organization invites one.
+      if (
+        splitOrganizationRoles(member.role).includes(BACKOFFICE_ORGANIZATION_OWNER_ROLE) &&
+        organization.managingOrganizationId === null
+      ) {
+        const owners = await transaction.count({
+          model: "member",
+          where: [
+            { field: "organizationId", value: input.organizationId },
+            { field: "role", operator: "contains", value: BACKOFFICE_ORGANIZATION_OWNER_ROLE },
+          ],
+        });
+        if (owners <= 1) {
+          return {
+            ok: false,
+            error: {
+              code: "forbidden",
+              message: "You are this organization's only owner: make someone else an owner first.",
+            },
+          };
+        }
+      }
+      await transaction.delete({ model: "member", where: [{ field: "id", value: member.id }] });
+      return { ok: true, value: null };
     });
   }
 
@@ -2873,8 +2938,9 @@ export class AuthObject implements AuthCommands {
   /**
    * Creates an account for an address that has none and makes it a member, or reports that it has
    * one, deciding both in one transaction. The account has no password or linked GitHub; its owner
-   * signs in with either once the address is verified. It is onboarded into the organization's
-   * jurisdiction, so its personal scope exists for the organization to set up.
+   * signs in with either once the address is verified. Its jurisdiction is fixed as the
+   * organization's, so its personal scope exists for the organization to set up; its owner still
+   * onboards, which tells them who can act in it.
    */
   async #createProvisionedMember(input: {
     organizationId: string;
@@ -2944,8 +3010,11 @@ export class AuthObject implements AuthCommands {
             banned: false,
             banReason: null,
             banExpires: null,
+            // The organization fixes where the personal scope is kept, so the scope exists for it
+            // to set up; its owner still onboards when they first sign in.
             jurisdiction: organization.jurisdiction,
-            onboardedAt: now,
+            jurisdictionFixedAt: now,
+            onboardedAt: null,
             createdAt: now,
             updatedAt: now,
           },
@@ -3439,7 +3508,13 @@ export class AuthObject implements AuthCommands {
       // Fixture users are established users, who finished onboarding.
       await adapter.create({
         model: "user",
-        data: { id: input.id, ...values, onboardedAt: now, createdAt: now },
+        data: {
+          id: input.id,
+          ...values,
+          onboardedAt: now,
+          jurisdictionFixedAt: now,
+          createdAt: now,
+        },
         forceAllowId: true,
       });
     }
@@ -3451,7 +3526,7 @@ export class AuthObject implements AuthCommands {
     await adapter.update<StoreUser>({
       model: "user",
       where: [{ field: "email", value: email.toLowerCase() }],
-      update: { onboardedAt: now, updatedAt: now },
+      update: { onboardedAt: now, jurisdictionFixedAt: now, updatedAt: now },
     });
   }
 

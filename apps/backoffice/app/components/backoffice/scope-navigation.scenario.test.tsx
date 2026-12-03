@@ -45,6 +45,7 @@ const me: BackofficeMeData = {
     updatedAt: new Date("2026-10-01T00:00:00Z"),
     jurisdiction: null,
     onboardedAt: new Date("2026-01-01T00:00:00.000Z"),
+    jurisdictionFixedAt: new Date("2026-01-01T00:00:00.000Z"),
   },
   organizations: [{ organization, roles: ["owner"], through: { kind: "membership" } }],
   activeOrganizationId: null,

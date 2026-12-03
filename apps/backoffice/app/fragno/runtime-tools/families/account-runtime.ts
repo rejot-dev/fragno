@@ -29,6 +29,24 @@ export function createAccountRuntime({
     },
     acceptInvitation: async ({ invitationId }) =>
       await auth().acceptAccountInvitation({ userId, invitationId }),
+    leaveOrganization: async ({ organizationSlug }) => {
+      const found = await auth().getOrganizationBySlug(organizationSlug);
+      const organization = found && (await auth().getOrganization({ organizationId: found.id }));
+      if (!organization) {
+        throw new BackofficeOperationError(
+          "not_found",
+          `You are not a member of organization '${organizationSlug}'.`,
+        );
+      }
+      const left = await auth().leaveOrganization({
+        userId,
+        organizationId: organization.organizationId,
+      });
+      if (!left.ok) {
+        throw new BackofficeOperationError(left.error.code, left.error.message);
+      }
+      return organization;
+    },
     listApplications: async (page) => await auth().listAccountOAuthConsents({ userId, ...page }),
   };
 }

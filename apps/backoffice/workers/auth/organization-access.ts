@@ -3,6 +3,7 @@ import type { Kysely } from "kysely";
 import type {
   ManagedOrganizationRecord,
   OrganizationRelations,
+  PersonalWorkspaceAdministration,
 } from "@/backoffice-runtime/object-registry";
 import {
   type AdministeredMember,
@@ -166,8 +167,8 @@ export async function findAdministeredMember(
     ])
     .where("administrator.userId", "=", input.administratorId)
     .where("administered.userId", "=", input.memberId)
-    // A personal workspace exists once its onboarding fixes where it is kept.
-    .where("user.onboardedAt", "is not", null)
+    // A personal workspace exists once where it is kept is fixed.
+    .where("user.jurisdictionFixedAt", "is not", null)
     .orderBy("organization.createdAt")
     .orderBy("organization.id")
     .execute();
@@ -194,6 +195,71 @@ export async function findAdministeredMember(
         },
       }
     : null;
+}
+
+/**
+ * The organizations through which someone else may act in the user's personal workspace: those the
+ * user belongs to with another owner or admin, or managed by one with any, as findAdministeredMember
+ * grants it. Each says whether the user may leave it: an organization's last owner may not, unless
+ * another organization manages it, which may leave it without one.
+ */
+export async function listPersonalWorkspaceAdministrations(
+  database: Kysely<AuthDatabase>,
+  userId: string,
+): Promise<PersonalWorkspaceAdministration[]> {
+  const rows = await database
+    .selectFrom("member as membership")
+    .innerJoin("organization", "organization.id", "membership.organizationId")
+    .leftJoin("organization as managing", "managing.id", "organization.managingOrganizationId")
+    .innerJoin("member as other", (join) =>
+      join.on((eb) =>
+        eb.or([
+          eb("other.organizationId", "=", eb.ref("organization.id")),
+          eb("other.organizationId", "=", eb.ref("organization.managingOrganizationId")),
+        ]),
+      ),
+    )
+    .select([
+      "organization.id",
+      "organization.name",
+      "organization.slug",
+      "managing.name as managingName",
+      "membership.role as ownRole",
+      "other.organizationId as otherOrganizationId",
+      "other.role as otherRole",
+    ])
+    .where("membership.userId", "=", userId)
+    .where("other.userId", "!=", userId)
+    .orderBy("membership.createdAt")
+    .orderBy("organization.id")
+    .execute();
+  const byOrganization = new Map<string, typeof rows>();
+  for (const row of rows) {
+    byOrganization.set(row.id, [...(byOrganization.get(row.id) ?? []), row]);
+  }
+  return [...byOrganization.values()].flatMap((others) => {
+    // Every row of one organization names it, and the user's own roles in it, alike.
+    const { id, name, slug, managingName, ownRole } = others[0];
+    if (!others.some(({ otherRole }) => administersMembers(splitOrganizationRoles(otherRole)))) {
+      return [];
+    }
+    const soleOwner =
+      splitOrganizationRoles(ownRole).includes("owner") &&
+      managingName === null &&
+      !others.some(
+        ({ otherOrganizationId, otherRole }) =>
+          otherOrganizationId === id && splitOrganizationRoles(otherRole).includes("owner"),
+      );
+    return [
+      {
+        organizationId: id,
+        name,
+        slug,
+        managingOrganizationName: managingName,
+        leavable: !soleOwner,
+      },
+    ];
+  });
 }
 
 /** The organization managing this one, or null when none does. */

@@ -3,7 +3,10 @@ import type {
   AccountProfile,
   OAuthConsentPage,
 } from "@fragno-dev/backoffice-api/v0/account";
-import type { OrganizationMembershipRecord } from "@fragno-dev/backoffice-api/v0/organization";
+import type {
+  OrganizationMembershipRecord,
+  OrganizationRecord,
+} from "@fragno-dev/backoffice-api/v0/organization";
 import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
 
 import { defineCliArgsParser, defineNoInputArgsParser } from "@/fragno/runtime-tools/bash-cli";
@@ -22,6 +25,7 @@ export type AccountRuntime = {
   listOrganizations(): Promise<OrganizationMembershipRecord[]>;
   listInvitations(): Promise<AccountInvitationRecord[]>;
   acceptInvitation(input: { invitationId: string }): Promise<OrganizationMembershipRecord>;
+  leaveOrganization(input: { organizationSlug: string }): Promise<OrganizationRecord>;
   listApplications(input: DirectoryPageInput): Promise<OAuthConsentPage>;
 };
 
@@ -214,6 +218,40 @@ const acceptInvitationTool = defineBackofficeRuntimeTool({
   },
 });
 
+const leaveOrganizationTool = defineBackofficeRuntimeTool({
+  ...backofficeApiOperationToolFields("account.orgs.leave"),
+  namespace: "account",
+  name: "orgsLeave",
+  activity: { label: "Leave organization", target: (input) => input.organizationSlug },
+  execute: async (input, context: AccountToolContext) =>
+    await getAccountRuntime(context.runtimes.account).leaveOrganization(input),
+  adapters: {
+    bash: {
+      command: "account.orgs.leave",
+      help: {
+        summary:
+          "account.orgs.leave leaves an organization, which ends its access to your personal workspace.",
+        options: [
+          {
+            name: "org",
+            valueRequired: true,
+            valueName: "slug",
+            description: "Organization slug from account.orgs.list",
+          },
+        ],
+        examples: ["account.orgs.leave --org acme"],
+      },
+      parse: defineCliArgsParser("account.orgs.leave", {
+        organizationSlug: { kind: "string", required: true, option: "org" },
+      }),
+      format: (result, options) =>
+        options.format === "json" || options.print
+          ? { data: result }
+          : { data: result, stdout: `Left ${result.name} (${result.slug}).\n` },
+    },
+  },
+});
+
 const listApplicationsTool = defineBackofficeRuntimeTool({
   ...backofficeApiOperationToolFields("account.applications.list"),
   namespace: "account",
@@ -278,6 +316,7 @@ export const accountRuntimeTools = [
   listOrganizationsTool,
   listInvitationsTool,
   acceptInvitationTool,
+  leaveOrganizationTool,
   listApplicationsTool,
 ] as const;
 

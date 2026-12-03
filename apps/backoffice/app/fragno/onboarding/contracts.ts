@@ -12,6 +12,14 @@ const organizationNameSchema = z.string().trim().min(1).max(100);
  * repeat, once for each client.
  */
 export const ONBOARDING_QUESTIONS = {
+  /**
+   * Who else may act in the person's personal workspace, asked when anyone may: the organizations
+   * it is through, which the person continues with or leaves, by ID.
+   */
+  administration: {
+    event: "onboarding.administration",
+    schema: z.strictObject({ leave: z.array(z.string().min(1)) }),
+  },
   /** On their own, for one organization, or as an agency for its client organizations. */
   usage: {
     event: "onboarding.usage",
@@ -61,7 +69,9 @@ export type OnboardingAnswer = {
  * the next one's number, or the clients created so far.
  */
 export type OnboardingPrompt =
-  | { question: "usage" | "jurisdiction" | "organization-name" | "agency-name" }
+  | {
+      question: "administration" | "usage" | "jurisdiction" | "organization-name" | "agency-name";
+    }
   | { question: "client-name"; client: number }
   | { question: "more-clients"; clients: string[] };
 
