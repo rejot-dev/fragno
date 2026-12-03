@@ -34,38 +34,31 @@ export function createOrganizationRuntime({
     });
   }
 
-  async function requireAccess() {
-    const access = await auth().getOrganizationAccess({ organizationId, userId });
-    if (!access) {
-      throw new BackofficeOperationError(
-        "not_found",
-        `User '${userId}' is not a member of organization '${organizationId}'.`,
-      );
-    }
-    return access;
-  }
-
-  /** The organization the user's authority here comes from grants account creation. */
   async function requireAccountCreation() {
-    const access = await requireAccess();
-    const authorityId =
-      access.through === "managing-organization" && access.managingOrganization
-        ? access.managingOrganization.organizationId
-        : organizationId;
-    const authority = await auth().findRootOwnerScope({ kind: "org", orgId: authorityId });
-    if (!authority) {
-      throw new Error(`Member provisioning could not find organization '${authorityId}'.`);
-    }
-    if ((await entitlementInScope(runtime, authority, "members.provision")) !== "create-accounts") {
+    // Without a personal scope, before their jurisdiction is fixed, the person holds no grant.
+    const person = await auth().findRootOwnerScope({ kind: "user", userId });
+    if (
+      !person ||
+      (await entitlementInScope(runtime, person, "members.provision")) !== "create-accounts"
+    ) {
       throw new BackofficeOperationError(
         "forbidden",
-        "Creating accounts for people requires the members.provision entitlement, which administrators grant to an organization. Invite them with org.invitations.create instead.",
+        "Creating accounts for people requires the members.provision entitlement, which administrators grant to a person. Invite them with org.invitations.create instead.",
       );
     }
   }
 
   return {
-    get: requireAccess,
+    get: async () => {
+      const access = await auth().getOrganizationAccess({ organizationId, userId });
+      if (!access) {
+        throw new BackofficeOperationError(
+          "not_found",
+          `User '${userId}' is not a member of organization '${organizationId}'.`,
+        );
+      }
+      return access;
+    },
     update: async ({ name }) => await auth().updateOrganization({ organizationId, name }),
     listMembers: async (page) => await auth().listOrganizationMembers({ organizationId, ...page }),
     listInvitations: async (page) => {

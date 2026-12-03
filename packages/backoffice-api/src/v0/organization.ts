@@ -178,7 +178,7 @@ export const organizationOperations = {
   },
   "org.members.provision": {
     description:
-      "Add someone to the current organization without their signing up. An address without an account gets one, already onboarded and a member; they sign in once the address is verified, by the verification email or an administrator, with GitHub or a password set through password reset. An address with an account is invited instead, and the invitation link returned. Requires the owner or admin role, and the members.provision entitlement on the organization the role comes from; only owners may add owners, and the organization managing this one adds an owner only while it has none.",
+      "Add someone to the current organization without their signing up. An address without an account gets one, already onboarded and a member; they sign in once the address is verified, by the verification email or an administrator, with GitHub or a password set through password reset. An address with an account is invited instead, and the invitation link returned. Requires the owner or admin role, and the members.provision entitlement; only owners may add owners, and the organization managing this one adds an owner only while it has none.",
     permissions: [BACKOFFICE_PERMISSION.org.manage],
     input: z.lazy(() =>
       z.strictObject({

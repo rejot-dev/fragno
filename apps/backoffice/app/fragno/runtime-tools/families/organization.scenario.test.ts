@@ -140,7 +140,7 @@ describe("account and organization runtime tool scenarios", () => {
             },
           },
           when.auth.removeMember({ orgId: "org-acme", userId: "founder" }),
-          then.assert("an agency administrators have not vouched for only invites", async (ctx) => {
+          then.assert("someone administrators have not vouched for only invites", async (ctx) => {
             const bash = await terminal(ctx, "agency-owner", acme);
             const refused = await bash.exec(
               'org.members.provision --email pat@example.com --name "Pat" --role owner',
@@ -152,7 +152,7 @@ describe("account and organization runtime tool scenarios", () => {
             const granted = await (
               await systemTerminal(ctx)
             ).exec(
-              "admin.entitlements.set --scope org:agency --key members.provision --value create-accounts",
+              "admin.entitlements.set --scope user:agency-owner --key members.provision --value create-accounts",
             );
             assert.equal(granted.exitCode, 0, granted.stderr);
           }),

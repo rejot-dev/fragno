@@ -13,13 +13,14 @@ export const entitlementDefinitions = {
     scopes: ["system", "user"],
   },
   // A provisioned account's personal workspace is administered by the organization before its
-  // owner ever signs in, so only organizations administrators vouch for may create them.
+  // owner ever signs in, so only people administrators vouch for may create them. The grant is the
+  // person's, so it follows them into every organization they administer.
   "members.provision": {
     description:
-      "Whether an organization's owners and admins may create accounts for the people they add with org.members.provision, in it and in the organizations it manages, or only invite them.",
+      "Whether a person may create accounts for the people they add with org.members.provision, in organizations they own or administer, or only invite them.",
     schema: z.enum(["invite-only", "create-accounts"]),
     default: "invite-only",
-    scopes: ["system", "org"],
+    scopes: ["system", "user"],
   },
 } satisfies Record<string, OverrideDefinition>;
 
