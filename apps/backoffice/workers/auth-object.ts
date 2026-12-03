@@ -807,6 +807,17 @@ const findStoreUser = async (
     where: [{ field: "id", value: userId }],
   });
 
+/**
+ * Whether an organization created the account: it fixes the jurisdiction as it creates the user,
+ * where people who sign up fix theirs later, while onboarding.
+ */
+function createdByOrganization(user: StoreUser): boolean {
+  return (
+    user.jurisdictionFixedAt !== null &&
+    toDate(user.jurisdictionFixedAt).getTime() === toDate(user.createdAt).getTime()
+  );
+}
+
 const findStoreUserByEmail = async (
   adapter: Pick<BetterAuthAdapter, "findOne">,
   userEmail: string,
@@ -1406,12 +1417,15 @@ export class AuthObject implements AuthCommands {
       capturePropagationContext: () => record.propagationContext,
     };
     if (record.hookName === "onUserCreated") {
-      // Users can arrive with a verified address, such as those a first-party app provisions.
+      // Users can arrive with a verified address, such as those a first-party app provisions. An
+      // account an organization created gets no verification email: its owner did not sign up, so
+      // an administrator verifies it instead.
       const user = await findStoreUser((await this.#authContext()).adapter, record.payload.user.id);
       if (
         this.#runtime.config.authEmailVerification.enabled &&
         user &&
-        !normalizeBoolean(user.emailVerified)
+        !normalizeBoolean(user.emailVerified) &&
+        !createdByOrganization(user)
       ) {
         const verificationHookId = `email-verification-${record.payload.user.id}`;
         const existingVerificationHook = await getBetterAuthDurableHook(
@@ -3013,6 +3027,7 @@ export class AuthObject implements AuthCommands {
             // The organization fixes where the personal scope is kept, so the scope exists for it
             // to set up; its owner still onboards when they first sign in.
             jurisdiction: organization.jurisdiction,
+            // Fixed as the account is created, which marks it as one an organization created.
             jurisdictionFixedAt: now,
             onboardedAt: null,
             createdAt: now,
