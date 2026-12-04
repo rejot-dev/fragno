@@ -60,6 +60,20 @@ function buildFetchRecorder() {
       }
     }
 
+    // Like a validation error that quotes the request it rejected.
+    if (url.startsWith("https://api.test/echo")) {
+      return new Response(
+        JSON.stringify({ message: `Invalid request: ${init?.body?.toString()}`, url }),
+        {
+          status: 422,
+          headers: {
+            "content-type": "application/json",
+            "x-received-key": new Headers(init?.headers).get("x-api-key") ?? "",
+          },
+        },
+      );
+    }
+
     if (url === "https://api.test/invalid-json") {
       return new Response("{not valid json", { headers: { "content-type": "application/json" } });
     }
@@ -302,10 +316,11 @@ describe("api-fragment", () => {
     });
     assert(result.type === "json");
     assert(result.data.ok);
-    expect(result.data.response.body).toEqual({
-      type: "json",
-      value: expect.objectContaining({ authorization: "Bearer secret-token" }),
-    });
+    // The provider's echo hides the credential, so what was sent is read from the request.
+    assert(
+      new Headers(setup.fetchRecorder.calls.at(-1)?.init?.headers).get("authorization") ===
+        "Bearer secret-token",
+    );
 
     await drainDurableHooks(fragment);
     // A connection without auth is ready from creation, so adding a token changes nothing.
@@ -435,13 +450,12 @@ describe("api-fragment", () => {
     });
     assert(result.type === "json");
     assert(result.data.ok);
-    expect(result.data.response.body).toEqual({
-      type: "json",
-      value: expect.objectContaining({
-        authorization: "Bearer replacement-token",
-        url: "https://api.test/v2/resource",
-      }),
-    });
+    // The provider's echo hides the credential, so what was sent is read from the request.
+    assert(
+      new Headers(setup.fetchRecorder.calls.at(-1)?.init?.headers).get("authorization") ===
+        "Bearer replacement-token",
+    );
+    assert(setup.fetchRecorder.calls.at(-1)?.url === "https://api.test/v2/resource");
 
     const unauthenticated = await fragment.callRoute("PUT", "/connections/:slug/configuration", {
       pathParams: { slug },
@@ -495,16 +509,116 @@ describe("api-fragment", () => {
     });
     assert(result.type === "json");
     assert(result.data.ok);
-    expect(result.data.response.body).toEqual({
-      type: "json",
-      value: expect.objectContaining({
-        authorization: `Basic ${btoa("user@example.com:api-token")}`,
-      }),
-    });
+    // The provider's echo hides the credential, so what was sent is read from the request.
+    assert(
+      new Headers(setup.fetchRecorder.calls.at(-1)?.init?.headers).get("authorization") ===
+        `Basic ${btoa("user@example.com:api-token")}`,
+    );
 
     const [secrets] = await readAuthSecrets(setup, "jira");
     expect(secrets[0]?.payload).toContain('"type":"basic"');
     expect(created.data).not.toHaveProperty("password");
+
+    await setup.test.cleanup();
+  });
+
+  test("sends an API key in the header, query parameter, or JSON body field the connection names", async () => {
+    const setup = await buildApiTest();
+    const fragment = setup.fragments.api.fragment;
+
+    for (const [slug, location, parameter] of [
+      ["anthropic", "header", "x-api-key"],
+      ["maps", "query", "key"],
+      ["mandrill", "body", "key"],
+    ] as const) {
+      const created = await fragment.callRoute("PUT", "/connections/:slug", {
+        pathParams: { slug },
+        body: {
+          baseUrl: "https://api.test",
+          auth: { type: "apiKey", location, parameter, key: `${slug}-key` },
+        },
+      });
+      assert(created.type === "json");
+      expect(created.data).toMatchObject({ authMode: "apiKey" });
+      expect(created.data).not.toHaveProperty("key");
+    }
+
+    const status = await fragment.callRoute("GET", "/connections/:slug/auth/status", {
+      pathParams: { slug: "anthropic" },
+    });
+    assert(status.type === "json");
+    expect(status.data).toEqual({
+      mode: "apiKey",
+      credentials: "present",
+      location: "header",
+      parameter: "x-api-key",
+    });
+
+    // A caller's own value under the key's name never reaches the provider.
+    for (const slug of ["anthropic", "maps"]) {
+      const result = await fragment.callRoute("POST", "/connections/:slug/request", {
+        pathParams: { slug },
+        body: {
+          method: "GET",
+          path: "/v1/models",
+          query: { key: "caller-key", page: "2" },
+          headers: { "x-api-key": "caller-key" },
+          body: { type: "empty" },
+        },
+      });
+      assert(result.type === "json");
+      assert(result.data.ok);
+    }
+    const [headerCall, queryCall] = setup.fetchRecorder.calls;
+    assert(headerCall && queryCall);
+    assert(new Headers(headerCall.init?.headers).get("x-api-key") === "anthropic-key");
+    assert(new URL(queryCall.url).searchParams.get("key") === "maps-key");
+    assert(new URL(queryCall.url).searchParams.get("page") === "2");
+
+    const sent = await fragment.callRoute("POST", "/connections/:slug/request", {
+      pathParams: { slug: "mandrill" },
+      body: {
+        method: "POST",
+        path: "/messages/send",
+        body: { type: "json", value: { key: "caller-key", message: { text: "Hi" } } },
+      },
+    });
+    assert(sent.type === "json");
+    assert(sent.data.ok);
+    const bodyCall = setup.fetchRecorder.calls.at(-1);
+    expect(JSON.parse(String(bodyCall?.init?.body))).toEqual({
+      key: "mandrill-key",
+      message: { text: "Hi" },
+    });
+    assert(new Headers(bodyCall?.init?.headers).get("content-type") === "application/json");
+
+    // Without a JSON object body the key has nowhere to go, so the provider is never called.
+    for (const request of [
+      { method: "GET", path: "/users/info", body: { type: "empty" } },
+      { method: "POST", path: "/messages/send", body: { type: "text", value: "Hi" } },
+      { method: "POST", path: "/messages/send", body: { type: "json", value: ["Hi"] } },
+    ] as const) {
+      const refused = await fragment.callRoute("POST", "/connections/:slug/request", {
+        pathParams: { slug: "mandrill" },
+        body: request,
+      });
+      assert(refused.type === "json");
+      expect(refused.data).toMatchObject({ ok: false, error: { code: "REQUEST_ERROR" } });
+    }
+    expect(setup.fetchRecorder.calls).toHaveLength(3);
+
+    // An upstream echo of the request returns the stored key hidden, wherever it appears.
+    for (const slug of ["anthropic", "maps", "mandrill"]) {
+      const echoed = await fragment.callRoute("POST", "/connections/:slug/request", {
+        pathParams: { slug },
+        body: { method: "POST", path: "/echo", body: { type: "json", value: { text: "Hi" } } },
+      });
+      assert(echoed.type === "json");
+      expect(JSON.stringify(echoed.data)).not.toContain(`${slug}-key`);
+      expect(echoed.data).toMatchObject({ ok: false, error: { code: "HTTP_ERROR" } });
+    }
+    // Redirects could replay the key at another origin, so requests carrying it never follow them.
+    assert(setup.fetchRecorder.calls.at(-1)?.init?.redirect === "manual");
 
     await setup.test.cleanup();
   });
@@ -655,10 +769,11 @@ describe("api-fragment", () => {
     });
     assert(first.type === "json");
     assert(first.data.ok);
-    expect(first.data.response.body).toEqual({
-      type: "json",
-      value: expect.objectContaining({ authorization: "Bearer client-token" }),
-    });
+    // The provider's echo hides the credential, so what was sent is read from the request.
+    assert(
+      new Headers(setup.fetchRecorder.calls.at(-1)?.init?.headers).get("authorization") ===
+        "Bearer client-token",
+    );
 
     const second = await fragment.callRoute("POST", "/connections/:slug/request", {
       pathParams: { slug: "machine" },
@@ -866,10 +981,11 @@ describe("api-fragment", () => {
     });
     assert(request.type === "json");
     assert(request.data.ok);
-    expect(request.data.response.body).toEqual({
-      type: "json",
-      value: expect.objectContaining({ authorization: "Bearer oauth-token" }),
-    });
+    // The provider's echo hides the credential, so what was sent is read from the request.
+    assert(
+      new Headers(setup.fetchRecorder.calls.at(-1)?.init?.headers).get("authorization") ===
+        "Bearer oauth-token",
+    );
 
     await drainDurableHooks(fragment);
     // Starting consent without discarding tokens leaves readiness unchanged.

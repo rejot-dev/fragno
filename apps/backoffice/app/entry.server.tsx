@@ -9,6 +9,13 @@ import {
 } from "./posthog.server";
 import { cloudflareReactRouterServerInstrumentation } from "./worker-runtime/cloudflare-react-router-instrumentation";
 
+/**
+ * How long React Router waits for a loader's streamed promise before rejecting it. Its default,
+ * under five seconds, cuts off Connect's catalog, whose Connector gateway calls may each take ten
+ * and can run one after another.
+ */
+export const streamTimeout = 30_000;
+
 /** Observes React Router request and route-handler boundaries without changing route behavior. */
 export const instrumentations = [
   cloudflareReactRouterServerInstrumentation,

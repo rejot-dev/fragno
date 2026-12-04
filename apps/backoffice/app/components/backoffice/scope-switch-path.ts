@@ -70,7 +70,7 @@ export const scopeSwitchPath = (
       return `/backoffice/files/${scopePath}`;
     // Connection addresses resolve only in their own scope, so a selection does not carry over.
     case "integrations":
-      return `/backoffice/integrations/${scopePath}`;
+      return `/backoffice/integrations/${scopePath}/connect`;
     case "marketplace": {
       const tab = rest[0] && MARKETPLACE_TABS.has(rest[0]) ? rest[0] : "marketplace";
       return `/backoffice/marketplace/${scopePath}/${tab}`;

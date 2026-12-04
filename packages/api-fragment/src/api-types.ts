@@ -19,6 +19,19 @@ export interface ApiFragmentConfig {
 
 const tokenEndpointAuthMethodSchema = z.enum(["client_secret_basic", "client_secret_post", "none"]);
 
+const apiKeyLocationSchema = z
+  .enum(["header", "query", "body"])
+  .describe(
+    "Where every request carries the key; a body key needs a request whose body is a JSON object.",
+  );
+const apiKeyParameterSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .describe(
+    "The header, query parameter, or top-level JSON body field that carries the key, such as the header x-api-key or the query parameter api_key.",
+  );
+
 export const authConfigSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("none") }),
   z.object({ type: z.literal("bearer"), token: z.string().min(1) }),
@@ -48,6 +61,12 @@ export const authConfigSchema = z.discriminatedUnion("type", [
     tokenEndpointAuthMethod: tokenEndpointAuthMethodSchema.default("client_secret_basic"),
     extraAuthorizationParams: z.record(z.string(), z.string()).optional(),
     extraTokenParams: z.record(z.string(), z.string()).optional(),
+  }),
+  z.object({
+    type: z.literal("apiKey"),
+    location: apiKeyLocationSchema,
+    parameter: apiKeyParameterSchema,
+    key: z.string().min(1),
   }),
 ]);
 
@@ -90,6 +109,16 @@ export const apiAuthStatusSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("bearer"), credentials: apiCredentialsPresenceSchema }),
   z.object({ mode: z.literal("basic"), credentials: apiCredentialsPresenceSchema }),
   z.object({ mode: z.literal("client_credentials"), credentials: apiCredentialsPresenceSchema }),
+  // Where the key goes is stored with the key, so it is known only while the key is.
+  z.discriminatedUnion("credentials", [
+    z.object({
+      mode: z.literal("apiKey"),
+      credentials: z.literal("present"),
+      location: apiKeyLocationSchema,
+      parameter: apiKeyParameterSchema,
+    }),
+    z.object({ mode: z.literal("apiKey"), credentials: z.literal("missing") }),
+  ]),
   z.object({
     mode: z.literal("oauth"),
     state: z
