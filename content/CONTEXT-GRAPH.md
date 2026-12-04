@@ -3,7 +3,7 @@
 # Backoffice static agent-context graph
 
 - **Static mount:** `/static/`
-- **Files:** 66
+- **Files:** 67
 - **Entry points:** 1 `SYSTEM.md` + 20 skills
 
 ## What is this
