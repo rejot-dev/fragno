@@ -22,7 +22,7 @@ export type SourceCatalogItem = {
   icon: SourceCatalogIcon;
   /** Most specific first: the item is listed under its first category and found by all of them. */
   categories: readonly { id: string; label: string }[];
-  /** A short state shown beside the label, such as "Connected", or null. */
+  /** A short state, such as "Connected", marked by a dot before the label and named in its tooltip; or null. */
   status: string | null;
   /** Where choosing the item goes; for the expanded item, where closing it goes. */
   to: string;
@@ -112,13 +112,14 @@ function SourceSummary({ item }: { item: SourceCatalogItem }) {
       <SourceIcon icon={item.icon} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{item.label}</span>
           {item.status === null ? null : (
-            // A tint of the Leyway mark's violet, lightened on dark surfaces to stay legible.
-            <span className="shrink-0 rounded-full bg-[#7a3cff]/10 px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-[#7a3cff] dark:bg-[#7a3cff]/20 dark:text-[#b69aff]">
-              {item.status}
+            // A live dot, whose state the tooltip and screen readers spell out.
+            <span title={item.status} className="flex shrink-0">
+              <span aria-hidden="true" className="size-2 rounded-full bg-[var(--bo-live)]" />
+              <span className="sr-only">{item.status}:</span>
             </span>
           )}
+          <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{item.label}</span>
         </span>
         <span className="mt-1 line-clamp-2 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
           {item.description}
@@ -291,27 +292,22 @@ export function SourceCatalog({
         ref={toolbarRef}
         className="sticky top-[var(--bo-shell-top,0px)] z-20 flex flex-col gap-3 border-b border-[color:var(--bo-border)] bg-[var(--bo-bg)] pt-1 pb-3"
       >
-        <div className="flex items-center gap-3">
-          <Input
-            type="search"
-            aria-label="Search sources"
-            placeholder="Search sources, like Gmail or Linear"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setVisibleCount(PAGE_SIZE);
-            }}
-            className="min-w-0 flex-1"
-          />
-          <p
-            aria-live="polite"
-            className="shrink-0 text-xs whitespace-nowrap text-[var(--bo-muted)] tabular-nums"
-          >
-            {total === items.length
-              ? sourceCount(items.length)
-              : `${total} of ${sourceCount(items.length)}`}
-          </p>
-        </div>
+        {/* The placeholder counts the sources a search would look through: all of them, or the
+            chosen category's. Screen readers hear the count as it changes. */}
+        <Input
+          type="search"
+          aria-label="Search sources"
+          placeholder={`Search ${sourceCount(total)}, like Gmail or Linear`}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setVisibleCount(PAGE_SIZE);
+          }}
+          className="w-full"
+        />
+        <p aria-live="polite" className="sr-only">
+          {`${sourceCount(total)} shown`}
+        </p>
         <nav aria-label="Categories" className="flex flex-wrap gap-1.5">
           {groups.map((group) => (
             <button
