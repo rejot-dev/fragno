@@ -18,17 +18,13 @@ import {
 import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import {
-  backofficeRouteScopeFromResolvedScope,
-  type BackofficeResolvedScope,
-} from "@/backoffice-runtime/resolved-scope";
+import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { backofficeFetch } from "@/fragno/auth/browser-auth.client";
 import { AUTOMATION_PAGE_VIEWS } from "@/fragno/automation/lofi/replica-schemas";
 import { LofiReplicaGate } from "@/fragno/lofi/replica-gate";
 import type { UploadFileRecord } from "@/fragno/upload/file-record";
 import { useReadyUploadFiles, workspaceUploadKey } from "@/fragno/upload/lofi/replica";
-import { piAgentsPath } from "@/routes/backoffice/agents/path";
 import {
   ScopeOrchestration,
   type OrchestrationLoaderData,
@@ -377,8 +373,6 @@ function pageLinks(scope: BackofficeResolvedScope) {
         return integrationConnectionPath(scope, target.id);
       case "integrations":
         return integrationsScopeBasePath(scope);
-      case "agents":
-        return piAgentsPath(backofficeRouteScopeFromResolvedScope(scope));
     }
     throw new Error("Unsupported generated UI link target.");
   };

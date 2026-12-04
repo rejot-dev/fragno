@@ -42,12 +42,6 @@ export type PiManagerAgentLookup =
   | { found: true; agent: PiManagerAgent }
   | { found: false; message: string };
 
-export type PiManagerAgentDetailResult = {
-  detail: PiManagerAgentDetail | null;
-  status?: number;
-  agentError: PiRouteError | null;
-};
-
 export type PiManagerEntryPage = { entries: EntryRecord[]; more: boolean };
 
 async function createPiManagerAuthorizedAccess(
@@ -140,55 +134,6 @@ export async function fetchPiManagerAgent(
     };
   }
   return { found: false, message: `Failed to fetch agent (${response.status}).` };
-}
-
-export async function fetchPiManagerAgentDetail(
-  request: Request,
-  context: Readonly<RouterContextProvider>,
-  scope: BackofficeContextScope,
-  agentName: string,
-): Promise<PiManagerAgentDetailResult> {
-  const { callRoute } = await createPiManagerRouteCaller(request, context, scope);
-  const agentResponse = await callRoute("GET", "/agents/:agentName", { pathParams: { agentName } });
-  if (agentResponse.type === "error") {
-    throwPiManagerAuthorizationFailure(agentResponse);
-    return { detail: null, status: agentResponse.status, agentError: agentResponse.error };
-  }
-  if (agentResponse.type !== "json") {
-    return {
-      detail: null,
-      status: agentResponse.status,
-      agentError: {
-        code: "PI_AGENT_FETCH_FAILED",
-        message: `Failed to fetch agent (${agentResponse.status}).`,
-      },
-    };
-  }
-  if (!agentResponse.data.provisioned) {
-    return { detail: { agent: agentResponse.data, view: null }, agentError: null };
-  }
-
-  const viewResponse = await callRoute("GET", "/agents/:agentName/view", {
-    pathParams: { agentName },
-  });
-  if (viewResponse.type === "error") {
-    throwPiManagerAuthorizationFailure(viewResponse);
-    return { detail: null, status: viewResponse.status, agentError: viewResponse.error };
-  }
-  if (viewResponse.type !== "json") {
-    return {
-      detail: null,
-      status: viewResponse.status,
-      agentError: {
-        code: "PI_AGENT_VIEW_FETCH_FAILED",
-        message: `Failed to fetch the agent conversation (${viewResponse.status}).`,
-      },
-    };
-  }
-
-  // The manager intentionally keeps the agent-owned structural view opaque.
-  const view = viewResponse.data as ConversationView;
-  return { detail: { agent: agentResponse.data, view }, agentError: null };
 }
 
 /** The agent's view socket upgrade, which the agent serves once its manager authorizes the viewer. */

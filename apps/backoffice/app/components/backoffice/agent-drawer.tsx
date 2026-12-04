@@ -3,19 +3,14 @@ import {
   SIDE_DRAWER_MIN_WIDTH,
   SideDrawer,
 } from "@fragno-private/design-system/overlays/side-drawer";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { useLocation } from "react-router";
+import { lazy, Suspense, useState } from "react";
 
 import {
   backofficeRouteScopeFromResolvedScope,
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
-import {
-  isPiAgentPagePath,
-  PI_AGENT_CONVERSATION_TRANSITION,
-  piAgentsPath,
-} from "@/routes/backoffice/agents/path";
+import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import type { AgentDraft, AgentRequest } from "./ask-agent";
@@ -37,10 +32,20 @@ export function preloadAgentDrawer() {
   void loadAgentDrawerScope();
 }
 
+/**
+ * Desktops; phones wide enough to keep the agent beside the page; and narrower phones, which cover
+ * the page with it.
+ */
+export type AgentDrawerScreen = "desktop" | "phone" | "narrow-phone";
+
 // Phones keep their own width: the page beside the drawer has little room to give.
 const AGENT_DRAWER_SIZES = {
   desktop: { defaultWidth: 520, storageKey: "backoffice:agent-drawer-width" },
   phone: { defaultWidth: SIDE_DRAWER_MIN_WIDTH, storageKey: "backoffice:phone-agent-drawer-width" },
+  "narrow-phone": {
+    defaultWidth: "full",
+    storageKey: "backoffice:narrow-phone-agent-drawer-width",
+  },
 } as const;
 
 /** A conversation with one of the scope's agents beside every page, starting with the main agent. */
@@ -50,17 +55,23 @@ export function AgentDrawer({
   request,
   draft,
   halfScreenRequest,
+  fullWidthInset,
+  onCoverPageChange,
   resolvedScope,
   onClose,
 }: {
   open: boolean;
-  screen: "desktop" | "phone";
+  screen: AgentDrawerScreen;
   /** The agent a page last asked for, which the drawer opens on. */
   request: AgentRequest | null;
   /** What a page last asked an agent, for its composer. */
   draft: AgentDraft | null;
   /** Changes with each request to open over half the screen; null until the first. */
   halfScreenRequest: number | null;
+  /** What the drawer leaves uncovered at its full width: the sidebar, where there is one. */
+  fullWidthInset: string;
+  /** Called as the drawer starts and stops covering the page, which is inert meanwhile. */
+  onCoverPageChange: (covers: boolean) => void;
   /** Null where the page has no scope to hold agents. */
   resolvedScope: BackofficeResolvedScope | null;
   onClose: () => void;
@@ -83,36 +94,28 @@ export function AgentDrawer({
     selection?.agentsPath === agentsPath && selection.requestId === requestId
       ? selection.agentName
       : (scopeRequest?.agentName ?? MAIN_PI_AGENT_NAME);
-  // Expanding opens the agent's page in a view transition. The drawer closes in the same render
-  // the page arrives in, so its conversation grows into the page's instead of staying beside it.
-  const location = useLocation();
-  const [expandingTo, setExpandingTo] = useState<string | null>(null);
-  const expanded = expandingTo !== null && isPiAgentPagePath(expandingTo, location.pathname);
-  useEffect(() => {
-    if (expanded) {
-      setExpandingTo(null);
-      onClose();
-    }
-  }, [expanded, onClose]);
 
   return (
     <SideDrawer
       id={AGENT_DRAWER_ID}
       label="Agent conversation"
-      open={open && !expanded}
+      open={open}
       defaultWidth={AGENT_DRAWER_SIZES[screen].defaultWidth}
       storageKey={AGENT_DRAWER_SIZES[screen].storageKey}
       halfScreenRequest={halfScreenRequest}
+      fullWidthInset={fullWidthInset}
+      onCoverPageChange={onCoverPageChange}
     >
       {resolvedScope && agentsPath ? (
-        <div
-          className="flex min-h-0 flex-1 flex-col"
-          style={{ viewTransitionName: PI_AGENT_CONVERSATION_TRANSITION }}
-        >
+        <div className="flex min-h-0 flex-1 flex-col">
           <Suspense
             fallback={
               <>
-                <AgentDrawerHeader options={null} onClose={onClose} />
+                <AgentDrawerHeader
+                  start={null}
+                  fullWidth={screen !== "narrow-phone"}
+                  onClose={onClose}
+                />
                 <PaneSpinner label="Loading agent" />
               </>
             }
@@ -139,14 +142,13 @@ export function AgentDrawer({
               onAgentChange={(nextAgentName) => {
                 setSelection({ agentsPath, requestId, agentName: nextAgentName });
               }}
-              onExpand={setExpandingTo}
               onClose={onClose}
             />
           </Suspense>
         </div>
       ) : (
         <>
-          <AgentDrawerHeader options={null} onClose={onClose} />
+          <AgentDrawerHeader start={null} fullWidth={screen !== "narrow-phone"} onClose={onClose} />
           <PaneMessage tone="muted">Agents are unavailable on this page.</PaneMessage>
         </>
       )}

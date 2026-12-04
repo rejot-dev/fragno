@@ -158,7 +158,7 @@ them, the model boundary refuses their requests, and a stop does not reach them.
 cut off before its prompt was submitted is `interrupted`, and its next handover starts it again
 under an anchor. Deploy anchors while no subagent runs.
 
-**On the agent's page.** Subagents show in the agent's thread, one card per batch
+**In the agent's conversation.** Subagents show in the agent's thread, one card per batch
 (`routes/backoffice/agents/agent-subagent-batches.tsx`). A subagent started from a tool call of the
 agent's own turn is listed under that call: `pi.submitPrompt` sends the call's ID as
 `askingToolCall`, which the prompt route accepts only from the agent's own turn and only for a
@@ -280,9 +280,9 @@ answer when a viewer connects carries it too (see View socket). The socket leads
 them again as a `queue` frame whenever they change.
 
 Work that waits is also recorded as `pi` events, attributed to its sender, so views show the queue
-the agent page shows. `queue.added` records an item that starts waiting, with its type: `prompt` or
-`notification` for an item in the queue, or `steer` for a steer, which waits in Pi's inbox for the
-running turn's next tool boundary. A queued item's wait ends with `queue.dispatched`, naming the
+the agent drawer shows. `queue.added` records an item that starts waiting, with its type: `prompt`
+or `notification` for an item in the queue, or `steer` for a steer, which waits in Pi's inbox for
+the running turn's next tool boundary. A queued item's wait ends with `queue.dispatched`, naming the
 request ID of the turn that took it, or `queue.dropped` with the reason; a steer's ends with its own
 `turn.started`, or with its turn's end when a stop cuts it off before Pi places it. Items an idle
 agent takes at once never wait, so they record none. The mutation that changes an item triggers the
@@ -467,7 +467,7 @@ agents use Pi Durable's Node SQLite adapter: in-memory SQLite for transient scen
 ## View socket
 
 Viewers watch an agent over a WebSocket that the agent object serves, with no manager in between:
-the browser through the agent page's `view-socket` route, and API callers through `pi.agent.watch`
+the browser through the agent drawer's `view-socket` route, and API callers through `pi.agent.watch`
 (see `@fragno-dev/backoffice-api`'s README), with a bearer credential or, from an app's browser, a
 ticket from `pi.agent.watchTicket`. The ticket is a one-minute JWT with its own audience, signed by
 Auth, that carries the deferred execution that asked for it, the agent's name, and the origins of
@@ -624,10 +624,10 @@ parts. Upload refuses a part below a file or in place of a directory, as it does
 ## Backoffice agents UI
 
 The agent route loaders and actions call the scoped manager through `http.fetchAuthorized` and the
-Fragno route contract. The agent tabs, the agents overview, and the dashboard's Agents panel read
-the scope's agents from its synchronized `pi` events (see Agent change events), with whether each is
+Fragno route contract. The agent drawer's agent picker and the dashboard's Agents panel read the
+scope's agents from its synchronized `pi` events (see Agent change events), with whether each is
 answering or stopped, how much work is queued or steering and whether a stop holds it, its latest
-event, and its turns over the last day; an agent's page loads that agent from the manager, which
+event, and its turns over the last day; the agent drawer loads its agent from the manager, which
 says whether it has started. The UI shows where each agent comes from, starts an agent's
 conversation with its first message (no organization is required for personal agents), steers the
 sender's own running turn and queues messages otherwise, shows what waits in the composer (the input

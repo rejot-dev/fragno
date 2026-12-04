@@ -63,7 +63,7 @@ import type { loader as subagentsLoader } from "./agent-subagents";
 // call that asked for them; those anyone else asks for sit where they were asked, between turns.
 
 /**
- * Who asked for a subagent, as the agent's page shows it: its agent's own turn, from a tool call it
+ * Who asked for a subagent, as the agent's conversation shows it: its agent's own turn, from a tool call it
  * shows the subagent under, or someone else, by name; null names no one, such as a person.
  */
 type AgentSubagentAsker =
@@ -472,7 +472,7 @@ type AgentSubagentsContextValue = {
 const AgentSubagentsContext = createContext<AgentSubagentsContextValue | null>(null);
 
 /**
- * What the agent's page reads of its subagents, for its controls: stopping the agent concerns its
+ * What the agent's conversation reads of its subagents, for its controls: stopping the agent concerns its
  * subagents too. Its queue says whether any wait, for resuming it.
  */
 export type AgentSubagentsSummary = { running: boolean };

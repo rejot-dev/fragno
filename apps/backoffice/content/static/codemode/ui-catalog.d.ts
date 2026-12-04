@@ -57,7 +57,7 @@ type BackofficeUiComponents = {
               id: string;
             }
           | {
-              kind: "integrations" | "agents";
+              kind: "integrations";
             };
       };
     }>,
@@ -93,7 +93,7 @@ type BackofficeUiComponents = {
               id: string;
             }
           | {
-              kind: "integrations" | "agents";
+              kind: "integrations";
             };
       };
     }>,
@@ -118,7 +118,7 @@ type BackofficeUiComponents = {
             id: string;
           }
         | {
-            kind: "integrations" | "agents";
+            kind: "integrations";
           };
     }>,
     children: BackofficeUiElement[] | BackofficeUiRepeat,
@@ -150,7 +150,7 @@ type BackofficeUiComponents = {
             id: string;
           }
         | {
-            kind: "integrations" | "agents";
+            kind: "integrations";
           };
       /** at most 500 characters */
       detail?: string;
@@ -316,7 +316,7 @@ type BackofficeUiComponents = {
       tone?: "info" | "live" | "waiting" | "failed" | "muted";
     }>,
   ): BackofficeUiElement;
-  /** Builds Link. Links to a workflow run (workflowName is the runner's internal name), an automation route, an integration connection, or the integrations or agents of the current scope. */
+  /** Builds Link. Links to a workflow run (workflowName is the runner's internal name), an automation route, an integration connection, or the integrations of the current scope. */
   link(
     props: BackofficeUiProps<{
       /** 1-200 characters */
@@ -335,7 +335,7 @@ type BackofficeUiComponents = {
             id: string;
           }
         | {
-            kind: "integrations" | "agents";
+            kind: "integrations";
           };
     }>,
   ): BackofficeUiElement;

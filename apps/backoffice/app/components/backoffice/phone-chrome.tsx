@@ -136,19 +136,23 @@ export function BackofficePhoneHeader({
 
 /**
  * The bottom of the shell's chrome on phones, in place of the sidebar: a tab bar, whose More opens
- * a sheet from the bottom with everything else. The shell places it last in the page's column.
- * Phones wide enough to keep the agent beside the page toggle it from the bar's right edge, and
- * have room for more tabs; narrower ones reach it through the Agents tab.
+ * a sheet from the bottom with everything else, and which toggles the agent drawer from its right
+ * edge. The shell places it last in the page's column. Phones wide enough to keep the agent beside
+ * the page have room for more tabs.
  */
 export function BackofficePhoneTabBar({
   sections,
   agentBeside,
+  agentDrawerOpen,
+  onAgentDrawerToggle,
   me,
   isLoading,
 }: {
   sections: BackofficeSections;
-  /** Null on phones too narrow to keep the agent beside the page. */
-  agentBeside: { open: boolean; onToggle: () => void } | null;
+  /** Whether the phone is wide enough to keep the agent beside the page. */
+  agentBeside: boolean;
+  agentDrawerOpen: boolean;
+  onAgentDrawerToggle: () => void;
   me: BackofficeMeData | null;
   isLoading: boolean;
 }) {
@@ -163,20 +167,18 @@ export function BackofficePhoneTabBar({
         <BottomNavigation
           ariaLabel="Leyway"
           end={
-            agentBeside ? (
-              // Apart from the tabs, beside the drawer it opens, as the desktop top bar's toggle.
-              <button
-                type="button"
-                aria-label={agentBeside.open ? "Close agent" : "Open agent"}
-                aria-expanded={agentBeside.open}
-                aria-controls={AGENT_DRAWER_ID}
-                onClick={agentBeside.onToggle}
-                onPointerDown={preloadAgentDrawer}
-                className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset ${agentBeside.open ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
-              >
-                <AgentFace size="bar" motion="lively" />
-              </button>
-            ) : null
+            // Apart from the tabs, beside the drawer it opens, as the desktop top bar's toggle.
+            <button
+              type="button"
+              aria-label={agentDrawerOpen ? "Close agent" : "Open agent"}
+              aria-expanded={agentDrawerOpen}
+              aria-controls={AGENT_DRAWER_ID}
+              onClick={onAgentDrawerToggle}
+              onPointerDown={preloadAgentDrawer}
+              className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset ${agentDrawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
+            >
+              <AgentFace size="bar" motion="lively" />
+            </button>
           }
         >
           {tabs.map((item) => (

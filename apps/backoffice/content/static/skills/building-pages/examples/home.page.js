@@ -292,36 +292,24 @@ export default page.define({ title: "Home" }, ({ sql, now, intervals, bucket }) 
     ]),
     ui.grid({ columns: 2, gap: "xl" }, [
       comingUp,
-      ui.panel(
-        {
-          title: "Agents",
-          link: { label: "Show more on the Agents page", to: { kind: "agents" } },
-        },
-        [
-          ui.rowList(
-            { empty: "No agents in this scope." },
-            ui.each(agents, (agent) =>
-              ui.listRow(
-                { title: agent.agentName, detail: agent.activity, icon: "message-square" },
-                [
-                  ui.when(
-                    ui.is(agent.queue),
-                    ui.badge({ label: agent.queue, tone: agent.queueTone }),
-                  ),
-                  ui.relativeTime({ time: agent.latestAt }),
-                  ui.sparkBars({
-                    label: "Turns per hour",
-                    rows: agent.hourly,
-                    axis: { field: "hour", intervals: hours },
-                    value: "turns",
-                  }),
-                  ui.number({ value: agent.turns, format: "integer", tone: "muted" }),
-                ],
-              ),
-            ),
+      ui.panel({ title: "Agents" }, [
+        ui.rowList(
+          { empty: "No agents in this scope." },
+          ui.each(agents, (agent) =>
+            ui.listRow({ title: agent.agentName, detail: agent.activity, icon: "message-square" }, [
+              ui.when(ui.is(agent.queue), ui.badge({ label: agent.queue, tone: agent.queueTone })),
+              ui.relativeTime({ time: agent.latestAt }),
+              ui.sparkBars({
+                label: "Turns per hour",
+                rows: agent.hourly,
+                axis: { field: "hour", intervals: hours },
+                value: "turns",
+              }),
+              ui.number({ value: agent.turns, format: "integer", tone: "muted" }),
+            ]),
           ),
-        ],
-      ),
+        ),
+      ]),
     ]),
   ]);
 });

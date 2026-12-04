@@ -5,8 +5,8 @@ export type AgentRequest = { id: number; agentsPath: string; agentName: string }
 
 /**
  * A message waiting in an agent's composer for the person to edit and send. Apart from the request
- * that shows the agent, so showing it again, as its profile does, keeps the message waiting. `id`
- * tells one draft from the next, so asking the same thing twice fills the composer again.
+ * that shows the agent, so showing it again keeps the message waiting. `id` tells one draft from
+ * the next, so asking the same thing twice fills the composer again.
  */
 export type AgentDraft = { id: number; agentsPath: string; agentName: string; text: string };
 
@@ -28,22 +28,7 @@ export function useAskAgent(): AskAgent | null {
 
 /**
  * Phones wide enough to keep the agent beside the page, such as an unfolded iPhone Duo on its
- * side: the phone chrome (the opposite of the `desktop` variant in app.css) from 768px wide. On
- * them, a conversation shows only in the drawer.
+ * side: the phone chrome (the opposite of the `desktop` variant in app.css) from 768px wide.
  */
 export const AGENT_BESIDE_PHONE_QUERY =
   "(pointer: coarse) and (width >= 768px) and (not ((min-device-width: 744px) and (min-device-height: 744px)))";
-
-/** Opens the agent drawer on `agentName`. */
-type ShowAgentBeside = (agentName: string) => void;
-
-export const ShowAgentBesideContext = createContext<ShowAgentBeside | null>(null);
-
-/**
- * How the agents pages hand an agent's conversation to the drawer on phones that keep it beside
- * the page, where a conversation shows only in the drawer; null where conversations show in the
- * page.
- */
-export function useShowAgentBeside(): ShowAgentBeside | null {
-  return useContext(ShowAgentBesideContext);
-}

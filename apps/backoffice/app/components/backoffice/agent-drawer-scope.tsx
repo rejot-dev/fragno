@@ -1,19 +1,27 @@
-import { IconButtonLink } from "@fragno-private/design-system/controls/button";
-import { Select } from "@fragno-private/design-system/controls/select";
+import { BarButton } from "@fragno-private/design-system/controls/bar-button";
+import {
+  SelectorMenu,
+  SelectorMenuChoice,
+  SelectorMenuGroup,
+  SelectorMenuHeading,
+  SelectorMenuPopup,
+  SelectorMenuTrigger,
+} from "@fragno-private/design-system/controls/selector-menu";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { Icon } from "@fragno-private/design-system/icon";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
 import { AgentConversation } from "@/routes/backoffice/agents/agent-conversation";
+import { usePiAgentDirectory } from "@/routes/backoffice/agents/agent-directory";
 import type { loader as agentDrawerLoader } from "@/routes/backoffice/agents/agent-drawer-data";
 import { describePiAgentWithCategory } from "@/routes/backoffice/agents/agent-labels";
 import { AgentStartComposer } from "@/routes/backoffice/agents/agent-start-composer";
 import type { PiAgentDirectoryState } from "@/routes/backoffice/agents/agent-types";
-import { usePiAgentDirectory } from "@/routes/backoffice/agents/agents-workspace";
 
+import type { AgentDrawerScreen } from "./agent-drawer";
+import { AgentDrawerConfig } from "./agent-drawer-config";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import type { ComposerDraft } from "./ask-agent";
 
@@ -29,54 +37,97 @@ export function AgentDrawerScope({
   screen,
   draft,
   onAgentChange,
-  onExpand,
   onClose,
 }: {
   open: boolean;
   resolvedScope: BackofficeResolvedScope;
   agentsPath: string;
   agentName: string;
-  screen: "desktop" | "phone";
+  screen: AgentDrawerScreen;
   /** A message a page asked this agent, for its composer. */
   draft: ComposerDraft | null;
   onAgentChange: (agentName: string) => void;
-  /** Called as the agent's page at the given path opens in the drawer's place. */
-  onExpand: (agentPath: string) => void;
   onClose: () => void;
 }) {
   const directory = usePiAgentDirectory();
   const agentPath = `${agentsPath}/${encodeURIComponent(agentName)}`;
   const { state, reload } = useAgentDrawerData(`${agentPath}/drawer`, open);
+  // The drawer keys this by agent, so another agent opens on its chat.
+  const [view, setView] = useState<"chat" | "config">("chat");
 
-  const header = (options: ReactNode | null) => (
+  const header = (
     <AgentDrawerHeader
-      options={
+      start={
         <>
           <AgentSelect directory={directory} agentName={agentName} onChange={onAgentChange} />
-          {/* On phones the agent's page shows only its profile; its conversation stays here. */}
-          {screen === "desktop" ? (
-            <IconButtonLink
-              to={agentPath}
-              viewTransition
-              onClick={() => {
-                onExpand(agentPath);
-              }}
-              label={`Open ${formatPiAgentName(agentName)}`}
-            >
-              <Icon name="maximize-2" className="size-4" />
-            </IconButtonLink>
-          ) : null}
-          {options}
+          <BarButton
+            side="start"
+            icon="sliders"
+            label={view === "chat" ? "Agent config" : "Back to chat"}
+            text={{ value: "Agent config", shown: "always" }}
+            pressed={view === "config"}
+            onClick={() => {
+              setView(view === "chat" ? "config" : "chat");
+            }}
+          />
         </>
       }
+      // Narrow phones have only the full screen to give it.
+      fullWidth={screen !== "narrow-phone"}
       onClose={onClose}
     />
   );
 
+  return (
+    <>
+      {view === "config" ? (
+        <>
+          {header}
+          <AgentDrawerConfig
+            directory={directory}
+            agentName={agentName}
+            agentPath={agentPath}
+            availableModelOptions={
+              state.status === "ready" ? state.data.availableModelOptions : null
+            }
+          />
+        </>
+      ) : null}
+      {/* Hidden rather than unmounted, so the conversation keeps its stream behind the config. */}
+      <div hidden={view === "config"} className="flex min-h-0 flex-1 flex-col">
+        <AgentDrawerChat
+          state={state}
+          reload={reload}
+          header={header}
+          agentPath={agentPath}
+          resolvedScope={resolvedScope}
+          draft={draft}
+        />
+      </div>
+    </>
+  );
+}
+
+/** The agent's conversation, or what stands in for it until the agent has one. */
+function AgentDrawerChat({
+  state,
+  reload,
+  header,
+  agentPath,
+  resolvedScope,
+  draft,
+}: {
+  state: AgentDrawerDataState;
+  reload: () => void;
+  header: ReactNode;
+  agentPath: string;
+  resolvedScope: BackofficeResolvedScope;
+  draft: ComposerDraft | null;
+}) {
   if (state.status !== "ready") {
     return (
       <>
-        {header(null)}
+        {header}
         {state.status === "loading" ? (
           <PaneSpinner label="Loading agent" />
         ) : (
@@ -89,7 +140,7 @@ export function AgentDrawerScope({
   if (!data.lookup.found) {
     return (
       <>
-        {header(null)}
+        {header}
         <PaneMessage tone="failed">{data.lookup.message}</PaneMessage>
       </>
     );
@@ -98,7 +149,7 @@ export function AgentDrawerScope({
   if (!agent.provisioned && !isPiAssistant(agent)) {
     return (
       <>
-        {header(null)}
+        {header}
         <PaneMessage tone="muted">{describePiAgentWithCategory(agent.agentName)}</PaneMessage>
       </>
     );
@@ -106,7 +157,7 @@ export function AgentDrawerScope({
   if (!agent.provisioned) {
     return (
       <>
-        {header(null)}
+        {header}
         <div className="backoffice-scroll-invisible flex min-h-0 flex-1 flex-col overflow-y-auto">
           <AgentStartComposer
             action={agentPath}
@@ -154,8 +205,8 @@ type AgentDrawerDataState =
 function useAgentDrawerData(url: string, open: boolean) {
   const [state, setState] = useState<AgentDrawerDataState>({ status: "loading" });
   const [reloads, setReloads] = useState(0);
-  // The drawer stays mounted while closed, so an agent started meanwhile on its own page would
-  // still show the first-turn composer. A started agent is not reloaded, which keeps its stream.
+  // The drawer stays mounted while closed, so an agent started meanwhile elsewhere, such as in
+  // another tab, would still show the first-turn composer. A started agent is not reloaded, which keeps its stream.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -208,6 +259,7 @@ function useAgentDrawerData(url: string, open: boolean) {
   return { state, reload };
 }
 
+/** Picks the drawer's agent, styled as the top bar's project selector. */
 function AgentSelect({
   directory,
   agentName,
@@ -219,26 +271,46 @@ function AgentSelect({
 }) {
   // Until the directory is read, the selected agent is the only one known. People write to
   // assistants, so the others are listed only while one is open.
-  const agentNames =
+  const agents =
     directory.status === "ready"
       ? directory.agents
           .filter(
             ({ definition }) => isPiAssistant(definition) || definition.agentName === agentName,
           )
-          .map(({ definition }) => definition.agentName)
-      : [agentName];
+          .map(({ definition }) => ({
+            agentName: definition.agentName,
+            description: definition.description,
+          }))
+      : [{ agentName, description: null }];
+  const current = formatPiAgentName(agentName);
   return (
-    <Select
-      aria-label="Agent"
-      density="compact"
-      className="max-w-56 min-w-0"
-      value={agentName}
-      options={agentNames.map((name) => ({ label: formatPiAgentName(name), value: name }))}
-      onValueChange={(value) => {
-        if (value !== null) {
-          onChange(value);
-        }
-      }}
-    />
+    // A cell, as the project selector is in the top bar.
+    <div className="flex max-w-72 min-w-0 flex-1 items-stretch self-stretch border-r border-[color:var(--bo-border)]">
+      <SelectorMenu>
+        <SelectorMenuTrigger
+          label="Agent"
+          value={current}
+          ariaLabel={`Switch agent. Current agent: ${current}`}
+          layout={{ kind: "fill" }}
+        />
+        <SelectorMenuPopup align="start" height="capped">
+          <SelectorMenuHeading>Switch agent</SelectorMenuHeading>
+          <SelectorMenuGroup label={null}>
+            {agents.map((agent) => (
+              <SelectorMenuChoice
+                key={agent.agentName}
+                label={formatPiAgentName(agent.agentName)}
+                description={agent.description}
+                badge={null}
+                current={agent.agentName === agentName}
+                onSelect={() => {
+                  onChange(agent.agentName);
+                }}
+              />
+            ))}
+          </SelectorMenuGroup>
+        </SelectorMenuPopup>
+      </SelectorMenu>
+    </div>
   );
 }

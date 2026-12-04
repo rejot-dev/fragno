@@ -11,12 +11,11 @@ export const linkTargetSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("route"), id: identifierSchema }),
   z.strictObject({ kind: z.literal("connection"), id: identifierSchema }),
   z.strictObject({ kind: z.literal("integrations") }),
-  z.strictObject({ kind: z.literal("agents") }),
 ]);
 
 /**
  * What a link opens in the current scope: a workflow run, an automation route, a connection, or
- * the scope's integrations or agents.
+ * the scope's integrations.
  */
 export type BackofficeUiLinkTarget = z.infer<typeof linkTargetSchema>;
 
@@ -27,7 +26,7 @@ export const linkDefinition = {
   }),
   slots: [],
   description:
-    "Links to a workflow run (workflowName is the runner's internal name), an automation route, an integration connection, or the integrations or agents of the current scope.",
+    "Links to a workflow run (workflowName is the runner's internal name), an automation route, an integration connection, or the integrations of the current scope.",
   example: {
     label: "Latest run",
     to: { kind: "run", workflowName: "ship-order", instanceId: "run-42" },

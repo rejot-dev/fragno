@@ -29,7 +29,7 @@ export function AgentProfile({
   skills: ReactNode;
 }) {
   return (
-    <article className="max-w-4xl">
+    <article>
       <header>
         <h2 className="text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)]">
           {displayName}

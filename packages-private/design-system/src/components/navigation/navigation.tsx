@@ -8,6 +8,7 @@ import {
   SidebarNavigationItem,
   type NavigationItem,
 } from "./navigation-item";
+import { sidebarNavigationWidth } from "./sidebar-navigation-width";
 
 /**
  * A group of the sidebar's destinations. A labelled group, such as the record the reader is in,
@@ -39,10 +40,8 @@ export function SidebarNavigation({
     // Offsets track the top bar (h-16 plus its 1px border) through the spacing scale; the theme
     // overrides --spacing, so h-16 is not 4rem here.
     <aside
-      className={cn(
-        "sticky top-[calc(--spacing(16)+1px)] z-20 flex h-[calc(100svh-(--spacing(16)+1px))] shrink-0 flex-col self-start border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)] transition-[width] duration-150 ease-out",
-        collapsed ? "w-16" : "w-72",
-      )}
+      style={{ width: sidebarNavigationWidth(collapsed) }}
+      className="sticky top-[calc(--spacing(16)+1px)] z-20 flex h-[calc(100svh-(--spacing(16)+1px))] shrink-0 flex-col self-start border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)] transition-[width] duration-150 ease-out"
     >
       <nav aria-label={ariaLabel} className="flex min-h-0 flex-1 flex-col">
         <div className={cn("flex flex-col gap-2.5 py-4", inset)}>

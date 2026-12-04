@@ -3,6 +3,7 @@ import {
   type BackofficeContextScope,
 } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { ClientOnly } from "@fragno-private/design-system/client-only";
+import { sidebarNavigationWidth } from "@fragno-private/design-system/navigation/sidebar-navigation-width";
 import { onScreenKeyboardCoversPage } from "@fragno-private/design-system/overlays/on-screen-keyboard";
 import {
   lazy,
@@ -32,7 +33,6 @@ import { AgentDrawer } from "./agent-drawer";
 import {
   AGENT_BESIDE_PHONE_QUERY,
   AskAgentContext,
-  ShowAgentBesideContext,
   type AgentDraft,
   type AgentRequest,
 } from "./ask-agent";
@@ -173,6 +173,10 @@ function readStoredSidebarCollapsed(): boolean {
 // Below this the sidebar is a rail of icons whatever was saved, so pages keep their room.
 const SIDEBAR_RAIL_QUERY = "(width < 960px)";
 
+// The `desktop` variant in app.css.
+const DESKTOP_QUERY =
+  "((width >= 40rem) and (not (pointer: coarse))), ((width >= 720px) and (min-device-width: 744px) and (min-device-height: 744px))";
+
 // Such phones open the agent until it is closed there; desktops start with it closed.
 const PHONE_AGENT_CLOSED_STORAGE_KEY = "backoffice:phone-agent-closed";
 
@@ -287,6 +291,10 @@ function BackofficeShellFrame({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY);
   const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  // What the drawer covers at its full width is inert meanwhile: the page and the top bar, and on
+  // phones, which have no sidebar beside it, their chrome too.
+  const [agentCoversPage, setAgentCoversPage] = useState(false);
   const toggleAgentDrawer = () => {
     if (agentBesidePhone) {
       storePhoneAgentClosed(agentDrawerOpen);
@@ -393,7 +401,7 @@ function BackofficeShellFrame({
       className="relative isolate flex min-h-dvh bg-[var(--bo-bg)] text-[var(--bo-fg)]"
     >
       <BackofficeClsDebugger />
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div inert={agentCoversPage && !desktop} className="relative flex min-w-0 flex-1 flex-col">
         <div className="bo-grid-backdrop pointer-events-none absolute inset-0" />
         <BackofficePhoneHeader
           sections={sections}
@@ -404,17 +412,19 @@ function BackofficeShellFrame({
           scopeProbe={scopeProbe}
           isLoading={isLoading ?? false}
         />
-        <BackofficeTopBar
-          me={me}
-          resolvedScope={resolvedScope}
-          administeredMember={administeredMember}
-          projectList={projectList}
-          scopeProbe={scopeProbe}
-          isLoading={isLoading}
-          sidebarCollapsed={sidebarShownCollapsed}
-          agentDrawerOpen={agentDrawerOpen}
-          onAgentDrawerToggle={toggleAgentDrawer}
-        />
+        <div inert={agentCoversPage} className="contents">
+          <BackofficeTopBar
+            me={me}
+            resolvedScope={resolvedScope}
+            administeredMember={administeredMember}
+            projectList={projectList}
+            scopeProbe={scopeProbe}
+            isLoading={isLoading}
+            sidebarCollapsed={sidebarShownCollapsed}
+            agentDrawerOpen={agentDrawerOpen}
+            onAgentDrawerToggle={toggleAgentDrawer}
+          />
+        </div>
         <div className="flex min-w-0 flex-1">
           {/* Phones reach sections through the tab bar instead. */}
           <div className="desktop:contents hidden">
@@ -424,7 +434,7 @@ function BackofficeShellFrame({
               onCollapsedChange={sidebarRail ? null : setSidebarCollapsed}
             />
           </div>
-          <main className="relative z-10 flex min-w-0 flex-1 flex-col">
+          <main inert={agentCoversPage} className="relative z-10 flex min-w-0 flex-1 flex-col">
             <MemberWorkspaceBanner
               me={me}
               resolvedScope={resolvedScope}
@@ -432,42 +442,37 @@ function BackofficeShellFrame({
             />
             <OpenAgentDrawerContext value={showAgent}>
               <div className="flex min-w-0 flex-1 flex-col">
-                <AskAgentContext.Provider value={askAgent}>
-                  <ShowAgentBesideContext.Provider value={agentBesidePhone ? showAgent : null}>
-                    {children}
-                  </ShowAgentBesideContext.Provider>
-                </AskAgentContext.Provider>
+                <AskAgentContext.Provider value={askAgent}>{children}</AskAgentContext.Provider>
               </div>
             </OpenAgentDrawerContext>
           </main>
         </div>
         <BackofficePhoneTabBar
           sections={sections}
-          agentBeside={
-            agentBesidePhone ? { open: agentDrawerOpen, onToggle: toggleAgentDrawer } : null
-          }
+          agentBeside={agentBesidePhone}
+          agentDrawerOpen={agentDrawerOpen}
+          onAgentDrawerToggle={toggleAgentDrawer}
           me={me}
           isLoading={isLoading ?? false}
         />
       </div>
-      {/* Narrower phones reach agents through the Agents tab instead. */}
-      <div className={agentBesidePhone ? "contents" : "desktop:contents hidden"}>
-        <AgentDrawer
-          open={agentDrawerOpen}
-          screen={agentBesidePhone ? "phone" : "desktop"}
-          request={agentRequest}
-          draft={agentDraft}
-          halfScreenRequest={agentHalfScreenRequest}
-          // Agents read their directory from the scope's Automations replica.
-          resolvedScope={automationReplicaSource ? resolvedScope : null}
-          onClose={() => {
-            if (agentBesidePhone) {
-              storePhoneAgentClosed(true);
-            }
-            setAgentDrawerOpen(false);
-          }}
-        />
-      </div>
+      <AgentDrawer
+        open={agentDrawerOpen}
+        screen={agentBesidePhone ? "phone" : desktop ? "desktop" : "narrow-phone"}
+        request={agentRequest}
+        draft={agentDraft}
+        halfScreenRequest={agentHalfScreenRequest}
+        fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
+        onCoverPageChange={setAgentCoversPage}
+        // Agents read their directory from the scope's Automations replica.
+        resolvedScope={automationReplicaSource ? resolvedScope : null}
+        onClose={() => {
+          if (agentBesidePhone) {
+            storePhoneAgentClosed(true);
+          }
+          setAgentDrawerOpen(false);
+        }}
+      />
       {terminalScope ? (
         <ClientOnly>
           <Suspense fallback={null}>

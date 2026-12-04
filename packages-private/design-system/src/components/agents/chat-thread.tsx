@@ -27,12 +27,17 @@ export function ChatViewport(props: ElementProps) {
   );
 }
 
-/** The readable column the messages sit in. Its last child is a ChatTurnSpacer. */
+/**
+ * The readable column the messages sit in, and what stands in their place, such as an agent's
+ * config. In a side drawer it widens past a page's column, which the drawer can, and starts as far
+ * below the drawer's header as the sidebar's items start below the top bar. In a conversation,
+ * its last child is a ChatTurnSpacer.
+ */
 export function ChatColumn(props: ElementProps) {
   return (
     <div
       {...props}
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col py-5 group-data-typing/drawer:pb-0! sm:py-8"
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col py-5 group-data-side-drawer/drawer:max-w-5xl group-data-side-drawer/drawer:pt-4 group-data-typing/drawer:pb-0! sm:py-8 sm:group-data-side-drawer/drawer:pt-4"
     />
   );
 }
@@ -149,7 +154,7 @@ export function ChatViewportFooter({
   return (
     <div
       {...props}
-      className="sticky bottom-0 z-20 mx-auto w-full max-w-3xl bg-[linear-gradient(to_bottom,transparent,var(--bo-bg)_1.5rem)] pt-8 pb-3 group-data-typing/drawer:pt-3 group-data-typing/drawer:pb-2! sm:pb-5"
+      className="sticky bottom-0 z-20 mx-auto w-full max-w-3xl bg-[linear-gradient(to_bottom,transparent,var(--bo-bg)_1.5rem)] pt-8 pb-3 group-data-side-drawer/drawer:max-w-5xl group-data-typing/drawer:pt-3 group-data-typing/drawer:pb-2! sm:pb-5"
     >
       {alert === null ? null : (
         <div className="mb-2">

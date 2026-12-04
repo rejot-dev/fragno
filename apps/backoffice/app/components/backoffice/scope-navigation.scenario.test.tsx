@@ -96,7 +96,14 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
           onCollapsedChange={setCollapsed}
         />
       ) : navigation === "phone" ? (
-        <BackofficePhoneTabBar sections={sections} agentBeside={null} me={me} isLoading={false} />
+        <BackofficePhoneTabBar
+          sections={sections}
+          agentBeside={false}
+          agentDrawerOpen={false}
+          onAgentDrawerToggle={() => undefined}
+          me={me}
+          isLoading={false}
+        />
       ) : (
         <BackofficeTopBar
           me={me}
@@ -246,25 +253,22 @@ describe("scope navigation scenarios", () => {
         });
       };
       const pathname = () => router.state.location.pathname;
-      // Phones start Agents in the assistant's conversation; wider screens in the list of agents.
-      const agentsStart = (scopePath: string) =>
-        `/backoffice/agents/${scopePath}/agents${navigation === "phone" ? "/assistant" : ""}`;
 
-      await act(() => router.navigate("/backoffice/agents/user/ada/agents/researcher"));
+      await act(() => router.navigate("/backoffice/dashboard/user/ada/activity"));
       await follow("Files");
       assert(pathname() === "/backoffice/files/user/ada");
       await act(() => router.navigate("/backoffice/files/user/ada?path=uploads"));
 
-      await follow("Agents");
-      assert(pathname() === "/backoffice/agents/user/ada/agents/researcher");
+      await follow("Dashboard");
+      assert(pathname() === "/backoffice/dashboard/user/ada/activity");
       assert(tab("Files").getAttribute("href") === "/backoffice/files/user/ada?path=uploads");
 
       // The current section's link starts it over.
-      await follow("Agents");
-      assert(pathname() === agentsStart("user/ada"));
+      await follow("Dashboard");
+      assert(pathname() === "/backoffice/dashboard/user/ada");
 
-      await act(() => router.navigate("/backoffice/dashboard/org/agency"));
-      assert(tab("Agents").getAttribute("href") === agentsStart("org/agency"));
+      await act(() => router.navigate("/backoffice/files/org/agency"));
+      assert(tab("Dashboard").getAttribute("href") === "/backoffice/dashboard/org/agency");
     },
   );
 

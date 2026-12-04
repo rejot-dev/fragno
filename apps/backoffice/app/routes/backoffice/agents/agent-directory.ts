@@ -1,42 +1,12 @@
 import { useMemo } from "react";
-import { Outlet } from "react-router";
 
-import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
-import { backofficeRouteScopePath } from "@/backoffice-runtime/route-scope";
 import { useClock } from "@/components/backoffice/use-clock";
 import { useAutomationRead, useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 
 import { dashboardBucketStarts } from "../dashboard/overview";
-import type { PiAgentDirectoryState, PiAgentsOutletContext } from "./agent-types";
-import { SessionListSplit } from "./session-list-split";
-import type { PiLayoutContext } from "./shared";
+import type { PiAgentDirectoryState } from "./agent-types";
 
 const CLOCK_TICK_MS = 60_000;
-
-export function PiAgentsWorkspace({ layoutContext }: { layoutContext: PiLayoutContext }) {
-  const { resolvedScope, availableModelOptions, usageLabel, dictationMountRoute } = layoutContext;
-  const basePath = `/backoffice/agents/${backofficeRouteScopePath(
-    backofficeRouteScopeFromResolvedScope(resolvedScope),
-  )}/agents`;
-  const directory = usePiAgentDirectory();
-
-  return (
-    <SessionListSplit>
-      <Outlet
-        context={
-          {
-            resolvedScope,
-            directory,
-            availableModelOptions,
-            usageLabel,
-            dictationMountRoute,
-            basePath,
-          } satisfies PiAgentsOutletContext
-        }
-      />
-    </SessionListSplit>
-  );
-}
 
 /** The scope's agents as its synchronized `pi` events record them. */
 export function usePiAgentDirectory(): PiAgentDirectoryState {
