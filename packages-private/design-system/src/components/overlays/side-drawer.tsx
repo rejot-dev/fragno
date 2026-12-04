@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -127,6 +128,7 @@ export function SideDrawer({
   } = useDrawerWidth(defaultWidth, storageKey, halfScreenRequest, insetRef);
   const { keyboardFreeArea, typing, noteFocus, noteTouch } = useTypingInDrawer(open, asideRef);
   const full = width === "full";
+  const fullWidth = useMemo(() => ({ full, toggle: toggleFullWidth }), [full, toggleFullWidth]);
 
   return (
     // The panel is the page background for what the drawer holds, so content painting the page
@@ -199,7 +201,7 @@ export function SideDrawer({
       </div>
 
       {everOpened ? (
-        <FullWidthContext value={{ full, toggle: toggleFullWidth }}>
+        <FullWidthContext value={fullWidth}>
           {/* Hidden rather than unmounted. Laid out at the drawer's full width and pinned to its
               right edge, so widening the drawer reveals the content instead of reflowing it every
               frame, which would flood resize observers in it (a chat thread's). While typing, it
@@ -365,7 +367,7 @@ function useDrawerWidth(
     },
     [],
   );
-  const afterward = (ms: number, step: () => void) => {
+  const afterward = useCallback((ms: number, step: () => void) => {
     if (coveringTimerRef.current !== null) {
       clearTimeout(coveringTimerRef.current);
     }
@@ -373,8 +375,8 @@ function useDrawerWidth(
       coveringTimerRef.current = null;
       step();
     }, ms);
-  };
-  const toggleFullWidth = () => {
+  }, []);
+  const toggleFullWidth = useCallback(() => {
     setCovering(true);
     if (width === "full") {
       setWidth(widthBeforeFull === "full" ? SIDE_DRAWER_MIN_WIDTH : widthBeforeFull);
@@ -388,7 +390,7 @@ function useDrawerWidth(
         setCovering(false);
       });
     }
-  };
+  }, [afterward, width, widthBeforeFull]);
 
   return {
     width,

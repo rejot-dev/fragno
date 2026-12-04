@@ -8,20 +8,13 @@ import {
   SidebarNavigationItem,
   type NavigationItem,
 } from "./navigation-item";
+import { sidebarNavigationWidth } from "./sidebar-navigation-width";
 
 /**
  * A group of the sidebar's destinations. A labelled group, such as the record the reader is in,
  * follows the unlabelled ones; collapsed, its label gives way to a rule.
  */
 export type NavigationSection = { label: string | null; items: NavigationItem[] };
-
-/**
- * The sidebar's width, as a CSS length, collapsed or not, for what lays out beside it. Through the
- * spacing scale, which the theme overrides.
- */
-export function sidebarNavigationWidth(collapsed: boolean): string {
-  return collapsed ? "calc(var(--spacing) * 16)" : "calc(var(--spacing) * 72)";
-}
 
 // `secondaryItems` sit in the sidebar's footer, for places about the current context rather than
 // work in it, such as its settings. The last one shares its row with the collapse toggle, which

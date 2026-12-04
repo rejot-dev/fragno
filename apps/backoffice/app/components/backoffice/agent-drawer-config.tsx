@@ -39,7 +39,6 @@ export function AgentDrawerConfig({
     directory.status === "ready"
       ? (directory.agents.find((listing) => listing.agentName === agentName)?.definition ?? null)
       : null;
-  const skills = useAgentSkills(agentPath, agent);
 
   if (directory.status !== "ready" || agent === null) {
     return directory.status === "loading" ? (
@@ -77,24 +76,28 @@ export function AgentDrawerConfig({
             instructions={
               agent.instructions.trim() === "" ? null : <MarkdownText text={agent.instructions} />
             }
-            skills={
-              skills.status === "loading" ? (
-                <p className="text-sm text-[var(--bo-muted)]">Listing skills…</p>
-              ) : skills.status === "failed" ? (
-                <p className="text-sm text-[var(--bo-muted)]">{skills.message}</p>
-              ) : skills.lookup.listed ? (
-                <AgentSkillList
-                  skills={skills.lookup.skills.skills}
-                  problems={skills.lookup.skills.problems}
-                />
-              ) : (
-                <p className="text-sm text-[var(--bo-muted)]">{skills.lookup.message}</p>
-              )
-            }
+            skills={<AgentSkills agentPath={agentPath} agent={agent} />}
           />
         </ChatColumn>
       </ChatViewport>
     </ChatThread>
+  );
+}
+
+/** The skills the agent finds, or why they could not be listed. */
+function AgentSkills({ agentPath, agent }: { agentPath: string; agent: PiAgentDefinition }) {
+  const skills = useAgentSkills(agentPath, agent);
+  if (skills.status === "loading") {
+    return <p className="text-sm text-[var(--bo-muted)]">Listing skills…</p>;
+  }
+  if (skills.status === "failed") {
+    return <p className="text-sm text-[var(--bo-muted)]">{skills.message}</p>;
+  }
+  if (!skills.lookup.listed) {
+    return <p className="text-sm text-[var(--bo-muted)]">{skills.lookup.message}</p>;
+  }
+  return (
+    <AgentSkillList skills={skills.lookup.skills.skills} problems={skills.lookup.skills.problems} />
   );
 }
 
@@ -107,9 +110,9 @@ type AgentSkillsState =
  * The skills the agent finds, listed again when its synchronized definition changes which ones it
  * finds, as when the assistant disables one.
  */
-function useAgentSkills(agentPath: string, agent: PiAgentDefinition | null): AgentSkillsState {
+function useAgentSkills(agentPath: string, agent: PiAgentDefinition): AgentSkillsState {
   const [state, setState] = useState<AgentSkillsState>({ status: "loading" });
-  const selection = JSON.stringify(agent && [agent.skills, agent.disabledSkills]);
+  const selection = JSON.stringify([agent.skills, agent.disabledSkills]);
   useEffect(() => {
     let ignore = false;
     const controller = new AbortController();
