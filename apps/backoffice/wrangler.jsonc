@@ -24,6 +24,9 @@
     "traces": {
       "enabled": true,
       "head_sampling_rate": 1,
+      // Also exports traces, including pi's `gen_ai.*` model-request spans, to moyai. The
+      // destination is configured in the Cloudflare dashboard, where its API key lives.
+      "destinations": ["moyai-traces"],
     },
     // Feeds the "new Worker issue" alert in apps/infra.
     "issues": {
