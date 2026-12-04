@@ -170,6 +170,18 @@ const piAiSpanRecording: PiSpanRecording = {
   },
 };
 
+/**
+ * The conventions name a model request after its operation and requested model. A poll is not a
+ * whole request, so it keeps pi's name.
+ */
+function cloudflareSpanName(options: SpanOptions): string {
+  if (options.name !== "pi.ai.request" || !options.attributes) {
+    return options.name;
+  }
+  const start = options.attributes as PiAiStartAttributes;
+  return `chat ${start.model}`;
+}
+
 function recordingOf(spanName: string): PiSpanRecording {
   switch (spanName) {
     case "pi.ai.request":
@@ -277,7 +289,7 @@ function cloudflarePiSpanStarter(invocation: () => InvocationContext): StartPiSp
     let entered = false;
     try {
       const result = enter(() =>
-        tracing.enterSpan(options.name, (native) => {
+        tracing.enterSpan(cloudflareSpanName(options), (native) => {
           entered = true;
           return runPiSpan(native, options, callback, startSpan);
         }),
@@ -307,7 +319,7 @@ export type CloudflarePiTelemetry = {
 
 /**
  * Records pi's spans, such as `pi.ai.request` and `pi.durable.phase`, as Cloudflare custom spans.
- * Model requests carry the OpenTelemetry GenAI semantic conventions' attributes.
+ * Model requests carry the OpenTelemetry GenAI semantic conventions' name and attributes.
  *
  * A turn's tasks keep running in the async context of the request that admitted them after that
  * request returns, and Cloudflare force-closes a span, dropping its attributes, when its
