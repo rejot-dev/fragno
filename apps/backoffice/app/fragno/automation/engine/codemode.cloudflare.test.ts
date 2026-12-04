@@ -26,6 +26,11 @@ import { createUnavailableEventRuntime } from "@/fragno/runtime-tools/families/e
 import { executeWorkflowCodemodeAutomation } from "./codemode";
 import { defineCodemodeWorkflow } from "./codemode-workflow";
 
+/** A workflow's context, which its steps act with too, for tests not about steps' own tools. */
+function withRunContextInSteps<TContext>(context: TContext) {
+  return { context, stepContext: () => context };
+}
+
 const codemode = codemodeRunnerFor(
   createCloudflareBackofficeObjectRegistry(env as CloudflareEnv).codemode.singleton().commands,
   createBackofficeSystemExecution({ kind: "system" }),
@@ -59,9 +64,11 @@ describe("executeWorkflowCodemodeAutomation", () => {
           origin: { kind: "inline" },
           workflowEvent,
           remote,
-          context: createAutomationContext(event, {
-            backofficeRuntime: createRecordingBackofficeRuntime(calls),
-          }),
+          ...withRunContextInSteps(
+            createAutomationContext(event, {
+              backofficeRuntime: createRecordingBackofficeRuntime(calls),
+            }),
+          ),
           program: inlineWorkflowProgram({
             filename: "/workflow.js",
             modules: {},
@@ -191,7 +198,7 @@ describe("executeWorkflowCodemodeAutomation", () => {
           origin: { kind: "inline" },
           workflowEvent,
           remote,
-          context: createAutomationContext(event),
+          ...withRunContextInSteps(createAutomationContext(event)),
           program: inlineWorkflowProgram({
             filename: "/workflow.js",
             modules: {},

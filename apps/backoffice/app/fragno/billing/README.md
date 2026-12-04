@@ -66,15 +66,38 @@ starts inherits it: the events it fires, and from them the workflows routes star
 searches, Workers AI runs, Browser Run actions, and transcriptions they make. `send_workflow_event`
 does not relabel a run.
 
-Each run of a workflow file is labelled `backoffice` `workflow: [scope, file]`, the scope its file
-is in (`backofficeScopePathSegment`) and the file's path (`workflow-allocation.ts`). The label is
-added as the run executes (`codemode-workflow.ts`), whoever started it, so runs that started before
-it existed are labelled from their next step; a run another workflow started is its own file's, so
-no usage counts for two files. Runs are not nodes of their own: a scheduled workflow runs thousands
-of times a month, and each run would add rows every read of its file ranks. A scope's Workflows tab
-shows each file's cost this month, in one read of the scope's node. A prompt joins a running turn
-only when its allocation equals the turn's, all paths alike, so each turn's usage has one
-allocation.
+Backoffice labels workflow runs on two axes (`workflow-allocation.ts`):
+
+- `workflow: [scope, file, run, step]`: the scope a workflow file is in
+  (`backofficeScopePathSegment`), the file's path, the run's instance ID, and the step by its key,
+  such as `do:fetch#1` for the second step of that name. Work outside steps stops at the run.
+- `steps: [scope, file, step]`: the step by its name, so a step's occurrences, in a run and across
+  runs, add up, as do steps of one name and different types, which a workflow's health counts as
+  one; work outside steps stops at the file.
+
+Unlike apps' segments, these are names a workflow's author chose, kept as they are: the ledger keeps
+them after the workflow is gone, so they are the exception to opaque identifiers, and workflow
+authoring guidance tells authors to keep personal data out of them. A segment holds no control
+characters and at most 1,024 others, so names that differ only there share a node; a step's name is
+shortened so its key still parses.
+
+A run is labelled as it executes (`codemode-workflow.ts`), whoever started it, so runs that started
+before the labels existed are labelled from their next step; a run another workflow started is its
+own file's, so no usage counts for two files. Each step's callback calls tools that act as the step:
+the runner gives the step's key to its callback (`tx.stepKey`), the Codemode host gives the guest a
+token for the step's tools, and the guest passes it with each call the callback makes, so steps
+running side by side are told apart. Agents a step prompts bill their turns to it.
+
+Reads follow the tree, one node at a time, and read only a node's rows and its children's: a scope's
+node lists its files, without reading their runs; a file's node on `steps` its steps this month; a
+run's node its steps. A scope's Workflows tab shows each file's monthly cost, each step's this month
+as a column of the workflow's steps, and a run's cost by step
+(`dashboard/workflow-costs.server.ts`). Nothing reads a file's own node on `workflow`, which would
+rank every run of the month. A step named after its item, such as `save ${id}`, is a child of its
+file per item on `steps`, which its file's read ranks.
+
+A prompt joins a running turn only when its allocation equals the turn's, all paths alike, so each
+turn's usage has one allocation.
 
 Pi bills each conversation's usage to the allocation of its turns. Admitting a turn in a
 conversation, or a compaction, closes the usage up to then for the earlier turn's allocation, so a

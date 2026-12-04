@@ -42,7 +42,13 @@ export const STATIC_FILE_CONTENT = {
   ...STATIC_CODEMODE_CONTENT,
 } satisfies Record<string, string | Uint8Array>;
 
-/** Product-owned files are identical for every execution. */
-export function createBackofficeStaticFileCollection(): FileCollection {
-  return createStaticFileCollection(STATIC_FILE_CONTENT);
+let staticFileCollection: FileCollection | null = null;
+
+/**
+ * Product-owned files, identical for every execution, so all share one collection: making it sizes
+ * every file, and each workflow step that calls tools makes a context.
+ */
+export function backofficeStaticFileCollection(): FileCollection {
+  staticFileCollection ??= createStaticFileCollection(STATIC_FILE_CONTENT);
+  return staticFileCollection;
 }

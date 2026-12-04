@@ -59,22 +59,31 @@ export function runningCodemodeRunKey(): string | null {
   return runningTool.getStore() ?? null;
 }
 
+/**
+ * A run's workflow steps, given how its tools are made the run's, which tools of its steps' own must
+ * be too.
+ */
+export type CodemodeRunSteps = (
+  asRunTools: (providers: readonly ResolvedProvider[]) => ResolvedProvider[],
+) => CodemodeWorkflowHost;
+
 /** Creates a run's host; a run that its tools start, such as through js.run, is its child. */
 export function createCodemodeRunHost(
   { providers, redactedResults, toolCallLog }: CodemodeRunTools,
-  step: CodemodeWorkflowHost | null,
+  steps: CodemodeRunSteps | null,
 ): CodemodeRunHost {
   const lease = { key: crypto.randomUUID(), parentKey: runningTool.getStore() ?? null };
-  const toolsOfRun = providers.map((provider) => ({
-    ...provider,
-    fns: Object.fromEntries(
-      Object.entries(provider.fns).map(([name, fn]) => [
-        name,
-        (...args: unknown[]) => runningTool.run(lease.key, () => fn(...args)),
-      ]),
-    ),
-  }));
-  const host = createCodemodeHost(toolsOfRun, step);
+  const asRunTools = (tools: readonly ResolvedProvider[]) =>
+    tools.map((provider) => ({
+      ...provider,
+      fns: Object.fromEntries(
+        Object.entries(provider.fns).map(([name, fn]) => [
+          name,
+          (...args: unknown[]) => runningTool.run(lease.key, () => fn(...args)),
+        ]),
+      ),
+    }));
+  const host = createCodemodeHost(asRunTools(providers), steps?.(asRunTools) ?? null);
   return {
     host:
       toolCallLog === null

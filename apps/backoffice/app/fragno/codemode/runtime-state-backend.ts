@@ -7,7 +7,7 @@ import type { AcceptedShare } from "@fragno-dev/backoffice-api/v0/shares";
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
-import { createBackofficeStaticFileCollection } from "@/files/content/static";
+import { backofficeStaticFileCollection } from "@/files/content/static";
 import { createAcceptedShares } from "@/fragno/runtime-tools/shares-runtime";
 
 import {
@@ -31,7 +31,7 @@ export function createRuntimeStateBackend({
   kernel: BackofficeKernel;
   execution: BackofficeExecutionContext;
 }): BackofficeStateBackend {
-  const staticFileCollection = createBackofficeStaticFileCollection();
+  const staticFileCollection = backofficeStaticFileCollection();
   if (execution.scope.kind === "system") {
     return createBackofficeSystemStateBackend({ staticFileCollection });
   }

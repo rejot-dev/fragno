@@ -9,7 +9,7 @@ import type { WorkflowStepCallOutcome } from "@fragno-dev/workflows/workflow-tic
 import { z } from "zod";
 
 import { CODEMODE_LIMITS } from "../codemode-limits";
-import { codemodeLogLineSchema } from "../runtime-api";
+import { codemodeLogLineSchema, type ResolvedProvider } from "../runtime-api";
 import { codemodeWireErrorSchema } from "./codemode-error-contract";
 import { codemodeWorkerBundleSchema } from "./codemode-worker-bundle";
 
@@ -176,9 +176,13 @@ export type CodemodeCompletion = Exclude<
   { status: "unavailable" | "interrupted" }
 >;
 
-/** A provider capability exposes only explicitly registered tool names. */
+/**
+ * A provider capability exposes only explicitly registered tool names. `step` is the token the host
+ * gave the workflow step whose callback makes the call, which runs it with that step's tools; null
+ * outside any step, which runs it with the run's.
+ */
 export interface CodemodeProviderCapability {
-  call(tool: string, args: unknown[]): Promise<CodemodeToolResult>;
+  call(tool: string, args: unknown[], step: string | null): Promise<CodemodeToolResult>;
 }
 export type CodemodeEvent = Omit<WorkflowStepEvent, "consume">;
 export type CodemodeEventCallback = (event: CodemodeEvent) => Promise<CodemodeToolResult>;
@@ -191,12 +195,15 @@ export interface CodemodeTransactionCapability {
   triggerHook(intent: RemoteWorkflowHookIntent): Promise<void>;
   onEvent(type: string, callback: CodemodeEventCallback): Promise<() => Promise<void>>;
 }
-/** A guest's steps; a step's callback receives only its transaction, since it cannot call steps. */
+/**
+ * A guest's steps. A step's callback receives only its transaction, since it cannot call steps, and
+ * its step's token, which the guest passes with the tool calls the callback makes.
+ */
 export interface CodemodeStepCapability {
   do(
     name: string,
     config: WorkflowStepConfig | undefined,
-    callback: (tx: CodemodeTransactionCapability) => Promise<CodemodeToolResult>,
+    callback: (tx: CodemodeTransactionCapability, step: string) => Promise<CodemodeToolResult>,
   ): Promise<CodemodeStepResult>;
   sleep(name: string, duration: WorkflowDuration): Promise<CodemodeStepResult>;
   sleepUntil(name: string, timestamp: Date | number): Promise<CodemodeStepResult>;
@@ -206,7 +213,11 @@ export interface CodemodeStepCapability {
       type: string;
       timeout: WorkflowDuration | undefined;
       onConsume:
-        | ((tx: CodemodeTransactionCapability, event: unknown) => Promise<CodemodeToolResult>)
+        | ((
+            tx: CodemodeTransactionCapability,
+            event: unknown,
+            step: string,
+          ) => Promise<CodemodeToolResult>)
         | undefined;
     },
   ): Promise<CodemodeStepResult>;
@@ -243,6 +254,11 @@ export interface CodemodeWorkflowHost {
   ): Promise<WorkflowStepCallOutcome>;
 }
 export interface CodemodeWorkflowTransactionHost {
+  /**
+   * The tools the step's callback calls in place of the run's, such as tools that attribute the
+   * work they do to the step. Made on the callback's first tool call, as most call none.
+   */
+  providers(): readonly ResolvedProvider[];
   emit(payload: unknown): void;
   previousEmissions(): Promise<unknown>;
   previousConsumedEvents(): Promise<unknown>;

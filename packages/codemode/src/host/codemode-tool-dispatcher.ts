@@ -11,6 +11,7 @@ const RESERVED_PROVIDER_NAMES = new Set([
   "__rpcTargets",
   "__input",
   "__dispatchers",
+  "__currentStep",
   "__logs",
   "__logBytes",
   "__captureLog",
@@ -61,7 +62,8 @@ export class ToolDispatcher extends RpcTarget {
     this.#fns = fns;
   }
 
-  async call(toolName: string, args: unknown[]): Promise<CodemodeToolResult> {
+  // The step a call is from chose this dispatcher; the dispatcher itself runs any.
+  async call(toolName: string, args: unknown[], _step: string | null): Promise<CodemodeToolResult> {
     try {
       if (typeof toolName !== "string") {
         throw new Error("CODEMODE_TOOL_NAME_MUST_BE_STRING");

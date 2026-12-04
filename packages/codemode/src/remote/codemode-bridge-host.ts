@@ -30,8 +30,8 @@ export function createCodemodeBridgeHost(source: CodemodeCapabilities): Codemode
       super();
       this.#provider = provider;
     }
-    call(tool: string, args: unknown[]) {
-      return trackBridgeHostCall(() => this.#provider.call(tool, args));
+    call(tool: string, args: unknown[], step: string | null) {
+      return trackBridgeHostCall(() => this.#provider.call(tool, args, step));
     }
   }
   function forwardTransaction(tx: CodemodeTransactionCapability): CodemodeTransactionCapability {
@@ -68,7 +68,7 @@ export function createCodemodeBridgeHost(source: CodemodeCapabilities): Codemode
     class BridgeStep extends RpcTarget implements CodemodeStepCapability {
       do(...[name, config, callback]: Parameters<CodemodeStepCapability["do"]>) {
         return trackBridgeHostCall(() =>
-          step.do(name, config, (tx) => callback(forwardTransaction(tx))),
+          step.do(name, config, (tx, stepToken) => callback(forwardTransaction(tx), stepToken)),
         );
       }
       sleep(...args: Parameters<CodemodeStepCapability["sleep"]>) {
@@ -83,7 +83,7 @@ export function createCodemodeBridgeHost(source: CodemodeCapabilities): Codemode
           step.waitForEvent(name, {
             ...options,
             onConsume: onConsume
-              ? (tx, event) => onConsume(forwardTransaction(tx), event)
+              ? (tx, event, stepToken) => onConsume(forwardTransaction(tx), event, stepToken)
               : undefined,
           }),
         );

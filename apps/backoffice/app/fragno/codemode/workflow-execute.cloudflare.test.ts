@@ -27,6 +27,7 @@ import {
 import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
 
 import { defineCodemodeWorkflowRun, runBackofficeCodemodeWorkflow } from "./workflow-execute";
+import { withRunToolsInSteps } from "./workflow-execute.test-support";
 import { testWorkflowProgram } from "./workflow-program.test-utils";
 
 const codemode = codemodeRunnerFor(
@@ -67,7 +68,7 @@ const createSystemWorkflowOptions = () => ({
   allowedHooks: [],
   origin: { kind: "inline" } as const,
   families: runtimeToolFamilies,
-  toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+  ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
 });
 
 describe("codemode workflow execution", () => {
@@ -286,9 +287,11 @@ describe("codemode workflow execution", () => {
           allowedHooks: [],
           origin: { kind: "inline" } as const,
           families: runtimeToolFamilies,
-          toolContext: createTrustedSystemBackofficeToolContext({
-            runtimes: {},
-          }),
+          ...withRunToolsInSteps(
+            createTrustedSystemBackofficeToolContext({
+              runtimes: {},
+            }),
+          ),
         }),
     );
     const harness = await createHarness({ WORKFLOW: Workflow });
@@ -461,9 +464,11 @@ describe("codemode workflow execution", () => {
               tools: [doubleTool],
             }),
           ],
-          toolContext: createTrustedSystemBackofficeToolContext({
-            runtimes: {},
-          }),
+          ...withRunToolsInSteps(
+            createTrustedSystemBackofficeToolContext({
+              runtimes: {},
+            }),
+          ),
         },
       ),
     );
@@ -735,7 +740,7 @@ describe("codemode workflow execution", () => {
               families: [
                 defineBackofficeRuntimeToolFamily({ namespace: "probe", tools: [sendTool] }),
               ],
-              toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+              ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
             },
           ),
         );
@@ -1078,9 +1083,11 @@ describe("codemode workflow execution", () => {
           allowedHooks: [],
           origin: { kind: "inline" } as const,
           families: runtimeToolFamilies,
-          toolContext: createTrustedSystemBackofficeToolContext({
-            runtimes: {},
-          }),
+          ...withRunToolsInSteps(
+            createTrustedSystemBackofficeToolContext({
+              runtimes: {},
+            }),
+          ),
         },
       ),
     );

@@ -1,7 +1,11 @@
+import type { BillingAiCost } from "@fragno-dev/backoffice-api/v0/billing";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { WorkflowRunTimeline } from "@fragno-private/design-system/workflow-runs/workflow-run-timeline";
 import { useMemo, type ReactNode } from "react";
+
+import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
+import { formatNanoUsd } from "@/fragno/billing/nano-usd";
 
 import { formatTimestamp } from "../automations/formatting";
 import type {
@@ -10,6 +14,8 @@ import type {
   WorkflowRunStep,
 } from "../automations/script-view/workflow-run-presentation";
 import { useWorkflowRunTimeline } from "../automations/script-view/workflow-run-timeline-presentation";
+import { dashboardWorkflowStepCostsPath } from "./path";
+import { stepCost, useWorkflowStepCosts, WorkflowStepCostsPanel } from "./workflow-step-costs-view";
 
 /**
  * How the run sits on its page. On its own it draws its own time axis. Embedded in an event trace,
@@ -35,14 +41,30 @@ export function WorkflowRunDetail({
   selectedStepRecordId,
   onSelectStepRecord,
   presentation,
+  costsIn,
 }: {
   replica: LofiSqliteClient;
   reference: WorkflowRunReference;
   selectedStepRecordId: string | null;
   onSelectStepRecord: (stepRecordId: string | null) => void;
   presentation: WorkflowRunDetailPresentation;
+  /** The scope whose Workflows tab reads what the run's steps cost. */
+  costsIn: BackofficeRouteScope;
 }) {
   const run = useWorkflowRunTimeline({ replica, reference });
+  // Only runs of a workflow file have their steps' costs recorded.
+  const program = run.instance?.codemode ?? null;
+  const startedIn =
+    run.instance === null ? null : new Date(run.instance.createdAt).toISOString().slice(0, 7);
+  const costs = useWorkflowStepCosts(
+    program === null || run.instance === null || startedIn === null
+      ? null
+      : dashboardWorkflowStepCostsPath(costsIn, program.filename, {
+          instanceId: run.instance.instanceId,
+          startedIn,
+        }),
+    runProgress(run.instance),
+  );
   const stepRecordsByStepId = run.timeline?.stepRecordsByStepId;
   const stepIdsByRecordId = useMemo(
     () => new Map([...(stepRecordsByStepId ?? [])].map(([stepId, record]) => [record.id, stepId])),
@@ -123,20 +145,62 @@ export function WorkflowRunDetail({
         }
       />
       {selectedRecord ? (
-        <StepRecordPanel step={selectedRecord} />
+        <StepRecordPanel
+          step={selectedRecord}
+          cost={program === null ? null : stepCost(costs, selectedRecord.stepKey)}
+        />
       ) : (
-        <RunOutcomePanel instance={instance} />
+        <>
+          <RunOutcomePanel instance={instance} />
+          {program === null ? null : (
+            <WorkflowStepCostsPanel
+              // A ledger read covers twelve months, so an older run's earlier months are not in it.
+              caption={
+                costs?.kind === "read" && startedIn !== null && costs.from > startedIn
+                  ? `AI cost of this run by step · since ${costs.from}`
+                  : "AI cost of this run by step"
+              }
+              costs={costs}
+            />
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function StepRecordPanel({ step }: { step: WorkflowRunStep }) {
+/**
+ * How far a run has come, which changes as it records a step, an attempt of one, or its end: what
+ * it cost is read again then, at most once for each, rather than polled.
+ */
+function runProgress(instance: AutomationWorkflowRun | null): string {
+  if (instance === null) {
+    return "";
+  }
+  const attempts = instance.workflowSteps.reduce((sum, step) => sum + step.attempts, 0);
+  return `${instance.status}:${instance.workflowSteps.length}:${attempts}`;
+}
+
+function StepRecordPanel({
+  step,
+  cost,
+}: {
+  step: WorkflowRunStep;
+  /** What the step cost in AI, where known. */
+  cost: BillingAiCost | null;
+}) {
   const error = [step.errorName, step.errorMessage].filter(Boolean).join(": ");
   return (
     <DetailPanel title={step.name} eyebrow={`${step.type} step`}>
       <dl className="grid gap-x-space-200 gap-y-space-100 text-xs sm:grid-cols-4">
         <Fact label="Status" value={step.status} />
+        {cost === null ? null : (
+          <Fact
+            label="AI cost"
+            // Older runs' usage was recorded before it named their steps.
+            value={cost.total === "0" ? "None recorded" : formatNanoUsd(cost.total)}
+          />
+        )}
         <Fact label="Attempts" value={`${step.attempts} / ${step.maxAttempts}`} />
         <Fact label="First written" value={formatTimestamp(step.createdAt)} />
         <Fact label="Last updated" value={formatTimestamp(step.updatedAt)} />

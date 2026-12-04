@@ -5,7 +5,7 @@ import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeConfig } from "@/backoffice-runtime/runtime-services";
 import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
-import { createBackofficeStaticFileCollection } from "@/files/content/static";
+import { backofficeStaticFileCollection } from "@/files/content/static";
 import {
   createBackofficeStateBackend,
   createBackofficeSystemStateBackend,
@@ -24,7 +24,7 @@ export async function readBackofficeAutomationSource({
   config: BackofficeRuntimeConfig;
   path: string;
 }): Promise<string> {
-  const staticFileCollection = createBackofficeStaticFileCollection();
+  const staticFileCollection = backofficeStaticFileCollection();
 
   if (execution.scope.kind === "system") {
     return await createBackofficeSystemStateBackend({ staticFileCollection }).readFile(path);

@@ -101,7 +101,13 @@ type WorkflowStepTx = WorkflowStepConsumeTx & {
  * A step that waits for time, an event, or its next retry stays pending until the run resumes.
  */
 type WorkflowStep = {
-  /** Run replay-safe work as a durable workflow step. The callback calls no other steps. */
+  /**
+   * Run replay-safe work as a durable workflow step. The callback calls no other steps. Steps of one
+   * name in a run are told apart by their order. What AI a workflow's steps cost is reported by
+   * name, adding up a name's steps across runs, so a step named after its item, such as
+   * `save ${id}`, is reported apart per item. Usage records keep step names, run IDs, and file
+   * paths after the run is gone, so name them after IDs, never after people, such as by email.
+   */
   do<T>(name: string, callback: (tx: WorkflowStepTx) => Promise<T> | T): Promise<T>;
   do<T>(
     name: string,

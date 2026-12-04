@@ -4,11 +4,11 @@ import { createBackofficeSystemStateBackend } from "@/fragno/codemode/state-back
 import { loadBackofficePiSkills } from "@/fragno/pi/extensions/backoffice/skills";
 
 import { createStaticFileCollection } from "../../file-collection/create-static-file-collection";
-import { STATIC_FILE_CONTENT, createBackofficeStaticFileCollection } from "./static";
+import { STATIC_FILE_CONTENT, backofficeStaticFileCollection } from "./static";
 
 describe("Backoffice static file collection", () => {
   test("streams built-in guidance and discovers the publishing skill through the static filesystem", async () => {
-    const collection = createBackofficeStaticFileCollection();
+    const collection = backofficeStaticFileCollection();
     const file = await collection.getFile("SYSTEM.md");
 
     expect(file).not.toBeNull();

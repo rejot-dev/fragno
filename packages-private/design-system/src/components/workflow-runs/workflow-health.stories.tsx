@@ -6,6 +6,7 @@ import {
   type WorkflowHealthFilter,
   type WorkflowHealthPaths,
   type WorkflowHealthRun,
+  type WorkflowHealthStepCosts,
   type WorkflowHealthRunStep,
 } from "./workflow-health";
 import { WorkflowRunTimeline } from "./workflow-run-timeline";
@@ -278,12 +279,14 @@ function Story({
   runs,
   initialSearch,
   className,
+  stepCosts,
 }: {
   name: string;
   description: string;
   runs: WorkflowHealthRun[];
   initialSearch: string | null;
   className: string;
+  stepCosts: WorkflowHealthStepCosts | null;
 }) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
@@ -315,6 +318,7 @@ function Story({
         }
         paths={paths}
         now={NOW}
+        stepCosts={stepCosts}
       />
     </div>
   );
@@ -350,7 +354,51 @@ export function RetriedStep() {
       description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
+    />
+  );
+}
+
+const invoiceSyncStepCosts = new Map([
+  ["fetch open invoices", "$0.00"],
+  ["normalize line items", "$1.842310"],
+  ["post to ledger", "$0.031200"],
+  ["summarize sync", "$0.412008"],
+]);
+
+/** What each step cost this month beside its health; steps that called no model cost nothing. */
+export function StepCosts() {
+  return (
+    <Story
+      name="invoice-sync"
+      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      runs={invoiceSyncRuns}
+      initialSearch={null}
+      className={WIDE}
+      stepCosts={{
+        kind: "read",
+        label: "AI cost this month",
+        costOf: (step) => invoiceSyncStepCosts.get(step) ?? null,
+      }}
+    />
+  );
+}
+
+/** What each step cost could not be read, which the steps say without hiding their health. */
+export function StepCostsUnread() {
+  return (
+    <Story
+      name="invoice-sync"
+      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      runs={invoiceSyncRuns}
+      initialSearch={null}
+      className={WIDE}
+      stepCosts={{
+        kind: "failed",
+        label: "AI cost this month",
+        message: "The ledger did not answer in time.",
+      }}
     />
   );
 }
@@ -366,6 +414,7 @@ export function OpenedFailure() {
       description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={openedFailureSearch()}
+      stepCosts={null}
       className="mx-auto max-w-[96rem]"
     />
   );
@@ -379,6 +428,7 @@ export function OpenedFailureStacked() {
       description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={openedFailureSearch()}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -398,6 +448,7 @@ export function FailuresAcrossSteps() {
         attempt: (random) => runSteps(inventorySteps, random),
       })}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -417,6 +468,7 @@ export function Branches() {
         attempt: refundReview,
       })}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -436,6 +488,7 @@ export function NoRetries() {
         attempt: (random) => runSteps(dailyReportSteps, random),
       })}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -458,6 +511,7 @@ export function Healthy() {
           ),
       })}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -507,6 +561,7 @@ export function InProgress() {
       description="Every 7 minutes · /workspace/automations/refund-review.workflow.js"
       runs={[...runs, ...rest]}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -519,6 +574,7 @@ export function NoRuns() {
       description="Mondays at 09:00 · /workspace/automations/weekly-digest.workflow.js"
       runs={[]}
       initialSearch={null}
+      stepCosts={null}
       className={WIDE}
     />
   );
@@ -532,6 +588,7 @@ export function Narrow() {
       description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={null}
+      stepCosts={null}
       className="max-w-md"
     />
   );

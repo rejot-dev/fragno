@@ -57,13 +57,15 @@ function createRemoteWorkflowStep(stepTarget, settledOrders) {
   // The workflow code's tick runs here, beside it: only this realm can tell when the code stops
   // making progress. The host runs each step and reports its outcome without waiting for its turn.
   const tick = createWorkflowTick(settledOrders);
+  // The step whose callback runs here: its name, and the token its tool calls pass.
   const running = new AsyncLocalStorage();
+  __currentStep = () => running.getStore()?.step ?? null;
   const call = (name, invoke) => {
     // After the tick, a call can neither run nor be recorded.
     if (tick.ended() !== null) return never();
     const parent = running.getStore();
     if (parent !== undefined) {
-      const error = new Error("WORKFLOW_STEP_NESTED_IN_DO: step " + JSON.stringify(name) + " was called inside step " + JSON.stringify(parent) + ". A step.do callback does the step's work and cannot call other steps.");
+      const error = new Error("WORKFLOW_STEP_NESTED_IN_DO: step " + JSON.stringify(name) + " was called inside step " + JSON.stringify(parent.name) + ". A step.do callback does the step's work and cannot call other steps.");
       error.name = "NonRetryableError";
       return Promise.reject(error);
     }
@@ -71,7 +73,7 @@ function createRemoteWorkflowStep(stepTarget, settledOrders) {
   };
   // Callbacks arrive as their own RPC calls, outside the call that started their step, so each one
   // re-enters its step: a step's callbacks cannot call other steps.
-  const wrapTx = (target, stepName) => {
+  const wrapTx = (target, step) => {
     const pending = [];
     const queue = (operation) => {
       const promise = Promise.resolve(operation);
@@ -92,7 +94,7 @@ function createRemoteWorkflowStep(stepTarget, settledOrders) {
           let consumed = false;
           let delivering = true;
           try {
-            await running.run(stepName, async () => await handler({ ...event, consume() {
+            await running.run(step, async () => await handler({ ...event, consume() {
               if (!delivering) throw new Error("CODEMODE_EVENT_DELIVERY_ENDED");
               consumed = true;
             } }));
@@ -122,9 +124,9 @@ function createRemoteWorkflowStep(stepTarget, settledOrders) {
       const config = typeof configOrCallback === "function" ? undefined : configOrCallback;
       const callback = typeof configOrCallback === "function" ? configOrCallback : maybeCallback;
       if (typeof callback !== "function") return Promise.reject(new Error("WORKFLOW_STEP_CALLBACK_REQUIRED"));
-      return call(name, (target) => target.do(name, config, async (txTarget) =>
-        await running.run(name, async () => {
-          const tx = wrapTx(txTarget, name);
+      return call(name, (target) => target.do(name, config, async (txTarget, stepToken) =>
+        await running.run({ name, step: stepToken }, async () => {
+          const tx = wrapTx(txTarget, { name, step: stepToken });
           try {
             let value;
             try { value = await callback(tx); }
@@ -138,9 +140,9 @@ function createRemoteWorkflowStep(stepTarget, settledOrders) {
     waitForEvent: (name, options) => {
       const remoteOptions = { type: options.type, timeout: options.timeout };
       if (typeof options.onConsume === "function") {
-        remoteOptions.onConsume = async (target, event) =>
-          await running.run(name, async () => {
-            const tx = wrapTx(target, name);
+        remoteOptions.onConsume = async (target, event, stepToken) =>
+          await running.run({ name, step: stepToken }, async () => {
+            const tx = wrapTx(target, { name, step: stepToken });
             try {
               try { await options.onConsume(tx, event); }
               finally { await tx.__flush(); }

@@ -5,7 +5,7 @@ import type { BackofficeObjectHandle, UploadCommands } from "@/backoffice-runtim
 import type { FilesExplorerSource } from "@/components/backoffice/files-explorer";
 import { createUploadFileCollection } from "@/file-collection/create-upload-file-collection";
 import type { FileCollection } from "@/file-collection/file-collection";
-import { createBackofficeStaticFileCollection } from "@/files/content/static";
+import { backofficeStaticFileCollection } from "@/files/content/static";
 import { createBackofficeSystemFileCollection } from "@/files/content/system";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { createUploadRouteCaller } from "@/fragno/upload-server";
@@ -69,7 +69,7 @@ export async function createFilesOverviewCollections({
       rootKind: "static",
       readOnly: true,
       persistence: "persistent",
-      collection: createBackofficeStaticFileCollection(),
+      collection: backofficeStaticFileCollection(),
     });
   }
 

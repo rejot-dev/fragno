@@ -103,7 +103,7 @@ export async function callSiteTool({
   if ("error" in dispatchers) {
     throw new Error(dispatchers.error);
   }
-  return await dispatchers.dispatchers[namespace].call(tool, args);
+  return await dispatchers.dispatchers[namespace].call(tool, args, null);
 }
 
 /** A site the system built acts as the system; one a person built acts for them. */

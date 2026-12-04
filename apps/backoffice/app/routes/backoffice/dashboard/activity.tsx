@@ -932,6 +932,7 @@ function RunSelection({
           onSelect(stepRecordId === null ? runNodeId : eventTraceStepNodeId(stepRecordId));
         }}
         presentation={{ kind: "embedded", cursor, onHoverStepRecord }}
+        costsIn={backofficeRouteScopeFromResolvedScope(selectedScope)}
       />
     </section>
   );
