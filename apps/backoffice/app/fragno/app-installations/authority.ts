@@ -4,6 +4,7 @@ import type {
 } from "@fragno-dev/backoffice-api/v0/apps";
 import type { AutomationActor, AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
 import {
+  backofficeAppAllocationOwner,
   type BackofficeAllocationRequest,
   UNALLOCATED,
 } from "@fragno-dev/backoffice-api/v0/shared/allocation";
@@ -87,7 +88,9 @@ export function createInstalledAppExecution({
     scopeRestriction: scope,
     // Under the app's own ID, which only its credential carries, so no app allocates another's.
     allocation:
-      allocation === null ? UNALLOCATED : { kind: "app", appId: installation.appId, ...allocation },
+      allocation === null
+        ? UNALLOCATED
+        : { [backofficeAppAllocationOwner(installation.appId)]: allocation.paths },
     actors:
       actor.kind === "user"
         ? {

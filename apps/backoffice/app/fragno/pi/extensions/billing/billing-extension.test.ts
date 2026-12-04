@@ -330,8 +330,8 @@ async function openBilling(
   return { billing, harness, attempts, accepted };
 }
 
-const forAcme = { kind: "app", appId: "books", paths: { client: ["acme"] } } as const;
-const forGlobex = { kind: "app", appId: "books", paths: { client: ["globex"] } } as const;
+const forAcme = { "app:books": { client: ["acme"] } } as const;
+const forGlobex = { "app:books": { client: ["globex"] } } as const;
 
 test("a delivery aborted after Billing acknowledged some of its events leaves the rest to the next, and bills none twice", async () => {
   let releaseSecond = () => {};
@@ -401,14 +401,10 @@ test("conversations for one allocation, whatever order its axes were named in, a
     await harness.commit(async (tx) => {
       const other = await tx.createConversation({ ownership: { kind: "ownerless" } });
       await allocatePiConversation(tx, ROOT_CONVERSATION_ID, {
-        kind: "app",
-        appId: "books",
-        paths: { client: ["acme"], person: ["ada"] },
+        "app:books": { client: ["acme"], person: ["ada"] },
       });
       await allocatePiConversation(tx, other.id, {
-        kind: "app",
-        appId: "books",
-        paths: { person: ["ada"], client: ["acme"] },
+        "app:books": { person: ["ada"], client: ["acme"] },
       });
       for (const id of [ROOT_CONVERSATION_ID, other.id]) {
         (await tx.doc(UsageDoc, id)).models = structuredClone(committedUsage.models);
@@ -585,13 +581,14 @@ function storedEvent(id: string, quantity: number) {
 }
 
 const unallocatedEvent = storedEvent("pi-durable:legacy:1", 696_750);
+// Allocations as they were stored before Backoffice labelled usage too.
 const acknowledgedEvent = {
   ...storedEvent("pi-durable:allocated:0", 600_000),
-  allocation: forAcme,
+  allocation: { kind: "unallocated" },
 };
 const unsentEvent = {
   ...storedEvent("pi-durable:allocated:1", 96_750),
-  allocation: { kind: "unallocated" },
+  allocation: { kind: "app", appId: "books", paths: { client: ["acme"] } },
 };
 
 test.each([
@@ -599,7 +596,7 @@ test.each([
     stored: "before allocations, of before owner attribution, with its one event",
     documentVersion: 1,
     checkpoint: { event: unallocatedEvent },
-    sent: [["legacy", { ...unallocatedEvent, allocation: { kind: "unallocated" } }]],
+    sent: [["legacy", { ...unallocatedEvent, allocation: {} }]],
   },
   {
     stored: "with an event per allocation, the first acknowledged",
@@ -610,7 +607,7 @@ test.each([
       events: [acknowledgedEvent, unsentEvent],
       delivered: 1,
     },
-    sent: [["owner", unsentEvent]],
+    sent: [["owner", { ...unsentEvent, allocation: forAcme }]],
   },
 ])(
   "a delivery stored $stored sends what Billing has not acknowledged, once, and counts its usage delivered",

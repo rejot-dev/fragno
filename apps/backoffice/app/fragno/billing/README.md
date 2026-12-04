@@ -41,27 +41,40 @@ measurement gaps, not exceptions allowing customer usage with a missing billing 
 
 Every event also carries an allocation (`BackofficeAllocation` in
 `@fragno-dev/backoffice-api/v0/shared/allocation`): whom, inside the ledger that pays, the usage is
-for. Allocation never changes who pays; it labels usage so an installed app can report what each of
-its customers and tasks cost. An allocation is unallocated, or an app's: its app ID and `paths`, one
-per axis the app names, each placing the work in a tree the app defines, coarsest first, such as
-`{ client: [clientId, administrationId, taskId] }`. A path is a hierarchy, not a set of dimensions:
-each segment only splits the one before it, so usage reads along a path's prefixes. Axes are
-independent ways of grouping the same usage, such as by client and by person. An allocation need not
-name every axis, so an axis totals the usage of the allocations that named it, and totals across
-axes count usage more than once.
+for. Allocation never changes who pays; it labels usage so its owners can report what it was for: an
+installed app, what each of its customers and tasks cost, and Backoffice, what each workflow cost.
+An allocation holds each owner's labels under its own key, `app:<appId>` or `backoffice`, and is
+`{}` when unallocated. An owner's labels are paths, one per axis it names, each placing the work in
+a tree it defines, coarsest first, such as `{ client: [clientId, administrationId, taskId] }`. Work
+keeps every owner's labels, so an app's request that starts a workflow is labelled by both.
+Allocations stored before Backoffice labelled usage, as `{ kind: "app", appId, paths }` or
+`{ kind: "unallocated" }`, read as today's (`storedBackofficeAllocationSchema`); Billing reads every
+event's that way. A path is a hierarchy, not a set of dimensions: each segment only splits the one
+before it, so usage reads along a path's prefixes. Axes are independent ways of grouping the same
+usage, such as by client and by person. An allocation need not name every axis, so an axis totals
+the usage of the allocations that named it, and totals across axes count usage more than once.
 
 Only an installed app sets one, for the work of its own API requests, with the `Leyway-Allocation`
 header (`{"paths": {"client": [...]}}`, at most 4 axes of at most 8 segments, and 1,024 characters
 as JSON, as everything the work starts stores a copy), and Backoffice adds the app's ID from its
 credential. Segments are opaque identifiers, of letters, digits, and `. _ : / -`: ledgers outlive
 what they name, so they must not hold names or emails. A user credential sending the header is
-refused. Nothing else sets or changes an allocation; it is part of every execution's provenance,
-beside its actors and scope restriction, and everything the work starts inherits it unchanged: the
-events it fires, and from them the workflows routes start (`createAutomationRuntimeExecution`);
-codemode runs; agent turns and subagents; and the model calls, searches, Workers AI runs, Browser
-Run actions, and transcriptions they make. `send_workflow_event` does not relabel a run. A prompt
-joins a running turn only when its allocation equals the turn's, all paths alike, so each turn's
-usage has one allocation.
+refused. Apps label only their own work, and only Backoffice adds its labels: an allocation is part
+of every execution's provenance, beside its actors and scope restriction, and everything the work
+starts inherits it: the events it fires, and from them the workflows routes start
+(`createAutomationRuntimeExecution`); codemode runs; agent turns and subagents; and the model calls,
+searches, Workers AI runs, Browser Run actions, and transcriptions they make. `send_workflow_event`
+does not relabel a run.
+
+Each run of a workflow file is labelled `backoffice` `workflow: [scope, file]`, the scope its file
+is in (`backofficeScopePathSegment`) and the file's path (`workflow-allocation.ts`). The label is
+added as the run executes (`codemode-workflow.ts`), whoever started it, so runs that started before
+it existed are labelled from their next step; a run another workflow started is its own file's, so
+no usage counts for two files. Runs are not nodes of their own: a scheduled workflow runs thousands
+of times a month, and each run would add rows every read of its file ranks. A scope's Workflows tab
+shows each file's cost this month, in one read of the scope's node. A prompt joins a running turn
+only when its allocation equals the turn's, all paths alike, so each turn's usage has one
+allocation.
 
 Pi bills each conversation's usage to the allocation of its turns. Admitting a turn in a
 conversation, or a compaction, closes the usage up to then for the earlier turn's allocation, so a
@@ -79,16 +92,16 @@ agents' turns, `ai.cost.models` for classification, extraction, and image genera
 `ai.cost.workers-ai`, and `ai.cost.web-search`. Charges recorded before kinds existed are in the
 total only.
 
-An app's allocations are trees, one per axis, and `billing_allocation_tracker` keeps what AI cost at
-each node, per period and cost meter; it tracks no other meters. A node's path is `app:` and the
-app's ID, which keeps other owners of labels apart should Backoffice add them, then the axis and the
-node's segments, joined by a control character segments cannot hold (`allocation-paths.ts`); its
-depth is its number of segments. Each charge adds to every node on its allocation's paths, from each
-axis's root to the path itself, in the unit of work that records the event, so nodes are exact as
-the existing trackers are. A node therefore holds everything under it, and a node with its children
-is one index range, `(period, depth, path, meter)`, whatever is deeper. `billing_event` keeps the
-allocation. Unallocated usage has no allocation rows, so an axis's root reconciles to the app's
-allocated cost, not to the ledger's total.
+An owner's allocations are trees, one per axis, and `billing_allocation_tracker` keeps what AI cost
+at each node, per period and cost meter; it tracks no other meters. A node's path is its owner's
+key, which keeps owners apart, then the axis and the node's segments, joined by a control character
+no part may hold (`allocation-paths.ts`); its depth is its number of segments. Each charge adds to
+every node on its allocation's paths, from each axis's root to the path itself, in the unit of work
+that records the event, so nodes are exact as the existing trackers are. A node therefore holds
+everything under it, and a node with its children is one index range,
+`(period, depth, path, meter)`, whatever is deeper. `billing_event` keeps the allocation.
+Unallocated usage has no allocation rows, so an axis's root reconciles to the owner's allocated
+cost, not to the ledger's total.
 
 Installed apps read their own allocations, in the ledger of the scope's root owner, with
 `billing.allocations.node`, which needs `billing.read`: for up to twelve months, what a node cost,

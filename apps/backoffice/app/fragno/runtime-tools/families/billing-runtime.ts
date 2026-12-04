@@ -1,3 +1,5 @@
+import { backofficeAppAllocationOwner } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import type { BillingCommands } from "@/backoffice-runtime/object-registry";
 
 import type { BillingRuntime } from "./billing";
@@ -14,6 +16,7 @@ export function createBillingRuntime({
   appId: string;
 }): BillingRuntime {
   return {
-    allocationNode: async (input) => await billing().getAllocationNode({ ...input, appId }),
+    allocationNode: async (input) =>
+      await billing().getAllocationNode({ ...input, owner: backofficeAppAllocationOwner(appId) }),
   };
 }
