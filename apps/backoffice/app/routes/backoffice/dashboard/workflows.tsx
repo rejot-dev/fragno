@@ -10,11 +10,12 @@ import {
   type WorkflowHealthFilter,
   type WorkflowHealthPaths,
 } from "@fragno-private/design-system/workflow-runs/workflow-health";
-import { useMemo } from "react";
+import { Suspense, use, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import {
   backofficeRouteScopeFromResolvedScope,
+  backofficeRuntimeScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
@@ -22,6 +23,7 @@ import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { useClock } from "@/components/backoffice/use-clock";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { useAutomationRead } from "@/fragno/automation/lofi/replica";
+import { formatNanoUsd } from "@/fragno/billing/nano-usd";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
 import { loadPageSources } from "../pages/load.server";
@@ -35,6 +37,7 @@ import {
   type DashboardWorkflowRun,
   type DashboardWorkflowsView,
 } from "./path";
+import { readWorkflowCosts, type WorkflowCosts } from "./workflow-costs.server";
 import {
   projectWorkflowHealthRuns,
   projectWorkflowList,
@@ -47,11 +50,16 @@ const RUN_LIMIT = 200;
 const CLOCK_TICK_MS = 60_000;
 const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-4`;
 
-/** Workflows come from the scope's Automations replica; the loader only selects scope. */
+/**
+ * Workflows come from the scope's Automations replica; the loader selects scope, and streams what
+ * each workflow cost this month, so the list does not wait for the ledger.
+ */
 export async function loader({ context }: Route.LoaderArgs) {
+  const selectedScope = requireScopeSelection(context);
   return {
-    selectedScope: requireScopeSelection(context),
+    selectedScope,
     pageSources: loadPageSources(context),
+    costs: readWorkflowCosts(context, backofficeRuntimeScopeFromResolvedScope(selectedScope)),
   };
 }
 
@@ -63,7 +71,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function BackofficeDashboardWorkflows({ loaderData }: Route.ComponentProps) {
-  const { selectedScope, pageSources } = loaderData;
+  const { selectedScope, pageSources, costs } = loaderData;
   return (
     <>
       <DashboardTabs
@@ -74,7 +82,9 @@ export default function BackofficeDashboardWorkflows({ loaderData }: Route.Compo
       <div className={pageClassName}>
         <h1 className="sr-only">Workflows in {selectedScope.label}</h1>
         <DashboardReplica>
-          {(replica) => <WorkflowsWorkspace selectedScope={selectedScope} replica={replica} />}
+          {(replica) => (
+            <WorkflowsWorkspace selectedScope={selectedScope} replica={replica} costs={costs} />
+          )}
         </DashboardReplica>
       </div>
     </>
@@ -84,9 +94,11 @@ export default function BackofficeDashboardWorkflows({ loaderData }: Route.Compo
 function WorkflowsWorkspace({
   selectedScope,
   replica,
+  costs,
 }: {
   selectedScope: BackofficeScopeSelection;
   replica: LofiSqliteClient;
+  costs: Promise<WorkflowCosts>;
 }) {
   const [searchParams] = useSearchParams();
   const view = dashboardWorkflowsView(searchParams);
@@ -162,6 +174,7 @@ function WorkflowsWorkspace({
           shown={shown?.scriptPath ?? null}
           scope={scope}
           now={now}
+          costs={costs}
         />
       </div>
       <div className={cn("flex min-w-0 flex-col gap-4", !picked && "hidden xl:flex")}>
@@ -242,11 +255,13 @@ function WorkflowList({
   shown,
   scope,
   now,
+  costs,
 }: {
   workflows: readonly WorkflowListEntry[];
   shown: string | null;
   scope: BackofficeRouteScope;
   now: number;
+  costs: Promise<WorkflowCosts>;
 }) {
   return (
     <nav aria-label="Workflows" className="flex min-w-0 flex-col">
@@ -290,6 +305,9 @@ function WorkflowList({
                         · {workflow.erroredCount} failed
                       </span>
                     )}
+                    <Suspense fallback={null}>
+                      <WorkflowCost costs={costs} scriptPath={workflow.scriptPath} />
+                    </Suspense>
                   </span>
                   {latest === null ? null : (
                     <span className="shrink-0 text-[var(--bo-muted-2)] tabular-nums">
@@ -303,6 +321,31 @@ function WorkflowList({
         })}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * What a workflow's runs cost in AI this month, saying so when they cost nothing, so a workflow
+ * without model calls or agents reads as free rather than untracked. Nothing where no ledger was
+ * read.
+ */
+function WorkflowCost({
+  costs,
+  scriptPath,
+}: {
+  costs: Promise<WorkflowCosts>;
+  scriptPath: string;
+}) {
+  const read = use(costs);
+  if (read.kind !== "read") {
+    return null;
+  }
+  const total = read.byScriptPath[scriptPath] ?? "0";
+  return (
+    <span title="AI cost this UTC month">
+      {" "}
+      · {total === "0" ? "no AI cost" : formatNanoUsd(total)} this month
+    </span>
   );
 }
 

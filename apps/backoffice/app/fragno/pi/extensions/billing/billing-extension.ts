@@ -33,21 +33,25 @@ import {
   type PiBillingUsageInput,
 } from "./usage-counters";
 
-// Documents hold JSON, which has no readonly arrays.
-type StoredAllocation =
-  | { kind: "unallocated" }
-  | { kind: "app"; appId: string; paths: Record<string, string[]> };
+/**
+ * An allocation as the document holds it: JSON, which has no readonly arrays. Documents stored
+ * before Backoffice labelled usage too hold an older shape, which `storedBackofficeAllocationSchema`
+ * reads.
+ */
+type StoredAllocation = { [owner: string]: { [axis: string]: string[] } };
 
 function storedAllocation(allocation: BackofficeAllocation): StoredAllocation {
-  return allocation.kind === "app"
-    ? {
-        kind: "app",
-        appId: allocation.appId,
-        paths: Object.fromEntries(
-          Object.entries(allocation.paths).map(([axis, path]) => [axis, [...path]]),
-        ),
-      }
-    : { kind: "unallocated" };
+  return Object.fromEntries(
+    Object.entries(allocation).map(([owner, paths]) => [
+      owner,
+      Object.fromEntries(Object.entries(paths!).map(([axis, path]) => [axis, [...path]])),
+    ]),
+  );
+}
+
+/** An allocation the document holds, in whichever shape it was stored, as today's. */
+function readStoredAllocation(allocation: StoredAllocation): StoredAllocation {
+  return storedAllocation(storedBackofficeAllocationSchema.parse(allocation));
 }
 
 type StoredBillingEvent = Omit<BillingEventInput, "allocation" | "metadata"> & {
@@ -185,7 +189,7 @@ function legacyDeliverCheckpoint(stored: StoredDeliverCheckpoint): LegacyDeliver
       rounding: "agent",
       through,
       conversations: {},
-      pending: [{ ...stored.event, allocation: { kind: "unallocated" } }],
+      pending: [{ ...stored.event, allocation: {} }],
       attempt,
       retryAtEpochMs,
     };
@@ -327,10 +331,7 @@ export async function allocatePiConversation(
     return { kind: "unchanged" };
   }
   // Copies, as the document's values are drafts of this commit only.
-  const previous = {
-    allocation: storedAllocation(storedBackofficeAllocationSchema.parse(conversation.allocation)),
-    through,
-  };
+  const previous = { allocation: readStoredAllocation(conversation.allocation), through };
   const switched = storedAllocation(allocation);
   conversation.closed.push(structuredClone(previous));
   conversation.allocation = structuredClone(switched);
@@ -384,13 +385,13 @@ function allocatedUsage(
     let billed = conversation.delivered;
     for (const closed of conversation.closed.slice(0, snapshot.closed)) {
       segments.push({
-        allocation: closed.allocation,
+        allocation: readStoredAllocation(closed.allocation),
         delta: subtractPiBillingCounters(closed.through, billed),
       });
       billed = closed.through;
     }
     segments.push({
-      allocation: snapshot.allocation,
+      allocation: readStoredAllocation(snapshot.allocation),
       delta: subtractPiBillingCounters(snapshot.through, billed),
     });
   }
@@ -399,7 +400,7 @@ function allocatedUsage(
     piBillingCountersFromUsage([]),
   );
   segments.push({
-    allocation: { kind: "unallocated" },
+    allocation: {},
     delta: subtractPiBillingCounters(
       subtractPiBillingCounters(checkpoint.through, billing.delivered),
       allocated,

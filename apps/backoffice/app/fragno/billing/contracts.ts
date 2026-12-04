@@ -2,7 +2,10 @@ import type {
   billingAllocationNodeInputSchema as billingAllocationNodeApiInputSchema,
   billingAllocationNodeOutputSchema,
 } from "@fragno-dev/backoffice-api/v0/billing";
-import { backofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import {
+  type BackofficeAllocationOwner,
+  storedBackofficeAllocationSchema,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
@@ -23,7 +26,8 @@ export const billingEventInputSchema = z
   .object({
     id: z.string().trim().min(1).max(128),
     scope: backofficeContextScopeSchema,
-    allocation: backofficeAllocationSchema,
+    // Events Pi stored for delivery before Backoffice labelled usage hold an older shape.
+    allocation: storedBackofficeAllocationSchema,
     source: z.string().trim().min(1).max(100),
     eventType: z.string().trim().min(1).max(100),
     occurredAt: z.iso.datetime(),
@@ -109,8 +113,8 @@ export type BillingStatement = {
   trackers: BillingStatementTracker[];
 };
 
-/** A node of an app's tree on one axis. Validated where it arrives, by the API. */
-export type BillingAllocationNodeInput = { appId: string } & z.output<
+/** A node of an owner's tree on one axis. Validated where it arrives, by the API. */
+export type BillingAllocationNodeInput = { owner: BackofficeAllocationOwner } & z.output<
   typeof billingAllocationNodeApiInputSchema
 >;
 

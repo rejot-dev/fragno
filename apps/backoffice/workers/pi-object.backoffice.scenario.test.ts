@@ -2620,7 +2620,7 @@ test("each turn's model usage is billed to the allocation of the work that sent 
   });
   const forTask = (path: string[]): BackofficeExecutionContext => ({
     ...service,
-    allocation: { kind: "app", appId: "books", paths: { client: path } },
+    allocation: { "app:books": { client: path } },
   });
   await runBackofficeScenario(
     defineBackofficeScenario({
@@ -2668,7 +2668,7 @@ test("each turn's model usage is billed to the allocation of the work that sent 
             const children = async (appId: string, path: string[]) =>
               (
                 await billing.getAllocationNode({
-                  appId,
+                  owner: `app:${appId}`,
                   axis: "client",
                   path,
                   periods: [period],
