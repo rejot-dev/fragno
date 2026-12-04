@@ -172,6 +172,7 @@ const createAccountingAttempt = (): AccountingAttempt => {
     }),
   } as unknown as HandlerTxContext<PiHarnessHooksMap>;
   const tx = {
+    stepKey: "do:accounting-attempt",
     serviceCalls: () => undefined,
     workflowServiceCalls: () => undefined,
     mutate: (mutation: Mutation) => mutations.push(mutation),

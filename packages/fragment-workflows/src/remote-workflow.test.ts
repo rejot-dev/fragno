@@ -265,6 +265,40 @@ describe("remote workflow step host", () => {
     );
   });
 
+  test("a remote step's callback knows its step, apart from earlier steps of its name", async () => {
+    const seen: string[] = [];
+    const Workflow = defineRemoteWorkflow(
+      { name: "remote-step-keys-workflow" },
+      async (_event, host) =>
+        await runRemotely(host, async (step) => {
+          for (let page = 0; page < 2; page++) {
+            await step.do("fetch", undefined, async (tx) => {
+              seen.push(tx.stepKey);
+            });
+          }
+          return null;
+        }),
+    );
+    const harness = await createWorkflowsTestHarness({
+      workflows: { KEYS: Workflow },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+
+    const instanceId = await harness.createInstance("KEYS", {
+      id: "remote-step-keys-1",
+      remoteWorkflowName: "remote-step-keys-body",
+    });
+    await harness.runUntilIdle({
+      workflowName: "remote-step-keys-workflow",
+      instanceId,
+      reason: "create",
+    });
+
+    expect(seen).toEqual(["do:fetch", "do:fetch#1"]);
+  });
+
   test("remote step tx can create another workflow instance", async () => {
     const ChildWorkflow = defineWorkflow<
       "remote-child-workflow",

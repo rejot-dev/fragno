@@ -97,6 +97,12 @@ export type WorkflowStepWorkflowOperation =
     };
 
 export type WorkflowStepConsumeTx<THooks extends HooksMap = HooksMap> = {
+  /**
+   * The step's identity in its instance: its type, name, and occurrence, such as `do:fetch` or
+   * `do:fetch#1` for the second step of that name, as the step's records name it. Hosts use it to
+   * attribute the work a step's callback does to that step.
+   */
+  stepKey: string;
   serviceCalls: (factory: () => readonly AnyTxResult[]) => void;
   mutate: (fn: (ctx: HandlerTxContext<THooks>) => void) => void;
   /** Queue an outbound workflow-authored emission for the step-emission pump to persist. */
