@@ -1,6 +1,7 @@
 import { afterAll, assert, beforeAll, describe, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 
@@ -121,6 +122,7 @@ function syncRequested(
   return {
     id: `sync-${batch}`,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope,
     source: "ledger",
     eventType: "sync.requested",

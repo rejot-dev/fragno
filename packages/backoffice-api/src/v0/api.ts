@@ -3,6 +3,7 @@ import { accountOperations } from "./account";
 import { appsOperations } from "./apps";
 import { artifactsOperations } from "./artifacts";
 import { automationRouterOperations } from "./automation";
+import { billingOperations } from "./billing";
 import { blobsOperations } from "./blobs";
 import { eventsOperations } from "./events";
 import { hooksOperations } from "./hooks";
@@ -32,6 +33,7 @@ export const backofficeApiV0 = {
     ...appsOperations,
     ...artifactsOperations,
     ...automationRouterOperations,
+    ...billingOperations,
     ...blobsOperations,
     ...eventsOperations,
     ...hooksOperations,

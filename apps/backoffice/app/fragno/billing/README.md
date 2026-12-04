@@ -37,6 +37,70 @@ record their own executions. Sandbox network egress is not measured. Browser Run
 measured: a crawl is a job whose browser time accrues after the call that starts it. These are
 measurement gaps, not exceptions allowing customer usage with a missing billing dependency.
 
+## Allocation
+
+Every event also carries an allocation (`BackofficeAllocation` in
+`@fragno-dev/backoffice-api/v0/shared/allocation`): whom, inside the ledger that pays, the usage is
+for. Allocation never changes who pays; it labels usage so an installed app can report what each of
+its customers and tasks cost. An allocation is unallocated, or an app's: its app ID and `paths`, one
+per axis the app names, each placing the work in a tree the app defines, coarsest first, such as
+`{ client: [clientId, administrationId, taskId] }`. A path is a hierarchy, not a set of dimensions:
+each segment only splits the one before it, so usage reads along a path's prefixes. Axes are
+independent ways of grouping the same usage, such as by client and by person. An allocation need not
+name every axis, so an axis totals the usage of the allocations that named it, and totals across
+axes count usage more than once.
+
+Only an installed app sets one, for the work of its own API requests, with the `Leyway-Allocation`
+header (`{"paths": {"client": [...]}}`, at most 4 axes of at most 8 segments, and 1,024 characters
+as JSON, as everything the work starts stores a copy), and Backoffice adds the app's ID from its
+credential. Segments are opaque identifiers, of letters, digits, and `. _ : / -`: ledgers outlive
+what they name, so they must not hold names or emails. A user credential sending the header is
+refused. Nothing else sets or changes an allocation; it is part of every execution's provenance,
+beside its actors and scope restriction, and everything the work starts inherits it unchanged: the
+events it fires, and from them the workflows routes start (`createAutomationRuntimeExecution`);
+codemode runs; agent turns and subagents; and the model calls, searches, Workers AI runs, Browser
+Run actions, and transcriptions they make. `send_workflow_event` does not relabel a run. A prompt
+joins a running turn only when its allocation equals the turn's, all paths alike, so each turn's
+usage has one allocation.
+
+Pi bills each conversation's usage to the allocation of its turns. Admitting a turn in a
+conversation, or a compaction, closes the usage up to then for the earlier turn's allocation, so a
+delivery splits each conversation's usage at its turns' boundaries; a subagent is a conversation of
+its own. Usage Pi cannot attribute, such as what conversations used before allocations existed, is
+billed unallocated. A follow-up admitted while an earlier turn still runs takes over the rest of
+that turn's usage.
+
+Usage that serves no one unit of work stays unallocated: sandboxes, which outlive the run that
+started them and serve later ones, and emails a person's address queued.
+
+AI cost is recorded twice per charge: in `ai.cost.total`, which limits and statements use, and in
+the meter of the kind of work it paid for (`BACKOFFICE_AI_COST_METERS`): `ai.cost.agents` for
+agents' turns, `ai.cost.models` for classification, extraction, and image generation,
+`ai.cost.workers-ai`, and `ai.cost.web-search`. Charges recorded before kinds existed are in the
+total only.
+
+An app's allocations are trees, one per axis, and `billing_allocation_tracker` keeps what AI cost at
+each node, per period and cost meter; it tracks no other meters. A node's path is `app:` and the
+app's ID, which keeps other owners of labels apart should Backoffice add them, then the axis and the
+node's segments, joined by a control character segments cannot hold (`allocation-paths.ts`); its
+depth is its number of segments. Each charge adds to every node on its allocation's paths, from each
+axis's root to the path itself, in the unit of work that records the event, so nodes are exact as
+the existing trackers are. A node therefore holds everything under it, and a node with its children
+is one index range, `(period, depth, path, meter)`, whatever is deeper. `billing_event` keeps the
+allocation. Unallocated usage has no allocation rows, so an axis's root reconciles to the app's
+allocated cost, not to the ledger's total.
+
+Installed apps read their own allocations, in the ledger of the scope's root owner, with
+`billing.allocations.node`, which needs `billing.read`: for up to twelve months, what a node cost,
+what of that is its own, allocated to its path and none of its children, and what its costliest
+children cost, at most 200 ranked by one of the months, with the others counted and summed; each by
+kind, with what was charged before kinds as `uncategorized`. Billing reads and ranks every child of
+the node, one row per child, month, and cost meter, but builds only those it returns. An app walks
+its tree by reading a child's path. Only the installation's credential reads it, and only in the
+owner's own scope, under no narrower ceiling: the ledger holds the owner's usage across its
+projects. Every role but system administrators is denied `billing.read`, so an app acting for a
+member cannot.
+
 ## Usage limits
 
 Each root owner, an organization or a user's personal account, has limits per UTC month on its

@@ -6,6 +6,7 @@ import {
   type AutomationEventRouting,
   automationEventRoutesListResultSchema,
 } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
@@ -65,6 +66,7 @@ test("stored event commands read scoped SQLite records with text, JSON, and curs
             const older = {
               id: "older-event",
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope,
               source: "custom",
               eventType: "thing.created",

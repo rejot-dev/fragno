@@ -214,6 +214,12 @@ export async function verifySiteSession(
 }
 
 /**
+ * The execution a link names. The host only checks what it may do; nothing runs as it, so nothing
+ * is billed to it, and it carries no allocation.
+ */
+export type SiteLinkExecution = Omit<BackofficeDeferredExecution, "allocation">;
+
+/**
  * A link that opens one site without signing in, for whoever made it: a browser or service outside
  * Backoffice, such as Browser Run. It names their execution rather than a snapshot of their
  * authority, so the host checks what they, and the agent acting for them, may do now.
@@ -225,7 +231,7 @@ export type SiteLink = {
   page: string;
   /** Who the Worker is told views the site, as an agent's request names them. */
   viewer: SiteViewer | null;
-  execution: BackofficeDeferredExecution;
+  execution: SiteLinkExecution;
 };
 
 /**
@@ -239,7 +245,7 @@ const linkedSchema = {
   version: z.literal(1),
   sitePath: z.string(),
   viewer: z.strictObject({ id: z.string().min(1), email: z.string() }).nullable(),
-  execution: backofficeDeferredExecutionSchema,
+  execution: backofficeDeferredExecutionSchema.omit({ allocation: true }),
   expiresAt: z.number(),
 };
 

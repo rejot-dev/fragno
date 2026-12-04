@@ -92,6 +92,7 @@ function piAgentTurnEvent(
     occurredAt: occurredAt.toISOString(),
     sequence: null,
     actors: agent.turn(turn).execution.actors,
+    allocation: turn.allocation,
     subject: { ...piAgentEventSubject(scope, config.agentName), requestId },
     causation: { kind: "origin" },
   };

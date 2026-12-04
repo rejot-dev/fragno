@@ -9,6 +9,8 @@
 /// <reference path="/static/codemode/providers/state.d.ts" />
 // Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.
 /// <reference path="/static/codemode/providers/blobs.d.ts" />
+// Usage an installed app allocated to its customers and tasks, as recorded in the ledger that paid for it. Read when acting for an installed app that reports its usage.
+/// <reference path="/static/codemode/providers/billing.d.ts" />
 // Read-only shares of /workspace folders and blobs with other scopes, read at /shared/<name>/. Read to give another scope access to files without copying them.
 /// <reference path="/static/codemode/providers/shares.d.ts" />
 // Your own account: profile, organizations, invitations, authorized apps. Read when the user asks about themselves.
@@ -79,6 +81,7 @@ type BackofficeCodemodeScope =
 interface BackofficeCodemodeScopedProviders {
   state: StateCodemodeProvider;
   blobs: BlobsCodemodeProvider;
+  billing: BillingCodemodeProvider;
   shares: SharesCodemodeProvider;
   account: AccountCodemodeProvider;
   admin: AdminCodemodeProvider;

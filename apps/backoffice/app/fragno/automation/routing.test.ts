@@ -1,6 +1,7 @@
 import { assert, describe, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import {
   assertAutomationRouteDoesNotReclassifyItself,
@@ -51,6 +52,7 @@ describe("automation event reclassification", () => {
       {
         id: "event-1",
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: { kind: "org", orgId: "org-1", jurisdiction: null },
         source: "github",
         eventType: "webhook.received",
@@ -95,6 +97,7 @@ describe("automation event reclassification", () => {
 const event = {
   id: "event-1",
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   source: "test",
   eventType: "created",

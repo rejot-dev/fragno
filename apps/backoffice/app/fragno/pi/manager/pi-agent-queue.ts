@@ -39,7 +39,11 @@ import {
   type PiAvailableModel,
 } from "@/fragno/pi/agent/pi-agent-contract";
 import { piNotificationRequestId } from "@/fragno/pi/agent/pi-agent-notification-entry";
-import { mayJoinPiAgentTurn, nextPiAgentQueueTurn } from "@/fragno/pi/agent/pi-agent-queue-rules";
+import {
+  mayJoinPiAgentTurn,
+  nextPiAgentQueueTurn,
+  storedPiAgentSender,
+} from "@/fragno/pi/agent/pi-agent-queue-rules";
 
 import {
   AGENT_QUEUE_REQUEST_INDEX,
@@ -606,7 +610,7 @@ function placeQueueItem(
     // A steer would start a turn beside the compaction, which the next turn waits for instead.
     dispatched?.input.type !== "compaction" &&
     dispatched?.state.status === "dispatched" &&
-    mayJoinPiAgentTurn(dispatched.state.turn, turn)
+    mayJoinPiAgentTurn(storedPiAgentSender(dispatched.state.turn), turn)
   ) {
     queue.create(arriving, { status: "steered", turn });
     queue.record(arriving, { kind: "added", steer: true });
@@ -702,7 +706,7 @@ function startSubagents(
     const admitted = admitPiAgentTurn(
       input.definition,
       agent.agentName,
-      candidate.provenance,
+      storedPiAgentSender(candidate.provenance),
       input.availableModels,
       candidate.input.model,
     );

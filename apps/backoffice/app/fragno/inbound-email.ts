@@ -1,3 +1,4 @@
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   backofficeScopePathSegment,
   parseBackofficeScopePathSegment,
@@ -106,6 +107,7 @@ export function buildInboundEmailAutomationEvent(
     occurredAt: payload.receivedAt,
     sequence: null,
     payload,
+    allocation: UNALLOCATED,
     actors: {
       // Anyone can write any From address, so the sender stays an external address.
       initiator: {
@@ -168,6 +170,7 @@ export function buildMailboxEmailStatusAutomationEvent(
     occurredAt: payload.occurredAt,
     sequence: null,
     payload,
+    allocation: UNALLOCATED,
     actors: { initiator: AUTOMATION_SYSTEM_INITIATOR, principal: null, delegation: [] },
     causation: { kind: "origin" },
   };

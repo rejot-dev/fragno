@@ -1,4 +1,6 @@
 import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import { BACKOFFICE_AI_COST_METERS } from "@fragno-dev/backoffice-api/v0/billing";
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
@@ -84,6 +86,15 @@ const MODEL_CALL_COUNTS = {
   runWorkersAi: { meter: "workers-ai.runs", unit: "run", quantity: 1 },
   searchWeb: { meter: "web.searches", unit: "search", quantity: 1 },
 } as const satisfies Record<string, BillingMeasurementInput>;
+
+/** What kind of work each operation's AI cost pays for. */
+const MODEL_CALL_COST_METERS = {
+  classify: BACKOFFICE_AI_COST_METERS.models,
+  generateImage: BACKOFFICE_AI_COST_METERS.models,
+  extract: BACKOFFICE_AI_COST_METERS.models,
+  runWorkersAi: BACKOFFICE_AI_COST_METERS.workersAi,
+  searchWeb: BACKOFFICE_AI_COST_METERS.webSearch,
+} as const satisfies Record<keyof typeof MODEL_CALL_COUNTS, string>;
 
 /** Cloudflare bills Workers AI at $0.011 per thousand neurons, 11 nano-USD per milli-neuron. */
 const WORKERS_AI_NANO_USD_PER_MILLI_NEURON = 11;
@@ -316,6 +327,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
 
   async classify({
     request,
+    allocation,
   }: Parameters<PiManagerCommands["classify"]>[0]): ReturnType<PiManagerCommands["classify"]> {
     if (!this.#classifier) {
       throw new Error("MODELS_CLASSIFY_UNAVAILABLE: no classifier is configured.");
@@ -323,7 +335,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
     // A customer without Billing or allowance fails here, before the provider charges for the call.
     const billing = await this.#admitModelCall(["ai.cost.total"]);
     const result = await this.#classifier(request);
-    await this.#recordModelUsage(billing, {
+    await this.#recordModelUsage(billing, allocation, {
       operation: "classify",
       succeeded: result.stopReason === "stop",
       provider: result.provider,
@@ -338,6 +350,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
 
   async generateImage({
     request,
+    allocation,
   }: Parameters<PiManagerCommands["generateImage"]>[0]): ReturnType<
     PiManagerCommands["generateImage"]
   > {
@@ -348,7 +361,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
     const result = await this.#imageGenerator(request);
     const image = result.output.find((part) => part.type === "image");
     const succeeded = result.stopReason === "stop" && image !== undefined;
-    await this.#recordModelUsage(billing, {
+    await this.#recordModelUsage(billing, allocation, {
       operation: "generateImage",
       succeeded,
       provider: result.provider,
@@ -365,13 +378,14 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
 
   async extract({
     request,
+    allocation,
   }: Parameters<PiManagerCommands["extract"]>[0]): ReturnType<PiManagerCommands["extract"]> {
     if (!this.#extractor) {
       throw new Error("MODELS_EXTRACT_UNAVAILABLE: no extractor is configured.");
     }
     const billing = await this.#admitModelCall(["ai.cost.total"]);
     const result = await this.#extractor(request);
-    await this.#recordModelUsage(billing, {
+    await this.#recordModelUsage(billing, allocation, {
       operation: "extract",
       succeeded: result.stopReason === "stop",
       provider: result.provider,
@@ -420,6 +434,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
   async runWorkersAi({
     model,
     input,
+    allocation,
   }: Parameters<PiManagerCommands["runWorkersAi"]>[0]): ReturnType<
     PiManagerCommands["runWorkersAi"]
   > {
@@ -435,7 +450,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
       throw new Error(`WORKERS_AI_FAILED: ${run.message}`);
     }
     const milliNeurons = Math.round(run.neurons * 1000);
-    await this.#recordModelUsage(billing, {
+    await this.#recordModelUsage(billing, allocation, {
       operation: "runWorkersAi",
       succeeded: true,
       provider: "workers-ai",
@@ -455,6 +470,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
 
   async searchWeb({
     query,
+    allocation,
   }: Parameters<PiManagerCommands["searchWeb"]>[0]): ReturnType<PiManagerCommands["searchWeb"]> {
     if (!this.#workersAi) {
       throw new Error("WEB_SEARCH_UNAVAILABLE: Workers AI is not configured on this deployment.");
@@ -468,7 +484,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
     if (search.status === "failed") {
       throw new Error(`WEB_SEARCH_FAILED: ${search.message}`);
     }
-    await this.#recordModelUsage(billing, {
+    await this.#recordModelUsage(billing, allocation, {
       operation: "searchWeb",
       succeeded: true,
       provider: WEB_SEARCH.provider,
@@ -507,6 +523,7 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
   /** Commits the usage for durable delivery; a failed call can still report what it was charged. */
   async #recordModelUsage(
     billing: UsageBilling,
+    allocation: BackofficeAllocation,
     call: {
       operation: keyof typeof MODEL_CALL_COUNTS;
       succeeded: boolean;
@@ -519,17 +536,23 @@ export class PiManagerObject extends RpcTarget implements PiManagerCommands {
     if (billing.kind === "system" || (!call.succeeded && !charged)) {
       return;
     }
+    // The call's AI cost again, as what kind of work it paid for.
+    const cost = call.charged
+      .filter(({ meter }) => meter === BACKOFFICE_AI_COST_METERS.total)
+      .reduce((sum, { quantity }) => sum + quantity, 0);
     const fragment = await this.#scoped.getRuntime();
     await fragment.callServices(() =>
       fragment.services.recordModelUsage({
         event: {
           id: `models-${call.operation}:${crypto.randomUUID()}`,
           scope: this.#scoped.requireOwnerScope(),
+          allocation,
           source: "models",
           eventType: `${call.operation}.${call.succeeded ? "completed" : "failed"}`,
           occurredAt: new Date(this.#nowEpochMs()).toISOString(),
           measurements: [
             ...call.charged,
+            { meter: MODEL_CALL_COST_METERS[call.operation], unit: "nano-usd", quantity: cost },
             ...(call.succeeded ? [MODEL_CALL_COUNTS[call.operation]] : []),
           ],
           metadata: { provider: call.provider, model: call.model },

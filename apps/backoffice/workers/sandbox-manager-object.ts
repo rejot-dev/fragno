@@ -1,4 +1,5 @@
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import { RpcTarget } from "cloudflare:workers";
@@ -42,6 +43,7 @@ function buildSandboxAutomationEvent(
       ...(event.type === "failed" ? { reason: event.reason, error: event.error } : {}),
       ...(event.type === "stopped" && event.reason ? { reason: event.reason } : {}),
     },
+    allocation: UNALLOCATED,
     actors: {
       initiator: AUTOMATION_SYSTEM_INITIATOR,
       principal: null,
@@ -98,6 +100,9 @@ export class SandboxManagerObject extends RpcTarget implements SandboxManagerCom
                 {
                   id: usage.id,
                   scope,
+                  // A sandbox outlives the run that started it and serves later ones, and leases
+                  // are not tracked, so its time is for no one work in particular.
+                  allocation: UNALLOCATED,
                   source: "sandbox",
                   eventType: "instance.usage",
                   // Usage never spans months, so its start places it in its billing period.

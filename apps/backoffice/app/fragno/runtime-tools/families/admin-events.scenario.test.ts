@@ -1,6 +1,7 @@
 import { afterEach, assert, expect, test, vi } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { CausalFlameNode } from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
 
 import {
@@ -41,6 +42,7 @@ function githubWebhookEvent(input: {
   return {
     id: `github:${input.deliveryId}`,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: orgScope,
     source: "github",
     eventType: "webhook.received",

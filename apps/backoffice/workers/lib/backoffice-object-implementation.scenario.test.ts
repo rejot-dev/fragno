@@ -1,5 +1,7 @@
 import { assert, expect, test } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automation/scenario";
@@ -39,6 +41,7 @@ test("a hook that fails for good reports one failed attempt for its object's sco
         when.automation.ingestEvent({
           id: "check-1",
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "org", orgId: "org-1", jurisdiction: null },
           source: "custom",
           eventType: "check.requested",

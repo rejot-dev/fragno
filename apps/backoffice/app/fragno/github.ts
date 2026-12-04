@@ -1,4 +1,5 @@
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type {
   BackofficeRootOwner,
@@ -210,6 +211,7 @@ export const buildGitHubAutomationEvent = ({
       pullRequest: payload.pull_request ?? null,
       raw: payload,
     },
+    allocation: UNALLOCATED,
     actors: {
       initiator: actor,
       principal: null,

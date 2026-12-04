@@ -81,6 +81,8 @@ const PERSONAL_WORKSPACE_PERMISSION_DECISIONS = {
     usersManage: "deny",
   },
   apps: { read: "deny", manage: "deny" },
+  // Allocated usage is read by the installed app that allocated it.
+  billing: { read: "deny" },
   cloudflare: { browserRun: "grant" },
   connections: { manage: "grant", read: "grant" },
   // Replies from the person's own address; routes that read their mail get it only when granted.
@@ -137,6 +139,7 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
       usersManage: "grant",
     },
     apps: { read: "grant", manage: "grant" },
+    billing: { read: "grant" },
     cloudflare: { browserRun: "grant" },
     connections: { manage: "grant", read: "grant" },
     email: { send: "grant" },
@@ -177,6 +180,8 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
     },
     // Resolved from live organization roles, never from the Backoffice user role.
     apps: { read: "deny", manage: "deny" },
+    // Allocated usage is read by the installed app that allocated it.
+    billing: { read: "deny" },
     cloudflare: { browserRun: "grant" },
     connections: { manage: "grant", read: "grant" },
     email: { send: "grant" },
@@ -217,6 +222,7 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
       usersManage: "deny",
     },
     apps: { read: "deny", manage: "deny" },
+    billing: { read: "deny" },
     cloudflare: { browserRun: "deny" },
     // Integrations are not available in a workspace, so there is nothing of them to read.
     connections: { manage: "deny", read: "deny" },

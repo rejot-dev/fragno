@@ -25,6 +25,7 @@ import {
   PI_NOTIFICATION_ENTRY_KIND,
   renderPiNotificationRequest,
 } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import {
@@ -715,6 +716,7 @@ test("an agent is offered the workspace's skills, except those only an agent tol
             execution: {
               ...createBackofficeUserExecution({ scope, userId: "ada" }),
               scopeRestriction: scope,
+              allocation: UNALLOCATED,
             },
           });
           await member.stateBackend.writeFile(
@@ -1300,6 +1302,7 @@ test("agent changes and the turns a stop cuts off are recorded as pi events of w
             expect(event).toMatchObject({
               scope,
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               subject: {
                 scope: {
                   kind: "project",
@@ -1631,6 +1634,7 @@ test("a backfill records what the agent events lack, once, so they list the defi
       id: `stale:${eventType}:${agentName}`,
       scope,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       source: "pi",
       eventType,
       occurredAt: new Date().toISOString(),
@@ -1950,6 +1954,7 @@ test("a notify_agent route delivers events as turns but never the agent's own wo
               id: "order-1",
               scope,
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               source: "shop",
               eventType: "order.placed",
               occurredAt: "2026-01-01T00:00:00.000Z",

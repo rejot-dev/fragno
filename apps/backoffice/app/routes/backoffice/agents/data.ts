@@ -84,6 +84,7 @@ function callerProvenance(execution: BackofficeExecutionContext) {
   return {
     actors: execution.actors,
     scopeRestriction: backofficeExecutionScopeRestriction(execution),
+    allocation: execution.allocation,
   };
 }
 

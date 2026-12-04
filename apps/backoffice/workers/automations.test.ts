@@ -1,6 +1,7 @@
 import { assert, describe, expect, test, vi } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -106,6 +107,7 @@ function createSourceReader(execution: BackofficeExecutionContext) {
 const scopedEvent = (orgId: string): AutomationEvent => ({
   id: `github:issue.opened:${orgId}`,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId, jurisdiction: null },
   source: "github",
   eventType: "issue.opened",
@@ -133,6 +135,7 @@ describe("readBackofficeAutomationSource", () => {
       kind: "deferred" as const,
       actors: BACKOFFICE_SYSTEM_ACTORS,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "system" as const },
     };
     const sourceReader = createSourceReader(execution);
@@ -198,6 +201,7 @@ describe("Automations authorized HTTP context", () => {
         event: {
           id: "event-1",
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope,
           source: "backoffice",
           eventType: "user.action",
@@ -1036,6 +1040,7 @@ describe("Automations authorized HTTP context", () => {
         trigger: { type: "manual", payload: {} },
         execution: {
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope,
           actors: {
             ...systemActors,

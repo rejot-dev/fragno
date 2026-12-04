@@ -1,6 +1,7 @@
 import { assert, describe, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   layoutWorkflowRun,
   reachedWorkflowEndIds,
@@ -70,6 +71,7 @@ const scope = { kind: "org" as const, orgId: "org-1", jurisdiction: null };
 const orderPlaced: AutomationEvent = {
   id: "order-placed-1",
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope,
   source: "shop",
   eventType: "order.placed",

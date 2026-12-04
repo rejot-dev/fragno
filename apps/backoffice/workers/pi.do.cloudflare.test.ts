@@ -11,6 +11,7 @@ import {
   type PiAgentConfig,
   type PiManagerAgent,
 } from "@fragno-dev/backoffice-api/v0/pi";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { allBackofficePermissionRequirements } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { env } from "cloudflare:workers";
@@ -147,6 +148,7 @@ function seededTurn(config: PiAgentConfig): PiAgentTurn {
       service: { type: "automation", id: "pi-durable-scenario" },
     }).actors,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     agent: {
       model: { provider: "faux", modelId: "faux-1", thinkingLevel: "low" },
       instructions: "",

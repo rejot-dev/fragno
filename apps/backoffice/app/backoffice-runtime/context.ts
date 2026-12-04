@@ -3,6 +3,11 @@ import {
   type AutomationActors,
 } from "@fragno-dev/backoffice-api/v0/automation";
 import {
+  type BackofficeAllocation,
+  storedBackofficeAllocationSchema,
+  UNALLOCATED,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
   backofficeOrganizationScopeSchema,
@@ -60,12 +65,16 @@ export const backofficeVerifiedRequestAuthoritySchema: z.ZodType<BackofficeVerif
     scopeRestriction: backofficeContextScopeSchema.nullable(),
   });
 
-/** Deferred execution persists provenance, never a request's authority snapshot. */
+/**
+ * Deferred execution persists provenance, never a request's authority snapshot. Its allocation
+ * labels the usage of the work and everything that follows from it; see `BackofficeAllocation`.
+ */
 export type BackofficeDeferredExecution = {
   kind: "deferred";
   scope: BackofficeContextScope;
   scopeRestriction: BackofficeContextScope | null;
   actors: AutomationActors;
+  allocation: BackofficeAllocation;
 };
 
 /** Request authority is required and cannot be combined with delegated actors. */
@@ -77,6 +86,7 @@ export type BackofficeRequestExecution = {
     delegation: [];
   };
   userAuthority: BackofficeVerifiedRequestAuthority;
+  allocation: BackofficeAllocation;
 };
 
 export type BackofficeExecutionContext = BackofficeRequestExecution | BackofficeDeferredExecution;
@@ -87,6 +97,8 @@ export const backofficeDeferredExecutionSchema = z.strictObject({
   scope: backofficeContextScopeSchema,
   scopeRestriction: backofficeContextScopeSchema.nullable(),
   actors: automationActorsSchema,
+  // Executions deferred before allocations existed, such as saved work, carry none.
+  allocation: storedBackofficeAllocationSchema,
 }) satisfies z.ZodType<BackofficeDeferredExecution>;
 
 /** Validates execution variants when crossing a serialized trust boundary. */
@@ -108,6 +120,7 @@ export const backofficeExecutionContextSchema: z.ZodType<BackofficeExecutionCont
         }),
       ),
       userAuthority: backofficeVerifiedRequestAuthoritySchema,
+      allocation: storedBackofficeAllocationSchema,
     }),
   ]);
 
@@ -129,6 +142,7 @@ export function deferBackofficeExecution(
     scope: execution.scope,
     actors: execution.actors,
     scopeRestriction: backofficeExecutionScopeRestriction(execution),
+    allocation: execution.allocation,
   };
 }
 
@@ -162,6 +176,7 @@ export function createBackofficeUserExecution({
       principal: { scope: "internal", type: "user", id: userId, role: "principal" },
       delegation: [],
     },
+    allocation: UNALLOCATED,
   };
 }
 
@@ -196,6 +211,7 @@ export function createBackofficeRequestExecution({
       ...authority,
       expiresAtEpochMs: expiresAt.getTime(),
     },
+    allocation: UNALLOCATED,
   };
 }
 
@@ -207,6 +223,7 @@ export const createBackofficeSystemExecution = (
   scope,
   scopeRestriction: null,
   actors: BACKOFFICE_SYSTEM_ACTORS,
+  allocation: UNALLOCATED,
 });
 
 /** Creates trusted provenance for an internal service operating as the current principal. */
@@ -230,4 +247,5 @@ export const createBackofficeServiceExecution = ({
     },
     delegation: [],
   },
+  allocation: UNALLOCATED,
 });

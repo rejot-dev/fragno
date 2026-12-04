@@ -15,6 +15,12 @@ import {
   type Tx,
 } from "@earendil-works/pi-durable";
 
+import {
+  allocatePiConversation,
+  restorePiConversationAllocation,
+  type PiConversationAllocationChange,
+} from "@/fragno/pi/extensions/billing/billing-extension";
+
 import type { PiAgentTurn } from "./pi-agent-contract";
 import { piSubagentConversation } from "./pi-agent-subagents";
 
@@ -34,19 +40,35 @@ function storedTurn(turn: PiAgentTurn): JsonObject {
   return copyJson(turn) as JsonObject;
 }
 
+/** A turn recorded before allocations existed, which has none: its usage is for no one. */
+function allocatedTurn(turn: JsonObject): JsonObject {
+  return "allocation" in turn ? turn : { ...turn, allocation: { kind: "unallocated" } };
+}
+
 const PiAgentTurnsDoc = defineDoc<PiAgentTurnsState>({
   kind: "backoffice.pi.turns",
-  version: 1,
+  version: 2,
   scope: "session",
   // Each turn adds and settles its record; a base every 32 changes keeps reopening cheap.
   checkpointWhen: (_value, _ops, { deltasSinceBase }) => deltasSinceBase >= 31,
   initial: () => ({ pending: {}, latest: null }),
+  // Version 1 recorded turns before allocations existed.
+  migrate: (value) => {
+    const { pending, latest } = value as PiAgentTurnsState;
+    return {
+      pending: Object.fromEntries(
+        Object.entries(pending).map(([requestId, turn]) => [requestId, allocatedTurn(turn)]),
+      ),
+      latest: latest === null ? null : allocatedTurn(latest),
+    };
+  },
 });
 
 /**
  * Records a turn before its prompt is admitted to `conversationId`, the root or a subagent's, so
- * no generation or tool can start without it. A retried admission keeps the authority of the
- * submission it deduplicates to.
+ * no generation or tool can start without it, and bills the conversation's usage from then on to
+ * the turn's allocation. A retried admission keeps the authority of the submission it
+ * deduplicates to. Returns what changed in the conversation's billing, for a withdrawal to undo.
  */
 export async function recordPiAgentTurn(
   harness: Harness,
@@ -54,11 +76,14 @@ export async function recordPiAgentTurn(
   requestId: string,
   turn: PiAgentTurn,
   context: Context,
-): Promise<void> {
-  await harness.commit(async (tx) => {
-    if (!(await tx.submissionByRequest(conversationId, requestId))) {
-      await recordPendingPiAgentTurn(tx, requestId, turn);
+): Promise<PiConversationAllocationChange> {
+  return await harness.commit(async (tx): Promise<PiConversationAllocationChange> => {
+    if (await tx.submissionByRequest(conversationId, requestId)) {
+      return { kind: "unchanged" };
     }
+    const change = await allocatePiConversation(tx, conversationId, turn.allocation);
+    await recordPendingPiAgentTurn(tx, requestId, turn);
+    return change;
   }, context);
 }
 
@@ -140,17 +165,22 @@ export async function recordAdmittedPiAgentTurn(
   }, context);
 }
 
-/** Forgets a recorded turn whose prompt Pi did not admit; an admitted submission keeps its turn. */
+/**
+ * Forgets a recorded turn whose prompt Pi did not admit, and bills the conversation's usage as
+ * before it was recorded, undoing `change`; an admitted submission keeps its turn.
+ */
 export async function withdrawPiAgentTurn(
   harness: Harness,
   conversationId: ConversationId,
   requestId: string,
+  change: PiConversationAllocationChange,
   context: Context,
 ): Promise<void> {
   await harness.commit(async (tx) => {
     const turns = await tx.doc(PiAgentTurnsDoc);
     if (!(await tx.submissionByRequest(conversationId, requestId))) {
       delete turns.pending[requestId];
+      await restorePiConversationAllocation(tx, conversationId, change);
     }
   }, context);
 }
@@ -236,13 +266,17 @@ export async function forgetReportedQueuedPiCompaction(
   }, context);
 }
 
-/** A compaction runs between turns, as the turn before it or whoever requested it. */
+/**
+ * A compaction runs between turns, as the turn before it or whoever requested it, and its usage is
+ * for that turn's allocation.
+ */
 export async function recordPiAgentCompactionTurn(
   harness: Harness,
   turn: PiAgentTurn,
   context: Context,
 ): Promise<void> {
   await harness.commit(async (tx) => {
+    await allocatePiConversation(tx, ROOT_CONVERSATION_ID, turn.allocation);
     (await tx.doc(PiAgentTurnsDoc)).latest = storedTurn(turn);
   }, context);
 }

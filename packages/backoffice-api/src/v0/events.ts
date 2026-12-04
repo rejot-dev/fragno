@@ -6,6 +6,7 @@ import {
   automationActorsSchema,
   automationStewardSchema,
 } from "./automation";
+import { type BackofficeAllocation, storedBackofficeAllocationSchema } from "./shared/allocation";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 import { type BackofficeContextScope, backofficeContextScopeSchema } from "./shared/scope";
 
@@ -65,6 +66,8 @@ export type AutomationEvent = {
   sequence: string | null;
   payload: AutomationEventPayload;
   actors: AutomationActors;
+  /** Whom the work the event starts is for; see `BackofficeAllocation`. */
+  allocation: BackofficeAllocation;
   subject?: AutomationEventSubject | null;
   causation: AutomationEventCausation;
 };
@@ -163,6 +166,8 @@ export const automationEventSchema = z.lazy(() =>
     ),
     payload: z.record(z.string(), z.unknown()),
     actors: automationActorsSchema,
+    // Events recorded before allocations existed are unallocated.
+    allocation: storedBackofficeAllocationSchema,
     subject: z.preprocess((value) => value ?? null, automationEventSubjectSchema.nullable()),
     // Events recorded before causation was tracked read as origins.
     causation: z.preprocess((value) => value ?? { kind: "origin" }, automationEventCausationSchema),

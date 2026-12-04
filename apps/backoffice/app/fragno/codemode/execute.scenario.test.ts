@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, assert, expect, test } from "vitest";
 
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { allBackofficePermissionRequirements } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
   backofficeScopePathSegment,
@@ -47,6 +48,7 @@ function executionTool(ctx: BackofficeScenarioContext, execution: BackofficeExec
       readActiveTurn: async () => ({
         actors: execution.actors,
         scopeRestriction: backofficeExecutionScopeRestriction(execution),
+        allocation: UNALLOCATED,
         agent: {
           model: { provider: "test", modelId: "test", thinkingLevel: "low" },
           instructions: "",
@@ -411,6 +413,7 @@ test("Codemode execution retains unavailable-tool diagnostics without granting c
           const tool = executionTool(ctx, {
             ...createBackofficeUserExecution({ scope, userId: "owner" }),
             scopeRestriction: scope,
+            allocation: UNALLOCATED,
           });
           const result = await tool.execute(
             { code: 'async () => await context.org("acme").projects.list({})' },

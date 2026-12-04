@@ -1,8 +1,9 @@
-// The Workers test pool loads the main module on first Durable Object access; load it untimed.
 import "../../../workers/vitest-env";
 
 import { afterAll, describe, expect, test, assert } from "vitest";
 
+// The Workers test pool loads the main module on first Durable Object access; load it untimed.
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   type BackofficeContextScope,
   backofficeScopePathSegment,
@@ -680,6 +681,7 @@ describe("runBackofficeCodemode", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: projectScope,
           actors: { initiator: AUTOMATION_SYSTEM_INITIATOR, principal: null, delegation: [] },
         },
@@ -693,6 +695,7 @@ describe("runBackofficeCodemode", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: orgScope,
           actors: { initiator: AUTOMATION_SYSTEM_INITIATOR, principal: null, delegation: [] },
         },

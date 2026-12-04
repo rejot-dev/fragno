@@ -34,6 +34,7 @@ import type { PiAgentTurnProvenance } from "./pi-manager-schema";
 export const turnProvenanceSchema = piAgentTurnSchema.pick({
   actors: true,
   scopeRestriction: true,
+  allocation: true,
 });
 // A person's message resumes a stopped agent's queue; automations wait until someone does.
 export const promptRequestSchema = z.object({

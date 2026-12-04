@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, test, assert } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { instantiate } from "@fragno-dev/core";
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";
 
@@ -11,6 +13,7 @@ const scope = { kind: "org" as const, orgId: "org-1", jurisdiction: null };
 const usageEvent = (overrides: Partial<BillingEventInput> = {}): BillingEventInput => ({
   id: "pi:org-1:hook-1",
   scope,
+  allocation: UNALLOCATED,
   source: "pi",
   eventType: "operation.completed",
   occurredAt: "2026-07-16T12:00:00.000Z",

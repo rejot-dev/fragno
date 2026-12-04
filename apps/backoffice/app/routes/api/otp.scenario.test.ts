@@ -6,6 +6,7 @@ import path from "node:path";
 
 import type { AutomationExternalEntityRef } from "@fragno-dev/backoffice-api/v0/automation";
 import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import Database from "better-sqlite3";
 
 import {
@@ -73,6 +74,7 @@ function externalClaimExecution(orgId: string) {
   return {
     kind: "deferred" as const,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: { kind: "org" as const, orgId, jurisdiction: null },
     actors: {
       initiator: { ...identity, role: "initiator" as const },
@@ -365,6 +367,7 @@ describe("OTP public boundary security scenarios", () => {
           expect(events.filter((event) => event.source === "otp")).toMatchObject([
             {
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope,
               eventType: "identity.claim.completed",
               actors: { initiator: identity },

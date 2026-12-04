@@ -3,6 +3,7 @@ import { assert, expect, onTestFinished, test } from "vitest";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
 import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
 import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { instantiate } from "@fragno-dev/core";
@@ -255,7 +256,7 @@ async function piManagerQueue(scope: BackofficeContextScope = ORG_SCOPE) {
           delegate: piAgentActor(sendingAgent.scope, sendingAgent.agentName),
         })
       : execution;
-    return { actors, scopeRestriction: null };
+    return { actors, scopeRestriction: null, allocation: UNALLOCATED };
   }
 
   /** The event a real agent records for an answered turn and reports with its settlement. */
@@ -264,6 +265,7 @@ async function piManagerQueue(scope: BackofficeContextScope = ORG_SCOPE) {
       id: `pi:${agentName}:ended:${requestId}`,
       scope,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       source: "pi",
       eventType: "turn.completed",
       payload: { answerEntryId: 7 },

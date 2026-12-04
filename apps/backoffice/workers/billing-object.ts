@@ -10,6 +10,8 @@ import {
 } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type {
+  BillingAllocationNode,
+  BillingAllocationNodeInput,
   BillingEventInput,
   BillingFragment,
   BillingRecordEventResult,
@@ -126,6 +128,11 @@ export class BillingObject extends RpcTarget implements BillingCommands {
     return await fragment.callServices(() =>
       fragment.services.setUsageLimit({ ...input, period: this.#currentPeriod() }),
     );
+  }
+
+  async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {
+    const fragment = this.#getFragment();
+    return await fragment.callServices(() => fragment.services.getAllocationNode(input));
   }
 
   /** Producers record usage by the clock they share with this object, so limits read the same month. */

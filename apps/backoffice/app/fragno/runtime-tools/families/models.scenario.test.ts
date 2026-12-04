@@ -1,6 +1,7 @@
 import { assert, expect, test } from "vitest";
 
 import { MODELS_CLASSIFY_IMAGE_LIMITS } from "@fragno-dev/backoffice-api/v0/models";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { STATE_FILE_MAX_BYTES } from "@fragno-dev/backoffice-api/v0/state";
@@ -69,6 +70,7 @@ const triageAnswers = () =>
 const ticketOpened = {
   id: "ticket-1",
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope,
   source: "support",
   eventType: "ticket.opened",
@@ -159,6 +161,90 @@ test("a workflow routes a ticket by the classifier's answers and bills its organ
           meter: "ai.cost.total",
           quantity: "120000",
           eventCount: "1",
+        }),
+      ],
+    }),
+  );
+});
+
+test("a customer's event starts a workflow whose model calls are billed to that customer", async () => {
+  const forAcme = {
+    kind: "app",
+    appId: "helpdesk",
+    paths: { customer: ["acme", "ticket-1"] },
+  } as const;
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "allocated workflow model calls",
+      objects: allLocalObjects,
+      files: backofficeFiles.custom({
+        workspace: { "automations/ticket-triage.workflow.js": triageWorkflow },
+      }),
+      fakes: ({ fake }) => ({
+        classifier: fake.classifier({ answer: triageAnswers, inputTokens: 1_200 }),
+      }),
+      setup: ({ given }) => [
+        given.organization.exists({ id: scope.orgId, name: "Ada Labs" }),
+        given.router.route({
+          orgId: scope.orgId,
+          id: "triage",
+          name: "Triage tickets",
+          enabled: true,
+          priority: 10,
+          trigger: { kind: "event", source: "support", eventType: "ticket.opened", matcher: null },
+          action: {
+            kind: "start_workflow",
+            authority: {
+              kind: "organization-automation",
+              grants: [BACKOFFICE_PERMISSION.models.classify],
+            },
+            workflowScriptPath: "/workspace/automations/ticket-triage.workflow.js",
+            instanceIdTemplate: "triage-${event.id}",
+          },
+        }),
+      ],
+      steps: ({ when, then }) => [
+        when.automation.ingestEvent({ ...ticketOpened, allocation: forAcme }),
+        when.automation.ingestEvent({ ...ticketOpened, id: "ticket-2" }),
+        then.assert(
+          "the customer's classification is reported for it and its ticket, the other one for no one",
+          async ({ runtime, fakes }) => {
+            await runtime.drain();
+            expect(fakes.classifier?.calls).toHaveLength(2);
+            const billing = runtime.objects.billing.for(scope).commands;
+            const node = async (path: string[]) =>
+              await billing.getAllocationNode({
+                appId: "helpdesk",
+                axis: "customer",
+                path,
+                periods: [period],
+                children: { rankedBy: period, limit: 10 },
+              });
+            // The ticket's classification is the customer's whole cost, as a model call.
+            const ticket = await node(["acme", "ticket-1"]);
+            const [{ cost }] = ticket.periods;
+            expect(BigInt(cost.models)).toBeGreaterThan(0n);
+            expect(cost).toMatchObject({ total: cost.models, agents: "0", uncategorized: "0" });
+            expect(ticket.children).toEqual([]);
+            expect(await node([])).toEqual({
+              periods: [{ period, cost, own: expect.objectContaining({ total: "0" }) }],
+              children: [{ segment: "acme", periods: [{ period, cost }] }],
+              otherChildren: {
+                count: 0,
+                periods: [{ period, cost: expect.objectContaining({ total: "0" }) }],
+              },
+            });
+            expect((await node(["acme"])).children).toEqual([
+              { segment: "ticket-1", periods: [{ period, cost }] },
+            ]);
+          },
+        ),
+        then.billing.tracker({
+          scope,
+          period,
+          meter: "models.classifications",
+          quantity: "2",
+          eventCount: "2",
         }),
       ],
     }),

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
@@ -13,6 +14,7 @@ import { automationRouteAuthority, createAutomationRouteAuthorityResolver } from
 const organizationAutomationExecution = {
   kind: "deferred" as const,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   actors: {
     initiator: {

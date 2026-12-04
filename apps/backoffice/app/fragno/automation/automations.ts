@@ -125,6 +125,7 @@ const withTrustedWorkflowContext = ({
                 ...event,
                 scope: execution.scope,
                 scopeRestriction: backofficeExecutionScopeRestriction(execution),
+                allocation: execution.allocation,
                 actors: execution.actors,
               },
             }
@@ -132,6 +133,7 @@ const withTrustedWorkflowContext = ({
       execution: {
         scope: execution.scope,
         scopeRestriction: backofficeExecutionScopeRestriction(execution),
+        allocation: execution.allocation,
         actors: execution.actors,
         capabilityGrants: [],
       },
@@ -195,6 +197,7 @@ export const createAutomationsRuntime = (
         kind: "deferred",
         scope,
         scopeRestriction: params.execution.scopeRestriction,
+        allocation: params.execution.allocation,
         actors: params.execution.actors,
       },
       caller: { kind: "none" },

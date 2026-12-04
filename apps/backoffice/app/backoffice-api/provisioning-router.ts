@@ -21,6 +21,7 @@ import {
   type SendInvitationInput,
   type SendInvitationResult,
 } from "@fragno-dev/backoffice-api/v0/provisioning";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -465,6 +466,7 @@ export const backofficeProvisioningRouter = new Hono<{
     occurredAt: new Date().toISOString(),
     sequence: null,
     payload: { appId: app.id, input: input.data, result: output },
+    allocation: UNALLOCATED,
     actors: {
       initiator: { scope: "internal", type: "app", id: app.id, role: "initiator" },
       principal: null,

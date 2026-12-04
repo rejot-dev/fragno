@@ -12,6 +12,7 @@ import {
 } from "@fragno-dev/backoffice-api/v0/events";
 import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
 import { renderPiNotificationRequest } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
@@ -2015,6 +2016,7 @@ const getStore = (ctx: BackofficeScenarioContext, orgId: string) => {
       kind: "deferred",
       scopeRestriction: null,
       scope,
+      allocation: UNALLOCATED,
       actors: { initiator: AUTOMATION_SYSTEM_INITIATOR, principal: null, delegation: [] },
     },
   });
@@ -2418,6 +2420,7 @@ const buildOrganizationCreatedEvent = (input: OrganizationCreatedInput): Automat
         deletedAt: null,
       },
     },
+    allocation: UNALLOCATED,
     actors: {
       initiator: {
         scope: "internal",
@@ -2446,6 +2449,7 @@ const buildCapabilityConfiguredEvent = (input: CapabilityConfiguredInput): Autom
     capabilityLabel: input.capabilityLabel ?? input.capabilityId,
     ...input.payload,
   },
+  allocation: UNALLOCATED,
   actors: {
     initiator: AUTOMATION_SYSTEM_INITIATOR,
     principal: null,
@@ -2479,6 +2483,7 @@ const buildIdentityClaimCompletedEvent = (input: ConfirmClaimInput): AutomationE
       otpId: input.otpId,
       claimType: input.claimType ?? "identity_link",
     },
+    allocation: UNALLOCATED,
     actors: {
       initiator: actor,
       principal: null,
@@ -3452,6 +3457,7 @@ const buildStepBuilders = <
                   kind: "deferred",
                   scopeRestriction: null,
                   scope: event.scope,
+                  allocation: event.allocation,
                   actors: event.actors,
                 },
                 replyTo: input.replyTo ?? null,

@@ -6,6 +6,7 @@ import {
   automationEventListResultSchema,
   type AutomationEvent,
 } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type {
   BackofficeRootOwner,
   BackofficeScopeIdNames,
@@ -811,6 +812,7 @@ test("each workflow tick is a billed run that publishes no run events", async ()
   const started: AutomationEvent = {
     id: "cool-down-started",
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: execution.scope,
     source: "custom",
     eventType: "cool-down.requested",
@@ -1087,6 +1089,7 @@ test("a workflow tick that loses the bridge runs again instead of erroring its w
   const started: AutomationEvent = {
     id: "resilient-started",
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: execution.scope,
     source: "custom",
     eventType: "resilient.requested",
@@ -1144,6 +1147,7 @@ test("a guest that fakes the bridge's interruption errors its workflow instead o
   const started: AutomationEvent = {
     id: "forged-started",
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: execution.scope,
     source: "custom",
     eventType: "forged.requested",
@@ -1196,6 +1200,7 @@ test("an errored workflow and its failed tick each report their outcome once", a
   const started: AutomationEvent = {
     id: "broken-started",
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: execution.scope,
     source: "custom",
     eventType: "broken.requested",

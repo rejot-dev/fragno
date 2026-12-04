@@ -1,6 +1,11 @@
 import type { BackofficeApi, BackofficeApiImplementation } from "@fragno-dev/backoffice-api/api";
 import { createOpenApiDocument } from "@fragno-dev/backoffice-api/openapi";
 import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import {
+  BACKOFFICE_ALLOCATION_HEADER,
+  type BackofficeAllocationRequest,
+  backofficeAllocationRequestSchema,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
 import {
   type BackofficeContextScope,
@@ -94,7 +99,20 @@ async function authorizeApiRequest(
   }
 
   const credential = verification.payload;
+  const allocation = requestAllocation(request);
+  if (allocation instanceof Response) {
+    return { ok: false, response: allocation };
+  }
   if (credential.aud === ACCESS_TOKEN_AUDIENCE) {
+    if (allocation !== null) {
+      return {
+        ok: false,
+        response: apiError(
+          "invalid_request",
+          `Only installed apps allocate their requests' work with ${BACKOFFICE_ALLOCATION_HEADER}.`,
+        ),
+      };
+    }
     try {
       return {
         ok: true,
@@ -119,7 +137,11 @@ async function authorizeApiRequest(
       response: apiError("forbidden", "The credential does not permit this scope."),
     };
   }
-  const actors = { actor: credential.actor, installation: credential.installation };
+  const actors = {
+    actor: credential.actor,
+    installation: credential.installation,
+    allocation,
+  };
   if (backofficeScopeContains(credential.scopeRestriction, target)) {
     return {
       ok: true,
@@ -193,6 +215,27 @@ async function authorizeWatchTicket(
     };
   }
   return { ok: true, execution };
+}
+
+/** What an installed app allocates its request's work to, if it says. */
+function requestAllocation(request: Request): BackofficeAllocationRequest | null | Response {
+  const header = request.headers.get(BACKOFFICE_ALLOCATION_HEADER);
+  if (header === null) {
+    return null;
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(header);
+  } catch {
+    return apiError("invalid_request", `${BACKOFFICE_ALLOCATION_HEADER} must be JSON.`);
+  }
+  const parsed = backofficeAllocationRequestSchema.safeParse(value);
+  return parsed.success
+    ? parsed.data
+    : apiError(
+        "invalid_request",
+        `${BACKOFFICE_ALLOCATION_HEADER} is invalid: ${z.prettifyError(parsed.error)}`,
+      );
 }
 
 /** The scope a `/scopes/<scope>/<name>` request names. */

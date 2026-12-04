@@ -1,4 +1,5 @@
 import type { WebhookEndpointChangedPayload } from "@fragno-dev/api-fragment/definition";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   type BackofficeRoutableScope,
   backofficeRoutableScopeSchema,
@@ -222,6 +223,7 @@ export class ApiObject extends RpcTarget implements ApiCommands {
             occurredAt: payload.receivedAt,
             sequence: null,
             payload: { ...payload },
+            allocation: UNALLOCATED,
             actors: {
               initiator: AUTOMATION_SYSTEM_INITIATOR,
               principal: null,

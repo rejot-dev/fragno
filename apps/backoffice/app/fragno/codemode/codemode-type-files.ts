@@ -43,6 +43,8 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
     "Files in /workspace and /static, and temporary links to them. Read for file work beyond searching, reading, and writing, or to link or move files.",
   blobs:
     "Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.",
+  billing:
+    "Usage an installed app allocated to its customers and tasks, as recorded in the ledger that paid for it. Read when acting for an installed app that reports its usage.",
   shares:
     "Read-only shares of /workspace folders and blobs with other scopes, read at /shared/<name>/. Read to give another scope access to files without copying them.",
   account:

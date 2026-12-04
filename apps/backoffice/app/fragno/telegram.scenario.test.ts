@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
@@ -184,6 +185,7 @@ test("a Telegram group message acts as its sender's linked user, never as one li
                 {
                   kind: "deferred",
                   scopeRestriction: null,
+                  allocation: UNALLOCATED,
                   scope: ORG_SCOPE,
                   actors: {
                     initiator: {

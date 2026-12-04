@@ -1,5 +1,6 @@
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
 import { projectSlugSchema } from "@fragno-dev/backoffice-api/v0/projects";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   type BackofficeContextScope,
   type BackofficeProjectOwner,
@@ -96,6 +97,7 @@ const triggerProjectEvent = ({
     occurredAt,
     sequence: null,
     payload: buildProjectPayload(project, timestamps),
+    allocation: UNALLOCATED,
     actors: {
       initiator: AUTOMATION_SYSTEM_INITIATOR,
       principal: null,

@@ -1,5 +1,7 @@
 import { assert, describe, expect, test, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { CloudflareDurableObjectFactory } from "./cloudflare-durable-object-factory";
 import {
   BACKOFFICE_INTERNAL_CONTEXT_HEADER,
@@ -15,6 +17,7 @@ const address = {
 const execution = {
   kind: "deferred" as const,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null } as const,
   actors: {
     initiator: {

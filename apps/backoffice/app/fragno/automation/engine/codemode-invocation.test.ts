@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";
@@ -28,6 +29,7 @@ const execution = createBackofficeUserExecution({
 const event: AutomationEvent = {
   id: "invocation-1",
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: execution.scope,
   source: "test",
   eventType: "canonical.requested",
@@ -62,6 +64,7 @@ describe("codemode invocation preparation", () => {
         trigger: { type: "event", event },
         execution: {
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: execution.scope,
           actors: execution.actors,
           capabilityGrants: [],

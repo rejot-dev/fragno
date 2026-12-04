@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, expect, test } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 
@@ -62,6 +63,7 @@ test("Node checkpoints and replays workflow codemode across fresh Worker WebSock
           event: {
             id: "remote-event",
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope,
             source: "scenario",
             eventType: "remote.workflow.requested",
@@ -132,6 +134,7 @@ test("remote event consumption and sleep resume with Date values intact", async 
           event: {
             id: "wait-event",
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope,
             source: "scenario",
             eventType: "remote.wait.requested",
@@ -204,6 +207,7 @@ test("interruption preserves host retry scheduling without falsely committing to
           event: {
             id: "interrupted-event",
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope,
             source: "scenario",
             eventType: "remote.interrupted.requested",
@@ -270,6 +274,7 @@ test("permanent guest failures bypass the real Node runner's configured retry po
             id: "permanent-event",
             scope,
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             source: "scenario",
             eventType: "remote.permanent.requested",
             occurredAt: "2026-10-05T00:00:00Z",

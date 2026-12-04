@@ -207,7 +207,7 @@ export type PiAgentAdmission =
 export function admitPiAgentTurn(
   definition: PiAgentAdmissionDefinition | null,
   agentName: string,
-  provenance: Pick<PiAgentTurn, "actors" | "scopeRestriction">,
+  provenance: Pick<PiAgentTurn, "actors" | "scopeRestriction" | "allocation">,
   availableModels: readonly PiAvailableModel[],
   chosen: PiAgentModelChoice | null,
 ): PiAgentAdmission {
@@ -240,7 +240,7 @@ export function admitPiAgentTurn(
  */
 export function piAgentTurnOf(
   definition: PiAgentAdmissionDefinition,
-  provenance: Pick<PiAgentTurn, "actors" | "scopeRestriction">,
+  provenance: Pick<PiAgentTurn, "actors" | "scopeRestriction" | "allocation">,
   model: PiAgentModelChoice | null,
 ): PiAgentTurn {
   return {

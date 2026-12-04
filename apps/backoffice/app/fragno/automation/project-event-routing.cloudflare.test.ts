@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi, assert } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   codemodeExecutionService,
   createCodemodeServiceExecutor,
@@ -191,6 +192,7 @@ describe("project automation event routing", () => {
     const event: AutomationEvent = {
       id: "org-event-1",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId, jurisdiction: null },
       source: "test",
       eventType: "org.event",
@@ -371,6 +373,7 @@ describe("project automation event routing", () => {
     const event: AutomationEvent = {
       id: "org-event-archived",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId, jurisdiction: null },
       source: "test",
       eventType: "org.event",

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { createWorkflowsTestHarness } from "@fragno-dev/workflows/test";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
@@ -36,6 +37,7 @@ describe("executeWorkflowCodemodeAutomation", () => {
     const event: AutomationEvent = {
       id: "event-workflow-list-hook-scopes",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org-1", jurisdiction: null },
       source: "auth",
       eventType: "organization.created",
@@ -133,6 +135,7 @@ describe("executeWorkflowCodemodeAutomation", () => {
         trigger: { type: "manual", payload: {} },
         execution: {
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: execution.scope,
           actors: execution.actors,
           capabilityGrants: [
@@ -166,6 +169,7 @@ describe("executeWorkflowCodemodeAutomation", () => {
     const event: AutomationEvent = {
       id: "event-workflow-egress",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org-1", jurisdiction: null },
       source: "test",
       eventType: "workflow.egress",

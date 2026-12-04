@@ -1,5 +1,6 @@
 import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
 import type { PiAgentDefinitionCreate } from "@fragno-dev/backoffice-api/v0/pi";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import type { PackageInstallationOutcome } from "@/fragno/automation/package-installations";
 import { AutomationStewardError } from "@/fragno/automation/stewards";
@@ -44,7 +45,11 @@ export async function applyPackageAgents(
 ): Promise<PackageInstallationOutcome> {
   try {
     await fragment.callServices(() =>
-      fragment.services.applyPackageAgents(listingId, agents, { actors, scopeRestriction: null }),
+      fragment.services.applyPackageAgents(listingId, agents, {
+        actors,
+        scopeRestriction: null,
+        allocation: UNALLOCATED,
+      }),
     );
     return { ok: true };
   } catch (error) {
@@ -61,6 +66,10 @@ export async function removePackageAgents(
   { listingId, actors }: { listingId: string; actors: AutomationActors },
 ): Promise<string[]> {
   return await fragment.callServices(() =>
-    fragment.services.removePackageAgents(listingId, { actors, scopeRestriction: null }),
+    fragment.services.removePackageAgents(listingId, {
+      actors,
+      scopeRestriction: null,
+      allocation: UNALLOCATED,
+    }),
   );
 }

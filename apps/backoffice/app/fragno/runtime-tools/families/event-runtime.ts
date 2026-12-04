@@ -278,6 +278,8 @@ export function createEventRuntime(options: CreateEventRuntimeOptions): EventRun
         sequence: null,
         payload: normalizeEventPayload(payload),
         actors: options.emittedEventActors ?? options.execution.actors,
+        // What the event starts is for whom the work that fired it is.
+        allocation: options.execution.allocation,
         subject:
           resolvedTargetScope.kind === "project"
             ? {

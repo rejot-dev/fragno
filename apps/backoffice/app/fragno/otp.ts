@@ -1,3 +1,4 @@
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { z } from "zod";
 
@@ -82,6 +83,7 @@ export const buildIdentityClaimCompletedAutomationEvent = (input: {
     otpId: input.otp.id,
     claimType: input.otp.type,
   },
+  allocation: UNALLOCATED,
   actors: {
     initiator: { ...input.claim.actor, role: "initiator" },
     principal: null,

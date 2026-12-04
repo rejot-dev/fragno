@@ -1,5 +1,7 @@
 import { expect, test, assert } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { createBackofficeServiceExecution } from "@/backoffice-runtime/context";
 import type { InMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
@@ -145,6 +147,7 @@ test("an organization is billed for prerecorded transcription but not for realti
             const personal = createReson8Runtime({
               reson8: createReson8Server(platformApiKey, provider.fetch),
               scope: owner,
+              allocation: UNALLOCATED,
               billing: usageBillingForScope(runtime.services, owner),
               nowEpochMs: () => Date.now(),
             });

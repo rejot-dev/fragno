@@ -6,6 +6,7 @@ import {
   type MarketplaceScope,
   type MarketplaceVisibility,
 } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -432,6 +433,7 @@ describe("Marketplace package publication scenarios", () => {
                 scope: USER_SCOPE,
                 scopeRestriction: executionKind === "request" ? USER_SCOPE : null,
                 actors: execution.actors,
+                allocation: UNALLOCATED,
               });
               expect(stored?.intent.release.owner).toEqual({
                 scope: ORG_OWNER,

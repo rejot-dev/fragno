@@ -6,6 +6,10 @@ import {
   backofficeProvisioningOperations,
   type BackofficeProvisioningOperationId,
 } from "./provisioning";
+import {
+  BACKOFFICE_ALLOCATION_HEADER,
+  type BackofficeAllocationRequest,
+} from "./shared/allocation";
 import { backofficeScopePathSegment, type BackofficeContextScope } from "./shared/scope";
 
 type Operations = typeof backofficeApiV0.operations;
@@ -23,6 +27,11 @@ export type BackofficeApiClient = {
     operationId: TId,
     ...input: OperationInputArgs<TId>
   ): Promise<z.output<Operations[TId]["output"]>>;
+  /**
+   * A client whose calls allocate their work to `allocation`: everything they start, and its usage,
+   * is for that customer and task. Only installed apps allocate.
+   */
+  allocate(allocation: BackofficeAllocationRequest): BackofficeApiClient;
 };
 
 /**
@@ -74,7 +83,20 @@ export function createBackofficeApiClient({
   accessToken: string;
   fetch: typeof globalThis.fetch;
 }): BackofficeApiClient {
+  return allocatedBackofficeApiClient({ origin, accessToken, fetch }, null);
+}
+
+function allocatedBackofficeApiClient(
+  connection: { origin: string; accessToken: string; fetch: typeof globalThis.fetch },
+  allocation: BackofficeAllocationRequest | null,
+): BackofficeApiClient {
+  const { origin, accessToken, fetch } = connection;
+  const headers: Record<string, string> = {
+    authorization: `Bearer ${accessToken}`,
+    ...(allocation === null ? {} : { [BACKOFFICE_ALLOCATION_HEADER]: JSON.stringify(allocation) }),
+  };
   return {
+    allocate: (next) => allocatedBackofficeApiClient(connection, next),
     async call(scope, operationId, ...input) {
       const url = new URL(
         `/api/${backofficeApiV0.version}/scopes/${backofficeScopePathSegment(scope)}/${operationId}`,
@@ -85,13 +107,10 @@ export function createBackofficeApiClient({
         response = await fetch(
           url,
           input.length === 0
-            ? { method: "POST", headers: { authorization: `Bearer ${accessToken}` } }
+            ? { method: "POST", headers }
             : {
                 method: "POST",
-                headers: {
-                  authorization: `Bearer ${accessToken}`,
-                  "content-type": "application/json",
-                },
+                headers: { ...headers, "content-type": "application/json" },
                 body: JSON.stringify(input[0]),
               },
         );

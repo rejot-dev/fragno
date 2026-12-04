@@ -1,3 +1,5 @@
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { unrestrictedBackofficeAuthorityResolver } from "@/backoffice-runtime/authority-resolver";
 import { BackofficeKernel, noopBackofficeKernelObserver } from "@/backoffice-runtime/kernel";
 
@@ -12,6 +14,7 @@ export const EMPTY_BASH_HOST_CONTEXT: BashHostContext = {
   execution: {
     kind: "deferred" as const,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: { kind: "system" },
     actors: {
       initiator: { scope: "internal", type: "system", id: "backoffice", role: "initiator" },

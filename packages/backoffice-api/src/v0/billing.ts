@@ -1,0 +1,124 @@
+import { z } from "zod";
+
+import type { BackofficeApiOperation } from "../api";
+import {
+  BACKOFFICE_ALLOCATION_MAX_SEGMENTS,
+  backofficeAllocationAxisSchema,
+  backofficeAllocationSegmentSchema,
+} from "./shared/allocation";
+import { BACKOFFICE_PERMISSION } from "./shared/permissions";
+
+/**
+ * What AI cost, in nano-USD: the total, and the kind of work it paid for, which Backoffice records
+ * with each charge. Each charge adds to the total and to one kind; usage recorded before kinds
+ * existed is in the total only.
+ */
+export const BACKOFFICE_AI_COST_METERS = {
+  total: "ai.cost.total",
+  /** Agents' turns, such as a Pi agent answering a prompt. */
+  agents: "ai.cost.agents",
+  /** Model calls: classification, extraction, and image generation. */
+  models: "ai.cost.models",
+  workersAi: "ai.cost.workers-ai",
+  webSearch: "ai.cost.web-search",
+} as const;
+
+const billingPeriodSchema = z
+  .string()
+  .regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u, "A period is a UTC month: YYYY-MM.");
+
+/** A nano-USD amount: an integer that can outgrow JavaScript numbers. */
+const nanoUsdSchema = z.string().regex(/^\d+$/u);
+
+/**
+ * What AI cost, in nano-USD, by the kind of work it paid for. `uncategorized` is what was charged
+ * before Backoffice recorded kinds; the kinds and it add up to `total`.
+ */
+export const billingAiCostSchema = z.lazy(() =>
+  z.object({
+    total: nanoUsdSchema,
+    agents: nanoUsdSchema.describe("Agents' turns, such as a Pi agent answering a prompt."),
+    models: nanoUsdSchema.describe("Model calls: classification, extraction, image generation."),
+    workersAi: nanoUsdSchema,
+    webSearch: nanoUsdSchema,
+    uncategorized: nanoUsdSchema.describe("Charged before Backoffice recorded kinds."),
+  }),
+);
+
+export type BillingAiCost = z.output<typeof billingAiCostSchema>;
+
+/** The most children one read of a node returns. */
+export const BILLING_ALLOCATION_NODE_MAX_CHILDREN = 200;
+
+export const billingAllocationNodeInputSchema = z.lazy(() =>
+  z
+    .object({
+      axis: backofficeAllocationAxisSchema.describe("The axis whose tree to read, such as client."),
+      path: z
+        .array(backofficeAllocationSegmentSchema)
+        .max(BACKOFFICE_ALLOCATION_MAX_SEGMENTS)
+        .describe("The node's path on the axis, coarsest segment first; [] is the axis's root."),
+      periods: z
+        .array(billingPeriodSchema)
+        .min(1)
+        .max(12)
+        .refine((periods) => new Set(periods).size === periods.length, "Periods are distinct.")
+        .describe("The UTC months, YYYY-MM."),
+      children: z
+        .object({
+          rankedBy: billingPeriodSchema.describe("The period whose cost ranks the children."),
+          limit: z.number().int().min(1).max(BILLING_ALLOCATION_NODE_MAX_CHILDREN),
+        })
+        .describe(
+          "Which children to return: the costliest in `rankedBy`, at most `limit`; the rest are summed.",
+        ),
+    })
+    .refine(
+      (input) => input.periods.includes(input.children.rankedBy),
+      "Children are ranked by one of the periods read.",
+    ),
+);
+
+export const billingAllocationNodeOutputSchema = z.lazy(() =>
+  z.object({
+    periods: z
+      .array(
+        z.object({
+          period: z.string(),
+          cost: billingAiCostSchema.describe("The node's cost, everything under it included."),
+          own: billingAiCostSchema.describe(
+            "The cost allocated to the node's path itself, in none of its children.",
+          ),
+        }),
+      )
+      .describe("Each period asked for, in order."),
+    children: z
+      .array(
+        z.object({
+          segment: z.string(),
+          periods: z.array(z.object({ period: z.string(), cost: billingAiCostSchema })),
+        }),
+      )
+      .describe(
+        "The node's costliest children in the ranking period, costliest first, each with every period asked for.",
+      ),
+    otherChildren: z
+      .object({
+        count: z.number().int().nonnegative(),
+        periods: z.array(z.object({ period: z.string(), cost: billingAiCostSchema })),
+      })
+      .describe(
+        "The node's other children that cost anything in the periods: how many, and what they cost together.",
+      ),
+  }),
+);
+
+export const billingOperations = {
+  "billing.allocations.node": {
+    description:
+      "Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children in one period, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.",
+    permissions: [BACKOFFICE_PERMISSION.billing.read],
+    input: billingAllocationNodeInputSchema,
+    output: billingAllocationNodeOutputSchema,
+  },
+} as const satisfies Record<string, BackofficeApiOperation>;

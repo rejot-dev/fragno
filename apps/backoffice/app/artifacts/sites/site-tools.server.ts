@@ -1,4 +1,5 @@
 import type { AutomationActor } from "@fragno-dev/backoffice-api/v0/automation";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { CodemodeToolResult } from "@fragno-dev/codemode/execution/codemode-activation-contract";
@@ -118,6 +119,7 @@ function siteToolExecution({
     kind: "deferred",
     scope,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     actors: { initiator: siteInitiator(sitePath), principal: builder, delegation: [] },
   };
 }

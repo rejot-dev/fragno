@@ -2,6 +2,7 @@ import { assert, describe, expect, test } from "vitest";
 
 import { automationActorsSchema } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
   backofficeScopeOrganization,
@@ -192,6 +193,7 @@ function githubPullRequestWebhookEvent(action: "opened" | "synchronize"): Automa
   return {
     id: `github:pull-request:${action}:delivery-1`,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: { kind: "org", orgId: "org-1", jurisdiction: null },
     source: "github",
     eventType: "webhook.received",

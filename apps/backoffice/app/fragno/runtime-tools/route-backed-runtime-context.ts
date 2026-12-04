@@ -24,6 +24,7 @@ import {
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
 import { createBackofficeStaticFileCollection } from "@/files/content/static";
+import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
 import {
   resolveAutomationScriptPath,
   type AutomationSourceReader,
@@ -68,6 +69,7 @@ import { createAccountRuntime } from "@/fragno/runtime-tools/families/account-ru
 import { createAdminRuntime } from "@/fragno/runtime-tools/families/admin-runtime";
 import { createAppsRuntime } from "@/fragno/runtime-tools/families/apps-runtime";
 import { createBackofficeCapabilitiesRuntime } from "@/fragno/runtime-tools/families/backoffice-capabilities";
+import { createBillingRuntime } from "@/fragno/runtime-tools/families/billing-runtime";
 import { createBlobsRuntime } from "@/fragno/runtime-tools/families/blobs-runtime";
 import { createBrowserRunMeter } from "@/fragno/runtime-tools/families/browser-run-usage";
 import { createCloudflareRuntime } from "@/fragno/runtime-tools/families/cloudflare-runtime";
@@ -277,6 +279,15 @@ const createRuntimeContext = ({
   const installationOwner =
     execution.scope.kind === "org" || execution.scope.kind === "user" ? execution.scope : null;
   const userId = userPrincipalId(execution);
+  const allocatingAppId = installedAppIdOfActors(execution.actors);
+  // A ledger holds the owner's usage across all its projects, so only work in the owner's own
+  // scope, under no narrower ceiling, reads it.
+  const executionCeiling = backofficeExecutionScopeRestriction(execution);
+  const billingOwner =
+    installationOwner &&
+    (executionCeiling === null || backofficeContextScopesEqual(executionCeiling, installationOwner))
+      ? installationOwner
+      : null;
   const stateBackend =
     execution.scope.kind === "system" || runtime.config.bindings.upload
       ? createRuntimeStateBackend({ runtime, kernel, execution })
@@ -304,6 +315,7 @@ const createRuntimeContext = ({
   const meterBrowserRun = createBrowserRunMeter({
     runtime,
     scope: execution.scope,
+    allocation: execution.allocation,
     nowEpochMs: Date.now,
   });
 
@@ -352,6 +364,16 @@ const createRuntimeContext = ({
                 automationsFor: automationsOf,
               }),
               sharingObject: (scope) => kernel.scoped("BLOBS", scope, runtime.objects.blobs).http,
+            }),
+          }
+        : null,
+    // An installed app reads its own allocations in the ledger that paid for them.
+    billing:
+      runtime.config.bindings.billing && allocatingAppId && billingOwner
+        ? {
+            runtime: createBillingRuntime({
+              billing: () => runtime.objects.billing.for(billingOwner).commands,
+              appId: allocatingAppId,
             }),
           }
         : null,
@@ -508,7 +530,7 @@ const createRuntimeContext = ({
         search: async (input) =>
           await kernel
             .scoped("PI_MANAGER", execution.scope, runtime.objects.piManager)
-            .commands.searchWeb(input),
+            .commands.searchWeb({ ...input, allocation: execution.allocation }),
       }),
     },
     // Builds run codemode, and a page build loads this module, so builders are imported per use.
@@ -594,15 +616,15 @@ const createRuntimeContext = ({
         classify: async (request) =>
           await kernel
             .scoped("PI_MANAGER", execution.scope, runtime.objects.piManager)
-            .commands.classify({ request }),
+            .commands.classify({ request, allocation: execution.allocation }),
         generateImage: async (request) =>
           await kernel
             .scoped("PI_MANAGER", execution.scope, runtime.objects.piManager)
-            .commands.generateImage({ request }),
+            .commands.generateImage({ request, allocation: execution.allocation }),
         extract: async (request) =>
           await kernel
             .scoped("PI_MANAGER", execution.scope, runtime.objects.piManager)
-            .commands.extract({ request }),
+            .commands.extract({ request, allocation: execution.allocation }),
       },
     },
     event: {
@@ -714,6 +736,7 @@ const createRuntimeContext = ({
           runtime: createReson8Runtime({
             reson8: runtime.reson8,
             scope: execution.scope,
+            allocation: execution.allocation,
             billing: usageBillingForScope(runtime, execution.scope),
             nowEpochMs: Date.now,
           }),

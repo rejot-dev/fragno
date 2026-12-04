@@ -3,6 +3,7 @@ import { assert, describe, expect, test } from "vitest";
 import type { AutomationRouteCreateInput } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
 import { MARKETPLACE_LOCK_PATH } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -381,6 +382,7 @@ describe("package installation scenarios", () => {
     const event: AutomationEvent = {
       id: "install-1",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: TARGET_SCOPE,
       source: "packages-test",
       eventType: "install",

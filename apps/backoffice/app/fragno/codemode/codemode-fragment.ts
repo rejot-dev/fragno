@@ -1,4 +1,8 @@
 import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import {
+  type BackofficeAllocation,
+  storedBackofficeAllocationSchema,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type {
   CodemodeActivation,
@@ -85,6 +89,7 @@ export type CodemodeRunContext = {
   origin: CodemodeRunOrigin;
   actors: AutomationActors;
   scopeRestriction: BackofficeContextScope | null;
+  allocation: BackofficeAllocation;
 };
 
 export type CodemodeRunStartedHookPayload = CodemodeRunContext &
@@ -231,6 +236,13 @@ const codemodeSchema = schema("codemode", (s) =>
         .addColumn("output", column("string").nullable())
         .addColumn("settledAt", column("timestamp").nullable())
         .createIndex(CODEMODE_TOOL_CALL_ORDER_INDEX, ["runId", "sequence"]),
+    )
+    // Null for runs started before allocations existed, which are unallocated.
+    .alterTable("run", (t) =>
+      t.addColumn(
+        "allocation",
+        (column("json") as Column<"json", BackofficeAllocation, BackofficeAllocation>).nullable(),
+      ),
     ),
 );
 
@@ -277,6 +289,7 @@ function codemodeRunFromRecord(record: {
   origin: CodemodeRunOrigin;
   actors: AutomationActors;
   scopeRestriction: BackofficeContextScope | null;
+  allocation: BackofficeAllocation | null;
   workflowInstanceId: string | null;
   outcome: CodemodeRunOutcome | null;
   createdAt: Date;
@@ -287,6 +300,7 @@ function codemodeRunFromRecord(record: {
     origin: record.origin,
     actors: record.actors,
     scopeRestriction: record.scopeRestriction,
+    allocation: storedBackofficeAllocationSchema.parse(record.allocation),
     createdAt: record.createdAt.toISOString(),
   };
   return record.outcome === null ? { ...run, status: "running" } : { ...run, ...record.outcome };
@@ -409,6 +423,7 @@ const codemodeFragmentDefinition = defineFragment<CodemodeFragmentConfig>("codem
               origin: run.origin,
               actors: run.actors,
               scopeRestriction: run.scopeRestriction,
+              allocation: storedBackofficeAllocationSchema.parse(run.allocation),
               runId,
               ...codemodeRunActivationIdentity(run),
               startedAt: run.createdAt.toISOString(),

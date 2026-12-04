@@ -108,6 +108,7 @@ type PageRelations = {
     rootEventId: string | null;
     routesMatched: PageSqlBoolean;
     sequence: string | null;
+    allocation: PageSqlJson | null;
     position: number;
   };
   /** Each key's state for event types whose definition has a keyPath: a copy of the latest event with that key, which outlives the event. key is what keyPath read, keyPath the key path that read it, eventId the event's id, and payload its payload, such as payload ->> '$.status'. States read with a key path the type no longer has stay until an agent deletes them. */

@@ -197,7 +197,12 @@ export function createWorkersAiIntegration({
                   execution: context.execution,
                   operation: BACKOFFICE_PERMISSION.models.run,
                   resource: { model },
-                  execute: () => getPiManager(context).runWorkersAi({ model, input: parsed.data }),
+                  execute: () =>
+                    getPiManager(context).runWorkersAi({
+                      model,
+                      input: parsed.data,
+                      allocation: context.execution.allocation,
+                    }),
                 });
                 // Parsing drops properties the contract does not name, so callers get its shape.
                 const answer = output.safeParse(result);

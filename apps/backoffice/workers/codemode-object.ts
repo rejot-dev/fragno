@@ -1,4 +1,5 @@
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   backofficeContextScopesEqual,
   type BackofficeContextScope,
@@ -182,6 +183,7 @@ function codemodeRunFailedEvent(
   const {
     actors,
     scopeRestriction,
+    allocation,
     billingOrganizationId: _legacy,
     ...payload
   } = run as typeof run & {
@@ -198,6 +200,8 @@ function codemodeRunFailedEvent(
     sequence: null,
     payload,
     actors,
+    // Hooks queued before allocations existed carry none.
+    allocation: storedBackofficeAllocationSchema.parse(allocation),
     subject: { scope, runId: run.runId },
     causation: { kind: "origin" },
   };
@@ -260,6 +264,8 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
         {
           id: `codemode-run:${run.runId}`,
           scope,
+          // Hooks queued before allocations existed carry none.
+          allocation: storedBackofficeAllocationSchema.parse(run.allocation),
           source: "codemode",
           eventType: "run.started",
           occurredAt: run.startedAt,
@@ -475,6 +481,7 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
           {
             actors: execution.actors,
             scopeRestriction: backofficeExecutionScopeRestriction(execution),
+            allocation: execution.allocation,
             origin,
           },
           host,

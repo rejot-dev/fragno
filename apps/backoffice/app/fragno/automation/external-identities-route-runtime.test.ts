@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 
 import { createRouteBackedAutomationIdentityRuntime } from "./external-identities-route-runtime";
@@ -7,6 +9,7 @@ import { createRouteBackedAutomationIdentityRuntime } from "./external-identitie
 const execution: BackofficeExecutionContext = {
   kind: "deferred" as const,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   actors: {
     initiator: {

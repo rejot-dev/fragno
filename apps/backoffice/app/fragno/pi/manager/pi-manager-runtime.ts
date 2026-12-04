@@ -257,6 +257,7 @@ export function createPiManagerRuntime(input: {
           provenance: {
             actors: input.execution.actors,
             scopeRestriction: backofficeExecutionScopeRestriction(input.execution),
+            allocation: input.execution.allocation,
           },
           context: { propagationContext: null },
         }),
