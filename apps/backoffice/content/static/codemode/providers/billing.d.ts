@@ -1,7 +1,7 @@
 // Usage an installed app allocated to its customers and tasks, as recorded in the ledger that paid for it. Read when acting for an installed app that reports its usage.
 type BillingCodemodeProvider = {
   /**
-   * Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children in one period, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.
+   * Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children over the periods that rank them, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.
    * Requires `billing.read`.
    */
   allocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNodeOutput>;
@@ -15,10 +15,10 @@ type BillingAllocationNodeInput = {
   path: string[];
   /** The UTC months, YYYY-MM. */
   periods: string[];
-  /** Which children to return: the costliest in `rankedBy`, at most `limit`; the rest are summed. */
+  /** Which children to return: the costliest over `rankedBy`, at most `limit`; the rest are summed. */
   children: {
-    /** The period whose cost ranks the children. */
-    rankedBy: string;
+    /** The periods whose cost, summed, ranks the children. */
+    rankedBy: string[];
     limit: number;
   };
 };

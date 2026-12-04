@@ -749,7 +749,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
               axis,
               path,
               periods: [period],
-              children: { rankedBy: period, limit },
+              children: { rankedBy: [period], limit },
             });
           // Each classification is the same, and costs the same.
           const invoice = await node("client", ["globex", "invoice-3"]);
@@ -811,6 +811,16 @@ describe("installed-app event delivery SQLite scenarios", () => {
             count: 1,
             periods: [{ period, cost: invoice.periods[0].cost }],
           });
+          // A period ranks children once, as it counts once in their cost.
+          await expectApiError(
+            asInstallation.call(scope, "billing.allocations.node", {
+              axis: "client",
+              path: [],
+              periods: [period],
+              children: { rankedBy: [period, period], limit: 1 },
+            }),
+            "invalid_request",
+          );
 
           // The ledger is the organization's, across its projects: a credential for one of them
           // does not read it.
@@ -827,7 +837,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
               axis: "client",
               path: [],
               periods: [period],
-              children: { rankedBy: period, limit: 10 },
+              children: { rankedBy: [period], limit: 10 },
             }),
             "not_found",
           );
@@ -858,7 +868,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
               axis: "client",
               path: [],
               periods: ["2026-01"],
-              children: { rankedBy: "2026-01", limit: 10 },
+              children: { rankedBy: ["2026-01"], limit: 10 },
             }),
             "forbidden",
           );
