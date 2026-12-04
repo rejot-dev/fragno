@@ -5,6 +5,7 @@ import {
   type AutomationRouteGrant,
 } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import {
@@ -66,6 +67,7 @@ const authorityEvent = ({
 }): AutomationEvent => ({
   id,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   source: "authority-test",
   eventType: "authority.requested",
@@ -975,6 +977,7 @@ describe("automation route authority modes", () => {
           when.automation.ingestEvent({
             id: "app-balance",
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope: organizationScope,
             source: "bank",
             eventType: "balance.updated",
@@ -1320,7 +1323,13 @@ describe("automation route authority modes", () => {
               ).resolves.toBeUndefined();
               await expect(
                 kernel.assertAuthorized({
-                  execution: { kind: "deferred" as const, scopeRestriction: null, scope, actors },
+                  execution: {
+                    kind: "deferred" as const,
+                    scopeRestriction: null,
+                    scope,
+                    actors,
+                    allocation: UNALLOCATED,
+                  },
                   operation: BACKOFFICE_PERMISSION.events.emit,
                 }),
               ).rejects.toMatchObject({ reason: "actor-capability-denied" });

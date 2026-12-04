@@ -1,6 +1,7 @@
 import { assert, expect, test } from "vitest";
 
 import type { AutomationEventDetail } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
@@ -156,6 +157,7 @@ test("an owner retries a route that failed for good from the Activity page", asy
             .commands.ingestEvent({
               id: EVENT_ID,
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope: { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null },
               source: "custom",
               eventType: "check.requested",

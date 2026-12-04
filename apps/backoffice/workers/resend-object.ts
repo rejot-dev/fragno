@@ -1,3 +1,4 @@
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   backofficeJurisdictionSchema,
   backofficeScopePathSegment,
@@ -661,6 +662,8 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
       {
         id: `email-sent:${emailMessageId}`,
         scope: owner,
+        // A queued email names no work it was sent for.
+        allocation: UNALLOCATED,
         source: "email",
         eventType: "message.sent",
         occurredAt: context.createdAt.toISOString(),

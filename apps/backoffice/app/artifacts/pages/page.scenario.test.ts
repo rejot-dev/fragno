@@ -1,6 +1,7 @@
 import { afterAll, assert, beforeAll, describe, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { CodemodeExecutor } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
@@ -241,6 +242,7 @@ function startRun(workflow: string, instanceId: string) {
     event: (ctx: BackofficeScenarioContext): AutomationEvent => ({
       id: `trigger-${instanceId}`,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope,
       source: "shop",
       eventType: "order.manual",

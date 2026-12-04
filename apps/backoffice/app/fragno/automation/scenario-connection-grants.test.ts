@@ -5,6 +5,7 @@ import type {
   AutomationRouteGrant,
 } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import {
@@ -139,6 +140,7 @@ function callsEvent(
   return {
     id,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope,
     source: "connection-test",
     eventType: "calls.requested",

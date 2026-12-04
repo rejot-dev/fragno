@@ -90,6 +90,7 @@ export function createPiManagerFragment(
       const provenance = {
         actors: requestContext.execution.actors,
         scopeRestriction: backofficeExecutionScopeRestriction(requestContext.execution),
+        allocation: requestContext.execution.allocation,
       };
       // Agent changes are recorded as events attributed to whoever made them, and a clear reloads
       // the agent's skills as whoever asked for it.

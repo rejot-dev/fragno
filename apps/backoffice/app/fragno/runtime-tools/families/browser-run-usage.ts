@@ -1,3 +1,4 @@
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { readBrowserMsUsed } from "@fragno-dev/cloudflare-fragment/browser-run";
 
@@ -17,10 +18,12 @@ export type BrowserRunMeter = (action: string) => (headers: Headers) => Promise<
 export function createBrowserRunMeter({
   runtime,
   scope,
+  allocation,
   nowEpochMs,
 }: {
   runtime: Pick<BackofficeRuntimeServices, "objects" | "config">;
   scope: BackofficeContextScope;
+  allocation: BackofficeAllocation;
   nowEpochMs: () => number;
 }): BrowserRunMeter {
   return (action) => {
@@ -35,6 +38,7 @@ export function createBrowserRunMeter({
         {
           id: `browser-run-${action}:${crypto.randomUUID()}`,
           scope,
+          allocation,
           source: "browser-run",
           eventType: `${action}.completed`,
           occurredAt: new Date(nowEpochMs()).toISOString(),

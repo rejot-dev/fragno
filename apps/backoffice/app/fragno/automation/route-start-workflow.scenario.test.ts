@@ -2,6 +2,7 @@ import { afterAll, assert, beforeAll, expect, test } from "vitest";
 
 import type { AutomationStartWorkflowExistingRun } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 
@@ -57,6 +58,7 @@ function incidentOpened(id: string, incidentId: string): AutomationEvent {
   return {
     id,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope,
     source: "pagerduty",
     eventType: "incident.opened",

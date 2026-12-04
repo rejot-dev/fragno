@@ -1,4 +1,5 @@
 import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { ToolProvider } from "@fragno-dev/codemode/runtime-api";
@@ -65,6 +66,7 @@ export const createTrustedSystemBackofficeToolContext = <
       kind: "deferred",
       scopeRestriction: null,
       scope,
+      allocation: UNALLOCATED,
       actors: {
         initiator: AUTOMATION_SYSTEM_INITIATOR,
         principal: null,

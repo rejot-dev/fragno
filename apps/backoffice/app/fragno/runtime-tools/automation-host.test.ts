@@ -1,5 +1,6 @@
 import { describe, expect, it, assert } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { InMemoryFs } from "just-bash";
 
 import { createTestStateBackend } from "@/fragno/codemode/state-backend.test-utils";
@@ -94,6 +95,7 @@ const createAutomationContext = () => ({
   event: {
     id: "event-1",
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: { kind: "org" as const, orgId: "org-1", jurisdiction: null },
     source: "telegram",
     eventType: "message.received",

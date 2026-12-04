@@ -1,5 +1,6 @@
 import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import type { DatabaseHandlerTx } from "@fragno-dev/db";
@@ -64,6 +65,7 @@ const buildScheduledRouteEvent = ({
       name: route.name,
       cadence: route.trigger.cadence,
     },
+    allocation: UNALLOCATED,
     actors: {
       initiator: actor,
       principal: null,

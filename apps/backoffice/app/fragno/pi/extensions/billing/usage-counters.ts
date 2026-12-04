@@ -1,3 +1,5 @@
+import { BACKOFFICE_AI_COST_METERS } from "@fragno-dev/backoffice-api/v0/billing";
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import type { BillingEventInput, BillingMeasurementInput } from "@/fragno/billing/contracts";
@@ -119,10 +121,23 @@ export function createPiBillingMeasurements(
   ];
 }
 
+/** Adds `right`'s counters to `left`'s. */
+export function addPiBillingCounters(
+  left: PiBillingCounters,
+  right: PiBillingCounters,
+): PiBillingCounters {
+  const sum = { ...left };
+  for (const key of PI_BILLING_COUNTER_KEYS) {
+    sum[key] = left[key] + right[key];
+  }
+  return sum;
+}
+
 /** Constructs one idempotent event for a durable Pi usage-watermark delta. */
 export function createPiDurableBillingEvent(input: {
   eventId: string;
   scope: BackofficeContextScope;
+  allocation: BackofficeAllocation;
   agentName: string;
   taskId: number;
   occurredAt: string;
@@ -132,10 +147,19 @@ export function createPiDurableBillingEvent(input: {
   return {
     id: input.eventId,
     scope: input.scope,
+    allocation: input.allocation,
     source: "pi-durable",
     eventType: "usage.committed",
     occurredAt: input.occurredAt,
-    measurements: createPiBillingMeasurements(input.delta),
+    measurements: [
+      ...createPiBillingMeasurements(input.delta),
+      // What kind of work the cost paid for: an agent's turns.
+      {
+        meter: BACKOFFICE_AI_COST_METERS.agents,
+        unit: "nano-usd",
+        quantity: input.delta.totalNanoUsd,
+      },
+    ],
     metadata: {
       agentName: input.agentName,
       taskId: input.taskId,

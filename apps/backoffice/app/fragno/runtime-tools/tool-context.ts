@@ -10,6 +10,7 @@ export const createBackofficeToolContext = (
     fileLinks: context.fileLinks?.runtime,
     shares: context.shares?.runtime,
     blobs: context.blobs?.runtime,
+    billing: context.billing?.runtime,
     account: context.account?.runtime,
     admin: context.admin?.runtime,
     org: context.org?.runtime,

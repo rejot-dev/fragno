@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
@@ -60,6 +62,7 @@ test("an administrator wakes the hooks a lost alarm left pending", async () => {
           await ctx.runtime.objects.automations.singleton().commands.ingestEvent({
             id: "intake-event",
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope: { kind: "system" },
             source: "custom",
             eventType: "intake.received",

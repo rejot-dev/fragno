@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import { InMemoryAdapter } from "@fragno-dev/db";
 
@@ -57,6 +58,7 @@ function withScopedFor(family: {
 const createEvent = (overrides: Partial<AutomationEvent> = {}): AutomationEvent => ({
   id: "event-1",
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   source: "telegram",
   eventType: "message.received",
@@ -285,6 +287,7 @@ describe("createEventRuntime.emitEvent", () => {
       execution: {
         kind: "deferred" as const,
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: parentEvent.scope,
         actors: parentEvent.actors,
       },

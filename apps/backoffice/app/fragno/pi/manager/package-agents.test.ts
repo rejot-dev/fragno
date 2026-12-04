@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 
 import type { PiAgentDefinitionCreate } from "@fragno-dev/backoffice-api/v0/pi";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { instantiate } from "@fragno-dev/core";
@@ -25,7 +26,7 @@ const { actors } = createBackofficeServiceExecution({
   scope: SCOPE,
   service: { type: "automation", id: "package-agents-test" },
 });
-const provenance = { actors, scopeRestriction: null };
+const provenance = { actors, scopeRestriction: null, allocation: UNALLOCATED };
 
 const telegram: PiAgentDefinitionCreate = {
   agentName: "telegram",

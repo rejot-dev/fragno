@@ -1,4 +1,5 @@
 import type { reson8Operations } from "@fragno-dev/backoffice-api/v0/reson8";
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createRouteCaller } from "@fragno-dev/core/api";
 import { z } from "zod";
@@ -31,11 +32,13 @@ export type Reson8Runtime = {
 export function createReson8Runtime({
   reson8,
   scope,
+  allocation,
   billing,
   nowEpochMs,
 }: {
   reson8: Reson8Fragment;
   scope: BackofficeContextScope;
+  allocation: BackofficeAllocation;
   billing: UsageBilling;
   nowEpochMs: () => number;
 }): Reson8Runtime {
@@ -65,6 +68,7 @@ export function createReson8Runtime({
           {
             id: `reson8-prerecorded:${crypto.randomUUID()}`,
             scope,
+            allocation,
             source: "reson8",
             eventType: "prerecorded.transcribed",
             occurredAt: new Date(nowEpochMs()).toISOString(),

@@ -196,6 +196,7 @@ export function buildRouteFailedEvent({
     // Keeps whom the failed event acted through, so neither an agent nor an installed app is told
     // of failures it caused. An app acting as itself was the event's principal; as a delegate it
     // only narrows what routes acting on the failure may do, as when it acts for a user.
+    allocation: event.allocation,
     actors: {
       initiator: AUTOMATION_SYSTEM_INITIATOR,
       principal: null,

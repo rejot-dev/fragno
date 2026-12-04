@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import type { InMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import { createInMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
@@ -18,6 +20,7 @@ let runtime: InMemoryBackofficeRuntime | null = null;
 const event = (overrides: Partial<BillingEventInput> = {}): BillingEventInput => ({
   id: "pi:org-1:hook-1",
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
+  allocation: UNALLOCATED,
   source: "pi",
   eventType: "operation.completed",
   occurredAt: "2026-07-16T12:00:00.000Z",

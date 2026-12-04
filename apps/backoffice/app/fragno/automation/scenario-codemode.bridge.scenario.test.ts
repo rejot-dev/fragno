@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, assert, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 import { isWorkflowStepStartedControlPayload } from "@fragno-dev/workflows/step-emission-control";
 
@@ -154,6 +155,7 @@ test("scenario TanStack DB exposes an in-flight step.do lifecycle", async () => 
           const event: AutomationEvent = {
             id: "tanstack-live-step-event",
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope,
             source: "custom",
             eventType: "thing.happened",

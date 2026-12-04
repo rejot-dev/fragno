@@ -35,6 +35,7 @@ import {
   backofficeCapabilitiesToolFamily,
   type BackofficeCapabilitiesRuntime,
 } from "./families/backoffice-capabilities";
+import { billingToolFamily, type BillingRuntime } from "./families/billing";
 import { blobsToolFamily } from "./families/blobs";
 import type { BlobsRuntime } from "./families/blobs-runtime";
 import { cloudflareToolFamily, type CloudflareRuntime } from "./families/cloudflare";
@@ -90,6 +91,7 @@ export type CoreBackofficeRuntimeMap = {
   org?: OrganizationRuntime;
   apps: AppsRuntime | undefined;
   artifacts?: ArtifactsRuntime;
+  billing?: BillingRuntime;
   backoffice?: BackofficeCapabilitiesRuntime;
   integrations: IntegrationsRuntime | undefined;
   automations?: AutomationStoreRuntime & AutomationRouterRuntime;
@@ -117,6 +119,7 @@ export const runtimeToolFamilies = [
   codemodeStateToolFamily,
   imageViewerToolFamily,
   blobsToolFamily,
+  billingToolFamily,
   sharesToolFamily,
   accountToolFamily,
   adminToolFamily,

@@ -49,6 +49,7 @@ import type {
   OrganizationRecord,
 } from "@fragno-dev/backoffice-api/v0/organization";
 import type { PiAgentWatchTicket } from "@fragno-dev/backoffice-api/v0/pi";
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
 import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
 import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
@@ -181,6 +182,8 @@ import type { PackageInstallationRecord } from "@/fragno/automation/package-inst
 import type { ProjectWiringTelling } from "@/fragno/automation/project-wiring";
 import type { AcceptShareOutcome } from "@/fragno/automation/shares-storage-runtime";
 import type {
+  BillingAllocationNode,
+  BillingAllocationNodeInput,
   BillingEventInput,
   BillingRecordEventResult,
   BillingStatement,
@@ -704,23 +707,37 @@ export type PiManagerCommands = WarmableCommands & {
     agentName: string;
     execution: BackofficeExecutionContext;
   }): Promise<PiAgentViewerAuthorization>;
-  /** Classifies and records the usage on the ledger of the scope's root owner. */
+  /**
+   * Classifies and records the usage on the ledger of the scope's root owner, for `allocation`,
+   * the allocation of the work that asked.
+   */
   classify(input: {
     request: PiClassificationRequest;
+    allocation: BackofficeAllocation;
   }): Promise<{ answers: ClassifierResult["answers"] }>;
   /** Generates one image, recorded like `classify`. */
-  generateImage(input: { request: PiImageGenerationRequest }): Promise<{ bytes: Uint8Array }>;
+  generateImage(input: {
+    request: PiImageGenerationRequest;
+    allocation: BackofficeAllocation;
+  }): Promise<{ bytes: Uint8Array }>;
   /** Reads files into an answer that matches a JSON Schema, recorded like `classify`. */
-  extract(input: { request: PiExtractionRequest }): Promise<{ output: JsonValue }>;
+  extract(input: {
+    request: PiExtractionRequest;
+    allocation: BackofficeAllocation;
+  }): Promise<{ output: JsonValue }>;
   /** A Workers AI model's input and output JSON Schemas as Cloudflare publishes them. */
   describeWorkersAiModel(input: { model: string }): Promise<WorkersAiModelDescription>;
   /** Runs a Workers AI model and records the neurons it cost, like `classify`. */
   runWorkersAi(input: {
     model: string;
     input: Record<string, JsonValue>;
+    allocation: BackofficeAllocation;
   }): Promise<{ output: JsonValue }>;
   /** Searches the web and records the search's price, like `classify`. */
-  searchWeb(input: { query: string }): Promise<{ results: WebSearchResult[] }>;
+  searchWeb(input: {
+    query: string;
+    allocation: BackofficeAllocation;
+  }): Promise<{ results: WebSearchResult[] }>;
   /** Whether `applyPackageAgents` would accept a package's agents, checked before installing. */
   checkPackageAgents(
     input: Omit<PackageAgentsInput, "actors">,
@@ -744,6 +761,8 @@ export type BillingCommands = WarmableCommands & {
     meter: UsageLimitedMeter;
     setting: UsageLimitSetting;
   }): Promise<UsageLimits>;
+  /** What AI cost at a node of an app's tree on one axis, and at each of its children. */
+  getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode>;
 };
 
 /**

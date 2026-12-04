@@ -5,6 +5,7 @@ import {
   automationEventListResultSchema,
   automationEventRoutesListResultSchema,
 } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { CausalFlameNode } from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
 
@@ -208,6 +209,7 @@ const customAutomationEvent = ({
 }): AutomationEvent => ({
   id,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   source,
   eventType,
@@ -248,6 +250,7 @@ const telegramMessageEvent = ({
   return {
     id,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: { kind: "org", orgId: "org-1", jurisdiction: null },
     source: "telegram",
     eventType: "message.received",

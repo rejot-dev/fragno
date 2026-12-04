@@ -659,6 +659,16 @@ member, banning the user, or uninstalling affects already-issued credentials imm
 reinstall increments `activation`; credentials and app-started work from an earlier activation never
 revive. Installation management is never available to an app.
 
+### Allocating usage
+
+An app labels the work of a request with whom it is for by sending the `Leyway-Allocation` header,
+or with `client.allocate({ paths }).call(...)`: a path per axis it groups usage by, such as its
+customer, their project, and the task, `{ client: [customerId, projectId, taskId] }`. Everything
+that work starts inherits the allocation, and the usage it records stays on the payer's ledger,
+labelled. With `billing.read`, the installation reads its own allocations back with
+`billing.allocations.node`, one node of its tree and its children at a time. See
+[allocation](../billing/README.md#allocation).
+
 ### Members' personal workspaces
 
 An organization's installation may also reach its members' personal workspaces, `user:<memberId>`,

@@ -8,6 +8,7 @@ import type { BackofficeApiErrorCode } from "@fragno-dev/backoffice-api/errors";
 import type { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
 import { createBackofficeApiClient } from "@fragno-dev/backoffice-api/v0/client";
 import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -45,6 +46,7 @@ import { AppInstallationsObject } from "../../workers/app-installations-object";
 import { AppsObject } from "../../workers/apps-object";
 import { AuthObject } from "../../workers/auth-object";
 import { AutomationsObject } from "../../workers/automations-object";
+import { BillingObject } from "../../workers/billing-object";
 import { OtpObject } from "../../workers/otp-object";
 import { UploadObject } from "../../workers/upload-object";
 import { backofficeApiRouter } from "./backoffice-api-router";
@@ -55,6 +57,9 @@ const scenarioObjects = {
   APP_INSTALLATIONS: (input) => new AppInstallationsObject(input),
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
   AUTOMATIONS: (input) => new AutomationsObject(input),
+  BILLING: (input) => new BillingObject(input),
+  // Model calls reach the PiManager, which looks for the scope's Telegram bot.
+  TELEGRAM: null,
   OTP: (input) => new OtpObject(input),
   UPLOAD: (input) => new UploadObject(input),
 } satisfies LocalBackofficeObjects;
@@ -222,6 +227,19 @@ async function sendEvent(
       payload: { message: "Hello from Bookkeeping" },
     }) as EventFireInput,
   );
+}
+
+/** Bookkeeping's server's client for `credential`, with requests served by the API router. */
+function apiClient(ctx: Ctx, credential: string) {
+  return createBackofficeApiClient({
+    origin,
+    accessToken: credential,
+    fetch: async (url, init) =>
+      await backofficeApiRouter.fetch(new Request(url, init), {
+        runtime: ctx.runtime.services,
+        kernel: new BackofficeKernel(ctx.runtime.services),
+      }),
+  });
 }
 
 /** Lists events the way Bookkeeping's server does, through the published client. */
@@ -443,6 +461,12 @@ async function runInstalledAppScenario(
         objects: scenarioObjects,
         options: { sqliteDataDirectory: directory },
         env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false" },
+        fakes: ({ fake }) => ({
+          classifier: fake.classifier({
+            answer: () => ({ receipt: { type: "bool", probability: 0.9 } }),
+            inputTokens: 100,
+          }),
+        }),
         vars: () => ({
           ownerCookie: "",
           memberCookie: "",
@@ -604,6 +628,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
           const resumed = createAutomationExecutionFromActors({
             scope,
             scopeRestriction: scope,
+            allocation: UNALLOCATED,
             actors: stored.actors,
           });
           await kernel.assertAuthorized({ execution: resumed, operation: emit });
@@ -649,6 +674,198 @@ describe("installed-app event delivery SQLite scenarios", () => {
           occurredAt: "2026-01-02T03:04:05.000Z",
         });
       }),
+    ]);
+  });
+
+  test("Bookkeeping allocates its requests' work to its customers, and reads back what each cost", async () => {
+    const classification = {
+      state: { document: "A receipt for office chairs." },
+      questions: {
+        receipt: {
+          type: "bool",
+          instructions: "Is the document a receipt?",
+          criteria: { true: "It records a payment made", false: "Anything else" },
+        },
+      },
+    } as const;
+    await runInstalledAppScenario("Bookkeeping's allocated usage", (then) => [
+      then(
+        "the owner lets Bookkeeping classify documents and read the usage it allocated",
+        async (ctx) => {
+          const permissions = [
+            emit,
+            BACKOFFICE_PERMISSION.events.read,
+            BACKOFFICE_PERMISSION.models.classify,
+            BACKOFFICE_PERMISSION.billing.read,
+          ];
+          await execAsAdministrator(
+            ctx,
+            `admin.apps.update-permissions --app-id ${ctx.vars.appId} --requested-permissions-json '${JSON.stringify(permissions)}' --requested-member-reach-json '{"kind":"none"}'`,
+          );
+          await updateGrants(ctx, permissions);
+        },
+      ),
+      then(
+        "a member's documents are classified for their customers, books, and people, and one for no one",
+        async (ctx) => {
+          const scope = orgScope(ctx.vars.orgId);
+          const asMember = apiClient(ctx, ctx.vars.credential);
+          const allocations: Record<string, string[]>[] = [
+            { client: ["acme", "books-2026", "invoice-1"] },
+            { client: ["acme", "books-2026", "invoice-1"] },
+            // Work on the books, of no task of its own.
+            { client: ["acme", "books-2026"] },
+            { client: ["acme", "books-2025", "receipt-2"], person: ["ada"] },
+            { client: ["globex", "invoice-3"], person: ["ada"] },
+          ];
+          for (const paths of allocations) {
+            await asMember.allocate({ paths }).call(scope, "models.classify", classification);
+          }
+          await asMember.call(scope, "models.classify", classification);
+
+          const fired = await asMember
+            .allocate({ paths: { client: ["acme", "books-2026", "invoice-1"] } })
+            .call(scope, "events.fire", { eventType: connectionTested, payload: {} });
+          expect(await getEventAsOwner(ctx, fired.eventId)).toMatchObject({
+            allocation: {
+              kind: "app",
+              appId: ctx.vars.appId,
+              paths: { client: ["acme", "books-2026", "invoice-1"] },
+            },
+          });
+        },
+      ),
+      then(
+        "Bookkeeping reads what each customer cost, each book within one, each task, and each person",
+        async (ctx) => {
+          const scope = orgScope(ctx.vars.orgId);
+          const asInstallation = apiClient(
+            ctx,
+            await exchangeCredential(ctx, await requestClientCredentialsToken(ctx), scope),
+          );
+          // Model usage reaches the ledger through a durable hook.
+          await ctx.runtime.drain();
+          const period = new Date(ctx.runtime.now()).toISOString().slice(0, 7);
+          const node = async (axis: string, path: string[], limit = 10) =>
+            await asInstallation.call(scope, "billing.allocations.node", {
+              axis,
+              path,
+              periods: [period],
+              children: { rankedBy: period, limit },
+            });
+          // Each classification is the same, and costs the same.
+          const invoice = await node("client", ["globex", "invoice-3"]);
+          const each = BigInt(invoice.periods[0].cost.total);
+          expect(each).toBeGreaterThan(0n);
+          // Each charge also says what kind of work it paid for.
+          expect(invoice.periods[0].cost).toEqual({
+            total: each.toString(),
+            agents: "0",
+            models: each.toString(),
+            workersAi: "0",
+            webSearch: "0",
+            uncategorized: "0",
+          });
+          // A node in classifications: its cost, its own, and each child's.
+          async function classifications(axis: string, path: string[]) {
+            const { periods, children } = await node(axis, path);
+            const times = (cost: { total: string }) => Number(BigInt(cost.total) / each);
+            return {
+              cost: times(periods[0].cost),
+              own: times(periods[0].own),
+              children: children.map(({ segment, periods: [{ cost }] }) => [segment, times(cost)]),
+            };
+          }
+          // The unallocated classification is in no one's.
+          expect(await classifications("client", [])).toEqual({
+            cost: 5,
+            own: 0,
+            children: [
+              ["acme", 4],
+              ["globex", 1],
+            ],
+          });
+          expect(await classifications("client", ["acme"])).toEqual({
+            cost: 4,
+            own: 0,
+            // Costliest first.
+            children: [
+              ["books-2026", 3],
+              ["books-2025", 1],
+            ],
+          });
+          // A book's own work, of no task, and its tasks.
+          expect(await classifications("client", ["acme", "books-2026"])).toEqual({
+            cost: 3,
+            own: 1,
+            children: [["invoice-1", 2]],
+          });
+          // Another axis groups the same usage another way.
+          expect(await classifications("person", [])).toEqual({
+            cost: 2,
+            own: 0,
+            children: [["ada", 2]],
+          });
+          // Only the costliest children, the rest summed.
+          const costliest = await node("client", [], 1);
+          expect(costliest.children.map(({ segment }) => segment)).toEqual(["acme"]);
+          expect(costliest.otherChildren).toEqual({
+            count: 1,
+            periods: [{ period, cost: invoice.periods[0].cost }],
+          });
+
+          // The ledger is the organization's, across its projects: a credential for one of them
+          // does not read it.
+          const projectScope = {
+            kind: "project" as const,
+            owner: scope,
+            projectId: await createProject(ctx, "Books 2026"),
+          };
+          await expectApiError(
+            apiClient(
+              ctx,
+              await exchangeCredential(ctx, await requestClientCredentialsToken(ctx), projectScope),
+            ).call(projectScope, "billing.allocations.node", {
+              axis: "client",
+              path: [],
+              periods: [period],
+              children: { rankedBy: period, limit: 10 },
+            }),
+            "not_found",
+          );
+        },
+      ),
+      then(
+        "allocations name short opaque identifiers only, and members cannot read the app's usage",
+        async (ctx) => {
+          const scope = orgScope(ctx.vars.orgId);
+          const asMember = apiClient(ctx, ctx.vars.credential);
+          await expectApiError(
+            asMember
+              .allocate({ paths: { client: ["Acme Corporation"] } })
+              .call(scope, "models.classify", classification),
+            "invalid_request",
+          );
+          // Work carries its allocation, as far as a site visit's cookie, so allocations are short.
+          const long = Array.from({ length: 8 }, (_, index) => `${"x".repeat(40)}-${index}`);
+          await expectApiError(
+            asMember
+              .allocate({ paths: { client: long, person: long, project: long, task: long } })
+              .call(scope, "models.classify", classification),
+            "invalid_request",
+          );
+          // Members are denied billing.read, so Bookkeeping acting for one cannot read it either.
+          await expectApiError(
+            asMember.call(scope, "billing.allocations.node", {
+              axis: "client",
+              path: [],
+              periods: ["2026-01"],
+              children: { rankedBy: "2026-01", limit: 10 },
+            }),
+            "forbidden",
+          );
+        },
+      ),
     ]);
   });
 
@@ -746,6 +963,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
               scope: orgScope(ctx.vars.orgId),
               actor: { kind: "user", userId: ctx.vars.ownerId },
               installation: { appId: ctx.vars.appId, activation: 1, externalAccount: null },
+              allocation: null,
             });
             await kernel.assertAuthorized({ execution: owner, operation: emit });
             for (const operation of [
@@ -1095,6 +1313,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
                 activation: 2,
                 externalAccount: { id: "bookkeeping-org-acme", label: "Acme Bookkeeping" },
               },
+              allocation: null,
             });
             expect(asInstallation.actors).toEqual({
               initiator: {

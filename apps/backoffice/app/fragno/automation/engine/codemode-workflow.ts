@@ -65,6 +65,7 @@ const createCodemodeWorkflowContext = async ({
     scope: params.execution.scope,
     scopeRestriction: params.execution.scopeRestriction,
     actors: params.execution.actors,
+    allocation: params.execution.allocation,
   };
   const kernel = new BackofficeKernel(runtime);
   const runtimeContext = createRouteBackedRuntimeContext({
@@ -134,6 +135,7 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
         scope: params.execution.scope,
         scopeRestriction: params.execution.scopeRestriction,
         actors: params.execution.actors,
+        allocation: params.execution.allocation,
       };
       assertCodemodeCapabilityGrantsBelongToExecution({
         execution,
@@ -154,6 +156,7 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
               sequence: null,
               payload: params.trigger.payload,
               actors: execution.actors,
+              allocation: execution.allocation,
               subject: execution.scope.kind === "system" ? null : { scope: execution.scope },
               causation: { kind: "origin" },
             };

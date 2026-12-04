@@ -57,6 +57,7 @@ export function piAgentChangeEvent({
       ...("definition" in change ? { definition: change.definition } : {}),
     },
     actors: change.provenance.actors,
+    allocation: change.provenance.allocation,
     subject: piAgentEventSubject(scope, change.agentName),
     causation: { kind: "origin" },
   };
@@ -98,6 +99,7 @@ export function piAgentQueueEvent({
           : { reason: change.reason }),
     },
     actors: provenance.actors,
+    allocation: provenance.allocation,
     subject: { ...piAgentEventSubject(scope, agentName), requestId },
     causation: { kind: "origin" },
   };

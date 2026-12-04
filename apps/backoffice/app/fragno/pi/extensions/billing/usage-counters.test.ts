@@ -1,5 +1,7 @@
 import { assert, describe, expect, test } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import {
   createPiDurableBillingEvent,
   hasPiBillingUsage,
@@ -72,6 +74,7 @@ describe("durable Pi billing counters", () => {
         owner: { kind: "org", orgId: "org-1", jurisdiction: null },
         projectId: "project-1",
       },
+      allocation: UNALLOCATED,
       agentName: "assistant",
       taskId: 42,
       occurredAt: "2026-10-03T12:00:00.000Z",

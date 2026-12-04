@@ -4,6 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import {
   createInMemoryBackofficeRuntime,
   type InMemoryBackofficeRuntime,
@@ -81,6 +83,7 @@ test("a separate Node processor completes hooks recorded by the server runtime",
             await ctx.runtime.objects.automations.singleton().commands.ingestEvent({
               id: "externally-processed-event",
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope: { kind: "system" },
               source: "custom",
               eventType: "thing.created",

@@ -795,6 +795,7 @@ describe("an installed app acting for a member reaches the member's personal wor
                         scope: orgScope(ctx.vars.orgId),
                         actor: { kind: "user", userId: ctx.vars.memberId },
                         installation: { ...organizationInstallation, externalAccount: null },
+                        allocation: null,
                       }),
                       scope: personalScope(ctx.vars.memberId),
                     },

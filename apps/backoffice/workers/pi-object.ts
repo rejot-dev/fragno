@@ -103,6 +103,7 @@ import {
   recordQueuedPiCompaction,
   withdrawPiAgentTurn,
 } from "@/fragno/pi/agent/pi-agent-turns";
+import { allocateNewPiConversation } from "@/fragno/pi/extensions/billing/billing-extension";
 
 import type { BackofficeObjectState } from "./lib/backoffice-fragment-durable-object";
 import { PiAgentViewerConnection, PiAgentViewers, type PiAgentViewer } from "./pi-agent-viewers";
@@ -411,7 +412,13 @@ export class PiObject extends RpcTarget implements PiAgent {
     try {
       // The wake must be durable before Pi admits work, not after the HTTP request returns.
       await this.#state.storage.setAlarm(this.#nowEpochMs());
-      await recordPiAgentTurn(harness, root.id, prompt.requestId, turn, BACKGROUND_CONTEXT);
+      const allocated = await recordPiAgentTurn(
+        harness,
+        root.id,
+        prompt.requestId,
+        turn,
+        BACKGROUND_CONTEXT,
+      );
       try {
         // The conversation keeps its model and effort for turns that name none.
         const chosen = turn.agent.model;
@@ -443,7 +450,13 @@ export class PiObject extends RpcTarget implements PiAgent {
         await recordAdmittedPiAgentTurn(harness, turn, BACKGROUND_CONTEXT);
       } catch (error) {
         // Withdrawal keeps the record of a submission Pi did admit before the failure.
-        await withdrawPiAgentTurn(harness, root.id, prompt.requestId, BACKGROUND_CONTEXT);
+        await withdrawPiAgentTurn(
+          harness,
+          root.id,
+          prompt.requestId,
+          allocated,
+          BACKGROUND_CONTEXT,
+        );
         throw error;
       }
       // A stop that landed while it was admitted aborted only what ran before it.
@@ -528,6 +541,7 @@ export class PiObject extends RpcTarget implements PiAgent {
             // A subagent waiting for subagents would hold a slot they need.
             tools: { remove: [awaitSubagentsTool] },
           });
+          await allocateNewPiConversation(tx, conversationId, turn.allocation);
           await recordPendingPiAgentTurn(tx, requestId, turn);
         },
         BACKGROUND_CONTEXT,

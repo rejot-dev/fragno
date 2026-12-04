@@ -108,6 +108,7 @@ export function codemodeRunnerFor(
   const context = {
     actors: execution.actors,
     scopeRestriction: backofficeExecutionScopeRestriction(execution),
+    allocation: execution.allocation,
   };
   return {
     run: (activation, origin, { host, lease, redactedResults }) =>

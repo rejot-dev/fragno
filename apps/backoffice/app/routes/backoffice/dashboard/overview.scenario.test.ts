@@ -11,6 +11,7 @@ import type {
   AutomationRouteGrant,
 } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
@@ -175,6 +176,7 @@ function event(
   return {
     id,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope,
     source,
     eventType,

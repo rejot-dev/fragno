@@ -19,7 +19,7 @@ export type WebExtractResult = Extract<BrowserRunExtractResult, { action: "conte
 export type WebRuntime = {
   extract(input: WebExtractInput): Promise<WebExtractResult>;
   download(url: string): Promise<Uint8Array>;
-  search: PiManagerCommands["searchWeb"];
+  search: (input: { query: string }) => ReturnType<PiManagerCommands["searchWeb"]>;
 };
 
 const WEB_DOWNLOAD_MAX_REDIRECTS = 5;
@@ -136,8 +136,11 @@ export const createWebRuntime = ({
   meterBrowserRun: BrowserRunMeter;
   /** Reaches the public internet for downloads; null where the runtime cannot download. */
   fetch: typeof globalThis.fetch | null;
-  /** The scope's PiManager, which bills each search to the scope's owner. */
-  search: PiManagerCommands["searchWeb"];
+  /**
+   * The scope's PiManager, which bills each search to the scope's owner, for the allocation of the
+   * work that searches.
+   */
+  search: (input: { query: string }) => ReturnType<PiManagerCommands["searchWeb"]>;
 }): WebRuntime => {
   const callRoute = cloudflare
     ? createRouteCaller<CloudflareFragment>({

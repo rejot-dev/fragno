@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 
 import { AuthObject } from "../../workers/auth-object";
@@ -40,6 +42,7 @@ describe("Backoffice authority runtime wiring", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "org", orgId: "org-1", jurisdiction: null },
           actors: {
             initiator: {
@@ -105,6 +108,7 @@ describe("Backoffice authority runtime wiring", () => {
       const execution = {
         kind: "deferred" as const,
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: { kind: "org", orgId: organizationId, jurisdiction: null } as const,
         actors: {
           initiator: {

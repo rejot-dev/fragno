@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, assert } from "vitest";
 
 import type { AutomationRouteCreateInput } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { getDurableHooksService } from "@fragno-dev/db/durable-hooks";
 
@@ -358,6 +359,7 @@ describe("automation routes /routes", () => {
     const event: AutomationEvent = {
       id: "custom:ready:org_123",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "system" },
       source: "custom",
       eventType: "ready",
@@ -427,6 +429,7 @@ describe("automation routes /routes", () => {
       fragment.services.ingestEvent({
         id: "custom:ready:org_123",
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: { kind: "org", orgId: "org_123", jurisdiction: null },
         source: "custom",
         eventType: "ready",
@@ -525,6 +528,7 @@ describe("automation routes /routes", () => {
       systemFragment.services.ingestEvent({
         id: "custom:ready:missing-org",
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: { kind: "system" },
         source: "custom",
         eventType: "ready",
@@ -606,6 +610,7 @@ describe("automation routes /routes", () => {
     const event: AutomationEvent = {
       id: "thing-1",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org_123", jurisdiction: null },
       source: "custom",
       eventType: "thing.happened",
@@ -686,6 +691,7 @@ describe("automation routes /routes", () => {
     const event: AutomationEvent = {
       id: "signal-1",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org_123", jurisdiction: null },
       source: "custom",
       eventType: "signal.received",
@@ -722,6 +728,7 @@ describe("automation routes /events", () => {
       fragment.services.ingestEvent({
         id: "event-list-1",
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: { kind: "org", orgId: "org_123", jurisdiction: null },
         source: "custom",
         eventType: "ready",
@@ -756,6 +763,7 @@ describe("automation routes /events", () => {
               delegation: [],
             },
             scopeRestriction: null,
+            allocation: UNALLOCATED,
             scope: { kind: "org", orgId: "org_123", jurisdiction: null },
             subject: { scope: { kind: "org", orgId: "org_123", jurisdiction: null } },
           }),
@@ -771,6 +779,7 @@ describe("automation routes /events", () => {
         fragment.services.ingestEvent({
           id,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "org", orgId: "org_123", jurisdiction: null },
           source: "custom",
           eventType: "ready",
@@ -821,6 +830,7 @@ describe("automation routes /events", () => {
         fragment.services.ingestEvent({
           id: "event-invalid-timestamp",
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "org", orgId: "org_123", jurisdiction: null },
           source: "custom",
           eventType: "ready",

@@ -1,4 +1,5 @@
 import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@fragno-dev/backoffice-api/v0/artifacts";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -549,7 +550,9 @@ async function mayVisit({
   if ((state.authorized.get(key) ?? 0) > now) {
     return true;
   }
-  if (!(await authorized(kernel, visit.execution, sitePath, LINK_PERMISSIONS))) {
+  // Allocation labels usage, which authorizing has none of.
+  const execution = { ...visit.execution, allocation: UNALLOCATED };
+  if (!(await authorized(kernel, execution, sitePath, LINK_PERMISSIONS))) {
     return false;
   }
   if (state.authorized.size >= AUTHORIZATIONS_KEPT) {

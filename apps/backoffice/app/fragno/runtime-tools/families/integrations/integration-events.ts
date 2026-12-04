@@ -4,6 +4,7 @@ import {
   type IntegrationConnection,
   type IntegrationInspection,
 } from "@fragno-dev/backoffice-api/v0/integrations";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { z } from "zod";
 
@@ -207,6 +208,7 @@ export async function recordIntegrationConnectionState(
         service: change.service,
         ...(change.state === "disconnected" ? {} : change.label),
       } satisfies IntegrationConnectionStatePayload,
+      allocation: UNALLOCATED,
       actors: { initiator: AUTOMATION_SYSTEM_INITIATOR, principal: null, delegation: [] },
       subject: {
         scope: change.scope,

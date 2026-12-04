@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import Database from "better-sqlite3";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -32,6 +33,7 @@ function event(
   return {
     id,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope,
     source,
     eventType,

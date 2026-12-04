@@ -39,6 +39,7 @@ export async function createSiteLink({
   const now = Date.now();
   const expiresAt = now + SITE_LINK_LIFETIME_MS;
   const link = crypto.randomUUID();
+  const { kind, scope, scopeRestriction, actors } = deferBackofficeExecution(execution);
   const token = await signSiteLink(
     { secret: runtime.siteSecret(), origin, now },
     {
@@ -46,7 +47,7 @@ export async function createSiteLink({
       sitePath: path,
       page: url ?? "/",
       viewer: viewer ?? null,
-      execution: deferBackofficeExecution(execution),
+      execution: { kind, scope, scopeRestriction, actors },
     },
     expiresAt,
   );

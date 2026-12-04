@@ -1,3 +1,4 @@
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
@@ -72,6 +73,7 @@ export const buildTelegramAutomationEvent = (
     text: payload.text,
     ...(payload.attachments.length > 0 ? { attachments: payload.attachments } : {}),
   },
+  allocation: UNALLOCATED,
   actors: {
     initiator:
       // Telegram attests the sender, who stays one person in every chat. A chat that sent the

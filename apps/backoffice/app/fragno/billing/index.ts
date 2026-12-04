@@ -9,6 +9,8 @@ export const createBillingFragment = (options: FragnoPublicConfigWithDatabase) =
 export type BillingFragment = ReturnType<typeof createBillingFragment>;
 
 export type {
+  BillingAllocationNode,
+  BillingAllocationNodeInput,
   BillingEventInput,
   BillingMeasurementInput,
   BillingRecordEventResult,

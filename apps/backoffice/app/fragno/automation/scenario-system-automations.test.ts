@@ -1,6 +1,7 @@
 import { describe, expect, test, assert } from "vitest";
 
 import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import {
@@ -346,6 +347,7 @@ describe("system automation scenarios", () => {
             },
             expected: {
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope: { kind: "system" },
               source: "auth",
               eventType: "organization.created",
@@ -485,6 +487,7 @@ describe("system automation scenarios", () => {
               await ctx.runtime.objects.automations.singleton().commands.ingestEvent({
                 id: "auth:organization.created:org-1",
                 scopeRestriction: null,
+                allocation: UNALLOCATED,
                 scope: { kind: "system" },
                 source: "auth",
                 eventType: "organization.created",
@@ -525,6 +528,7 @@ describe("system automation scenarios", () => {
             await ctx.runtime.objects.automations.singleton().commands.ingestEvent({
               id: "auth:organization.updated:org-1",
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope: { kind: "system" },
               source: "auth",
               eventType: "organization.updated",
@@ -662,6 +666,7 @@ describe("system automation scenarios", () => {
             await ctx.runtime.objects.automations.singleton().commands.ingestEvent({
               id: "auth:organization.created:org-1",
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               scope: { kind: "system" },
               source: "auth",
               eventType: "organization.created",

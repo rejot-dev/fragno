@@ -26,6 +26,7 @@ import {
   type ProvisionOrganizationInput,
   type ProvisionOrganizationResult,
 } from "@fragno-dev/backoffice-api/v0/provisioning";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
 import {
   type BackofficeContextScope,
@@ -518,6 +519,7 @@ const dispatchOrganizationEvent = async (
       occurredAt,
       sequence: null,
       payload: buildOrganizationPayload(organization),
+      allocation: UNALLOCATED,
       actors: {
         initiator: buildAuthInitiator(payload.actor),
         principal: null,

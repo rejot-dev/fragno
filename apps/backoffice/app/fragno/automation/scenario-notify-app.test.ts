@@ -6,6 +6,7 @@ import {
   type VerifiedAppActionRequest,
 } from "@fragno-dev/backoffice-api/v0/app-actions";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -101,6 +102,7 @@ function invoicePaid(id: string): AutomationEvent {
     id,
     scope: org,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     source: "billing",
     eventType: "invoice.paid",
     occurredAt: "2026-10-01T00:00:00.000Z",
@@ -155,6 +157,7 @@ const ledgerServer = (ctx: BackofficeScenarioContext, appId: string) =>
       scope: org,
       actor: { kind: "installation" },
       installation: { appId, activation: 1, externalAccount },
+      allocation: null,
     }),
     installedAppEventSource(appId),
   );

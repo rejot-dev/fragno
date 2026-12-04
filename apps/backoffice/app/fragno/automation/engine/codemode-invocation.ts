@@ -9,6 +9,10 @@ import {
   type AutomationEventPayload,
   automationEventSchema,
 } from "@fragno-dev/backoffice-api/v0/events";
+import {
+  type BackofficeAllocation,
+  storedBackofficeAllocationSchema,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
 import {
@@ -98,6 +102,7 @@ export type CodemodeWorkflowParams = {
     scope: BackofficeExecutionContext["scope"];
     scopeRestriction: BackofficeExecutionContext["scope"] | null;
     actors: AutomationActors;
+    allocation: BackofficeAllocation;
     capabilityGrants: readonly CodemodeCapabilityGrant[];
   };
   replyTo: WorkflowReplyTo | null;
@@ -172,6 +177,8 @@ export const codemodeWorkflowParamsSchema: z.ZodType<CodemodeWorkflowParams> = z
       scope: backofficeContextScopeSchema,
       scopeRestriction: backofficeContextScopeSchema.nullable(),
       actors: automationActorsSchema,
+      // Snapshots from before allocations existed are unallocated.
+      allocation: storedBackofficeAllocationSchema,
       capabilityGrants: z.array(codemodeCapabilityGrantSchema),
     }),
     // Existing workflow snapshots predate replies and report to no one.
@@ -260,6 +267,7 @@ export function createCodemodeWorkflowInstanceInput<TPayload extends AutomationE
         scope: execution.scope,
         scopeRestriction: backofficeExecutionScopeRestriction(execution),
         actors: execution.actors,
+        allocation: execution.allocation,
         capabilityGrants,
       },
       replyTo,

@@ -12,6 +12,7 @@ import {
   type AutomationRouteDefinition,
 } from "@fragno-dev/backoffice-api/v0/automation";
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
@@ -277,15 +278,18 @@ export const createAutomationExecutionFromActors = ({
   scope,
   actors,
   scopeRestriction,
+  allocation,
 }: {
   scope: BackofficeContextScope;
   actors: unknown;
   scopeRestriction: BackofficeContextScope | null;
+  allocation: BackofficeAllocation;
 }): BackofficeExecutionContext => ({
   kind: "deferred",
   scope,
   scopeRestriction,
   actors: automationActorsSchema.parse(actors),
+  allocation,
 });
 
 export function linkAutomationEventToUser({
@@ -386,6 +390,7 @@ export const createAutomationRuntimeExecution = ({
         scope: event.scope,
         scopeRestriction: event.scopeRestriction,
         actors: event.actors,
+        allocation: event.allocation,
       }),
       delegate: automationActor(authority.automationId, "delegate"),
     });
@@ -394,8 +399,10 @@ export const createAutomationRuntimeExecution = ({
   return {
     kind: "deferred",
     scope: event.scope,
-    // Organization automation is an explicit transition to the route's own live authority.
+    // Organization automation is an explicit transition to the route's own live authority. Its
+    // work is still for whom the event was.
     scopeRestriction: null,
+    allocation: event.allocation,
     actors: automationActorsSchema.parse({
       initiator: event.actors.initiator,
       principal: automationActor(authority.automationId, "principal"),

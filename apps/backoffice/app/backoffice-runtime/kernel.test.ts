@@ -1,5 +1,6 @@
 import { assert, describe, expect, test, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import type { BackofficeAuthorityResolver } from "./authority-resolver";
@@ -25,6 +26,7 @@ const scopeKernel = new BackofficeKernel({
 const linkedExecution = {
   kind: "deferred" as const,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null } as const,
   actors: {
     initiator: {
@@ -379,6 +381,7 @@ describe("BackofficeKernel.invoke", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "system" },
           actors: {
             initiator: {
@@ -522,6 +525,7 @@ describe("BackofficeKernel.invoke", () => {
     const execution = {
       kind: "deferred" as const,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org-1", jurisdiction: null } as const,
       actors: {
         initiator: {
@@ -607,6 +611,7 @@ describe("BackofficeKernel.assertScopedContextAccess", () => {
     const serviceExecution = {
       kind: "deferred" as const,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org-1", jurisdiction: null } as const,
       actors: {
         initiator: {
@@ -640,6 +645,7 @@ describe("BackofficeKernel.assertScopedContextAccess", () => {
         {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "system" },
           actors: {
             initiator: {
@@ -671,6 +677,7 @@ describe("BackofficeKernel.assertScopedContextAccess", () => {
         {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "system" },
           actors: {
             initiator: {
@@ -699,6 +706,7 @@ describe("BackofficeKernel.assertScopedContextAccess", () => {
         {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "system" },
           actors: {
             initiator: {

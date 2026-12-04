@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import {
   appendAutomationDelegate,
@@ -12,6 +13,7 @@ import {
 const event = {
   id: "event-1",
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   source: "telegram",
   eventType: "telegram.message.received",
@@ -50,6 +52,7 @@ describe("createAutomationRuntimeExecution", () => {
     expect(createAutomationRuntimeExecution({ event, authority: organizationAuthority })).toEqual({
       kind: "deferred" as const,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: event.scope,
       actors: {
         initiator: event.actors.initiator,

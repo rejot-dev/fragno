@@ -648,7 +648,21 @@ settlement, verifying exactly one effect and that the restored turn record is th
 authority.
 
 Production registers OpenAI, Anthropic, and Google providers with credentials from Worker bindings
-or Node configuration. An agent-scoped billing document and ownerless durable task deliver
-cumulative committed model usage to the scope's root owner with an idempotent outbox event. Billing
-is required for customer-owned agents. Deliveries queued before ownership-based attribution retain
-their old destination until acknowledged; newly queued deliveries use ownership.
+or Node configuration. An agent-scoped billing document and ownerless durable task deliver committed
+model usage to the scope's root owner, one event per allocation the usage was for: each
+conversation's usage is its turns' allocation, split where each turn was admitted (see
+[allocation](../billing/README.md#allocation)). A delivery counts the usage as delivered and puts
+its events in the document's outbox in one commit, then sends them in order, each under an
+idempotent ID; a delivery aborted or failed partway leaves the rest to the next, so no usage is
+billed twice. A subagent's conversation is billed until the anchor that runs it ends. A prompt Pi
+does not admit leaves the conversation's usage for the turn it was for. Billing is required for
+customer-owned agents. Deliveries queued before ownership-based attribution retain their old
+destination until acknowledged; newly queued deliveries use ownership.
+
+Agents already running when allocations shipped keep working: their queued items, dispatched and
+recorded turns, queued model-usage hooks, and deferred executions without an allocation are read as
+unallocated, and a delivery task stored before the outbox, with its one event or with an event per
+allocation, moves what Billing has not acknowledged there. Counters delivered before conversations
+were billed apart were rounded across all of them, a few nano-USD from their sum either way: the
+first delivery after rebases them, keeping what was undelivered then undelivered, so it neither
+bills that usage again nor skips any.

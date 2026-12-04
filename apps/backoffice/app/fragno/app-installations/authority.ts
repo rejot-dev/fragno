@@ -4,6 +4,10 @@ import type {
 } from "@fragno-dev/backoffice-api/v0/apps";
 import type { AutomationActor, AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
 import {
+  type BackofficeAllocationRequest,
+  UNALLOCATED,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import {
   backofficeScopeContains,
   backofficeScopeRootOwner,
   type BackofficeContextScope,
@@ -62,10 +66,13 @@ export function createInstalledAppExecution({
   scope,
   actor,
   installation,
+  allocation,
 }: {
   scope: AppInstallationTargetScope;
   actor: InstalledAppActor;
   installation: InstalledAppActivation & { externalAccount: AppInstallationExternalAccount | null };
+  /** What the app allocates its request's work to, or null to leave it unallocated. */
+  allocation: BackofficeAllocationRequest | null;
 }): BackofficeDeferredExecution {
   const installationActorId = `${installation.appId}:${installation.activation}`;
   const appInitiator = {
@@ -78,6 +85,9 @@ export function createInstalledAppExecution({
     kind: "deferred",
     scope,
     scopeRestriction: scope,
+    // Under the app's own ID, which only its credential carries, so no app allocates another's.
+    allocation:
+      allocation === null ? UNALLOCATED : { kind: "app", appId: installation.appId, ...allocation },
     actors:
       actor.kind === "user"
         ? {

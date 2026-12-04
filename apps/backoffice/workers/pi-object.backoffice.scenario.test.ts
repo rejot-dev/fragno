@@ -26,6 +26,7 @@ import {
 } from "@fragno-dev/backoffice-api/v0/app-actions";
 import type { PiAgentConfig, PiManagerAgentDirectory } from "@fragno-dev/backoffice-api/v0/pi";
 import { PI_NOTIFICATION_ENTRY_KIND } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { PostHog } from "posthog-node";
@@ -1104,6 +1105,7 @@ test("an agent's backfill records agent events as the agent's turn, keeping its 
               id: "stale:ghost",
               scope,
               scopeRestriction: null,
+              allocation: UNALLOCATED,
               source: "pi",
               eventType: "agent.created",
               occurredAt: new Date(runtime.now()).toISOString(),
@@ -1141,6 +1143,7 @@ test("an agent's backfill records agent events as the agent's turn, keeping its 
               expect.objectContaining({
                 id: "pi-agent-backfill:ghost:stale:ghost",
                 scopeRestriction: null,
+                allocation: UNALLOCATED,
                 actors: {
                   ...execution.actors,
                   delegation: [...execution.actors.delegation, piAgentActor(scope, "assistant")],
@@ -2345,6 +2348,7 @@ for (const revocation of ["restricted", "disabled", "deleted"] as const) {
     const telegramEvent = (id: string) => ({
       id,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope,
       source: "telegram",
       eventType: "message.received",
@@ -2609,6 +2613,82 @@ test("durable Pi delivers committed model usage to its owning organization", asy
   );
 });
 
+test("each turn's model usage is billed to the allocation of the work that sent it", async () => {
+  const service = createBackofficeServiceExecution({
+    scope: { kind: "org", orgId: "org-1", jurisdiction: null },
+    service: { type: "automation", id: "allocated-billing-scenario" },
+  });
+  const forTask = (path: string[]): BackofficeExecutionContext => ({
+    ...service,
+    allocation: { kind: "app", appId: "books", paths: { client: path } },
+  });
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "allocated Pi usage",
+      options: { drain: false },
+      objects: {
+        ...scenarioObjects,
+        ...scriptedAgents(Array.from({ length: 4 }, () => fauxAssistantMessage("Booked it."))),
+      },
+      piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
+      setup: ({ given }) => [given.organization.exists({ id: "org-1" })],
+      steps: ({ then }) => [
+        then.assert(
+          "two customers' turns, a subagent's, and unallocated work share one agent",
+          async ({ runtime }) => {
+            await prompt(runtime, forTask(["acme", "books-2026", "invoice-1"]), {
+              requestId: "invoice-1",
+            });
+            await prompt(runtime, forTask(["globex", "books-2026", "invoice-2"]), {
+              requestId: "invoice-2",
+            });
+            const subagent = await request(
+              runtime,
+              forTask(["acme", "books-2025", "receipt-3"]),
+              "/agents/assistant/prompts",
+              { requestId: "receipt-3", content: "Book the receipt.", subagent: true },
+            );
+            assert.equal(subagent.status, 202, await subagent.clone().text());
+            await prompt(runtime, service, { requestId: "housekeeping" });
+            await runtime.drain();
+            for (const requestId of ["invoice-1", "invoice-2", "housekeeping"]) {
+              expect(await submission(runtime, service, requestId)).toMatchObject({
+                status: "completed",
+              });
+            }
+          },
+        ),
+        then.assert(
+          "the ledger places each turn's charges at its customer, its book, and its task",
+          async ({ runtime }) => {
+            const billing = runtime.objects.billing.for(service.scope).commands;
+            const period = new Date(runtime.now()).toISOString().slice(0, 7);
+            // The faux model charges nothing, so this follows where each turn's charges went:
+            // the children of a node they reached.
+            const children = async (appId: string, path: string[]) =>
+              (
+                await billing.getAllocationNode({
+                  appId,
+                  axis: "client",
+                  path,
+                  periods: [period],
+                  children: { rankedBy: period, limit: 10 },
+                })
+              ).children.map(({ segment }) => segment);
+            expect(await children("books", [])).toEqual(["acme", "globex"]);
+            expect(await children("books", ["acme"])).toEqual(["books-2025", "books-2026"]);
+            // Each request's task is the last segment of its path, the subagent's included.
+            expect(await children("books", ["acme", "books-2025"])).toEqual(["receipt-3"]);
+            expect(await children("books", ["acme", "books-2026"])).toEqual(["invoice-1"]);
+            expect(await children("books", ["globex", "books-2026"])).toEqual(["invoice-2"]);
+            expect(await children("another-app", [])).toEqual([]);
+          },
+        ),
+      ],
+    }),
+  );
+});
+
 test("personal agents run without an organization and keep their usage after leaving one", async () => {
   const scope = { kind: "user", userId: "member", jurisdiction: null } as const;
   const execution = createBackofficeUserExecution({ scope, userId: "member" });
@@ -2786,6 +2866,7 @@ for (const leaveOrganization of [false, true]) {
                 const stored = await response.json<{ meta: { params: CodemodeWorkflowParams } }>();
                 expect(stored.meta.params.execution).toMatchObject({
                   scopeRestriction: null,
+                  allocation: UNALLOCATED,
                   scope,
                   actors: {
                     ...execution.actors,
@@ -3186,6 +3267,7 @@ test("an agent an app's installation prompts calls the app's actions as the inst
         activation: 1,
         externalAccount: { id: "ledger-org-7", label: "Acme Books" },
       },
+      allocation: null,
     });
   await runBackofficeScenario(
     defineBackofficeScenario({

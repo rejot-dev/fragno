@@ -4,6 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import {
@@ -136,6 +138,7 @@ test("personal usage survives organization changes and statements stay private",
               const event = {
                 id: "personal-work",
                 scope,
+                allocation: UNALLOCATED,
                 source: "scenario",
                 eventType: "work.completed",
                 occurredAt: "2026-10-20T12:00:00.000Z",
@@ -165,6 +168,7 @@ test("personal usage survives organization changes and statements stay private",
                 {
                   id: "company-work",
                   scope,
+                  allocation: UNALLOCATED,
                   source: "scenario",
                   eventType: "work.completed",
                   occurredAt: "2026-10-20T12:00:00.000Z",

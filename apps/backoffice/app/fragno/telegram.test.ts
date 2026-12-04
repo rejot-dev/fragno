@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { buildTelegramAutomationEvent } from "./telegram";
 
 describe("buildTelegramAutomationEvent", () => {
@@ -24,6 +26,7 @@ describe("buildTelegramAutomationEvent", () => {
     expect(event).toEqual({
       id: "telegram:org:org-1:42:chat-1:10",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org-1", jurisdiction: null },
       source: "telegram",
       eventType: "message.received",

@@ -253,6 +253,7 @@ const ingestAutomationEvent = (
     payload:
       storedPayload === null ? validatedEvent.payload : storedPayload(validatedEvent.payload),
     actors: validatedEvent.actors,
+    allocation: validatedEvent.allocation,
     subject: validatedEvent.subject ?? null,
     causation: validatedEvent.causation,
     rootEventId: automationEventRootId(validatedEvent),

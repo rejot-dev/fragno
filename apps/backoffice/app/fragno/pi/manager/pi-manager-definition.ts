@@ -1,4 +1,5 @@
 import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { z } from "zod";
 
@@ -145,7 +146,12 @@ export const piManagerDefinition = defineFragment<PiManagerConfig>("pi-manager")
       if (billing.kind === "system") {
         return;
       }
-      await billing.recordEvent(usage.event, {
+      // Usage queued before allocations existed carries none, and is for no one.
+      const event = {
+        ...usage.event,
+        allocation: storedBackofficeAllocationSchema.parse(usage.event.allocation),
+      };
+      await billing.recordEvent(event, {
         propagationContext: this.capturePropagationContext(),
       });
     }),

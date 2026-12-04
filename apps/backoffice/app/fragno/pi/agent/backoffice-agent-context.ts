@@ -116,6 +116,7 @@ export function createBackofficeAgentContext(input: {
       scope: config.scope,
       scopeRestriction: turn.scopeRestriction,
       actors: turn.actors,
+      allocation: turn.allocation,
     };
     const execution = appendAutomationDelegate({
       execution: submitterExecution,

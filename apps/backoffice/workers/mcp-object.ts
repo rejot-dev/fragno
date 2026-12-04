@@ -1,3 +1,4 @@
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   type BackofficeRoutableScope,
   backofficeRoutableScopeSchema,
@@ -129,6 +130,7 @@ export class McpObject extends RpcTarget implements McpCommands {
             occurredAt: new Date().toISOString(),
             sequence: null,
             payload: { ...payload },
+            allocation: UNALLOCATED,
             actors: {
               initiator: AUTOMATION_SYSTEM_INITIATOR,
               principal: null,

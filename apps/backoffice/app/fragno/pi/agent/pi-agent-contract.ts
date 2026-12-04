@@ -18,6 +18,7 @@ import {
   piAgentNotificationSchema,
   type PiAgentNotification,
 } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { backofficePermissionRequirementSchema } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { backofficeContextScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { z } from "zod";
@@ -184,6 +185,8 @@ export type PiAgentSteer = z.infer<typeof piAgentSteerSchema>;
 export const piAgentTurnSchema = z.object({
   actors: automationActorsSchema,
   scopeRestriction: backofficeContextScopeSchema.nullable(),
+  // Turns recorded before allocations existed are unallocated.
+  allocation: storedBackofficeAllocationSchema,
   agent: z.object({
     // Null keeps the conversation's model. Turns recorded before efforts were chosen ran at low.
     model: piAgentModelChoiceSchema

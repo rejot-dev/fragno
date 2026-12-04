@@ -492,5 +492,10 @@ export const automationFragmentSchema = schema("automations", (s) => {
       .alterTable("automation_event_state", (t) =>
         t.addColumn("sequence", column("string").nullable()),
       )
+      // Whom the work the event starts is for. Null for events recorded before allocations
+      // existed, which are unallocated.
+      .alterTable("automation_event", (t) =>
+        t.addColumn("allocation", jsonColumn<AutomationEvent["allocation"]>().nullable()),
+      )
   );
 });

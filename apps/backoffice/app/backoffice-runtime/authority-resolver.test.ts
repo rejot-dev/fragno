@@ -1,5 +1,6 @@
 import { describe, expect, test, assert } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
@@ -69,6 +70,7 @@ const principal = {
 const organizationExecution: BackofficeExecutionContext = {
   kind: "deferred" as const,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null },
   actors: {
     initiator: {
@@ -89,6 +91,7 @@ describe("createBackofficeAuthorityResolver", () => {
     const resolver = createBackofficeAuthorityResolver(identities, { now: () => 1_000 });
     const accessTokenAuthority = {
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       kind: "verified-request-authority" as const,
       userId: principal.id,
       personalScope: { kind: "user" as const, userId: principal.id, jurisdiction: null },
@@ -216,6 +219,7 @@ describe("createBackofficeAuthorityResolver", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "user", userId: "user-1", jurisdiction: null },
           actors: organizationExecution.actors,
         },
@@ -228,6 +232,7 @@ describe("createBackofficeAuthorityResolver", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "user", userId: "user-2", jurisdiction: null },
           actors: organizationExecution.actors,
         },
@@ -241,6 +246,7 @@ describe("createBackofficeAuthorityResolver", () => {
     const systemExecution: BackofficeExecutionContext = {
       kind: "deferred" as const,
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "system" },
       actors: {
         initiator: {
@@ -286,6 +292,7 @@ describe("createBackofficeAuthorityResolver", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "user", userId: principal.id, jurisdiction: null },
           actors: organizationExecution.actors,
         },
@@ -297,6 +304,7 @@ describe("createBackofficeAuthorityResolver", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: { kind: "system" },
           actors: organizationExecution.actors,
         },
@@ -338,6 +346,7 @@ describe("createBackofficeAuthorityResolver", () => {
         execution: {
           kind: "deferred" as const,
           scopeRestriction: null,
+          allocation: UNALLOCATED,
           scope: organizationExecution.scope,
           actors: {
             initiator: {

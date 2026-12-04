@@ -1,5 +1,7 @@
 import { describe, expect, it, assert } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import {
   IDENTITY_LINK_TYPE,
   buildEmailVerificationUrl,
@@ -122,6 +124,7 @@ describe("otp identity claim helpers", () => {
     ).toEqual({
       id: "identity-claim-completed:otp_123",
       scopeRestriction: null,
+      allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org_123", jurisdiction: null },
       source: "otp",
       eventType: "identity.claim.completed",

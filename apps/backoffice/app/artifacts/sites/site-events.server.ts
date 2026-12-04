@@ -1,4 +1,5 @@
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
@@ -119,6 +120,7 @@ export async function fireSiteEvent({
     occurredAt: new Date().toISOString(),
     sequence: null,
     payload,
+    allocation: UNALLOCATED,
     actors: {
       initiator: siteInitiator(sitePath),
       principal: null,

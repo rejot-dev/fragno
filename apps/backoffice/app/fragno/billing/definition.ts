@@ -1,13 +1,28 @@
+import {
+  BACKOFFICE_AI_COST_METERS,
+  type BillingAiCost,
+} from "@fragno-dev/backoffice-api/v0/billing";
+import {
+  backofficeAllocationsEqual,
+  storedBackofficeAllocationSchema,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";
 
 import {
+  allocationNodeRange,
+  allocationTrackerNodes,
+  lastAllocationSegment,
+} from "./allocation-paths";
+import {
   billingEventInputSchema,
   billingPeriodSchema,
   billingStatementInputSchema,
   billingTrackerPageInputSchema,
+  type BillingAllocationNode,
+  type BillingAllocationNodeInput,
   type BillingEventInput,
   type BillingRecordEventResult,
   type BillingStatement,
@@ -19,6 +34,7 @@ import {
 } from "./contracts";
 import { BILLING_TRACKER_INDEX_NAME, decodeBillingTrackerCursor } from "./pagination";
 import {
+  BILLING_ALLOCATION_TRACKER_INDEX_NAME,
   BILLING_LIMIT_METER_INDEX_NAME,
   BILLING_STATEMENT_TRACKER_INDEX_NAME,
   billingFragmentSchema,
@@ -64,6 +80,7 @@ const assertIdempotentEventMatches = (
     occurredAt: unknown;
     measurements: unknown;
     metadata: unknown;
+    allocation: unknown;
   },
   input: BillingEventInput,
   scopeKey: string,
@@ -77,7 +94,11 @@ const assertIdempotentEventMatches = (
     existing.period === period &&
     sameTimestamp(existing.occurredAt, occurredAt) &&
     JSON.stringify(existing.measurements) === JSON.stringify(input.measurements) &&
-    JSON.stringify(existing.metadata ?? null) === JSON.stringify(input.metadata ?? null);
+    JSON.stringify(existing.metadata ?? null) === JSON.stringify(input.metadata ?? null) &&
+    backofficeAllocationsEqual(
+      storedBackofficeAllocationSchema.parse(existing.allocation),
+      input.allocation,
+    );
 
   if (!matches) {
     throw new Error(`BILLING_EVENT_IDEMPOTENCY_CONFLICT:${input.id}`);
@@ -171,6 +192,112 @@ const aggregateStatementTrackers = (
     }));
 };
 
+type AiCostField = keyof typeof BACKOFFICE_AI_COST_METERS;
+
+const AI_COST_FIELDS = Object.keys(BACKOFFICE_AI_COST_METERS) as AiCostField[];
+
+/** The meters allocation trackers keep: what AI cost, and the kind of work it paid for. */
+const ALLOCATED_METERS = new Set<string>(Object.values(BACKOFFICE_AI_COST_METERS));
+
+type AiCostAmounts = Record<AiCostField, bigint>;
+
+const FIELD_OF_METER = new Map<string, AiCostField>(
+  AI_COST_FIELDS.map((field) => [BACKOFFICE_AI_COST_METERS[field], field]),
+);
+
+function noAiCost(): AiCostAmounts {
+  return { total: 0n, agents: 0n, models: 0n, workersAi: 0n, webSearch: 0n };
+}
+
+function addAiCost(sum: AiCostAmounts, amounts: AiCostAmounts) {
+  for (const field of AI_COST_FIELDS) {
+    sum[field] += amounts[field];
+  }
+}
+
+function aiCost(amounts: AiCostAmounts): BillingAiCost {
+  const { total, agents, models, workersAi, webSearch } = amounts;
+  return {
+    total: total.toString(),
+    agents: agents.toString(),
+    models: models.toString(),
+    workersAi: workersAi.toString(),
+    webSearch: webSearch.toString(),
+    // Each charge adds to the total and one kind, but those before kinds to the total alone.
+    uncategorized: (total - agents - models - workersAi - webSearch).toString(),
+  };
+}
+
+/**
+ * A node's cost and its children's, from its tracker rows and theirs, which hold everything under
+ * them: the costliest children in the ranking period, and the rest summed. Every child is read and
+ * ranked, but only those returned are built.
+ */
+function allocationNode(
+  input: BillingAllocationNodeInput,
+  node: { path: string; depth: number },
+  trackers: readonly {
+    period: string;
+    depth: number;
+    path: string;
+    meter: string;
+    quantity: bigint;
+  }[],
+): BillingAllocationNode {
+  // By path, then period: each row read once.
+  const byPath = new Map<string, Map<string, AiCostAmounts>>();
+  for (const tracker of trackers) {
+    const byPeriod = byPath.get(tracker.path) ?? new Map<string, AiCostAmounts>();
+    byPath.set(tracker.path, byPeriod);
+    const amounts = byPeriod.get(tracker.period) ?? noAiCost();
+    byPeriod.set(tracker.period, amounts);
+    amounts[FIELD_OF_METER.get(tracker.meter)!] += tracker.quantity;
+  }
+  const amountsAt = (path: string, period: string) => byPath.get(path)?.get(period) ?? noAiCost();
+  const { rankedBy, limit } = input.children;
+  const children = [...byPath.keys()]
+    .filter((path) => path !== node.path)
+    .map((path) => ({ path, ranking: amountsAt(path, rankedBy).total }))
+    .sort((left, right) =>
+      left.ranking === right.ranking
+        ? left.path.localeCompare(right.path)
+        : left.ranking > right.ranking
+          ? -1
+          : 1,
+    );
+  const shown = children.slice(0, limit);
+  const others = children.slice(limit);
+  const sumAt = (paths: readonly { path: string }[], period: string) => {
+    const sum = noAiCost();
+    for (const { path } of paths) {
+      addAiCost(sum, amountsAt(path, period));
+    }
+    return sum;
+  };
+  return {
+    periods: input.periods.map((period) => {
+      const cost = amountsAt(node.path, period);
+      const inChildren = sumAt(children, period);
+      const own = noAiCost();
+      for (const field of AI_COST_FIELDS) {
+        own[field] = cost[field] - inChildren[field];
+      }
+      return { period, cost: aiCost(cost), own: aiCost(own) };
+    }),
+    children: shown.map(({ path }) => ({
+      segment: lastAllocationSegment(path),
+      periods: input.periods.map((period) => ({
+        period,
+        cost: aiCost(amountsAt(path, period)),
+      })),
+    })),
+    otherChildren: {
+      count: others.length,
+      periods: input.periods.map((period) => ({ period, cost: aiCost(sumAt(others, period)) })),
+    },
+  };
+}
+
 export const billingFragmentDefinition = defineFragment("billing")
   .extend(withDatabase(billingFragmentSchema))
   .providesBaseService(({ defineService }) =>
@@ -180,6 +307,10 @@ export const billingFragmentDefinition = defineFragment("billing")
         const occurredAt = new Date(input.occurredAt);
         const period = billingPeriodForDate(occurredAt);
         const scopeKey = backofficeScopePathSegment(input.scope);
+        const allocationNodes = allocationTrackerNodes(input.allocation);
+        const allocatedMeasurements = input.measurements.filter(({ meter }) =>
+          ALLOCATED_METERS.has(meter),
+        );
 
         return this.serviceTx(billingFragmentSchema, { name: "billing.recordEvent" })
           .retrieve((uow) =>
@@ -200,12 +331,31 @@ export const billingFragmentDefinition = defineFragment("billing")
                     eb("meter", "in", usageLimitedMeterSchema.options),
                   ),
                 ),
+              )
+              .find("billing_allocation_tracker", (b) =>
+                b.whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                  eb.and(
+                    eb("period", "=", period),
+                    eb("depth", "in", [...new Set(allocationNodes.map(({ depth }) => depth))]),
+                    eb(
+                      "path",
+                      "in",
+                      allocationNodes.map(({ path }) => path),
+                    ),
+                  ),
+                ),
               ),
           )
           .mutate(
             ({
               uow,
-              retrieveResult: [existingEvent, existingTrackers, customLimits, limitedTrackers],
+              retrieveResult: [
+                existingEvent,
+                existingTrackers,
+                customLimits,
+                limitedTrackers,
+                allocationTrackers,
+              ],
             }) => {
               if (existingEvent) {
                 assertIdempotentEventMatches(existingEvent, input, scopeKey, period, occurredAt);
@@ -233,10 +383,48 @@ export const billingFragmentDefinition = defineFragment("billing")
                   occurredAt,
                   measurements: input.measurements,
                   metadata: input.metadata ?? null,
+                  allocation: input.allocation,
                   createdAt: now,
                 },
                 retryOnUniqueConflict,
               );
+
+              // Each node on the allocation's paths adds what the event cost.
+              const allocationTrackersByKey = new Map(
+                allocationTrackers.map(
+                  (tracker) => [JSON.stringify([tracker.path, tracker.meter]), tracker] as const,
+                ),
+              );
+              for (const node of allocationNodes) {
+                for (const measurement of allocatedMeasurements) {
+                  const existingTracker = allocationTrackersByKey.get(
+                    JSON.stringify([node.path, measurement.meter]),
+                  );
+                  if (existingTracker) {
+                    uow.update("billing_allocation_tracker", existingTracker.id, (b) =>
+                      b
+                        .set({
+                          quantity: existingTracker.quantity + BigInt(measurement.quantity),
+                          updatedAt: now,
+                        })
+                        .check(),
+                    );
+                  } else {
+                    uow.create(
+                      "billing_allocation_tracker",
+                      {
+                        period,
+                        depth: node.depth,
+                        path: node.path,
+                        meter: measurement.meter,
+                        quantity: BigInt(measurement.quantity),
+                        updatedAt: now,
+                      },
+                      retryOnUniqueConflict,
+                    );
+                  }
+                }
+              }
 
               const trackersByMeter = new Map(
                 existingTrackers.map((tracker) => [tracker.meter, tracker] as const),
@@ -402,6 +590,30 @@ export const billingFragmentDefinition = defineFragment("billing")
               }),
             } satisfies UsageLimits;
           })
+          .build();
+      },
+
+      /**
+       * What AI cost at a node of an app's tree on one axis, and at each of its children: the
+       * node's rows and its children's, one range of the index, one row per period, node, and
+       * cost meter. Grandchildren and deeper are in the range but not read.
+       */
+      getAllocationNode: function (input: BillingAllocationNodeInput) {
+        const node = allocationNodeRange(input);
+        return this.serviceTx(billingFragmentSchema)
+          .retrieve((uow) =>
+            uow.find("billing_allocation_tracker", (b) =>
+              b.whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                eb.and(
+                  eb("period", "in", input.periods),
+                  eb("depth", "in", [node.depth, node.depth + 1]),
+                  eb("path", ">=", node.path),
+                  eb("path", "<", node.end),
+                ),
+              ),
+            ),
+          )
+          .transformRetrieve(([trackers]) => allocationNode(input, node, trackers))
           .build();
       },
 

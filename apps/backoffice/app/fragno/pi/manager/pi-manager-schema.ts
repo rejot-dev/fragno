@@ -21,7 +21,7 @@ type LegacyMarketplaceManagedBy = {
 };
 
 /** Who asked for a queued item; the queue admits its turn when the item runs. */
-export type PiAgentTurnProvenance = Pick<PiAgentTurn, "actors" | "scopeRestriction">;
+export type PiAgentTurnProvenance = Pick<PiAgentTurn, "actors" | "scopeRestriction" | "allocation">;
 
 /**
  * What a queued item asks the agent for. A prompt's model is the one its turn runs with, which

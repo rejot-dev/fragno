@@ -1,6 +1,7 @@
 import { describe, test } from "vitest";
 
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
@@ -66,6 +67,7 @@ const telegramMessageEvent = ({
   return {
     id,
     scopeRestriction: null,
+    allocation: UNALLOCATED,
     scope: { kind: "org", orgId: "org-1", jurisdiction: null },
     source: "telegram",
     eventType: "message.received",

@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
+import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { unavailableBackofficeAuthorityResolver } from "@/backoffice-runtime/authority-resolver";
 import { BackofficeKernel, noopBackofficeKernelObserver } from "@/backoffice-runtime/kernel";
 import type { OtpCommands } from "@/backoffice-runtime/object-registry";
@@ -9,6 +11,7 @@ import { createOtpRuntime } from "./otp-runtime";
 const externalExecution = {
   kind: "deferred" as const,
   scopeRestriction: null,
+  allocation: UNALLOCATED,
   scope: { kind: "org", orgId: "org-1", jurisdiction: null } as const,
   actors: {
     initiator: {
@@ -125,6 +128,7 @@ describe("createOtpRuntime", () => {
       execution: {
         kind: "deferred" as const,
         scopeRestriction: null,
+        allocation: UNALLOCATED,
         scope: { kind: "org", orgId: "org-1", jurisdiction: null },
         actors: {
           initiator: { scope: "internal", type: "user", id: "user-1", role: "initiator" },

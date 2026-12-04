@@ -1,3 +1,4 @@
+import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
 
@@ -8,6 +9,7 @@ const jsonColumn = <T>() => column("json") as Column<"json", T, T>;
 
 export const BILLING_STATEMENT_TRACKER_INDEX_NAME = "idx_billing_tracker_period_meter_scopeKey";
 export const BILLING_LIMIT_METER_INDEX_NAME = "idx_billing_limit_meter";
+export const BILLING_ALLOCATION_TRACKER_INDEX_NAME = "idx_billing_allocation_tracker_path";
 
 export const billingFragmentSchema = schema("billing", (s) =>
   s
@@ -99,5 +101,32 @@ export const billingFragmentSchema = schema("billing", (s) =>
           column("timestamp").defaultTo((b) => b.now()),
         )
         .createIndex(BILLING_LIMIT_METER_INDEX_NAME, ["meter"], { unique: true }),
+    )
+    // Whom the event's usage is for, inside this ledger; null for events recorded before
+    // allocations existed, which are unallocated.
+    .alterTable("billing_event", (t) =>
+      t.addColumn("allocation", jsonColumn<BackofficeAllocation>().nullable()),
+    )
+    // What AI cost at each node of the trees apps allocate usage on, per period and cost meter:
+    // `path` is `app:` and the app's ID, then an axis and the node's segments, joined by the
+    // separator in `allocation-paths.ts`, and `depth` is its number of segments. Each charge adds
+    // to every node on its allocation's paths, so a node holds everything under it, and a node and
+    // its children are one index range by depth. Unallocated usage has no rows here.
+    .addTable("billing_allocation_tracker", (t) =>
+      t
+        .addColumn("id", idColumn())
+        .addColumn("period", column("string"))
+        .addColumn("depth", column("integer"))
+        .addColumn("path", column("string"))
+        .addColumn("meter", column("string"))
+        // In nano-USD, as every cost meter.
+        .addColumn("quantity", column("bigint"))
+        .addColumn(
+          "updatedAt",
+          column("timestamp").defaultTo((b) => b.now()),
+        )
+        .createIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, ["period", "depth", "path", "meter"], {
+          unique: true,
+        }),
     ),
 );

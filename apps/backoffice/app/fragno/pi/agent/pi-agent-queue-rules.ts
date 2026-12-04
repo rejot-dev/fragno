@@ -1,8 +1,24 @@
+import {
+  backofficeAllocationsEqual,
+  storedBackofficeAllocationSchema,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+
 import { admitPiAgentTurn, type PiAgentAdmissionDefinition } from "./agent-definitions";
 import type { PiAgentModelChoice, PiAgentTurn, PiAvailableModel } from "./pi-agent-contract";
 
-/** Who asks for a turn: its actors and scope restriction, which its authority derives from. */
-type PiAgentSender = Pick<PiAgentTurn, "actors" | "scopeRestriction">;
+/**
+ * Who asks for a turn: its actors and scope restriction, which its authority derives from, and the
+ * allocation its usage is for.
+ */
+type PiAgentSender = Pick<PiAgentTurn, "actors" | "scopeRestriction" | "allocation">;
+
+/**
+ * A sender as an agent's queue stored it, with an item or the turn it was dispatched in: work
+ * queued before allocations existed has none, and its usage is for no one.
+ */
+export function storedPiAgentSender<TSender extends PiAgentSender>(sender: TSender): TSender {
+  return { ...sender, allocation: storedBackofficeAllocationSchema.parse(sender.allocation) };
+}
 
 function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, nested: unknown) =>
@@ -16,12 +32,14 @@ function canonicalJson(value: unknown): string {
 
 /**
  * One sender per turn: work joins a turn, by steering it or sharing it, only when it comes from
- * the turn's sender.
+ * the turn's sender, for the same allocation. A turn's usage is billed to one allocation, so work
+ * for another waits for a turn of its own.
  */
 export function mayJoinPiAgentTurn(running: PiAgentSender, joining: PiAgentSender): boolean {
   return (
     canonicalJson([running.actors, running.scopeRestriction]) ===
-    canonicalJson([joining.actors, joining.scopeRestriction])
+      canonicalJson([joining.actors, joining.scopeRestriction]) &&
+    backofficeAllocationsEqual(running.allocation, joining.allocation)
   );
 }
 
@@ -57,7 +75,7 @@ export function nextPiAgentQueueTurn<
   const admitted = admitPiAgentTurn(
     definition,
     agentName,
-    head.provenance,
+    storedPiAgentSender(head.provenance),
     availableModels,
     head.input.type === "prompt" ? head.input.model : null,
   );
@@ -70,7 +88,10 @@ export function nextPiAgentQueueTurn<
       : waiting.filter(
           (item) =>
             item.input.type === "notification" &&
-            mayJoinPiAgentTurn(head.provenance, item.provenance),
+            mayJoinPiAgentTurn(
+              storedPiAgentSender(head.provenance),
+              storedPiAgentSender(item.provenance),
+            ),
         );
   return { type: "dispatch", items: [head, ...grouped], turn: admitted.turn };
 }
