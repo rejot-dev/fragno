@@ -22,9 +22,7 @@ const MIN_PAGE_WIDTH = 300;
 // How far past the page's least width the reader drags the edge before the drawer takes its full
 // width; short of it, the edge holds there, so reaching the least width does not tip it over.
 const FULL_WIDTH_PUSH = 96;
-// How long the page fades before the drawer widens over it, and the drawer's width transition,
-// which the page waits out before it returns.
-const PAGE_FADE_MS = 150;
+// The drawer's width transition, which the page waits out before it returns.
 const WIDTH_TRANSITION_MS = 200;
 
 /**
@@ -125,6 +123,7 @@ export function SideDrawer({
   const insetRef = useRef<HTMLSpanElement>(null);
   const {
     width,
+    widthBeforeFull,
     covering,
     dragging,
     resetWidth,
@@ -138,97 +137,115 @@ export function SideDrawer({
   useFocusWhileCovering(open && full, asideRef, onCoverPageChange);
 
   return (
-    // The panel is the page background for what the drawer holds, so content painting the page
-    // background (a chat thread and its scroll fades, for example) matches the drawer.
-    // Closed, it hides once it has slid shut: iOS colors the strip beside a home-screen web app,
-    // on an iPhone Duo on its side, after a panel at the screen's edge, and keeps a 0px-wide one's.
-    <aside
-      ref={asideRef}
-      // Focusable itself, so it can take the focus as it covers the page.
-      tabIndex={-1}
-      onFocus={(event) => {
-        noteFocus(event.target);
-      }}
-      onTouchStart={noteTouch}
-      id={id}
-      aria-label={label}
-      aria-hidden={!open}
-      inert={!open}
-      style={
-        {
-          // Half and full as viewport units, so they stay exact while the screen resizes, as Safari
-          // does in steps when a phone unfolds.
-          "--side-drawer-width": full
-            ? `calc(100vw - ${fullWidthInset})`
-            : `min(${width === "half" ? "50vw" : `${width}px`}, calc(100vw - ${fullWidthInset} - ${MIN_PAGE_WIDTH}px))`,
-          ...(keyboardFreeArea === null
-            ? {}
-            : { top: keyboardFreeArea.top, height: keyboardFreeArea.height }),
-        } as CSSProperties
-      }
-      // At its full width, it covers the page rather than squeeze it to nothing, which would
-      // reflow the page into a column as tall as all its words. It drops its edge's border there,
-      // which would double the border of the sidebar it meets, or sit at the screen's edge.
-      className={`group/drawer top-0 z-40 flex h-dvh shrink-0 flex-col bg-[var(--bo-panel)] outline-none ${dragging ? "" : "transition-[width,visibility] duration-200 ease-out"} [--bo-bg:var(--bo-panel)] ${open && full ? "fixed right-0" : "sticky"} ${typing ? "overflow-visible" : "overflow-hidden"} ${open ? `w-(--side-drawer-width) ${full ? "" : "border-l border-[color:var(--bo-border)]"}` : "pointer-events-none invisible w-0"}`}
-      // Marks what it holds as in a drawer, such as a chat, which widens its column there.
-      data-side-drawer
-      data-typing={typing || undefined}
-      data-covering={(open && (covering || full || dragging)) || undefined}
-    >
-      <span
-        ref={insetRef}
-        aria-hidden
-        style={{ width: fullWidthInset }}
-        className="pointer-events-none invisible absolute h-0"
-      />
-      <div
-        role="separator"
-        aria-label={`Resize ${label.toLowerCase()}`}
-        aria-orientation="vertical"
-        aria-valuemin={SIDE_DRAWER_MIN_WIDTH}
-        aria-valuenow={typeof width === "number" ? Math.round(width) : undefined}
-        aria-valuetext={
-          width === "half" ? "Half the screen" : width === "full" ? "Full screen" : undefined
-        }
-        tabIndex={open ? 0 : -1}
-        onDoubleClick={resetWidth}
-        onKeyDown={resizeFromKeyboard}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          startDragging();
+    <>
+      {/* Widening to the full width, the drawer leaves the page's row at once to cover it; this
+        holds its former place until it has widened, so the page keeps its layout while it fades
+        and re-lays out only once it is covered. */}
+      {open && full && covering && widthBeforeFull !== "full" ? (
+        <div
+          aria-hidden="true"
+          className="shrink-0"
+          style={{ width: drawerWidthCss(widthBeforeFull, fullWidthInset) }}
+        />
+      ) : null}
+      {/* The panel is the page background for what the drawer holds, so content painting the page
+        background (a chat thread and its scroll fades, for example) matches the drawer.
+        Closed, it hides once it has slid shut: iOS colors the strip beside a home-screen web app,
+        on an iPhone Duo on its side, after a panel at the screen's edge, and keeps a 0px-wide
+        one's. */}
+      <aside
+        ref={asideRef}
+        // Focusable itself, so it can take the focus as it covers the page.
+        tabIndex={-1}
+        onFocus={(event) => {
+          noteFocus(event.target);
         }}
-        className="absolute inset-y-0 left-0 z-10 hidden w-px -translate-x-px cursor-col-resize touch-none bg-[var(--bo-border-strong)] transition-colors duration-150 outline-none group-data-typing/drawer:hidden! hover:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] focus-visible:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] active:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] sm:block"
+        onTouchStart={noteTouch}
+        id={id}
+        aria-label={label}
+        aria-hidden={!open}
+        inert={!open}
+        style={
+          {
+            // Half and full as viewport units, so they stay exact while the screen resizes, as Safari
+            // does in steps when a phone unfolds.
+            "--side-drawer-width": full
+              ? `calc(100vw - ${fullWidthInset})`
+              : drawerWidthCss(width, fullWidthInset),
+            ...(keyboardFreeArea === null
+              ? {}
+              : { top: keyboardFreeArea.top, height: keyboardFreeArea.height }),
+          } as CSSProperties
+        }
+        // At its full width, it covers the page rather than squeeze it to nothing, which would
+        // reflow the page into a column as tall as all its words. It drops its edge's border there,
+        // which would double the border of the sidebar it meets, or sit at the screen's edge.
+        className={`group/drawer top-0 z-40 flex h-dvh shrink-0 flex-col bg-[var(--bo-panel)] outline-none ${dragging ? "" : "transition-[width,visibility] duration-200 ease-out"} [--bo-bg:var(--bo-panel)] ${open && full ? "fixed right-0" : "sticky"} ${typing ? "overflow-visible" : "overflow-hidden"} ${open ? `w-(--side-drawer-width) ${full ? "" : "border-l border-[color:var(--bo-border)]"}` : "pointer-events-none invisible w-0"}`}
+        // Marks what it holds as in a drawer, such as a chat, which widens its column there.
+        data-side-drawer
+        data-typing={typing || undefined}
+        data-covering={(open && (covering || full || dragging)) || undefined}
       >
-        {/* A wider, invisible grab area; only the line itself darkens. The drawer clips what lies
+        <span
+          ref={insetRef}
+          aria-hidden
+          style={{ width: fullWidthInset }}
+          className="pointer-events-none invisible absolute h-0"
+        />
+        <div
+          role="separator"
+          aria-label={`Resize ${label.toLowerCase()}`}
+          aria-orientation="vertical"
+          aria-valuemin={SIDE_DRAWER_MIN_WIDTH}
+          aria-valuenow={typeof width === "number" ? Math.round(width) : undefined}
+          aria-valuetext={
+            width === "half" ? "Half the screen" : width === "full" ? "Full screen" : undefined
+          }
+          tabIndex={open ? 0 : -1}
+          onDoubleClick={resetWidth}
+          onKeyDown={resizeFromKeyboard}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            startDragging();
+          }}
+          className="absolute inset-y-0 left-0 z-10 hidden w-px -translate-x-px cursor-col-resize touch-none bg-[var(--bo-border-strong)] transition-colors duration-150 outline-none group-data-typing/drawer:hidden! hover:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] focus-visible:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] active:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] sm:block"
+        >
+          {/* A wider, invisible grab area; only the line itself darkens. The drawer clips what lies
             outside it, so the area reaches mostly inward. */}
-        <span className="absolute inset-y-0 -left-2 w-6" />
-        {/* A finger needs more than the line, and to see where to hold: a grip inside the edge,
+          <span className="absolute inset-y-0 -left-2 w-6" />
+          {/* A finger needs more than the line, and to see where to hold: a grip inside the edge,
             since the drawer clips what lies outside it. */}
-        <span className="absolute top-1/2 left-0 hidden h-16 w-6 -translate-y-1/2 pointer-coarse:block">
-          <span className="absolute top-1/2 left-1 h-10 w-1.5 -translate-y-1/2 rounded-full bg-[var(--bo-border-strong)]" />
-        </span>
-      </div>
+          <span className="absolute top-1/2 left-0 hidden h-16 w-6 -translate-y-1/2 pointer-coarse:block">
+            <span className="absolute top-1/2 left-1 h-10 w-1.5 -translate-y-1/2 rounded-full bg-[var(--bo-border-strong)]" />
+          </span>
+        </div>
 
-      {everOpened ? (
-        <FullWidthContext value={fullWidth}>
-          {/* Hidden rather than unmounted. Laid out at the drawer's full width and pinned to its
+        {everOpened ? (
+          <FullWidthContext value={fullWidth}>
+            {/* Hidden rather than unmounted. Laid out at the drawer's full width and pinned to its
               right edge, so widening the drawer reveals the content instead of reflowing it every
               frame, which would flood resize observers in it (a chat thread's). While typing, it
               covers the page too, revealed leftwards from the drawer's edge; it reflows once. */}
-          <div
-            hidden={!open}
-            className={
-              typing
-                ? "bo-drawer-typing-reveal absolute inset-y-0 right-0 flex w-[calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right))] flex-col bg-[var(--bo-panel)]"
-                : "flex min-h-0 w-(--side-drawer-width) flex-1 shrink-0 flex-col self-end"
-            }
-          >
-            {children}
-          </div>
-        </FullWidthContext>
-      ) : null}
-    </aside>
+            <div
+              hidden={!open}
+              className={
+                typing
+                  ? "bo-drawer-typing-reveal absolute inset-y-0 right-0 flex w-[calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right))] flex-col bg-[var(--bo-panel)]"
+                  : "flex min-h-0 w-(--side-drawer-width) flex-1 shrink-0 flex-col self-end"
+              }
+            >
+              {children}
+            </div>
+          </FullWidthContext>
+        ) : null}
+      </aside>
+    </>
   );
+}
+
+/** The width short of the full width, which always leaves the page its least width beside it. */
+function drawerWidthCss(width: number | "half", fullWidthInset: string): string {
+  return `min(${width === "half" ? "50vw" : `${width}px`}, calc(100vw - ${fullWidthInset} - ${MIN_PAGE_WIDTH}px))`;
 }
 
 /**
@@ -407,7 +424,7 @@ function useDrawerWidth(
     setWidth(defaultWidth);
   };
 
-  // Toggled, the page fades before the drawer widens over it, and returns once it has narrowed
+  // Toggled, the page fades while the drawer widens over it, and returns once it has narrowed
   // again, so the page never shows reflowing beside or under it.
   const [covering, setCovering] = useState(false);
   const coveringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -443,9 +460,10 @@ function useDrawerWidth(
         setCovering(false);
       });
     } else {
+      // At its full width the drawer covers the page by itself, so it fades the page as it widens.
       setWidthBeforeFull(width);
-      afterward(PAGE_FADE_MS, () => {
-        setWidth("full");
+      setWidth("full");
+      afterward(WIDTH_TRANSITION_MS, () => {
         setCovering(false);
       });
     }
@@ -453,6 +471,7 @@ function useDrawerWidth(
 
   return {
     width: shownWidth,
+    widthBeforeFull,
     covering,
     dragging,
     resetWidth,

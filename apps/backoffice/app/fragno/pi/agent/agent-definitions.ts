@@ -14,8 +14,7 @@ import { MAIN_PI_AGENT_NAME } from "./pi-agent-name";
 export const BUILT_IN_PI_AGENT_DEFINITIONS: readonly PiAgentDefinition[] = [
   {
     agentName: MAIN_PI_AGENT_NAME,
-    description:
-      "General-purpose Leyway assistant that works with everything the person prompting it may use.",
+    description: "General-purpose assistant for everything you can use in Leyway.",
     model: null,
     // Unused: the built-in agent runs the effort its prompts choose.
     thinkingLevel: "medium",

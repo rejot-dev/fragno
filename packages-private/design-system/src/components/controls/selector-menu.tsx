@@ -35,14 +35,20 @@ type WorkspaceMark = { kind: "letter"; letter: string } | { kind: "icon"; icon: 
 // Pass a stable identity (not a display name) as the seed to keep the colour across renames.
 type WorkspaceColor = { kind: "primary" } | { kind: "seeded"; seed: string };
 
+// The tile an option shows beside its label, matching the one its trigger shows once chosen.
+export type SelectorMenuTile = { mark: WorkspaceMark; color: WorkspaceColor };
+
+// "trigger" is the tile in the top bar; "option" is a smaller one beside an option's label.
 function WorkspaceTile({
   mark,
   color,
-  collapsed,
+  size,
+  className,
 }: {
   mark: WorkspaceMark;
   color: WorkspaceColor;
-  collapsed: boolean;
+  size: "trigger" | "option";
+  className: string;
 }) {
   // A faint tint of the colour with the mark drawn in it, so the tile stays quiet beside the agent
   // face at the other end of the top bar.
@@ -54,14 +60,26 @@ function WorkspaceTile({
         color: color.kind === "primary" ? "var(--bo-accent-text)" : tint,
       }}
       className={cn(
-        "mr-space-050 flex size-[28px] shrink-0 items-center justify-center rounded-[6px]",
-        collapsed && "mr-0",
+        "flex shrink-0 items-center justify-center",
+        size === "trigger" ? "size-[28px] rounded-[6px]" : "size-5 rounded-[5px]",
+        className,
       )}
     >
       {mark.kind === "letter" ? (
-        <span className="text-sm leading-none font-semibold">{mark.letter}</span>
+        <span
+          className={cn(
+            "leading-none font-semibold",
+            size === "trigger" ? "text-sm" : "text-[11px]",
+          )}
+        >
+          {mark.letter}
+        </span>
       ) : (
-        <Icon name={mark.icon} className="size-4" strokeWidth={2} />
+        <Icon
+          name={mark.icon}
+          className={size === "trigger" ? "size-4" : "size-3.5"}
+          strokeWidth={2}
+        />
       )}
     </span>
   );
@@ -100,7 +118,12 @@ export function SelectorMenuTrigger({
         </span>
       ) : null}
       {layout.kind === "workspace" ? (
-        <WorkspaceTile mark={layout.mark} color={layout.color} collapsed={layout.collapsed} />
+        <WorkspaceTile
+          mark={layout.mark}
+          color={layout.color}
+          size="trigger"
+          className={layout.collapsed ? "" : "mr-space-050"}
+        />
       ) : null}
       {layout.kind === "icon" ? (
         <span className="flex size-8 shrink-0 items-center justify-center text-[var(--bo-muted)] transition-colors duration-150 ease-out group-hover:text-[var(--bo-fg)] group-data-[popup-open]:text-[var(--bo-fg)]">
@@ -147,40 +170,63 @@ export function SelectorMenuTrigger({
 // Stacked above every other layer, including full-screen overlays opened from the page.
 const POPUP_Z_INDEX = 2147483647;
 
-const POPUP_CLASS_NAME =
-  "bo-popover-surface overflow-y-auto overscroll-contain rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-050 text-left text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0";
+// Popup text truncates to one line, or wraps when the popup is held to its trigger's width. Long
+// unbroken values such as email addresses may break anywhere rather than overflow.
+const POPUP_TEXT_CLASS_NAME =
+  "truncate group-data-[width=trigger]/selector-popup:whitespace-normal group-data-[width=trigger]/selector-popup:[overflow-wrap:anywhere]";
+
+// Rows inset their text by --selector-menu-inset, the trigger's own left padding, so their text
+// starts where the trigger's does; their right padding matches the trigger's, so a check lines up
+// with its chevron. Options end their tile in a slot --selector-menu-leading wide, which a popup
+// widens to end its tiles where its trigger's tile ends.
+const POPUP_SURFACE_CLASS_NAME =
+  "[--selector-menu-inset:var(--spacing-space-200)] [--selector-menu-leading:1rem] overflow-y-auto overscroll-contain border border-[color:var(--bo-border)] bg-[var(--bo-panel)] text-left text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0";
 
 // height "capped" keeps long option lists compact and scrollable; "content" shows everything and
 // only scrolls when the viewport is too short to fit it.
+// width "trigger" keeps the popup as wide as its trigger, but no narrower than a readable minimum,
+// and wraps text that does not fit;
+// "content" starts at the trigger's width and grows when the options need more room.
 export function SelectorMenuPopup({
   align,
   height,
+  width,
   className,
   children,
 }: {
   align: "start" | "end";
   height: "capped" | "content";
+  width: "trigger" | "content";
   className?: string;
   children: ReactNode;
 }) {
   return (
     <Menu.Portal style={{ position: "relative", zIndex: POPUP_Z_INDEX }}>
+      {/* No gap to the trigger, so the menu reads as the selector unfolding. */}
       <Menu.Positioner
         side="bottom"
         align={align}
-        sideOffset={4}
-        collisionPadding={8}
+        sideOffset={0}
+        // No horizontal padding, so a trigger at the screen's edge opens a menu that reaches it.
+        collisionPadding={{ top: 8, bottom: 8, left: 0, right: 0 }}
         style={{ zIndex: POPUP_Z_INDEX }}
       >
         <Menu.Popup
           data-backoffice-root
+          data-width={width}
           className={cn(
-            POPUP_CLASS_NAME,
-            "w-[min(22rem,calc(100vw-2rem))]",
+            POPUP_SURFACE_CLASS_NAME,
+            "group/selector-popup",
+            // A trigger squeezed by the toolbar still opens a menu wide enough to read.
+            width === "trigger"
+              ? "w-[max(var(--anchor-width),min(14rem,calc(100vw-2rem)))]"
+              : "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[var(--anchor-width)]",
+            // The edge touching the trigger stays square, and the menu unfolds from that edge
+            // without shrinking sideways, so it never looks narrower than its trigger.
+            "rounded-[6px] data-[ending-style]:scale-y-[0.98] data-[side=bottom]:origin-top data-[side=bottom]:rounded-t-none data-[side=top]:origin-bottom data-[side=top]:rounded-b-none data-[starting-style]:scale-y-[0.98]",
             height === "capped"
               ? "max-h-[min(32rem,var(--available-height))]"
               : "max-h-[var(--available-height)]",
-            align === "start" ? "origin-top-left" : "origin-top-right",
             className,
           )}
         >
@@ -188,16 +234,6 @@ export function SelectorMenuPopup({
         </Menu.Popup>
       </Menu.Positioner>
     </Menu.Portal>
-  );
-}
-
-// Captions share the shell's sentence-case sans; the popup's structure comes from spacing and
-// separators rather than tracked uppercase labels.
-export function SelectorMenuHeading({ children }: { children: ReactNode }) {
-  return (
-    <p className="px-space-100 pt-space-050 pb-space-050 text-xs font-semibold text-[var(--bo-muted)]">
-      {children}
-    </p>
   );
 }
 
@@ -212,10 +248,15 @@ export function SelectorMenuGroup({
 }) {
   return (
     <>
-      <Menu.Separator className="mx-space-050 my-space-050 h-px bg-[var(--bo-border)] first:hidden" />
-      <Menu.Group className="flex flex-col gap-space-025">
+      <Menu.Separator className="h-px bg-[var(--bo-border)] first:hidden" />
+      <Menu.Group className="flex flex-col">
         {label === null ? null : (
-          <Menu.GroupLabel className="truncate px-space-100 pt-space-050 pb-space-025 text-xs font-medium text-[var(--bo-muted-2)]">
+          <Menu.GroupLabel
+            className={cn(
+              POPUP_TEXT_CLASS_NAME,
+              "pt-space-100 pr-space-150 pb-space-050 pl-(--selector-menu-inset) text-xs font-medium text-[var(--bo-muted-2)]",
+            )}
+          >
             {label}
           </Menu.GroupLabel>
         )}
@@ -226,18 +267,20 @@ export function SelectorMenuGroup({
 }
 
 const OPTION_CLASS_NAME =
-  "flex items-center gap-space-100 rounded-[4px] px-space-100 py-space-100 text-left outline-none transition-[background-color,box-shadow] duration-150 ease-out";
+  "flex items-center gap-space-100 py-space-150 pr-space-150 pl-(--selector-menu-inset) text-left outline-none transition-colors duration-150 ease-out";
 
 // A destination described by a label and, when the label alone is ambiguous, a description. The
 // current option is shown selected and cannot be chosen again.
 export function SelectorMenuOption({
   to,
+  tile,
   label,
   description,
   badge,
   current,
 }: {
   to: string;
+  tile: SelectorMenuTile | null;
   label: string;
   description: string | null;
   badge: string | null;
@@ -246,6 +289,7 @@ export function SelectorMenuOption({
   return (
     <SelectorMenuRow
       choose={{ kind: "link", to }}
+      tile={tile}
       label={label}
       description={description}
       badge={badge}
@@ -257,12 +301,14 @@ export function SelectorMenuOption({
 // Like an option, but choosing it calls back instead of navigating, for selections that live
 // outside the URL.
 export function SelectorMenuChoice({
+  tile,
   label,
   description,
   badge,
   current,
   onSelect,
 }: {
+  tile: SelectorMenuTile | null;
   label: string;
   description: string | null;
   badge: string | null;
@@ -272,6 +318,7 @@ export function SelectorMenuChoice({
   return (
     <SelectorMenuRow
       choose={{ kind: "callback", onSelect }}
+      tile={tile}
       label={label}
       description={description}
       badge={badge}
@@ -282,24 +329,36 @@ export function SelectorMenuChoice({
 
 function SelectorMenuRow({
   choose,
+  tile,
   label,
   description,
   badge,
   current,
 }: {
   choose: { kind: "link"; to: string } | { kind: "callback"; onSelect: () => void };
+  tile: SelectorMenuTile | null;
   label: string;
   description: string | null;
   badge: string | null;
   current: boolean;
 }) {
-  const rowClassName = cn(OPTION_CLASS_NAME, description === null ? "min-h-9" : "min-h-12");
   const content = (
     <>
+      {/* Decorative: the label already names the option, so the tile's initial stays out of its
+          accessible name. */}
+      {tile === null ? null : (
+        <span aria-hidden="true" className={TILE_SLOT_CLASS_NAME}>
+          <WorkspaceTile mark={tile.mark} color={tile.color} size="option" className="" />
+        </span>
+      )}
       <span className="flex min-w-0 flex-1 flex-col gap-space-025">
-        <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{label}</span>
+        <span className={cn(POPUP_TEXT_CLASS_NAME, "text-sm font-bold text-[var(--bo-fg)]")}>
+          {label}
+        </span>
         {description === null ? null : (
-          <span className="truncate text-xs text-[var(--bo-muted-2)]">{description}</span>
+          <span className={cn(POPUP_TEXT_CLASS_NAME, "text-xs text-[var(--bo-muted-2)]")}>
+            {description}
+          </span>
         )}
       </span>
       {badge === null ? null : (
@@ -314,37 +373,51 @@ function SelectorMenuRow({
     </>
   );
   const selectableClassName = cn(
-    rowClassName,
+    OPTION_CLASS_NAME,
     "cursor-pointer data-[highlighted]:bg-[var(--bo-panel-2)]",
   );
 
   if (current) {
     return (
       <Menu.Item
+        // Typing matches the label alone, not the tile's initial or the description.
+        label={label}
         disabled
         aria-current="true"
-        className={cn(
-          rowClassName,
-          "cursor-default bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)]",
-        )}
+        // Only the check marks it; a raised background would read as a button inside the menu.
+        className={cn(OPTION_CLASS_NAME, "cursor-default")}
       >
         {content}
       </Menu.Item>
     );
   }
   return choose.kind === "link" ? (
-    <Menu.Item render={<Link to={choose.to} preventScrollReset />} className={selectableClassName}>
+    <Menu.Item
+      label={label}
+      render={<Link to={choose.to} preventScrollReset />}
+      className={selectableClassName}
+    >
       {content}
     </Menu.Item>
   ) : (
-    <Menu.Item onClick={choose.onSelect} className={selectableClassName}>
+    <Menu.Item label={label} onClick={choose.onSelect} className={selectableClassName}>
       {content}
     </Menu.Item>
   );
 }
 
 const ACTION_CLASS_NAME =
-  "group flex min-h-10 cursor-pointer items-center gap-space-100 rounded-[4px] px-space-100 text-sm font-medium text-[var(--bo-fg)] outline-none transition-[background-color,color] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)] data-[disabled]:cursor-default data-[disabled]:opacity-60";
+  "group flex cursor-pointer items-center gap-space-100 py-space-150 pr-space-150 pl-(--selector-menu-inset) text-sm font-semibold text-[var(--bo-fg)] outline-none transition-[background-color,color] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)] data-[disabled]:cursor-default data-[disabled]:opacity-60";
+
+// The slot an option's tile sits in, at its end, so a popup can widen the slot to end its tiles
+// where the trigger's tile ends. Its margin and the row's gap match the space between the
+// trigger's tile and its value.
+const TILE_SLOT_CLASS_NAME =
+  "mr-space-050 flex w-(--selector-menu-leading) shrink-0 items-center justify-end";
+
+// An action's icon starts at the row's inset, level with the group labels, spaced from its label
+// like a tile.
+export const SELECTOR_MENU_ICON_SLOT_CLASS_NAME = "mr-space-050 flex shrink-0 items-center";
 
 const ACTION_ICON_CLASS_NAME =
   "size-4 shrink-0 text-[var(--bo-muted)] transition-colors duration-150 ease-out group-data-[highlighted]:text-[var(--bo-fg)]";
@@ -360,7 +433,9 @@ export function SelectorMenuLink({
 }) {
   return (
     <Menu.Item render={<Link to={to} />} className={ACTION_CLASS_NAME}>
-      <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+      <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
+        <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+      </span>
       {children}
     </Menu.Item>
   );
@@ -385,7 +460,9 @@ export function SelectorMenuButton({
       onClick={onClick}
       className={ACTION_CLASS_NAME}
     >
-      <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+      <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
+        <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+      </span>
       {children}
     </Menu.Item>
   );
@@ -399,11 +476,16 @@ export function SelectorMenuNote({
   children: ReactNode;
 }) {
   return tone === "error" ? (
-    <p role="alert" className="px-space-100 py-space-050 text-xs text-[var(--bo-failed)]">
+    <p
+      role="alert"
+      className="py-space-100 pr-space-150 pl-(--selector-menu-inset) text-xs text-[var(--bo-failed)]"
+    >
       {children}
     </p>
   ) : (
-    <p className="px-space-100 py-space-050 text-xs text-[var(--bo-muted-2)]">{children}</p>
+    <p className="py-space-100 pr-space-150 pl-(--selector-menu-inset) text-xs text-[var(--bo-muted-2)]">
+      {children}
+    </p>
   );
 }
 
@@ -423,22 +505,24 @@ export function SelectorSubmenu({
       <Menu.SubmenuTrigger
         className={cn(ACTION_CLASS_NAME, "data-[popup-open]:bg-[var(--bo-panel-2)]")}
       >
-        <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+        <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
+          <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+        </span>
         <span className="flex-1">{label}</span>
         <Icon name="chevron-right" className="size-3.5 shrink-0 text-[var(--bo-muted-2)]" />
       </Menu.SubmenuTrigger>
       <Menu.Portal style={{ position: "relative", zIndex: POPUP_Z_INDEX }}>
         <Menu.Positioner
           sideOffset={6}
-          alignOffset={-6}
+          alignOffset={-1}
           collisionPadding={8}
           style={{ zIndex: POPUP_Z_INDEX }}
         >
           <Menu.Popup
             data-backoffice-root
             className={cn(
-              POPUP_CLASS_NAME,
-              "max-h-[var(--available-height)] w-[min(14rem,calc(100vw-2rem))] origin-[var(--transform-origin)]",
+              POPUP_SURFACE_CLASS_NAME,
+              "max-h-[var(--available-height)] w-[min(14rem,calc(100vw-2rem))] origin-[var(--transform-origin)] rounded-[6px] data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98]",
             )}
           >
             {children}

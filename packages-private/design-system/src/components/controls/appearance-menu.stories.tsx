@@ -18,7 +18,7 @@ export function Default() {
           ariaLabel="Open account menu"
           layout={{ kind: "fill" }}
         />
-        <SelectorMenuPopup align="start" height="content">
+        <SelectorMenuPopup align="start" height="content" width="content">
           <AppearanceSubmenu preferences={preferences} />
         </SelectorMenuPopup>
       </SelectorMenu>

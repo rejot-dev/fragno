@@ -908,7 +908,7 @@ describe("dashboard", () => {
                   "unavailable: mcp#agensi",
                 ],
                 conversations: ["approve-refund: no conversation"],
-                agents: ["assistant (General-purpose Leyw): no activity"],
+                agents: ["assistant (General-purpose assi): no activity"],
                 schedules: [
                   `Morning digest: Every day at 07:00 UTC at ${nextMorning(twoDaysLater)}`,
                   `New year digest: Once at ${SCHEDULED_AT}`,
@@ -2135,7 +2135,7 @@ describe("dashboard", () => {
             "built-in agents come first, each agent's latest definition and event stand, and only the last day's turns count",
             async (ctx) => {
               assert.deepEqual((await readDashboard(ctx)).agents, [
-                "assistant (General-purpose Leyw): queued, 2 turns in 1 hours; 1 queued · paused",
+                "assistant (General-purpose assi): queued, 2 turns in 1 hours; 1 queued · paused",
                 "reviewer (Approves changes.): updated, 0 turns in 0 hours",
               ]);
             },

@@ -8,6 +8,7 @@ import {
   SelectorMenuOption,
   SelectorMenuPopup,
   SelectorMenuTrigger,
+  type SelectorMenuTile,
 } from "@fragno-private/design-system/controls/selector-menu";
 import type { IconName } from "@fragno-private/design-system/icon";
 import { SheetOption, SheetSection } from "@fragno-private/design-system/overlays/sheet";
@@ -41,7 +42,13 @@ type ScopeMenuGroup = {
   label: string;
   options: ScopeMenuOption[];
   /** Pages to go to rather than scopes to switch to, such as where members' workspaces are listed. */
-  shortcuts: { key: string; to: string; label: string; description: string }[];
+  shortcuts: {
+    key: string;
+    to: string;
+    tile: SelectorMenuTile;
+    label: string;
+    description: string;
+  }[];
   /** Where every option is listed, when the group shows only some of them. */
   more: { to: string; label: string } | null;
 };
@@ -125,16 +132,22 @@ const scopeMark = (
   }
 };
 
-// The first organization carries the app's primary colour; every other scope gets its own hue.
+// The first organization carries the app's primary colour; everything else gets its own hue.
+const organizationColor = (
+  organizationId: string | null,
+  me: BackofficeMeData,
+  seed: string,
+): SelectorMenuTile["color"] =>
+  organizationId !== null && organizationId === me.organizations[0]?.organization.id
+    ? { kind: "primary" }
+    : { kind: "seeded", seed };
+
 const scopeColor = (
   scope: BackofficeResolvedScope<Organization>,
   me: BackofficeMeData,
   scopeId: string,
-): { kind: "primary" } | { kind: "seeded"; seed: string } =>
-  me.organizations.length > 0 &&
-  backofficeScopeOrganization(scope)?.organization.id === me.organizations[0]?.organization.id
-    ? { kind: "primary" }
-    : { kind: "seeded", seed: scopeId };
+): SelectorMenuTile["color"] =>
+  organizationColor(backofficeScopeOrganization(scope)?.organization.id ?? null, me, scopeId);
 
 export const currentScopeLabel = (
   scope: BackofficeResolvedScope<Organization>,
@@ -194,7 +207,16 @@ export function BackofficeScopeMenu({
         }}
       />
 
-      <SelectorMenuPopup align="start" height="capped">
+      {/* The trigger starts at the screen's left edge, so the menu meets it flush there. On the
+          right, the extra pixel lays the menu's border over the top bar's column divider. Rows
+          start where the trigger's tile does, and option tiles end where it ends, so option labels
+          start where the trigger's value does. */}
+      <SelectorMenuPopup
+        align="start"
+        height="capped"
+        width={sidebarCollapsed ? "content" : "trigger"}
+        className="min-w-[calc(var(--anchor-width)+1px)] rounded-bl-none border-l-0 [--selector-menu-leading:28px]"
+      >
         {groups.map((group) => (
           <SelectorMenuGroup key={group.key} label={group.label}>
             {group.options.map((option) => (
@@ -205,6 +227,10 @@ export function BackofficeScopeMenu({
                   backofficeRouteScopeFromResolvedScope(option.scope),
                   me.user.id,
                 )}
+                tile={{
+                  mark: scopeMark(option.scope),
+                  color: scopeColor(option.scope, me, option.id),
+                }}
                 label={option.label}
                 description={option.description}
                 badge={null}
@@ -215,6 +241,7 @@ export function BackofficeScopeMenu({
               <SelectorMenuOption
                 key={shortcut.key}
                 to={shortcut.to}
+                tile={shortcut.tile}
                 label={shortcut.label}
                 description={shortcut.description}
                 badge={null}
@@ -416,6 +443,15 @@ function scopeMenuGroups(
       shortcuts: administeredOrganizations.map((organization) => ({
         key: organization.id,
         to: `/backoffice/organizations/${encodeURIComponent(organization.slug)}/members`,
+        // The organization's own colour, so its members page reads as belonging to it.
+        tile: {
+          mark: { kind: "icon", icon: "users" },
+          color: organizationColor(
+            organization.id,
+            me,
+            scopeOptionId({ kind: "org", organization }),
+          ),
+        },
         label: `${organization.name} members`,
         description: "Open a member's personal workspace",
       })),
