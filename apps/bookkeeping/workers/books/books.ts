@@ -210,6 +210,13 @@ export class Books extends DurableObject<CloudflareEnv> {
     };
   }
 
+  /** The parties of `ids` that exist, with their accounts, in no particular order. */
+  async getParties(ids: readonly string[]) {
+    const services = this.ledger.services;
+    const parties = await this.ledger.callServices(() => ids.map((id) => services.getParty(id)));
+    return parties.flatMap((party) => party ?? []);
+  }
+
   getPartyDetails(partyId: string) {
     return this.partyDetails.callServices(() =>
       this.partyDetails.services.getPartyDetails(partyId),

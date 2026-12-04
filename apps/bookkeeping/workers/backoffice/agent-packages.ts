@@ -9,7 +9,7 @@ import {
   type AgentPackageName,
 } from "./agent-package-releases";
 import { AGENT_PACKAGES } from "./agents";
-import { connectWithAppToken, isBackofficeUnavailable, requestAppToken } from "./client";
+import { connectAsInstallation, isBackofficeUnavailable } from "./client";
 
 /**
  * An install Bookkeeping asked for and has not seen finish: the version, and Backoffice's run, null
@@ -38,10 +38,9 @@ export type AgentPackageStep =
   | { kind: "failed" };
 
 /**
- * Takes one step toward the shipped version in each project, one project at a time, with one app
- * token: Backoffice rate-limits issuing tokens. `record` keeps each step of the placement at that
- * index as it is taken, and an install before Bookkeeping asks for it, so one whose answer never
- * arrives is still followed. Each project's step is its own: one that fails for a reason that may
+ * Takes one step toward the shipped version in each project, one project at a time. `record` keeps
+ * each step of the placement at that index as it is taken, and an install before Bookkeeping asks
+ * for it, so one whose answer never arrives is still followed. Each project's step is its own: one that fails for a reason that may
  * pass is `failed`, and the rest still take theirs. Throws on any other failure, such as a
  * misconfigured OAuth client, which retrying does not fix.
  */
@@ -53,19 +52,6 @@ export async function advanceAgentPackages(
   if (placements.length === 0) {
     return;
   }
-  let appToken: string;
-  try {
-    appToken = await requestAppToken(env);
-  } catch (error) {
-    if (!mayPass(error)) {
-      throw error;
-    }
-    console.warn("Bookkeeping could not install its agents' packages yet.", error);
-    for (const index of placements.keys()) {
-      record(index, { kind: "failed" });
-    }
-    return;
-  }
   for (const [index, placement] of placements.entries()) {
     const recordStep = (step: AgentPackageStep) => {
       record(index, step);
@@ -73,7 +59,7 @@ export async function advanceAgentPackages(
     try {
       // One at a time, so a sweep after a deploy does not burst Backoffice.
       // oxlint-disable-next-line no-await-in-loop
-      recordStep(await advanceAgentPackage(env, appToken, placement, recordStep));
+      recordStep(await advanceAgentPackage(env, placement, recordStep));
     } catch (error) {
       if (!mayPass(error)) {
         throw error;
@@ -111,7 +97,6 @@ function mayPass(error: unknown): boolean {
  */
 async function advanceAgentPackage(
   env: CloudflareEnv,
-  appToken: string,
   placement: AgentPackagePlacement,
   record: (step: AgentPackageStep) => void,
 ): Promise<AgentPackageStep> {
@@ -121,7 +106,7 @@ async function advanceAgentPackage(
     owner: { kind: "org" as const, orgId: placement.orgId, jurisdiction: null },
     projectId: placement.projectId,
   };
-  const backoffice = await connectWithAppToken(env, appToken, scope);
+  const backoffice = await connectAsInstallation(env, scope);
   if (!backoffice) {
     return { kind: "failed" };
   }

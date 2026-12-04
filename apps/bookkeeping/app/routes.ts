@@ -22,6 +22,9 @@ export default [
     index("firms/dashboard.tsx"),
     route("clients/new", "firms/new-client.tsx"),
     route("members", "firms/members.tsx"),
+    route("usage", "firms/usage.tsx"),
+    route("usage/:client", "firms/client-usage.tsx"),
+    route("usage/:client/:administration", "firms/administration-usage.tsx"),
   ]),
   // A client's workspace: the administrations a firm keeps for it, and its team.
   route("w/:slug", "clients/layout.tsx", [
@@ -51,5 +54,7 @@ export default [
       route("ask/documents", "ask/documents.ts"),
     ]),
     route("members", "clients/members.tsx"),
+    route("usage", "clients/usage.tsx"),
+    route("usage/:administration", "clients/administration-usage.tsx"),
   ]),
 ] satisfies RouteConfig;

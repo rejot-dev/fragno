@@ -163,6 +163,20 @@ test("when Backoffice cannot email, the owner sends the invitation link themselv
   });
 });
 
+test("an invitation goes out after Backoffice revoked the token Bookkeeping held", async () => {
+  await runBookkeepingScenario(async (scenario) => {
+    const { ada } = await scenario.practice();
+    const sent = scenario.backoffice.sentInvitations.length;
+    scenario.backoffice.admin.revokeAppTokens();
+    const invited = await ada.submit("/w/analytical-engines/members", {
+      email: "charles@example.test",
+      role: "member",
+    });
+    expect(invited.actionData).toMatchObject({ status: "invited" });
+    expect(scenario.backoffice.sentInvitations).toHaveLength(sent + 1);
+  });
+});
+
 test("an expired invitation is no longer valid", async () => {
   await runBookkeepingScenario(async (scenario) => {
     const { ada } = await scenario.practice();

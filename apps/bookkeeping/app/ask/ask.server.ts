@@ -10,6 +10,7 @@ import { env } from "cloudflare:workers";
 import { AGENT_PACKAGES } from "../../workers/backoffice/agents";
 import { backofficeOrigin, connectAsInstallation } from "../../workers/backoffice/client";
 import type { InstalledProject } from "../../workers/backoffice/document-shares";
+import { administrationAllocation } from "../../workers/backoffice/usage";
 import type { requireBooks } from "../books/books.server";
 import { backofficeProblem, connectAsUser } from "../organizations/access.server";
 
@@ -143,13 +144,16 @@ export async function runBooksAgentRequest(
         if (content === null) {
           return "A file of this message is not among the books' documents. Attach it again.";
         }
-        await backoffice.call(scope, "pi.prompt.submit", {
-          agentName,
-          requestId: request.requestId,
-          content,
-          whenBusy: "steer",
-          whenPaused: "resume",
-        });
+        // The client's one conversation is no task of its own: its usage is the administration's.
+        await backoffice
+          .allocate(administrationAllocation(context.administration, null))
+          .call(scope, "pi.prompt.submit", {
+            agentName,
+            requestId: request.requestId,
+            content,
+            whenBusy: "steer",
+            whenPaused: "resume",
+          });
         return null;
       }
       case "stop":
@@ -225,12 +229,14 @@ export async function deliverFirmAnswer(answered: {
     if (!backoffice) {
       return NOT_INSTALLED;
     }
-    await backoffice.call(scope, "pi.prompt.submit", {
-      agentName: BOOKS_AGENT_NAME,
-      requestId: `firm-answer:${answered.questionId}`,
-      content: `${answered.answeredBy}, of ${answered.firmName}, answers the question you asked the accountants, "${answered.question}":\n\n${answered.answer}`,
-      whenBusy: "followUp",
-    });
+    await backoffice
+      .allocate(administrationAllocation(answered.administration, null))
+      .call(scope, "pi.prompt.submit", {
+        agentName: BOOKS_AGENT_NAME,
+        requestId: `firm-answer:${answered.questionId}`,
+        content: `${answered.answeredBy}, of ${answered.firmName}, answers the question you asked the accountants, "${answered.question}":\n\n${answered.answer}`,
+        whenBusy: "followUp",
+      });
     return null;
   } catch (error) {
     return backofficeProblem(error);

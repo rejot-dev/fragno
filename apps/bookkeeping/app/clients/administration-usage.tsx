@@ -1,0 +1,78 @@
+import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { env } from "cloudflare:workers";
+import { Link } from "react-router";
+
+import { organizationPath } from "../organizations/paths";
+import { requestedMonth } from "../usage/month";
+import { usagePaths } from "../usage/paths";
+import { MonthPicker, UsageLevelView } from "../usage/usage-level";
+import { WORK_SHOWN, readUsageLevel } from "../usage/usage.server";
+import { workRows } from "../usage/work.server";
+import type { Route } from "./+types/administration-usage";
+import { requireClientUsage } from "./usage.server";
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  return [{ title: `Usage · ${loaderData?.administration.name ?? "Administration"}` }];
+}
+
+/** What the client's assistants cost in one administration in a month, by piece of work. */
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const client = await requireClientUsage(request, params.slug);
+  const administration = await env.DIRECTORY.getByName("directory").findAdministration({
+    clientId: client.id,
+    slug: params.administration,
+  });
+  if (!administration) {
+    throw new Response("This administration does not exist.", { status: 404 });
+  }
+  const month = requestedMonth(request);
+  const booksPath = `${organizationPath("client", client.slug)}/a/${administration.slug}`;
+  const level = await readUsageLevel(client.id, month, [client.id, administration.id], WORK_SHOWN);
+  return {
+    clientName: client.name,
+    administration: { name: administration.name, path: booksPath },
+    month,
+    usage: await workRows(level, administration.id, booksPath),
+  };
+}
+
+export function headers() {
+  return { "Cache-Control": "private, no-store" };
+}
+
+export default function ClientAdministrationUsage({ loaderData, params }: Route.ComponentProps) {
+  const { clientName, administration, month, usage } = loaderData;
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        eyebrow={
+          <Link to={usagePaths.client(params.slug, month)} className="hover:underline">
+            {clientName} · Usage
+          </Link>
+        }
+        title={administration.name}
+        meta="What the assistants in these books' AI cost, by the questions asked in Ask and the company details looked up."
+        actions={
+          <>
+            <Link
+              to={administration.path}
+              className="text-sm text-[var(--bo-accent-fg)] hover:underline"
+            >
+              Open the books
+            </Link>
+            <MonthPicker month={month} />
+          </>
+        }
+      />
+      <UsageLevelView
+        view={usage}
+        rowsTitle="By work"
+        nameLabel="About"
+        month={month}
+        monthPath={(other) =>
+          usagePaths.clientAdministration(params.slug, params.administration, other)
+        }
+      />
+    </div>
+  );
+}

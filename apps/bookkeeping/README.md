@@ -38,23 +38,26 @@ pnpm dev
 
 Routes:
 
-| Path                           | What                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `/`                            | Public frontpage                                                         |
-| `/login`, `/help`              | Signing in, and help with signing in; `/signup` redirects to `/login`    |
-| `/name`                        | Asks a new person's name                                                 |
-| `/start`                       | Where signing in lands: one place, or a choice of places and invitations |
-| `/account`                     | Who is signed in, and logging out                                        |
-| `/invitations/:invitationId`   | Joining a firm or a client                                               |
-| `/operator`                    | Every firm, for operators only; `/operator/firms/new` creates one        |
-| `/operator/members`            | The operators, and inviting more                                         |
-| `/f/:slug`                     | A firm's clients; `/f/:slug/clients/new` creates one                     |
-| `/f/:slug/members`             | The firm's members and invitations                                       |
-| `/w/:slug`                     | A client's workspace: its administrations                                |
-| `/w/:slug/administrations/new` | Creating an administration                                               |
-| `/w/:slug/a/:administration`   | An administration's books, opening on its journal; see [Books](#books)   |
-| `/w/:slug/members`             | The client's members and invitations                                     |
-| `/api/auth/*`                  | Better Auth, served by the `Auth` object                                 |
+| Path                                     | What                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `/`                                      | Public frontpage                                                         |
+| `/login`, `/help`                        | Signing in, and help with signing in; `/signup` redirects to `/login`    |
+| `/name`                                  | Asks a new person's name                                                 |
+| `/start`                                 | Where signing in lands: one place, or a choice of places and invitations |
+| `/account`                               | Who is signed in, and logging out                                        |
+| `/invitations/:invitationId`             | Joining a firm or a client                                               |
+| `/operator`                              | Every firm, for operators only; `/operator/firms/new` creates one        |
+| `/operator/members`                      | The operators, and inviting more                                         |
+| `/f/:slug`                               | A firm's clients; `/f/:slug/clients/new` creates one                     |
+| `/f/:slug/usage`                         | What the firm's agent cost, by client; each opens its administrations    |
+| `/f/:slug/usage/:client/:administration` | What the firm's agent cost in one administration, by piece of work       |
+| `/f/:slug/members`                       | The firm's members and invitations                                       |
+| `/w/:slug`                               | A client's workspace: its administrations                                |
+| `/w/:slug/administrations/new`           | Creating an administration                                               |
+| `/w/:slug/a/:administration`             | An administration's books, opening on its journal; see [Books](#books)   |
+| `/w/:slug/members`                       | The client's members and invitations                                     |
+| `/w/:slug/usage`                         | What the client's assistants cost, by administration and piece of work   |
+| `/api/auth/*`                            | Better Auth, served by the `Auth` object                                 |
 
 The operator, firm, and client areas share a frame: a collapsible desktop sidebar, mobile
 navigation, and a switcher between every place the person can go. Pages that require a session send
@@ -117,6 +120,12 @@ organization. To upgrade an existing identity-only client in place, its owning a
 consents are never silently widened. `admin.oauth-clients.rotate-secret --client-id CLIENT_ID`
 replaces a leaked secret.
 
+Backoffice issues at most 20 client-credentials tokens a minute to one address, so Bookkeeping keeps
+its token in each Worker isolate until a minute before it expires (`workers/backoffice/client.ts`).
+When Backoffice no longer accepts it, as once it was revoked, Bookkeeping asks for another once, for
+credentials in a scope and for provisioning alike. Each call in a scope still exchanges the token
+for a credential there, which is where Backoffice checks that Bookkeeping is installed.
+
 The provider uses explicit `/api/auth/oauth2/authorize`, `/api/auth/oauth2/token`, and
 `/api/auth/oauth2/userinfo` endpoints because Backoffice does not mount root OIDC discovery. PKCE
 uses S256 and the confidential client authenticates using `client_secret_basic`. Every
@@ -141,22 +150,23 @@ The script signs in through the Leyway CLI, creates Bookkeeping's OAuth client (
 in `.dev.vars`: callback URL, scopes, and client credentials), registers the app with `org.read`;
 `upload.read` and `upload.modify` (for [documents](#documents)); `packages.install`,
 `packages.read`, `pi.modify`, `pi.read`, `models.extract`, `integrations.read`, and
-`integrations.execute` (for the [agents](#agent-packages)); and the actions declared in
-`workers/backoffice/actions.ts`; publishes the [agents' packages](#agent-packages) in Bookkeeping's
-Marketplace; and writes the client ID, secret, and both origins to `.dev.vars`. It then finds or
-creates the operator organization (slug `bookkeeping-operators`; pass `--operators-slug` to choose
-another) with the signed-in administrator as owner, installs Bookkeeping there, and writes its ID to
-`BOOKKEEPING_OPERATOR_ORGANIZATION_ID`. Bookkeeping is registered as a first-party app with every
-provisioning permission: Backoffice skips its consent screen and permission review, and Bookkeeping
-may create organizations and administrations in Backoffice, and create, send, and accept invitations
-for its users (see Backoffice's `app/fragno/apps/README.md`). It reads both origins from `.dev.vars`
-and defaults to `http://127.0.0.1:5173` and `http://127.0.0.1:4173`; pass `--backoffice-url` or
-`--bookkeeping-url` to change them, which also moves the callback and the action endpoint. The app
-is registered as `app#bookkeeping`, the name its agents' instructions and packages use. Rerunning
-converges on the same client and app, updating its requested permissions and actions in place; as a
-first-party app, Bookkeeping has new permissions in every organization within a minute. Action
-changes apply automatically to existing installations; pass `--change-approval installation` to make
-each installation's owner approve them. Production requires HTTPS.
+`integrations.execute` (for the [agents](#agent-packages)); `billing.read` (for [usage](#usage));
+and the actions declared in `workers/backoffice/actions.ts`; publishes the
+[agents' packages](#agent-packages) in Bookkeeping's Marketplace; and writes the client ID, secret,
+and both origins to `.dev.vars`. It then finds or creates the operator organization (slug
+`bookkeeping-operators`; pass `--operators-slug` to choose another) with the signed-in administrator
+as owner, installs Bookkeeping there, and writes its ID to `BOOKKEEPING_OPERATOR_ORGANIZATION_ID`.
+Bookkeeping is registered as a first-party app with every provisioning permission: Backoffice skips
+its consent screen and permission review, and Bookkeeping may create organizations and
+administrations in Backoffice, and create, send, and accept invitations for its users (see
+Backoffice's `app/fragno/apps/README.md`). It reads both origins from `.dev.vars` and defaults to
+`http://127.0.0.1:5173` and `http://127.0.0.1:4173`; pass `--backoffice-url` or `--bookkeeping-url`
+to change them, which also moves the callback and the action endpoint. The app is registered as
+`app#bookkeeping`, the name its agents' instructions and packages use. Rerunning converges on the
+same client and app, updating its requested permissions and actions in place; as a first-party app,
+Bookkeeping has new permissions in every organization within a minute. Action changes apply
+automatically to existing installations; pass `--change-approval installation` to make each
+installation's owner approve them. Production requires HTTPS.
 
 ## Firms and clients
 
@@ -322,22 +332,22 @@ installation, and follows the install with `packages.status`
 `agent_package`: it starts installing when the project is recorded, a firm's agent project when an
 owner or admin opens the firm and an administration's when it is created, and when it starts, after
 a deploy, it installs the version Bookkeeping ships wherever another is installed. Its alarm takes
-the steps, twenty projects at a time, one after another with one app token; a step Backoffice
-refused or failed, or an install that failed, waits ten seconds, doubling with each failure in a row
-up to an hour, and the install's error is logged. A failure retrying cannot fix, as when Backoffice
-no longer accepts Bookkeeping's OAuth client or rejects a request as invalid, fails the alarm
-instead. An install still running is followed until it finishes before another version's starts, as
-after a rollback during an upgrade: Backoffice would run both, and the older could undo the newer.
-The Directory records an install before it asks for it, so one whose answer never arrived is asked
-for again, which answers with its run while it runs; one Backoffice refused, as a version not
-published yet, started nothing, so the next step installs the shipped version. Backoffice keeps a
-package's agent as its release declares it, so members can neither change nor delete it, and only
-Bookkeeping uninstalls the package while it is installed. When Bookkeeping finds the bookkeeping
-agent missing as it tells the firm of a request, as after its owners uninstalled Bookkeeping,
-removed the package, and installed Bookkeeping again, the Directory installs the package again and
-the books tell the firm once more shortly after. An agent of the package's name the members defined,
-as Bookkeeping defined its agents before it shipped packages, becomes the package's when it is
-identical to the package's agent; one that differs blocks the install until they delete it.
+the steps, twenty projects at a time, one after another; a step Backoffice refused or failed, or an
+install that failed, waits ten seconds, doubling with each failure in a row up to an hour, and the
+install's error is logged. A failure retrying cannot fix, as when Backoffice no longer accepts
+Bookkeeping's OAuth client or rejects a request as invalid, fails the alarm instead. An install
+still running is followed until it finishes before another version's starts, as after a rollback
+during an upgrade: Backoffice would run both, and the older could undo the newer. The Directory
+records an install before it asks for it, so one whose answer never arrived is asked for again,
+which answers with its run while it runs; one Backoffice refused, as a version not published yet,
+started nothing, so the next step installs the shipped version. Backoffice keeps a package's agent
+as its release declares it, so members can neither change nor delete it, and only Bookkeeping
+uninstalls the package while it is installed. When Bookkeeping finds the bookkeeping agent missing
+as it tells the firm of a request, as after its owners uninstalled Bookkeeping, removed the package,
+and installed Bookkeeping again, the Directory installs the package again and the books tell the
+firm once more shortly after. An agent of the package's name the members defined, as Bookkeeping
+defined its agents before it shipped packages, becomes the package's when it is identical to the
+package's agent; one that differs blocks the install until they delete it.
 
 Published versions never change. To change a package, change its files under `package/`, set a new
 version in its `manifest.json`, deploy, and run `pnpm backoffice:connect` first, which publishes it:
@@ -673,6 +683,39 @@ To try it locally against Backoffice:
 Bookkeeping is not live, so its storage keeps no compatibility: books are set up only when their
 administration is created, and administrations from before a storage change do not open. Delete
 `.wrangler/state` to start over locally.
+
+## Usage
+
+Everything Bookkeeping starts in Backoffice is allocated on its `client` axis to the client, the
+administration, and the task it is for (`workers/backoffice/usage.ts`; see Backoffice's
+`app/fragno/billing/README.md`, "Allocation"): the `proposal.changed` events telling a firm of a
+request, so the run asking the bookkeeping agent, its subagent's turns, and the models it calls; the
+questions people ask and the firm's answers in the **Ask** chat; and company-details lookups. The
+task, the path's last segment, is the document or bank transaction a request is about, across every
+request about it, or the lookup; the chat is no task of its own, so its path ends at the
+administration. Backoffice bills that work to whoever pays for it, the firm for its agent and the
+client for its administrations' agents, and labels each charge with the path.
+
+Bookkeeping reads it back as its installation with `billing.allocations.node`. Each organization
+pays from its own ledger, so usage pages follow the ledgers: each page is one node of one ledger's
+tree, one read of what the node and its costliest children cost, by kind of work (agents' turns,
+model calls, Workers AI, web search, and what was charged before Backoffice recorded kinds), in the
+six months up to the month shown. Pages name up to 200 clients or administrations and 50 pieces of
+work; the rest are summed in one row. A ledger Backoffice cannot be reached for shows as
+unavailable; any other failure, such as a credential Backoffice refuses, fails the page. A client's
+and an administration's usage opens only while Backoffice confirms the firm still manages the
+client, as its books do.
+
+- In a firm, **Usage** (`/f/:slug/usage`) shows what its bookkeeping agent cost it, from the firm's
+  ledger, by client; each client opens its administrations, and each administration the documents
+  and bank transactions the agent proposed bookings for, the costliest first, with the rest summed
+  as other work.
+- In a client's workspace, **Usage** (`/w/:slug/usage`) shows its owners and admins what the
+  assistants in its books cost it, from its own ledger, by administration; each opens the
+  company-details lookups, each named after its party, and the questions asked in **Ask**.
+
+No page adds up two ledgers: what a firm's agent cost and what a client's assistants cost are
+different payers' money.
 
 ## Layout
 
