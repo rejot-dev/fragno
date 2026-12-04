@@ -272,7 +272,12 @@ async function investigatedSource(
   const service = services.find((candidate) => candidate.id === source);
   if (service) {
     return isServiceConnected(service, connections)
-      ? { id: service.id, label: service.label, subject: `integration ${service.id}` }
+      ? {
+          id: service.id,
+          label: service.label,
+          subject: `integration ${service.id}`,
+          target: connectorSetupTarget(service),
+        }
       : null;
   }
   const address = catalogProviderAddress(source);
@@ -282,7 +287,9 @@ async function investigatedSource(
   const provider = (await listConnectorProviders(context)).find(
     (candidate) => candidate.service === source,
   );
-  return provider ? { id: provider.service, label: provider.displayName, subject: address } : null;
+  return provider
+    ? { id: provider.service, label: provider.displayName, subject: address, target: address }
+    : null;
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -356,7 +363,11 @@ export async function action({ request, context }: Route.ActionArgs) {
       investigated.label,
       investigated.subject,
     );
+    // The source opens again on the account it was showing, which `target` names.
     const search = new URLSearchParams({ agent: "opened" });
+    if (investigated.target !== null) {
+      search.set("target", investigated.target);
+    }
     continueAt = `${integrationsConnectPath(selectedScope)}/${encodeURIComponent(investigated.id)}?${search}`;
   } else {
     if (intent !== "ask-agent") {

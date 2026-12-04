@@ -314,7 +314,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         "a connected source is investigated rather than connected again, and only once connected",
         async (ctx) => {
           expect(await submitConnect(ctx, { intent: "investigate", source: "airtable" })).toEqual({
-            redirectsTo: `${connectPage(ctx)}/airtable?agent=opened`,
+            redirectsTo: `${connectPage(ctx)}/airtable?agent=opened&target=api%23airtable`,
           });
           assert(
             (await userMessages(ctx)).at(-1) ===
@@ -330,7 +330,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         "a connected source's settings open beside it as the agent's block, and only once connected",
         async (ctx) => {
           expect(await submitConnect(ctx, { intent: "settings", source: "airtable" })).toEqual({
-            redirectsTo: `${connectPage(ctx)}/airtable?agent=opened`,
+            redirectsTo: `${connectPage(ctx)}/airtable?agent=opened&target=api%23airtable`,
           });
           assert(
             (await userMessages(ctx)).at(-1) ===
@@ -388,6 +388,12 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         assert(connected.method.kind === "connected");
         const catalog = await openConnect(ctx, "");
         assert(catalog.services.find((service) => service.id === "gmail")?.connected);
+
+        // Its settings hand off to the agent beside Gmail, which reopens on the same account.
+        const settings = await submitConnect(ctx, { intent: "settings", source: "gmail" });
+        assert("redirectsTo" in settings);
+        const reopened = await openSource(ctx, settings.redirectsTo);
+        expect(reopened.method).toEqual(connected.method);
       }),
       then.assert(
         "creating a workflow asks the main agent to clarify it, beside Gmail on the page",
