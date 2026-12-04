@@ -65,10 +65,13 @@ export function ChatComposerQueueItem({
   );
 }
 
-/** Context about the conversation on the left; what the reader can do on the right. */
+/**
+ * Context about the conversation on the left; what the reader can do on the right, as far from the
+ * frame's right edge as from its bottom.
+ */
 export function ChatComposerToolbar({ start, end }: { start: ReactNode; end: ReactNode }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-2 px-1">
+    <div className="flex min-h-10 items-center justify-between gap-2 pl-1">
       <div className="flex min-w-0 items-center gap-2 group-data-typing/drawer:hidden">{start}</div>
       <div className="flex items-center gap-1">{end}</div>
     </div>
@@ -261,7 +264,8 @@ export function ChatComposerDictationButton({
 
 /**
  * Accent sends to the agent and never looks disabled, so the primary action stays legible while
- * there is nothing to send yet; neutral interrupts it. A joined button is the first half of a
+ * there is nothing to send yet; in a side drawer it is raised like the sidebar's current item
+ * (SidebarNavigationItem), quieter beside the page than the filled button. Neutral interrupts it. A joined button is the first half of a
  * ChatComposerSplit, which carries the shadow and rounds only its outer corners.
  */
 export function ChatComposerButton({
@@ -280,8 +284,9 @@ export function ChatComposerButton({
       className={cn(
         "inline-flex min-h-10 items-center text-sm font-semibold transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96]",
         tone === "accent"
-          ? "bg-[var(--bo-fg)] px-4 text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))]"
+          ? "bg-[var(--bo-fg)] px-4 text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]"
           : "bg-[var(--bo-selected-bg)] px-3 text-[var(--bo-fg)] hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
+        // Joined, the split casts the shadow for both halves.
         joined ? "rounded-l-[4px]" : "rounded-[4px] shadow-[var(--bo-selected-shadow)]",
       )}
     />

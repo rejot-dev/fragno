@@ -12,12 +12,12 @@ export type RadioMenuOption<TValue extends string> = {
 };
 
 // accent sits flush against an accent button, as the second half of a split button, and like it
-// never looks disabled; control is a standalone toolbar control showing the given icon.
+// never looks disabled, raised as it is in a side drawer, where the button's edge is their seam; control is a standalone toolbar control showing the given icon.
 type RadioMenuTrigger = { kind: "accent" } | { kind: "control"; icon: IconName };
 
 const TRIGGER_CLASS_NAMES: Record<RadioMenuTrigger["kind"], string> = {
   accent:
-    "min-h-10 w-9 rounded-r-[4px] border-l border-[color:var(--bo-panel)]/20 bg-[var(--bo-fg)] text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))]",
+    "min-h-10 w-9 rounded-r-[4px] border-l border-[color:var(--bo-panel)]/20 bg-[var(--bo-fg)] text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border-y group-data-side-drawer/drawer:border-r group-data-side-drawer/drawer:border-l-0 group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)] group-data-side-drawer/drawer:data-[popup-open]:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]",
   control:
     "bo-control-surface size-10 bg-[var(--bo-panel)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:bg-[var(--bo-accent-bg)] data-[popup-open]:text-[var(--bo-accent-fg)]",
 };

@@ -1,5 +1,7 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -13,11 +15,26 @@ import {
 import { onScreenKeyboardCoversPage } from "./on-screen-keyboard";
 
 export const SIDE_DRAWER_MIN_WIDTH = 360;
-const MAX_WIDTH = 900;
 const RESIZE_STEP = 24;
+// The least of the page the drawer leaves beside it; any wider, it takes its full width instead.
+const MIN_PAGE_WIDTH = 300;
+// How far past the page's least width the reader drags the edge before the drawer takes its full
+// width; short of it, the edge holds there, so reaching the least width does not tip it over.
+const FULL_WIDTH_PUSH = 96;
+// How long the page fades before the drawer widens over it, and the drawer's width transition,
+// which the page waits out before it returns.
+const PAGE_FADE_MS = 150;
+const WIDTH_TRANSITION_MS = 200;
 
-/** A width in pixels, or half the screen, which holds as the screen changes size. */
-type DrawerWidth = number | "half";
+/**
+ * A width in pixels, half the screen, or the full width (the screen less `fullWidthInset`), which
+ * hold as the screen changes size. Short of the full width, the drawer leaves a strip of the page
+ * beside it.
+ */
+export type SideDrawerWidth = number | "half" | "full";
+
+/** Whether the drawer is at its full width, and how to toggle that, for its header. */
+const FullWidthContext = createContext<{ full: boolean; toggle: () => void } | null>(null);
 
 type VisibleArea = { top: number; height: number };
 
@@ -57,9 +74,14 @@ function useKeyboardFreeArea(): VisibleArea | null {
 
 /**
  * A full-height panel on the right edge of the shell that pushes the page aside. The reader
- * resizes it from its left edge, with a grip on touch screens. The width starts at `defaultWidth`
- * and is remembered under `storageKey`, so a consumer can size it apart per kind of screen; each
- * new `halfScreenRequest` sets it to half the screen, until the reader resizes it. Its
+ * resizes it from its left edge, with a grip on touch screens, up to its full width, the screen
+ * less `fullWidthInset` on its left (where a sidebar stays in view), which covers the page instead;
+ * `useSideDrawerFullWidth` toggles that from its header. The width starts at
+ * `defaultWidth` and is remembered under `storageKey`, so a consumer can size it apart per kind of
+ * screen; each new `halfScreenRequest` sets it to half the screen, until the reader resizes it.
+ * It marks itself with `data-covering` while it covers the page at its full width, while it widens
+ * to or returns from it, and while the reader resizes it, for the consumer to fade the page it
+ * covers or squeezes. Its
  * children mount when it first opens, stay mounted while it is closed so what they hold (a live
  * connection, for example) survives reopening, and start with a `SideDrawerHeader`. While an
  * on-screen keyboard is up, it fits the screen above it, so the field being typed in stays in view;
@@ -73,15 +95,18 @@ export function SideDrawer({
   defaultWidth,
   storageKey,
   halfScreenRequest,
+  fullWidthInset,
   children,
 }: {
   id: string;
   label: string;
   open: boolean;
-  defaultWidth: number;
+  defaultWidth: SideDrawerWidth;
   storageKey: string;
   /** Changes with each request for half the screen; null until the first. */
   halfScreenRequest: number | null;
+  /** What the full width leaves uncovered on the screen's left, as a CSS length. */
+  fullWidthInset: string;
   children: ReactNode;
 }) {
   const [everOpened, setEverOpened] = useState(open);
@@ -89,12 +114,19 @@ export function SideDrawer({
     setEverOpened(true);
   }
   const asideRef = useRef<HTMLElement>(null);
-  const { width, resetWidth, startDragging, resizeFromKeyboard } = useDrawerWidth(
-    defaultWidth,
-    storageKey,
-    halfScreenRequest,
-  );
+  // Measures `fullWidthInset` in pixels, for resizing, since it may be any CSS length.
+  const insetRef = useRef<HTMLSpanElement>(null);
+  const {
+    width,
+    covering,
+    dragging,
+    resetWidth,
+    toggleFullWidth,
+    startDragging,
+    resizeFromKeyboard,
+  } = useDrawerWidth(defaultWidth, storageKey, halfScreenRequest, insetRef);
   const { keyboardFreeArea, typing, noteFocus, noteTouch } = useTypingInDrawer(open, asideRef);
+  const full = width === "full";
 
   return (
     // The panel is the page background for what the drawer holds, so content painting the page
@@ -113,25 +145,40 @@ export function SideDrawer({
       inert={!open}
       style={
         {
-          // Half as a viewport unit, so it stays exact while the screen resizes, as Safari does in
-          // steps when a phone unfolds.
-          "--side-drawer-width": width === "half" ? "50vw" : `${width}px`,
+          // Half and full as viewport units, so they stay exact while the screen resizes, as Safari
+          // does in steps when a phone unfolds.
+          "--side-drawer-width": full
+            ? `calc(100vw - ${fullWidthInset})`
+            : `min(${width === "half" ? "50vw" : `${width}px`}, calc(100vw - ${fullWidthInset} - ${MIN_PAGE_WIDTH}px))`,
           ...(keyboardFreeArea === null
             ? {}
             : { top: keyboardFreeArea.top, height: keyboardFreeArea.height }),
         } as CSSProperties
       }
-      className={`group/drawer sticky top-0 z-40 flex h-dvh shrink-0 flex-col bg-[var(--bo-panel)] transition-[width,visibility] duration-200 ease-out [--bo-bg:var(--bo-panel)] ${typing ? "overflow-visible" : "overflow-hidden"} ${open ? "w-[min(var(--side-drawer-width),calc(100vw-2rem))] border-l border-[color:var(--bo-border)]" : "pointer-events-none invisible w-0"}`}
+      // At its full width, it covers the page rather than squeeze it to nothing, which would
+      // reflow the page into a column as tall as all its words. It drops its edge's border there,
+      // which would double the border of the sidebar it meets, or sit at the screen's edge.
+      className={`group/drawer top-0 z-40 flex h-dvh shrink-0 flex-col bg-[var(--bo-panel)] ${dragging ? "" : "transition-[width,visibility] duration-200 ease-out"} [--bo-bg:var(--bo-panel)] ${open && full ? "fixed right-0" : "sticky"} ${typing ? "overflow-visible" : "overflow-hidden"} ${open ? `w-(--side-drawer-width) ${full ? "" : "border-l border-[color:var(--bo-border)]"}` : "pointer-events-none invisible w-0"}`}
+      // Marks what it holds as in a drawer, such as a chat, which widens its column there.
+      data-side-drawer
       data-typing={typing || undefined}
+      data-covering={(open && (covering || full || dragging)) || undefined}
     >
+      <span
+        ref={insetRef}
+        aria-hidden
+        style={{ width: fullWidthInset }}
+        className="pointer-events-none invisible absolute h-0"
+      />
       <div
         role="separator"
         aria-label={`Resize ${label.toLowerCase()}`}
         aria-orientation="vertical"
         aria-valuemin={SIDE_DRAWER_MIN_WIDTH}
-        aria-valuemax={MAX_WIDTH}
-        aria-valuenow={width === "half" ? undefined : Math.round(width)}
-        aria-valuetext={width === "half" ? "Half the screen" : undefined}
+        aria-valuenow={typeof width === "number" ? Math.round(width) : undefined}
+        aria-valuetext={
+          width === "half" ? "Half the screen" : width === "full" ? "Full screen" : undefined
+        }
         tabIndex={open ? 0 : -1}
         onDoubleClick={resetWidth}
         onKeyDown={resizeFromKeyboard}
@@ -141,8 +188,9 @@ export function SideDrawer({
         }}
         className="absolute inset-y-0 left-0 z-10 hidden w-px -translate-x-px cursor-col-resize touch-none bg-[var(--bo-border-strong)] transition-colors duration-150 outline-none group-data-typing/drawer:hidden! hover:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] focus-visible:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] active:bg-[color-mix(in_srgb,var(--bo-border-strong),var(--bo-fg)_20%)] sm:block"
       >
-        {/* A wider, invisible grab area; only the line itself darkens. */}
-        <span className="absolute inset-y-0 -left-2 w-4" />
+        {/* A wider, invisible grab area; only the line itself darkens. The drawer clips what lies
+            outside it, so the area reaches mostly inward. */}
+        <span className="absolute inset-y-0 -left-2 w-6" />
         {/* A finger needs more than the line, and to see where to hold: a grip inside the edge,
             since the drawer clips what lies outside it. */}
         <span className="absolute top-1/2 left-0 hidden h-16 w-6 -translate-y-1/2 pointer-coarse:block">
@@ -151,20 +199,22 @@ export function SideDrawer({
       </div>
 
       {everOpened ? (
-        // Hidden rather than unmounted. Laid out at the drawer's full width and pinned to its right
-        // edge, so widening the drawer reveals the content instead of reflowing it every frame,
-        // which would flood resize observers in it (a chat thread's). While typing, it covers the
-        // page too, revealed leftwards from the drawer's edge; it reflows once.
-        <div
-          hidden={!open}
-          className={
-            typing
-              ? "bo-drawer-typing-reveal absolute inset-y-0 right-0 flex w-[calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right))] flex-col bg-[var(--bo-panel)]"
-              : "flex min-h-0 w-[min(var(--side-drawer-width),calc(100vw-2rem))] flex-1 shrink-0 flex-col self-end"
-          }
-        >
-          {children}
-        </div>
+        <FullWidthContext value={{ full, toggle: toggleFullWidth }}>
+          {/* Hidden rather than unmounted. Laid out at the drawer's full width and pinned to its
+              right edge, so widening the drawer reveals the content instead of reflowing it every
+              frame, which would flood resize observers in it (a chat thread's). While typing, it
+              covers the page too, revealed leftwards from the drawer's edge; it reflows once. */}
+          <div
+            hidden={!open}
+            className={
+              typing
+                ? "bo-drawer-typing-reveal absolute inset-y-0 right-0 flex w-[calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right))] flex-col bg-[var(--bo-panel)]"
+                : "flex min-h-0 w-(--side-drawer-width) flex-1 shrink-0 flex-col self-end"
+            }
+          >
+            {children}
+          </div>
+        </FullWidthContext>
       ) : null}
     </aside>
   );
@@ -172,15 +222,18 @@ export function SideDrawer({
 
 /**
  * The drawer's width: `defaultWidth` on the server, then what was remembered under `storageKey`,
- * kept again as the reader resizes it by dragging its edge or with the keyboard; half the screen
- * from each new `halfScreenRequest`.
+ * kept again as the reader resizes it by dragging its edge or with the keyboard, or toggles the
+ * full screen; half the screen from each new `halfScreenRequest`.
  */
 function useDrawerWidth(
-  defaultWidth: number,
+  defaultWidth: SideDrawerWidth,
   storageKey: string,
   halfScreenRequest: number | null,
+  insetRef: RefObject<HTMLElement | null>,
 ) {
-  const [width, setWidth] = useState<DrawerWidth>(defaultWidth);
+  const [width, setWidth] = useState<SideDrawerWidth>(defaultWidth);
+  // The width the full screen returns to when toggled back.
+  const [widthBeforeFull, setWidthBeforeFull] = useState<SideDrawerWidth>(defaultWidth);
   const [seenHalfScreenRequest, setSeenHalfScreenRequest] = useState(halfScreenRequest);
   if (halfScreenRequest !== seenHalfScreenRequest) {
     setSeenHalfScreenRequest(halfScreenRequest);
@@ -193,30 +246,63 @@ function useDrawerWidth(
     if (restoredKeyRef.current !== storageKey) {
       restoredKeyRef.current = storageKey;
       const stored = readStoredWidth(storageKey);
-      setWidth(stored === null ? defaultWidth : stored === "half" ? stored : clampWidth(stored));
+      setWidth(
+        stored === null
+          ? defaultWidth
+          : typeof stored === "number"
+            ? fitWidth(stored, insetRef)
+            : stored,
+      );
       return;
     }
     try {
-      window.localStorage.setItem(storageKey, width === "half" ? width : String(Math.round(width)));
+      window.localStorage.setItem(
+        storageKey,
+        typeof width === "number" ? String(Math.round(width)) : width,
+      );
     } catch {
       // Drawer sizing persistence is optional when storage is unavailable.
     }
-  }, [defaultWidth, storageKey, width]);
+  }, [defaultWidth, insetRef, storageKey, width]);
+
+  // A screen that narrows past the page's least width hands the drawer the full width.
+  useEffect(() => {
+    const fitScreen = () => {
+      setWidth((current) => (typeof current === "number" ? fitWidth(current, insetRef) : current));
+    };
+    window.addEventListener("resize", fitScreen);
+    return () => {
+      window.removeEventListener("resize", fitScreen);
+    };
+  }, [insetRef]);
 
   const draggingRef = useRef(false);
+  // Shown apart from the ref, so the drawer follows the pointer without its width's transition.
+  const [dragging, setDragging] = useState(false);
   const stopDragging = useCallback(() => {
     if (!draggingRef.current) {
       return;
     }
     draggingRef.current = false;
+    setDragging(false);
     document.body.style.cursor = "";
     document.body.style.userSelect = "";
   }, []);
   useEffect(() => {
+    // Pointers can move several times a frame; the drawer takes the latest once per frame.
+    let frame: number | null = null;
+    let pointerX = 0;
     const resizeFromPointer = (event: PointerEvent) => {
-      if (draggingRef.current) {
-        setWidth(clampWidth(window.innerWidth - event.clientX));
+      if (!draggingRef.current) {
+        return;
       }
+      pointerX = event.clientX;
+      frame ??= requestAnimationFrame(() => {
+        frame = null;
+        if (draggingRef.current) {
+          setWidth((current) => dragWidth(current, window.innerWidth - pointerX, insetRef));
+        }
+      });
     };
     window.addEventListener("pointermove", resizeFromPointer);
     window.addEventListener("pointerup", stopDragging);
@@ -227,11 +313,15 @@ function useDrawerWidth(
       window.removeEventListener("pointerup", stopDragging);
       window.removeEventListener("pointercancel", stopDragging);
       window.removeEventListener("blur", stopDragging);
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+      }
       stopDragging();
     };
-  }, [stopDragging]);
+  }, [insetRef, stopDragging]);
   const startDragging = () => {
     draggingRef.current = true;
+    setDragging(true);
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
   };
@@ -245,9 +335,17 @@ function useDrawerWidth(
     if (event.key === "Home") {
       setWidth(SIDE_DRAWER_MIN_WIDTH);
     } else if (event.key === "End") {
-      setWidth(clampWidth(MAX_WIDTH));
+      setWidth("full");
     } else {
-      setWidth((current) => clampWidth(widthInPixels(current) + direction * RESIZE_STEP));
+      setWidth((current) => {
+        if (current === "full") {
+          return direction === 1
+            ? current
+            : clampWidth(maxWidthInPixels(insetRef) - RESIZE_STEP, insetRef);
+        }
+        const next = widthInPixels(current) + direction * RESIZE_STEP;
+        return fitWidth(next, insetRef);
+      });
     }
   };
 
@@ -255,7 +353,52 @@ function useDrawerWidth(
     setWidth(defaultWidth);
   };
 
-  return { width, resetWidth, startDragging, resizeFromKeyboard };
+  // Toggled, the page fades before the drawer widens over it, and returns once it has narrowed
+  // again, so the page never shows reflowing beside or under it.
+  const [covering, setCovering] = useState(false);
+  const coveringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (coveringTimerRef.current !== null) {
+        clearTimeout(coveringTimerRef.current);
+      }
+    },
+    [],
+  );
+  const afterward = (ms: number, step: () => void) => {
+    if (coveringTimerRef.current !== null) {
+      clearTimeout(coveringTimerRef.current);
+    }
+    coveringTimerRef.current = setTimeout(() => {
+      coveringTimerRef.current = null;
+      step();
+    }, ms);
+  };
+  const toggleFullWidth = () => {
+    setCovering(true);
+    if (width === "full") {
+      setWidth(widthBeforeFull === "full" ? SIDE_DRAWER_MIN_WIDTH : widthBeforeFull);
+      afterward(WIDTH_TRANSITION_MS, () => {
+        setCovering(false);
+      });
+    } else {
+      setWidthBeforeFull(width);
+      afterward(PAGE_FADE_MS, () => {
+        setWidth("full");
+        setCovering(false);
+      });
+    }
+  };
+
+  return {
+    width,
+    covering,
+    dragging,
+    resetWidth,
+    toggleFullWidth,
+    startDragging,
+    resizeFromKeyboard,
+  };
 }
 
 /**
@@ -350,6 +493,14 @@ export function SideDrawerHeader({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Whether the drawer this is called in is at its full width, and how to toggle that, for a control
+ * in its header; null outside a drawer.
+ */
+export function useSideDrawerFullWidth(): { full: boolean; toggle: () => void } | null {
+  return useContext(FullWidthContext);
+}
+
+/**
  * Scrolls the scroll areas between `element` and `boundary` until `element` shows in them, without
  * scrolling the page, which Safari already scrolled for the keyboard. Prefers the top of an element
  * taller than the area.
@@ -391,21 +542,47 @@ function isScrolledToEnd(scroller: HTMLElement): boolean {
   return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1;
 }
 
-function clampWidth(value: number): number {
-  return Math.min(
-    Math.min(MAX_WIDTH, window.innerWidth - 32),
-    Math.max(SIDE_DRAWER_MIN_WIDTH, value),
-  );
+/**
+ * The widest the drawer gets short of its full width, given the element that measures its
+ * `fullWidthInset`.
+ */
+function maxWidthInPixels(insetRef: RefObject<HTMLElement | null>): number {
+  return window.innerWidth - (insetRef.current?.offsetWidth ?? 0) - MIN_PAGE_WIDTH;
 }
 
-function widthInPixels(width: DrawerWidth): number {
-  return width === "half" ? window.innerWidth / 2 : width;
+/**
+ * The width a drag to `value` gives a drawer at `current`. It holds at the page's least width until
+ * dragged `FULL_WIDTH_PUSH` past it, and at its full width until dragged back to that least width.
+ */
+function dragWidth(
+  current: SideDrawerWidth,
+  value: number,
+  insetRef: RefObject<HTMLElement | null>,
+): SideDrawerWidth {
+  const max = maxWidthInPixels(insetRef);
+  if (value > max + FULL_WIDTH_PUSH || (current === "full" && value > max)) {
+    return "full";
+  }
+  return clampWidth(value, insetRef);
 }
 
-function readStoredWidth(storageKey: string): DrawerWidth | null {
+/** `value`, at least the drawer's least width, or the full width where it leaves too little page. */
+function fitWidth(value: number, insetRef: RefObject<HTMLElement | null>): SideDrawerWidth {
+  return value > maxWidthInPixels(insetRef) ? "full" : clampWidth(value, insetRef);
+}
+
+function clampWidth(value: number, insetRef: RefObject<HTMLElement | null>): number {
+  return Math.min(maxWidthInPixels(insetRef), Math.max(SIDE_DRAWER_MIN_WIDTH, value));
+}
+
+function widthInPixels(width: SideDrawerWidth): number {
+  return width === "half" ? window.innerWidth / 2 : width === "full" ? window.innerWidth : width;
+}
+
+function readStoredWidth(storageKey: string): SideDrawerWidth | null {
   try {
     const item = window.localStorage.getItem(storageKey);
-    if (item === "half") {
+    if (item === "half" || item === "full") {
       return item;
     }
     const stored = Number(item);

@@ -69,7 +69,6 @@ import {
 const NAVIGATION: readonly Omit<NavigationItem, "active">[] = [
   { label: "Dashboard", to: "/backoffice/dashboard", icon: "grid" },
   { label: "Integrations", to: "/backoffice/integrations", icon: "link" },
-  { label: "Agents", to: "/backoffice/agents", icon: "message-square" },
   { label: "Files", to: "/backoffice/files", icon: "folder" },
   { label: "Computers", to: "/backoffice/computers", icon: "monitor" },
   { label: "Marketplace", to: "/backoffice/marketplace", icon: "shopping-bag" },

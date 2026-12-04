@@ -15,6 +15,14 @@ import {
  */
 export type NavigationSection = { label: string | null; items: NavigationItem[] };
 
+/**
+ * The sidebar's width, as a CSS length, collapsed or not, for what lays out beside it. Through the
+ * spacing scale, which the theme overrides.
+ */
+export function sidebarNavigationWidth(collapsed: boolean): string {
+  return collapsed ? "calc(var(--spacing) * 16)" : "calc(var(--spacing) * 72)";
+}
+
 // `secondaryItems` sit in the sidebar's footer, for places about the current context rather than
 // work in it, such as its settings. The last one shares its row with the collapse toggle, which
 // `onCollapsedChange: null` leaves out where the sidebar stays as it is. The consumer hides the
@@ -39,10 +47,8 @@ export function SidebarNavigation({
     // Offsets track the top bar (h-16 plus its 1px border) through the spacing scale; the theme
     // overrides --spacing, so h-16 is not 4rem here.
     <aside
-      className={cn(
-        "sticky top-[calc(--spacing(16)+1px)] z-20 flex h-[calc(100svh-(--spacing(16)+1px))] shrink-0 flex-col self-start border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)] transition-[width] duration-150 ease-out",
-        collapsed ? "w-16" : "w-72",
-      )}
+      style={{ width: sidebarNavigationWidth(collapsed) }}
+      className="sticky top-[calc(--spacing(16)+1px)] z-20 flex h-[calc(100svh-(--spacing(16)+1px))] shrink-0 flex-col self-start border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)] transition-[width] duration-150 ease-out"
     >
       <nav aria-label={ariaLabel} className="flex min-h-0 flex-1 flex-col">
         <div className={cn("flex flex-col gap-2.5 py-4", inset)}>

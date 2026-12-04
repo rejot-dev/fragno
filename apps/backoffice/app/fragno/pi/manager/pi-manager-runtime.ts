@@ -285,7 +285,7 @@ export function createPiManagerRuntime(input: {
     async listAgentSkills({ agentName }) {
       const agent = await request<PiManagerAgent>(agentRoute(agentName), null);
       // The listing reads workspace and shared files as the caller, so it needs their file access,
-      // which the profile page's loader, calling this directly, would otherwise skip.
+      // which a caller invoking this directly would otherwise skip.
       return await input.kernel.invoke({
         execution: input.execution,
         operation: BACKOFFICE_PERMISSION.upload.read,

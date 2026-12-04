@@ -44,7 +44,7 @@ export function ChatStartPanel({
       data-compact={compact || undefined}
       className="group/start backoffice-scroll h-full overflow-y-auto"
     >
-      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-4 py-8 group-data-compact/start:py-3 sm:px-8">
+      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-4 py-8 group-data-compact/start:py-3 group-data-side-drawer/drawer:max-w-5xl sm:px-8">
         <div className="group-data-compact/start:hidden">
           <h2 className="text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)] sm:text-2xl">
             {title}

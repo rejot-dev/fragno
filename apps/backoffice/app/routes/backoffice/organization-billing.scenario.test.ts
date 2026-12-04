@@ -19,7 +19,7 @@ import { sessionUserId } from "@/layouts/backoffice-layout.test-support";
 import { establishBackofficeShellRequest } from "@/layouts/backoffice-shell-request.server";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
-import { loader as agentsIndex } from "./agents/index";
+import { loader as backofficeIndex } from "./index";
 import { loader } from "./organization-billing";
 
 const origin = "https://backoffice.example";
@@ -44,8 +44,8 @@ async function openPage(
     try {
       return await establishBackofficeAuthenticatedRequest(args, () =>
         establishBackofficeShellRequest(args, async () =>
-          path === "/backoffice/agents"
-            ? await agentsIndex(args as never)
+          path === "/backoffice"
+            ? backofficeIndex(args as never)
             : Response.json(await loader(args as never)),
         ),
       );
@@ -77,15 +77,15 @@ test("personal usage survives organization changes and statements stay private",
           when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "ada" }),
           when.auth.signUp({ email: "grace@example.test", captureSessionCookieAs: "grace" }),
           then.assert(
-            "a user without organizations can open agents and an empty statement",
+            "a user without organizations can open Leyway and an empty statement",
             async (ctx) => {
               ctx.vars.adaId = await sessionUserId(ctx, ctx.vars.ada);
               ctx.vars.graceId = await sessionUserId(ctx, ctx.vars.grace);
-              const agents = await openPage(ctx, ctx.vars.ada, "/backoffice/agents", null);
-              assert.equal(agents.status, 302);
+              const home = await openPage(ctx, ctx.vars.ada, "/backoffice", null);
+              assert.equal(home.status, 302);
               assert.equal(
-                agents.headers.get("location"),
-                `/backoffice/agents/user/${ctx.vars.adaId}/agents`,
+                home.headers.get("location"),
+                `/backoffice/dashboard/user/${ctx.vars.adaId}`,
               );
               const response = await openPage(
                 ctx,

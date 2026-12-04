@@ -1,4 +1,4 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
+import { Button, IconButton } from "@fragno-private/design-system/controls/button";
 import { ListRow, ListRowIcon, RowList } from "@fragno-private/design-system/data/list-row";
 import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
 import { SparkBars } from "@fragno-private/design-system/data/spark-bars";
@@ -13,6 +13,7 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { useAskAgent } from "@/components/backoffice/ask-agent";
+import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 
 import {
@@ -20,7 +21,6 @@ import {
   piAgentQueueStatus,
   type PiAgentListing,
 } from "../agents/agent-activity";
-import { piAgentsPath } from "../agents/path";
 import { WorkflowRunCard } from "../agents/session-detail/session-workflow";
 import type { AutomationWorkflowRun } from "../automations/script-view/workflow-run-presentation";
 import { integrationConnectionPath } from "../integrations/connection-paths";
@@ -63,16 +63,13 @@ export function DashboardSections({
   agents: readonly PiAgentListing[];
 }) {
   const { selectedScope } = loaderData;
-  const agentsPath = piAgentsPath(backofficeRouteScopeFromResolvedScope(selectedScope));
 
   return (
     <>
       <AttentionPanel attention={dashboard.attention} now={now} selectedScope={selectedScope} />
       <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
         <ComingUpPanel dashboard={dashboard} now={now} selectedScope={selectedScope} />
-        {loaderData.hasAgents ? (
-          <AgentsPanel agents={agents} now={now} agentsPath={agentsPath} />
-        ) : null}
+        {loaderData.hasAgents ? <AgentsPanel agents={agents} now={now} /> : null}
       </div>
       <RecentActivityPanel entries={recentActivity} now={now} selectedScope={selectedScope} />
     </>
@@ -151,7 +148,7 @@ function AttentionRow({
           <WorkflowRunCard
             run={item.run}
             nameTo={dashboardRunPath(selectedScope, item.run)}
-            actions={<ConversationLink run={item.run} selectedScope={selectedScope} />}
+            actions={<ConversationButton run={item.run} />}
           />
         </li>
       );
@@ -198,27 +195,24 @@ function AttentionRow({
   throw new Error("Unsupported dashboard attention item.");
 }
 
-/** The conversation whose agent started a run waiting for input, when an agent did. */
-function ConversationLink({
-  run,
-  selectedScope,
-}: {
-  run: AutomationWorkflowRun;
-  selectedScope: BackofficeScopeSelection;
-}) {
+/** Opens the conversation whose agent started a run waiting for input, when an agent did. */
+function ConversationButton({ run }: { run: AutomationWorkflowRun }) {
+  const openAgentDrawer = useOpenAgentDrawer();
   const agentName = run.codemode?.agentName ?? null;
   if (agentName === null) {
     return null;
   }
   return (
-    <ButtonLink
+    <Button
       variant="ghost"
-      to={`${piAgentsPath(backofficeRouteScopeFromResolvedScope(selectedScope))}/${encodeURIComponent(agentName)}`}
+      onClick={() => {
+        openAgentDrawer(agentName);
+      }}
       className="min-h-8 px-2 text-xs text-[var(--bo-muted)]"
     >
       <Icon name="message-square" className="size-3.5" />
       Conversation
-    </ButtonLink>
+    </Button>
   );
 }
 
@@ -390,17 +384,10 @@ function RowTime({ time }: { time: string }) {
   return <span className="text-[var(--bo-muted-2)] tabular-nums">{time}</span>;
 }
 
-function AgentsPanel({
-  agents,
-  now,
-  agentsPath,
-}: {
-  agents: readonly PiAgentListing[];
-  now: number;
-  agentsPath: string;
-}) {
+function AgentsPanel({ agents, now }: { agents: readonly PiAgentListing[]; now: number }) {
+  const openAgentDrawer = useOpenAgentDrawer();
   return (
-    <Panel title="Agents" leading={null} footer={<ShowMoreFooter to={agentsPath} page="Agents" />}>
+    <Panel title="Agents" leading={null} footer={null}>
       <RowList empty={null}>
         {agents.map((agent) => {
           const queue = piAgentQueueStatus(agent);
@@ -408,7 +395,7 @@ function AgentsPanel({
           return (
             <ListRow
               key={agent.agentName}
-              to={`${agentsPath}/${encodeURIComponent(agent.agentName)}`}
+              to={null}
               leading={<ListRowIcon name="message-square" tone={null} />}
               title={agent.displayName}
               detail={
@@ -436,7 +423,16 @@ function AgentsPanel({
                   ) : null}
                 </>
               }
-              actions={null}
+              actions={
+                <IconButton
+                  label={`Open ${agent.displayName}`}
+                  onClick={() => {
+                    openAgentDrawer(agent.agentName);
+                  }}
+                >
+                  <Icon name="message-square" className="size-4" />
+                </IconButton>
+              }
               expansion={null}
             />
           );

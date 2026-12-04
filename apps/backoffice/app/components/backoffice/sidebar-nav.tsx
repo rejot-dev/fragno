@@ -9,9 +9,7 @@ import {
   backofficeRouteScopeFromResolvedScope,
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
-import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
 import type { BackofficeMeData, Organization } from "@/fragno/auth/contracts";
-import { mainPiAgentPath } from "@/routes/backoffice/agents/path";
 
 import { scopeSwitchPath } from "./scope-switch-path";
 
@@ -22,15 +20,10 @@ type PrimaryNavigationItem = {
   isActive: (pathname: string) => boolean;
   /** Which phones give it a tab of its own; the others list it in the phone menu. */
   phoneTab: PhoneTab;
-  /** Where phones start it in a scope, when not where wider screens do. */
-  phoneStart: ((scope: BackofficeRouteScope) => string) | null;
 };
 
-/**
- * Phones narrower than the agent's drawer allows reach the agent through the Agents tab. Wider
- * ones keep the agent beside the page and have room for more tabs in its place.
- */
-type PhoneTab = "every-phone" | "narrow-phones" | "wide-phones" | "none";
+/** Phones wide enough to keep the agent beside the page have room for more tabs. */
+type PhoneTab = "every-phone" | "wide-phones" | "none";
 
 const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
@@ -39,7 +32,6 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "grid",
     isActive: (pathname) => pathname.startsWith("/backoffice/dashboard"),
     phoneTab: "every-phone",
-    phoneStart: null,
   },
   {
     label: "Integrations",
@@ -47,15 +39,6 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "link",
     isActive: (pathname) => pathname.startsWith("/backoffice/integrations"),
     phoneTab: "wide-phones",
-    phoneStart: null,
-  },
-  {
-    label: "Agents",
-    to: "/backoffice/agents",
-    icon: "message-square",
-    isActive: (pathname) => pathname.startsWith("/backoffice/agents"),
-    phoneTab: "narrow-phones",
-    phoneStart: mainPiAgentPath,
   },
   {
     label: "Artifacts",
@@ -63,7 +46,6 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "layers",
     isActive: (pathname) => pathname.startsWith("/backoffice/artifacts"),
     phoneTab: "wide-phones",
-    phoneStart: null,
   },
   {
     label: "Files",
@@ -71,7 +53,6 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "folder",
     isActive: (pathname) => pathname.startsWith("/backoffice/files"),
     phoneTab: "every-phone",
-    phoneStart: null,
   },
   {
     label: "Computers",
@@ -79,7 +60,6 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "monitor",
     isActive: (pathname) => pathname.startsWith("/backoffice/computers"),
     phoneTab: "none",
-    phoneStart: null,
   },
   {
     label: "Marketplace",
@@ -87,13 +67,12 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "shopping-bag",
     isActive: (pathname) => pathname.startsWith("/backoffice/marketplace"),
     phoneTab: "none",
-    phoneStart: null,
   },
 ];
 
 type SidebarScope = BackofficeResolvedScope<Organization>;
 
-type PrimarySection = { link: NavigationItem; phoneTab: PhoneTab; phoneStart: string };
+type PrimarySection = { link: NavigationItem; phoneTab: PhoneTab };
 
 // Section links carry the current scope so switching sections keeps the
 // selected organization/project instead of falling back to the default scope.
@@ -104,7 +83,6 @@ function resolvePrimarySections(scope: SidebarScope | null, pathname: string): P
     return {
       link: { label: item.label, to: start, icon: item.icon, active: item.isActive(pathname) },
       phoneTab: item.phoneTab,
-      phoneStart: routeScope && item.phoneStart ? item.phoneStart(routeScope) : start,
     };
   });
 }
@@ -190,7 +168,7 @@ export type BackofficeSections = {
   primary: NavigationItem[];
   /** Internals and Settings, after the primary sections. */
   context: NavigationItem[];
-  /** Phones' sections, some of which start elsewhere. */
+  /** Phones' sections. */
   phone: {
     /** The primary sections each width of phone gives a tab of its own; see `PhoneTab`. */
     tabs: { narrow: NavigationItem[]; wide: NavigationItem[] };
@@ -225,23 +203,24 @@ export function useBackofficeSections(
     to: item.active ? start : (lastVisited.get(item.to) ?? start),
   });
   const resumedContext = context.map((item) => resume(item, item.to));
-  const phonePrimary = primary.map((section) => ({
+  const resumedPrimary = primary.map((section) => ({
     ...section,
-    link: resume(section.link, section.phoneStart),
+    link: resume(section.link, section.link.to),
   }));
+  const links = resumedPrimary.map(({ link }) => link);
   return {
-    primary: primary.map(({ link }) => resume(link, link.to)),
+    primary: links,
     context: resumedContext,
     phone: {
       tabs: {
-        narrow: phonePrimary
-          .filter(({ phoneTab }) => phoneTab === "every-phone" || phoneTab === "narrow-phones")
+        narrow: resumedPrimary
+          .filter(({ phoneTab }) => phoneTab === "every-phone")
           .map(({ link }) => link),
-        wide: phonePrimary
+        wide: resumedPrimary
           .filter(({ phoneTab }) => phoneTab === "every-phone" || phoneTab === "wide-phones")
           .map(({ link }) => link),
       },
-      all: [...phonePrimary.map(({ link }) => link), ...resumedContext],
+      all: [...links, ...resumedContext],
     },
   };
 }

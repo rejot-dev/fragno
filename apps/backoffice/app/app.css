@@ -26,6 +26,24 @@ body {
   padding-left: env(safe-area-inset-left);
 }
 
+/* The page fades under the agent drawer while the drawer covers it, while it widens to or returns
+   from its full width, and while the reader resizes it (side-drawer.tsx), so the page never shows
+   reflowing beside or under it. */
+[data-backoffice-shell] main {
+  transition:
+    filter 150ms ease-out,
+    opacity 150ms ease-out;
+}
+[data-backoffice-shell]:has(#agent-drawer[data-covering]) main {
+  filter: blur(8px);
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-backoffice-shell] main {
+    transition: none;
+  }
+}
+
 /* A page scrollbar appearing for a long connection detail would otherwise narrow the table. */
 html:has([data-integrations-workspace]) {
   scrollbar-gutter: stable;

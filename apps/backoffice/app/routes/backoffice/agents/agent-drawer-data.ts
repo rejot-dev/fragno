@@ -4,7 +4,7 @@ import type { Route } from "./+types/agent-drawer-data";
 import { fetchPiManagerAgent } from "./data";
 import { loadPiLayoutData } from "./layout-data.server";
 
-/** The agent with its scope's agent context, for conversations shown outside the agents pages. */
+/** The agent with its scope's agent context, for its conversation in the agent drawer. */
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const [lookup, layout] = await Promise.all([
     fetchPiManagerAgent(

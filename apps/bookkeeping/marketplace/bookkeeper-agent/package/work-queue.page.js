@@ -135,25 +135,19 @@ export default page.define({ title: "Bookkeeping work queue" }, ({ sql, now }) =
       }),
       ui.metric({ label: "Answered today", value: answered.value("total", 0), format: "integer" }),
     ]),
-    ui.panel(
-      {
-        title: "Requests",
-        link: { label: "Bookkeeping agent", to: { kind: "agents" } },
-      },
-      [
-        ui.rowList(
-          { empty: "Nothing waits for the agent." },
-          ui.each(open, (row) =>
-            ui.listRow({ title: row.title, detail: row.detail, icon: row.icon, tone: row.tone }, [
-              ui.stack({ gap: "md", direction: "row" }, [
-                ui.badge({ label: row.label, tone: row.tone }),
-                ui.relativeTime({ time: row.at }),
-              ]),
+    ui.panel({ title: "Requests" }, [
+      ui.rowList(
+        { empty: "Nothing waits for the agent." },
+        ui.each(open, (row) =>
+          ui.listRow({ title: row.title, detail: row.detail, icon: row.icon, tone: row.tone }, [
+            ui.stack({ gap: "md", direction: "row" }, [
+              ui.badge({ label: row.label, tone: row.tone }),
+              ui.relativeTime({ time: row.at }),
             ]),
-          ),
+          ]),
         ),
-      ],
-    ),
+      ),
+    ]),
     ui.panel({ title: "Recently finished" }, [
       ui.rowList(
         { empty: "The agent has answered nothing yet." },

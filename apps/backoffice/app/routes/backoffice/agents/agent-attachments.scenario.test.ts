@@ -39,8 +39,8 @@ import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-c
 import { BlobsObject } from "../../../../workers/blobs-object";
 import { createScriptedPiAgentDependencies } from "../../../../workers/pi-durable-scenario.test-support";
 import { PiObject } from "../../../../workers/pi-object";
+import { action as agentAction } from "./agent-actions";
 import type { PiAgentActionData } from "./agent-conversation";
-import { action as agentAction } from "./agent-detail";
 
 const ORG_ID = "org-books";
 const SCOPE: BackofficeContextScope = { kind: "org", orgId: ORG_ID, jurisdiction: null };
@@ -171,7 +171,7 @@ async function uploadLargeFile(
   assert(completed.ok, JSON.stringify(completed));
 }
 
-/** Posts the agent page's form, as its composer's fetcher does. */
+/** Posts to the agent, as its composer's fetcher in the agent drawer does. */
 async function postAgent(ctx: BackofficeScenarioContext, fields: Record<string, string>) {
   const url = new URL("https://backoffice.example/backoffice/agents/org/books/agents/assistant");
   const request = new Request(url, {

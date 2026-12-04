@@ -89,14 +89,13 @@ A Marketplace package's install panel
 (`routes/backoffice/marketplace/installation-workflow.client.tsx`) follows its ingestion run and the
 Codemode installer run it starts with `readWorkflowRuns`, one run by workflow and instance each.
 
-Agents (`routes/backoffice/agents/`) and the agent drawer read the scope's agents, with the turns
-each ended per hour of the last day, through `readPiAgentDirectory` (`agents-replica.ts`), over the
-states of the `pi` events and the `pi` events that ended turns. An agent's conversation stays on the
-pi-manager stream; it reads from the replica only which of the Codemode runs it started have
-recorded a step (`readStartedCodemodeRuns`), to open them in its workspace, and the opened run
-(`readWorkflowRuns`). These render before the replica opens, so they take it from
-`useCurrentAutomationReplica` instead of suspending, and show the directory as loading until the
-replica first catches up.
+The agent drawer and the dashboard read the scope's agents, with the turns each ended per hour of
+the last day, through `readPiAgentDirectory` (`agents-replica.ts`), over the states of the `pi`
+events and the `pi` events that ended turns. An agent's conversation stays on the pi-manager stream;
+it reads from the replica only which of the Codemode runs it started have recorded a step
+(`readStartedCodemodeRuns`), to open them in its workspace, and the opened run (`readWorkflowRuns`).
+These render before the replica opens, so they take it from `useCurrentAutomationReplica` instead of
+suspending, and show the directory as loading until the replica first catches up.
 
 Integrations (`routes/backoffice/integrations/`) lists every connection, disconnected ones too, from
 the states of the `integrations` connection events (`readIntegrationConnections`), and filters them

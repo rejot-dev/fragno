@@ -4,7 +4,6 @@ import type {
   PiThinkingLevel,
 } from "@fragno-dev/backoffice-api/v0/pi";
 import { ChatExtensionsProvider } from "@fragno-private/backoffice-chat/extensions";
-import { SessionDisplayOptions } from "@fragno-private/backoffice-chat/thread/display-options";
 import {
   SessionThread,
   type ComposerAction,
@@ -87,8 +86,8 @@ type AgentConversationProps = {
   agentPath: string;
   availableModelOptions: PiAvailableModel[];
   dictationMountRoute: string | null;
-  /** Renders the frame's header with the conversation's options, which are null until it loads. */
-  header: (options: ReactNode | null) => ReactNode;
+  /** The frame's header. */
+  header: ReactNode;
   /** A message a page asked the agent, which fills the composer unsent. */
   draft: ComposerDraft | null;
   /** Told the unsent message as it changes, for a page that hands it on; null where none does. */
@@ -96,18 +95,6 @@ type AgentConversationProps = {
   /** Where the conversation's workspace files, such as the files its messages carry, live. */
   resolvedScope: BackofficeResolvedScope;
 };
-
-function useSessionDisplayOptions() {
-  const [displayOptions, setDisplayOptions] = useState({
-    showToolCalls: true,
-    showThinking: true,
-    showUsage: false,
-  });
-  const updateDisplayOption = (key: keyof typeof displayOptions) => (value: boolean) => {
-    setDisplayOptions((current) => ({ ...current, [key]: value }));
-  };
-  return { displayOptions, updateDisplayOption };
-}
 
 async function waitForPiCompaction(url: string, signal: AbortSignal) {
   for (;;) {
@@ -257,16 +244,10 @@ export function AgentConversation(props: AgentConversationProps) {
   return <AgentConversationThread {...props} socket={stream} />;
 }
 
-function AgentConversationStatus({
-  header,
-  children,
-}: {
-  header: (options: ReactNode | null) => ReactNode;
-  children: ReactNode;
-}) {
+function AgentConversationStatus({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      {header(null)}
+      {header}
       {children}
     </div>
   );
@@ -351,7 +332,6 @@ function AgentConversationThread({
   const compaction = usePiCompaction(agentPath, restoreCompactionInstructions);
   const requestingCompaction = compaction.request.status === "compacting";
   const dismissCompaction = compaction.dismiss;
-  const { displayOptions, updateDisplayOption } = useSessionDisplayOptions();
   const history = usePiTranscript(view, useEntryPageReader(`${agentPath}/entries`));
   const { activeContextStart, transcript } = history;
   const running = isPiConversationRunning(view) || requestingCompaction;
@@ -645,9 +625,9 @@ function AgentConversationThread({
         readyForInput={!running}
         running={running}
         subagentsRunning={subagents.summary.running}
-        showThinking={displayOptions.showThinking}
-        showToolCalls={displayOptions.showToolCalls}
-        showUsage={displayOptions.showUsage}
+        showThinking
+        showToolCalls
+        showUsage={false}
         statusText={statusText}
         compaction={compactionState}
         context={{
@@ -680,18 +660,7 @@ function AgentConversationThread({
           <ChatExtensionsProvider value={chatExtensions}>
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               <h2 className="sr-only">{formatPiAgentName(agent.agentName)}</h2>
-              {header(
-                <SessionDisplayOptions
-                  exportHref={`${agentPath}.jsonl`}
-                  exportFilename={`pi-agent-${agent.agentName}.jsonl`}
-                  showToolCalls={displayOptions.showToolCalls}
-                  showThinking={displayOptions.showThinking}
-                  showUsage={displayOptions.showUsage}
-                  onShowToolCallsChange={updateDisplayOption("showToolCalls")}
-                  onShowThinkingChange={updateDisplayOption("showThinking")}
-                  onShowUsageChange={updateDisplayOption("showUsage")}
-                />,
-              )}
+              {header}
               {conversation}
             </div>
           </ChatExtensionsProvider>

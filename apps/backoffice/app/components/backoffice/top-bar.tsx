@@ -1,7 +1,7 @@
 import { backofficeScopeProjectOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { Icon } from "@fragno-private/design-system/icon";
-import { Link, useLocation } from "react-router";
+import { BarButtonLink } from "@fragno-private/design-system/controls/bar-button";
+import { useLocation } from "react-router";
 
 import {
   type BackofficeNamedProject,
@@ -42,20 +42,14 @@ function ConnectButton({
   const to = integrationsConnectPath(scope);
   const current = location.pathname === to;
   return (
-    <Link
+    <BarButtonLink
+      side="end"
+      icon="plus"
+      label="Connect"
+      text={{ value: "Connect", shown: "wide" }}
       to={to}
-      aria-label="Connect"
-      aria-current={current ? "page" : undefined}
-      title="Connect a source"
-      className={`group flex shrink-0 cursor-pointer items-center gap-2 border-l border-[color:var(--bo-border)] px-4 text-sm font-semibold text-[var(--bo-fg)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset ${current ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
-    >
-      <span
-        className={`flex size-8 shrink-0 items-center justify-center transition-colors duration-150 ease-out group-hover:text-[var(--bo-fg)] ${current ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted)]"}`}
-      >
-        <Icon name="plus" className="size-4" strokeWidth={1.75} />
-      </span>
-      <span className="hidden pr-2 sm:inline">Connect</span>
-    </Link>
+      current={current}
+    />
   );
 }
 
