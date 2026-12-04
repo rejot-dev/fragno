@@ -1,8 +1,10 @@
 import { coverageConfigDefaults } from "vitest/config";
 
+import { globModuleCache } from "./glob-module-cache.js";
 import { slowTestReporter } from "./slow-test-reporter.js";
 
 const baseConfig = {
+  plugins: [globModuleCache()],
   test: {
     globals: true,
     silent: true,
@@ -16,4 +18,4 @@ const baseConfig = {
   },
 };
 
-export { baseConfig };
+export { baseConfig, globModuleCache };

@@ -2,9 +2,13 @@ import { fileURLToPath } from "node:url";
 
 import { defineProject } from "vitest/config";
 
+import { globModuleCache } from "@fragno-private/vitest-config";
+
 import { docsVitestResolveConfig } from "./vitest.shared";
 
 export default defineProject({
+  // Projects do not inherit the root config's plugins, so this one adds the base config's own.
+  plugins: [globModuleCache()],
   resolve: {
     alias: [
       ...docsVitestResolveConfig.alias,
