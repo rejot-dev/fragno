@@ -184,6 +184,7 @@ import type { AcceptShareOutcome } from "@/fragno/automation/shares-storage-runt
 import type {
   BillingAllocationNode,
   BillingAllocationNodeInput,
+  BillingAllocationRoot,
   BillingEventInput,
   BillingRecordEventResult,
   BillingStatement,
@@ -762,6 +763,7 @@ export type BillingCommands = WarmableCommands & {
     setting: UsageLimitSetting;
   }): Promise<UsageLimits>;
   /** What AI cost at a node of an app's tree on one axis, and at each of its children. */
+  getAllocationRoots(period: string): Promise<BillingAllocationRoot[]>;
   getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode>;
 };
 

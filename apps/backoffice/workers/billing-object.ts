@@ -12,6 +12,7 @@ import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-ser
 import type {
   BillingAllocationNode,
   BillingAllocationNodeInput,
+  BillingAllocationRoot,
   BillingEventInput,
   BillingFragment,
   BillingRecordEventResult,
@@ -128,6 +129,11 @@ export class BillingObject extends RpcTarget implements BillingCommands {
     return await fragment.callServices(() =>
       fragment.services.setUsageLimit({ ...input, period: this.#currentPeriod() }),
     );
+  }
+
+  async getAllocationRoots(period: string): Promise<BillingAllocationRoot[]> {
+    const fragment = this.#getFragment();
+    return await fragment.callServices(() => fragment.services.getAllocationRoots(period));
   }
 
   async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {

@@ -91,6 +91,14 @@ export function allocateToWorkflowStep(
 
 type NodeAddress = Pick<BillingAllocationNodeInput, "owner" | "axis" | "path">;
 
+/**
+ * Whether `node` is a workflow file's on the workflow axis, whose children are every run of the
+ * file in the periods read: a ledger ranks them all, thousands a month for a scheduled workflow.
+ */
+export function ranksWorkflowRuns(node: NodeAddress): boolean {
+  return node.owner === "backoffice" && node.axis === WORKFLOW_AXIS && node.path.length === 2;
+}
+
 /** The node of `scope` on the workflow axis, whose children are its workflow files. */
 export function workflowsAllocationNode(scope: BackofficeContextScope): NodeAddress {
   return { owner: "backoffice", axis: WORKFLOW_AXIS, path: [backofficeScopePathSegment(scope)] };

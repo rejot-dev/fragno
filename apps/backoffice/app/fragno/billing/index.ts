@@ -11,6 +11,7 @@ export type BillingFragment = ReturnType<typeof createBillingFragment>;
 export type {
   BillingAllocationNode,
   BillingAllocationNodeInput,
+  BillingAllocationRoot,
   BillingEventInput,
   BillingMeasurementInput,
   BillingRecordEventResult,

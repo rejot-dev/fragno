@@ -62,6 +62,16 @@ export function allocationNodeRange(input: {
   return { ...node, end: `${node.path}${ALLOCATION_PATH_RANGE_END}` };
 }
 
+/** The owner and axis a tree's root is of, from its tracked path. */
+export function allocationRoot(path: string): {
+  owner: BackofficeAllocationOwner;
+  axis: string;
+} {
+  const [owner, axis] = path.split(ALLOCATION_PATH_SEPARATOR);
+  // Only allocations name tracked paths, so the first part is an owner's key.
+  return { owner: owner as BackofficeAllocationOwner, axis };
+}
+
 /** The last segment of a child's tracked path. */
 export function lastAllocationSegment(path: string): string {
   return path.slice(path.lastIndexOf(ALLOCATION_PATH_SEPARATOR) + 1);

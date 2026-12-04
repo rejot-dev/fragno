@@ -28,6 +28,8 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 import type { Route } from "./+types/organization-billing";
 import { throwBackofficeOrganizationNotFound } from "./route-errors";
 import { SettingsTabs } from "./settings-tabs";
+import { UsageExplorer } from "./usage-explorer";
+import { readUsageExplorer } from "./usage-explorer.server";
 
 const TOTAL_COST_METER = "ai.cost.total";
 
@@ -96,15 +98,17 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         ? backofficeOrganizationContextScope(organization)
         : { kind: "user", userId: me.user.id, jurisdiction: me.user.jurisdiction },
     ).commands;
-  const [statement, limits] = await Promise.all([
+  const [statement, limits, explorer] = await Promise.all([
     billing.getStatement({ period }),
     billing.getUsageLimits(),
+    readUsageExplorer(billing, period, search),
   ]);
 
   return {
     period,
     trackers: statement.trackers,
     limits,
+    explorer,
     ownerName: organization?.name ?? "Personal",
   };
 }
@@ -138,7 +142,13 @@ const LEDGER_COLUMNS: readonly SurfaceTableColumn[] = [
   { label: "Last seen", align: "start" },
 ];
 
-function BillingUsage({ period, trackers, limits, ownerName }: Route.ComponentProps["loaderData"]) {
+function BillingUsage({
+  period,
+  trackers,
+  limits,
+  explorer,
+  ownerName,
+}: Route.ComponentProps["loaderData"]) {
   const totalCost = trackers.find((tracker) => tracker.meter === TOTAL_COST_METER)?.quantity;
   const previousPeriod = shiftPeriod(period, -1);
   const nextPeriod = shiftPeriod(period, 1);
@@ -241,6 +251,8 @@ function BillingUsage({ period, trackers, limits, ownerName }: Route.ComponentPr
           </SurfaceTable>
         )}
       </SurfacePanel>
+
+      <UsageExplorer period={period} view={explorer} />
     </>
   );
 }

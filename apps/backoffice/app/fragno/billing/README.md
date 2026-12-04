@@ -93,8 +93,12 @@ node lists its files, without reading their runs; a file's node on `steps` its s
 run's node its steps. A scope's Workflows tab shows each file's monthly cost, each step's this month
 as a column of the workflow's steps, and a run's cost by step
 (`dashboard/workflow-costs.server.ts`). Nothing reads a file's own node on `workflow`, which would
-rank every run of the month. A step named after its item, such as `save ${id}`, is a child of its
-file per item on `steps`, which its file's read ranks.
+rank every run of the month (`ranksWorkflowRuns`). A step named after its item, such as
+`save ${id}`, is a child of its file per item on `steps`, which its file's read ranks.
+
+The usage page explores a ledger's allocation trees for a month: the roots of every owner's axes
+(`getAllocationRoots`, the month's rows at depth 0), then a node and its costliest children, by kind
+of work (`usage-explorer.tsx`), down to a workflow file on `workflow`.
 
 A prompt joins a running turn only when its allocation equals the turn's, all paths alike, so each
 turn's usage has one allocation.

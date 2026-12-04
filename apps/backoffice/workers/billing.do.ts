@@ -4,6 +4,7 @@ import type { BillingCommands, BackofficeRpcContext } from "@/backoffice-runtime
 import type {
   BillingAllocationNode,
   BillingAllocationNodeInput,
+  BillingAllocationRoot,
   BillingEventInput,
   BillingRecordEventResult,
   BillingStatementInput,
@@ -61,6 +62,10 @@ export class Billing extends DurableObject<CloudflareEnv> implements BillingComm
     setting: UsageLimitSetting;
   }): Promise<UsageLimits> {
     return await this.#object.setUsageLimit(input);
+  }
+
+  async getAllocationRoots(period: string): Promise<BillingAllocationRoot[]> {
+    return await this.#object.getAllocationRoots(period);
   }
 
   async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {

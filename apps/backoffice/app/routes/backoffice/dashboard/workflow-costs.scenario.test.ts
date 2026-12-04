@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -18,6 +19,7 @@ import {
 } from "@/layouts/backoffice-layout.test-support";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
+import { loader as usageLoader } from "../organization-billing";
 import { loader as stepCostsLoader } from "./workflow-step-costs";
 import { loader as workflowsLoader } from "./workflows";
 
@@ -32,6 +34,7 @@ type Vars = { sessionCookie: string; orgId: string; cookie: string };
 
 const openWorkflows = behindBackofficeLayout(workflowsLoader);
 const openStepCosts = behindBackofficeLayout(stepCostsLoader);
+const openUsage = behindBackofficeLayout(usageLoader);
 
 /** The route arguments React Router passes for Ada's browser opening `path`. */
 function routeRequest(
@@ -213,6 +216,64 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
                 { step: "do:tidy", cost: models(10_000) },
               ],
             });
+          },
+        ),
+        then.assert(
+          "the usage page explores the ledger's allocation trees, down to a workflow's steps",
+          async (ctx) => {
+            const usage = async (search: string) =>
+              (
+                await openUsage(
+                  routeRequest(ctx, `/backoffice/organizations/ada/billing?${search}`, {
+                    orgSlug: "ada",
+                  }),
+                )
+              ).explorer;
+            expect(await usage(`period=${period}`)).toEqual({
+              kind: "roots",
+              roots: [
+                { owner: "backoffice", axis: "steps", cost: models(1_315_000) },
+                { owner: "backoffice", axis: "workflow", cost: models(1_315_000) },
+              ],
+            });
+            const org = backofficeScopePathSegment({
+              kind: "org",
+              orgId: ctx.vars.orgId,
+              jurisdiction: null,
+            });
+            const node = (axis: string, path: string[]) => {
+              const search = new URLSearchParams({ period, owner: "backoffice", axis });
+              for (const segment of path) {
+                search.append("path", segment);
+              }
+              return search.toString();
+            };
+            expect(await usage(node("workflow", [org]))).toMatchObject({
+              kind: "node",
+              node: {
+                children: [
+                  { segment: INVOICE_SYNC, periods: [{ cost: models(255_000) }] },
+                  { segment: CLOSE_BOOKS, periods: [{ cost: models(60_000) }] },
+                ],
+              },
+            });
+            expect(await usage(node("steps", [org, INVOICE_SYNC]))).toMatchObject({
+              kind: "node",
+              node: {
+                children: [
+                  { segment: "fetch", periods: [{ cost: models(170_000) }] },
+                  { segment: "post", periods: [{ cost: models(85_000) }] },
+                ],
+              },
+            });
+            // A workflow file's runs are too many to rank on a page view, and a path the ledger
+            // cannot hold is no node of it.
+            for (const search of [
+              node("workflow", [org, INVOICE_SYNC]),
+              node("workflow", [`${org}\u001f${INVOICE_SYNC}`]),
+            ]) {
+              await expect(usage(search)).rejects.toMatchObject({ status: 400 });
+            }
           },
         ),
       ],
