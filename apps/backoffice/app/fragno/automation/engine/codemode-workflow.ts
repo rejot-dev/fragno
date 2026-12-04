@@ -3,9 +3,10 @@ import { backofficeScopeOrganization } from "@fragno-dev/backoffice-api/v0/share
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
 
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";
-import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
+import type { BackofficeDeferredExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
+import { allocateToWorkflow } from "@/fragno/billing/workflow-allocation";
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
 import {
   createEventRuntime,
@@ -48,6 +49,25 @@ const runtimeWithCapabilityGrants = ({
   return currentRuntime;
 };
 
+/**
+ * What a run acts as: its starter's authority and allocation, with its usage also allocated to the
+ * workflow it runs. Labelled as it runs, not as it starts, so runs that started before Backoffice
+ * labelled workflows are labelled too.
+ */
+function codemodeWorkflowExecution(params: CodemodeWorkflowParams): BackofficeDeferredExecution {
+  return {
+    kind: "deferred",
+    scope: params.execution.scope,
+    scopeRestriction: params.execution.scopeRestriction,
+    actors: params.execution.actors,
+    allocation: allocateToWorkflow(
+      params.execution.allocation,
+      params.execution.scope,
+      params.program.filename,
+    ),
+  };
+}
+
 const createCodemodeWorkflowContext = async ({
   runtime,
   params,
@@ -60,13 +80,7 @@ const createCodemodeWorkflowContext = async ({
   sourceReader?: AutomationSourceReader;
 }): Promise<AutomationRuntimeHostContext> => {
   const { event: automationEvent, instanceId: workflowInstanceId } = emitter;
-  const execution: BackofficeExecutionContext = {
-    kind: "deferred",
-    scope: params.execution.scope,
-    scopeRestriction: params.execution.scopeRestriction,
-    actors: params.execution.actors,
-    allocation: params.execution.allocation,
-  };
+  const execution = codemodeWorkflowExecution(params);
   const kernel = new BackofficeKernel(runtime);
   const runtimeContext = createRouteBackedRuntimeContext({
     runtime,
@@ -130,13 +144,7 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
       }
 
       const params = codemodeWorkflowParamsSchema.parse(event.payload);
-      const execution: BackofficeExecutionContext = {
-        kind: "deferred",
-        scope: params.execution.scope,
-        scopeRestriction: params.execution.scopeRestriction,
-        actors: params.execution.actors,
-        allocation: params.execution.allocation,
-      };
+      const execution = codemodeWorkflowExecution(params);
       assertCodemodeCapabilityGrantsBelongToExecution({
         execution,
         capabilityGrants: params.execution.capabilityGrants,

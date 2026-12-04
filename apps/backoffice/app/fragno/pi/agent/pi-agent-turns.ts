@@ -1,5 +1,6 @@
 import type { Context } from "@earendil-works/chord/context";
 import { copyJson } from "@earendil-works/chord/json";
+import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import {
   defineDoc,
@@ -40,19 +41,23 @@ function storedTurn(turn: PiAgentTurn): JsonObject {
   return copyJson(turn) as JsonObject;
 }
 
-/** A turn recorded before allocations existed, which has none: its usage is for no one. */
+/**
+ * A turn with its allocation as today's: turns recorded before allocations existed have none, so
+ * their usage is for no one, and those of before Backoffice labelled usage too an older shape.
+ */
 function allocatedTurn(turn: JsonObject): JsonObject {
-  return "allocation" in turn ? turn : { ...turn, allocation: { kind: "unallocated" } };
+  return { ...turn, allocation: copyJson(storedBackofficeAllocationSchema.parse(turn.allocation)) };
 }
 
 const PiAgentTurnsDoc = defineDoc<PiAgentTurnsState>({
   kind: "backoffice.pi.turns",
-  version: 2,
+  version: 3,
   scope: "session",
   // Each turn adds and settles its record; a base every 32 changes keeps reopening cheap.
   checkpointWhen: (_value, _ops, { deltasSinceBase }) => deltasSinceBase >= 31,
   initial: () => ({ pending: {}, latest: null }),
-  // Version 1 recorded turns before allocations existed.
+  // Version 1 recorded turns before allocations existed, version 2 before Backoffice labelled
+  // usage too.
   migrate: (value) => {
     const { pending, latest } = value as PiAgentTurnsState;
     return {
