@@ -30,7 +30,9 @@ export function LandingGridOverlay() {
       });
     }
     window.addEventListener("keydown", toggle);
-    return () => window.removeEventListener("keydown", toggle);
+    return () => {
+      window.removeEventListener("keydown", toggle);
+    };
   }, []);
 
   if (!visible) {
@@ -205,7 +207,9 @@ function GridBadge() {
       setWidth(window.innerWidth);
     }
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   return (

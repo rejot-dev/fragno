@@ -97,7 +97,9 @@ function TaglineVerb() {
     const timer = setInterval(() => {
       setIndex((current) => (current + 1) % TAGLINE_VERBS.length);
     }, TAGLINE_VERB_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+    };
   }, []);
   // Measured before paint, so the width starts easing in the frame the verbs swap.
   useLayoutEffect(() => {

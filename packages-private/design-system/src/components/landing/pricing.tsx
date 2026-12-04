@@ -215,14 +215,18 @@ function SeatCalculator() {
             icon="minus"
             label="Remove a seat"
             disabled={seats === 1}
-            onClick={() => setSeats(seats - 1)}
+            onClick={() => {
+              setSeats(seats - 1);
+            }}
           />
           <span className="w-6 text-center font-mono text-sm tabular-nums">{seats}</span>
           <SeatButton
             icon="plus"
             label="Add a seat"
             disabled={seats === MAX_SEATS}
-            onClick={() => setSeats(seats + 1)}
+            onClick={() => {
+              setSeats(seats + 1);
+            }}
           />
         </div>
       </div>

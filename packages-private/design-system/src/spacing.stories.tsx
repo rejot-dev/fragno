@@ -99,7 +99,9 @@ function useComputedSpacing(names: readonly string[]) {
     }
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
   }, [key]);
   return values;
 }

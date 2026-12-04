@@ -57,7 +57,9 @@ export function LandingFontPicker() {
       setOpen((current) => !current);
     }
     window.addEventListener("keydown", toggle);
-    return () => window.removeEventListener("keydown", toggle);
+    return () => {
+      window.removeEventListener("keydown", toggle);
+    };
   }, []);
 
   useEffect(() => {
