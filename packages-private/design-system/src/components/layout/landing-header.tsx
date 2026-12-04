@@ -244,9 +244,9 @@ export function LandingColumnLines() {
     >
       <div className={`${containerClassName} h-full`}>
         <LandingColumns className="h-full">
+          {/* One span per published column: the logo's, the free middle, and the one link's. A span
+              more than the header publishes would wrap onto a row of its own and draw nothing. */}
           <span className={`border-x ${heroLineClassName}`} />
-          <span />
-          {/* The third column is empty, so it draws no line of its own beside the last column's. */}
           <span />
           <span className={`border-x ${heroLineClassName}`} />
         </LandingColumns>
