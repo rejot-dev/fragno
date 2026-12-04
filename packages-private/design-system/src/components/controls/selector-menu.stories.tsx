@@ -2,7 +2,6 @@ import {
   SelectorMenu,
   SelectorMenuButton,
   SelectorMenuGroup,
-  SelectorMenuHeading,
   SelectorMenuLink,
   SelectorMenuNote,
   SelectorMenuOption,
@@ -22,9 +21,10 @@ export function Options() {
           ariaLabel="Switch scope. Current context: Acme Inc."
           layout={{ kind: "fill" }}
         />
-        <SelectorMenuPopup align="start" height="capped">
+        <SelectorMenuPopup align="start" height="capped" width="content">
           <SelectorMenuGroup label="Organizations">
             <SelectorMenuOption
+              tile={{ mark: { kind: "letter", letter: "A" }, color: { kind: "primary" } }}
               to="/acme"
               label="Acme Inc."
               description={null}
@@ -32,6 +32,10 @@ export function Options() {
               current
             />
             <SelectorMenuOption
+              tile={{
+                mark: { kind: "letter", letter: "G" },
+                color: { kind: "seeded", seed: "org:globex" },
+              }}
               to="/globex"
               label="Globex"
               description={null}
@@ -64,9 +68,13 @@ export function Workspace() {
             collapsed: false,
           }}
         />
-        <SelectorMenuPopup align="start" height="capped">
+        <SelectorMenuPopup align="start" height="capped" width="trigger">
           <SelectorMenuGroup label="Personal">
             <SelectorMenuOption
+              tile={{
+                mark: { kind: "icon", icon: "user" },
+                color: { kind: "seeded", seed: "user:niklas" },
+              }}
               to="/me"
               label="niklas@rejot.dev"
               description={null}
@@ -95,9 +103,10 @@ export function Collapsed() {
             collapsed: true,
           }}
         />
-        <SelectorMenuPopup align="start" height="capped">
+        <SelectorMenuPopup align="start" height="capped" width="content">
           <SelectorMenuGroup label="Organizations">
             <SelectorMenuOption
+              tile={{ mark: { kind: "letter", letter: "A" }, color: { kind: "primary" } }}
               to="/acme"
               label="Acme Inc."
               description={null}
@@ -121,10 +130,16 @@ export function Empty() {
           ariaLabel="Switch project"
           layout={{ kind: "fill" }}
         />
-        <SelectorMenuPopup align="start" height="capped">
-          <SelectorMenuHeading>Switch project</SelectorMenuHeading>
+        <SelectorMenuPopup align="start" height="capped" width="content">
           <SelectorMenuGroup label={null}>
-            <SelectorMenuNote tone="muted">This organization has no projects yet.</SelectorMenuNote>
+            <SelectorMenuOption
+              tile={null}
+              to="/projects/new"
+              label="Create project"
+              description={null}
+              badge={null}
+              current={false}
+            />
           </SelectorMenuGroup>
         </SelectorMenuPopup>
       </SelectorMenu>
@@ -142,7 +157,7 @@ export function Actions() {
           ariaLabel="Open account menu for Ada Lovelace"
           layout={{ kind: "hug", initials: "AL" }}
         />
-        <SelectorMenuPopup align="end" height="content" className="w-72">
+        <SelectorMenuPopup align="end" height="content" width="content" className="w-72">
           <SelectorMenuGroup label="Workspace">
             <SelectorMenuLink to="/settings" icon="settings">
               Settings

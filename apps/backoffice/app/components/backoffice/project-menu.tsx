@@ -1,7 +1,7 @@
 import {
   SelectorMenu,
   SelectorMenuGroup,
-  SelectorMenuHeading,
+  SelectorMenuLink,
   SelectorMenuNote,
   SelectorMenuOption,
   SelectorMenuPopup,
@@ -101,7 +101,7 @@ function projectChoices({
     create: {
       key: "new-project",
       to: `/backoffice/dashboard/${backofficeRouteScopePath(owner)}?createProject=1`,
-      label: "+ New project",
+      label: "New project",
       description: "Create a project-scoped runtime",
       current: false,
     },
@@ -144,35 +144,41 @@ export function BackofficeProjectMenu({
         layout={{ kind: "fill" }}
       />
 
-      <SelectorMenuPopup align="start" height="capped">
-        <SelectorMenuHeading>Switch project</SelectorMenuHeading>
-
+      {/* The top bar draws column dividers on both sides of the trigger; one extra pixel each way
+          lays the menu's side borders over them instead of beside them. */}
+      <SelectorMenuPopup
+        align="start"
+        height="capped"
+        width="trigger"
+        className="-ml-px min-w-[calc(var(--anchor-width)+2px)]"
+      >
+        {/* Skipped when empty so the action group below does not open on a stray separator. */}
+        {choices.switches.length > 0 || projectsLoading || projectsError ? (
+          <SelectorMenuGroup label={null}>
+            {choices.switches.map((choice) => (
+              <SelectorMenuOption
+                tile={null}
+                key={choice.key}
+                to={choice.to}
+                label={choice.label}
+                description={choice.description}
+                badge={null}
+                current={choice.current}
+              />
+            ))}
+            {projectsLoading ? (
+              <SelectorMenuNote tone="muted">Loading projects…</SelectorMenuNote>
+            ) : null}
+            {projectsError ? (
+              <SelectorMenuNote tone="error">{projectsError}</SelectorMenuNote>
+            ) : null}
+          </SelectorMenuGroup>
+        ) : null}
+        {/* Creating is an action rather than a destination, so it is set apart like one. */}
         <SelectorMenuGroup label={null}>
-          {choices.switches.map((choice) => (
-            <SelectorMenuOption
-              key={choice.key}
-              to={choice.to}
-              label={choice.label}
-              description={choice.description}
-              badge={null}
-              current={choice.current}
-            />
-          ))}
-          {projectsLoading ? (
-            <SelectorMenuNote tone="muted">Loading projects…</SelectorMenuNote>
-          ) : projects.length === 0 && !projectsError ? (
-            <SelectorMenuNote tone="muted">
-              {description.name} has no projects yet.
-            </SelectorMenuNote>
-          ) : null}
-          {projectsError ? <SelectorMenuNote tone="error">{projectsError}</SelectorMenuNote> : null}
-          <SelectorMenuOption
-            to={choices.create.to}
-            label={choices.create.label}
-            description={choices.create.description}
-            badge={null}
-            current={false}
-          />
+          <SelectorMenuLink to={choices.create.to} icon="plus">
+            {choices.create.label}
+          </SelectorMenuLink>
         </SelectorMenuGroup>
       </SelectorMenuPopup>
     </SelectorMenu>
@@ -211,10 +217,6 @@ function BackofficeProjectSheetSection({
       ))}
       {projectsLoading ? (
         <p className="px-space-100 text-xs text-[var(--bo-muted-2)]">Loading projects…</p>
-      ) : projects.length === 0 && !projectsError ? (
-        <p className="px-space-100 text-xs text-[var(--bo-muted-2)]">
-          {description.name} has no projects yet.
-        </p>
       ) : null}
       {projectsError ? (
         <p role="alert" className="px-space-100 text-xs text-[var(--bo-failed)]">

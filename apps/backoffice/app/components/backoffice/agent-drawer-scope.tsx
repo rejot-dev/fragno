@@ -3,7 +3,6 @@ import {
   SelectorMenu,
   SelectorMenuChoice,
   SelectorMenuGroup,
-  SelectorMenuHeading,
   SelectorMenuPopup,
   SelectorMenuTrigger,
 } from "@fragno-private/design-system/controls/selector-menu";
@@ -11,7 +10,7 @@ import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
-import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { builtInPiAgentDefinition, isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
 import { AgentConversation } from "@/routes/backoffice/agents/agent-conversation";
 import { usePiAgentDirectory } from "@/routes/backoffice/agents/agent-directory";
@@ -269,8 +268,8 @@ function AgentSelect({
   agentName: string;
   onChange: (agentName: string) => void;
 }) {
-  // Until the directory is read, the selected agent is the only one known. People write to
-  // assistants, so the others are listed only while one is open.
+  // Until the directory is read, the selected agent is the only one known, described only when it
+  // is built in. People write to assistants, so the others are listed only while one is open.
   const agents =
     directory.status === "ready"
       ? directory.agents
@@ -281,7 +280,7 @@ function AgentSelect({
             agentName: definition.agentName,
             description: definition.description,
           }))
-      : [{ agentName, description: null }];
+      : [{ agentName, description: builtInPiAgentDefinition(agentName)?.description ?? null }];
   const current = formatPiAgentName(agentName);
   return (
     // A cell, as the project selector is in the top bar.
@@ -293,11 +292,18 @@ function AgentSelect({
           ariaLabel={`Switch agent. Current agent: ${current}`}
           layout={{ kind: "fill" }}
         />
-        <SelectorMenuPopup align="start" height="capped">
-          <SelectorMenuHeading>Switch agent</SelectorMenuHeading>
+        {/* The drawer's edge and the cell's divider sit just outside the trigger; one extra pixel
+            each way lays the menu's side borders over them instead of beside them. */}
+        <SelectorMenuPopup
+          align="start"
+          height="capped"
+          width="trigger"
+          className="-ml-px min-w-[calc(var(--anchor-width)+2px)]"
+        >
           <SelectorMenuGroup label={null}>
             {agents.map((agent) => (
               <SelectorMenuChoice
+                tile={null}
                 key={agent.agentName}
                 label={formatPiAgentName(agent.agentName)}
                 description={agent.description}

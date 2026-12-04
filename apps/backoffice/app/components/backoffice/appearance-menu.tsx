@@ -1,3 +1,4 @@
+import { cn } from "@fragno-private/design-system/cn";
 import { AppearanceOptions } from "@fragno-private/design-system/controls/appearance-menu";
 import {
   appearanceThemeIcon,
@@ -62,7 +63,14 @@ export function BackofficeAppearanceMenu({
             : { kind: "icon", icon: appearanceThemeIcon(appearance) }
         }
       />
-      <SelectorMenuPopup align="end" height="content" className="w-[min(16rem,calc(100vw-1rem))]">
+      {/* In the top bar, the agent button's divider sits just right of the icon trigger; the
+          shift lays the menu's right border over it instead of beside it. */}
+      <SelectorMenuPopup
+        align="end"
+        height="content"
+        width="content"
+        className={cn("w-[min(16rem,calc(100vw-1rem))]", trigger === "icon" && "-mr-px")}
+      >
         <AppearanceOptions preferences={appearance} />
       </SelectorMenuPopup>
     </SelectorMenu>

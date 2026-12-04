@@ -6,7 +6,7 @@ import {
   isThemeChoice,
   type AppearancePreferences,
 } from "./appearance-preferences";
-import { SelectorSubmenu } from "./selector-menu";
+import { SELECTOR_MENU_ICON_SLOT_CLASS_NAME, SelectorSubmenu } from "./selector-menu";
 
 // Following the system comes first, as the default that most people keep.
 const THEME_OPTIONS = [
@@ -16,7 +16,7 @@ const THEME_OPTIONS = [
 ] as const;
 
 const ITEM_CLASS_NAME =
-  "group flex min-h-10 cursor-pointer items-center gap-space-100 rounded-[4px] px-space-100 text-sm font-medium text-[var(--bo-fg)] outline-none transition-[background-color,box-shadow] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)]";
+  "group flex cursor-pointer items-center gap-space-100 py-space-150 pr-space-150 pl-(--selector-menu-inset) text-sm font-semibold text-[var(--bo-fg)] outline-none transition-colors duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)]";
 
 const ITEM_ICON_CLASS_NAME =
   "size-4 shrink-0 text-[var(--bo-muted)] transition-colors duration-150 ease-out group-data-[highlighted]:text-[var(--bo-fg)]";
@@ -34,16 +34,18 @@ export function AppearanceOptions({ preferences }: { preferences: AppearancePref
             preferences.setTheme(value);
           }
         }}
-        className="flex flex-col gap-space-025"
+        className="flex flex-col"
       >
         {THEME_OPTIONS.map(({ value, label, icon }) => (
           <Menu.RadioItem
             key={value}
             value={value}
             closeOnClick={false}
-            className={`${ITEM_CLASS_NAME} data-[checked]:bg-[var(--bo-selected-bg)] data-[checked]:shadow-[var(--bo-selected-shadow)]`}
+            className={ITEM_CLASS_NAME}
           >
-            <Icon name={icon} className={ITEM_ICON_CLASS_NAME} strokeWidth={1.75} />
+            <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
+              <Icon name={icon} className={ITEM_ICON_CLASS_NAME} strokeWidth={1.75} />
+            </span>
             <span className="flex-1">{label}</span>
             <Menu.RadioItemIndicator className="text-[var(--bo-accent-text)]">
               <Icon name="check" className="size-4" />
@@ -52,7 +54,7 @@ export function AppearanceOptions({ preferences }: { preferences: AppearancePref
         ))}
       </Menu.RadioGroup>
 
-      <Menu.Separator className="mx-space-050 my-space-050 h-px bg-[var(--bo-border)]" />
+      <Menu.Separator className="h-px bg-[var(--bo-border)]" />
 
       <Menu.CheckboxItem
         checked={preferences.reducedMotion}
@@ -60,7 +62,9 @@ export function AppearanceOptions({ preferences }: { preferences: AppearancePref
         closeOnClick={false}
         className={ITEM_CLASS_NAME}
       >
-        <Icon name="eye" className={ITEM_ICON_CLASS_NAME} strokeWidth={1.75} />
+        <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
+          <Icon name="eye" className={ITEM_ICON_CLASS_NAME} strokeWidth={1.75} />
+        </span>
         <span className="flex-1">Reduced motion</span>
         <span
           aria-hidden="true"

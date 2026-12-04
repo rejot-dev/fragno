@@ -22,9 +22,7 @@ const MIN_PAGE_WIDTH = 300;
 // How far past the page's least width the reader drags the edge before the drawer takes its full
 // width; short of it, the edge holds there, so reaching the least width does not tip it over.
 const FULL_WIDTH_PUSH = 96;
-// How long the page fades before the drawer widens over it, and the drawer's width transition,
-// which the page waits out before it returns.
-const PAGE_FADE_MS = 150;
+// The drawer's width transition, which the page waits out before it returns.
 const WIDTH_TRANSITION_MS = 200;
 
 /**
@@ -407,7 +405,7 @@ function useDrawerWidth(
     setWidth(defaultWidth);
   };
 
-  // Toggled, the page fades before the drawer widens over it, and returns once it has narrowed
+  // Toggled, the page fades while the drawer widens over it, and returns once it has narrowed
   // again, so the page never shows reflowing beside or under it.
   const [covering, setCovering] = useState(false);
   const coveringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -443,9 +441,10 @@ function useDrawerWidth(
         setCovering(false);
       });
     } else {
+      // At its full width the drawer covers the page by itself, so it fades the page as it widens.
       setWidthBeforeFull(width);
-      afterward(PAGE_FADE_MS, () => {
-        setWidth("full");
+      setWidth("full");
+      afterward(WIDTH_TRANSITION_MS, () => {
         setCovering(false);
       });
     }
