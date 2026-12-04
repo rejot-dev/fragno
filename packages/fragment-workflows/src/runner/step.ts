@@ -1107,6 +1107,7 @@ export class RunnerStep implements WorkflowStep {
       });
 
       const consumeTx: WorkflowStepConsumeTx = {
+        stepKey,
         serviceCalls: txQueue.tx.serviceCalls,
         mutate: txQueue.tx.mutate,
         emit: (payload: unknown) => {
@@ -1270,6 +1271,7 @@ export class RunnerStep implements WorkflowStep {
     const pendingTerminalErrorMutations: WorkflowStepTxMutation[] = [];
 
     const tx: WorkflowStepTx = {
+      stepKey: identity.stepKey,
       mutate: (fn) => {
         pendingMutations.push(fn);
       },
