@@ -830,12 +830,12 @@ export class FakeBackoffice {
           under
             .filter((usage) => usage.child === child && usage.period === period)
             .reduce((sum, usage) => sum + usage.nanoUsd, 0n);
-        // Costliest in the ranking period first, as Backoffice ranks them.
+        // Costliest over the ranking periods first, as Backoffice ranks them.
         const children = [...new Set(under.flatMap(({ child }) => child ?? []))]
           .filter((child) => periods.some((period) => spent(child, period) > 0n))
           .sort((left, right) => {
             const [leftCost, rightCost] = [left, right].map((child) =>
-              spent(child, ranking.rankedBy),
+              ranking.rankedBy.reduce((sum, period) => sum + spent(child, period), 0n),
             );
             return leftCost === rightCost
               ? left.localeCompare(right)

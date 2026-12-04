@@ -68,7 +68,7 @@ export async function readUsageLevel(
       axis: CLIENT_AXIS,
       path,
       periods: monthsUntil(month, HISTORY_MONTHS),
-      children: { rankedBy: month, limit },
+      children: { rankedBy: [month], limit },
     });
     const inMonth = (periods: readonly { period: string; cost: BillingAiCost }[]) =>
       periods.find(({ period }) => period === month)!.cost;

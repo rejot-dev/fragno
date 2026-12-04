@@ -2672,7 +2672,7 @@ test("each turn's model usage is billed to the allocation of the work that sent 
                   axis: "client",
                   path,
                   periods: [period],
-                  children: { rankedBy: period, limit: 10 },
+                  children: { rankedBy: [period], limit: 10 },
                 })
               ).children.map(({ segment }) => segment);
             expect(await children("books", [])).toEqual(["acme", "globex"]);

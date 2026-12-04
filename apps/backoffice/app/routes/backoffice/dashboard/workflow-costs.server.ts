@@ -33,7 +33,7 @@ export async function readWorkflowCosts(
     const node = await runtime.objects.billing.for(owner).commands.getAllocationNode({
       ...workflowsAllocationNode(scope),
       periods: [period],
-      children: { rankedBy: period, limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
+      children: { rankedBy: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
     });
     return {
       kind: "read",

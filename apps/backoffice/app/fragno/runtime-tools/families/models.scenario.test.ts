@@ -215,7 +215,7 @@ test("a customer's event starts a workflow whose model calls are billed to that 
                 axis: "customer",
                 path,
                 periods: [period],
-                children: { rankedBy: period, limit: 10 },
+                children: { rankedBy: [period], limit: 10 },
               });
             // The ticket's classification is the customer's whole cost, as a model call.
             const ticket = await node(["acme", "ticket-1"]);
@@ -239,7 +239,7 @@ test("a customer's event starts a workflow whose model calls are billed to that 
             const workflows = await billing.getAllocationNode({
               ...workflowsAllocationNode(scope),
               periods: [period],
-              children: { rankedBy: period, limit: 10 },
+              children: { rankedBy: [period], limit: 10 },
             });
             expect(workflows.children).toEqual([
               {

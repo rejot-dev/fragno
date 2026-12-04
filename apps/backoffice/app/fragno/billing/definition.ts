@@ -257,7 +257,10 @@ function allocationNode(
   const { rankedBy, limit } = input.children;
   const children = [...byPath.keys()]
     .filter((path) => path !== node.path)
-    .map((path) => ({ path, ranking: amountsAt(path, rankedBy).total }))
+    .map((path) => ({
+      path,
+      ranking: rankedBy.reduce((sum, period) => sum + amountsAt(path, period).total, 0n),
+    }))
     .sort((left, right) =>
       left.ranking === right.ranking
         ? left.path.localeCompare(right.path)
