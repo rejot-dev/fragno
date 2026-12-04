@@ -10,6 +10,9 @@ import type { ResolvedProvider } from "../runtime-api";
 /** Shared workflow definitions and domain error restoration; RPC transports own value serialization. */
 export const CODEMODE_GUEST_API_SOURCE = String.raw`
 const __FRAGNO_CODEMODE_WORKFLOW_TAG = "__fragno_codemode_workflow_v1__";
+// The token of the workflow step whose callback is running, which tool calls pass to run as the
+// step's. Only a workflow guest runs steps, and sets it when it does.
+let __currentStep = () => null;
 function __codemodeCallbackFailure(error) {
   const name = typeof error?.name === "string" ? error.name : "Error";
   const message = typeof error?.message === "string" ? error.message : String(error);
@@ -68,7 +71,7 @@ function createScopedContextProxySource(): string {
           get: (_, toolName) => {
             if (typeof toolName !== "string") return undefined;
             return async (...args) => {
-              const data = await __dispatchers.__context.call("callScoped", [{ scope, namespace, toolName, args }]);
+              const data = await __dispatchers.__context.call("callScoped", [{ scope, namespace, toolName, args }], __currentStep());
               if (data.status === "error") __throwCodemodeProviderError(data.error);
               return data.value;
             };
@@ -78,7 +81,7 @@ function createScopedContextProxySource(): string {
     });
     const context = {
       getCurrentScope: async () => {
-        const data = await __dispatchers.__context.call("getCurrentScope", []);
+        const data = await __dispatchers.__context.call("getCurrentScope", [], __currentStep());
         if (data.status === "error") __throwCodemodeProviderError(data.error);
         return data.value;
       },
@@ -114,7 +117,7 @@ export function createCodemodeProviderProxySource(providers: readonly ResolvedPr
     const __codemodeProvider = (providerName, toolNames) => {
       const tool = (toolName) => async (...args) => {
         // Read at each call: a workflow guest installs its dispatchers after defining providers.
-        const data = await __dispatchers[providerName].call(toolName, args);
+        const data = await __dispatchers[providerName].call(toolName, args, __currentStep());
         if (data.status === "error") __throwCodemodeProviderError(data.error);
         return data.value;
       };

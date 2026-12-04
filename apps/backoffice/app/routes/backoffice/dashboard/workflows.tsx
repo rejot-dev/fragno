@@ -32,6 +32,7 @@ import type { Route } from "./+types/workflows";
 import { DashboardReplica } from "./dashboard-replica";
 import { DashboardTabs } from "./dashboard-tabs";
 import {
+  dashboardWorkflowStepCostsPath,
   dashboardWorkflowsPath,
   dashboardWorkflowsView,
   type DashboardWorkflowRun,
@@ -44,6 +45,7 @@ import {
   type WorkflowListEntry,
 } from "./workflow-health";
 import { WorkflowRunDetail } from "./workflow-run-detail";
+import { healthStepCosts, useWorkflowStepCosts } from "./workflow-step-costs-view";
 
 // Enough runs to see how a workflow on a five-minute schedule did over most of a day.
 const RUN_LIMIT = 200;
@@ -230,6 +232,7 @@ function OwnRun({
         replica={replica}
         reference={{ workflowName: run.workflowName, instanceId: run.instanceId }}
         selectedStepRecordId={run.stepRecordId}
+        costsIn={scope}
         // Selecting a step inside the run keeps the run's place in history.
         onSelectStepRecord={(stepRecordId) => {
           void navigate(
@@ -374,6 +377,11 @@ function WorkflowView({
     () => (runsRead.status === "ready" ? projectWorkflowHealthRuns(runsRead.data) : null),
     [runsRead],
   );
+  const stepCosts = useWorkflowStepCosts(
+    dashboardWorkflowStepCostsPath(scope, workflow.scriptPath, null),
+    // Read again as runs start and end.
+    runs === null ? "" : runs.map((run) => run.status).join(),
+  );
 
   if (runsRead.status === "error") {
     return (
@@ -429,12 +437,14 @@ function WorkflowView({
                     );
                   }}
                   presentation={{ kind: "standalone" }}
+                  costsIn={scope}
                 />
               ),
             }
       }
       paths={paths}
       now={now}
+      stepCosts={healthStepCosts(stepCosts)}
     />
   );
 }

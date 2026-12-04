@@ -8,6 +8,7 @@ import {
   codemodeExecutionService,
   createCodemodeServiceExecutor,
 } from "@fragno-dev/codemode/remote/codemode-service-executor";
+import type { ResolvedProvider } from "@fragno-dev/codemode/runtime-api";
 
 /**
  * A separate Worker that owns a codemode host, as Backoffice's Codemode object does, and runs each
@@ -28,7 +29,34 @@ export default {
     const steps: string[] = [];
     let nextOrder = 0;
     const listeners = new Set<Parameters<CodemodeWorkflowTransactionHost["onEvent"]>[1]>();
+    const store: ResolvedProvider = {
+      name: "store",
+      fns: {
+        write: async (value) => {
+          writes.push(value);
+          if (value === "subscribed") {
+            // Deliver after this call returns, like a runner delivering a later event.
+            setTimeout(() => {
+              for (const listener of listeners) {
+                void listener({
+                  id: "ready-1",
+                  type: "ready",
+                  payload: { value: 42 },
+                  timestamp: new Date("2026-01-01T00:00:00.000Z"),
+                  consume() {
+                    consumed.push("ready-1");
+                  },
+                });
+              }
+            }, 0);
+          }
+          return value;
+        },
+      },
+    };
     const transaction: CodemodeWorkflowTransactionHost = {
+      // Steps call the run's tools.
+      providers: () => [store],
       emit(payload) {
         emitted.push(payload);
       },
@@ -77,36 +105,7 @@ export default {
         return { type: "settled", ok: true, value: event, order: nextOrder++ };
       },
     };
-    const host = createCodemodeHost(
-      [
-        {
-          name: "store",
-          fns: {
-            write: async (value) => {
-              writes.push(value);
-              if (value === "subscribed") {
-                // Deliver after this call returns, like a runner delivering a later event.
-                setTimeout(() => {
-                  for (const listener of listeners) {
-                    void listener({
-                      id: "ready-1",
-                      type: "ready",
-                      payload: { value: 42 },
-                      timestamp: new Date("2026-01-01T00:00:00.000Z"),
-                      consume() {
-                        consumed.push("ready-1");
-                      },
-                    });
-                  }
-                }, 0);
-              }
-              return value;
-            },
-          },
-        },
-      ],
-      activation.kind === "workflow" ? workflow : null,
-    );
+    const host = createCodemodeHost([store], activation.kind === "workflow" ? workflow : null);
     const execute = createCodemodeServiceExecutor(codemodeExecutionService(env.EXECUTOR));
     const completion = await execute(activation, host);
     return Response.json({

@@ -44,6 +44,15 @@ export type WorkflowHealthRun = {
 
 type ErroredRun = Extract<WorkflowHealthRun, { status: "errored" }>;
 
+/**
+ * What each step cost, under the column `label`, such as "AI cost this month": of the step named,
+ * as the page words it, such as `$0.12`, where a step without one shows a dash; or why it could not
+ * be read, which the column shows in place of every cost.
+ */
+export type WorkflowHealthStepCosts =
+  | { kind: "read"; label: string; costOf: (step: string) => string | null }
+  | { kind: "failed"; label: string; message: string };
+
 /** Which runs the list shows; `step` names the step the runs failed at, null for outside every step. */
 export type WorkflowHealthFilter =
   | { kind: "all" }
@@ -81,6 +90,7 @@ export function WorkflowHealth({
   openedRun,
   paths,
   now,
+  stepCosts,
 }: {
   name: string;
   /** A line under the name, such as the workflow's schedule and file. */
@@ -91,6 +101,8 @@ export function WorkflowHealth({
   openedRun: { id: string; view: ReactNode } | null;
   paths: WorkflowHealthPaths;
   now: number;
+  /** What each step cost, as a column of the steps; null for none, such as while it is read. */
+  stepCosts: WorkflowHealthStepCosts | null;
 }) {
   const [showAllRuns, setShowAllRuns] = useState(false);
   const openedRef = useRef<HTMLDivElement>(null);
@@ -165,7 +177,7 @@ export function WorkflowHealth({
               </div>
             )}
             <div className="flex min-w-0 flex-col gap-space-300">
-              <StepTable runs={runs} paths={paths} />
+              <StepTable runs={runs} paths={paths} stepCosts={stepCosts} />
               <section aria-label="Runs" className="flex min-w-0 flex-col gap-space-100">
                 <nav
                   aria-label="Which runs to show"
@@ -504,16 +516,38 @@ const STEP_COLUMNS: readonly PanelTableColumn[] = [
 function StepTable({
   runs,
   paths,
+  stepCosts,
 }: {
   runs: readonly WorkflowHealthRun[];
   paths: WorkflowHealthPaths;
+  stepCosts: WorkflowHealthStepCosts | null;
 }) {
+  // The cost goes before the latest error, which is the widest column.
+  const columns: readonly PanelTableColumn[] =
+    stepCosts === null
+      ? STEP_COLUMNS
+      : [
+          ...STEP_COLUMNS.slice(0, -1),
+          { label: stepCosts.label, align: "end" },
+          ...STEP_COLUMNS.slice(-1),
+        ];
   return (
-    <PanelTable title="Steps" columns={STEP_COLUMNS} empty={null} footer={null}>
+    <PanelTable
+      title="Steps"
+      columns={columns}
+      empty={null}
+      footer={
+        stepCosts?.kind === "failed" ? (
+          <p className="pt-space-100 text-xs text-[var(--bo-failed)]">
+            {stepCosts.label} could not be read: {stepCosts.message}
+          </p>
+        ) : null
+      }
+    >
       {stepHealth(runs).map((step) => (
         <PanelTableRow
           key={step.name}
-          columns={STEP_COLUMNS}
+          columns={columns}
           title={
             <span
               className={cn(
@@ -558,6 +592,7 @@ function StepTable({
             >
               {step.rescued}
             </span>,
+            ...(stepCosts === null ? [] : [<StepCost key="cost" step={step} costs={stepCosts} />]),
             <span
               key="error"
               className="block max-w-[28rem] truncate font-mono text-xs text-[var(--bo-muted)]"
@@ -569,6 +604,18 @@ function StepTable({
         />
       ))}
     </PanelTable>
+  );
+}
+
+function StepCost({ step, costs }: { step: StepHealth; costs: WorkflowHealthStepCosts }) {
+  // The table's footer says why.
+  if (costs.kind === "failed") {
+    return <span className="text-[var(--bo-muted-2)]">?</span>;
+  }
+  return (
+    <span className="text-[var(--bo-muted)] tabular-nums">
+      {(step.step === null ? null : costs.costOf(step.step)) ?? "—"}
+    </span>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { ResolvedProvider } from "@fragno-dev/codemode/runtime-api";
 import {
   resolveRemoteWorkflowHookIntent,
   type RemoteWorkflowAllowedHook,
@@ -22,13 +23,21 @@ const unsupportedRemoteTxFeature = (feature: string): never => {
 class BackofficeWorkflowTransactionHost {
   readonly #tx: WorkflowStepTx | WorkflowStepConsumeTx;
   readonly #allowedHooks: readonly RemoteWorkflowAllowedHook[];
+  readonly #providers: () => readonly ResolvedProvider[];
 
   constructor(
     tx: WorkflowStepTx | WorkflowStepConsumeTx,
     allowedHooks: readonly RemoteWorkflowAllowedHook[],
+    providers: () => readonly ResolvedProvider[],
   ) {
     this.#tx = tx;
     this.#allowedHooks = allowedHooks;
+    this.#providers = providers;
+  }
+
+  /** The tools the step's callback calls, which act as the step. */
+  providers(): readonly ResolvedProvider[] {
+    return this.#providers();
   }
 
   emit(payload: unknown): void {
@@ -89,10 +98,23 @@ class BackofficeWorkflowTransactionHost {
 export class BackofficeWorkflowStepHost {
   readonly #host: RemoteWorkflowStepHost;
   readonly #allowedHooks: readonly RemoteWorkflowAllowedHook[];
+  readonly #stepTools: (stepKey: string) => readonly ResolvedProvider[];
 
-  constructor(host: RemoteWorkflowStepHost, allowedHooks: readonly RemoteWorkflowAllowedHook[]) {
+  /** `stepTools` are the tools a step's callback calls, by the step's key. */
+  constructor(
+    host: RemoteWorkflowStepHost,
+    allowedHooks: readonly RemoteWorkflowAllowedHook[],
+    stepTools: (stepKey: string) => readonly ResolvedProvider[],
+  ) {
     this.#host = host;
     this.#allowedHooks = allowedHooks;
+    this.#stepTools = stepTools;
+  }
+
+  #transaction(tx: WorkflowStepTx | WorkflowStepConsumeTx) {
+    return new BackofficeWorkflowTransactionHost(tx, this.#allowedHooks, () =>
+      this.#stepTools(tx.stepKey),
+    );
   }
 
   async do<T>(
@@ -101,7 +123,7 @@ export class BackofficeWorkflowStepHost {
     callback: (tx: BackofficeWorkflowTransactionHost) => Promise<T> | T,
   ) {
     return await this.#host.do(name, config, async (tx) => {
-      const result = await callback(new BackofficeWorkflowTransactionHost(tx, this.#allowedHooks));
+      const result = await callback(this.#transaction(tx));
       // An invalid interface can never collect the input a later waitForEvent awaits, and the same
       // deterministic callback would rebuild it on retry.
       const generatedUi = parseBackofficeUiResult(result);
@@ -138,10 +160,7 @@ export class BackofficeWorkflowStepHost {
       timeout: options.timeout,
       onConsume: options.onConsume
         ? async (tx, event) => {
-            await options.onConsume?.(
-              new BackofficeWorkflowTransactionHost(tx, this.#allowedHooks),
-              event,
-            );
+            await options.onConsume?.(this.#transaction(tx), event);
           }
         : undefined,
     });

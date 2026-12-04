@@ -179,6 +179,23 @@ export function dashboardWorkflowsPath(
   return `${dashboardPath(scope)}/workflows${query === "" ? "" : `?${query}`}`;
 }
 
+/**
+ * Where the Workflows tab reads what the workflow at `scriptPath` cost by step: across its runs this
+ * month, or in `run`, which started in the month `startedIn`.
+ */
+export function dashboardWorkflowStepCostsPath(
+  scope: BackofficeRouteScope,
+  scriptPath: string,
+  run: { instanceId: string; startedIn: string } | null,
+): string {
+  const search = new URLSearchParams({ file: scriptPath });
+  if (run !== null) {
+    search.set("run", run.instanceId);
+    search.set("since", run.startedIn);
+  }
+  return `${dashboardPath(scope)}/workflows/step-costs?${search}`;
+}
+
 export function dashboardWorkflowsView(searchParams: URLSearchParams): DashboardWorkflowsView {
   const instanceId = searchParams.get(WORKFLOW_RUN_PARAM);
   const filterKind = searchParams.get(WORKFLOW_FILTER_PARAM);

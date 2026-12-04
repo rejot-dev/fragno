@@ -32,6 +32,8 @@ type CodemodeWorkflowEvent<TParams> = WorkflowEvent<TParams> & { id?: string };
 export type BackofficeCodemodeWorkflowOptions = {
   families: readonly BackofficeRuntimeToolFamily[];
   toolContext: BackofficeToolContext;
+  /** The tool context the callback of the step `stepKey` calls tools with. */
+  stepToolContext: (stepKey: string) => BackofficeToolContext;
   /** Hook identities the trusted host permits this sandbox to trigger. */
   allowedHooks: readonly RemoteWorkflowAllowedHook[];
   dependencies?: NpmDependencyMap;
@@ -58,7 +60,16 @@ async function runCodemodeWorkflowTick<TParams>(
   const tools = createBackofficeCodemodeRunTools({ families, toolContext, toolCallLog: null });
   const runHost = createCodemodeRunHost(
     tools,
-    new BackofficeWorkflowStepHost(remote, input.allowedHooks),
+    (asRunTools) =>
+      new BackofficeWorkflowStepHost(remote, input.allowedHooks, (stepKey) =>
+        asRunTools(
+          createBackofficeCodemodeRunTools({
+            families,
+            toolContext: input.stepToolContext(stepKey),
+            toolCallLog: null,
+          }).providers,
+        ),
+      ),
   );
   let completion;
   try {

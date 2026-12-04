@@ -14,6 +14,7 @@ export const executeWorkflowCodemodeAutomation = async ({
   program,
   dependencies,
   context,
+  stepContext,
   codemode,
   origin,
   workflowEvent,
@@ -22,6 +23,8 @@ export const executeWorkflowCodemodeAutomation = async ({
   program: Pick<CodemodeWorkflowProgram, "filename" | "modules">;
   dependencies?: NpmDependencyMap;
   context: AutomationScriptHostContext;
+  /** What the step `stepKey`'s callback acts with, in place of `context`. */
+  stepContext: (stepKey: string) => AutomationScriptHostContext;
   codemode: CodemodeRunner;
   origin: CodemodeRunOrigin;
   workflowEvent: WorkflowEvent<unknown>;
@@ -38,5 +41,6 @@ export const executeWorkflowCodemodeAutomation = async ({
     allowedHooks: [],
     families: runtimeToolFamilies,
     toolContext,
+    stepToolContext: (stepKey) => createBackofficeToolContext(stepContext(stepKey)),
   });
 };

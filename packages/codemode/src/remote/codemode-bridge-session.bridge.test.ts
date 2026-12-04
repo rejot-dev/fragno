@@ -17,6 +17,7 @@ import {
 } from "../execution/codemode-activation-contract";
 import { codemodeWorkerBundleSchema } from "../execution/codemode-worker-bundle";
 import { createCodemodeHost } from "../host/codemode-host-capabilities";
+import type { ResolvedProvider } from "../runtime-api";
 import { createCodemodeTestServer } from "../testing/codemode-test-server";
 import {
   CODEMODE_RPC_OPTIONS,
@@ -35,32 +36,78 @@ afterAll(async () => {
 });
 
 function providerHost(workflow: CodemodeWorkflowHost | null = null, writes: unknown[] = []) {
+  const providers: ResolvedProvider[] = [
+    {
+      name: "store",
+      fns: {
+        write: async (value) => {
+          writes.push(value);
+          return value;
+        },
+      },
+    },
+  ];
   return {
     writes,
-    ...createCodemodeHost(
-      [
-        {
-          name: "store",
-          fns: {
-            write: async (value) => {
-              writes.push(value);
-              return value;
-            },
-          },
-        },
-      ],
-      workflow,
-    ),
+    ...createCodemodeHost(providers, workflow && withRunToolsInSteps(workflow, providers)),
   };
 }
+/**
+ * Gives steps whose transaction names no tools of their own the run's, as a host does whose steps
+ * work as the run does.
+ */
+function withRunToolsInSteps(
+  workflow: CodemodeWorkflowHost,
+  providers: readonly ResolvedProvider[],
+): CodemodeWorkflowHost {
+  const withTools = (tx: CodemodeWorkflowTransactionHost): CodemodeWorkflowTransactionHost =>
+    Object.assign(Object.create(tx) as CodemodeWorkflowTransactionHost, {
+      providers: () => {
+        const own = tx.providers();
+        return own.length > 0 ? own : providers;
+      },
+    });
+  return {
+    do: (name, config, callback) =>
+      workflow.do(name, config, async (tx) => await callback(withTools(tx))),
+    sleep: (...args) => workflow.sleep(...args),
+    sleepUntil: (...args) => workflow.sleepUntil(...args),
+    waitForEvent: (name, options) =>
+      workflow.waitForEvent(name, {
+        ...options,
+        onConsume:
+          options.onConsume &&
+          (async (tx, event) => await options.onConsume!(withTools(tx), event)),
+      }),
+  };
+}
+/**
+ * A workflow host whose steps have tools of their own: each step's `store.write` records the step's
+ * name with the value in `stepWrites`.
+ */
 function workflowHost(
   overrides: Partial<CodemodeWorkflowHost> = {},
   emitted: unknown[] = [],
   onEvent: CodemodeWorkflowTransactionHost["onEvent"] = () => {
     throw new Error("No event source configured");
   },
+  stepWrites: [string, unknown][] | null = null,
 ) {
-  const transaction: CodemodeWorkflowTransactionHost = {
+  const transaction = (step: string): CodemodeWorkflowTransactionHost => ({
+    providers: () =>
+      stepWrites === null
+        ? []
+        : [
+            {
+              name: "store",
+              fns: {
+                write: async (value) => {
+                  stepWrites.push([step, value]);
+                  return value;
+                },
+              },
+            },
+          ],
     emit(payload) {
       emitted.push(payload);
     },
@@ -73,10 +120,10 @@ function workflowHost(
     workflowServiceCalls() {},
     triggerHook() {},
     onEvent,
-  };
+  });
   const workflow: CodemodeWorkflowHost = {
-    async do(_name, _config, callback) {
-      return { type: "settled", ok: true, value: await callback(transaction), order: null };
+    async do(name, _config, callback) {
+      return { type: "settled", ok: true, value: await callback(transaction(name)), order: null };
     },
     async sleep() {
       throw new Error("Unexpected sleep");
@@ -523,23 +570,24 @@ test.each(["immediate", "workflow"] as const)(
   async (kind) => {
     const writes: unknown[] = [];
     let secretCalls = 0;
-    const host = createCodemodeHost(
-      [
-        {
-          name: "store",
-          fns: {
-            "allowed-tool": async (value) => {
-              writes.push(value);
-              return value;
-            },
-            secret: async () => {
-              secretCalls += 1;
-              return "private";
-            },
+    const providers: ResolvedProvider[] = [
+      {
+        name: "store",
+        fns: {
+          "allowed-tool": async (value) => {
+            writes.push(value);
+            return value;
+          },
+          secret: async () => {
+            secretCalls += 1;
+            return "private";
           },
         },
-      ],
-      kind === "workflow" ? workflowHost() : null,
+      },
+    ];
+    const host = createCodemodeHost(
+      providers,
+      kind === "workflow" ? withRunToolsInSteps(workflowHost(), providers) : null,
     );
     const callback = `async () => {
       const allowed = await store.allowed_tool({ saved: true });
@@ -550,14 +598,14 @@ test.each(["immediate", "workflow"] as const)(
       }
       return { allowed, denied };
     }`;
-    const providers = [{ name: "store", tools: ["allowed_tool", "missing"] }];
+    const advertised = [{ name: "store", tools: ["allowed_tool", "missing"] }];
     const completion = await execute(
       kind === "workflow"
         ? {
             ...workflow(`async (_event, step) => await step.do("restricted", ${callback})`),
-            providers,
+            providers: advertised,
           }
-        : { ...base, kind, providers, code: callback },
+        : { ...base, kind, providers: advertised, code: callback },
       host,
     );
     expect(completion).toMatchObject({
@@ -744,7 +792,7 @@ test("a workflow module statically imports a relative source module that reaches
   expect(completion).toMatchObject({ status: "completed", value: "workflow" });
   expect(host.writes).toEqual(["workflow"]);
 });
-test.each(["logs", "suspensionKey", "RpcTarget"])(
+test.each(["logs", "suspensionKey", "RpcTarget", "__currentStep"])(
   "workflow rejects generated binding provider name %s before compilation",
   async (name) => {
     expect(
@@ -758,6 +806,52 @@ test.each(["logs", "suspensionKey", "RpcTarget"])(
     });
   },
 );
+test("tool calls in a step run with that step's tools, of steps side by side", async () => {
+  const stepWrites: [string, unknown][] = [];
+  const host = providerHost(workflowHost({}, [], undefined, stepWrites));
+  const completion = await execute(
+    workflow(`async (_event, step) =>
+    await Promise.all(["first", "second"].map((name) => step.do(name, async () => await store.write(name))))`),
+    host,
+  );
+  expect(completion).toMatchObject({ status: "completed", value: ["first", "second"] });
+  expect(host.writes).toEqual([]);
+  expect(stepWrites).toEqual([
+    ["first", "first"],
+    ["second", "second"],
+  ]);
+});
+test("a step's tools are made on its first tool call, for steps that call any", async () => {
+  const stepWrites: [string, unknown][] = [];
+  const steps = workflowHost({}, [], undefined, stepWrites);
+  const made: string[] = [];
+  const host = providerHost({
+    ...steps,
+    do: (name, config, callback) =>
+      steps.do(name, config, async (tx) => {
+        const counted = Object.assign(Object.create(tx) as CodemodeWorkflowTransactionHost, {
+          providers: () => {
+            made.push(name);
+            return tx.providers();
+          },
+        });
+        return await callback(counted);
+      }),
+  });
+  const completion = await execute(
+    workflow(`async (_event, step) => {
+    await step.do("idle", async () => 1);
+    return await step.do("busy", async () => [await store.write("a"), await store.write("b")]);
+  }`),
+    host,
+  );
+  expect(completion).toMatchObject({ status: "completed", value: ["a", "b"] });
+  expect(made).toEqual(["busy"]);
+  expect(stepWrites).toEqual([
+    ["busy", "a"],
+    ["busy", "b"],
+  ]);
+});
 test("sleepUntil carries a Date to Node, and a parked step suspends the activation", async () => {
   const host = providerHost(
     workflowHost({

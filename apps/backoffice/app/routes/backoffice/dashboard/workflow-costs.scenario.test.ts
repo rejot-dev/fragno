@@ -11,61 +11,75 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { usageBillingForScope } from "@/fragno/billing/usage-billing";
-import { allocateToWorkflow } from "@/fragno/billing/workflow-allocation";
+import { allocateToWorkflowStep } from "@/fragno/billing/workflow-allocation";
 import {
   behindBackofficeLayout,
   withBackofficeAccessToken,
 } from "@/layouts/backoffice-layout.test-support";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
-import { loader } from "./workflows";
+import { loader as stepCostsLoader } from "./workflow-step-costs";
+import { loader as workflowsLoader } from "./workflows";
 
 const ORIGIN = "https://backoffice.example";
 const INVOICE_SYNC = "/workspace/automations/invoice-sync.workflow.js";
 const CLOSE_BOOKS = "/workspace/automations/close-books.workflow.js";
-const period = new Date().toISOString().slice(0, 7);
+const now = new Date();
+const period = now.toISOString().slice(0, 7);
+const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15));
 
 type Vars = { sessionCookie: string; orgId: string; cookie: string };
 
-const openWorkflows = behindBackofficeLayout(loader);
+const openWorkflows = behindBackofficeLayout(workflowsLoader);
+const openStepCosts = behindBackofficeLayout(stepCostsLoader);
 
-/** The Workflows tab of Ada's organization, as her browser opens it. */
-async function workflowsPage(ctx: BackofficeScenarioContext<Vars>) {
-  const url = new URL("/backoffice/dashboard/org/ada/workflows", ORIGIN);
+/** The route arguments React Router passes for Ada's browser opening `path`. */
+function routeRequest(
+  ctx: BackofficeScenarioContext<Vars>,
+  path: string,
+  params: Record<string, string>,
+) {
+  const url = new URL(path, ORIGIN);
   const request = new Request(url, { headers: { cookie: ctx.vars.cookie } });
-  return await openWorkflows({
+  return {
     request,
     url,
     pattern: url.pathname,
-    params: { scopeKind: "org", scopeId: "ada" },
+    params,
     context: createBackofficeRouterContextProvider(request, {
       runtime: ctx.runtime.services,
       kernel: new BackofficeKernel(ctx.runtime.services),
       env: ctx.runtime.env as unknown as CloudflareEnv,
       ctx: {} as ExecutionContext,
     }),
-  } as never);
+  } as never;
 }
 
-/** A run of the workflow at `scriptPath` in `scope` whose model calls cost `nanoUsd`. */
-async function ranWorkflow(
+const adaOrg = { scopeKind: "org", scopeId: "ada" };
+
+/**
+ * A step of a run of the workflow at `scriptPath` in `scope` whose model calls cost `nanoUsd`, at
+ * `at`.
+ */
+async function ranStep(
   ctx: BackofficeScenarioContext<Vars>,
-  scope: BackofficeContextScope,
-  scriptPath: string,
+  run: { scope: BackofficeContextScope; scriptPath: string; instanceId: string },
+  stepKey: string,
   nanoUsd: number,
+  at: Date = now,
 ) {
-  const billing = usageBillingForScope(ctx.runtime.services, scope);
+  const billing = usageBillingForScope(ctx.runtime.services, run.scope);
   if (billing.kind !== "customer") {
     throw new Error("Workflows of organizations are billed to them.");
   }
   await billing.recordEvent(
     {
-      id: `${scriptPath}:${crypto.randomUUID()}`,
-      scope,
-      allocation: allocateToWorkflow(UNALLOCATED, scope, scriptPath),
+      id: `${run.instanceId}:${stepKey}:${crypto.randomUUID()}`,
+      scope: run.scope,
+      allocation: allocateToWorkflowStep(UNALLOCATED, run, stepKey),
       source: "scenario",
       eventType: "models.classified",
-      occurredAt: new Date().toISOString(),
+      occurredAt: at.toISOString(),
       measurements: [
         { meter: "ai.cost.total", unit: "nano-usd", quantity: nanoUsd },
         { meter: "ai.cost.models", unit: "nano-usd", quantity: nanoUsd },
@@ -75,7 +89,11 @@ async function ranWorkflow(
   );
 }
 
-test("the Workflows tab shows what each of the scope's workflows cost this month", async () => {
+function models(nanoUsd: number) {
+  return expect.objectContaining({ total: String(nanoUsd), models: String(nanoUsd) });
+}
+
+test("the Workflows tab shows what each workflow, each of its steps, and each run's steps cost", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       name: "workflow costs",
@@ -101,22 +119,99 @@ test("the Workflows tab shows what each of the scope's workflows cost this month
           "each workflow shows its own runs' cost, not a project's workflow of the same ledger",
           async (ctx) => {
             const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
-            await ranWorkflow(ctx, org, INVOICE_SYNC, 120_000);
-            await ranWorkflow(ctx, org, INVOICE_SYNC, 80_000);
-            await ranWorkflow(ctx, org, CLOSE_BOOKS, 50_000);
-            // A project's workflow is paid from the organization's ledger, but shows in the project.
-            await ranWorkflow(
+            const firstSync = { scope: org, scriptPath: INVOICE_SYNC, instanceId: "sync-1" };
+            const secondSync = { scope: org, scriptPath: INVOICE_SYNC, instanceId: "sync-2" };
+            await ranStep(ctx, firstSync, "do:fetch", 120_000);
+            await ranStep(ctx, firstSync, "do:post", 80_000);
+            // A step of another type, of a name a step already has, which health counts as one.
+            await ranStep(ctx, firstSync, "waitForEvent:post", 5_000);
+            await ranStep(ctx, secondSync, "do:fetch", 30_000);
+            // A second step of the same name in one run.
+            await ranStep(ctx, secondSync, "do:fetch#1", 20_000);
+            await ranStep(
               ctx,
-              { kind: "project", owner: org, projectId: "books" },
-              INVOICE_SYNC,
+              { scope: org, scriptPath: CLOSE_BOOKS, instanceId: "close-1" },
+              "do:close",
+              50_000,
+            );
+            // A project's workflow is paid from the organization's ledger, but shows in the project.
+            await ranStep(
+              ctx,
+              {
+                scope: { kind: "project", owner: org, projectId: "books" },
+                scriptPath: INVOICE_SYNC,
+                instanceId: "sync-1",
+              },
+              "do:fetch",
               1_000_000,
             );
 
-            const page = await workflowsPage(ctx);
+            const page = await openWorkflows(
+              routeRequest(ctx, "/backoffice/dashboard/org/ada/workflows", adaOrg),
+            );
             expect(await page.costs).toEqual({
               kind: "read",
               period,
-              byScriptPath: { [INVOICE_SYNC]: "200000", [CLOSE_BOOKS]: "50000" },
+              byScriptPath: { [INVOICE_SYNC]: "255000", [CLOSE_BOOKS]: "50000" },
+            });
+
+            const stepCosts = async (search: Record<string, string>) =>
+              await openStepCosts(
+                routeRequest(
+                  ctx,
+                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams(search)}`,
+                  adaOrg,
+                ),
+              );
+            // This month, a step's occurrences across runs add up.
+            expect(await stepCosts({ file: INVOICE_SYNC })).toEqual({
+              kind: "read",
+              from: period,
+              total: models(255_000),
+              outsideSteps: models(0),
+              steps: [
+                { step: "fetch", cost: models(170_000) },
+                { step: "post", cost: models(85_000) },
+              ],
+              otherSteps: { count: 0, cost: models(0) },
+            });
+            // In one run, each occurrence is a step of its own.
+            expect(
+              await stepCosts({ file: INVOICE_SYNC, run: "sync-2", since: period }),
+            ).toMatchObject({
+              kind: "read",
+              total: models(50_000),
+              steps: [
+                { step: "do:fetch", cost: models(30_000) },
+                { step: "do:fetch#1", cost: models(20_000) },
+              ],
+            });
+          },
+        ),
+        then.assert(
+          "a run that worked across months shows its steps' cost over all of them, costliest first",
+          async (ctx) => {
+            const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
+            const run = { scope: org, scriptPath: CLOSE_BOOKS, instanceId: "close-0" };
+            await ranStep(ctx, run, "do:close", 900_000, lastMonth);
+            await ranStep(ctx, run, "do:tidy", 10_000);
+            const since = lastMonth.toISOString().slice(0, 7);
+            expect(
+              await openStepCosts(
+                routeRequest(
+                  ctx,
+                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams({ file: CLOSE_BOOKS, run: "close-0", since })}`,
+                  adaOrg,
+                ),
+              ),
+            ).toMatchObject({
+              kind: "read",
+              from: since,
+              total: models(910_000),
+              steps: [
+                { step: "do:close", cost: models(900_000) },
+                { step: "do:tidy", cost: models(10_000) },
+              ],
             });
           },
         ),

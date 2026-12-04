@@ -28,7 +28,47 @@ type HostLifetime = {
   closed: boolean;
   pending: Set<Promise<unknown>>;
   revocations: Set<() => void>;
+  /**
+   * The tools of each step whose callback ran, by the token the guest received for it, made on the
+   * callback's first tool call. They last as long as the host, so a call the callback started still
+   * runs as the step's after it returned.
+   */
+  steps: Map<string, CodemodeStepTools>;
 };
+
+type CodemodeStepTools = {
+  providers: () => readonly ResolvedProvider[];
+  dispatchers: Record<string, CodemodeProviderCapability> | null;
+};
+
+/** Opens a step's tools for its callback to call, under a token only that callback receives. */
+function openCodemodeStepTools(
+  lifetime: HostLifetime,
+  source: CodemodeWorkflowTransactionHost,
+): string {
+  const token = crypto.randomUUID();
+  lifetime.steps.set(token, { providers: () => source.providers(), dispatchers: null });
+  return token;
+}
+
+/** The tools of the step with `token`, made now if its callback had called none, or null. */
+function codemodeStepDispatchers(
+  lifetime: HostLifetime,
+  token: string,
+): Record<string, CodemodeProviderCapability> | null {
+  const step = lifetime.steps.get(token);
+  if (step === undefined) {
+    return null;
+  }
+  if (step.dispatchers === null) {
+    const result = createCodemodeDispatchers(step.providers());
+    if ("error" in result) {
+      throw new Error(result.error);
+    }
+    step.dispatchers = result.dispatchers;
+  }
+  return step.dispatchers;
+}
 
 function assertCodemodeHostOpen(lifetime: HostLifetime) {
   if (lifetime.closed) {
@@ -91,14 +131,29 @@ async function runCodemodeWorkflowOperation(
 
 class CodemodeProviderTarget extends RpcTarget implements CodemodeProviderCapability {
   readonly #lifetime: HostLifetime;
+  readonly #name: string;
   readonly #provider: CodemodeProviderCapability;
-  constructor(lifetime: HostLifetime, provider: CodemodeProviderCapability) {
+  constructor(lifetime: HostLifetime, name: string, provider: CodemodeProviderCapability) {
     super();
     this.#lifetime = lifetime;
+    this.#name = name;
     this.#provider = provider;
   }
-  call(tool: string, args: unknown[]) {
-    return trackCodemodeHostCall(this.#lifetime, () => this.#provider.call(tool, args));
+  // Guests from before steps had tools of their own pass no step.
+  call(tool: string, args: unknown[], step: string | null = null) {
+    return trackCodemodeHostCall(this.#lifetime, async () => {
+      if (step === null) {
+        return await this.#provider.call(tool, args, null);
+      }
+      const provider = codemodeStepDispatchers(this.#lifetime, step)?.[this.#name];
+      if (provider === undefined) {
+        return {
+          status: "error" as const,
+          error: encodeCodemodeError(new Error("CODEMODE_STEP_UNKNOWN: no running step has it.")),
+        };
+      }
+      return await provider.call(tool, args, step);
+    });
   }
 }
 
@@ -112,14 +167,14 @@ export function restrictCodemodeProvider(
 ): CodemodeProviderCapability {
   const allowedTools = new Set(tools);
   class RestrictedCodemodeProviderTarget extends RpcTarget implements CodemodeProviderCapability {
-    async call(tool: string, args: unknown[]): Promise<CodemodeToolResult> {
+    async call(tool: string, args: unknown[], step: string | null): Promise<CodemodeToolResult> {
       if (!allowedTools.has(tool)) {
         return {
           status: "error",
           error: encodeCodemodeError(new Error(`Unknown tool: ${tool}`)),
         };
       }
-      return await provider.call(tool, args);
+      return await provider.call(tool, args, step);
     }
   }
   return new RestrictedCodemodeProviderTarget();
@@ -215,8 +270,8 @@ export function observeCodemodeToolCalls(
       this.#name = name;
       this.#provider = provider;
     }
-    async call(tool: string, args: unknown[]): Promise<CodemodeToolResult> {
-      const invoke = () => this.#provider.call(tool, args);
+    async call(tool: string, args: unknown[], step: string | null): Promise<CodemodeToolResult> {
+      const invoke = () => this.#provider.call(tool, args, step);
       const classified = classifyCodemodeProviderCall(this.#name, tool, args);
       if (classified.kind === "rejected") {
         return { status: "error", error: encodeCodemodeError(classified.error) };
@@ -380,7 +435,8 @@ function createCodemodeStep(lifetime: HostLifetime, source: CodemodeWorkflowHost
         return await source.do(stepName, stepConfig, async (sourceTx) => {
           const tx = createCodemodeTransaction(lifetime, sourceTx);
           try {
-            return unwrapCodemodeCallbackResult(await callback(tx.target));
+            const step = openCodemodeStepTools(lifetime, sourceTx);
+            return unwrapCodemodeCallbackResult(await callback(tx.target, step));
           } finally {
             tx.release();
           }
@@ -421,7 +477,8 @@ function createCodemodeStep(lifetime: HostLifetime, source: CodemodeWorkflowHost
             ? async (sourceTx, event) => {
                 const tx = createCodemodeTransaction(lifetime, sourceTx);
                 try {
-                  unwrapCodemodeCallbackResult(await callback(tx.target, event));
+                  const step = openCodemodeStepTools(lifetime, sourceTx);
+                  unwrapCodemodeCallbackResult(await callback(tx.target, event, step));
                 } finally {
                   tx.release();
                 }
@@ -447,11 +504,12 @@ export function createCodemodeHost(
     closed: false,
     pending: new Set(),
     revocations: new Set(),
+    steps: new Map(),
   };
   const dispatchers = Object.fromEntries(
     Object.entries(result.dispatchers).map(([name, provider]) => [
       name,
-      new CodemodeProviderTarget(lifetime, provider),
+      new CodemodeProviderTarget(lifetime, name, provider),
     ]),
   );
   return {
@@ -468,6 +526,7 @@ export function createCodemodeHost(
         revoke();
       }
       lifetime.revocations.clear();
+      lifetime.steps.clear();
     },
     async settle() {
       while (lifetime.pending.size) {

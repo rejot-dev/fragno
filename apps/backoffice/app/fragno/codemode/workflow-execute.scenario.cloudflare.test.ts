@@ -24,6 +24,7 @@ import {
 } from "@/fragno/runtime-tools/runtime-tools";
 
 import { defineCodemodeWorkflowRun, runBackofficeCodemodeWorkflow } from "./workflow-execute";
+import { withRunToolsInSteps } from "./workflow-execute.test-support";
 import { testWorkflowProgram } from "./workflow-program.test-utils";
 
 const codemode = codemodeRunnerFor(
@@ -50,7 +51,7 @@ for (const caller of ["runner", "wrapper"] as const) {
       allowedHooks: [],
       origin: { kind: "inline" } as const,
       families: [],
-      toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+      ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
     };
     const Workflow = defineRemoteWorkflow(
       { name: workflowName },
@@ -154,7 +155,7 @@ test.each(["throw", "return"] as const)(
           allowedHooks: [],
           origin: { kind: "inline" } as const,
           families: [],
-          toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+          ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
         },
       ),
     );
@@ -235,7 +236,7 @@ function defineSideBySideWorkflow(name: string, code: string) {
       allowedHooks: [],
       origin: { kind: "inline" } as const,
       families: [defineBackofficeRuntimeToolFamily({ namespace: "clock", tools: [waitTool] })],
-      toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+      ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
     }),
   );
   return { calls, workflows: { WORKFLOW: Workflow } };
@@ -390,7 +391,7 @@ test("run history records each suspended tick while the live runner sleeps and r
         allowedHooks: [],
         origin: { kind: "inline" },
         families: [],
-        toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+        ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
       },
     ),
   );
@@ -486,7 +487,7 @@ test("native RPC errors without host suspension still reach the runner", async (
         allowedHooks: [],
         origin: { kind: "inline" } as const,
         families: [],
-        toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+        ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
       },
     ),
   );
@@ -554,7 +555,7 @@ test("a ui.form step collects workflow input that the paired waitForEvent consum
         allowedHooks: [],
         origin: { kind: "inline" } as const,
         families: [],
-        toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+        ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
       },
     ),
   );
@@ -673,7 +674,7 @@ test("a step returning an invalid generated UI fails without spending its retrie
         allowedHooks: [],
         origin: { kind: "inline" } as const,
         families: [],
-        toolContext: createTrustedSystemBackofficeToolContext({ runtimes: {} }),
+        ...withRunToolsInSteps(createTrustedSystemBackofficeToolContext({ runtimes: {} })),
       },
     ),
   );

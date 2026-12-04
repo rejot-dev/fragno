@@ -19,7 +19,11 @@ import {
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
-import { workflowsAllocationNode } from "@/fragno/billing/workflow-allocation";
+import {
+  workflowRunAllocationNode,
+  workflowsAllocationNode,
+  workflowStepsAllocationNode,
+} from "@/fragno/billing/workflow-allocation";
 import { blobsR2BucketsFromEnv } from "@/fragno/blobs-r2-buckets";
 import { createFakeR2, requestFromOutside, type FakeR2 } from "@/fragno/blobs-r2.test-utils";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
@@ -235,22 +239,29 @@ test("a customer's event starts a workflow whose model calls are billed to that 
               { segment: "ticket-1", periods: [{ period, cost }] },
             ]);
 
-            // Both runs are the workflow's, whoever they were for.
-            const workflows = await billing.getAllocationNode({
-              ...workflowsAllocationNode(scope),
-              periods: [period],
-              children: { rankedBy: [period], limit: 10 },
+            // Both runs are the workflow's, whoever they were for, and their step's.
+            const read = async (address: ReturnType<typeof workflowsAllocationNode>) =>
+              await billing.getAllocationNode({
+                ...address,
+                periods: [period],
+                children: { rankedBy: [period], limit: 10 },
+              });
+            const bothRuns = expect.objectContaining({ total: String(2n * BigInt(cost.total)) });
+            const file = "/workspace/automations/ticket-triage.workflow.js";
+            expect((await read(workflowsAllocationNode(scope))).children).toEqual([
+              { segment: file, periods: [{ period, cost: bothRuns }] },
+            ]);
+            expect(await read(workflowStepsAllocationNode(scope, file))).toMatchObject({
+              periods: [{ cost: bothRuns, own: expect.objectContaining({ total: "0" }) }],
+              children: [{ segment: "classify ticket", periods: [{ cost: bothRuns }] }],
             });
-            expect(workflows.children).toEqual([
-              {
-                segment: "/workspace/automations/ticket-triage.workflow.js",
-                periods: [
-                  {
-                    period,
-                    cost: expect.objectContaining({ total: String(2n * BigInt(cost.total)) }),
-                  },
-                ],
-              },
+            const run = workflowRunAllocationNode({
+              scope,
+              scriptPath: file,
+              instanceId: "triage-ticket-1",
+            });
+            expect((await read(run)).children).toEqual([
+              { segment: "do:classify ticket", periods: [{ period, cost }] },
             ]);
           },
         ),

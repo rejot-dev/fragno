@@ -27,6 +27,7 @@ import {
   createTestStateBackend,
 } from "@/fragno/codemode/state-backend.test-utils";
 import { runBackofficeCodemodeWorkflow } from "@/fragno/codemode/workflow-execute";
+import { withRunToolsInSteps } from "@/fragno/codemode/workflow-execute.test-support";
 import type { RegisteredAutomationsRuntime } from "@/fragno/runtime-tools/bash-host";
 import { EMPTY_BASH_HOST_CONTEXT } from "@/fragno/runtime-tools/bash-host.test-utils";
 import { createUnavailableAutomationRouterRuntime } from "@/fragno/runtime-tools/families/automations-routing";
@@ -565,9 +566,11 @@ describe("Pi codemode tool", () => {
         allowedHooks: [],
         origin: { kind: "inline" } as const,
         families: runtimeToolFamilies,
-        toolContext: createTrustedSystemBackofficeToolContext({
-          runtimes: { state: stateBackend },
-        }),
+        ...withRunToolsInSteps(
+          createTrustedSystemBackofficeToolContext({
+            runtimes: { state: stateBackend },
+          }),
+        ),
       });
     });
     const harness = await createWorkflowsTestHarness({

@@ -1,11 +1,19 @@
-import { BILLING_ALLOCATION_NODE_MAX_CHILDREN } from "@fragno-dev/backoffice-api/v0/billing";
+import {
+  BILLING_ALLOCATION_NODE_MAX_CHILDREN,
+  type BillingAiCost,
+} from "@fragno-dev/backoffice-api/v0/billing";
 import {
   backofficeScopeRootOwner,
   type BackofficeContextScope,
 } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
-import { workflowsAllocationNode } from "@/fragno/billing/workflow-allocation";
+import type { BillingAllocationNode } from "@/fragno/billing";
+import {
+  workflowRunAllocationNode,
+  workflowsAllocationNode,
+  workflowStepsAllocationNode,
+} from "@/fragno/billing/workflow-allocation";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 /**
@@ -18,19 +26,69 @@ export type WorkflowCosts =
   | { kind: "untracked" }
   | { kind: "failed"; message: string };
 
+/**
+ * What AI cost a workflow's steps, by kind of work, over the UTC months read, from `from` to this
+ * one: in total, outside any step, and in each of the costliest steps over them, the rest summed.
+ * A run's steps are by key, and a workflow's across its runs by name.
+ */
+export type WorkflowStepCosts =
+  | {
+      kind: "read";
+      from: string;
+      total: BillingAiCost;
+      outsideSteps: BillingAiCost;
+      steps: { step: string; cost: BillingAiCost }[];
+      otherSteps: { count: number; cost: BillingAiCost };
+    }
+  | { kind: "untracked" }
+  | { kind: "failed"; message: string };
+
+/** How many steps a breakdown names; a workflow with more names its steps after their items. */
+const STEPS_SHOWN = 50;
+
+const AI_COST_FIELDS = [
+  "total",
+  "agents",
+  "models",
+  "workersAi",
+  "webSearch",
+  "uncategorized",
+] as const satisfies readonly (keyof BillingAiCost)[];
+
+function sumAiCosts(costs: readonly BillingAiCost[]): BillingAiCost {
+  const sum = (field: keyof BillingAiCost) =>
+    costs.reduce((total, cost) => total + BigInt(cost[field]), 0n).toString();
+  return Object.fromEntries(AI_COST_FIELDS.map((field) => [field, sum(field)])) as BillingAiCost;
+}
+
+/** The ledger `scope`'s work is paid from, or null where none is. */
+function ledgerOf(context: Readonly<RouterContextProvider>, scope: BackofficeContextScope) {
+  const { runtime } = context.get(BackofficeWorkerContext);
+  const owner = backofficeScopeRootOwner(scope);
+  return owner === null || !runtime.config.bindings.billing
+    ? null
+    : runtime.objects.billing.for(owner).commands;
+}
+
+function failure(error: unknown) {
+  return {
+    kind: "failed" as const,
+    message: error instanceof Error ? error.message : String(error),
+  };
+}
+
 /** Reads `scope`'s workflow costs in the ledger of its root owner, in one read. */
 export async function readWorkflowCosts(
   context: Readonly<RouterContextProvider>,
   scope: BackofficeContextScope,
 ): Promise<WorkflowCosts> {
-  const { runtime } = context.get(BackofficeWorkerContext);
-  const owner = backofficeScopeRootOwner(scope);
-  if (owner === null || !runtime.config.bindings.billing) {
+  const ledger = ledgerOf(context, scope);
+  if (ledger === null) {
     return { kind: "untracked" };
   }
   const period = new Date().toISOString().slice(0, 7);
   try {
-    const node = await runtime.objects.billing.for(owner).commands.getAllocationNode({
+    const node = await ledger.getAllocationNode({
       ...workflowsAllocationNode(scope),
       periods: [period],
       children: { rankedBy: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
@@ -44,6 +102,90 @@ export async function readWorkflowCosts(
     };
   } catch (error) {
     // The page shows its workflows without what they cost.
-    return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+    return failure(error);
   }
+}
+
+/** A node's costs over every period it was read for. */
+function stepCosts(node: BillingAllocationNode): WorkflowStepCosts {
+  return {
+    kind: "read",
+    from: node.periods[0].period,
+    total: sumAiCosts(node.periods.map(({ cost }) => cost)),
+    outsideSteps: sumAiCosts(node.periods.map(({ own }) => own)),
+    steps: node.children.map(({ segment, periods }) => ({
+      step: segment,
+      cost: sumAiCosts(periods.map(({ cost }) => cost)),
+    })),
+    otherSteps: {
+      count: node.otherChildren.count,
+      cost: sumAiCosts(node.otherChildren.periods.map(({ cost }) => cost)),
+    },
+  };
+}
+
+/** What each step of the workflow at `scriptPath` cost this UTC month, across its runs. */
+export async function readWorkflowStepCosts(
+  context: Readonly<RouterContextProvider>,
+  scope: BackofficeContextScope,
+  scriptPath: string,
+): Promise<WorkflowStepCosts> {
+  const ledger = ledgerOf(context, scope);
+  if (ledger === null) {
+    return { kind: "untracked" };
+  }
+  const period = new Date().toISOString().slice(0, 7);
+  try {
+    return stepCosts(
+      await ledger.getAllocationNode({
+        ...workflowStepsAllocationNode(scope, scriptPath),
+        periods: [period],
+        children: { rankedBy: [period], limit: STEPS_SHOWN },
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/**
+ * What each step of one run cost, by step key, over the UTC months from the one it started in to
+ * this one, at most the last twelve: a run's usage is charged in the months it worked, and a ledger
+ * read covers at most twelve.
+ */
+export async function readWorkflowRunCosts(
+  context: Readonly<RouterContextProvider>,
+  scope: BackofficeContextScope,
+  run: { scriptPath: string; instanceId: string; startedIn: string },
+): Promise<WorkflowStepCosts> {
+  const ledger = ledgerOf(context, scope);
+  if (ledger === null) {
+    return { kind: "untracked" };
+  }
+  const periods = monthsSince(run.startedIn, new Date().toISOString().slice(0, 7));
+  try {
+    return stepCosts(
+      await ledger.getAllocationNode({
+        ...workflowRunAllocationNode({ scope, ...run }),
+        periods,
+        children: { rankedBy: periods, limit: STEPS_SHOWN },
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** The months from `first` to `last`, both `YYYY-MM`, oldest first: the last twelve at most. */
+function monthsSince(first: string, last: string): string[] {
+  const index = (month: string) => {
+    const [year, number] = month.split("-").map(Number);
+    return year * 12 + number - 1;
+  };
+  const end = index(last);
+  const start = Math.max(Math.min(index(first), end), end - 11);
+  return Array.from({ length: end - start + 1 }, (_, offset) => {
+    const month = start + offset;
+    return `${String(Math.floor(month / 12)).padStart(4, "0")}-${String((month % 12) + 1).padStart(2, "0")}`;
+  });
 }

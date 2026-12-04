@@ -23,7 +23,7 @@ import {
 } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
-import { createBackofficeStaticFileCollection } from "@/files/content/static";
+import { backofficeStaticFileCollection } from "@/files/content/static";
 import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
 import {
   resolveAutomationScriptPath,
@@ -295,7 +295,7 @@ const createRuntimeContext = ({
   const javaScriptStateBackend =
     stateBackend ??
     createBackofficeSystemStateBackend({
-      staticFileCollection: createBackofficeStaticFileCollection(),
+      staticFileCollection: backofficeStaticFileCollection(),
       systemFileCollection: createStaticFileCollection({}),
     });
   const automationsObject = kernel.scoped(
