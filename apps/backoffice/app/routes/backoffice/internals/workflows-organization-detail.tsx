@@ -146,7 +146,7 @@ export default function BackofficeWorkflowsOrganizationDetail() {
         }}
         className="border-t border-[color:var(--bo-border)]"
       >
-        <UnderlineTabList aria-label="Workflow instance detail tabs" className="px-2">
+        <UnderlineTabList aria-label="Workflow instance detail tabs" className="px-space-100">
           {WORKFLOW_DETAIL_TABS.map((tab) => (
             <UnderlineTab key={tab.id} value={tab.id}>
               {tab.label}
@@ -207,20 +207,20 @@ function WorkflowOverviewTab({ detail }: { detail: WorkflowDetailLoaderData }) {
         ]}
       />
       <SurfacePanelBody>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-space-150">
           {detail.details.error ? (
             <InlineAlert>
               {detail.details.error.name}: {detail.details.error.message}
             </InlineAlert>
           ) : null}
 
-          <section aria-label="Current step" className="flex flex-col gap-2">
+          <section aria-label="Current step" className="flex flex-col gap-space-100">
             <h3 className="text-sm font-semibold text-[var(--bo-fg)]">Current step</h3>
             {!currentStep ? (
               <p className="text-sm text-[var(--bo-muted)]">No active step for this instance.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-space-100">
                   <span className="text-sm font-semibold text-[var(--bo-fg)]">
                     {currentStep.name}
                   </span>
@@ -391,7 +391,7 @@ function WorkflowEmissionsTab({ detail }: { detail: WorkflowDetailLoaderData }) 
 /** JSON in a table cell scrolls within a capped box, so one large payload cannot widen the table. */
 function JsonCell({ json, empty }: { json: string; empty: string }) {
   return (
-    <pre className="backoffice-scroll max-h-80 max-w-[32rem] min-w-48 overflow-auto bg-[var(--bo-panel-2)] p-2 font-mono text-[11px] leading-5 whitespace-pre text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-border)]">
+    <pre className="backoffice-scroll max-h-80 max-w-[32rem] min-w-48 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] leading-5 whitespace-pre text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-border)]">
       {json || empty}
     </pre>
   );

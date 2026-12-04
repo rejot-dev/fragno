@@ -138,7 +138,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
 
   if (!outletContext) {
     return (
-      <div className="rounded border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="rounded border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         Unable to initialize the thread detail view. Reload this page and try again.
       </div>
     );
@@ -148,7 +148,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
 
   if (!threadId || !thread) {
     return (
-      <div className="space-y-3 text-sm text-[var(--bo-muted)]">
+      <div className="space-y-space-100 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
           Thread detail
         </p>
@@ -172,11 +172,11 @@ export default function BackofficeOrganizationResendThreadDetail() {
   const sendSuccess = fetcher.data?.ok ? fetcher.data.message : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-space-150">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Thread</p>
-          <h3 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">
+          <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
             {thread.subject || "(No subject)"}
           </h3>
           <p className="text-xs text-[var(--bo-muted-2)]">{thread.messageCount} messages</p>
@@ -191,21 +191,21 @@ export default function BackofficeOrganizationResendThreadDetail() {
 
       {error ? <div className="text-sm text-red-500">{error}</div> : null}
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <div className="grid gap-space-100 md:grid-cols-2">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Participants
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-fg)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
             {formatAddressList(thread.participants)}
           </p>
         </section>
 
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Activity
           </p>
-          <div className="mt-2 space-y-2 text-xs text-[var(--bo-muted-2)]">
+          <div className="mt-space-100 space-y-space-100 text-xs text-[var(--bo-muted-2)]">
             <p>
               Started:{" "}
               <span className="text-[var(--bo-fg)]">{formatTimestamp(thread.firstMessageAt)}</span>
@@ -221,19 +221,19 @@ export default function BackofficeOrganizationResendThreadDetail() {
         </section>
       </div>
 
-      <section className="space-y-3">
+      <section className="space-y-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             Messages
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-muted)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             Review the thread history before sending a reply.
           </p>
         </div>
 
         <ScrollArea.Root className="relative overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)]">
-          <ScrollArea.Viewport className="max-h-[480px] p-3">
-            <ScrollArea.Content className="space-y-3">
+          <ScrollArea.Viewport className="max-h-[480px] p-space-100">
+            <ScrollArea.Content className="space-y-space-100">
               {displayMessages.length > 0 ? (
                 displayMessages.map((message) => (
                   <ThreadMessageCard key={message.id} message={message} />
@@ -259,8 +259,8 @@ export default function BackofficeOrganizationResendThreadDetail() {
         ) : null}
       </section>
 
-      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
-        <div className="space-y-2 border-b border-[color:var(--bo-border)] pb-3">
+      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
+        <div className="space-y-space-100 border-b border-[color:var(--bo-border)] pb-space-100">
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Reply</p>
           <p>
             Send a reply through the thread route. Fragno will keep the thread headers and reply
@@ -268,8 +268,8 @@ export default function BackofficeOrganizationResendThreadDetail() {
           </p>
         </div>
 
-        <fetcher.Form key={formResetKey} method="post" className="mt-3 space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+        <fetcher.Form key={formResetKey} method="post" className="mt-space-100 space-y-space-100">
+          <div className="grid gap-space-100 md:grid-cols-2">
             <Field label="To" description="Comma or newline separated list.">
               <Input
                 name="to"
@@ -289,7 +289,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
             </Field>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-space-100 md:grid-cols-2">
             <Field label="CC" description="Optional additional recipients.">
               <Input
                 name="cc"
@@ -303,7 +303,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
             </Field>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-space-100 lg:grid-cols-2">
             <Field label="Text" description="Provide either text or HTML.">
               <TextArea
                 name="text"
@@ -316,7 +316,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
                 name="html"
                 rows={6}
                 placeholder="<p>Thanks for the update...</p>"
-                className="bo-input w-full px-3 py-2 text-sm"
+                className="bo-input w-full px-space-100 py-space-100 text-sm"
               />
             </Field>
           </div>
@@ -351,28 +351,28 @@ function ThreadMessageCard({ message }: { message: ResendThreadMessage }) {
       <article
         className={
           isOutbound
-            ? "w-full max-w-[92%] border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-3 text-[var(--bo-accent-fg)]"
-            : "w-full max-w-[92%] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3 text-[var(--bo-muted)]"
+            ? "w-full max-w-[92%] border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-space-100 text-[var(--bo-accent-fg)]"
+            : "w-full max-w-[92%] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100 text-[var(--bo-muted)]"
         }
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-space-100">
           <div>
             <p className="text-xs font-semibold text-[var(--bo-fg)]">
               {message.from ?? (isOutbound ? "Configured sender" : "Unknown sender")}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--bo-muted-2)]">{timestamp}</p>
+            <p className="mt-space-050 text-[11px] text-[var(--bo-muted-2)]">{timestamp}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+          <div className="flex flex-wrap items-center gap-space-100">
+            <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
               {message.direction}
             </span>
-            <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+            <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
               {message.status}
             </span>
           </div>
         </div>
 
-        <div className="mt-3 space-y-1 text-xs text-[var(--bo-muted-2)]">
+        <div className="mt-space-100 space-y-space-050 text-xs text-[var(--bo-muted-2)]">
           <p>
             To: <span className="text-[var(--bo-fg)]">{formatAddressList(message.to)}</span>
           </p>
@@ -394,24 +394,24 @@ function ThreadMessageCard({ message }: { message: ResendThreadMessage }) {
           ) : null}
         </div>
 
-        <pre className="mt-3 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+        <pre className="mt-space-100 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
           {body}
         </pre>
 
         {message.attachments.length > 0 ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-space-100 space-y-space-100">
             <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
               Attachments
             </p>
             {message.attachments.map((attachment) => (
               <div
                 key={attachment.id}
-                className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-2 text-xs text-[var(--bo-muted-2)]"
+                className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-xs text-[var(--bo-muted-2)]"
               >
                 <p className="font-semibold text-[var(--bo-fg)]">
                   {attachment.filename ?? attachment.id}
                 </p>
-                <p className="mt-1">
+                <p className="mt-space-050">
                   {attachment.contentType} · {attachment.size} bytes
                 </p>
               </div>
@@ -420,9 +420,9 @@ function ThreadMessageCard({ message }: { message: ResendThreadMessage }) {
         ) : null}
 
         {eventLabel ? (
-          <p className="mt-3 text-xs text-[var(--bo-muted-2)]">Event: {eventLabel}</p>
+          <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">Event: {eventLabel}</p>
         ) : null}
-        {errorLabel ? <p className="mt-2 text-xs text-red-500">{errorLabel}</p> : null}
+        {errorLabel ? <p className="mt-space-100 text-xs text-red-500">{errorLabel}</p> : null}
       </article>
     </div>
   );

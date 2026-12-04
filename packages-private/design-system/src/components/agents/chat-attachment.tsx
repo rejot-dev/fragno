@@ -163,7 +163,7 @@ function TypeTile({ file, tone }: { file: ChatAttachmentFile; tone: "neutral" | 
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-10 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[3px]",
+        "flex size-10 shrink-0 flex-col items-center justify-center gap-space-025 rounded-[3px]",
         tone === "failed"
           ? "bg-[var(--bo-failed-bg)] text-[var(--bo-failed)]"
           : "bg-[var(--bo-panel-2)] text-[var(--bo-muted)]",
@@ -259,7 +259,7 @@ function ComposerFileTile({
   return (
     <li
       className={cn(
-        "relative flex h-16 w-60 shrink-0 items-center gap-2.5 overflow-hidden rounded-[4px] bg-[var(--bo-selected-bg)] pr-7 pl-3 shadow-[var(--bo-selected-shadow)]",
+        "relative flex h-16 w-60 shrink-0 items-center gap-space-100 overflow-hidden rounded-[4px] bg-[var(--bo-selected-bg)] pr-space-300 pl-space-100 shadow-[var(--bo-selected-shadow)]",
         failed && "ring-1 ring-[color:var(--bo-failed)] ring-inset",
       )}
     >
@@ -272,7 +272,7 @@ function ComposerFileTile({
         <FileName name={file.name} />
         <span
           className={cn(
-            "mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] tabular-nums",
+            "mt-space-025 flex min-w-0 items-center gap-space-050 text-[10px] tabular-nums",
             failed ? "text-[var(--bo-failed)]" : "text-[var(--bo-muted-2)]",
           )}
         >
@@ -314,7 +314,7 @@ export function ChatComposerAttachments({
     <>
       <ul
         aria-label="Attached files"
-        className="backoffice-scroll flex gap-2 overflow-x-auto px-1 pt-1 pb-2 group-data-typing/drawer:col-span-2"
+        className="backoffice-scroll flex gap-space-100 overflow-x-auto px-space-050 pt-space-050 pb-space-100 group-data-typing/drawer:col-span-2"
       >
         {attachments.map((item) =>
           hasPreview(item) && isSettling(item) ? (
@@ -327,7 +327,7 @@ export function ChatComposerAttachments({
       {failures.length === 0 ? null : (
         <ul
           aria-label="Upload errors"
-          className="space-y-0.5 px-1 pb-2 text-xs text-pretty text-[var(--bo-failed)] group-data-typing/drawer:col-span-2"
+          className="space-y-space-025 px-space-050 pb-space-100 text-xs text-pretty text-[var(--bo-failed)] group-data-typing/drawer:col-span-2"
         >
           {failures.map(({ id, name, message }) => (
             <li key={id}>
@@ -455,7 +455,7 @@ export function ChatAttachmentDropZone({
           aria-hidden="true"
           className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-[6px] border-2 border-dashed border-[color:var(--bo-accent)] bg-[color-mix(in_srgb,var(--bo-bg)_84%,transparent)] backdrop-blur-[2px]"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex flex-col items-center gap-space-100 text-center">
             <span className="flex size-10 items-center justify-center rounded-full bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]">
               <Icon name="upload" className="size-4" />
             </span>
@@ -480,11 +480,11 @@ function messageImageClassName(count: number) {
 
 function MessageFileCard({ file }: { file: ChatAttachmentFile }) {
   return (
-    <span className="flex w-64 max-w-full items-center gap-2.5 rounded-[4px] bg-[var(--bo-selected-bg)] px-3 py-2.5 shadow-[var(--bo-selected-shadow)] transition-[background-color] duration-150 ease-out group-hover/attachment:bg-[var(--bo-panel-2)]">
+    <span className="flex w-64 max-w-full items-center gap-space-100 rounded-[4px] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 shadow-[var(--bo-selected-shadow)] transition-[background-color] duration-150 ease-out group-hover/attachment:bg-[var(--bo-panel-2)]">
       <TypeTile file={file} tone="neutral" />
       <span className="min-w-0 flex-1 text-left">
         <FileName name={file.name} />
-        <span className="mt-0.5 block text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+        <span className="mt-space-025 block text-[10px] text-[var(--bo-muted-2)] tabular-nums">
           {typeLabel(file)} · {formatBytes(file.sizeBytes)}
         </span>
       </span>
@@ -511,9 +511,9 @@ export function ChatMessageAttachments({
   const images = attachments.filter(hasPreview);
   const files = attachments.filter((item) => !hasPreview(item));
   return (
-    <div className="mb-2 flex flex-col items-end gap-2">
+    <div className="mb-space-100 flex flex-col items-end gap-space-100">
       {images.length === 0 ? null : (
-        <ul aria-label="Attached images" className="flex flex-wrap justify-end gap-2">
+        <ul aria-label="Attached images" className="flex flex-wrap justify-end gap-space-100">
           {images.map(({ id, file, href }) => (
             <li key={id}>
               <a
@@ -538,7 +538,7 @@ export function ChatMessageAttachments({
         </ul>
       )}
       {files.length === 0 ? null : (
-        <ul aria-label="Attached files" className="flex flex-wrap justify-end gap-2">
+        <ul aria-label="Attached files" className="flex flex-wrap justify-end gap-space-100">
           {files.map(({ id, file, href }) => (
             <li key={id} className="max-w-full">
               <a href={href} className={ATTACHMENT_LINK_CLASS_NAME}>

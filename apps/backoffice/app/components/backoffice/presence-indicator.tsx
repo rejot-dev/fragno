@@ -53,7 +53,7 @@ export function BackofficePresenceIndicator() {
   }
 
   return (
-    <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)] px-4">
+    <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)] px-space-150">
       <PresenceStack people={people} />
     </div>
   );

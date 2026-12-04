@@ -78,7 +78,7 @@ function SelectionSummary({
   })();
 
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 border border-[var(--bo-border)] bg-[var(--bo-panel)] p-3 text-xs">
+    <dl className="grid grid-cols-[max-content_1fr] gap-x-space-150 gap-y-space-050 border border-[var(--bo-border)] bg-[var(--bo-panel)] p-space-100 text-xs">
       {rows.map(([term, definition]) => (
         <div key={term} className="contents">
           <dt className="tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">{term}</dt>
@@ -103,8 +103,8 @@ function Frame({
   const { pulses, fire } = usePulses();
 
   return (
-    <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="mx-auto flex max-w-[1280px] flex-col gap-space-200">
+      <div className="flex flex-wrap items-center justify-end gap-space-100">
         {simulations.map((simulation) => (
           <Button
             key={simulation.label}

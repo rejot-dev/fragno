@@ -67,16 +67,16 @@ export function LargeFilesView({
   access: LargeFilesAccess;
 }) {
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-space-200">
+      <header className="flex flex-wrap items-end justify-between gap-space-150">
         <div className="min-w-0 flex-1 basis-80">
           <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
             Object storage
           </p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight text-[var(--bo-fg)]">
+          <h2 className="mt-space-050 text-xl font-semibold tracking-tight text-[var(--bo-fg)]">
             Large files
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-pretty text-[var(--bo-muted)]">
+          <p className="mt-space-050 max-w-2xl text-sm text-pretty text-[var(--bo-muted)]">
             Recordings, archives, and datasets of up to {formatBytes(maxFileBytes)} each. Uploads
             and downloads go straight between your browser and storage.
           </p>
@@ -89,7 +89,7 @@ export function LargeFilesView({
       {error ? <InlineAlert>{error}</InlineAlert> : null}
 
       {access.kind === "editable" && access.transfers.length > 0 ? (
-        <ul aria-label="Uploads" className="grid gap-2">
+        <ul aria-label="Uploads" className="grid gap-space-100">
           {access.transfers.map((transfer) => (
             <li key={transfer.id}>
               <LargeFileTransferStatus
@@ -103,7 +103,7 @@ export function LargeFilesView({
         </ul>
       ) : null}
 
-      <section aria-label="Large file list" className="space-y-3">
+      <section aria-label="Large file list" className="space-y-space-100">
         <PrefixFilter prefix={prefix} />
         {files.length === 0 ? (
           <EmptyLargeFiles prefix={prefix} />
@@ -111,7 +111,7 @@ export function LargeFilesView({
           <LargeFileTable files={files} downloadHref={downloadHref} access={access} />
         )}
         {nextPageTo || firstPageTo ? (
-          <nav aria-label="Pages" className="flex items-center justify-between gap-3">
+          <nav aria-label="Pages" className="flex items-center justify-between gap-space-100">
             {firstPageTo ? (
               <Link
                 to={firstPageTo}
@@ -125,7 +125,7 @@ export function LargeFilesView({
             {nextPageTo ? (
               <Link
                 to={nextPageTo}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bo-accent-text)] hover:underline"
+                className="inline-flex items-center gap-space-050 text-xs font-semibold text-[var(--bo-accent-text)] hover:underline"
               >
                 Next page
                 <Icon name="arrow-right" className="size-3.5" />
@@ -145,7 +145,7 @@ function PrefixFilter({ prefix }: { prefix: string }) {
     <form
       method="get"
       role="search"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-space-100"
       onSubmit={(event) => {
         event.preventDefault();
         const value = new FormData(event.currentTarget).get("prefix");
@@ -167,7 +167,7 @@ function PrefixFilter({ prefix }: { prefix: string }) {
           defaultValue={prefix}
           placeholder="Key starts with, e.g. recordings/"
           aria-label="Filter by key prefix"
-          className="w-full pl-9"
+          className="w-full pl-space-400"
         />
       </div>
       <Button type="submit" variant="secondary">
@@ -187,12 +187,12 @@ function PrefixFilter({ prefix }: { prefix: string }) {
 
 function EmptyLargeFiles({ prefix }: { prefix: string }) {
   return (
-    <div className="border border-dashed border-[var(--bo-border)] px-6 py-10 text-center">
+    <div className="border border-dashed border-[var(--bo-border)] px-space-200 py-space-400 text-center">
       <Icon name="archive" className="mx-auto size-5 text-[var(--bo-muted-2)]" />
-      <p className="mt-3 text-sm font-medium text-[var(--bo-fg)]">
+      <p className="mt-space-100 text-sm font-medium text-[var(--bo-fg)]">
         {prefix ? `No large files start with “${prefix}”` : "No large files yet"}
       </p>
-      <p className="mx-auto mt-1.5 max-w-sm text-xs text-pretty text-[var(--bo-muted-2)]">
+      <p className="mx-auto mt-space-050 max-w-sm text-xs text-pretty text-[var(--bo-muted-2)]">
         {prefix
           ? "The filter matches the start of a file's key, case and all, not its name or contents."
           : "Upload files too large for the workspace here. Agents can store them too, with blobs.createUpload."}
@@ -216,19 +216,28 @@ function LargeFileTable({
         <table className="min-w-full border-collapse text-left text-xs">
           <thead className="bg-[var(--bo-panel-2)]">
             <tr className="text-[9px] font-semibold tracking-[0.16em] whitespace-nowrap text-[var(--bo-muted-2)] uppercase">
-              <th scope="col" className="border-b border-[color:var(--bo-border)] px-3 py-2">
+              <th
+                scope="col"
+                className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100"
+              >
                 Key
               </th>
-              <th scope="col" className="border-b border-[color:var(--bo-border)] px-3 py-2">
+              <th
+                scope="col"
+                className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100"
+              >
                 Type
               </th>
               <th
                 scope="col"
-                className="border-b border-[color:var(--bo-border)] px-3 py-2 text-right"
+                className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100 text-right"
               >
                 Size
               </th>
-              <th scope="col" className="border-b border-[color:var(--bo-border)] px-3 py-2">
+              <th
+                scope="col"
+                className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100"
+              >
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -236,16 +245,16 @@ function LargeFileTable({
           <tbody className="divide-y divide-[color:var(--bo-border)]">
             {files.map((file) => (
               <tr key={file.key} className="hover:bg-[var(--bo-panel-2)]">
-                <td className="max-w-[28rem] px-3 py-2">
+                <td className="max-w-[28rem] px-space-100 py-space-100">
                   <LargeFileKey fileKey={file.key} />
                 </td>
-                <td className="px-3 py-2 font-mono text-[11px] whitespace-nowrap text-[var(--bo-muted)]">
+                <td className="px-space-100 py-space-100 font-mono text-[11px] whitespace-nowrap text-[var(--bo-muted)]">
                   {file.contentType}
                 </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap text-[var(--bo-fg)] tabular-nums">
+                <td className="px-space-100 py-space-100 text-right whitespace-nowrap text-[var(--bo-fg)] tabular-nums">
                   {formatBytes(file.sizeBytes)}
                 </td>
-                <td className="px-1 py-0.5">
+                <td className="px-space-050 py-space-025">
                   <div className="flex justify-end">
                     <IconButtonLink
                       label={`Download ${file.key}`}
@@ -308,7 +317,7 @@ function DeleteLargeFileControl({
 
   const deleting = state.kind === "deleting";
   return (
-    <span className="flex items-center gap-1 pl-1">
+    <span className="flex items-center gap-space-050 pl-space-050">
       <Button
         variant="danger"
         disabled={deleting}
@@ -322,7 +331,7 @@ function DeleteLargeFileControl({
             setState({ kind: "idle" });
           });
         }}
-        className="min-h-8 px-2 text-xs"
+        className="min-h-8 px-space-100 text-xs"
       >
         {deleting ? "Deleting…" : "Delete"}
       </Button>
@@ -332,7 +341,7 @@ function DeleteLargeFileControl({
         onClick={() => {
           setState({ kind: "idle" });
         }}
-        className="min-h-8 px-2 text-xs"
+        className="min-h-8 px-space-100 text-xs"
       >
         Keep
       </Button>
@@ -388,14 +397,14 @@ function LargeFileUploadButton({
       >
         {chosen ? (
           <form
-            className="space-y-4"
+            className="space-y-space-150"
             onSubmit={(event) => {
               event.preventDefault();
               access.onUpload(chosen.file, chosen.key.trim());
               setChosen(null);
             }}
           >
-            <p className="flex items-center justify-between gap-3 bg-[var(--bo-panel-2)] px-3 py-2 text-xs">
+            <p className="flex items-center justify-between gap-space-100 bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-xs">
               <span className="truncate text-[var(--bo-fg)]">{chosen.file.name}</span>
               <span className="shrink-0 text-[var(--bo-muted)] tabular-nums">
                 {formatBytes(chosen.file.size)}
@@ -414,7 +423,7 @@ function LargeFileUploadButton({
                 }}
               />
             </Field>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-space-100">
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -467,7 +476,7 @@ function LargeFileTransferStatus({
       );
     case "failed":
       return (
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-space-100">
           <div className="min-w-0 flex-1">
             <Callout tone="failed" title="Upload failed">
               <span className="font-mono">{transfer.key}</span>: {transfer.error}

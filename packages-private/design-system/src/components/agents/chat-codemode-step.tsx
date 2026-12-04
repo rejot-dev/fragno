@@ -212,7 +212,7 @@ function CallRow({ call, spanMs }: { call: ChatCodemodeCall; spanMs: number }) {
   const skill = call.subject.kind === "skill";
   return (
     <li className="bo-chat-enter min-w-0">
-      <div className="flex min-h-6 min-w-0 items-center gap-2 text-[11px]">
+      <div className="flex min-h-6 min-w-0 items-center gap-space-100 text-[11px]">
         <Icon
           name={failed ? "x" : icon}
           strokeWidth={failed ? 2.5 : 2}
@@ -245,7 +245,7 @@ function CallRow({ call, spanMs }: { call: ChatCodemodeCall; spanMs: number }) {
         {callTags(call.subject).map((tag) => (
           <span
             key={tag}
-            className="shrink-0 border border-[color:var(--bo-border)] px-1 font-mono text-[10px] text-[var(--bo-muted)]"
+            className="shrink-0 border border-[color:var(--bo-border)] px-space-050 font-mono text-[10px] text-[var(--bo-muted)]"
           >
             {tag}
           </span>
@@ -265,7 +265,7 @@ function CallRow({ call, spanMs }: { call: ChatCodemodeCall; spanMs: number }) {
         </span>
       </div>
       {failed ? (
-        <p className="mb-1 ml-5 line-clamp-2 text-[11px] leading-4 text-pretty text-[var(--bo-failed)]">
+        <p className="mb-space-050 ml-space-200 line-clamp-2 text-[11px] leading-4 text-pretty text-[var(--bo-failed)]">
           {call.error}
         </p>
       ) : null}
@@ -276,7 +276,7 @@ function CallRow({ call, spanMs }: { call: ChatCodemodeCall; spanMs: number }) {
 /** Marks where a folded list leaves out calls between the ones it shows. */
 function SkippedCalls({ count }: { count: number }) {
   return (
-    <li className="flex min-h-6 items-center pl-5 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+    <li className="flex min-h-6 items-center pl-space-200 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
       ⋯ {count} {count === 1 ? "call" : "calls"}
     </li>
   );
@@ -347,13 +347,13 @@ function CallList({
   return (
     <>
       {unrecorded > 0 ? (
-        <div className="flex min-h-6 items-center pl-5 text-[10px] text-[var(--bo-muted-2)]">
+        <div className="flex min-h-6 items-center pl-space-200 text-[10px] text-[var(--bo-muted-2)]">
           {unrecorded} earlier not recorded
         </div>
       ) : null}
       {/* Above the calls, where a folded list hides them. */}
       {foldable ? (
-        <div className="flex min-h-6 items-center pl-5 text-[10px] text-[var(--bo-muted-2)]">
+        <div className="flex min-h-6 items-center pl-space-200 text-[10px] text-[var(--bo-muted-2)]">
           <button
             type="button"
             aria-expanded={expanded}
@@ -397,7 +397,7 @@ function ViewToggle({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "h-6 px-1.5 text-[10px] font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
+        "h-6 px-space-050 text-[10px] font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
         pressed
           ? "bg-[var(--bo-panel-2)] text-[var(--bo-fg)]"
           : "text-[var(--bo-muted-2)] hover:text-[var(--bo-fg)]",
@@ -447,8 +447,8 @@ export function ChatCodemodeStep({
   const shownTab = tabs.find((tab) => tab.label === openLabel) ?? null;
   return (
     <ChatActivityItem icon={state === "failed" ? "alert-triangle" : "code"} state={state}>
-      <div className="min-w-0 pb-1">
-        <div className="flex min-h-9 min-w-0 items-center gap-2 text-xs">
+      <div className="min-w-0 pb-space-050">
+        <div className="flex min-h-9 min-w-0 items-center gap-space-100 text-xs">
           <span
             className={cn(
               "shrink-0",
@@ -462,9 +462,9 @@ export function ChatCodemodeStep({
               {detail}
             </code>
           )}
-          <span className="ml-auto flex shrink-0 items-center gap-1 pl-2">
+          <span className="ml-auto flex shrink-0 items-center gap-space-050 pl-space-100">
             {durationMs === null ? null : (
-              <span className="pr-1 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+              <span className="pr-space-050 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
                 {formatActivityDuration(durationMs)}
               </span>
             )}
@@ -481,7 +481,7 @@ export function ChatCodemodeStep({
           </span>
         </div>
         {shownTab === null ? null : (
-          <div className={cn(shownTab.label === CALLS_VIEW ? null : "pt-1 pb-2")}>
+          <div className={cn(shownTab.label === CALLS_VIEW ? null : "pt-space-050 pb-space-100")}>
             {shownTab.content}
           </div>
         )}

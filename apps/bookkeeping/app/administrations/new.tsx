@@ -105,7 +105,7 @@ export default function NewAdministration({ loaderData, actionData }: Route.Comp
   const navigation = useNavigation();
   const { client } = useOutletContext<ClientOutletContext>();
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={client.name}
         title="New administration"
@@ -114,7 +114,7 @@ export default function NewAdministration({ loaderData, actionData }: Route.Comp
       />
       <div className="max-w-2xl">
         <FormContainer title="Administration">
-          <Form method="post" className="space-y-4">
+          <Form method="post" className="space-y-space-150">
             <input type="hidden" name="externalId" value={loaderData.externalId} />
             <Field label="Business name">
               <Input

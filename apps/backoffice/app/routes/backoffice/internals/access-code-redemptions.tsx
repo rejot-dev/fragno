@@ -75,7 +75,7 @@ export default function BackofficeInternalAccessCodeRedemptions() {
             key: "code",
             label: "Code",
             value: (
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-space-050">
                 <code className="font-mono text-xs">{accessCode.code}</code>
                 {accessCode.status === "active" ? (
                   <CopyButton value={signUpUrl} label="Copy sign-up link" text="Link" />

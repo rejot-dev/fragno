@@ -47,7 +47,7 @@ function BackofficeFrame({
     <MemoryRouter>
       <div
         data-backoffice-root
-        className={`min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] ${kind === "page" ? "" : "p-6"}`}
+        className={`min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] ${kind === "page" ? "" : "p-space-200"}`}
       >
         {children}
       </div>

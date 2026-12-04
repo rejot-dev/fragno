@@ -116,11 +116,14 @@ const MULTI_LINE_ENTRY: SampleEntry = {
 /** Page content behind the overlay, so the backdrop has something to blur. */
 function PageBehind() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <h1 className="text-2xl font-semibold">Files for Acme Inc.</h1>
       {["AGENTS.md", "README.md", "drafts", "integrations", "invoices.csv", "prompts"].map(
         (name) => (
-          <div key={name} className="border border-[color:var(--bo-border)] px-4 py-3 text-sm">
+          <div
+            key={name}
+            className="border border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm"
+          >
             {name}
           </div>
         ),

@@ -33,7 +33,7 @@ export function SidebarNavigation({
   collapsed: boolean;
   onCollapsedChange: ((collapsed: boolean) => void) | null;
 }) {
-  const inset = collapsed ? "px-2" : "px-gutter";
+  const inset = collapsed ? "px-space-100" : "px-gutter";
   const footerItems = secondaryItems.slice(0, -1);
   const lastFooterItem = secondaryItems.at(-1) ?? null;
   return (
@@ -44,15 +44,15 @@ export function SidebarNavigation({
       className="sticky top-[calc(--spacing(16)+1px)] z-20 flex h-[calc(100svh-(--spacing(16)+1px))] shrink-0 flex-col self-start border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)] transition-[width] duration-150 ease-out"
     >
       <nav aria-label={ariaLabel} className="flex min-h-0 flex-1 flex-col">
-        <div className={cn("flex flex-col gap-2.5 py-4", inset)}>
+        <div className={cn("flex flex-col gap-space-100 py-space-150", inset)}>
           {sections.map((section, index) => (
             // Sections are positional: the unlabelled ones have nothing else to tell them apart.
             // oxlint-disable-next-line no-array-index-key
-            <div key={index} className="flex flex-col gap-2.5">
+            <div key={index} className="flex flex-col gap-space-100">
               {section.label === null ? null : collapsed ? (
-                <hr className="mx-2 mt-2 border-[color:var(--bo-border)]" />
+                <hr className="mx-space-100 mt-space-100 border-[color:var(--bo-border)]" />
               ) : (
-                <p className="mt-4 truncate px-2 text-xs font-semibold text-[var(--bo-muted-2)]">
+                <p className="mt-space-150 truncate px-space-100 text-xs font-semibold text-[var(--bo-muted-2)]">
                   {section.label}
                 </p>
               )}
@@ -65,14 +65,19 @@ export function SidebarNavigation({
         {/* Ruled off across the sidebar's width, so the footer reads as one row of its own. */}
         <div
           className={cn(
-            "mt-auto flex flex-col gap-2.5 border-t border-[color:var(--bo-border)] py-3",
+            "mt-auto flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] py-space-100",
             inset,
           )}
         >
           {footerItems.map((item) => (
             <SidebarNavigationItem key={item.label} item={item} collapsed={collapsed} />
           ))}
-          <div className={cn("flex gap-2", collapsed ? "flex-col gap-2.5" : "items-center")}>
+          <div
+            className={cn(
+              "flex gap-space-100",
+              collapsed ? "flex-col gap-space-100" : "items-center",
+            )}
+          >
             {lastFooterItem ? (
               <div className={collapsed ? undefined : "min-w-0 flex-1"}>
                 <SidebarNavigationItem item={lastFooterItem} collapsed={collapsed} />
@@ -139,7 +144,7 @@ export function BottomNavigation({
   return (
     <nav
       aria-label={ariaLabel}
-      className="sticky bottom-0 z-30 flex border-t border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)] pr-[max(--spacing(1),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(--spacing(1),env(safe-area-inset-left))]"
+      className="sticky bottom-0 z-30 flex border-t border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)] pr-[max(var(--spacing-space-050),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(var(--spacing-space-050),env(safe-area-inset-left))]"
     >
       <div className="mx-auto grid max-w-[36rem] min-w-0 flex-1 auto-cols-fr grid-flow-col">
         {children}

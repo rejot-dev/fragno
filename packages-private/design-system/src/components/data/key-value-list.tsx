@@ -19,12 +19,14 @@ export function KeyValueList({
       {items.map((item) => (
         <div
           key={item.key}
-          className="min-w-0 border-b border-[color:var(--bo-border)] p-3 last:border-b-0 sm:border-r sm:last:border-r-0"
+          className="min-w-0 border-b border-[color:var(--bo-border)] p-space-100 last:border-b-0 sm:border-r sm:last:border-r-0"
         >
           <dt className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
             {item.label}
           </dt>
-          <dd className="mt-1 text-xs leading-5 break-words text-[var(--bo-fg)]">{item.value}</dd>
+          <dd className="mt-space-050 text-xs leading-5 break-words text-[var(--bo-fg)]">
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>

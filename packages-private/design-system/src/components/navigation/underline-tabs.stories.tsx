@@ -22,10 +22,10 @@ export function WithPanels() {
           History
         </UnderlineTab>
       </UnderlineTabList>
-      <Tabs.Panel value="code" className="pt-3 font-mono text-xs text-[var(--bo-fg)]">
+      <Tabs.Panel value="code" className="pt-space-100 font-mono text-xs text-[var(--bo-fg)]">
         export default workflow();
       </Tabs.Panel>
-      <Tabs.Panel value="graph" className="pt-3 text-sm text-[var(--bo-muted)]">
+      <Tabs.Panel value="graph" className="pt-space-100 text-sm text-[var(--bo-muted)]">
         Graph view
       </Tabs.Panel>
     </Tabs.Root>
@@ -35,7 +35,7 @@ export function WithPanels() {
 export function Toggles() {
   const [display, setDisplay] = useState("flow");
   return (
-    <div role="group" aria-label="Workflow display" className="flex items-center gap-1">
+    <div role="group" aria-label="Workflow display" className="flex items-center gap-space-050">
       {["Flow", "Simple", "Code"].map((label) => (
         <UnderlineToggleButton
           key={label}

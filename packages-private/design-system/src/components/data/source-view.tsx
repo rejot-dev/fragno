@@ -13,7 +13,7 @@ export function SourceView({ source, label }: { source: string; label: string })
         {lines.map((line, index) => (
           <span
             key={index}
-            className="grid gap-4"
+            className="grid gap-space-150"
             style={{ gridTemplateColumns: `${gutterWidth} minmax(0,1fr)` }}
           >
             {/* Unselectable, so copying the source never copies line numbers. */}

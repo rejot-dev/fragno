@@ -13,7 +13,7 @@ import {
 export default { title: "Agents/Codemode step" };
 
 function Column({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex max-w-3xl flex-col gap-6">{children}</div>;
+  return <div className="mx-auto flex max-w-3xl flex-col gap-space-200">{children}</div>;
 }
 
 function ReplayButton({ onReplay }: { onReplay: () => void }) {

@@ -12,7 +12,7 @@ const hourlyVolume = [4, 0, 0, 1, 12, 30, 22, 8, 3, 0, 0, 5, 9, 14, 6, 2, 0, 0, 
 
 export function HourlyEvents() {
   return (
-    <div className="max-w-2xl border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
+    <div className="max-w-2xl border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
       <StackedBarChart
         ariaLabel="Events per hour over the last 24 hours"
         series={series}
@@ -28,7 +28,7 @@ export function HourlyEvents() {
 
 export function Empty() {
   return (
-    <div className="max-w-2xl border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
+    <div className="max-w-2xl border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
       <StackedBarChart
         ariaLabel="No events"
         series={[]}

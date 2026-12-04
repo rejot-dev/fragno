@@ -73,7 +73,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
       className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
       <LandingHeader startsOverDark={false} nav="product" />
-      <main className="max-w-landing mx-auto w-full flex-1 px-5 pt-10 pb-24 sm:px-8 lg:px-12 lg:pt-14">
+      <main className="mx-auto w-full max-w-landing flex-1 px-space-200 pt-space-400 pb-space-800 sm:px-space-300 lg:px-space-500 lg:pt-space-600">
         <Link
           to="/marketplace"
           className="inline-flex min-h-10 items-center text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted)] uppercase no-underline hover:text-[var(--bo-fg)]"
@@ -81,23 +81,23 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
           ← Marketplace
         </Link>
 
-        <header className="bo-panel-surface mt-4 bg-[var(--bo-panel)] p-6 md:p-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+        <header className="bo-panel-surface mt-space-150 bg-[var(--bo-panel)] p-space-200 md:p-space-300">
+          <div className="flex flex-col gap-space-200 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-space-100">
                 <span className="bo-product-code">PKG</span>
                 <p className="text-[10px] tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
                   {listing.category}
                 </p>
               </div>
-              <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-[-0.03em] text-balance text-[var(--bo-fg)] md:text-4xl">
+              <h1 className="mt-space-100 max-w-3xl text-3xl font-semibold tracking-[-0.03em] text-balance text-[var(--bo-fg)] md:text-4xl">
                 {listing.name}
               </h1>
-              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-pretty text-[var(--bo-muted)]">
+              <p className="mt-space-100 max-w-2xl text-[15px] leading-7 text-pretty text-[var(--bo-muted)]">
                 {listing.summary}
               </p>
               {listing.tags.length ? (
-                <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1">
+                <div className="mt-space-150 flex flex-wrap gap-x-space-100 gap-y-space-050">
                   {listing.tags.map((tag) => (
                     <span key={tag} className="font-mono text-xs text-[var(--bo-muted-2)]">
                       #{tag}
@@ -116,7 +116,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
             </ButtonLink>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--bo-muted)]">
+          <div className="mt-space-200 flex flex-wrap items-center gap-x-space-150 gap-y-space-100 text-xs text-[var(--bo-muted)]">
             <span>
               Published by{" "}
               <span className="font-medium text-[var(--bo-fg)]">{listing.publisherName}</span>
@@ -126,10 +126,10 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
           </div>
         </header>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="mt-space-200 grid gap-space-200 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section
             aria-labelledby="public-listing-about"
-            className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] p-6 md:p-8"
+            className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] p-space-200 md:p-space-300"
           >
             <h2
               id="public-listing-about"
@@ -137,14 +137,14 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
             >
               About
             </h2>
-            <p className="mt-3 text-sm leading-7 text-pretty whitespace-pre-line text-[var(--bo-muted)]">
+            <p className="mt-space-100 text-sm leading-7 text-pretty whitespace-pre-line text-[var(--bo-muted)]">
               {listing.description}
             </p>
           </section>
 
           <section
             aria-labelledby="public-listing-releases"
-            className="bo-panel-surface bg-[var(--bo-panel)] p-6"
+            className="bo-panel-surface bg-[var(--bo-panel)] p-space-200"
           >
             <h2
               id="public-listing-releases"
@@ -152,17 +152,17 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
             >
               Releases
             </h2>
-            <ul className="mt-3 divide-y divide-[color:var(--bo-border)]">
+            <ul className="mt-space-100 divide-y divide-[color:var(--bo-border)]">
               {versions.map((version) => (
                 <li
                   key={version.version}
-                  className="flex min-h-12 items-center justify-between gap-4 py-2.5"
+                  className="flex min-h-12 items-center justify-between gap-space-150 py-space-100"
                 >
                   <span className="min-w-0">
                     <span className="block font-mono text-xs font-semibold text-[var(--bo-fg)]">
                       v{version.version}
                     </span>
-                    <span className="mt-1 block text-[10px] text-[var(--bo-muted-2)]">
+                    <span className="mt-space-050 block text-[10px] text-[var(--bo-muted-2)]">
                       {formatDate(version.publishedAt)}
                     </span>
                   </span>
@@ -176,7 +176,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
               <Link
                 to={`?${new URLSearchParams({ versionCursor: nextVersionCursor })}`}
                 preventScrollReset
-                className="mt-3 flex min-h-10 items-center justify-center border-t border-[color:var(--bo-border)] pt-2 text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted)] uppercase hover:text-[var(--bo-fg)]"
+                className="mt-space-100 flex min-h-10 items-center justify-center border-t border-[color:var(--bo-border)] pt-space-100 text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted)] uppercase hover:text-[var(--bo-fg)]"
               >
                 Older releases →
               </Link>

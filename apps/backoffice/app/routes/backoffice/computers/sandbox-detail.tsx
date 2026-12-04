@@ -116,7 +116,7 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
   return (
     <>
       <section className="bo-panel-surface bg-[var(--bo-panel)]">
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-3">
+        <div className="flex flex-wrap items-start justify-between gap-space-100 px-space-150 pt-space-100">
           <div className="min-w-0">
             <Link
               to={sandboxesPath(routeScope)}
@@ -124,7 +124,7 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
             >
               ← Sandboxes
             </Link>
-            <div className="mt-2 flex min-w-0 flex-wrap items-center gap-3">
+            <div className="mt-space-100 flex min-w-0 flex-wrap items-center gap-space-100">
               <h2 className="truncate font-mono text-xl font-semibold text-[var(--bo-fg)]">
                 {sandbox.id}
               </h2>
@@ -134,12 +134,12 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
           <SandboxLifecycleAction sandbox={sandbox} />
         </div>
         {actionData && actionData.intent !== "exec" ? (
-          <p role="alert" className="px-4 pt-3 text-sm text-[var(--bo-failed)]">
+          <p role="alert" className="px-space-150 pt-space-100 text-sm text-[var(--bo-failed)]">
             {actionData.message}
           </p>
         ) : null}
         {sandbox.status === "error" && sandbox.lastError ? (
-          <p className="mx-4 mt-3 border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-3 text-sm text-[var(--bo-failed)]">
+          <p className="mx-space-150 mt-space-100 border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-space-100 text-sm text-[var(--bo-failed)]">
             {sandbox.lastError}
           </p>
         ) : null}
@@ -201,7 +201,7 @@ function SandboxLifecycleAction({ sandbox }: { sandbox: SandboxView }) {
 
 function SandboxDetails({ sandbox }: { sandbox: SandboxView }) {
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[color:var(--bo-border)] px-4 py-3 md:grid-cols-3 xl:grid-cols-6">
+    <dl className="mt-space-100 grid grid-cols-2 gap-x-space-200 gap-y-space-100 border-t border-[color:var(--bo-border)] px-space-150 py-space-100 md:grid-cols-3 xl:grid-cols-6">
       <Detail label="Image">{sandbox.image}</Detail>
       <Detail label="Size">{sandbox.instanceType}</Detail>
       <Detail label="Started">
@@ -225,7 +225,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">{label}</dt>
-      <dd className="mt-1 truncate text-sm text-[var(--bo-fg)]">{children}</dd>
+      <dd className="mt-space-050 truncate text-sm text-[var(--bo-fg)]">{children}</dd>
     </div>
   );
 }
@@ -265,9 +265,9 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
 
   return (
     <section className="bo-panel-surface flex flex-col bg-[var(--bo-panel)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Console</p>
-        <label className="flex items-center gap-2 text-xs text-[var(--bo-muted)]">
+        <label className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
           Timeout
           <Input
             type="number"
@@ -279,7 +279,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
             }}
             placeholder="default"
             aria-label="Command timeout in seconds"
-            className="min-h-8 w-24 py-1 text-xs"
+            className="min-h-8 w-24 py-space-050 text-xs"
           />
           s
         </label>
@@ -287,7 +287,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
 
       <div
         ref={transcriptRef}
-        className="backoffice-scroll max-h-[60vh] min-h-64 space-y-4 overflow-auto border-y border-[color:var(--bo-border)] bg-[rgba(var(--bo-grid),0.08)] px-4 py-3 font-mono text-xs"
+        className="backoffice-scroll max-h-[60vh] min-h-64 space-y-space-150 overflow-auto border-y border-[color:var(--bo-border)] bg-[rgba(var(--bo-grid),0.08)] px-space-150 py-space-100 font-mono text-xs"
       >
         {runs.length === 0 && pendingCommand === null ? (
           <p className="text-[var(--bo-muted-2)]">Command output appears here.</p>
@@ -298,7 +298,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
           <CommandRunEntry key={index} run={run} />
         ))}
         {pendingCommand !== null ? (
-          <div className="flex gap-2 text-[var(--bo-fg)]">
+          <div className="flex gap-space-100 text-[var(--bo-fg)]">
             <span className="text-[var(--bo-muted-2)]">$</span>
             <span className="min-w-0 break-all">{pendingCommand}</span>
             <span className="ml-auto shrink-0 text-[var(--bo-muted-2)]">running…</span>
@@ -307,7 +307,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
       </div>
 
       <form
-        className="flex items-center gap-2 px-4 py-3"
+        className="flex items-center gap-space-100 px-space-150 py-space-100"
         onSubmit={(event) => {
           event.preventDefault();
           if (!command.trim()) {
@@ -347,8 +347,8 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
 function CommandRunEntry({ run }: { run: CommandRun }) {
   const { result } = run;
   return (
-    <div className="space-y-1">
-      <div className="flex gap-2 text-[var(--bo-fg)]">
+    <div className="space-y-space-050">
+      <div className="flex gap-space-100 text-[var(--bo-fg)]">
         <span className="text-[var(--bo-muted-2)]">$</span>
         <span className="min-w-0 break-all">{run.command}</span>
         <span

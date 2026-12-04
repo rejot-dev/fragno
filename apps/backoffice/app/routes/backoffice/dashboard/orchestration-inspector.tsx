@@ -94,7 +94,7 @@ export function OrchestrationInspector({
 
   return (
     <aside className="flex min-h-0 min-w-0 flex-1 flex-col border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
-      <div className="flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-[color:var(--bo-border)] px-3">
+      <div className="flex min-h-11 shrink-0 items-center justify-between gap-space-100 border-b border-[color:var(--bo-border)] px-space-100">
         <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
           Inspector
         </p>
@@ -110,7 +110,7 @@ export function OrchestrationInspector({
           <RecentEventInspector eventDefinition={selection.eventDefinition} replica={replica} />
         ) : null}
         {selection.kind === "route" ? (
-          <div className="space-y-3 p-3">
+          <div className="space-y-space-100 p-space-100">
             <AutomationRouteDetail
               route={selection.route}
               filesScopePath={filesScopePath}
@@ -153,17 +153,17 @@ function InletInspector({
   const { inlet, accept, forwards } = selection;
 
   return (
-    <div className="space-y-3 p-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="space-y-space-100 p-space-100">
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold tracking-[0.22em] text-violet-700 uppercase dark:text-violet-300">
             {accept ? "Forward accept" : "Trusted sender"}
           </p>
-          <h2 className="mt-1 text-sm font-semibold break-all text-[var(--bo-fg)]">
+          <h2 className="mt-space-050 text-sm font-semibold break-all text-[var(--bo-fg)]">
             {inlet.label}
           </h2>
           {accept ? (
-            <p className="mt-1 font-mono text-[10px] break-all text-[var(--bo-muted-2)]">
+            <p className="mt-space-050 font-mono text-[10px] break-all text-[var(--bo-muted-2)]">
               {accept.id}
             </p>
           ) : null}
@@ -171,8 +171,8 @@ function InletInspector({
         <span
           className={
             inlet.status === "disabled"
-              ? "shrink-0 border border-[color:var(--bo-border)] px-2 py-1 text-[8px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase"
-              : "shrink-0 border border-violet-500/40 bg-violet-500/10 px-2 py-1 text-[8px] font-semibold tracking-[0.18em] text-violet-700 uppercase dark:text-violet-200"
+              ? "shrink-0 border border-[color:var(--bo-border)] px-space-100 py-space-050 text-[8px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase"
+              : "shrink-0 border border-violet-500/40 bg-violet-500/10 px-space-100 py-space-050 text-[8px] font-semibold tracking-[0.18em] text-violet-700 uppercase dark:text-violet-200"
           }
         >
           {INLET_STATUS_LABEL[inlet.status]}
@@ -188,7 +188,7 @@ function InletInspector({
       {accept?.matcher ? <AutomationEventMatcherDetail matcher={accept.matcher} /> : null}
 
       <section>
-        <div className="flex items-center justify-between border-b border-[color:var(--bo-border)] pb-2">
+        <div className="flex items-center justify-between border-b border-[color:var(--bo-border)] pb-space-100">
           <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Forwarded in the last day
           </p>
@@ -197,7 +197,7 @@ function InletInspector({
         {forwards.length > 0 ? (
           <ul className="divide-y divide-[color:var(--bo-border)]">
             {forwards.map((forward) => (
-              <li key={forward.eventId} className="flex min-w-0 flex-col py-2">
+              <li key={forward.eventId} className="flex min-w-0 flex-col py-space-100">
                 <span className="truncate font-mono text-[11px] font-semibold text-[var(--bo-fg)]">
                   {forward.source}.{forward.eventType}
                 </span>
@@ -212,7 +212,7 @@ function InletInspector({
             ))}
           </ul>
         ) : (
-          <p className="py-6 text-center text-sm text-[var(--bo-muted)]">
+          <p className="py-space-200 text-center text-sm text-[var(--bo-muted)]">
             Nothing forwarded in the last day.
           </p>
         )}
@@ -231,18 +231,18 @@ function TargetInspector({
   workflowGraph: ReactNode;
 }) {
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-space-100 p-space-100">
       <div className="min-w-0">
         <p className="text-[10px] font-semibold tracking-[0.22em] text-violet-700 uppercase dark:text-violet-300">
           {ORCHESTRATION_TARGET_KIND_LABEL[selection.targetKind]}
         </p>
-        <h2 className="mt-1 text-sm font-semibold break-all text-[var(--bo-fg)]">
+        <h2 className="mt-space-050 text-sm font-semibold break-all text-[var(--bo-fg)]">
           {selection.label}
         </h2>
       </div>
 
       <section>
-        <div className="flex items-center justify-between border-b border-[color:var(--bo-border)] pb-2">
+        <div className="flex items-center justify-between border-b border-[color:var(--bo-border)] pb-space-100">
           <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Reached by
           </p>
@@ -258,7 +258,7 @@ function TargetInspector({
                 onClick={() => {
                   onSelectRoute(route.id);
                 }}
-                className="group flex w-full min-w-0 flex-col py-2 text-left"
+                className="group flex w-full min-w-0 flex-col py-space-100 text-left"
               >
                 <span className="truncate text-sm font-semibold text-[var(--bo-fg)] group-hover:underline">
                   {route.name}
@@ -289,8 +289,8 @@ function SourceInspector({
   const { source, eventDefinitions } = selection;
 
   return (
-    <div className="p-3">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className="p-space-100">
+      <div className="flex items-baseline justify-between gap-space-100">
         <h2 className="text-sm font-semibold text-[var(--bo-fg)]">{source.label}</h2>
         <span className="text-xs text-[var(--bo-muted-2)] tabular-nums">
           {eventDefinitions.length} {eventDefinitions.length === 1 ? "event" : "events"}
@@ -298,7 +298,7 @@ function SourceInspector({
       </div>
 
       {eventDefinitions.length > 0 ? (
-        <div className="mt-3 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
+        <div className="mt-space-100 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
           {eventDefinitions.map((eventDefinition) => (
             <EventDefinitionDisclosure
               key={`${eventDefinition.source}:${eventDefinition.eventType}`}
@@ -307,7 +307,7 @@ function SourceInspector({
           ))}
         </div>
       ) : (
-        <p className="mt-3 py-6 text-center text-sm text-[var(--bo-muted)]">
+        <p className="mt-space-100 py-space-200 text-center text-sm text-[var(--bo-muted)]">
           No registered events.
         </p>
       )}
@@ -335,16 +335,16 @@ function RecentEventInspector({
   const readFailed = recentRead.status === "error";
 
   return (
-    <div className="p-3">
+    <div className="p-space-100">
       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-accent-strong)] uppercase">
         Event
       </p>
-      <h2 className="mt-1 font-mono text-sm font-semibold break-all text-[var(--bo-fg)]">
+      <h2 className="mt-space-050 font-mono text-sm font-semibold break-all text-[var(--bo-fg)]">
         {eventDefinition.source}.{eventDefinition.eventType}
       </h2>
-      <p className="mt-1 text-xs text-[var(--bo-muted)]">{eventDefinition.label}</p>
+      <p className="mt-space-050 text-xs text-[var(--bo-muted)]">{eventDefinition.label}</p>
 
-      <div className="mt-4 flex items-center justify-between border-b border-[color:var(--bo-border)] pb-2">
+      <div className="mt-space-150 flex items-center justify-between border-b border-[color:var(--bo-border)] pb-space-100">
         <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
           Recent events
         </p>
@@ -353,10 +353,10 @@ function RecentEventInspector({
       {recentEvents.length > 0 ? (
         <div className="divide-y divide-[color:var(--bo-border)]">
           {recentEvents.map((event) => (
-            <details key={event.id} className="group py-2">
+            <details key={event.id} className="group py-space-100">
               <summary className="cursor-pointer list-none marker:content-none">
                 <p className="font-mono text-[11px] break-all text-[var(--bo-fg)]">{event.id}</p>
-                <p className="mt-1 text-xs text-[var(--bo-muted-2)] tabular-nums">
+                <p className="mt-space-050 text-xs text-[var(--bo-muted-2)] tabular-nums">
                   {formatTimestamp(event.occurredAt)}
                 </p>
               </summary>
@@ -367,7 +367,7 @@ function RecentEventInspector({
           ))}
         </div>
       ) : (
-        <p className="py-8 text-center text-sm text-[var(--bo-muted)]">
+        <p className="py-space-300 text-center text-sm text-[var(--bo-muted)]">
           {isLoading
             ? "Loading recent events…"
             : readFailed
@@ -381,11 +381,11 @@ function RecentEventInspector({
 
 function EventJson({ label, value }: { label: string; value: unknown }) {
   return (
-    <div className="mt-2">
+    <div className="mt-space-100">
       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         {label}
       </p>
-      <pre className="backoffice-scroll mt-1 max-h-64 overflow-auto bg-[var(--bo-panel-2)] p-3 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
+      <pre className="backoffice-scroll mt-space-050 max-h-64 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
         {JSON.stringify(value, null, 2)}
       </pre>
     </div>
@@ -403,7 +403,7 @@ function EventDefinitionDisclosure({
 
   return (
     <details className="group">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2.5 text-left marker:content-none">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-space-100 py-space-100 text-left marker:content-none">
         <Icon
           name="chevron-right"
           className="h-3.5 w-3.5 shrink-0 text-[var(--bo-muted-2)] transition-transform group-open:rotate-90"
@@ -413,13 +413,13 @@ function EventDefinitionDisclosure({
           <span className="block truncate font-mono text-[11px] text-[var(--bo-fg)]">
             {eventDefinition.eventType}
           </span>
-          <span className="mt-0.5 block truncate text-xs text-[var(--bo-muted)]">
+          <span className="mt-space-025 block truncate text-xs text-[var(--bo-muted)]">
             {eventDefinition.label}
           </span>
         </span>
       </summary>
-      <div className="pb-3 pl-5">
-        <pre className="backoffice-scroll max-h-96 overflow-auto bg-[var(--bo-panel-2)] p-3 font-mono text-[11px] leading-5 whitespace-pre text-[var(--bo-fg)]">
+      <div className="pb-space-100 pl-space-200">
+        <pre className="backoffice-scroll max-h-96 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] leading-5 whitespace-pre text-[var(--bo-fg)]">
           <code>{payloadType}</code>
         </pre>
       </div>
@@ -432,7 +432,7 @@ function ActionPayloadDetail({ payload }: { payload: unknown }) {
 
   return (
     <section className="overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
-      <div className="flex items-start gap-2.5 border-b border-[color:var(--bo-border)] px-3 py-2.5">
+      <div className="flex items-start gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 py-space-100">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-sky-500/10 text-sky-700 dark:text-sky-300">
           <Icon name="code" className="h-3.5 w-3.5" strokeWidth={1.8} />
         </span>
@@ -440,17 +440,17 @@ function ActionPayloadDetail({ payload }: { payload: unknown }) {
           <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Payload
           </p>
-          <p className="mt-1 text-sm font-medium text-[var(--bo-fg)]">
+          <p className="mt-space-050 text-sm font-medium text-[var(--bo-fg)]">
             {forwardsTriggerEvent ? "Original triggering event" : "Static event payload"}
           </p>
         </div>
       </div>
       {forwardsTriggerEvent ? (
-        <p className="px-3 py-3 text-sm text-[var(--bo-muted)]">
+        <p className="px-space-100 py-space-100 text-sm text-[var(--bo-muted)]">
           The complete event that activated this route is sent to the workflow instance.
         </p>
       ) : (
-        <pre className="backoffice-scroll max-h-48 overflow-auto bg-[var(--bo-panel-2)] px-3 py-3 font-mono text-[11px] leading-5 break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+        <pre className="backoffice-scroll max-h-48 overflow-auto bg-[var(--bo-panel-2)] px-space-100 py-space-100 font-mono text-[11px] leading-5 break-words whitespace-pre-wrap text-[var(--bo-fg)]">
           {JSON.stringify(payload, null, 2)}
         </pre>
       )}
@@ -491,7 +491,7 @@ function WorkflowGraph({
 
   if (source.scriptError) {
     return (
-      <div className="mt-3 border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-3 text-sm text-[var(--bo-failed)]">
+      <div className="mt-space-100 border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-space-100 text-sm text-[var(--bo-failed)]">
         {source.scriptError}
       </div>
     );
@@ -499,16 +499,16 @@ function WorkflowGraph({
 
   if (source.script === null) {
     return (
-      <div className="mt-3 border border-dashed border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <div className="mt-space-100 border border-dashed border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
         Loading workflow graph…
       </div>
     );
   }
 
   return (
-    <div className="mt-3 overflow-hidden border border-[color:var(--bo-border)]">
-      <div className="flex min-h-9 items-center justify-between gap-3 border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2">
+    <div className="mt-space-100 overflow-hidden border border-[color:var(--bo-border)]">
+      <div className="flex min-h-9 items-center justify-between gap-space-100 border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100">
+        <div className="flex min-w-0 items-center gap-space-100">
           <span
             className={`h-1.5 w-1.5 shrink-0 rounded-full ${workflowRuns.selectedRun ? "bg-[var(--bo-live)]" : "bg-[var(--bo-muted-2)]"}`}
             aria-hidden="true"
@@ -528,7 +528,7 @@ function WorkflowGraph({
         </p>
       </div>
       {workflowRuns.error ? (
-        <div className="border-b border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] px-3 py-2 text-xs text-[var(--bo-failed)]">
+        <div className="border-b border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] px-space-100 py-space-100 text-xs text-[var(--bo-failed)]">
           {workflowRuns.error}
         </div>
       ) : null}

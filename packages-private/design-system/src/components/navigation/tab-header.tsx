@@ -26,10 +26,12 @@ export function BackofficeTabHeader({
 }) {
   return (
     <header className="flex-none border-b border-[color:var(--bo-border)] bg-[color:var(--bo-bg)]">
-      {/* pt-4 and the tabs' min-h-11 match the sidebar's py-4 and its items' height, so tabs line
+      {/* pt-space-150 and the tabs' min-h-11 match the sidebar's py-space-150 and its items' height, so tabs line
           up with the navigation; -mb-px drops them over the divider so the selected tab opens onto
           the page beneath. */}
-      <div className={`${backofficePageColumnClassName} flex items-end gap-3 px-2 pt-4 sm:px-4`}>
+      <div
+        className={`${backofficePageColumnClassName} flex items-end gap-space-100 px-space-100 pt-space-150 sm:px-space-150`}
+      >
         <div className="-mb-px min-w-0 flex-1">
           <OverflowTabRow
             items={items}
@@ -39,7 +41,9 @@ export function BackofficeTabHeader({
           />
         </div>
         {options ? (
-          <div className="flex shrink-0 items-center gap-2 self-center sm:gap-3">{options}</div>
+          <div className="flex shrink-0 items-center gap-space-100 self-center sm:gap-space-100">
+            {options}
+          </div>
         ) : null}
       </div>
     </header>

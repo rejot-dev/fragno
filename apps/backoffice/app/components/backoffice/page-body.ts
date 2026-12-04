@@ -4,4 +4,4 @@ import { backofficePageColumnClassName } from "@fragno-private/design-system/nav
  * The content under a page's tab header. Its padding lines content up with the header's first tab.
  * Explorers and chats, which use every pixel, do not use it.
  */
-export const backofficePageBodyClassName = `${backofficePageColumnClassName} p-4 sm:p-6`;
+export const backofficePageBodyClassName = `${backofficePageColumnClassName} p-space-150 sm:p-space-200`;

@@ -10,7 +10,7 @@ import { Icon, type IconName } from "../icon";
 export type ActionItemEmphasis = "primary" | "quiet";
 
 const BASE =
-  "flex min-h-11 w-full items-center rounded-[4px] border pr-3 pl-[calc(--spacing(1)-1px)] text-left text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
+  "flex min-h-11 w-full items-center rounded-[4px] border pr-space-100 pl-[calc(--spacing(1)-1px)] text-left text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
 
 const EMPHASES: Record<ActionItemEmphasis, string> = {
   primary:
@@ -31,7 +31,7 @@ function ActionItemContent({ icon, children }: { icon: IconName; children: React
       />
       {/* Trimmed to cap height like the sidebar's labels, so it must not clip its overflow: that
           would cut off ascenders and descenders. A long label wraps instead. */}
-      <span className="min-w-0 py-1 [text-box:trim-both_cap_alphabetic]">{children}</span>
+      <span className="min-w-0 py-space-050 [text-box:trim-both_cap_alphabetic]">{children}</span>
     </>
   );
 }

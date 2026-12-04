@@ -24,16 +24,16 @@ export function ProgressMeter({
       aria-valuenow={value}
       aria-valuetext={`${value}%${detail ? ` · ${detail}` : ""}`}
       data-tone={tone}
-      className="bo-status-tone bo-status-surface border p-3"
+      className="bo-status-tone bo-status-surface border p-space-100"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-space-100">
         <p className="text-[9px] font-semibold tracking-[0.18em] uppercase">{label}</p>
         <p className="text-xs font-semibold tabular-nums">{value}%</p>
       </div>
-      <div className="mt-2 h-1.5 bg-[var(--bo-panel)]" aria-hidden="true">
+      <div className="mt-space-100 h-1.5 bg-[var(--bo-panel)]" aria-hidden="true">
         <div className="h-full bg-[var(--bo-status-color)]" style={{ width: `${value}%` }} />
       </div>
-      {detail ? <p className="mt-2 text-[10px] text-[var(--bo-fg)]">{detail}</p> : null}
+      {detail ? <p className="mt-space-100 text-[10px] text-[var(--bo-fg)]">{detail}</p> : null}
     </div>
   );
 }

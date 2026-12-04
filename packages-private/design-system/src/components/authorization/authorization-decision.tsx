@@ -16,7 +16,7 @@ export function AuthorizationDecision({
   pending: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
+    <div className="flex flex-col gap-space-100 sm:flex-row">
       <Button variant="accent" type="submit" name="intent" value="approve" disabled={pending}>
         {pending ? pendingLabel : approveLabel}
       </Button>

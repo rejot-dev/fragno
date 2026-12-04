@@ -16,7 +16,7 @@ const active: NavigationItem = { ...inactive, active: true };
 
 export function Sidebar() {
   return (
-    <div className="flex w-72 flex-col gap-2.5 bg-[var(--bo-sidebar-bg)] p-4">
+    <div className="flex w-72 flex-col gap-space-100 bg-[var(--bo-sidebar-bg)] p-space-150">
       <SidebarNavigationItem item={active} collapsed={false} />
       <SidebarNavigationItem item={inactive} collapsed={false} />
     </div>
@@ -25,7 +25,7 @@ export function Sidebar() {
 
 export function SidebarCollapsed() {
   return (
-    <div className="flex w-16 flex-col gap-2.5 bg-[var(--bo-sidebar-bg)] px-2 py-4">
+    <div className="flex w-16 flex-col gap-space-100 bg-[var(--bo-sidebar-bg)] px-space-100 py-space-150">
       <SidebarNavigationItem item={active} collapsed />
       <SidebarNavigationItem item={inactive} collapsed />
     </div>

@@ -137,7 +137,7 @@ function SessionTargets({ sessionId }: { sessionId: string }) {
       >
         <SurfacePanelBody>
           <form
-            className="flex flex-col gap-3 md:flex-row md:items-end"
+            className="flex flex-col gap-space-100 md:flex-row md:items-end"
             onSubmit={(event) => void handleCreateTarget(event)}
           >
             <div className="min-w-0 flex-1">
@@ -158,14 +158,14 @@ function SessionTargets({ sessionId }: { sessionId: string }) {
             </Button>
           </form>
           {operationError ? (
-            <div className="mt-3">
+            <div className="mt-space-100">
               <InlineAlert>{operationError}</InlineAlert>
             </div>
           ) : null}
         </SurfacePanelBody>
 
         {targetsQuery.loading && targets.length === 0 ? (
-          <p className="border-t border-[color:var(--bo-border)] px-4 py-5 text-sm text-[var(--bo-muted)]">
+          <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-200 text-sm text-[var(--bo-muted)]">
             Loading targets…
           </p>
         ) : targets.length === 0 ? (
@@ -180,10 +180,10 @@ function SessionTargets({ sessionId }: { sessionId: string }) {
             {targets.map((target: BrowserTarget) => (
               <li
                 key={target.id}
-                className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-start lg:justify-between"
+                className="flex flex-col gap-space-100 px-space-150 py-space-100 lg:flex-row lg:items-start lg:justify-between"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 space-y-space-050">
+                  <div className="flex flex-wrap items-center gap-space-100">
                     <BackofficeStatusLight tone="live">{target.type}</BackofficeStatusLight>
                     <code className="text-xs text-[var(--bo-muted-2)]">{target.id}</code>
                   </div>
@@ -207,7 +207,7 @@ function SessionTargets({ sessionId }: { sessionId: string }) {
                     </button>
                   ) : null}
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
+                <div className="flex shrink-0 flex-wrap gap-space-100">
                   {target.webSocketDebuggerUrl ? (
                     <Button
                       variant="accent"
@@ -268,7 +268,7 @@ function SessionInspector({ session }: { session: BrowserSession }) {
   const detail = sessionQuery.data ?? session;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-space-150">
       <SurfacePanel caption={`Session ${detail.sessionId}`} actions={null}>
         {sessionQuery.error ? (
           <SurfacePanelBody>
@@ -292,7 +292,7 @@ function SessionInspector({ session }: { session: BrowserSession }) {
           ]}
         />
         {detail.webSocketDebuggerUrl ? (
-          <p className="border-t border-[color:var(--bo-border)] px-4 py-3 font-mono text-[11px] break-all text-[var(--bo-muted)]">
+          <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 font-mono text-[11px] break-all text-[var(--bo-muted)]">
             Browser CDP: {detail.webSocketDebuggerUrl}
           </p>
         ) : null}
@@ -348,12 +348,12 @@ export default function CloudflareBrowserRunInternals() {
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(19rem,0.75fr)_minmax(0,1.25fr)]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid gap-space-150 xl:grid-cols-[minmax(19rem,0.75fr)_minmax(0,1.25fr)]">
+      <div className="flex min-w-0 flex-col gap-space-150">
         <SurfacePanel caption="Start a session" actions={null}>
           <SurfacePanelBody>
             <form
-              className="flex flex-col gap-3"
+              className="flex flex-col gap-space-100"
               onSubmit={(event) => void handleCreateSession(event)}
             >
               <p className="text-sm text-pretty text-[var(--bo-muted)]">
@@ -378,7 +378,7 @@ export default function CloudflareBrowserRunInternals() {
                 />
               </Field>
 
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <div className="flex flex-wrap gap-x-space-150 gap-y-space-100">
                 {(
                   [
                     ["Record", recording, setRecording],
@@ -412,7 +412,7 @@ export default function CloudflareBrowserRunInternals() {
           ) : null}
 
           {sessionsQuery.loading && sessions.length === 0 ? (
-            <p className="border-t border-[color:var(--bo-border)] px-4 py-5 text-sm text-[var(--bo-muted)]">
+            <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-200 text-sm text-[var(--bo-muted)]">
               Loading sessions…
             </p>
           ) : sessions.length === 0 ? (
@@ -428,7 +428,10 @@ export default function CloudflareBrowserRunInternals() {
                 {sessions.map((session: BrowserSession) => {
                   const selected = session.sessionId === selectedSessionId;
                   return (
-                    <li key={session.sessionId} className="flex items-center gap-3 py-2.5">
+                    <li
+                      key={session.sessionId}
+                      className="flex items-center gap-space-100 py-space-100"
+                    >
                       <button
                         className="group min-w-0 flex-1 text-left"
                         type="button"

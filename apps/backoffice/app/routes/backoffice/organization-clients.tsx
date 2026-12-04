@@ -74,7 +74,7 @@ export default function BackofficeOrganizationClients({ actionData }: Route.Comp
   const adding = addsClients(membership);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       {adding ? <AddClientForm error={actionData?.error ?? null} /> : null}
       <SurfacePanel
         caption={`${clients.length} ${clients.length === 1 ? "client" : "clients"}`}
@@ -143,7 +143,7 @@ function AddClientForm({ error }: { error: string | null }) {
   return (
     <SurfacePanel caption="Add a client" actions={null}>
       <SurfacePanelBody>
-        <Form method="post" className="flex max-w-2xl flex-col gap-4">
+        <Form method="post" className="flex max-w-2xl flex-col gap-space-150">
           <p className="text-sm text-pretty text-[var(--bo-muted)]">
             The client keeps its data where this organization does. You own it, and this
             organization&rsquo;s owners and admins act in it as admins.

@@ -69,10 +69,10 @@ function IntegrationsPage({
   children: ReactNode;
 }) {
   return (
-    <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>
+    <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
       <Link
         to={integrationsConnectPath(selectedScope)}
-        className="inline-flex items-center gap-1.5 self-start text-sm text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"
+        className="inline-flex items-center gap-space-050 self-start text-sm text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"
       >
         <Icon name="arrow-left" className="size-4" />
         Back to sources

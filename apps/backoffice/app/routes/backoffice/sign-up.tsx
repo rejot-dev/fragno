@@ -297,12 +297,12 @@ export default function BackofficeSignUp() {
         </>
       ) : (
         <>
-          <Form method="post" action={signUpPath} className="space-y-4">
+          <Form method="post" action={signUpPath} className="space-y-space-150">
             {linkRejection ? (
               <AuthAlert title={linkRejection.title} message={linkRejection.message} />
             ) : null}
             {access.kind === "access_code" && !showsAccessCodeField ? (
-              <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[color:var(--bo-border)] bg-[color-mix(in_srgb,var(--bo-fg)_4%,var(--bo-panel))] px-4 py-3">
+              <div className="flex items-center justify-between gap-space-100 rounded-[10px] border border-[color:var(--bo-border)] bg-[color-mix(in_srgb,var(--bo-fg)_4%,var(--bo-panel))] px-space-150 py-space-100">
                 <input type="hidden" name="accessCode" value={accessCode} />
                 <div className="min-w-0">
                   <p className="text-xs text-[var(--bo-muted)]">Invitation code</p>

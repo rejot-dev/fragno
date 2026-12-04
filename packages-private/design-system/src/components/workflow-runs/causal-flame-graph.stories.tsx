@@ -386,7 +386,7 @@ export function TraceWithRunSteps() {
   const [cursor, setCursor] = useState<number | null>(null);
   const selectedStepId = selectedId?.startsWith("step:") ? selectedId : null;
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-space-200">
       <CausalFlameGraph
         title="scheduler · schedule.triggered"
         root={sequentialSteps}

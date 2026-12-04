@@ -81,7 +81,7 @@ function DurableHookDetailPanel({
         ]}
       />
       <SurfacePanelBody>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-space-100">
           {hook.error ? <InlineAlert>{hook.error}</InlineAlert> : null}
           <CodeBlock label="Payload" code={formatPayload(hook.payload) || "No payload recorded."} />
         </div>

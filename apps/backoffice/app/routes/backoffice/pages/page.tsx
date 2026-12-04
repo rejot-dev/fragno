@@ -79,7 +79,7 @@ export default function PageRoute({ loaderData }: Route.ComponentProps) {
         active={{ kind: "page", name }}
         pageSources={pageSources}
       />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
         <h1 className="text-lg font-semibold text-[var(--bo-fg)]">{pageTitle(name, result)}</h1>
         {build === null ? null : (
           <ClientOnly fallback={null}>
@@ -171,7 +171,7 @@ function PageBuildWatcher({
     case "unavailable":
       return (
         <Callout tone="waiting" title="Live updates stopped">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-space-100">
             <p>This page no longer updates when it is rebuilt: {opened.message}</p>
             <Button
               variant="secondary"

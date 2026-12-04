@@ -188,16 +188,16 @@ export function WorkflowRunTimeline({
       {presentation.kind === "standalone" ? (
         <header
           className={cn(
-            "flex flex-wrap items-center gap-x-3 gap-y-2 pt-3 pb-1 text-xs",
-            presentation.surface === "card" && "px-4",
+            "flex flex-wrap items-center gap-x-space-100 gap-y-space-100 pt-space-100 pb-space-050 text-xs",
+            presentation.surface === "card" && "px-space-150",
           )}
         >
           <h3 className="truncate text-base font-semibold tracking-tight">{title}</h3>
           <RunStatusLabel status={runStatus} />
-          <div className="flex min-w-0 items-center gap-3 text-[var(--bo-muted)]">
+          <div className="flex min-w-0 items-center gap-space-100 text-[var(--bo-muted)]">
             {presentation.meta}
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-space-100">
             <TimelineReplayControls replay={replay} scale={scale} horizon={horizon} subject="run" />
             {presentation.actions}
           </div>
@@ -209,8 +209,8 @@ export function WorkflowRunTimeline({
         aria-label="Workflow steps"
         className={cn(
           "overflow-x-auto",
-          columns === "compact" ? "py-1" : "pb-2",
-          presentation.kind === "standalone" && presentation.surface === "card" && "px-2",
+          columns === "compact" ? "py-space-050" : "pb-space-100",
+          presentation.kind === "standalone" && presentation.surface === "card" && "px-space-100",
         )}
         style={
           {
@@ -362,7 +362,7 @@ function RunStatusLabel({ status }: { status: RunDisplayStatus }) {
             : STEP_STATUS_COLOR.running;
 
   return (
-    <span className="inline-flex items-center gap-1.5 font-medium" style={{ color }}>
+    <span className="inline-flex items-center gap-space-050 font-medium" style={{ color }}>
       {status === "active" ? (
         <Spinner />
       ) : (
@@ -388,7 +388,7 @@ const COLUMNS: Record<TimelineColumns, { template: string; minWidth: string }> =
   },
   compact: { template: "var(--wf-rail) minmax(8rem,1fr) 7.5rem", minWidth: "min-w-0" },
 };
-const ROW_GRID = "grid grid-cols-[var(--wf-columns)] items-center gap-x-3";
+const ROW_GRID = "grid grid-cols-[var(--wf-columns)] items-center gap-x-space-100";
 
 function TimelineHeader({
   scale,
@@ -402,7 +402,7 @@ function TimelineHeader({
       role="row"
       className={cn(
         ROW_GRID,
-        "h-7 border-b border-[color:var(--bo-border)] pr-2 text-xs text-[var(--bo-muted-2)]",
+        "h-7 border-b border-[color:var(--bo-border)] pr-space-100 text-xs text-[var(--bo-muted-2)]",
       )}
     >
       <span role="columnheader" aria-label="Path" />
@@ -438,7 +438,7 @@ function AxisLabels({ scale }: { scale: WorkflowTimeScale }) {
           <span
             key={segment.from}
             title={`Idle for ${formatWorkflowDuration(segment.to - segment.from, "coarse")}`}
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[3px] bg-[var(--bo-panel)] px-1 text-[10px] whitespace-nowrap text-[var(--bo-muted-2)] tabular-nums"
+            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[3px] bg-[var(--bo-panel)] px-space-050 text-[10px] whitespace-nowrap text-[var(--bo-muted-2)] tabular-nums"
             style={{
               left: `${((segment.position + segment.width / 2) / AXIS_HEADROOM) * 100}%`,
             }}
@@ -476,9 +476,9 @@ function StartRow({
   const queued = startedAt === null || horizon < startedAt;
 
   return (
-    <div role="row" className={cn(ROW_GRID, "pr-2 text-sm")} style={{ height: ROW_HEIGHT }}>
+    <div role="row" className={cn(ROW_GRID, "pr-space-100 text-sm")} style={{ height: ROW_HEIGHT }}>
       <span role="cell" />
-      <span role="cell" className="flex min-w-0 items-center gap-1.5">
+      <span role="cell" className="flex min-w-0 items-center gap-space-050">
         <span className="shrink-0 text-xs text-[var(--bo-muted-2)]">start</span>
         <span className="truncate text-[var(--bo-muted)]" title={row.trigger}>
           {row.trigger}
@@ -537,9 +537,13 @@ function EndRow({
       : "text-[var(--bo-muted)]";
 
   return (
-    <div role="row" className={cn(ROW_GRID, "pr-2 text-sm", tone)} style={{ height: ROW_HEIGHT }}>
+    <div
+      role="row"
+      className={cn(ROW_GRID, "pr-space-100 text-sm", tone)}
+      style={{ height: ROW_HEIGHT }}
+    >
       <span role="cell" />
-      <span role="cell" className="flex min-w-0 items-center gap-1.5">
+      <span role="cell" className="flex min-w-0 items-center gap-space-050">
         <RowLabel label={row.label} />
         <span className={cn("truncate", reached && "font-medium")} title={row.end.label}>
           {row.end.label}
@@ -602,11 +606,11 @@ function LoopRow({
   return (
     <div
       role="row"
-      className={cn(ROW_GRID, "pr-2 text-sm text-[var(--bo-muted)]")}
+      className={cn(ROW_GRID, "pr-space-100 text-sm text-[var(--bo-muted)]")}
       style={{ height: ROW_HEIGHT }}
     >
       <span role="cell" />
-      <span role="cell" className="flex min-w-0 items-center gap-1.5">
+      <span role="cell" className="flex min-w-0 items-center gap-space-050">
         <RowLabel label={row.label} />
         <Icon name="repeat" className="size-3 shrink-0 text-[var(--bo-muted-2)]" />
         <span className="truncate font-mono text-xs" title={row.loop.label}>
@@ -660,7 +664,7 @@ function ExcerptToggle({
   return (
     <div
       role="row"
-      className={cn(ROW_GRID, "pr-2 text-xs text-[var(--bo-muted)]")}
+      className={cn(ROW_GRID, "pr-space-100 text-xs text-[var(--bo-muted)]")}
       style={{ height: EXCERPT_TOGGLE_HEIGHT }}
     >
       <span role="cell" className="h-full">
@@ -682,7 +686,7 @@ function ExcerptToggle({
       </span>
       <span
         role="cell"
-        className="flex min-w-0 items-center gap-2"
+        className="flex min-w-0 items-center gap-space-100"
         style={{ gridColumn: "2 / -1" }}
       >
         {label === null ? null : <span className="truncate">{label}</span>}
@@ -762,7 +766,7 @@ function StepRow({
       onMouseEnter={onHover}
       className={cn(
         ROW_GRID,
-        "cursor-pointer rounded-[4px] pr-2 text-sm transition-colors duration-150",
+        "cursor-pointer rounded-[4px] pr-space-100 text-sm transition-colors duration-150",
         selected
           ? "bg-[var(--bo-waiting-bg)]"
           : "hover:bg-[color-mix(in_srgb,var(--bo-panel-2)_70%,transparent)]",
@@ -772,7 +776,7 @@ function StepRow({
       <span role="cell" />
       <span
         role="cell"
-        className="flex min-w-0 items-center gap-1.5"
+        className="flex min-w-0 items-center gap-space-050"
         style={{ paddingLeft: row.depth * 16 }}
       >
         <RowLabel label={row.label} />
@@ -785,7 +789,7 @@ function StepRow({
               event.stopPropagation();
               onToggleExpanded();
             }}
-            className="-ml-1 inline-flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
+            className="-ml-space-050 inline-flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
           >
             <Icon name={expanded ? "minus" : "plus"} className="size-3" />
           </button>
@@ -806,7 +810,7 @@ function StepRow({
         </button>
         {iterations === 0 ? null : (
           <span
-            className="shrink-0 rounded-[3px] bg-[var(--bo-panel-2)] px-1 text-[11px] text-[var(--bo-muted)] tabular-nums"
+            className="shrink-0 rounded-[3px] bg-[var(--bo-panel-2)] px-space-050 text-[11px] text-[var(--bo-muted)] tabular-nums"
             title={`Ran ${iterations} ${iterations === 1 ? "time" : "times"}`}
           >
             ×{iterations}
@@ -821,7 +825,7 @@ function StepRow({
           </span>
         )}
       </span>
-      <span role="cell" className="flex items-center gap-1.5">
+      <span role="cell" className="flex items-center gap-space-050">
         <StepStatusLabel status={status} />
         {columns === "compact" && showsOutcome && current.attempts.count > 1 ? (
           <span
@@ -860,7 +864,7 @@ function StepRow({
 function StepStatusLabel({ status }: { status: WorkflowRunStepStatus }) {
   const color = STEP_STATUS_COLOR[status];
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
+    <span className="inline-flex items-center gap-space-050 text-xs whitespace-nowrap">
       <span className="flex size-2.5 items-center justify-center" style={{ color }}>
         {status === "running" ? (
           <Spinner />
@@ -890,7 +894,7 @@ function AttemptMeter({
   }
 
   return (
-    <span className="flex flex-col items-end gap-1">
+    <span className="flex flex-col items-end gap-space-050">
       <span className="text-xs text-[var(--bo-muted)] tabular-nums">
         {attempts.count}/{attempts.max}
       </span>
@@ -959,7 +963,7 @@ function TimelineTrack({
           // Only the commit time is durable for steps that finish within one tick.
           <span
             key={index}
-            className="absolute top-1/2 flex -translate-x-[3px] -translate-y-1/2 items-center gap-1 text-[10px] text-[var(--bo-muted-2)]"
+            className="absolute top-1/2 flex -translate-x-[3px] -translate-y-1/2 items-center gap-space-050 text-[10px] text-[var(--bo-muted-2)]"
             style={{ left: scaleLeft(scale, mark.at) }}
             title="Start time not recorded"
           >
@@ -1261,8 +1265,8 @@ function LatestEvent({ event, createdAt }: { event: WorkflowRunEvent | null; cre
   }
 
   return (
-    <details className="group border-t border-[color:var(--bo-border)] px-4 py-2 text-xs">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-[var(--bo-muted-2)] marker:hidden">
+    <details className="group border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-xs">
+      <summary className="flex cursor-pointer list-none items-center gap-space-100 text-[var(--bo-muted-2)] marker:hidden">
         <Icon
           name="chevron-right"
           className="size-3 shrink-0 transition-transform duration-150 group-open:rotate-90"
@@ -1276,7 +1280,7 @@ function LatestEvent({ event, createdAt }: { event: WorkflowRunEvent | null; cre
           {event.message}
         </span>
       </summary>
-      <pre className="mt-2 max-h-48 overflow-auto font-mono text-[11px] leading-5 break-all whitespace-pre-wrap text-[var(--bo-fg)]">
+      <pre className="mt-space-100 max-h-48 overflow-auto font-mono text-[11px] leading-5 break-all whitespace-pre-wrap text-[var(--bo-fg)]">
         {event.message}
       </pre>
     </details>

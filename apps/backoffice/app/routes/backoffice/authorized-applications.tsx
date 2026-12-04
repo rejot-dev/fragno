@@ -121,13 +121,13 @@ export default function AuthorizedApplications({
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Authorized applications</h1>
       <SettingsTabs active="applications" />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
         <SurfacePanel
           caption={`${page.consents.length} ${page.consents.length === 1 ? "application" : "applications"} you authorized`}
           actions={null}
         >
           <SurfacePanelBody>
-            <div className="max-w-3xl space-y-2 text-sm text-pretty text-[var(--bo-muted)]">
+            <div className="max-w-3xl space-y-space-100 text-sm text-pretty text-[var(--bo-muted)]">
               <p>
                 These are your personal OAuth authorizations, including devices you signed in, such
                 as the Leyway CLI. They are separate from organization app installations and
@@ -154,9 +154,9 @@ export default function AuthorizedApplications({
               {page.consents.map((consent) => (
                 <li
                   key={consent.id}
-                  className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-start md:justify-between"
+                  className="flex flex-col gap-space-100 px-space-150 py-space-150 md:flex-row md:items-start md:justify-between"
                 >
-                  <div className="min-w-0 space-y-2">
+                  <div className="min-w-0 space-y-space-100">
                     <div>
                       <h2 className="font-semibold text-[var(--bo-fg)]">{consent.clientName}</h2>
                       <p className="font-mono text-[11px] break-all text-[var(--bo-muted-2)]">
@@ -193,7 +193,7 @@ export default function AuthorizedApplications({
                                 key: "resources",
                                 label: "Resources",
                                 value: (
-                                  <ul className="space-y-0.5 font-mono break-all">
+                                  <ul className="space-y-space-025 font-mono break-all">
                                     {consent.resources.map((resource) => (
                                       <li key={resource}>{resource}</li>
                                     ))}
@@ -275,7 +275,7 @@ function MemberReachConsents({
           {consents.map((consent) => (
             <li
               key={consent.key}
-              className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-space-100 px-space-150 py-space-150 md:flex-row md:items-center md:justify-between"
             >
               <div className="min-w-0">
                 <h2 className="font-semibold text-[var(--bo-fg)]">

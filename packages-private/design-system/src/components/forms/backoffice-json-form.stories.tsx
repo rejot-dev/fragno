@@ -44,9 +44,9 @@ function SubmissionEcho({
 }) {
   const [submitted, setSubmitted] = useState<unknown>(null);
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="max-w-xl space-y-space-150">
       {children(setSubmitted)}
-      <pre className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-xs">
+      <pre className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-xs">
         {submitted === null ? "Not submitted yet" : JSON.stringify(submitted, null, 2)}
       </pre>
     </div>

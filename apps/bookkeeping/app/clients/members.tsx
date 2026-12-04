@@ -25,7 +25,7 @@ export function headers() {
 export default function ClientMembers({ loaderData, actionData }: Route.ComponentProps) {
   const { name, team } = loaderData;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={name}
         title="Members"

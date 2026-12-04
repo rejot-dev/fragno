@@ -161,7 +161,7 @@ export default function BackofficeOrganizationResendThreadStart() {
 
   if (!outletContext) {
     return (
-      <div className="rounded border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="rounded border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         Unable to initialize the thread composer. Reload this page and try again.
       </div>
     );
@@ -174,13 +174,13 @@ export default function BackofficeOrganizationResendThreadStart() {
     (fetcher.data && !fetcher.data.ok ? fetcher.data.message : null) ?? navigationError;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <FormContainer
         eyebrow="Threads"
         title="Start thread"
         description="Send the first message in a new tracked conversation. The created thread will appear in the list on the left."
       >
-        <fetcher.Form ref={formRef} method="post" className="space-y-3">
+        <fetcher.Form ref={formRef} method="post" className="space-y-space-100">
           <EmailComposeFields
             defaultFrom={defaultFrom}
             defaultReplyTo={defaultReplyTo}

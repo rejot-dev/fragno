@@ -34,29 +34,31 @@ export function AgentProfile({
         <h2 className="text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)]">
           {displayName}
         </h2>
-        <p className="mt-0.5 text-sm text-[var(--bo-muted-2)]">
+        <p className="mt-space-025 text-sm text-[var(--bo-muted-2)]">
           {category ?? "Assistant"}
-          <span aria-hidden="true" className="mx-2 text-[var(--bo-border-strong)]">
+          <span aria-hidden="true" className="mx-space-100 text-[var(--bo-border-strong)]">
             /
           </span>
           {maintainer}
         </p>
       </header>
 
-      <p className="mt-5 text-[15px] leading-7 text-pretty text-[var(--bo-fg)]">{description}</p>
+      <p className="mt-space-200 text-[15px] leading-7 text-pretty text-[var(--bo-fg)]">
+        {description}
+      </p>
 
-      <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-y border-[color:var(--bo-border)] py-3 text-sm">
+      <dl className="mt-space-200 flex flex-wrap gap-x-space-300 gap-y-space-100 border-y border-[color:var(--bo-border)] py-space-100 text-sm">
         <Fact label="Model">{model}</Fact>
         <Fact label="Reasoning">{reasoning}</Fact>
         <Fact label="Permissions">
           {permissions.includes("*") ? (
             "Whatever its prompter may do"
           ) : (
-            <span className="flex flex-wrap gap-1">
+            <span className="flex flex-wrap gap-space-050">
               {permissions.map((grant) => (
                 <code
                   key={grant}
-                  className="bg-[var(--bo-panel-2)] px-1.5 py-0.5 font-mono text-[11px] shadow-[inset_0_0_0_1px_var(--bo-border)]"
+                  className="bg-[var(--bo-panel-2)] px-space-050 py-space-025 font-mono text-[11px] shadow-[inset_0_0_0_1px_var(--bo-border)]"
                 >
                   {grant}
                 </code>
@@ -77,7 +79,7 @@ export function AgentProfile({
       </ProfileSection>
 
       <ProfileSection title="Skills">
-        <p className="mb-3 max-w-2xl text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+        <p className="mb-space-100 max-w-2xl text-xs leading-5 text-pretty text-[var(--bo-muted)]">
           The agent is told the name and description of each skill it is offered, and reads the rest
           when its work calls for it. It is not told about the others, though it can still read
           them.
@@ -92,15 +94,15 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-[var(--bo-muted-2)]">{label}</dt>
-      <dd className="mt-0.5 text-[var(--bo-fg)]">{children}</dd>
+      <dd className="mt-space-025 text-[var(--bo-fg)]">{children}</dd>
     </div>
   );
 }
 
 function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="mt-8">
-      <h3 className="mb-3 text-sm font-semibold text-[var(--bo-fg)]">{title}</h3>
+    <section aria-label={title} className="mt-space-300">
+      <h3 className="mb-space-100 text-sm font-semibold text-[var(--bo-fg)]">{title}</h3>
       {children}
     </section>
   );
@@ -140,7 +142,7 @@ function Clamped({ children }: { children: ReactNode }) {
           onClick={() => {
             setOpen((current) => !current);
           }}
-          className="mt-1 cursor-pointer text-xs font-semibold text-[var(--bo-accent-fg)] hover:underline"
+          className="mt-space-050 cursor-pointer text-xs font-semibold text-[var(--bo-accent-fg)] hover:underline"
         >
           {open ? "Show less" : "Show all"}
         </button>

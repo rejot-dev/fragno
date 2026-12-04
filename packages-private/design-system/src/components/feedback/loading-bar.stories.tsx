@@ -16,10 +16,12 @@ export function FullWidth() {
 
 export function InPanel() {
   return (
-    <div className="w-96 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
+    <div className="w-96 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
       <p className="text-sm font-semibold">Connecting Slack</p>
-      <p className="mt-1 text-xs text-[var(--bo-muted)]">Waiting for the provider to respond…</p>
-      <div className="mt-4">
+      <p className="mt-space-050 text-xs text-[var(--bo-muted)]">
+        Waiting for the provider to respond…
+      </p>
+      <div className="mt-space-150">
         <LoadingBar label="Connecting Slack" />
       </div>
     </div>

@@ -16,7 +16,7 @@ export function RowList({ empty, children }: { empty: ReactNode; children: React
         {children}
       </ul>
       {empty === null ? null : (
-        <p className="hidden py-5 text-sm text-pretty text-[var(--bo-muted)] [ul:empty+&]:block">
+        <p className="hidden py-space-200 text-sm text-pretty text-[var(--bo-muted)] [ul:empty+&]:block">
           {empty}
         </p>
       )}
@@ -24,7 +24,8 @@ export function RowList({ empty, children }: { empty: ReactNode; children: React
   );
 }
 
-const rowClassName = "group flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5";
+const rowClassName =
+  "group flex flex-wrap items-center gap-x-space-100 gap-y-space-050 py-space-100";
 
 /** What an expandable row shows below itself once opened, and the toggle that opens it. */
 export type ListRowExpansion = { label: string; content: ReactNode };
@@ -78,7 +79,7 @@ export function ListRow({
           <span className="block truncate text-xs text-[var(--bo-muted-2)]">{detail}</span>
         )}
       </span>
-      <span className="ml-auto flex shrink-0 items-center gap-3 text-xs">
+      <span className="ml-auto flex shrink-0 items-center gap-space-100 text-xs">
         {trailing}
         {actions}
         {end}
@@ -95,7 +96,7 @@ export function ListRow({
           >
             {content(
               titleLink,
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--bo-accent-fg)]">
+              <span className="inline-flex items-center gap-space-050 font-semibold text-[var(--bo-accent-fg)]">
                 {expansion.label}
                 <Icon
                   name="chevron-down"
@@ -105,7 +106,9 @@ export function ListRow({
             )}
           </summary>
           {/* Lines up with the title past a leading tile. */}
-          <div className={`pb-3 ${leading === null ? "" : "pl-11"}`}>{expansion.content}</div>
+          <div className={`pb-space-100 ${leading === null ? "" : "pl-space-400"}`}>
+            {expansion.content}
+          </div>
         </details>
       </li>
     );

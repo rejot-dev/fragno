@@ -29,8 +29,8 @@ export function LandingAppsPlatform() {
       title="Build apps on Leyway."
       visual={
         <div className="grid gap-px border border-[color:var(--bo-border)] bg-[var(--bo-border)] lg:grid-cols-[0.45fr_0.55fr]">
-          <div className="flex flex-col justify-between gap-8 bg-[var(--bo-panel-2)] p-6 sm:p-8">
-            <ol className="space-y-5">
+          <div className="flex flex-col justify-between gap-space-300 bg-[var(--bo-panel-2)] p-space-200 sm:p-space-300">
+            <ol className="space-y-space-200">
               <AppStep icon="log-in" title="People sign in with Leyway">
                 No second account. The app gets who they are and which organizations they belong to.
               </AppStep>
@@ -47,19 +47,19 @@ export function LandingAppsPlatform() {
           </div>
 
           <form
-            className="bg-[var(--bo-panel)] p-6 sm:p-8"
+            className="bg-[var(--bo-panel)] p-space-200 sm:p-space-300"
             onSubmit={(event) => {
               event.preventDefault();
             }}
           >
             <h3 className="text-xl font-semibold tracking-[-0.02em]">Install Bookkeeping</h3>
-            <p className="mt-1 text-sm text-[var(--bo-muted)]">
+            <p className="mt-space-050 text-sm text-[var(--bo-muted)]">
               For <span className="font-semibold text-[var(--bo-fg)]">Harbor Booking</span> · signed
               in as ada@harbor.test
             </p>
 
-            <fieldset className="mt-6 space-y-2">
-              <legend className="mb-2 text-sm font-semibold">It may</legend>
+            <fieldset className="mt-space-200 space-y-space-100">
+              <legend className="mb-space-100 text-sm font-semibold">It may</legend>
               {PERMISSIONS.map((permission) => (
                 <Checkbox
                   key={permission.value}
@@ -80,13 +80,13 @@ export function LandingAppsPlatform() {
               ))}
             </fieldset>
 
-            <div className="mt-6">
-              <p className="mb-2 text-sm font-semibold">Actions it adds for agents</p>
-              <p className="flex flex-wrap gap-1.5">
+            <div className="mt-space-200">
+              <p className="mb-space-100 text-sm font-semibold">Actions it adds for agents</p>
+              <p className="flex flex-wrap gap-space-050">
                 {ACTIONS.map((action) => (
                   <code
                     key={action}
-                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 font-mono text-[11px]"
+                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 font-mono text-[11px]"
                   >
                     {action}
                   </code>
@@ -94,7 +94,7 @@ export function LandingAppsPlatform() {
               </p>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-space-200">
               <RadioCards
                 label="What it can reach"
                 name="landing-app-access"
@@ -115,7 +115,7 @@ export function LandingAppsPlatform() {
               />
             </div>
 
-            <div className="mt-6 flex gap-2">
+            <div className="mt-space-200 flex gap-space-100">
               <Button variant="accent" type="submit">
                 Install
               </Button>
@@ -142,13 +142,13 @@ function AppStep({
   children: string;
 }) {
   return (
-    <li className="flex gap-4">
+    <li className="flex gap-space-150">
       <span className="grid size-9 shrink-0 place-items-center border border-[color:var(--bo-border)] bg-[var(--bo-panel)] text-[var(--bo-muted)]">
         <Icon name={icon} className="size-4" strokeWidth={1.8} />
       </span>
       <span>
         <span className="block text-sm font-semibold">{title}</span>
-        <span className="mt-1 block text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+        <span className="mt-space-050 block text-xs leading-5 text-pretty text-[var(--bo-muted)]">
           {children}
         </span>
       </span>

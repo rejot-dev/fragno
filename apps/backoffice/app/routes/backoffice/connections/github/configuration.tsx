@@ -452,14 +452,14 @@ export default function BackofficeOrganizationGitHubConfiguration() {
         : "border-red-200 bg-red-50 text-red-700";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       {installNotice ? (
-        <p className={`border px-3 py-2 text-xs ${installNoticeToneClass}`}>
+        <p className={`border px-space-100 py-space-100 text-xs ${installNoticeToneClass}`}>
           {installNotice.message}
         </p>
       ) : null}
       {configError ? (
-        <p className="border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <p className="border border-red-200 bg-red-50 px-space-100 py-space-100 text-xs text-red-700">
           {configError}
         </p>
       ) : null}
@@ -474,7 +474,7 @@ export default function BackofficeOrganizationGitHubConfiguration() {
             The GitHub integration is not configured correctly yet. An operator needs to finish the
             GitHub setup before repositories can be linked.
           </p>
-          <div className="mt-3">
+          <div className="mt-space-100">
             <ButtonLink variant="secondary" to="/backoffice/internals/github">
               View operator details
             </ButtonLink>
@@ -497,12 +497,12 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                   Installation is configured for this workspace. Open GitHub to manage installation
                   settings or review app authorizations for your GitHub account.
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-space-100 flex flex-wrap gap-space-100">
                   <a
                     href={githubInstallationUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-10 items-center border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] px-3 py-2 text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-accent-fg)] uppercase transition-colors hover:border-[color:var(--bo-accent-strong)]"
+                    className="inline-flex min-h-10 items-center border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] px-space-100 py-space-100 text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-accent-fg)] uppercase transition-colors hover:border-[color:var(--bo-accent-strong)]"
                   >
                     View installation on GitHub
                   </a>
@@ -510,7 +510,7 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                     href="https://github.com/settings/apps/authorizations"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-10 items-center border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-2 text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted)] uppercase transition-colors hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)]"
+                    className="inline-flex min-h-10 items-center border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted)] uppercase transition-colors hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)]"
                   >
                     View GitHub authorizations
                   </a>
@@ -518,21 +518,21 @@ export default function BackofficeOrganizationGitHubConfiguration() {
               </>
             ) : (
               <>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <section className="flex flex-col justify-between border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-4 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
+                <div className="grid gap-space-100 md:grid-cols-2">
+                  <section className="flex flex-col justify-between border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-space-150 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
                     <div>
                       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-accent-fg)] uppercase">
                         New install
                       </p>
-                      <h2 className="mt-2 text-lg font-semibold text-[var(--bo-fg)]">
+                      <h2 className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
                         Install the app into GitHub
                       </h2>
-                      <p className="mt-2 text-sm text-[var(--bo-muted)]">
+                      <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
                         Choose repositories in GitHub and return here automatically. This is the
                         fastest path when the app is not installed yet.
                       </p>
                     </div>
-                    <Form method="post" className="mt-4">
+                    <Form method="post" className="mt-space-150">
                       <input type="hidden" name="intent" value="start-installation" />
                       <Button variant="accent" type="submit" disabled={saving}>
                         Start GitHub install
@@ -540,20 +540,20 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                     </Form>
                   </section>
 
-                  <section className="flex flex-col justify-between border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
+                  <section className="flex flex-col justify-between border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
                     <div>
                       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                         Existing install
                       </p>
-                      <h2 className="mt-2 text-lg font-semibold text-[var(--bo-fg)]">
+                      <h2 className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
                         Connect an existing installation
                       </h2>
-                      <p className="mt-2 text-sm text-[var(--bo-muted)]">
+                      <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
                         Already installed? Sign in with GitHub and pick from installations your
                         GitHub user can access. No pasted installation ids.
                       </p>
                     </div>
-                    <Form method="post" className="mt-4">
+                    <Form method="post" className="mt-space-150">
                       <input type="hidden" name="intent" value="connect-existing-installation" />
                       <Button variant="secondary" type="submit" disabled={saving}>
                         Find existing install
@@ -562,7 +562,7 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                   </section>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-3 py-2">
+                <div className="mt-space-100 flex flex-wrap items-center justify-between gap-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100">
                   <p className="text-xs text-[var(--bo-muted-2)]">
                     Not sure whether it is already installed? Check GitHub first, switch to the
                     right GitHub organization if needed, then return here.
@@ -593,19 +593,19 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                 webhook processing may still be catching up.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-space-100">
                 {loaderData.installations.map(
                   ({ installation, repos, reposError, linkedCount }) => (
                     <section
                       key={installation.id}
-                      className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3"
+                      className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-space-100">
                         <div>
                           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                             Installation {installation.id}
                           </p>
-                          <h3 className="mt-1 text-lg font-semibold text-[var(--bo-fg)]">
+                          <h3 className="mt-space-050 text-lg font-semibold text-[var(--bo-fg)]">
                             {installation.accountLogin}
                           </h3>
                           <p className="text-xs text-[var(--bo-muted-2)]">
@@ -613,27 +613,27 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                             {formatTimestamp(installation.lastWebhookAt) || "never"}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+                        <div className="flex items-center gap-space-100">
+                          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
                             {linkedCount}/{repos.length} linked
                           </span>
                         </div>
                       </div>
 
                       {reposError ? (
-                        <p className="mt-3 text-sm text-red-500">{reposError}</p>
+                        <p className="mt-space-100 text-sm text-red-500">{reposError}</p>
                       ) : repos.length === 0 ? (
-                        <p className="mt-3 text-sm text-[var(--bo-muted)]">
+                        <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
                           No repositories returned for this installation.
                         </p>
                       ) : (
-                        <div className="mt-3 space-y-2">
+                        <div className="mt-space-100 space-y-space-100">
                           {repos.map((repo) => {
                             const linked = repo.linkKeys.length > 0;
                             return (
                               <div
                                 key={repo.id}
-                                className="flex flex-wrap items-center justify-between gap-2 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-3 py-2"
+                                className="flex flex-wrap items-center justify-between gap-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100"
                               >
                                 <div>
                                   <p className="text-sm font-semibold text-[var(--bo-fg)]">
@@ -682,8 +682,10 @@ export default function BackofficeOrganizationGitHubConfiguration() {
               </div>
             )}
 
-            {saveError ? <p className="mt-3 text-xs text-red-500">{saveError}</p> : null}
-            {saveSuccess ? <p className="mt-3 text-xs text-green-500">{saveSuccess}</p> : null}
+            {saveError ? <p className="mt-space-100 text-xs text-red-500">{saveError}</p> : null}
+            {saveSuccess ? (
+              <p className="mt-space-100 text-xs text-green-500">{saveSuccess}</p>
+            ) : null}
           </FormContainer>
         </>
       )}

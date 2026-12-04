@@ -120,7 +120,7 @@ export default function AccountsPage({ actionData }: Route.ComponentProps) {
               submit="Add account"
               result={actionData}
             >
-              <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+              <div className="grid gap-space-150 sm:grid-cols-[8rem_1fr]">
                 <Field label="Code">
                   <Input className="w-full" name="code" required />
                 </Field>
@@ -139,7 +139,7 @@ export default function AccountsPage({ actionData }: Route.ComponentProps) {
                   required
                 />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-space-150 sm:grid-cols-2">
                 <Field label="Normal side">
                   <Select
                     name="normalSide"
@@ -163,7 +163,7 @@ export default function AccountsPage({ actionData }: Route.ComponentProps) {
                 </Field>
               </div>
               {books.dimensions.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-space-150 sm:grid-cols-2">
                   {books.dimensions.map((dimension) => (
                     <Field key={dimension.id} label={dimension.name}>
                       <Select
@@ -202,7 +202,7 @@ export default function AccountsPage({ actionData }: Route.ComponentProps) {
                       >
                         <AccountName account={account} />
                       </Link>,
-                      <span key="notes" className="inline-flex flex-wrap justify-end gap-1.5">
+                      <span key="notes" className="inline-flex flex-wrap justify-end gap-space-050">
                         {account.role === "ordinary" ? null : (
                           <BackofficeStatusLight tone="info" dot={false}>
                             {account.role === "receivable" ? "Customers" : "Suppliers"}

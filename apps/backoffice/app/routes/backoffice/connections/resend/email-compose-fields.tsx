@@ -10,8 +10,8 @@ const SCHEDULE_UNIT_OPTIONS = [
 ];
 
 const BODY_GRID = {
-  md: "grid gap-3 md:grid-cols-2",
-  lg: "grid gap-3 lg:grid-cols-2",
+  md: "grid gap-space-100 md:grid-cols-2",
+  lg: "grid gap-space-100 lg:grid-cols-2",
 };
 
 // The fields every outgoing Resend message shares, whether it is a one-off email or the first
@@ -34,7 +34,7 @@ export function EmailComposeFields({
 }) {
   return (
     <>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-space-100 md:grid-cols-2">
         <Field label="To" description="Comma or newline separated list.">
           <Input
             name="to"
@@ -48,7 +48,7 @@ export function EmailComposeFields({
         </Field>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-space-100 md:grid-cols-2">
         <Field
           label="From"
           description={
@@ -81,7 +81,7 @@ export function EmailComposeFields({
         </Field>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-space-100 md:grid-cols-2">
         <Field label="CC" description="Optional. Use commas for multiple addresses.">
           <Input name="cc" placeholder="finance@yourdomain.com" className="w-full" />
         </Field>
@@ -91,7 +91,7 @@ export function EmailComposeFields({
       </div>
 
       {/* The unit picker sits beside the field so the field's label names only the number. */}
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-end gap-space-100">
         <Field
           label="Schedule in"
           description="Optional delay from now (uses database time)."
@@ -124,7 +124,7 @@ export function EmailComposeFields({
             name="html"
             rows={6}
             placeholder="<p>Hello from Resend...</p>"
-            className="bo-input w-full px-3 py-2 text-sm"
+            className="bo-input w-full px-space-100 py-space-100 text-sm"
           />
         </Field>
       </div>

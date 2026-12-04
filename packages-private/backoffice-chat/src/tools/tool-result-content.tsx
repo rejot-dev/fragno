@@ -33,7 +33,7 @@ export function ToolResultContent({
 
   if (!useCodemodeFormatting || !hasRawResult) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-space-100">
         {blocks.map((block) => {
           if (block.type === "text") {
             return <ScrollablePre key={block.text}>{block.text}</ScrollablePre>;
@@ -56,7 +56,7 @@ export function ToolResultContent({
 
   if (parsedResult.kind === "valid") {
     return (
-      <div className="space-y-2">
+      <div className="space-y-space-100">
         <RawValueDisclosure value={rawResult} />
         {images}
       </div>
@@ -64,7 +64,7 @@ export function ToolResultContent({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-space-100">
       <ResultContent parsedValue={parsedResult} showRawValue={expanded} value={rawResult}>
         <ScrollablePre>{formatResultValue(rawResult)}</ScrollablePre>
       </ResultContent>

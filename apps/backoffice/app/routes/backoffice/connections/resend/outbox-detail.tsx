@@ -39,7 +39,7 @@ export default function BackofficeOrganizationResendOutboxDetail() {
 
   if (!emailId || error || !email) {
     return (
-      <div className="space-y-3 text-sm text-[var(--bo-muted)]">
+      <div className="space-y-space-100 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
           Outgoing detail
         </p>
@@ -88,13 +88,13 @@ export default function BackofficeOrganizationResendOutboxDetail() {
     : "—";
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-space-150">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             Outgoing
           </p>
-          <h3 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">{subject}</h3>
+          <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">{subject}</h3>
           <p className="text-xs text-[var(--bo-muted-2)]">ID: {email.id}</p>
           {email.resendId ? (
             <p className="text-xs text-[var(--bo-muted-2)]">Resend ID: {email.resendId}</p>
@@ -105,31 +105,33 @@ export default function BackofficeOrganizationResendOutboxDetail() {
         </ButtonLink>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <div className="grid gap-space-100 md:grid-cols-2">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Recipients
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-fg)]">{recipients}</p>
+          <p className="mt-space-100 text-sm text-[var(--bo-fg)]">{recipients}</p>
           {payloadFrom ? (
-            <p className="mt-2 text-xs text-[var(--bo-muted-2)]">From: {payloadFrom}</p>
+            <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">From: {payloadFrom}</p>
           ) : null}
           {payloadReplyTo ? (
-            <p className="mt-2 text-xs text-[var(--bo-muted-2)]">Reply-to: {payloadReplyTo}</p>
+            <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
+              Reply-to: {payloadReplyTo}
+            </p>
           ) : null}
           {payloadCc ? (
-            <p className="mt-2 text-xs text-[var(--bo-muted-2)]">CC: {payloadCc}</p>
+            <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">CC: {payloadCc}</p>
           ) : null}
           {payloadBcc ? (
-            <p className="mt-2 text-xs text-[var(--bo-muted-2)]">BCC: {payloadBcc}</p>
+            <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">BCC: {payloadBcc}</p>
           ) : null}
         </section>
 
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">Status</p>
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-space-100 flex items-center gap-space-100">
             <span
-              className={`border px-2 py-1 text-[10px] tracking-[0.22em] uppercase ${statusTone}`}
+              className={`border px-space-100 py-space-050 text-[10px] tracking-[0.22em] uppercase ${statusTone}`}
             >
               {email.status}
             </span>
@@ -138,9 +140,9 @@ export default function BackofficeOrganizationResendOutboxDetail() {
         </section>
       </div>
 
-      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">Timeline</p>
-        <div className="mt-2 space-y-2 text-xs text-[var(--bo-muted-2)]">
+        <div className="mt-space-100 space-y-space-100 text-xs text-[var(--bo-muted-2)]">
           <p>
             Created: <span className="text-[var(--bo-fg)]">{formatTimestamp(email.createdAt)}</span>
           </p>
@@ -153,47 +155,47 @@ export default function BackofficeOrganizationResendOutboxDetail() {
         </div>
       </section>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <div className="grid gap-space-100 lg:grid-cols-2">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Text body
           </p>
-          <pre className="mt-2 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+          <pre className="mt-space-100 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
             {textBody || "—"}
           </pre>
         </section>
 
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             HTML body
           </p>
-          <pre className="mt-2 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+          <pre className="mt-space-100 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
             {htmlBody || "—"}
           </pre>
         </section>
       </div>
 
       {(payload.tags && payload.tags.length > 0) || payload.headers ? (
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Metadata
           </p>
           {payload.tags && payload.tags.length > 0 ? (
-            <div className="mt-2 text-xs text-[var(--bo-muted-2)]">
+            <div className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
               <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                 Tags
               </p>
-              <pre className="mt-1 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+              <pre className="mt-space-050 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
                 {JSON.stringify(payload.tags, null, 2)}
               </pre>
             </div>
           ) : null}
           {payload.headers ? (
-            <div className="mt-3 text-xs text-[var(--bo-muted-2)]">
+            <div className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
               <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                 Headers
               </p>
-              <pre className="mt-1 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+              <pre className="mt-space-050 text-xs break-words whitespace-pre-wrap text-[var(--bo-fg)]">
                 {JSON.stringify(payload.headers, null, 2)}
               </pre>
             </div>
@@ -201,9 +203,9 @@ export default function BackofficeOrganizationResendOutboxDetail() {
         </section>
       ) : null}
 
-      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">Errors</p>
-        <p className="mt-2 text-sm text-[var(--bo-fg)]">{errorLabel}</p>
+        <p className="mt-space-100 text-sm text-[var(--bo-fg)]">{errorLabel}</p>
       </section>
     </div>
   );

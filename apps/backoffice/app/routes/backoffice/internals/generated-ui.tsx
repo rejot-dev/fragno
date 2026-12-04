@@ -35,7 +35,7 @@ export default function BackofficeGeneratedUiCatalogDemo() {
           <section
             key={category}
             aria-labelledby={`generated-ui-${category.toLowerCase()}`}
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-space-100"
           >
             <h2
               id={`generated-ui-${category.toLowerCase()}`}
@@ -47,13 +47,13 @@ export default function BackofficeGeneratedUiCatalogDemo() {
               </span>
             </h2>
 
-            <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+            <div className="grid min-w-0 gap-space-100 xl:grid-cols-2">
               {demos.map((demo) => (
                 <SurfacePanel key={demo.component} caption={demo.component} actions={null}>
-                  <p className="border-t border-[color:var(--bo-border)] px-4 py-3 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+                  <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
                     {demo.description}
                   </p>
-                  <div className="backoffice-scroll min-h-36 min-w-0 overflow-x-auto border-t border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
+                  <div className="backoffice-scroll min-h-36 min-w-0 overflow-x-auto border-t border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
                     <BackofficeUiErrorBoundary
                       fallback={<InlineAlert>{demo.component} failed to render.</InlineAlert>}
                     >

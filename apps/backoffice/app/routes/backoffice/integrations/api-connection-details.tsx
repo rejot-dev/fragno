@@ -11,7 +11,7 @@ export function ApiConnectionDetails({
   return (
     <DetailSection title="API connection">
       {connection === null ? (
-        <p className="px-3 py-2.5 text-xs text-[var(--bo-muted)]">
+        <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
           No API connection is stored at this address.
         </p>
       ) : (

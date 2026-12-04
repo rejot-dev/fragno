@@ -123,7 +123,7 @@ export default function BankAccountsPage({ loaderData, actionData }: Route.Compo
               <Field label="IBAN">
                 <Input className="w-full" name="iban" required />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+              <div className="grid gap-space-150 sm:grid-cols-[8rem_1fr]">
                 <Field label="Account code">
                   <Input
                     className="w-full"
@@ -181,7 +181,7 @@ export default function BankAccountsPage({ loaderData, actionData }: Route.Compo
                       className="hover:underline"
                     >
                       <span className="font-medium text-[var(--bo-fg)]">{account.name}</span>
-                      <span className="ml-2 text-[var(--bo-muted-2)] tabular-nums">
+                      <span className="ml-space-100 text-[var(--bo-muted-2)] tabular-nums">
                         {formatIban(account.iban)}
                       </span>
                     </Link>,

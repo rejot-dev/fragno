@@ -9,7 +9,7 @@ import type { ActionNotice, OrganizationTab } from "./organization-utils";
 import { getRouteErrorMessage, getBackofficeOrganizationNotFound } from "./route-errors";
 
 /** The pages under an organization's tabs share this body, so each one starts where the others do. */
-export const organizationPageBodyClassName = `${backofficePageBodyClassName} flex flex-col gap-4`;
+export const organizationPageBodyClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 
 export function Notice({ notice }: { notice: ActionNotice }) {
   if (!notice) {

@@ -34,7 +34,7 @@ export function RunStopControl({ onStop }: { onStop: () => Promise<void> }) {
           onClick={() => {
             setState({ kind: "confirming" });
           }}
-          className="min-h-8 px-2 text-xs text-[var(--bo-muted)]"
+          className="min-h-8 px-space-100 text-xs text-[var(--bo-muted)]"
         >
           Stop
         </Button>
@@ -42,12 +42,12 @@ export function RunStopControl({ onStop }: { onStop: () => Promise<void> }) {
     case "confirming":
     case "stopping":
       return (
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-space-050">
           <Button
             variant="danger"
             disabled={state.kind === "stopping"}
             onClick={stop}
-            className="min-h-8 px-2 text-xs"
+            className="min-h-8 px-space-100 text-xs"
           >
             {state.kind === "stopping" ? "Stopping…" : "Stop the run"}
           </Button>
@@ -57,7 +57,7 @@ export function RunStopControl({ onStop }: { onStop: () => Promise<void> }) {
             onClick={() => {
               setState({ kind: "idle" });
             }}
-            className="min-h-8 px-2 text-xs"
+            className="min-h-8 px-space-100 text-xs"
           >
             Keep
           </Button>
@@ -65,11 +65,11 @@ export function RunStopControl({ onStop }: { onStop: () => Promise<void> }) {
       );
     case "failed":
       return (
-        <span className="flex min-w-0 items-center gap-1">
+        <span className="flex min-w-0 items-center gap-space-050">
           <span role="alert" className="truncate text-[10px] text-[var(--bo-failed)]">
             {state.error}
           </span>
-          <Button variant="ghost" onClick={stop} className="min-h-8 px-2 text-xs">
+          <Button variant="ghost" onClick={stop} className="min-h-8 px-space-100 text-xs">
             Retry
           </Button>
         </span>

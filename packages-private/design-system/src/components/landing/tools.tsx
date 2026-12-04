@@ -102,7 +102,7 @@ const PACKAGES: readonly MarketplacePackage[] = [
 ];
 
 const columnLabelClassName =
-  "px-5 pt-5 pb-3 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase";
+  "px-space-200 pt-space-200 pb-space-100 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase";
 
 /**
  * The tools a workspace works with: its own connections beside marketplace packages that set
@@ -115,7 +115,7 @@ export function LandingTools() {
     <section aria-labelledby="landing-tools">
       {/* The heading and its explanation, with the connections stepping past the Leyway hub beside
           them from lg, faded out at the top and bottom of their window. */}
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid items-center gap-space-400 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
           <h2 id="landing-tools" className={LANDING_SECTION_TITLE_CLASS_NAME}>
             Use what you have, or start from a package.
@@ -132,7 +132,7 @@ export function LandingTools() {
           </div>
         </div>
       </div>
-      <div className="mt-10">
+      <div className="mt-space-400">
         <div
           className={`grid gap-px overflow-hidden ${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-border)] lg:grid-cols-2`}
         >
@@ -140,12 +140,15 @@ export function LandingTools() {
             <p className={columnLabelClassName}>Connected</p>
             <ul className="divide-y divide-[color:var(--bo-border)] border-t border-[color:var(--bo-border)]">
               {CONNECTIONS.map((connection) => (
-                <li key={connection.name} className="flex min-w-0 items-center gap-3 px-5 py-3.5">
+                <li
+                  key={connection.name}
+                  className="flex min-w-0 items-center gap-space-100 px-space-200 py-space-150"
+                >
                   <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-[var(--bo-panel-2)] text-[var(--bo-muted)]">
                     <Icon name={connection.icon} className="size-4" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline gap-2">
+                    <span className="flex items-baseline gap-space-100">
                       <span className="truncate text-sm font-semibold">{connection.name}</span>
                       <span className="hidden shrink-0 text-[11px] text-[var(--bo-muted-2)] sm:inline">
                         {connection.kind}
@@ -165,24 +168,24 @@ export function LandingTools() {
 
           <div className="flex flex-col bg-[var(--bo-panel-2)]">
             <p className={columnLabelClassName}>From the marketplace</p>
-            <ul className="space-y-2 px-5">
+            <ul className="space-y-space-100 px-space-200">
               {PACKAGES.map((pkg) => (
                 <li
                   key={pkg.slug}
-                  className="rounded-[10px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4"
+                  className="rounded-[10px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150"
                 >
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start justify-between gap-space-150">
                     <div className="min-w-0">
-                      <p className="flex items-baseline gap-2">
+                      <p className="flex items-baseline gap-space-100">
                         <span className="text-sm font-semibold">{pkg.name}</span>
                         <span className="font-mono text-[10px] text-[var(--bo-muted-2)]">
                           v{pkg.version}
                         </span>
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+                      <p className="mt-space-050 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
                         {pkg.summary}
                       </p>
-                      <p className="mt-2 text-[11px] text-[var(--bo-muted-2)]">
+                      <p className="mt-space-100 text-[11px] text-[var(--bo-muted-2)]">
                         Sets up {pkg.setsUp}
                       </p>
                     </div>
@@ -192,7 +195,7 @@ export function LandingTools() {
                       ) : (
                         <Button
                           variant="secondary"
-                          className="min-h-12 rounded-full border border-[color-mix(in_srgb,var(--bo-fg)_18%,transparent)] bg-transparent px-6 text-xs shadow-none hover:bg-[color-mix(in_srgb,var(--bo-fg)_6%,transparent)]"
+                          className="min-h-12 rounded-full border border-[color-mix(in_srgb,var(--bo-fg)_18%,transparent)] bg-transparent px-space-200 text-xs shadow-none hover:bg-[color-mix(in_srgb,var(--bo-fg)_6%,transparent)]"
                           onClick={() => {
                             setInstalled((current) => new Set(current).add(pkg.slug));
                           }}
@@ -207,7 +210,7 @@ export function LandingTools() {
             </ul>
             <Link
               to="/marketplace"
-              className="mt-auto flex items-center gap-2 px-5 pt-6 pb-5 text-sm font-medium text-[var(--bo-fg)] underline decoration-[var(--bo-border-strong)] underline-offset-[5px] hover:decoration-[var(--bo-fg)]"
+              className="mt-auto flex items-center gap-space-100 px-space-200 pt-space-200 pb-space-200 text-sm font-medium text-[var(--bo-fg)] underline decoration-[var(--bo-border-strong)] underline-offset-[5px] hover:decoration-[var(--bo-fg)]"
             >
               Browse the marketplace
               <Icon name="arrow-right" className="size-3.5" />

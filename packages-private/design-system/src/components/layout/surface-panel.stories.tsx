@@ -88,7 +88,7 @@ export function Form() {
     <div className="max-w-3xl">
       <SurfacePanel caption="Rename organization" actions={null}>
         <SurfacePanelBody>
-          <form className="flex max-w-xl flex-col gap-3">
+          <form className="flex max-w-xl flex-col gap-space-100">
             <Field label="Organization name">
               <Input defaultValue="Acme" className="w-full" />
             </Field>

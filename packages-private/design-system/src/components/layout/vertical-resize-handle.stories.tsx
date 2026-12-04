@@ -11,7 +11,7 @@ export function SplitView() {
 
   return (
     <div className="flex h-64 border border-[color:var(--bo-border)]">
-      <div style={{ width }} className="bg-[var(--bo-panel)] p-3 text-xs">
+      <div style={{ width }} className="bg-[var(--bo-panel)] p-space-100 text-xs">
         Left pane: {width}px
       </div>
       <VerticalResizeHandle
@@ -46,7 +46,7 @@ export function SplitView() {
           window.addEventListener("pointerup", onUp);
         }}
       />
-      <div className="flex-1 bg-[var(--bo-panel-2)] p-3 text-xs">Right pane</div>
+      <div className="flex-1 bg-[var(--bo-panel-2)] p-space-100 text-xs">Right pane</div>
     </div>
   );
 }

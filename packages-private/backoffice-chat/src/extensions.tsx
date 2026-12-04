@@ -118,7 +118,7 @@ export function NotificationEventLine({
 export function NotificationEventDetails({ notification }: { notification: PiAgentNotification }) {
   return (
     <>
-      <p className="mb-2 text-[10px] text-[var(--bo-muted-2)]">
+      <p className="mb-space-100 text-[10px] text-[var(--bo-muted-2)]">
         Event {notification.event.id},{" "}
         {notification.routeId === null
           ? "addressed to this agent."

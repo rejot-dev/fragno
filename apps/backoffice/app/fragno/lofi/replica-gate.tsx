@@ -46,7 +46,7 @@ function LofiReplicaSyncNotice({ error }: { error: string }) {
       <div className="pointer-events-auto bg-[var(--bo-panel)] shadow-lg">
         <Callout tone="failed" title="Live updates interrupted">
           <p>What you see may be out of date. Reconnecting…</p>
-          <p className="mt-1 break-words text-[var(--bo-muted)]">{error}</p>
+          <p className="mt-space-050 break-words text-[var(--bo-muted)]">{error}</p>
         </Callout>
       </div>
     </div>

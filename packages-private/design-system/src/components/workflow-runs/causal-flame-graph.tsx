@@ -221,9 +221,9 @@ export function CausalFlameGraph({
     >
       <header
         className={cn(
-          "flex items-center gap-x-4 text-xs",
+          "flex items-center gap-x-space-150 text-xs",
           surface === "card"
-            ? "flex-wrap gap-y-2 px-4 pt-3 pb-2"
+            ? "flex-wrap gap-y-space-100 px-space-150 pt-space-100 pb-space-100"
             : "h-9 border-b border-[color:var(--bo-border)]",
         )}
       >
@@ -235,19 +235,19 @@ export function CausalFlameGraph({
         >
           {title}
         </h3>
-        <p className="flex shrink-0 items-center gap-3 text-[var(--bo-muted)]">
+        <p className="flex shrink-0 items-center gap-space-100 text-[var(--bo-muted)]">
           <Fact noun="event" value={counts.event} />
           <Fact noun="route" value={counts.route} />
           <Fact noun="workflow" value={counts.workflow} />
           <Fact noun="step" value={counts.step} />
           {counts.failed === 0 ? null : (
-            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--bo-failed)]">
+            <span className="inline-flex items-center gap-space-050 font-medium text-[var(--bo-failed)]">
               <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
               {counts.failed} failed
             </span>
           )}
         </p>
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-space-050">
           <TimelineReplayControls
             replay={replay}
             scale={scale}
@@ -262,7 +262,7 @@ export function CausalFlameGraph({
               setFollowing((current) => !current);
             }}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
+              "inline-flex h-7 items-center gap-space-050 rounded-[4px] px-space-100 text-xs transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
               following
                 ? "bg-[color-mix(in_srgb,var(--bo-accent)_12%,transparent)] text-[var(--bo-accent-fg)]"
                 : "text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]",
@@ -283,7 +283,12 @@ export function CausalFlameGraph({
       ) : null}
 
       {/* Instants are centered on their moment, so even flush the chart keeps half a mark of inset. */}
-      <div className={cn("overflow-x-auto pb-1", surface === "card" ? "px-4" : "px-2")}>
+      <div
+        className={cn(
+          "overflow-x-auto pb-space-050",
+          surface === "card" ? "px-space-150" : "px-space-100",
+        )}
+      >
         <div className="min-w-[40rem]">
           <Axis
             scale={scale}
@@ -360,7 +365,7 @@ export function CausalFlameGraph({
 
 function Fact({ noun, value }: { noun: string; value: number }) {
   return (
-    <span className="inline-flex items-baseline gap-1">
+    <span className="inline-flex items-baseline gap-space-050">
       <span className="font-medium text-[var(--bo-fg)] tabular-nums">{value}</span>
       {value === 1 ? noun : `${noun}s`}
     </span>
@@ -400,8 +405,8 @@ function FocusTrail({
     <nav
       aria-label="Zoomed into"
       className={cn(
-        "flex items-center gap-1 border-y border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] py-1.5 text-xs",
-        inset ? "px-4" : "px-1",
+        "flex items-center gap-space-050 border-y border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] py-space-050 text-xs",
+        inset ? "px-space-150" : "px-space-050",
       )}
     >
       <button
@@ -409,13 +414,13 @@ function FocusTrail({
         onClick={() => {
           onFocus(path[0]?.id ?? "");
         }}
-        className="inline-flex items-center gap-1 rounded-[3px] px-1 py-0.5 text-[var(--bo-muted)] transition-colors duration-150 hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
+        className="inline-flex items-center gap-space-050 rounded-[3px] px-space-050 py-space-025 text-[var(--bo-muted)] transition-colors duration-150 hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
       >
         <Icon name="zoom-out" className="size-3" />
         Whole tree
       </button>
       {path.slice(1).map((node, index, rest) => (
-        <span key={node.id} className="flex min-w-0 items-center gap-1">
+        <span key={node.id} className="flex min-w-0 items-center gap-space-050">
           <Icon name="chevron-right" className="size-3 shrink-0 text-[var(--bo-muted-2)]" />
           {index === rest.length - 1 ? (
             <span aria-current="location" className="truncate font-medium">
@@ -427,7 +432,7 @@ function FocusTrail({
               onClick={() => {
                 onFocus(node.id);
               }}
-              className="truncate rounded-[3px] px-1 py-0.5 text-[var(--bo-muted)] transition-colors duration-150 hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
+              className="truncate rounded-[3px] px-space-050 py-space-025 text-[var(--bo-muted)] transition-colors duration-150 hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
             >
               {node.label}
             </button>
@@ -491,7 +496,7 @@ function Axis({
           <span
             key={segment.from}
             title={`Nothing happened for ${formatWorkflowDuration(segment.to - segment.from, "coarse")}`}
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[3px] bg-[var(--bo-panel)] px-1 whitespace-nowrap tabular-nums"
+            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[3px] bg-[var(--bo-panel)] px-space-050 whitespace-nowrap tabular-nums"
             style={{
               left: percent((segment.position + segment.width / 2) / CAUSAL_FLAME_AXIS_HEADROOM),
             }}
@@ -717,8 +722,12 @@ function Bar({
           {instant ? <InstantMark kind={node.kind} selected={selected} /> : null}
           <span
             className={cn(
-              "flex min-w-0 items-baseline gap-1.5 text-xs whitespace-nowrap",
-              instant ? "px-1.5" : labelSide === "start" ? "pr-1.5" : "pr-2 pl-2.5",
+              "flex min-w-0 items-baseline gap-space-050 text-xs whitespace-nowrap",
+              instant
+                ? "px-space-050"
+                : labelSide === "start"
+                  ? "pr-space-050"
+                  : "pr-space-100 pl-space-100",
               // Segments too narrow to name are named by their tooltip instead.
               labelSide === "inside" && "@max-[3.5rem]:invisible",
             )}
@@ -948,7 +957,7 @@ function Tooltip({
   return (
     <div
       role="tooltip"
-      className="pointer-events-none fixed z-50 rounded-[6px] bg-[var(--bo-panel)] p-3 text-xs shadow-[var(--bo-popover-shadow)]"
+      className="pointer-events-none fixed z-50 rounded-[6px] bg-[var(--bo-panel)] p-space-100 text-xs shadow-[var(--bo-popover-shadow)]"
       style={{
         width: TOOLTIP_WIDTH,
         left,
@@ -956,7 +965,7 @@ function Tooltip({
         bottom: below ? undefined : window.innerHeight - anchor.top + TOOLTIP_GAP,
       }}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-space-100">
         <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
         <span className="text-[10px] font-medium tracking-wide text-[var(--bo-muted-2)] uppercase">
           {KIND_LABEL[node.kind]}
@@ -965,13 +974,15 @@ function Tooltip({
           {STATUS_LABEL[node.status]}
         </span>
       </div>
-      <p className="mt-1.5 font-medium [overflow-wrap:anywhere] text-[var(--bo-fg)]">
+      <p className="mt-space-050 font-medium [overflow-wrap:anywhere] text-[var(--bo-fg)]">
         {node.label}
       </p>
       {node.detail === null ? null : (
-        <p className="mt-0.5 [overflow-wrap:anywhere] text-[var(--bo-muted)]">{node.detail}</p>
+        <p className="mt-space-025 [overflow-wrap:anywhere] text-[var(--bo-muted)]">
+          {node.detail}
+        </p>
       )}
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[var(--bo-muted)] tabular-nums">
+      <dl className="mt-space-100 grid grid-cols-[auto_1fr] gap-x-space-100 gap-y-space-025 text-[var(--bo-muted)] tabular-nums">
         <dt className="text-[var(--bo-muted-2)]">At</dt>
         <dd>+{formatWorkflowDuration(causalFlameNodeStart(node) - origin, "fine")}</dd>
         {timing.kind === "span" && timing.startedAt > timing.queuedAt ? (
@@ -1009,7 +1020,7 @@ function Tooltip({
         )}
       </dl>
       {!zoomable ? null : (
-        <p className="mt-2 border-t border-[color:var(--bo-border)] pt-1.5 text-[var(--bo-muted-2)]">
+        <p className="mt-space-100 border-t border-[color:var(--bo-border)] pt-space-050 text-[var(--bo-muted-2)]">
           Double-click to zoom into what it caused
         </p>
       )}
@@ -1020,7 +1031,7 @@ function Tooltip({
 function Key({ idle, canZoom }: { idle: boolean; canZoom: boolean }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className="inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2 text-xs text-[var(--bo-muted)] transition-colors duration-150 hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none data-[popup-open]:bg-[var(--bo-panel-2)] data-[popup-open]:text-[var(--bo-fg)]">
+      <Popover.Trigger className="inline-flex h-7 items-center gap-space-050 rounded-[4px] px-space-100 text-xs text-[var(--bo-muted)] transition-colors duration-150 hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none data-[popup-open]:bg-[var(--bo-panel-2)] data-[popup-open]:text-[var(--bo-fg)]">
         <Icon name="info" className="size-3.5" />
         Key
       </Popover.Trigger>
@@ -1028,9 +1039,9 @@ function Key({ idle, canZoom }: { idle: boolean; canZoom: boolean }) {
         <Popover.Positioner side="bottom" align="end" sideOffset={4} style={{ zIndex: 2147483647 }}>
           <Popover.Popup
             data-backoffice-root
-            className="bo-popover-surface w-64 origin-top-right rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3 text-[11px] text-[var(--bo-muted)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+            className="bo-popover-surface w-64 origin-top-right rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100 text-[11px] text-[var(--bo-muted)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
           >
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div className="grid grid-cols-2 gap-x-space-150 gap-y-space-100">
               <LegendItem label="Event">
                 <span
                   className="size-2 rotate-45 rounded-[1.5px]"
@@ -1065,7 +1076,7 @@ function Key({ idle, canZoom }: { idle: boolean; canZoom: boolean }) {
                 <LegendSwatch color="var(--bo-failed)" />
               </LegendItem>
             </div>
-            <ul className="mt-3 space-y-1 border-t border-[color:var(--bo-border)] pt-2 text-[var(--bo-muted-2)]">
+            <ul className="mt-space-100 space-y-space-050 border-t border-[color:var(--bo-border)] pt-space-100 text-[var(--bo-muted-2)]">
               <li>Drag along the time axis to replay from any moment.</li>
               {canZoom ? <li>Double-click a node to zoom into what it caused.</li> : null}
               {idle ? <li>Hatched gaps are compressed idle time.</li> : null}
@@ -1079,7 +1090,7 @@ function Key({ idle, canZoom }: { idle: boolean; canZoom: boolean }) {
 
 function LegendItem({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-space-050">
       <span aria-hidden="true" className="flex w-4 items-center justify-center">
         {children}
       </span>

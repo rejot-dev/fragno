@@ -146,7 +146,7 @@ function PermissionsSettings({
           ]}
         />
         <SurfacePanelBody>
-          <div className="max-w-3xl space-y-2 text-sm text-pretty text-[var(--bo-muted)]">
+          <div className="max-w-3xl space-y-space-100 text-sm text-pretty text-[var(--bo-muted)]">
             <p>
               These base role grants were resolved on the server by the production authority
               resolver. An individual action may still be denied by delegation, resource,
@@ -179,11 +179,11 @@ function PermissionsSettings({
               </BackofficeStatusLight>
             }
           >
-            <p className="border-t border-[color:var(--bo-border)] px-4 py-3 text-sm text-[var(--bo-muted)]">
+            <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm text-[var(--bo-muted)]">
               {presentation.detail}
             </p>
             {entry.grants.length > 0 ? (
-              <div className="grid gap-x-6 gap-y-4 border-t border-[color:var(--bo-border)] p-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-x-space-200 gap-y-space-150 border-t border-[color:var(--bo-border)] p-space-150 sm:grid-cols-2 xl:grid-cols-3">
                 {[...permissionsByNamespace.entries()]
                   .sort(([leftNamespace], [rightNamespace]) =>
                     leftNamespace.localeCompare(rightNamespace),
@@ -193,11 +193,11 @@ function PermissionsSettings({
                       <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                         {namespace}
                       </p>
-                      <ul className="mt-2 space-y-1.5">
+                      <ul className="mt-space-100 space-y-space-050">
                         {permissions.map((permission) => (
                           <li
                             key={permission.permission}
-                            className="flex items-center gap-2 text-xs text-[var(--bo-fg)]"
+                            className="flex items-center gap-space-100 text-xs text-[var(--bo-fg)]"
                           >
                             <Icon
                               name="check"
@@ -232,7 +232,7 @@ export default function BackofficeSettings({ loaderData }: Route.ComponentProps)
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Leyway settings</h1>
       <SettingsTabs active="permissions" />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
         <PermissionsSettings me={backofficeContext.me} authority={loaderData} />
       </div>
     </div>

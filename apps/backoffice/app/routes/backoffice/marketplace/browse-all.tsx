@@ -62,16 +62,16 @@ export default function BackofficeMarketplaceBrowseAll({ loaderData }: Route.Com
   const isOrganizationCatalog = catalog === "organization";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-space-200">
       <MarketplaceCatalogViewTabs scope={selectedScope} catalog={catalog} activeView="all" />
       {listings.length === 0 ? (
-        <section className="bo-panel-surface bg-[var(--bo-panel)] px-6 py-16 text-center">
+        <section className="bo-panel-surface bg-[var(--bo-panel)] px-space-200 py-space-600 text-center">
           <h2 className="text-2xl font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
             {isOrganizationCatalog
               ? "No automations published for your organization yet."
               : "No published automations yet."}
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+          <p className="mx-auto mt-space-100 max-w-xl text-sm leading-6 text-pretty text-[var(--bo-muted)]">
             {isOrganizationCatalog
               ? "Packages published with organization visibility appear here for members only."
               : "Published packages will appear here when they are ready to install."}
@@ -79,7 +79,7 @@ export default function BackofficeMarketplaceBrowseAll({ loaderData }: Route.Com
         </section>
       ) : (
         <section aria-labelledby="all-marketplace-heading">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-3 px-1">
+          <div className="mb-space-100 flex flex-wrap items-end justify-between gap-space-100 px-space-050">
             <h2
               id="all-marketplace-heading"
               className="text-lg font-semibold tracking-tight text-[var(--bo-fg)]"
@@ -92,7 +92,7 @@ export default function BackofficeMarketplaceBrowseAll({ loaderData }: Route.Com
             </p>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-space-100 lg:grid-cols-2 xl:grid-cols-3">
             {listings.map((listing) => (
               <MarketplaceListingCard
                 key={listing.listingId}
@@ -110,7 +110,7 @@ export default function BackofficeMarketplaceBrowseAll({ loaderData }: Route.Com
       )}
 
       {hasNextPage && nextCursor ? (
-        <div className="flex justify-center pt-1">
+        <div className="flex justify-center pt-space-050">
           <ButtonLink to={marketplacePagePath(basePath, nextCursor)} variant="secondary">
             Show more automations →
           </ButtonLink>

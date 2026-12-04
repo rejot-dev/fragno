@@ -1156,7 +1156,7 @@ test("each settled turn is recorded once as a pi Automations event", async () =>
   const scope: BackofficeContextScope = {
     kind: "project",
     owner: { kind: "org", orgId: "events-org", jurisdiction: null },
-    projectId: "p-1",
+    projectId: "project-1",
   };
   await runBackofficeScenario(
     defineBackofficeScenario({
@@ -1220,7 +1220,7 @@ test("agent changes and the turns a stop cuts off are recorded as pi events of w
   const scope: BackofficeContextScope = {
     kind: "project",
     owner: { kind: "org", orgId: "changes-org", jurisdiction: null },
-    projectId: "p-1",
+    projectId: "project-1",
   };
   const ada = scopeExecution(scope, "ada");
   const reviewer = {
@@ -1307,7 +1307,7 @@ test("agent changes and the turns a stop cuts off are recorded as pi events of w
                 scope: {
                   kind: "project",
                   owner: { kind: "org", orgId: "changes-org", jurisdiction: null },
-                  projectId: "p-1",
+                  projectId: "project-1",
                 },
                 agentName: "reviewer",
               },
@@ -2062,7 +2062,7 @@ test("a forwarded turn event reaches a same-named agent of another scope", async
   const projectScope: BackofficeContextScope = {
     kind: "project",
     owner: { kind: "org", orgId, jurisdiction: null },
-    projectId: "p-1",
+    projectId: "project-1",
   };
   await runBackofficeScenario(
     defineBackofficeScenario({
@@ -2104,7 +2104,7 @@ test("a forwarded turn event reaches a same-named agent of another scope", async
             targetScope: {
               kind: "project",
               owner: { kind: "org", orgIdTemplate: orgId },
-              projectIdTemplate: "p-1",
+              projectIdTemplate: "project-1",
             },
           },
         }),

@@ -9,13 +9,13 @@ export function LandingPartners() {
     <section aria-labelledby="landing-partners">
       <h2
         id="landing-partners"
-        className="font-heading text-center text-xl font-light tracking-[-0.02em] text-balance sm:text-2xl"
+        className="text-center font-heading text-xl font-medium tracking-[-0.01em] text-balance sm:text-2xl"
       >
         Set up with our partners
       </h2>
       {/* Tiles keep a sixth of the row however few there are, centered, so a short list still
           reads as part of a wall of logos. */}
-      <ul className="mt-12 flex flex-wrap justify-center gap-1.5">
+      <ul className="mt-heading flex flex-wrap justify-center gap-space-050">
         <li className="basis-[calc(50%-0.1875rem)] sm:basis-[calc((100%-0.75rem)/3)] lg:basis-[calc((100%-1.875rem)/6)]">
           <a
             href="https://www.velocity-ai.nl/"

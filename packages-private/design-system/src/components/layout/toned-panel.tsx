@@ -16,10 +16,10 @@ export function TonedPanel({
     <section
       aria-label={label}
       data-tone={tone}
-      className="bo-status-tone bo-status-surface min-w-0 border p-3"
+      className="bo-status-tone bo-status-surface min-w-0 border p-space-100"
     >
       {label ? (
-        <p className="mb-3 text-[9px] font-semibold tracking-[0.2em] uppercase opacity-80">
+        <p className="mb-space-100 text-[9px] font-semibold tracking-[0.2em] uppercase opacity-80">
           {label}
         </p>
       ) : null}

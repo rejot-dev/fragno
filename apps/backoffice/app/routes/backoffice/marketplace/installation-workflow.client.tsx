@@ -142,7 +142,7 @@ function SynchronizedMarketplaceInstallationWorkflow({
       return requested ? (
         <InstallationWorkflowSurface state="complete" onClose={onClose}>
           <InstallationWorkflowNotice message="Installation complete." />
-          <ButtonLink to={installedFolderHref} variant="secondary" className="mt-4">
+          <ButtonLink to={installedFolderHref} variant="secondary" className="mt-space-150">
             Open folder
           </ButtonLink>
         </InstallationWorkflowSurface>
@@ -190,7 +190,7 @@ function SynchronizedMarketplaceInstallationWorkflow({
         />
       )}
       {ingestion.status === "complete" ? (
-        <ButtonLink to={installedFolderHref} variant="secondary" className="mt-4">
+        <ButtonLink to={installedFolderHref} variant="secondary" className="mt-space-150">
           Open folder
         </ButtonLink>
       ) : null}
@@ -288,18 +288,18 @@ function InstallationWorkflowSurface({
 
   return (
     <section className="min-w-0">
-      <div className="mb-5 flex items-center justify-between gap-4 border-b border-[color:var(--bo-border)] pb-4">
+      <div className="mb-space-200 flex items-center justify-between gap-space-150 border-b border-[color:var(--bo-border)] pb-space-150">
         <div>
           <p className="text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
             Installation
           </p>
-          <h3 className="mt-1 text-lg font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
+          <h3 className="mt-space-050 text-lg font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
             {status.title}
           </h3>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-space-050">
           <span
-            className={`inline-flex min-h-6 items-center px-2 text-[9px] tracking-[0.12em] uppercase ${status.className}`}
+            className={`inline-flex min-h-6 items-center px-space-100 text-[9px] tracking-[0.12em] uppercase ${status.className}`}
           >
             {status.label}
           </span>
@@ -312,7 +312,7 @@ function InstallationWorkflowSurface({
       </div>
       {children}
       {state === "failed" && onClose ? (
-        <Button type="button" variant="secondary" onClick={onClose} className="mt-4">
+        <Button type="button" variant="secondary" onClick={onClose} className="mt-space-150">
           Back to install form
         </Button>
       ) : null}

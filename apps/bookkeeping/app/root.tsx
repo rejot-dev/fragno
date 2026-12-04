@@ -44,7 +44,7 @@ export default function Root() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-6 py-20">
+    <main className="mx-auto max-w-2xl space-y-space-200 px-space-200 py-space-800">
       <h1 className="text-3xl font-semibold">
         {isRouteErrorResponse(error) && error.status === 404
           ? "Page not found"

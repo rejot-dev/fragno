@@ -130,7 +130,7 @@ export default function AccountPage({ loaderData, actionData, params }: Route.Co
               submit="Save account"
               result={actionData}
             >
-              <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+              <div className="grid gap-space-150 sm:grid-cols-[1fr_10rem]">
                 <Field label="Name">
                   <Input className="w-full" name="name" defaultValue={account.name} required />
                 </Field>
@@ -147,7 +147,7 @@ export default function AccountPage({ loaderData, actionData, params }: Route.Co
               </div>
               {/* A bank account's lines come from its bank, which names no dimension values. */}
               {books.dimensions.length > 0 && account.sourceKinds === null ? (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-space-150 sm:grid-cols-2">
                   {books.dimensions.map((dimension) => (
                     <Field key={dimension.id} label={dimension.name}>
                       <Select

@@ -12,7 +12,7 @@ export type PillVariant = "filled" | "outlined";
 export type PillSize = "default" | "compact";
 
 const BASE =
-  "group/pill inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold no-underline transition-[background-color,opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bo-fg)] disabled:cursor-not-allowed disabled:opacity-60";
+  "group/pill inline-flex items-center justify-center gap-space-100 rounded-full text-sm font-semibold no-underline transition-[background-color,opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bo-fg)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS: Record<PillVariant, string> = {
   filled: "bg-[var(--bo-fg)] text-[var(--bo-bg)] hover:opacity-85 active:scale-[0.98]",
@@ -22,8 +22,8 @@ const VARIANTS: Record<PillVariant, string> = {
 const OUTLINED_HOVER = "hover:bg-[color-mix(in_srgb,var(--bo-fg)_10%,transparent)]";
 
 const SIZES: Record<PillSize, string> = {
-  default: "min-h-12 px-6",
-  compact: "min-h-10 px-5",
+  default: "min-h-12 px-space-200",
+  compact: "min-h-10 px-space-200",
 };
 
 /**

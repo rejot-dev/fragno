@@ -48,20 +48,20 @@ export function LandingGenerativeUi() {
       title="Forms made for the question at hand."
       visual={
         <div className="grid border border-[color:var(--bo-border)] bg-[var(--bo-panel)] shadow-[var(--bo-panel-shadow)] lg:grid-cols-[0.34fr_0.66fr]">
-          <div className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-5 lg:border-r lg:border-b-0">
-            <div className="flex items-center justify-between gap-3">
+          <div className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-200 lg:border-r lg:border-b-0">
+            <div className="flex items-center justify-between gap-space-100">
               <span className="font-mono text-[11px] text-[var(--bo-muted)]">
                 approve-invoice.workflow.js
               </span>
             </div>
-            <div className="mt-3">
+            <div className="mt-space-100">
               <BackofficeStatusLight tone={sent ? "live" : "waiting"} role="status">
                 {sent ? "Running" : "Waiting for you"}
               </BackofficeStatusLight>
             </div>
-            <ol className="mt-5 space-y-3">
+            <ol className="mt-space-200 space-y-space-100">
               {steps.map((step) => (
-                <li key={step.label} className="flex items-center gap-3 text-sm">
+                <li key={step.label} className="flex items-center gap-space-100 text-sm">
                   <StepMark state={step.state} />
                   <span className={cn(step.state === "pending" && "text-[var(--bo-muted-2)]")}>
                     {step.label}
@@ -71,10 +71,10 @@ export function LandingGenerativeUi() {
             </ol>
           </div>
 
-          <form onSubmit={send} className="space-y-5 p-5 sm:p-6">
+          <form onSubmit={send} className="space-y-space-200 p-space-200 sm:p-space-200">
             <div>
               <h3 className="text-xl font-semibold tracking-[-0.02em]">Approve invoice INV-2041</h3>
-              <p className="mt-1 text-sm text-[var(--bo-muted)]">
+              <p className="mt-space-050 text-sm text-[var(--bo-muted)]">
                 Two lines differ from the purchase order.
               </p>
             </div>

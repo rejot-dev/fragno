@@ -51,7 +51,7 @@ export function headers() {
 export default function FirmAdministrationUsage({ loaderData, params }: Route.ComponentProps) {
   const { firmName, clientName, administration, month, usage } = loaderData;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={
           <Link

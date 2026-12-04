@@ -372,14 +372,14 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
   const activeAccounts = books.accounts.filter((account) => account.active);
   const difference = debits - credits;
   const grid =
-    "grid items-center gap-2 md:grid-cols-[minmax(14rem,18rem)_1fr_8.5rem_8.5rem_2.25rem]";
+    "grid items-center gap-space-100 md:grid-cols-[minmax(14rem,18rem)_1fr_8.5rem_8.5rem_2.25rem]";
 
   const form = (
     <SurfaceCard>
       <Form method="post">
         <SurfacePanelBody>
           {document === null ? null : (
-            <div className="mb-4 grid gap-4 md:grid-cols-[11rem_1fr]">
+            <div className="mb-space-150 grid gap-space-150 md:grid-cols-[11rem_1fr]">
               <input type="hidden" name="documentId" value={document.id} />
               {proposal === null ? null : (
                 <p className="text-sm text-pretty text-[var(--bo-muted)] md:col-span-2">
@@ -408,14 +408,14 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
             <>
               <input type="hidden" name="transactionId" value={transaction.id} />
               {transactionProposal === null ? null : (
-                <p className="mb-4 text-sm text-pretty text-[var(--bo-muted)]">
+                <p className="mb-space-150 text-sm text-pretty text-[var(--bo-muted)]">
                   Filled in from the bookkeeping agent&apos;s proposal. Check it against the bank
                   transaction before posting.
                 </p>
               )}
             </>
           )}
-          <div className="grid gap-4 md:grid-cols-[14rem_11rem_11rem_1fr]">
+          <div className="grid gap-space-150 md:grid-cols-[14rem_11rem_11rem_1fr]">
             <Field label="Journal">
               <Select
                 name="journalId"
@@ -475,10 +475,10 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
           </div>
         </SurfacePanelBody>
 
-        <div className="border-t border-[color:var(--bo-border)] px-4 pt-3 pb-2">
+        <div className="border-t border-[color:var(--bo-border)] px-space-150 pt-space-100 pb-space-100">
           <div
             aria-hidden="true"
-            className={`${grid} hidden pb-2 text-xs font-medium text-[var(--bo-muted-2)] md:grid`}
+            className={`${grid} hidden pb-space-100 text-xs font-medium text-[var(--bo-muted-2)] md:grid`}
           >
             <span>Account</span>
             <span>Description</span>
@@ -488,19 +488,19 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
           </div>
           {bankLine === null ? null : (
             <div
-              className={`${grid} border-b border-[var(--bo-border)] py-2 text-sm`}
+              className={`${grid} border-b border-[var(--bo-border)] py-space-100 text-sm`}
               aria-label="The bank's line"
             >
-              <span className="px-3">{accountLabel(bankLine.account)}</span>
-              <span className="px-3 text-[var(--bo-muted)]">
+              <span className="px-space-100">{accountLabel(bankLine.account)}</span>
+              <span className="px-space-100 text-[var(--bo-muted)]">
                 As the bank booked it, {formatDate(transaction!.bookingDate)}
               </span>
-              <span className="px-3 text-right tabular-nums">
+              <span className="px-space-100 text-right tabular-nums">
                 {bankLine.side === "debit"
                   ? formatAmount(bankLine.amountMinor, functionalDigits)
                   : ""}
               </span>
-              <span className="px-3 text-right tabular-nums">
+              <span className="px-space-100 text-right tabular-nums">
                 {bankLine.side === "credit"
                   ? formatAmount(bankLine.amountMinor, functionalDigits)
                   : ""}
@@ -522,7 +522,7 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
             return (
               <fieldset
                 key={line.key}
-                className="space-y-2 border-b border-[var(--bo-border)] py-2 last:border-b-0"
+                className="space-y-space-100 border-b border-[var(--bo-border)] py-space-100 last:border-b-0"
                 aria-label={label}
               >
                 <div className={grid}>
@@ -576,7 +576,7 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
                   </IconButton>
                 </div>
                 {details ? (
-                  <div className="flex flex-wrap items-center gap-2 md:pl-4">
+                  <div className="flex flex-wrap items-center gap-space-100 md:pl-space-150">
                     {control ? (
                       <>
                         <div className="w-64">
@@ -596,7 +596,7 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
                             }
                           />
                         </div>
-                        <label className="flex items-center gap-2 text-xs text-[var(--bo-muted)]">
+                        <label className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
                           Due
                           <Input
                             aria-label={`${label} due date`}
@@ -668,7 +668,7 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
           })}
           <Button
             variant="ghost"
-            className="mt-1"
+            className="mt-space-050"
             onClick={() => {
               setLines((current) => [
                 ...current,
@@ -681,8 +681,11 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--bo-border)] px-4 py-3">
-          <div className="flex flex-wrap items-center gap-4 text-sm tabular-nums" role="status">
+        <div className="flex flex-wrap items-center justify-between gap-space-100 border-t border-[color:var(--bo-border)] px-space-150 py-space-100">
+          <div
+            className="flex flex-wrap items-center gap-space-150 text-sm tabular-nums"
+            role="status"
+          >
             <span className="text-[var(--bo-muted)]">
               Debits{" "}
               <span className="font-semibold text-[var(--bo-fg)]">
@@ -703,7 +706,7 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
               </BackofficeStatusLight>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-space-100">
             <ButtonLink
               variant="ghost"
               to={
@@ -725,7 +728,7 @@ export default function NewEntryPage({ loaderData, actionData }: Route.Component
             </Button>
           </div>
         </div>
-        <div className="px-4 pb-3 empty:hidden">
+        <div className="px-space-150 pb-space-100 empty:hidden">
           <FormError result={actionData} intent={INTENT} />
         </div>
       </Form>

@@ -74,13 +74,17 @@ export default function BackofficeOrganizationResendOutbox() {
 
   if (configError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{configError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {configError}
+      </div>
     );
   }
 
   if (outboxError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{outboxError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {outboxError}
+      </div>
     );
   }
 
@@ -88,40 +92,42 @@ export default function BackofficeOrganizationResendOutbox() {
   const detailVisibility = isDetailRoute ? "block" : "hidden lg:block";
 
   return (
-    <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+    <section className="grid min-w-0 gap-space-150 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
       <div
-        className={`${listVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${listVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               Outgoing
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">Outgoing email log</h2>
+            <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+              Outgoing email log
+            </h2>
           </div>
-          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {emails.length} shown
           </span>
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-space-150 space-y-space-100">
           <Link
             to={`${basePath}/send`}
             aria-current={isSendRoute ? "page" : undefined}
             className={
               isSendRoute
-                ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-3 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-                : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
+                ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+                : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
             }
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-space-100">
               <div>
                 <p className="text-sm font-semibold text-[var(--bo-fg)]">Send</p>
-                <p className="mt-1 text-xs text-[var(--bo-muted-2)]">
+                <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">
                   Queue a new outgoing email from this connection.
                 </p>
               </div>
-              <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2 py-1 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+              <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
                 Compose
               </span>
             </div>
@@ -157,50 +163,52 @@ export default function BackofficeOrganizationResendOutbox() {
                   aria-current={isSelected ? "page" : undefined}
                   className={
                     isSelected
-                      ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-3 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-                      : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
+                      ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+                      : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
                   }
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-space-100">
                     <div>
                       <p className="text-sm font-semibold text-[var(--bo-fg)]">{subject}</p>
-                      <p className="mt-1 text-xs text-[var(--bo-muted-2)]">{recipients}</p>
+                      <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">{recipients}</p>
                       {email.from ? (
-                        <p className="mt-1 text-xs text-[var(--bo-muted-2)]">From: {email.from}</p>
+                        <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">
+                          From: {email.from}
+                        </p>
                       ) : null}
                     </div>
                     <span
-                      className={`border px-2 py-1 text-[9px] tracking-[0.22em] uppercase ${statusTone}`}
+                      className={`border px-space-100 py-space-050 text-[9px] tracking-[0.22em] uppercase ${statusTone}`}
                     >
                       {email.status}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--bo-muted-2)]">
+                  <div className="mt-space-100 flex flex-wrap items-center gap-space-100 text-[11px] text-[var(--bo-muted-2)]">
                     <span>{timingLabel}</span>
                     {eventLabel ? <span>· {eventLabel}</span> : null}
                   </div>
                   {errorLabel ? (
-                    <p className="mt-2 text-[11px] text-red-500">{errorLabel}</p>
+                    <p className="mt-space-100 text-[11px] text-red-500">{errorLabel}</p>
                   ) : null}
                 </Link>
               );
             })
           ) : (
-            <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3 text-sm text-[var(--bo-muted)]">
+            <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-sm text-[var(--bo-muted)]">
               No outgoing emails yet. Use Send to queue your first message.
             </div>
           )}
         </div>
 
         {hasNextPage ? (
-          <p className="mt-4 text-xs text-[var(--bo-muted-2)]">
+          <p className="mt-space-150 text-xs text-[var(--bo-muted-2)]">
             Showing the latest 50 outgoing emails. Use pagination in the fragment API to load more.
           </p>
         ) : null}
       </div>
 
       <div
-        className={`${detailVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${detailVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <Outlet
           context={{

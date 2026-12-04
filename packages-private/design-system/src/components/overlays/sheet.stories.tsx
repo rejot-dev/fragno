@@ -27,7 +27,7 @@ export function Menu() {
       </Button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen} title="Menu">
         <SheetSection label="Sections">
-          <nav aria-label="All sections" className="grid grid-cols-2 gap-2">
+          <nav aria-label="All sections" className="grid grid-cols-2 gap-space-100">
             {sections.map((item) => (
               <SidebarNavigationItem key={item.to} item={item} collapsed={false} />
             ))}

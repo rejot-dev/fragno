@@ -82,7 +82,7 @@ export default function NewClient({ loaderData, actionData, params }: Route.Comp
   // Keep the identifier of a failed attempt, so trying again finds what it made.
   const externalId = actionData?.externalId ?? loaderData.externalId;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={
           <Link to={`/f/${params.slug}`} className="hover:underline">
@@ -95,7 +95,7 @@ export default function NewClient({ loaderData, actionData, params }: Route.Comp
       />
       <div className="max-w-2xl">
         <FormContainer title="Client">
-          <Form method="post" className="space-y-4">
+          <Form method="post" className="space-y-space-150">
             <input type="hidden" name="externalId" value={externalId} />
             <Field label="Client name">
               <Input className="w-full" name="name" autoComplete="organization" required />

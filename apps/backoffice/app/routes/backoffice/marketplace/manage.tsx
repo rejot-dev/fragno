@@ -295,7 +295,7 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
           : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[
           { label: "Leyway", to: "/backoffice" },
@@ -333,23 +333,23 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
       />
 
       {notification ? (
-        <div className="border border-emerald-400/40 bg-emerald-500/12 p-4 text-sm text-emerald-700 dark:text-emerald-200">
+        <div className="border border-emerald-400/40 bg-emerald-500/12 p-space-150 text-sm text-emerald-700 dark:text-emerald-200">
           {notification}
         </div>
       ) : null}
       {actionData?.message ? (
-        <div className="border border-red-400/40 bg-red-500/8 p-4 text-sm text-red-700 dark:text-red-200">
+        <div className="border border-red-400/40 bg-red-500/8 p-space-150 text-sm text-red-700 dark:text-red-200">
           {actionData.message}
         </div>
       ) : null}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-4">
+      <div className="grid gap-space-150 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="space-y-space-150">
           <FormContainer
             eyebrow="Catalog metadata"
             title="Edit listing presentation"
             description="This metadata describes the marketplace entry independently of its future uploaded package."
           >
-            <Form method="post" className="space-y-4">
+            <Form method="post" className="space-y-space-150">
               <input type="hidden" name="intent" value="update" />
               <input type="hidden" name="visibility" value={visibility} />
               <Field label="Name">
@@ -385,7 +385,7 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
             title="Add a draft version"
             description="Only the semantic version is recorded for now. A named upload can be attached later."
           >
-            <Form method="post" className="space-y-4">
+            <Form method="post" className="space-y-space-150">
               <input type="hidden" name="intent" value="add-version" />
               <input type="hidden" name="visibility" value={visibility} />
               <Field label="Version">
@@ -398,12 +398,12 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
           </FormContainer>
         </div>
 
-        <aside className="space-y-4">
-          <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
+        <aside className="space-y-space-150">
+          <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
             <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
               Listing state
             </p>
-            <dl className="mt-4 space-y-3 text-sm">
+            <dl className="mt-space-150 space-y-space-100 text-sm">
               <StateRow label="Status" value={listing.status} />
               <StateRow label="Publisher" value={listing.publisherName} />
               <StateRow
@@ -418,13 +418,16 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
               />
             </dl>
             {listing.status !== "archived" ? (
-              <Form method="post" className="mt-5 border-t border-[color:var(--bo-border)] pt-4">
+              <Form
+                method="post"
+                className="mt-space-200 border-t border-[color:var(--bo-border)] pt-space-150"
+              >
                 <input type="hidden" name="intent" value="archive" />
                 <input type="hidden" name="visibility" value={visibility} />
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full border border-red-400/40 bg-red-500/8 px-3 py-2 text-[10px] font-semibold tracking-[0.18em] text-red-700 uppercase hover:border-red-400/70 dark:text-red-200"
+                  className="w-full border border-red-400/40 bg-red-500/8 px-space-100 py-space-100 text-[10px] font-semibold tracking-[0.18em] text-red-700 uppercase hover:border-red-400/70 dark:text-red-200"
                 >
                   Archive listing
                 </button>
@@ -432,11 +435,11 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
             ) : null}
           </section>
 
-          <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
+          <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
             <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
               Versions
             </p>
-            <div className="mt-3 space-y-3">
+            <div className="mt-space-100 space-y-space-100">
               {versions.map((version) => {
                 const canRestore =
                   listing.status === "archived" &&
@@ -445,19 +448,19 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
                 return (
                   <article
                     key={version.version}
-                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3"
+                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-space-100">
                       <span className="font-mono text-xs font-semibold text-[var(--bo-fg)]">
                         v{version.version}
                       </span>
                       <VersionStatus status={version.status} />
                     </div>
-                    <p className="mt-2 text-[10px] text-[var(--bo-muted-2)]">
+                    <p className="mt-space-100 text-[10px] text-[var(--bo-muted-2)]">
                       {versionDateFormatter.format(new Date(version.createdAt))}
                     </p>
                     {version.status === "draft" || canRestore ? (
-                      <Form method="post" className="mt-3">
+                      <Form method="post" className="mt-space-100">
                         <input type="hidden" name="intent" value="publish" />
                         <input type="hidden" name="visibility" value={visibility} />
                         <input type="hidden" name="version" value={version.version} />
@@ -484,7 +487,7 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
                   result: { versionCursor: nextVersionCursor },
                 })}
                 variant="secondary"
-                className="mt-3 w-full"
+                className="mt-space-100 w-full"
               >
                 Older versions →
               </ButtonLink>
@@ -498,7 +501,7 @@ export default function BackofficeMarketplaceManage({ loaderData }: Route.Compon
 
 function StateRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex items-start justify-between gap-space-100">
       <dt className="text-[var(--bo-muted-2)]">{label}</dt>
       <dd className="text-right text-[var(--bo-fg)]">{value}</dd>
     </div>
@@ -510,8 +513,8 @@ function VersionStatus({ status }: { status: "draft" | "published" }) {
     <span
       className={
         status === "published"
-          ? "border border-emerald-400/40 px-2 py-1 text-[8px] tracking-[0.16em] text-emerald-700 uppercase dark:text-emerald-200"
-          : "border border-amber-400/40 px-2 py-1 text-[8px] tracking-[0.16em] text-amber-700 uppercase dark:text-amber-200"
+          ? "border border-emerald-400/40 px-space-100 py-space-050 text-[8px] tracking-[0.16em] text-emerald-700 uppercase dark:text-emerald-200"
+          : "border border-amber-400/40 px-space-100 py-space-050 text-[8px] tracking-[0.16em] text-amber-700 uppercase dark:text-amber-200"
       }
     >
       {status}

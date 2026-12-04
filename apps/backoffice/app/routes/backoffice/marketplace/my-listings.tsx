@@ -124,15 +124,15 @@ export default function BackofficeMarketplaceMyListings({ loaderData }: Route.Co
   const organizationSlug = selectedScope.kind === "org" ? selectedScope.organization.slug : null;
 
   return (
-    <div className="space-y-4">
-      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="space-y-space-150">
+      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
+        <div className="flex flex-col gap-space-150 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
               Publisher workspace
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">My listings</h2>
-            <p className="mt-1 max-w-2xl text-sm text-[var(--bo-muted)]">
+            <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">My listings</h2>
+            <p className="mt-space-050 max-w-2xl text-sm text-[var(--bo-muted)]">
               Review drafts, published versions, and archived catalog entries owned by this scope.
             </p>
           </div>
@@ -145,7 +145,10 @@ export default function BackofficeMarketplaceMyListings({ loaderData }: Route.Co
             </ButtonLink>
           ) : null}
         </div>
-        <Form method="get" className="mt-4 flex flex-col gap-3 md:flex-row md:items-end">
+        <Form
+          method="get"
+          className="mt-space-150 flex flex-col gap-space-100 md:flex-row md:items-end"
+        >
           {organizationSlug ? (
             <Field label="Marketplace" className="md:w-48">
               <Select
@@ -177,16 +180,16 @@ export default function BackofficeMarketplaceMyListings({ loaderData }: Route.Co
       </section>
 
       {listings.length === 0 ? (
-        <section className="border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-6 py-16 text-center">
+        <section className="border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-space-200 py-space-600 text-center">
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             No listings
           </p>
-          <h2 className="mt-3 text-2xl font-semibold text-[var(--bo-fg)]">
+          <h2 className="mt-space-100 text-2xl font-semibold text-[var(--bo-fg)]">
             This publisher has no {status ?? "marketplace"} listings.
           </h2>
         </section>
       ) : (
-        <section className="space-y-3">
+        <section className="space-y-space-100">
           {listings.map((listing) => {
             const listingPath = organizationSlug
               ? marketplaceListingManagePath({
@@ -204,7 +207,7 @@ export default function BackofficeMarketplaceMyListings({ loaderData }: Route.Co
             const content = (
               <>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-space-100">
                     <StatusBadge status={listing.status} />
                     <span className="text-[10px] text-[var(--bo-muted-2)]">
                       {listing.latestPublishedVersion
@@ -212,14 +215,16 @@ export default function BackofficeMarketplaceMyListings({ loaderData }: Route.Co
                         : "not published"}
                     </span>
                   </div>
-                  <h2 className="mt-3 text-xl font-semibold text-[var(--bo-fg)]">{listing.name}</h2>
-                  <p className="mt-1 text-xs text-[var(--bo-muted)]">{listing.category}</p>
+                  <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+                    {listing.name}
+                  </h2>
+                  <p className="mt-space-050 text-xs text-[var(--bo-muted)]">{listing.category}</p>
                 </div>
                 <div className="text-left md:text-right">
                   <p className="text-[10px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
                     Updated
                   </p>
-                  <p className="mt-1 text-sm text-[var(--bo-fg)]">
+                  <p className="mt-space-050 text-sm text-[var(--bo-fg)]">
                     {updatedAtFormatter.format(new Date(listing.updatedAt))}
                   </p>
                 </div>
@@ -229,14 +234,14 @@ export default function BackofficeMarketplaceMyListings({ loaderData }: Route.Co
               <Link
                 key={listing.listingId}
                 to={listingPath}
-                className="grid gap-4 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-5 transition-colors hover:border-[color:var(--bo-accent)] hover:bg-[var(--bo-panel-2)] md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+                className="grid gap-space-150 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-200 transition-colors hover:border-[color:var(--bo-accent)] hover:bg-[var(--bo-panel-2)] md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
               >
                 {content}
               </Link>
             ) : (
               <article
                 key={listing.listingId}
-                className="grid gap-4 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+                className="grid gap-space-150 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-200 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
               >
                 {content}
               </article>
@@ -273,7 +278,9 @@ function StatusBadge({ status }: { status: MarketplaceListingStatus }) {
         : "border-[color:var(--bo-border)] text-[var(--bo-muted)]";
 
   return (
-    <span className={`border px-2 py-1 text-[9px] tracking-[0.18em] uppercase ${tone}`}>
+    <span
+      className={`border px-space-100 py-space-050 text-[9px] tracking-[0.18em] uppercase ${tone}`}
+    >
       {status}
     </span>
   );

@@ -14,6 +14,7 @@ import { LandingHeroPhoto } from "./hero-photo";
 import { LandingPageColumn } from "./landing-section";
 import { LandingLivePages } from "./live-pages";
 import { LandingPartners } from "./partners";
+import { LandingPricing } from "./pricing";
 import { LandingTools } from "./tools";
 import { LandingWorkspaces } from "./workspaces";
 
@@ -83,7 +84,7 @@ export function AgentsWrite() {
 
 export function Cases() {
   return (
-    <div className="py-16 lg:py-24">
+    <div className="py-space-600 lg:py-space-800">
       <LandingCases />
     </div>
   );
@@ -187,4 +188,8 @@ export function About() {
 
 export function GetStarted() {
   return <LandingGetStarted />;
+}
+
+export function Pricing() {
+  return <LandingPricing />;
 }

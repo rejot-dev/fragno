@@ -208,7 +208,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
           resultIntent: "open-fiscal-year",
           submit: "Open fiscal year",
           children: (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-space-150 sm:grid-cols-2">
               <Field label="Name">
                 <Input
                   className="w-full"
@@ -231,23 +231,23 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
           ),
         })}
       >
-        <div className="space-y-5 border-t border-[color:var(--bo-border)] p-4">
+        <div className="space-y-space-200 border-t border-[color:var(--bo-border)] p-space-150">
           {books.fiscalYears.map((year) => (
-            <div key={year.id} className="space-y-2">
+            <div key={year.id} className="space-y-space-100">
               <h3 className="text-sm font-semibold text-[var(--bo-fg)]">
                 {year.name}
-                <span className="ml-2 font-normal text-[var(--bo-muted)] tabular-nums">
+                <span className="ml-space-100 font-normal text-[var(--bo-muted)] tabular-nums">
                   {formatDateRange(year.startDate, year.endDate)}
                 </span>
               </h3>
-              <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+              <ol className="grid grid-cols-2 gap-space-100 sm:grid-cols-4 xl:grid-cols-6">
                 {year.periods.map((period) => {
                   const monthly = period.startDate.slice(0, 7) === period.endDate.slice(0, 7);
                   const status = STATUSES[period.status];
                   return (
                     <li
                       key={period.id}
-                      className="flex min-h-11 items-center gap-2 rounded-[4px] border border-[color:var(--bo-border)] py-1 pr-1 pl-3"
+                      className="flex min-h-11 items-center gap-space-100 rounded-[4px] border border-[color:var(--bo-border)] py-space-050 pr-space-050 pl-space-100"
                     >
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-[var(--bo-fg)]">
@@ -260,7 +260,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
                         )}
                       </span>
                       <span
-                        className="bo-status-tone inline-flex items-center gap-1.5 text-xs text-[var(--bo-muted)]"
+                        className="bo-status-tone inline-flex items-center gap-space-050 text-xs text-[var(--bo-muted)]"
                         data-tone={status.tone}
                       >
                         <span
@@ -279,7 +279,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
                               <Button
                                 type="submit"
                                 variant={transition === "lock" ? "danger" : "ghost"}
-                                className="min-h-8 px-2 text-xs"
+                                className="min-h-8 px-space-100 text-xs"
                                 disabled={busy}
                                 aria-label={`${label} period ${period.number} of ${year.name}`}
                               >
@@ -343,7 +343,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
         })}
       >
         {books.dimensions.length === 0 ? (
-          <p className="border-t border-[color:var(--bo-border)] px-4 py-3 text-sm text-[var(--bo-muted)]">
+          <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm text-[var(--bo-muted)]">
             No dimensions yet.
           </p>
         ) : (
@@ -354,12 +354,12 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
                 columns={DIMENSION_COLUMNS}
                 cells={[
                   <span key="name" className="whitespace-nowrap text-[var(--bo-fg)]">
-                    <span className="mr-2 text-[var(--bo-muted-2)] tabular-nums">
+                    <span className="mr-space-100 text-[var(--bo-muted-2)] tabular-nums">
                       {dimension.code}
                     </span>
                     {dimension.name}
                   </span>,
-                  <span key="values" className="inline-flex flex-wrap gap-1.5">
+                  <span key="values" className="inline-flex flex-wrap gap-space-050">
                     {dimension.values.length === 0
                       ? "No values yet"
                       : dimension.values.map((value) => (
@@ -401,7 +401,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
           resultIntent: "add-currency",
           submit: "Add currency",
           children: (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-space-150 sm:grid-cols-2">
               <Field label="ISO code">
                 <Input className="w-full" name="code" maxLength={3} required />
               </Field>
@@ -448,7 +448,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
 
 function CodeAndName() {
   return (
-    <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+    <div className="grid gap-space-150 sm:grid-cols-[8rem_1fr]">
       <Field label="Code">
         <Input className="w-full" name="code" required />
       </Field>

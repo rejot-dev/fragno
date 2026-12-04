@@ -220,7 +220,7 @@ export function LandingConnectionsCycle() {
       <p
         ref={nameRef}
         aria-hidden="true"
-        className="absolute -translate-x-1/2 -translate-y-full pb-2.5 text-center text-xs leading-tight font-semibold tracking-[0.12em] text-current/70 uppercase"
+        className="absolute -translate-x-1/2 -translate-y-full pb-space-100 text-center text-xs leading-tight font-semibold tracking-[0.12em] text-current/70 uppercase"
         style={{
           left: (WIRE_START_X + WIRE_END_X) / 2,
           top: CENTER_Y,

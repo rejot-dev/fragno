@@ -5,7 +5,7 @@ export function InlineAlert({ children }: { children: ReactNode }) {
   return (
     <p
       role="alert"
-      className="border border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] px-3 py-2 text-xs text-pretty text-[var(--bo-failed)]"
+      className="border border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] px-space-100 py-space-100 text-xs text-pretty text-[var(--bo-failed)]"
     >
       {children}
     </p>

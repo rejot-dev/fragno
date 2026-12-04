@@ -19,7 +19,7 @@ export function WebhookConnectionDetails({
   if (endpoint === null) {
     return (
       <DetailSection title="Webhook endpoint">
-        <p className="px-3 py-2.5 text-xs text-[var(--bo-muted)]">
+        <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
           No webhook endpoint is stored at this address.
         </p>
       </DetailSection>
@@ -74,13 +74,16 @@ function RecentDeliveries({
   return (
     <DetailSection title="Recent deliveries">
       {deliveries.length === 0 ? (
-        <p className="px-3 py-2.5 text-xs text-[var(--bo-muted)]">
+        <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
           No delivery has been recorded in this scope.
         </p>
       ) : (
         <ol className="divide-y divide-[color:var(--bo-border)]">
           {deliveries.map((event) => (
-            <li key={event.id} className="flex items-center justify-between gap-3 px-3 py-2">
+            <li
+              key={event.id}
+              className="flex items-center justify-between gap-space-100 px-space-100 py-space-100"
+            >
               <span className="truncate font-mono text-[11px] text-[var(--bo-fg)]">
                 {event.source}/{event.eventType}
               </span>

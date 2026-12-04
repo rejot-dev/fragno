@@ -367,7 +367,7 @@ export default function TransactionPage({ loaderData, actionData }: Route.Compon
             </SurfacePanelBody>
           ) : (
             <SurfacePanelBody>
-              <Form method="get" className="flex flex-wrap items-center gap-3">
+              <Form method="get" className="flex flex-wrap items-center gap-space-100">
                 <div className="min-w-72 flex-1">
                   <Select
                     aria-label="Customer or supplier"
@@ -482,7 +482,7 @@ function ProposedBooking({
     return (
       <>
         <SurfacePanelBody>
-          <div className="space-y-3">
+          <div className="space-y-space-100">
             <Callout tone="info" title="Proposed entry">
               {note}
             </Callout>
@@ -505,7 +505,7 @@ function ProposedBooking({
   });
   return (
     <SurfacePanelBody>
-      <div className="space-y-3">
+      <div className="space-y-space-100">
         <Callout tone="info" title="Proposed payment">
           {note}
         </Callout>

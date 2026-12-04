@@ -24,7 +24,7 @@ export function headers() {
 /** The people who operate Bookkeeping. Inviting someone here makes them an operator. */
 export default function OperatorMembers({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow="Operator"
         title="Operators"

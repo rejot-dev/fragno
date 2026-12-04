@@ -35,9 +35,9 @@ export function LandingComputers() {
       title="A computer when the job needs one."
       visual={
         <div className="grid border border-[color:var(--bo-border)] bg-[var(--bo-panel)] shadow-[var(--bo-panel-shadow)] lg:grid-cols-[0.34fr_0.66fr]">
-          <div className="border-b border-[color:var(--bo-border)] p-5 lg:border-r lg:border-b-0">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+          <div className="border-b border-[color:var(--bo-border)] p-space-200 lg:border-r lg:border-b-0">
+            <div className="flex items-start justify-between gap-space-100">
+              <div className="flex items-center gap-space-100">
                 <span className="grid size-9 place-items-center bg-[var(--bo-panel-2)] text-[var(--bo-muted)]">
                   <Icon name="monitor" className="size-4" strokeWidth={1.8} />
                 </span>
@@ -48,11 +48,11 @@ export function LandingComputers() {
               </div>
               <BackofficeStatusLight tone="live">Running</BackofficeStatusLight>
             </div>
-            <dl className="mt-6 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
+            <dl className="mt-space-200 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
               {SANDBOX_FACTS.map((fact) => (
-                <div key={fact.label} className="py-3">
+                <div key={fact.label} className="py-space-100">
                   <dt className="text-[11px] text-[var(--bo-muted-2)]">{fact.label}</dt>
-                  <dd className="mt-0.5 text-sm">{fact.value}</dd>
+                  <dd className="mt-space-025 text-sm">{fact.value}</dd>
                   {fact.detail ? (
                     <dd className="text-[11px] text-[var(--bo-muted)]">{fact.detail}</dd>
                   ) : null}

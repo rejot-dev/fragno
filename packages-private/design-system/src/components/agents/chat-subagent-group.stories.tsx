@@ -63,7 +63,7 @@ const HEADLINES = ["Reading the document", "Matching the supplier", "Checking th
 function Transcript({ status, answer }: { status: ChatSubagentRunStatus; answer: string }) {
   const running = status.kind === "running";
   return (
-    <div className="space-y-3 text-sm leading-7 text-[var(--bo-muted)]">
+    <div className="space-y-space-100 text-sm leading-7 text-[var(--bo-muted)]">
       {status.kind === "queued" ? (
         <p className="text-xs text-[var(--bo-muted-2)]">It starts once a slot is free.</p>
       ) : (
@@ -225,7 +225,7 @@ function useInView(element: RefObject<HTMLElement | null>) {
 function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-[48rem] flex-col overflow-hidden border border-[color:var(--bo-border)]">
-      <div className="flex h-14 shrink-0 items-center border-b border-[color:var(--bo-border)] px-4">
+      <div className="flex h-14 shrink-0 items-center border-b border-[color:var(--bo-border)] px-space-150">
         <span className="text-sm font-semibold text-[var(--bo-fg)]">Bookkeeper</span>
       </div>
       {children}
@@ -397,7 +397,7 @@ export function StartedElsewhere() {
             <ChatEventDivider marker="notification" time={SAMPLE_TIME}>
               Bookkeeping asked for 3 subagents
             </ChatEventDivider>
-            <div className="mb-9">
+            <div className="mb-space-400">
               <ChatSubagentGroup title="Bookkeeping" subagents={runs(BOOKKEEPING)} />
             </div>
             <ChatTurnSpacer />
@@ -436,7 +436,7 @@ const LARGE_BATCH: ChatSubagentRunStatus[] = Array.from(
 /** Every status a row shows, a large batch folded to its running and newest rows, and the running notice. */
 export function States() {
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-3xl space-y-space-300">
       <ChatSubagentGroup title="Subagents" subagents={runs(EVERY_STATUS)} />
       <ChatSubagentGroup title="Subagents" subagents={runs(LARGE_BATCH)} />
       <div>

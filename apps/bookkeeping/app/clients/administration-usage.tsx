@@ -43,7 +43,7 @@ export function headers() {
 export default function ClientAdministrationUsage({ loaderData, params }: Route.ComponentProps) {
   const { clientName, administration, month, usage } = loaderData;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={
           <Link to={usagePaths.client(params.slug, month)} className="hover:underline">

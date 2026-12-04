@@ -40,5 +40,22 @@
     ]
   },
   "sortTailwindcss": {},
-  "sortPackageJson": true
+  "sortPackageJson": true,
+  "overrides": [
+    {
+      "files": [
+        "apps/backoffice/**",
+        "apps/bookkeeping/**",
+        "packages-private/design-system/**",
+        "packages-private/backoffice-ui/**",
+        "packages-private/backoffice-chat/**",
+        "packages-private/backoffice-conversation/**"
+      ],
+      "options": {
+        "sortTailwindcss": {
+          "stylesheet": "./apps/backoffice/app/app.css"
+        }
+      }
+    }
+  ]
 }

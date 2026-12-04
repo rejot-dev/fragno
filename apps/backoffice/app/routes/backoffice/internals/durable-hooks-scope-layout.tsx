@@ -301,12 +301,12 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
           description={`This fragment or Durable Object is not available in the ${selection.kind} scope ${selection.label}.`}
         />
       ) : (
-        <section className="grid min-w-0 items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <section className="grid min-w-0 items-start gap-space-150 lg:grid-cols-[1.5fr_1fr]">
           <div className={`${listVisibility} min-w-0`}>
             <SurfacePanel
               caption={`${objectLabel} queue · ${queueCount} shown`}
               actions={
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-space-100">
                   {namespace ? (
                     <span className="font-mono text-xs text-[var(--bo-muted-2)]">{namespace}</span>
                   ) : null}

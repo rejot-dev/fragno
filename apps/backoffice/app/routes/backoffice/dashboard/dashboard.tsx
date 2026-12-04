@@ -39,7 +39,7 @@ const CLOCK_TICK_MS = 60_000;
 // Enough traces that, with repeats folded into one row, recent activity still fills its rows.
 const RECENT_TRACE_LIMIT = 50;
 const CREATE_PROJECT_PARAM = "createProject";
-const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-4`;
+const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 
 type ProjectActionData = { ok: false; message: string };
 
@@ -151,14 +151,16 @@ function CreateProjectPanel({ cancelPath }: { cancelPath: string }) {
     navigation.state === "submitting" && navigation.formData?.get("intent") === "create-project";
 
   return (
-    <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             New project
           </p>
-          <h1 className="mt-2 text-2xl font-semibold text-[var(--bo-fg)]">Create project</h1>
-          <p className="mt-1 text-sm text-[var(--bo-muted)]">
+          <h1 className="mt-space-100 text-2xl font-semibold text-[var(--bo-fg)]">
+            Create project
+          </h1>
+          <p className="mt-space-050 text-sm text-[var(--bo-muted)]">
             The project slug is generated automatically from the name.
           </p>
         </div>
@@ -168,13 +170,13 @@ function CreateProjectPanel({ cancelPath }: { cancelPath: string }) {
       </div>
 
       {actionData?.message ? (
-        <div className="mt-4 border border-red-400/40 bg-red-500/8 p-3 text-sm text-red-700 dark:text-red-200">
+        <div className="mt-space-150 border border-red-400/40 bg-red-500/8 p-space-100 text-sm text-red-700 dark:text-red-200">
           <p className="text-[10px] tracking-[0.22em] uppercase">Project action failed</p>
-          <p className="mt-2">{actionData.message}</p>
+          <p className="mt-space-100">{actionData.message}</p>
         </div>
       ) : null}
 
-      <Form method="post" className="mt-4 max-w-2xl space-y-4">
+      <Form method="post" className="mt-space-150 max-w-2xl space-y-space-150">
         <input type="hidden" name="intent" value="create-project" />
         <Field label="Name">
           <Input

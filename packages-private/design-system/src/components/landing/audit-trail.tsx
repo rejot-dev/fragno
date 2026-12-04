@@ -110,7 +110,7 @@ export function LandingAuditTrail() {
         <div
           className={`backoffice-scroll relative overflow-x-auto ${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)]`}
         >
-          <div className="min-w-[760px] p-4 sm:p-6">
+          <div className="min-w-[760px] p-space-150 sm:p-space-200">
             <CausalFlameGraph
               title="Contact form answered"
               root={LEAD_TRACE}

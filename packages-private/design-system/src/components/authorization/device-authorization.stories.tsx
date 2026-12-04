@@ -25,7 +25,7 @@ function DevicePage({ headerAction, children }: { headerAction: string; children
         />
       }
       footer={
-        <footer className="border-t border-[color:var(--bo-border)] px-12 py-6 text-xs text-[var(--bo-muted-2)]">
+        <footer className="border-t border-[color:var(--bo-border)] px-space-500 py-space-200 text-xs text-[var(--bo-muted-2)]">
           © 2026 ReJot
         </footer>
       }

@@ -35,8 +35,9 @@ function ScopeProbeBadge({
 }) {
   const probe = use(scopeProbe);
   const wrapper =
-    presentation === "bar" ? "flex shrink-0 items-center px-3" : "flex max-w-[40%] min-w-0";
-  const pill = "inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs";
+    presentation === "bar" ? "flex shrink-0 items-center px-space-100" : "flex max-w-[40%] min-w-0";
+  const pill =
+    "inline-flex min-w-0 items-center gap-space-050 rounded-full border px-space-100 py-space-050 text-xs";
   switch (probe.kind) {
     case "off":
       return null;

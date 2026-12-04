@@ -11,7 +11,7 @@ function LightPage({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[200vh] bg-white">
       {children}
-      <p className="max-w-landing mx-auto px-12 py-16 text-[var(--bo-muted)]">
+      <p className="mx-auto max-w-landing px-space-500 py-space-600 text-[var(--bo-muted)]">
         Scroll to see the header stick and draw its line.
       </p>
     </div>

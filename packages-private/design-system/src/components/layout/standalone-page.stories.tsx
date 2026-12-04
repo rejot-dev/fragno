@@ -17,13 +17,13 @@ export function AccountSetup() {
         />
       }
       footer={
-        <footer className="border-t border-[color:var(--bo-border)] px-12 py-6 text-xs text-[var(--bo-muted-2)]">
+        <footer className="border-t border-[color:var(--bo-border)] px-space-500 py-space-200 text-xs text-[var(--bo-muted-2)]">
           © 2026 ReJot
         </footer>
       }
     >
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-5 py-10">
-        <div className="space-y-2">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-space-200 px-space-200 py-space-400">
+        <div className="space-y-space-100">
           <h1 className="text-3xl leading-tight font-semibold">How will you use Backoffice?</h1>
           <p className="text-sm text-[var(--bo-muted)]">
             This decides what Backoffice sets up for you.

@@ -142,9 +142,12 @@ export default function BackofficeInternalAccessCodes() {
     <>
       <SurfacePanel caption="New access code" actions={null}>
         <SurfacePanelBody>
-          <Form method="post" className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+          <Form
+            method="post"
+            className="grid gap-space-100 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+          >
             <input type="hidden" name="intent" value="create" />
-            <div className="space-y-2">
+            <div className="space-y-space-100">
               <Field label="Label" description="Who or what the code is for.">
                 <Input name="label" required maxLength={100} placeholder="Design partners" />
               </Field>
@@ -165,11 +168,11 @@ export default function BackofficeInternalAccessCodes() {
             </Button>
           </Form>
           {actionData?.state === "created" ? (
-            <div role="status" className="mt-4 space-y-1">
+            <div role="status" className="mt-space-150 space-y-space-050">
               <p className="text-xs text-[var(--bo-muted)]">
                 Sign-up link for “{actionData.label}”.
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-space-100">
                 <code className="min-w-0 truncate font-mono text-xs text-[var(--bo-fg)]">
                   {actionData.url}
                 </code>
@@ -178,12 +181,12 @@ export default function BackofficeInternalAccessCodes() {
             </div>
           ) : null}
           {actionData?.state === "revoked" ? (
-            <p role="status" className="mt-4 text-xs text-[var(--bo-muted)]">
+            <p role="status" className="mt-space-150 text-xs text-[var(--bo-muted)]">
               Revoked “{actionData.label}”.
             </p>
           ) : null}
           {actionData?.state === "error" ? (
-            <div className="mt-4">
+            <div className="mt-space-150">
               <InlineAlert>{actionData.message}</InlineAlert>
             </div>
           ) : null}
@@ -239,7 +242,7 @@ function AccessCodeRow({
             Created {formatAccessCodeDate(accessCode.createdAt)}
           </div>
         </div>,
-        <div key="code" className="flex items-center gap-1">
+        <div key="code" className="flex items-center gap-space-050">
           <code className="font-mono text-xs text-[var(--bo-fg)]">{accessCode.code}</code>
           {accessCode.status === "active" ? (
             <CopyButton
@@ -258,7 +261,7 @@ function AccessCodeRow({
         <span key="expires" className="whitespace-nowrap">
           {accessCode.expiresAt === null ? "Never" : formatAccessCodeDate(accessCode.expiresAt)}
         </span>,
-        <div key="actions" className="flex justify-end gap-2">
+        <div key="actions" className="flex justify-end gap-space-100">
           <ButtonLink variant="secondary" to={encodeURIComponent(accessCode.code)}>
             View
           </ButtonLink>

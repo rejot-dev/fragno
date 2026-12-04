@@ -224,7 +224,7 @@ describe("WorkflowStepCard", () => {
     assert.include(markup, "data-workflow-step-generated-ui");
     assert.include(markup, "Summary");
     assert.notInclude(markup, "data-workflow-step-card");
-    assert.notInclude(markup, 'class="mt-3 border-t');
+    assert.notInclude(markup, 'class="mt-space-100 border-t');
     assert.notInclude(markup, "max-w-3xl");
   });
 

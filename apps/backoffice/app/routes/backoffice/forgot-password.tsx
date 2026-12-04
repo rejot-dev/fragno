@@ -71,7 +71,7 @@ export default function ForgotPassword({ actionData }: Route.ComponentProps) {
 
   return (
     <div data-backoffice-root className="min-h-screen bg-[var(--bo-bg)] text-[var(--bo-fg)]">
-      <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-4 py-10">
+      <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-space-150 py-space-400">
         <div className="w-full">
           <FormContainer
             title={accepted ? "Check your email" : "Forgot your password?"}
@@ -81,13 +81,13 @@ export default function ForgotPassword({ actionData }: Route.ComponentProps) {
                 : "Enter your account’s email address and we’ll send you a link to choose a new password."
             }
           >
-            <div className="space-y-4">
+            <div className="space-y-space-150">
               {accepted ? (
                 <p role="status" className="text-sm leading-6 text-[var(--bo-muted)]">
                   Check your inbox and spam folder.
                 </p>
               ) : (
-                <Form method="post" className="space-y-4">
+                <Form method="post" className="space-y-space-150">
                   <Field label="Email address">
                     <Input
                       type="email"

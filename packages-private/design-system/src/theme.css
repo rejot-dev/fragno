@@ -127,6 +127,58 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
     monospace;
+
+  /* The spacing scale: fixed steps on an 8px base, named for their multiple of it (space-100 is
+     8px, space-050 half of that), as Atlassian names its scale. Below 16px it steps by 4px for
+     controls and text; above it, layout steps grow by half or a whole step. Fixed in px, unlike
+     the numeric utilities, which follow the app's 3.2px --spacing unit and land between pixels.
+     New work spaces with these (`p-space-200`, `gap-space-300`) or the layout tokens below. */
+  --spacing-space-025: 2px;
+  --spacing-space-050: 4px;
+  --spacing-space-100: 8px;
+  --spacing-space-150: 12px;
+  --spacing-space-200: 16px;
+  --spacing-space-300: 24px;
+  --spacing-space-400: 32px;
+  --spacing-space-500: 40px;
+  --spacing-space-600: 48px;
+  --spacing-space-800: 64px;
+  --spacing-space-1200: 96px;
+  --spacing-space-1600: 128px;
+
+  /* Layout tokens: what a space is for, each a step of the scale that grows at sm and lg (below).
+     page: the content column's inline padding, which the header, sections, and footer share.
+     section: between a page's sections, and a band's padding above and below its content.
+     heading: between a section's heading and the content it introduces.
+     stack: between a heading and the text under it.
+     cards: between the cards or columns of a section's grid.
+     card: inside a card, from its edge to its content.
+   No token may be named for a display value, such as block, grid, or flex: Tailwind's inline-size
+   utility would then turn inline-block, inline-grid, or inline-flex into a width as well. */
+  --spacing-page: var(--spacing-space-300);
+  --spacing-section: var(--spacing-space-800);
+  --spacing-heading: var(--spacing-space-400);
+  --spacing-stack: var(--spacing-space-300);
+  --spacing-cards: var(--spacing-space-200);
+  --spacing-card: var(--spacing-space-300);
+}
+
+/* The layout tokens grow with the screen at Tailwind's sm and lg breakpoints. Unlayered, so they
+   override the theme's values. */
+@media (min-width: 40rem) {
+  :root {
+    --spacing-page: var(--spacing-space-400);
+    --spacing-section: var(--spacing-space-1200);
+    --spacing-heading: var(--spacing-space-600);
+    --spacing-cards: var(--spacing-space-300);
+    --spacing-card: var(--spacing-space-400);
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --spacing-page: var(--spacing-space-600);
+    --spacing-section: var(--spacing-space-1600);
+  }
 }
 
 /* On ultra-wide screens the public pages' column takes some of the extra room. Unlayered, so it
@@ -139,8 +191,8 @@
 
 @theme inline {
   /* The standard gap between adjacent controls, and the sidebar's inset from its edge to the
-     navigation items. Tracks the overridden --spacing scale like the numeric utilities. */
-  --spacing-gutter: calc(var(--spacing) * 4);
+     navigation items. A step of the spacing scale (above). */
+  --spacing-gutter: var(--spacing-space-150);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -314,6 +366,16 @@
   --bo-waiting-bg: #fff2d8;
   --bo-failed: #c74444;
   --bo-failed-bg: #fde9e7;
+  /* A chart's series colors, in order (StackedBarChart). They avoid the failure red, so a series never
+     reads as an error. Named in both themes through the colors they alias; a surface with its own
+     palette, such as the landing page's preview, sets them itself. */
+  --bo-series-1: var(--bo-blue-1);
+  --bo-series-2: var(--bo-live);
+  --bo-series-3: var(--bo-waiting);
+  --bo-series-4: var(--bo-blue-3);
+  --bo-series-5: var(--bo-accent-strong);
+  --bo-series-6: var(--bo-muted-2);
+  --bo-series-7: var(--bo-blue-4);
   --bo-grid: 180, 190, 210;
   --bo-overlay: 251, 249, 248;
   --bo-control-shadow:

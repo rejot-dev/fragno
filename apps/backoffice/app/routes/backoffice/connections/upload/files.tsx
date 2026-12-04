@@ -532,7 +532,7 @@ export default function BackofficeOrganizationUploadFiles() {
       layoutContext.persistenceError ?? "Local Upload file persistence is unavailable.";
 
     return (
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         {message}
       </div>
     );
@@ -557,7 +557,7 @@ function UploadFilesLoading() {
     <>
       <BackofficeDownloadState title={UPLOAD_FILES_DOWNLOAD_TITLE} fraction={null} error={null} />
       <noscript>
-        <span className="mt-2 block text-sm text-red-700 dark:text-red-200">
+        <span className="mt-space-100 block text-sm text-red-700 dark:text-red-200">
           JavaScript is required to open Upload files.
         </span>
       </noscript>
@@ -621,14 +621,14 @@ function CreateFolderForm({
           setFolderName("");
         }
       }}
-      className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4"
+      className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             Create folder
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-muted)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             Add a child folder under{" "}
             <span className="font-semibold text-[var(--bo-fg)]">
               {formatPrefixLabel(parentPrefix)}
@@ -638,7 +638,7 @@ function CreateFolderForm({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-space-150 flex flex-col gap-space-100 sm:flex-row">
         <Input
           type="text"
           value={folderName}
@@ -656,9 +656,9 @@ function CreateFolderForm({
       </div>
 
       {error ? (
-        <p className="mt-3 text-xs text-red-500">{error}</p>
+        <p className="mt-space-100 text-xs text-red-500">{error}</p>
       ) : (
-        <p className="mt-3 text-xs text-[var(--bo-muted-2)]">
+        <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
           Use slash-delimited names like `reports/2026/march`.
         </p>
       )}
@@ -1055,14 +1055,14 @@ function UploadFilesView({
   const { actionError, actionSuccess, uploadError, downloadError } = state;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       {filesError ? <p className="text-xs text-red-500">{filesError}</p> : null}
       {actionError ? <p className="text-xs text-red-500">{actionError}</p> : null}
       {actionSuccess ? <p className="text-xs text-green-500">{actionSuccess}</p> : null}
       {uploadError ? <p className="text-xs text-red-500">{uploadError}</p> : null}
       {downloadError ? <p className="text-xs text-red-500">{downloadError}</p> : null}
 
-      <section className="grid gap-4 lg:grid-cols-[minmax(18rem,0.92fr)_minmax(24rem,1.08fr)]">
+      <section className="grid gap-space-150 lg:grid-cols-[minmax(18rem,0.92fr)_minmax(24rem,1.08fr)]">
         <UploadExplorerPanel state={state} />
         <UploadSelectionPanel state={state} />
       </section>
@@ -1074,26 +1074,26 @@ function UploadExplorerPanel({ state }: { state: UploadFilesViewState }) {
   const { files, orgSlug, selectedNodeKey, tree, openFolders, setFolderOpen } = state;
 
   return (
-    <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             Explorer
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-muted)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             Browse the stored key hierarchy. Select a folder to upload into it or a file to inspect
             it.
           </p>
         </div>
 
-        <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+        <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
           {files.length} loaded
         </span>
       </div>
 
       <nav
         aria-label="Upload file explorer"
-        className="mt-4 rounded-sm border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3"
+        className="mt-space-150 rounded-sm border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100"
       >
         <UploadRootTree
           tree={tree}
@@ -1109,7 +1109,7 @@ function UploadExplorerPanel({ state }: { state: UploadFilesViewState }) {
 
 function UploadSelectionPanel({ state }: { state: UploadFilesViewState }) {
   return (
-    <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
+    <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
       {state.selectedNodeKind === "file" ? (
         <UploadFileSelectionPanel state={state} />
       ) : (
@@ -1125,16 +1125,16 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
 
   if (!selectedFile) {
     return (
-      <div className="space-y-4">
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
+      <div className="space-y-space-150">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             File detail
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-muted)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             The selected file is no longer available. Open its containing folder to upload a
             replacement or inspect nearby files.
           </p>
-          <div className="mt-4">
+          <div className="mt-space-150">
             <ButtonLink variant="secondary" to={missingFileParentHref}>
               <Icon name="folder" className="h-3.5 w-3.5" />
               Open containing folder
@@ -1146,17 +1146,19 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-space-150">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
+        <div className="flex flex-wrap items-start justify-between gap-space-100">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               File detail
             </p>
-            <p className="mt-2 text-lg font-semibold text-[var(--bo-fg)]">
+            <p className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
               {selectedFile.filename}
             </p>
-            <p className="mt-1 text-xs break-all text-[var(--bo-muted)]">{selectedFile.fileKey}</p>
+            <p className="mt-space-050 text-xs break-all text-[var(--bo-muted)]">
+              {selectedFile.fileKey}
+            </p>
           </div>
 
           <ButtonLink variant="secondary" to={missingFileParentHref}>
@@ -1164,7 +1166,7 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
           </ButtonLink>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-space-150 grid gap-space-100 sm:grid-cols-2">
           <DetailStat label="Status" value={selectedFile.status} />
           <DetailStat label="Size" value={formatBytes(selectedFile.sizeBytes)} />
           <DetailStat label="Content type" value={selectedFile.contentType} />
@@ -1179,7 +1181,7 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
         </div>
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid gap-space-100">
         <Button
           variant="secondary"
           onClick={() => void handleDownloadFile()}
@@ -1196,7 +1198,7 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
           <button
             type="submit"
             disabled={actionBusy}
-            className="inline-flex w-full items-center justify-center gap-2 border border-red-300 bg-red-50 px-3 py-2 text-[11px] font-semibold tracking-[0.22em] text-red-600 uppercase transition-colors hover:border-red-400 disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-space-100 border border-red-300 bg-red-50 px-space-100 py-space-100 text-[11px] font-semibold tracking-[0.22em] text-red-600 uppercase transition-colors hover:border-red-400 disabled:opacity-60"
           >
             <Icon name="trash-2" className="h-3.5 w-3.5" />
             Delete file
@@ -1232,19 +1234,19 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
   } = state;
 
   return (
-    <div className="space-y-4">
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-space-150">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
+        <div className="flex flex-wrap items-start justify-between gap-space-100">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               Upload target
             </p>
-            <p className="mt-2 text-lg font-semibold text-[var(--bo-fg)]">
+            <p className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
               {selectedNodeKind === "root"
                 ? "Root"
                 : (selectedFolderNode?.name ?? getLeafLabel(stripTrailingSlash(selectedPrefix)))}
             </p>
-            <p className="mt-1 text-xs text-[var(--bo-muted)]">
+            <p className="mt-space-050 text-xs text-[var(--bo-muted)]">
               Uploads land under{" "}
               <span className="font-semibold text-[var(--bo-fg)]">
                 {formatPrefixLabel(uploadTargetPrefix ?? "")}
@@ -1254,7 +1256,7 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-space-150 grid gap-space-100 sm:grid-cols-3">
           <DetailStat label="Files" value={String(selectedFolderNode?.fileCount ?? 0)} />
           <DetailStat label="Nested folders" value={String(selectedFolderNode?.folderCount ?? 0)} />
           <DetailStat
@@ -1274,8 +1276,8 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
       <div
         className={
           isDragActive
-            ? "border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-4"
-            : "border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel-2)] p-4"
+            ? "border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-space-150"
+            : "border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel-2)] p-space-150"
         }
         onDrop={handleDropFiles}
         onDragEnter={handleDragEnter}
@@ -1291,12 +1293,12 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
           className="sr-only"
         />
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-space-150 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               Drop zone
             </p>
-            <p className="mt-2 text-sm text-[var(--bo-muted)]">
+            <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
               Drag files here or choose them manually. New files upload straight into{" "}
               <span className="font-semibold text-[var(--bo-fg)]">
                 {formatPrefixLabel(uploadTargetPrefix ?? "")}
@@ -1305,7 +1307,7 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-space-100">
             <Button
               variant="secondary"
               onClick={() => fileInputRef.current?.click()}
@@ -1346,7 +1348,7 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
         </div>
 
         {pendingUploadsElsewhere > 0 ? (
-          <p className="mt-3 text-xs text-[var(--bo-muted-2)]">
+          <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
             {pendingUploadsElsewhere} queued, active, or failed upload
             {pendingUploadsElsewhere === 1 ? "" : "s"} in another folder.
           </p>
@@ -1354,13 +1356,13 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
       </div>
 
       {folderQueue.length > 0 ? (
-        <div className="space-y-2">
+        <div className="space-y-space-100">
           {folderQueue.map((item) => (
             <UploadQueueCard key={item.id} item={item} />
           ))}
         </div>
       ) : (
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4 text-sm text-[var(--bo-muted)]">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150 text-sm text-[var(--bo-muted)]">
           No files queued for {formatPrefixLabel(uploadTargetPrefix ?? "")} yet.
         </div>
       )}
@@ -1370,9 +1372,9 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
 
 function DetailStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3">
+    <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100">
       <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">{label}</p>
-      <p className="mt-2 text-sm font-semibold text-[var(--bo-fg)]">{value}</p>
+      <p className="mt-space-100 text-sm font-semibold text-[var(--bo-fg)]">{value}</p>
     </div>
   );
 }
@@ -1389,34 +1391,36 @@ function UploadQueueCard({ item }: { item: UploadQueueItem }) {
   return (
     <Progress.Root
       value={progressPercent}
-      className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3"
+      className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100"
       aria-valuetext={`${progressPercent}% uploaded`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div className="min-w-0">
           <Progress.Label className="block truncate text-sm font-semibold text-[var(--bo-fg)]">
             {item.filename}
           </Progress.Label>
-          <p className="mt-1 text-[11px] text-[var(--bo-muted-2)]">
+          <p className="mt-space-050 text-[11px] text-[var(--bo-muted-2)]">
             Target {formatPrefixLabel(item.targetPrefix)}
           </p>
         </div>
         <div className="shrink-0 text-right">
           <span className={`text-xs ${statusTone}`}>{toStatusLabel(item.status)}</span>
-          <p className="mt-1 text-[11px] text-[var(--bo-muted-2)]">
+          <p className="mt-space-050 text-[11px] text-[var(--bo-muted-2)]">
             {formatBytes(item.bytesUploaded)} / {formatBytes(item.totalBytes)}
           </p>
         </div>
       </div>
 
-      <Progress.Track className="mt-3 h-1.5 w-full overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
+      <Progress.Track className="mt-space-100 h-1.5 w-full overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
         <Progress.Indicator
           className="h-full bg-[var(--bo-accent)] transition-[width]"
           style={{ width: `${progressPercent}%` }}
         />
       </Progress.Track>
 
-      {item.errorMessage ? <p className="mt-2 text-xs text-red-500">{item.errorMessage}</p> : null}
+      {item.errorMessage ? (
+        <p className="mt-space-100 text-xs text-red-500">{item.errorMessage}</p>
+      ) : null}
     </Progress.Root>
   );
 }
@@ -1438,17 +1442,17 @@ function UploadRootTree({
   const isSelected = selectedNodeKey === "root";
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-space-050">
       <Link
         to={buildSelectionHref(orgSlug, { kind: "root" })}
         aria-current={isSelected ? "page" : undefined}
         className={
           isSelected
-            ? "flex min-w-0 items-center justify-between gap-3 rounded-sm border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-2 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-            : "flex min-w-0 items-center justify-between gap-3 rounded-sm border border-transparent bg-transparent px-3 py-2 text-[var(--bo-muted)] transition-colors hover:border-[color:var(--bo-border)] hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)]"
+            ? "flex min-w-0 items-center justify-between gap-space-100 rounded-sm border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+            : "flex min-w-0 items-center justify-between gap-space-100 rounded-sm border border-transparent bg-transparent px-space-100 py-space-100 text-[var(--bo-muted)] transition-colors hover:border-[color:var(--bo-border)] hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)]"
         }
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-space-100">
           <Icon name="folder" className="h-4 w-4 shrink-0" />
           <span className="truncate text-sm font-semibold">Workspace</span>
         </span>
@@ -1458,11 +1462,11 @@ function UploadRootTree({
       </Link>
 
       {root.folders.length === 0 && root.files.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-[var(--bo-muted-2)]">
+        <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted-2)]">
           No files in this workspace yet.
         </p>
       ) : (
-        <div className="space-y-1 border-l border-[color:var(--bo-border)] pl-4">
+        <div className="space-y-space-050 border-l border-[color:var(--bo-border)] pl-space-150">
           {root.folders.map((folder) => (
             <UploadFolderTreeNode
               key={folder.prefix}
@@ -1511,8 +1515,8 @@ function UploadFolderTreeNode({
         onOpenChange(folder.prefix, open);
       }}
     >
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
+      <div className="space-y-space-050">
+        <div className="flex items-center gap-space-100">
           {hasChildren ? (
             <Collapsible.Trigger
               aria-label={`${isOpen ? "Collapse" : "Expand"} ${folder.name}`}
@@ -1532,11 +1536,11 @@ function UploadFolderTreeNode({
             aria-current={isSelected ? "page" : undefined}
             className={
               isSelected
-                ? "flex min-w-0 flex-1 items-center justify-between gap-3 rounded-sm border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-2 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-                : "flex min-w-0 flex-1 items-center justify-between gap-3 rounded-sm border border-transparent bg-transparent px-3 py-2 text-[var(--bo-muted)] transition-colors hover:border-[color:var(--bo-border)] hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)]"
+                ? "flex min-w-0 flex-1 items-center justify-between gap-space-100 rounded-sm border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+                : "flex min-w-0 flex-1 items-center justify-between gap-space-100 rounded-sm border border-transparent bg-transparent px-space-100 py-space-100 text-[var(--bo-muted)] transition-colors hover:border-[color:var(--bo-border)] hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)]"
             }
           >
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex min-w-0 items-center gap-space-100">
               {isOpen ? (
                 <Icon name="folder" className="h-4 w-4 shrink-0" />
               ) : (
@@ -1552,8 +1556,8 @@ function UploadFolderTreeNode({
         </div>
 
         {hasChildren ? (
-          <Collapsible.Panel keepMounted className="pl-5">
-            <div className="space-y-1 border-l border-[color:var(--bo-border)] pl-4">
+          <Collapsible.Panel keepMounted className="pl-space-200">
+            <div className="space-y-space-050 border-l border-[color:var(--bo-border)] pl-space-150">
               {folder.folders.map((childFolder) => (
                 <UploadFolderTreeNode
                   key={childFolder.prefix}
@@ -1599,16 +1603,16 @@ function UploadFileTreeLeaf({
       aria-current={isSelected ? "page" : undefined}
       className={
         isSelected
-          ? "flex items-start justify-between gap-3 rounded-sm border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-2 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-          : "flex items-start justify-between gap-3 rounded-sm border border-transparent bg-transparent px-3 py-2 text-[var(--bo-muted)] transition-colors hover:border-[color:var(--bo-border)] hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)]"
+          ? "flex items-start justify-between gap-space-100 rounded-sm border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+          : "flex items-start justify-between gap-space-100 rounded-sm border border-transparent bg-transparent px-space-100 py-space-100 text-[var(--bo-muted)] transition-colors hover:border-[color:var(--bo-border)] hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)]"
       }
     >
       <span className="min-w-0">
-        <span className="flex items-center gap-2">
+        <span className="flex items-center gap-space-100">
           <Icon name="file" className="h-4 w-4 shrink-0 text-current/70" />
           <span className="truncate text-sm font-medium">{keyLeaf}</span>
         </span>
-        <span className="mt-1 flex flex-wrap gap-2 text-[11px] text-current/70">
+        <span className="mt-space-050 flex flex-wrap gap-space-100 text-[11px] text-current/70">
           <span>{formatBytes(file.sizeBytes)}</span>
           {showOriginalName ? <span className="truncate">{file.filename}</span> : null}
         </span>

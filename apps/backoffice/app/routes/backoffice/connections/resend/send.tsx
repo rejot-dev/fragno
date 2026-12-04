@@ -131,13 +131,13 @@ export default function BackofficeOrganizationResendSend() {
   const sendSuccess = fetcher.data?.ok ? fetcher.data.message : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <FormContainer
         eyebrow="Delivery"
         title="Send outgoing email"
         description="Queue a message through the Resend fragment. Newly queued messages appear in the list on the left."
       >
-        <fetcher.Form ref={formRef} method="post" className="space-y-3">
+        <fetcher.Form ref={formRef} method="post" className="space-y-space-100">
           <EmailComposeFields
             defaultFrom={defaultFrom}
             defaultReplyTo={defaultReplyTo}

@@ -5,7 +5,7 @@ export default { title: "Data/Progress meter" };
 
 export function Tones() {
   return (
-    <div className="flex max-w-xl flex-col gap-3">
+    <div className="flex max-w-xl flex-col gap-space-100">
       {BACKOFFICE_STATUS_TONES.map((tone, index) => (
         <ProgressMeter
           key={tone}
@@ -21,7 +21,7 @@ export function Tones() {
 
 export function Bounds() {
   return (
-    <div className="flex max-w-xl flex-col gap-3">
+    <div className="flex max-w-xl flex-col gap-space-100">
       <ProgressMeter tone="muted" label="Not started" percent={0} />
       <ProgressMeter tone="live" label="Clamped above 100" percent={140} />
     </div>

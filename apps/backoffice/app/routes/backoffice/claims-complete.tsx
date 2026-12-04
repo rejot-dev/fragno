@@ -90,7 +90,7 @@ export default function BackofficeAutomationClaimComplete({
       ? "Only link this external account if it belongs to you. It may act on your behalf through organization automations."
       : "This link is invalid or expired. Ask the source app to send a fresh link.");
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[{ label: "Leyway", to: "/backoffice" }, { label: "Identity" }]}
         eyebrow="Identity"
@@ -111,7 +111,7 @@ export default function BackofficeAutomationClaimComplete({
         }
       >
         {loaderData.claim && !actionData?.ok ? (
-          <Form method="post" className="space-y-4">
+          <Form method="post" className="space-y-space-150">
             <p>
               {loaderData.claim.actor.source} / {loaderData.claim.actor.type}:{" "}
               {loaderData.claim.actor.id}

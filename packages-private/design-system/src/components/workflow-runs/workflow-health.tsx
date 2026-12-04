@@ -121,14 +121,14 @@ export function WorkflowHealth({
   };
 
   return (
-    <div className="@container flex min-w-0 flex-col gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="@container flex min-w-0 flex-col gap-space-300">
+      <header className="flex flex-wrap items-start justify-between gap-space-100">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-semibold text-[var(--bo-fg)]">{name}</h2>
           <p className="truncate text-xs text-[var(--bo-muted-2)]">{description}</p>
         </div>
         {latest === undefined ? null : (
-          <span className="flex items-center gap-2 text-xs text-[var(--bo-muted-2)]">
+          <span className="flex items-center gap-space-100 text-xs text-[var(--bo-muted-2)]">
             Latest run
             <WorkflowRunStatusLight status={latest.status} />
           </span>
@@ -145,7 +145,7 @@ export function WorkflowHealth({
           <RunStrip runs={runs.slice(0, STRIP_RUNS)} openedId={openedId} paths={paths} now={now} />
           <div
             className={cn(
-              "grid min-w-0 items-start gap-8",
+              "grid min-w-0 items-start gap-space-300",
               openedRun !== null && "@6xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
             )}
           >
@@ -164,12 +164,12 @@ export function WorkflowHealth({
                 />
               </div>
             )}
-            <div className="flex min-w-0 flex-col gap-8">
+            <div className="flex min-w-0 flex-col gap-space-300">
               <StepTable runs={runs} paths={paths} />
-              <section aria-label="Runs" className="flex min-w-0 flex-col gap-2">
+              <section aria-label="Runs" className="flex min-w-0 flex-col gap-space-100">
                 <nav
                   aria-label="Which runs to show"
-                  className="flex flex-wrap items-stretch gap-4 shadow-[inset_0_-1px_0_var(--bo-border)]"
+                  className="flex flex-wrap items-stretch gap-space-150 shadow-[inset_0_-1px_0_var(--bo-border)]"
                 >
                   {filterTab(
                     { kind: "all" },
@@ -303,7 +303,7 @@ function HealthFigures({ runs, now }: { runs: readonly WorkflowHealthRun[]; now:
   const oldest = runs.at(-1);
 
   return (
-    <div className="grid grid-cols-2 gap-6 @2xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-space-200 @2xl:grid-cols-4">
       <Metric
         tone={null}
         label="Runs"
@@ -381,7 +381,7 @@ function RunStrip({
   const shown = new Set(ordered.map(stripTone));
 
   return (
-    <section aria-label="Latest runs" className="flex min-w-0 flex-col gap-1.5">
+    <section aria-label="Latest runs" className="flex min-w-0 flex-col gap-space-050">
       <div className="flex h-9 items-end gap-[2px]">
         {ordered.map((run) => {
           const tone = stripTone(run);
@@ -402,17 +402,17 @@ function RunStrip({
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[11px] text-[var(--bo-muted-2)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-space-200 gap-y-space-050 text-[11px] text-[var(--bo-muted-2)]">
         <span className="tabular-nums">
           {oldest === undefined || newest === undefined
             ? null
             : `${formatRelativeTime(new Date(oldest.startedAt), now)} – ${formatRelativeTime(new Date(newest.startedAt), now)}`}
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="flex flex-wrap items-center gap-x-space-100 gap-y-space-050">
           {(Object.keys(STRIP_TONES) as RunStripTone[])
             .filter((tone) => shown.has(tone))
             .map((tone) => (
-              <span key={tone} className="inline-flex items-center gap-1.5">
+              <span key={tone} className="inline-flex items-center gap-space-050">
                 <span
                   aria-hidden="true"
                   className={cn("h-2.5 w-1.5 rounded-[1px]", STRIP_TONES[tone].className)}
@@ -539,7 +539,7 @@ function StepTable({
                 key="failed"
                 to={paths.filter({ kind: "step", step: step.step })}
                 title={`Show the runs that failed at ${step.name}`}
-                className="inline-flex cursor-pointer items-baseline gap-1.5 font-semibold text-[var(--bo-failed)] tabular-nums hover:underline"
+                className="inline-flex cursor-pointer items-baseline gap-space-050 font-semibold text-[var(--bo-failed)] tabular-nums hover:underline"
               >
                 {step.failed}
                 {step.step === null ? null : (
@@ -640,7 +640,7 @@ function RunTable({
       empty="No runs match."
       footer={
         hiddenCount === 0 ? null : (
-          <div className="flex justify-end border-t border-[color:var(--bo-border)] py-2 text-xs">
+          <div className="flex justify-end border-t border-[color:var(--bo-border)] py-space-100 text-xs">
             <button
               type="button"
               onClick={onShowAll}
@@ -665,10 +665,10 @@ function RunTable({
                 to={runPath(run, paths)}
                 aria-current={run.id === openedId ? "true" : undefined}
                 title={`${formatRelativeTime(new Date(run.startedAt), now)} · ${run.id}`}
-                className="flex items-center gap-1.5 truncate font-semibold text-[var(--bo-fg)] tabular-nums hover:underline aria-[current]:text-[var(--bo-accent-fg)]"
+                className="flex items-center gap-space-050 truncate font-semibold text-[var(--bo-fg)] tabular-nums hover:underline aria-[current]:text-[var(--bo-accent-fg)]"
               >
                 {run.id === openedId ? (
-                  <Icon name="chevron-right" className="-ml-1 size-3.5 shrink-0" />
+                  <Icon name="chevron-right" className="-ml-space-050 size-3.5 shrink-0" />
                 ) : null}
                 {formatStart(run.startedAt, now)}
               </Link>
@@ -742,13 +742,13 @@ function OpenedRun({
 
   return (
     <section aria-label="Opened run" className="min-w-0">
-      <header className="flex h-9 items-center gap-2 border-b border-[color:var(--bo-border)]">
+      <header className="flex h-9 items-center gap-space-100 border-b border-[color:var(--bo-border)]">
         <Link
           preventScrollReset
           to={paths.close}
           aria-label="Close the run"
           title="Close the run"
-          className={cn(pagerLinkClassName, "-ml-1.5")}
+          className={cn(pagerLinkClassName, "-ml-space-050")}
         >
           <Icon name="arrow-left" className="size-4" />
         </Link>
@@ -757,8 +757,8 @@ function OpenedRun({
         </h2>
         {run === undefined ? null : <WorkflowRunStatusLight status={run.status} />}
         {run === undefined ? null : (
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-[var(--bo-muted-2)]">
-            <span className="mr-1 tabular-nums">
+          <span className="ml-auto flex shrink-0 items-center gap-space-050 text-xs text-[var(--bo-muted-2)]">
+            <span className="mr-space-050 tabular-nums">
               {index + 1} of {sequence.length} {sequenceLabel(filter, inFilter)}
             </span>
             {newer === undefined ? (
@@ -794,7 +794,7 @@ function OpenedRun({
           </span>
         )}
       </header>
-      <div className="pt-3">{opened.view}</div>
+      <div className="pt-space-100">{opened.view}</div>
     </section>
   );
 }

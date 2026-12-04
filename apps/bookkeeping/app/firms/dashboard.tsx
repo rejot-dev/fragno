@@ -130,8 +130,10 @@ function QuestionCard({
             Open the conversation
           </Link>
         </p>
-        <p className="mt-2 text-sm whitespace-pre-wrap text-[var(--bo-fg)]">{question.question}</p>
-        <Form method="post" className="mt-3 space-y-2">
+        <p className="mt-space-100 text-sm whitespace-pre-wrap text-[var(--bo-fg)]">
+          {question.question}
+        </p>
+        <Form method="post" className="mt-space-100 space-y-space-100">
           <input type="hidden" name="question" value={question.id} />
           {question.answer === null ? (
             <Field
@@ -142,14 +144,16 @@ function QuestionCard({
             </Field>
           ) : (
             // The answer is kept, but did not reach the conversation: it is the one to send.
-            <div className="border-l-2 border-[var(--bo-border)] pl-3 text-sm">
+            <div className="border-l-2 border-[var(--bo-border)] pl-space-100 text-sm">
               <p className="text-xs text-[var(--bo-muted)]">
                 {question.answer.answeredBy} answered; it has not reached the conversation yet.
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-[var(--bo-fg)]">{question.answer.text}</p>
+              <p className="mt-space-050 whitespace-pre-wrap text-[var(--bo-fg)]">
+                {question.answer.text}
+              </p>
             </div>
           )}
-          <div className="flex items-center justify-end gap-3">
+          <div className="flex items-center justify-end gap-space-100">
             {answering ? null : (
               <FormError result={actionData} intent={answerIntent(question.id)} />
             )}
@@ -171,7 +175,7 @@ export default function FirmDashboard({ loaderData, actionData, params }: Route.
     </ButtonLink>
   ) : null;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={firmName}
         title="Clients"
@@ -179,7 +183,7 @@ export default function FirmDashboard({ loaderData, actionData, params }: Route.
         actions={clients.length > 0 ? newClient : null}
       />
       {questions.length === 0 ? null : (
-        <section className="space-y-3" aria-labelledby="client-questions">
+        <section className="space-y-space-100" aria-labelledby="client-questions">
           <h2 id="client-questions" className="text-sm font-semibold text-[var(--bo-fg)]">
             Questions from clients
           </h2>

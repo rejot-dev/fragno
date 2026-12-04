@@ -56,8 +56,8 @@ export default function Name({ loaderData, actionData }: Route.ComponentProps) {
   const error = actionData?.error ?? null;
   return (
     <section className="auth">
-      <Form method="post" className="space-y-5">
-        <div className="space-y-2">
+      <Form method="post" className="space-y-space-200">
+        <div className="space-y-space-100">
           <h1>Welcome! What's your name?</h1>
           <p>
             It's how you'll appear to the people you work with. You're signed in as{" "}

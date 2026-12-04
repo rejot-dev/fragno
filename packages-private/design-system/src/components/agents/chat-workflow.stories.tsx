@@ -42,7 +42,7 @@ const REMINDER =
 function ReviewReminderInterface({ onSubmit }: { onSubmit: () => void }) {
   return (
     <form
-      className="space-y-3"
+      className="space-y-space-100"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -58,11 +58,11 @@ function ReviewReminderInterface({ onSubmit }: { onSubmit: () => void }) {
       <Field label="Message" density="compact">
         <TextArea density="compact" rows={3} defaultValue={REMINDER} />
       </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="solid" className="min-h-10 px-4 text-xs">
+      <div className="flex flex-wrap gap-space-100">
+        <Button type="submit" variant="solid" className="min-h-10 px-space-150 text-xs">
           Send reminder
         </Button>
-        <Button variant="secondary" className="min-h-10 px-4 text-xs">
+        <Button variant="secondary" className="min-h-10 px-space-150 text-xs">
           Skip Acme
         </Button>
       </div>
@@ -73,7 +73,7 @@ function ReviewReminderInterface({ onSubmit }: { onSubmit: () => void }) {
 function FollowUpInterface({ onSubmit }: { onSubmit: () => void }) {
   return (
     <form
-      className="space-y-3"
+      className="space-y-space-100"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -93,7 +93,7 @@ function FollowUpInterface({ onSubmit }: { onSubmit: () => void }) {
           ]}
         />
       </Field>
-      <Button type="submit" variant="solid" className="min-h-10 px-4 text-xs">
+      <Button type="submit" variant="solid" className="min-h-10 px-space-150 text-xs">
         Schedule
       </Button>
     </form>
@@ -585,7 +585,9 @@ export function InConversation() {
 }
 
 function Column({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">{children}</div>;
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-space-200 p-space-200">{children}</div>
+  );
 }
 
 const REVIEW: ChatWorkflowElement = {
@@ -816,7 +818,7 @@ export function Stop() {
 /** Several runs waiting at once name the first; the rest follow once the reader goes to it. */
 export function InputRequest() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-2 p-6">
+    <div className="mx-auto flex max-w-3xl flex-col gap-space-100 p-space-200">
       <ChatWorkflowInputRequest
         requests={[{ id: "chase", name: WORKFLOW, step: "Review the Acme reminder" }]}
         onShow={() => undefined}

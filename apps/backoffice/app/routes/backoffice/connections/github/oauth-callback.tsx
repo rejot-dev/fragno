@@ -493,7 +493,7 @@ export default function BackofficeGitHubOAuthCallback() {
         description="We could not verify your access on GitHub."
       >
         <p className="text-sm text-red-500">{loaderData.message}</p>
-        <ButtonLink variant="secondary" to={loaderData.returnTo} className="mt-3">
+        <ButtonLink variant="secondary" to={loaderData.returnTo} className="mt-space-100">
           Back
         </ButtonLink>
       </FormContainer>
@@ -526,22 +526,22 @@ export default function BackofficeGitHubOAuthCallback() {
       </p>
 
       {loaderData.claim.installations.length === 0 ? (
-        <p className="mt-3 text-sm text-[var(--bo-muted)]">
+        <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
           No installations for this GitHub App were visible to that GitHub user.
         </p>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div className="mt-space-150 space-y-space-100">
           {loaderData.claim.installations.map((installation) => (
             <section
               key={installation.id}
-              className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3"
+              className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-space-100">
                 <div>
                   <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                     Installation {installation.id}
                   </p>
-                  <h2 className="mt-1 text-lg font-semibold text-[var(--bo-fg)]">
+                  <h2 className="mt-space-050 text-lg font-semibold text-[var(--bo-fg)]">
                     {installation.accountLogin}
                   </h2>
                   <p className="text-xs text-[var(--bo-muted-2)]">
@@ -552,7 +552,7 @@ export default function BackofficeGitHubOAuthCallback() {
                     href={gitHubInstallationUrl(installation)}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2 inline-flex text-xs text-[var(--bo-accent-fg)] underline"
+                    className="mt-space-100 inline-flex text-xs text-[var(--bo-accent-fg)] underline"
                   >
                     View on GitHub
                   </a>
@@ -571,7 +571,7 @@ export default function BackofficeGitHubOAuthCallback() {
       )}
 
       {actionData && !actionData.ok ? (
-        <p className="mt-3 text-xs text-red-500">{actionData.message}</p>
+        <p className="mt-space-100 text-xs text-red-500">{actionData.message}</p>
       ) : null}
     </FormContainer>
   );
@@ -608,7 +608,7 @@ function MovingInstallation({
       eyebrow="GitHub access"
       description={`The GitHub App on ${account} is moving to ${workspaceLabel}.`}
     >
-      <p className="mt-3 text-sm text-[var(--bo-fg)]">
+      <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
         Disconnecting its repositories from the other workspace, then linking them here. This page
         updates when it is done; you can also leave, and the move finishes on its own.
       </p>
@@ -678,7 +678,7 @@ function SignedInAs({ githubLogin }: { githubLogin: string | null }) {
 
 function BackToLeyway({ returnTo }: { returnTo: string }) {
   return (
-    <ButtonLink variant="secondary" to={returnTo} className="mt-4">
+    <ButtonLink variant="secondary" to={returnTo} className="mt-space-150">
       Back to Leyway
     </ButtonLink>
   );
@@ -700,7 +700,7 @@ function NotVerifiedOutcome({
       description="Your GitHub account cannot reach the installation GitHub returned with."
     >
       <SignedInAs githubLogin={githubLogin} />
-      <p className="mt-3 text-sm text-[var(--bo-fg)]">
+      <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
         Installation {installationId} is not one your GitHub account can access, so it was not
         linked to this workspace. Sign in to GitHub with an account that manages the installation
         and start again.
@@ -736,15 +736,15 @@ function ConflictOutcome({
       <SignedInAs githubLogin={githubLogin} />
       {workspace ? (
         <>
-          <p className="mt-3 text-sm text-[var(--bo-fg)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
             The installation on <span className="font-semibold">{installation.account}</span> is
             linked to <span className="font-semibold">{workspace.label}</span>. Use its repositories
             there, or move the installation to {workspaceLabel}.
           </p>
-          <p className="mt-2 text-sm text-[var(--bo-muted)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             {`Moving disconnects every ${installation.account} repository linked in ${workspace.label}, and its automations that use them stop. Its GitHub webhooks come here instead.`}
           </p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-space-150 flex flex-wrap gap-space-100">
             <Form method="post">
               <input type="hidden" name="intent" value="move" />
               <input type="hidden" name="state" value={state} />
@@ -756,10 +756,12 @@ function ConflictOutcome({
               Open GitHub in {workspace.label}
             </ButtonLink>
           </div>
-          {actionMessage ? <p className="mt-3 text-xs text-red-500">{actionMessage}</p> : null}
+          {actionMessage ? (
+            <p className="mt-space-100 text-xs text-red-500">{actionMessage}</p>
+          ) : null}
         </>
       ) : (
-        <p className="mt-3 text-sm text-[var(--bo-fg)]">
+        <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
           The installation on <span className="font-semibold">{installation.account}</span> is
           linked to a Leyway workspace you are not a member of. Ask its admins to release it, or ask
           an admin of {installation.account} on GitHub to uninstall the app, then link it here.
@@ -794,17 +796,17 @@ function BoundOutcome({
     >
       <SignedInAs githubLogin={githubLogin} />
       {linked.length > 0 ? (
-        <p className="mt-3 text-sm text-[var(--bo-fg)]">Linked {linked.join(", ")}.</p>
+        <p className="mt-space-100 text-sm text-[var(--bo-fg)]">Linked {linked.join(", ")}.</p>
       ) : null}
       {!synced ? (
-        <p className="mt-3 text-sm text-[var(--bo-fg)]">
+        <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
           Its repositories have not arrived from GitHub yet. Ask your agent to check the connection
           again in a minute.
         </p>
       ) : null}
       {synced && addable.length > 0 ? (
         <>
-          <p className="mt-3 text-sm text-[var(--bo-fg)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
             The installation cannot reach {addable.join(", ")}. Add{" "}
             {addable.length === 1 ? "it" : "them"} to the installation on GitHub, then ask your
             agent to check the connection again.
@@ -813,14 +815,14 @@ function BoundOutcome({
             href={installation.url}
             target="_blank"
             rel="noreferrer"
-            className={`mt-3 ${externalLinkClassName}`}
+            className={`mt-space-100 ${externalLinkClassName}`}
           >
             Open the installation on GitHub
           </a>
         </>
       ) : null}
       {synced && otherAccount.length > 0 ? (
-        <p className="mt-3 text-sm text-[var(--bo-fg)]">
+        <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
           {otherAccount.join(", ")} {otherAccount.length === 1 ? "belongs" : "belong"} to another
           GitHub account than {installation.account}. Ask your agent to set{" "}
           {otherAccount.length === 1 ? "it" : "them"} up again to install the app there.

@@ -38,7 +38,7 @@ export function SignInButton({ returnTo, email }: { returnTo: string; email: str
   }
 
   return (
-    <div className="sign-in space-y-3">
+    <div className="sign-in space-y-space-100">
       <Button
         variant="solid"
         className="w-full"

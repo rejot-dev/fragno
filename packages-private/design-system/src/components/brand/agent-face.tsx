@@ -7,8 +7,9 @@ import { prefersReducedMotion } from "../controls/appearance-preferences";
 const LOOK_RADIUS = 200;
 const LOOK_REACH = 0.09;
 
-// The top bar's face matches the workspace tile; a message's sits beside its author's name.
-const SIZES = { bar: "28px", message: "20px" } as const;
+// The top bar's face matches the workspace tile; a message's sits beside its author's name; the
+// landing hero's peeled corner shows a larger one.
+const SIZES = { bar: "28px", message: "20px", peel: "40px" } as const;
 
 /**
  * How the face moves (components.css). A lively face swirls, blinks, smiles in a hovered control

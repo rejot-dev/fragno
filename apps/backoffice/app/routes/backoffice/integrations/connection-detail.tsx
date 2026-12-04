@@ -66,7 +66,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       ? error.message
       : "The connection could not be read.";
   return (
-    <p className="bo-panel-surface bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-failed)]">
+    <p className="bo-panel-surface bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-failed)]">
       {message}
     </p>
   );
@@ -89,9 +89,9 @@ export default function BackofficeIntegrationConnectionDetail({
   const navigation = useNavigation();
 
   return (
-    <article className="flex min-w-0 flex-col gap-4">
-      <header className="bo-panel-surface flex items-start justify-between gap-3 bg-[var(--bo-panel)] p-4">
-        <div className="min-w-0 space-y-1">
+    <article className="flex min-w-0 flex-col gap-space-150">
+      <header className="bo-panel-surface flex items-start justify-between gap-space-100 bg-[var(--bo-panel)] p-space-150">
+        <div className="min-w-0 space-y-space-050">
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             {current ? describeIntegrationConnectionKind(current) : connection.integrationId}
           </p>
@@ -100,7 +100,7 @@ export default function BackofficeIntegrationConnectionDetail({
             {connection.connectionId}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-3">
+        <div className="flex shrink-0 flex-col items-end gap-space-100">
           {current ? <IntegrationConnectionStateLight state={current.state} /> : null}
           {/* A Connector account signs in, or once it has, starts a workflow, without leaving it. */}
           {details.kind === "connector" ? (
@@ -117,8 +117,8 @@ export default function BackofficeIntegrationConnectionDetail({
       </header>
 
       {/* What the source reports gets the room; inspection and history are short lists beside it. */}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="bo-panel-surface flex min-w-0 flex-col gap-4 bg-[var(--bo-panel)] p-4">
+      <div className="grid items-start gap-space-150 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="bo-panel-surface flex min-w-0 flex-col gap-space-150 bg-[var(--bo-panel)] p-space-150">
           <ConnectionSourceDetails
             details={details}
             selectedScope={selectedScope}
@@ -126,7 +126,7 @@ export default function BackofficeIntegrationConnectionDetail({
             service={connection.integrationId}
           />
         </div>
-        <div className="bo-panel-surface flex min-w-0 flex-col gap-4 bg-[var(--bo-panel)] p-4">
+        <div className="bo-panel-surface flex min-w-0 flex-col gap-space-150 bg-[var(--bo-panel)] p-space-150">
           <DetailSection title="Inspection">
             <AutomationDetailRows
               layout="inspector"
@@ -155,7 +155,7 @@ export default function BackofficeIntegrationConnectionDetail({
               ]}
             />
             {connection.nextSteps.length > 0 ? (
-              <ul className="list-disc space-y-1 px-8 py-3 text-xs text-[var(--bo-muted)]">
+              <ul className="list-disc space-y-space-050 px-space-300 py-space-100 text-xs text-[var(--bo-muted)]">
                 {connection.nextSteps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
@@ -165,7 +165,7 @@ export default function BackofficeIntegrationConnectionDetail({
 
           <DetailSection title="Recent state changes">
             {history.length === 0 ? (
-              <p className="px-3 py-2.5 text-xs text-[var(--bo-muted)]">
+              <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
                 No recent state change for this address; older ones are deleted with old events.
               </p>
             ) : (
@@ -173,7 +173,7 @@ export default function BackofficeIntegrationConnectionDetail({
                 {history.map((change) => (
                   <li
                     key={change.eventId}
-                    className="flex items-center justify-between gap-3 px-3 py-2"
+                    className="flex items-center justify-between gap-space-100 px-space-100 py-space-100"
                   >
                     <IntegrationConnectionStateLight state={change.state} />
                     <span className="text-xs text-[var(--bo-muted)]">

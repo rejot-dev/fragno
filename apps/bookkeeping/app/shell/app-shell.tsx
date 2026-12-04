@@ -36,8 +36,8 @@ export function AppShell({
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="workspace-header sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--bo-border)] bg-[var(--bo-header-bg)] px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-4">
+      <header className="workspace-header sticky top-0 z-30 flex h-16 items-center justify-between gap-space-100 border-b border-[var(--bo-border)] bg-[var(--bo-header-bg)] px-space-150 sm:px-space-200">
+        <div className="flex min-w-0 items-center gap-space-150">
           <Link to={place.path} className="brand">
             <Icon name="book-open" className="size-5" />
             Bookkeeping
@@ -75,7 +75,10 @@ export function AppShell({
             onCollapsedChange={setCollapsed}
           />
         </div>
-        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main
+          id="main-content"
+          className="min-w-0 flex-1 p-space-150 sm:p-space-200 lg:p-space-300"
+        >
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>

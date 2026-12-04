@@ -3,7 +3,7 @@ import { Spinner } from "./spinner";
 /** A single line centered in an otherwise empty pane, such as while its content loads. */
 export function PaneMessage({ tone, children }: { tone: "muted" | "failed"; children: string }) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center px-4">
+    <div className="flex min-h-0 flex-1 items-center justify-center px-space-150">
       <p
         role={tone === "failed" ? "alert" : "status"}
         className={`max-w-md text-sm text-pretty ${

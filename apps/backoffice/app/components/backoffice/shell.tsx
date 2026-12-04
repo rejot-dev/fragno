@@ -427,7 +427,7 @@ function BackofficeShellFrame({
         </div>
         <div className="flex min-w-0 flex-1">
           {/* Phones reach sections through the tab bar instead. */}
-          <div className="desktop:contents hidden">
+          <div className="hidden desktop:contents">
             <BackofficeSidebarNav
               sections={sections}
               collapsed={sidebarShownCollapsed}

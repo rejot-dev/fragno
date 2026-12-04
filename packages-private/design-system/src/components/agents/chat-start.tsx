@@ -44,13 +44,13 @@ export function ChatStartPanel({
       data-compact={compact || undefined}
       className="group/start backoffice-scroll h-full overflow-y-auto"
     >
-      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-4 py-8 group-data-compact/start:py-3 group-data-side-drawer/drawer:max-w-5xl sm:px-8">
+      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-space-150 py-space-300 group-data-compact/start:py-space-100 group-data-side-drawer/drawer:max-w-5xl sm:px-space-300">
         <div className="group-data-compact/start:hidden">
           <h2 className="text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)] sm:text-2xl">
             {title}
           </h2>
-          <p className="mt-2 text-sm text-pretty text-[var(--bo-muted)]">{description}</p>
-          <div className="mt-2 mb-5">{details}</div>
+          <p className="mt-space-100 text-sm text-pretty text-[var(--bo-muted)]">{description}</p>
+          <div className="mt-space-100 mb-space-200">{details}</div>
         </div>
         {children}
       </div>
@@ -68,7 +68,7 @@ export function ChatPromptField({
     <div className="bo-input">
       <label
         htmlFor={id}
-        className="block px-4 pt-3 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase group-data-compact/start:sr-only"
+        className="block px-space-150 pt-space-100 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase group-data-compact/start:sr-only"
       >
         {label}
       </label>
@@ -77,7 +77,7 @@ export function ChatPromptField({
       <textarea
         id={id}
         {...props}
-        className="block min-h-28 w-full resize-none scroll-mb-20 bg-transparent px-4 pt-2 pb-4 text-base leading-7 text-[var(--bo-fg)] outline-none group-data-compact/start:h-18 group-data-compact/start:min-h-0! group-data-compact/start:pb-2 placeholder:text-[var(--bo-muted-2)] sm:min-h-32"
+        className="block min-h-28 w-full resize-none scroll-mb-20 bg-transparent px-space-150 pt-space-100 pb-space-150 text-base leading-7 text-[var(--bo-fg)] outline-none group-data-compact/start:h-18 group-data-compact/start:min-h-0! group-data-compact/start:pb-space-100 placeholder:text-[var(--bo-muted-2)] sm:min-h-32"
       />
     </div>
   );
@@ -98,12 +98,12 @@ export function ChatStartFooter({
 }) {
   return (
     <>
-      <div className="gap-x-gutter mt-3 grid gap-y-2 group-data-compact/start:grid-cols-[minmax(0,1fr)_auto] group-data-compact/start:items-center sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="mt-space-100 grid gap-x-gutter gap-y-space-100 group-data-compact/start:grid-cols-[minmax(0,1fr)_auto] group-data-compact/start:items-center sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <p className="text-xs text-[var(--bo-muted)]">{note}</p>
         {action}
       </div>
       {alert === null ? null : (
-        <div className="mt-3">
+        <div className="mt-space-100">
           <InlineAlert>{alert}</InlineAlert>
         </div>
       )}
@@ -120,7 +120,7 @@ export function ChatStartSuggestions({
   onPick: (suggestion: string) => void;
 }) {
   return (
-    <ul className="mt-4 flex flex-wrap gap-2" aria-label="Suggestions">
+    <ul className="mt-space-150 flex flex-wrap gap-space-100" aria-label="Suggestions">
       {suggestions.map((suggestion) => (
         <li key={suggestion}>
           <button
@@ -128,7 +128,7 @@ export function ChatStartSuggestions({
             onClick={() => {
               onPick(suggestion);
             }}
-            className="border border-[color:var(--bo-border)] px-3 py-1.5 text-left text-xs text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
+            className="border border-[color:var(--bo-border)] px-space-100 py-space-050 text-left text-xs text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
           >
             {suggestion}
           </button>

@@ -35,7 +35,7 @@ export default function CasePage({ loaderData }: Route.ComponentProps) {
       className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
       <LandingHeader startsOverDark={false} nav="product" />
-      <main className="max-w-landing mx-auto w-full flex-1 px-7 pt-14 pb-24 sm:px-8 lg:px-12 lg:pt-20">
+      <main className="mx-auto w-full max-w-landing flex-1 px-space-300 pt-space-600 pb-space-800 sm:px-space-300 lg:px-space-500 lg:pt-space-800">
         <LandingCase slug={loaderData.slug} />
       </main>
       <LandingFooter />

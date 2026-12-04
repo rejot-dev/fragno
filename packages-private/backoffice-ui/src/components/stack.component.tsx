@@ -3,11 +3,11 @@ import type { ComponentFn } from "@json-render/react";
 import type { backofficeUiCatalog } from "../catalog";
 
 const stackGapClass = {
-  sm: "gap-2",
-  md: "gap-3",
-  lg: "gap-5",
+  sm: "gap-space-100",
+  md: "gap-space-100",
+  lg: "gap-space-200",
   // Between a page's panels.
-  xl: "gap-10",
+  xl: "gap-space-400",
 } as const;
 
 const stackDirectionClass = {

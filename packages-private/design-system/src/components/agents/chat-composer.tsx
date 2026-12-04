@@ -24,7 +24,7 @@ export function ChatComposer({
       {...props}
       // Shares the selected navigation item's surface, like the other prompt fields. A container,
       // because the composer is narrow both on phones and in a drawer beside a wide page.
-      className="bo-input @container/composer p-2 group-data-typing/drawer:grid group-data-typing/drawer:grid-cols-[minmax(0,1fr)_auto] group-data-typing/drawer:items-end group-data-typing/drawer:gap-x-1 group-data-typing/drawer:p-1"
+      className="bo-input @container/composer p-space-100 group-data-typing/drawer:grid group-data-typing/drawer:grid-cols-[minmax(0,1fr)_auto] group-data-typing/drawer:items-end group-data-typing/drawer:gap-x-space-050 group-data-typing/drawer:p-space-050"
     />
   );
 }
@@ -32,7 +32,7 @@ export function ChatComposer({
 /** Why nobody writes here, in place of the input. */
 export function ChatComposerNotice({ children }: { children: string }) {
   return (
-    <p className="px-3 py-3 text-sm text-pretty text-[var(--bo-muted)] group-data-typing/drawer:col-span-2">
+    <p className="px-space-100 py-space-100 text-sm text-pretty text-[var(--bo-muted)] group-data-typing/drawer:col-span-2">
       {children}
     </p>
   );
@@ -43,7 +43,7 @@ export function ChatComposerNotice({ children }: { children: string }) {
  * render their own auto-growing textarea.
  */
 export const chatComposerInputClassName =
-  "max-h-48 min-h-14 w-full resize-none bg-transparent px-3 py-3 text-[15px] leading-6 text-[var(--bo-fg)] outline-none placeholder:text-[var(--bo-muted-2)] disabled:cursor-not-allowed group-data-typing/drawer:max-h-24 group-data-typing/drawer:min-h-10 group-data-typing/drawer:py-2";
+  "max-h-48 min-h-14 w-full resize-none bg-transparent px-space-100 py-space-100 text-[15px] leading-6 text-[var(--bo-fg)] outline-none placeholder:text-[var(--bo-muted-2)] disabled:cursor-not-allowed group-data-typing/drawer:max-h-24 group-data-typing/drawer:min-h-10 group-data-typing/drawer:py-space-100";
 
 /** A message waiting to reach the agent, labelled with how it will arrive. */
 export function ChatComposerQueueItem({
@@ -54,7 +54,7 @@ export function ChatComposerQueueItem({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-1 mb-1 flex items-baseline gap-2 border-l-2 border-[color:var(--bo-accent)] bg-[var(--bo-panel)] px-3 py-2 text-xs group-data-typing/drawer:col-span-2">
+    <div className="mx-space-050 mb-space-050 flex items-baseline gap-space-100 border-l-2 border-[color:var(--bo-accent)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs group-data-typing/drawer:col-span-2">
       <span className="shrink-0 text-[9px] font-semibold tracking-[0.12em] text-[var(--bo-accent-fg)] uppercase">
         {label}
       </span>
@@ -71,9 +71,11 @@ export function ChatComposerQueueItem({
  */
 export function ChatComposerToolbar({ start, end }: { start: ReactNode; end: ReactNode }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-2 pl-1">
-      <div className="flex min-w-0 items-center gap-2 group-data-typing/drawer:hidden">{start}</div>
-      <div className="flex items-center gap-1">{end}</div>
+    <div className="flex min-h-10 items-center justify-between gap-space-100 pl-space-050">
+      <div className="flex min-w-0 items-center gap-space-100 group-data-typing/drawer:hidden">
+        {start}
+      </div>
+      <div className="flex items-center gap-space-050">{end}</div>
     </div>
   );
 }
@@ -81,7 +83,7 @@ export function ChatComposerToolbar({ start, end }: { start: ReactNode; end: Rea
 /** The model answering, hidden on narrow screens. */
 export function ChatComposerModel({ children }: { children: string }) {
   return (
-    <span className="hidden max-w-44 truncate px-2 text-[10px] text-[var(--bo-muted-2)] sm:block">
+    <span className="hidden max-w-44 truncate px-space-100 text-[10px] text-[var(--bo-muted-2)] sm:block">
       {children}
     </span>
   );
@@ -90,7 +92,7 @@ export function ChatComposerModel({ children }: { children: string }) {
 export type ChatComposerModelOption<TValue extends string> = { value: TValue; label: string };
 
 const MODEL_MENU_ITEM_CLASS_NAME =
-  "flex min-h-9 cursor-default items-center gap-2 px-2.5 text-left text-xs text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out outline-none active:scale-[0.98] data-[highlighted]:bg-[var(--bo-panel-2)] data-[highlighted]:text-[var(--bo-fg)] data-[checked]:text-[var(--bo-fg)]";
+  "flex min-h-9 cursor-default items-center gap-space-100 px-space-100 text-left text-xs text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out outline-none active:scale-[0.98] data-[highlighted]:bg-[var(--bo-panel-2)] data-[highlighted]:text-[var(--bo-fg)] data-[checked]:text-[var(--bo-fg)]";
 
 function ChatComposerModelMenuGroup<TValue extends string>({
   heading,
@@ -105,7 +107,7 @@ function ChatComposerModelMenuGroup<TValue extends string>({
 }) {
   return (
     <Menu.Group>
-      <Menu.GroupLabel className="px-2.5 py-1 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+      <Menu.GroupLabel className="px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
         {heading}
       </Menu.GroupLabel>
       <Menu.RadioGroup
@@ -116,7 +118,7 @@ function ChatComposerModelMenuGroup<TValue extends string>({
             onValueChange(option.value);
           }
         }}
-        className="space-y-0.5"
+        className="space-y-space-025"
       >
         {options.map((option) => (
           <Menu.RadioItem
@@ -167,7 +169,7 @@ export function ChatComposerModelMenu<TModel extends string, TEffort extends str
         disabled={disabled}
         aria-label={`Model: ${modelLabel}, reasoning effort: ${effortLabel}`}
         title="Choose model and reasoning effort"
-        className="group inline-flex min-h-8 max-w-52 min-w-0 items-center gap-1 px-2 text-[10px] text-[var(--bo-muted-2)] transition-[color,scale] duration-150 ease-out outline-none hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 data-[popup-open]:text-[var(--bo-fg)]"
+        className="group inline-flex min-h-8 max-w-52 min-w-0 items-center gap-space-050 px-space-100 text-[10px] text-[var(--bo-muted-2)] transition-[color,scale] duration-150 ease-out outline-none hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 data-[popup-open]:text-[var(--bo-fg)]"
       >
         <span className="min-w-0 truncate">{modelLabel}</span>
         {/* A narrow composer keeps the model's name whole; the effort stays in the accessible name
@@ -188,7 +190,7 @@ export function ChatComposerModelMenu<TModel extends string, TEffort extends str
         <Menu.Positioner side="top" align="start" sideOffset={8} className="z-50">
           <Menu.Popup
             data-backoffice-root
-            className="bo-popover-surface w-56 origin-bottom-left space-y-2 bg-[var(--bo-panel)] p-2 text-[var(--bo-fg)] outline-none"
+            className="bo-popover-surface w-56 origin-bottom-left space-y-space-100 bg-[var(--bo-panel)] p-space-100 text-[var(--bo-fg)] outline-none"
           >
             <ChatComposerModelMenuGroup
               heading="Model"
@@ -196,7 +198,7 @@ export function ChatComposerModelMenu<TModel extends string, TEffort extends str
               options={models}
               onValueChange={onModelChange}
             />
-            <Menu.Separator className="mx-1 h-px bg-[var(--bo-border)]" />
+            <Menu.Separator className="mx-space-050 h-px bg-[var(--bo-border)]" />
             <ChatComposerModelMenuGroup
               heading="Reasoning effort"
               value={effort}
@@ -284,8 +286,8 @@ export function ChatComposerButton({
       className={cn(
         "inline-flex min-h-10 items-center text-sm font-semibold transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96]",
         tone === "accent"
-          ? "bg-[var(--bo-fg)] px-4 text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]"
-          : "bg-[var(--bo-selected-bg)] px-3 text-[var(--bo-fg)] hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
+          ? "bg-[var(--bo-fg)] px-space-150 text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]"
+          : "bg-[var(--bo-selected-bg)] px-space-100 text-[var(--bo-fg)] hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
         // Joined, the split casts the shadow for both halves.
         joined ? "rounded-l-[4px]" : "rounded-[4px] shadow-[var(--bo-selected-shadow)]",
       )}

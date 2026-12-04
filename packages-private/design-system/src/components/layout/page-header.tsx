@@ -48,12 +48,12 @@ export function BackofficePageHeader({
   const sectionCode = code ?? resolveSectionCode(breadcrumbs, eyebrow);
 
   return (
-    <section className="bo-panel-surface rounded-[6px] bg-[var(--bo-header-bg)] p-4">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-3">
+    <section className="bo-panel-surface rounded-[6px] bg-[var(--bo-header-bg)] p-space-150">
+      <div className="flex flex-col gap-space-150 md:flex-row md:items-end md:justify-between">
+        <div className="space-y-space-100">
           <BackofficeBreadcrumbs items={breadcrumbs} />
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-space-100">
+            <div className="flex flex-wrap items-center gap-space-100">
               <span className="bo-product-code">{sectionCode}</span>
               {eyebrow ? (
                 <p className="text-xs font-semibold text-[var(--bo-muted-2)]">{eyebrow}</p>
@@ -67,7 +67,9 @@ export function BackofficePageHeader({
             ) : null}
           </div>
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
+        ) : null}
       </div>
     </section>
   );

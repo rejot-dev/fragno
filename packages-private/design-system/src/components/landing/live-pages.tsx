@@ -40,9 +40,9 @@ export function LandingLivePages() {
       title="Dashboards your agent builds."
       visual={
         <LandingStage>
-          <div className="grid gap-3 lg:grid-cols-[0.3fr_0.7fr]">
-            <div className="flex flex-col gap-3">
-              <p className="ml-auto max-w-[92%] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-4 py-3 text-sm leading-6">
+          <div className="grid gap-space-100 lg:grid-cols-[0.3fr_0.7fr]">
+            <div className="flex flex-col gap-space-100">
+              <p className="ml-auto max-w-[92%] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-150 py-space-100 text-sm leading-6">
                 Make me a page with this week&rsquo;s leads by source, and anything waiting on me.
               </p>
               <p className="text-sm leading-6 text-[var(--bo-muted)]">
@@ -53,12 +53,12 @@ export function LandingLivePages() {
             </div>
 
             <div className="min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] shadow-[var(--bo-panel-shadow)]">
-              <div className="flex items-end gap-1 border-b border-[color:var(--bo-border)] px-3 pt-2">
+              <div className="flex items-end gap-space-050 border-b border-[color:var(--bo-border)] px-space-100 pt-space-100">
                 {TABS.map((tab) => (
                   <span
                     key={tab.label}
                     className={cn(
-                      "-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2 text-xs font-semibold",
+                      "-mb-px flex items-center gap-space-050 border-b-2 px-space-100 pb-space-100 text-xs font-semibold",
                       tab.active
                         ? "border-[color:var(--bo-accent)] text-[var(--bo-fg)]"
                         : "border-transparent text-[var(--bo-muted)]",
@@ -70,8 +70,8 @@ export function LandingLivePages() {
                 ))}
               </div>
 
-              <div className="space-y-4 p-4">
-                <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-space-150 p-space-150">
+                <div className="grid gap-space-100 sm:grid-cols-3">
                   <Metric
                     tone="info"
                     label="Leads this week"
@@ -101,7 +101,7 @@ export function LandingLivePages() {
                   ]}
                   rows={RECENT_LEADS}
                 />
-                <div className="flex items-center gap-3 text-[11px] text-[var(--bo-muted-2)]">
+                <div className="flex items-center gap-space-100 text-[11px] text-[var(--bo-muted-2)]">
                   <BackofficeStatusLight tone="live">Live</BackofficeStatusLight>
                   Reads automation data in this workspace
                 </div>

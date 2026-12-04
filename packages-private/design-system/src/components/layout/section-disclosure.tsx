@@ -12,7 +12,7 @@ export function SectionDisclosure({ label, children }: { label: string; children
       }}
       className="group/section border border-[color:var(--bo-border)] bg-[var(--bo-panel)]"
     >
-      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 px-3 marker:hidden">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-space-100 px-space-100 marker:hidden">
         <span className="text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
           {label}
         </span>
@@ -21,7 +21,9 @@ export function SectionDisclosure({ label, children }: { label: string; children
           <span className="hidden group-open/section:inline">Hide</span>
         </span>
       </summary>
-      {open ? <div className="border-t border-[color:var(--bo-border)] p-2">{children}</div> : null}
+      {open ? (
+        <div className="border-t border-[color:var(--bo-border)] p-space-100">{children}</div>
+      ) : null}
     </details>
   );
 }

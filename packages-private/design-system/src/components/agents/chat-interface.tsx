@@ -8,7 +8,7 @@ export function ChatInterface({ children }: { children: ReactNode }) {
   return (
     <section
       aria-label="Generated interface"
-      className="bo-chat-enter min-w-0 rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] p-3"
+      className="bo-chat-enter min-w-0 rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] p-space-100"
     >
       {children}
     </section>

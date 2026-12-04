@@ -59,7 +59,7 @@ const HEADER_HEIGHT = 34;
 const FOLD_ROW_HEIGHT = 30;
 const STICKY_HEADER_HEIGHT = HEADER_HEIGHT - 8;
 const FOLD_ROW_CLASS_NAME =
-  "flex items-center gap-1.5 rounded-[4px] border border-dashed border-[var(--bo-border-strong)] px-2.5 text-xs text-[var(--bo-muted-2)] transition-colors hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none";
+  "flex items-center gap-space-050 rounded-[4px] border border-dashed border-[var(--bo-border-strong)] px-space-100 text-xs text-[var(--bo-muted-2)] transition-colors hover:bg-[var(--bo-panel)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none";
 
 /**
  * Horizontal geometry for a given container width. Workflows keep to the right edge, and the route
@@ -326,8 +326,8 @@ export function OrchestrationLayeredGraph({
   const totalHeight = HEADER_HEIGHT + layout.height + 16;
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="flex h-full min-h-0 w-full flex-col gap-space-100">
+      <div className="flex flex-wrap items-center gap-x-space-150 gap-y-space-100">
         <label className="relative w-full max-w-[340px]">
           <span className="sr-only">Search sources, events, routes, and workflows</span>
           <Icon
@@ -338,7 +338,7 @@ export function OrchestrationLayeredGraph({
             type="search"
             value={query}
             placeholder="Search sources, events, routes, workflows"
-            className="min-h-9 w-full py-1.5 pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:appearance-none"
+            className="min-h-9 w-full py-space-050 pr-space-300 pl-space-300 text-[13px] [&::-webkit-search-cancel-button]:appearance-none"
             onChange={(event) => {
               setQuery(event.target.value);
             }}
@@ -372,7 +372,7 @@ export function OrchestrationLayeredGraph({
 
       <div className="min-h-0 flex-1 overflow-auto bg-[var(--bo-bg)]">
         {empty ? (
-          <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 text-sm text-[var(--bo-muted)]">
+          <div className="flex h-full min-h-32 flex-col items-center justify-center gap-space-100 text-sm text-[var(--bo-muted)]">
             {terms.length > 0 ? (
               <>
                 <p>Nothing matches “{deferredQuery.trim()}”.</p>
@@ -512,7 +512,7 @@ export function OrchestrationLayeredGraph({
                       : node.inlet.label
                   }
                   className={cn(
-                    "absolute flex items-center gap-2.5 rounded-[4px] border bg-[var(--bo-panel)] px-2.5 text-left transition-[opacity,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-violet-600/30 focus-visible:outline-none",
+                    "absolute flex items-center gap-space-100 rounded-[4px] border bg-[var(--bo-panel)] px-space-100 text-left transition-[opacity,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-violet-600/30 focus-visible:outline-none",
                     disabled
                       ? "border-dashed border-[var(--bo-border-strong)]"
                       : "border-violet-500/30 shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:shadow-[0_4px_14px_rgb(0_0_0/0.06)]",
@@ -541,7 +541,7 @@ export function OrchestrationLayeredGraph({
                     />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="flex min-w-0 items-center gap-space-050">
                       <span
                         className={cn(
                           "min-w-0 truncate text-sm font-semibold",
@@ -558,12 +558,12 @@ export function OrchestrationLayeredGraph({
                         />
                       ) : null}
                     </span>
-                    <span className="flex min-w-0 items-center gap-1.5 text-[11px] tabular-nums">
+                    <span className="flex min-w-0 items-center gap-space-050 text-[11px] tabular-nums">
                       <span className="min-w-0 truncate text-[var(--bo-muted-2)]">
                         <Highlighted text={inletSummary(node.inlet)} terms={terms} />
                       </span>
                       {node.inlet.recentCount > 0 ? (
-                        <span className="flex shrink-0 items-center gap-1 text-[10px] text-[var(--bo-fg)]">
+                        <span className="flex shrink-0 items-center gap-space-050 text-[10px] text-[var(--bo-fg)]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[var(--bo-fg)]" />
                           {node.inlet.recentCount}
                         </span>
@@ -583,7 +583,7 @@ export function OrchestrationLayeredGraph({
                     {...interactions(sourceItem)}
                     aria-label={`${block.source.label} source`}
                     className={cn(
-                      "absolute flex flex-col items-start rounded-[4px] bg-[color-mix(in_srgb,var(--bo-fg)_7%,transparent)] p-2.5 text-left transition-[opacity,background-color] duration-200 hover:bg-[color-mix(in_srgb,var(--bo-fg)_11%,transparent)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
+                      "absolute flex flex-col items-start rounded-[4px] bg-[color-mix(in_srgb,var(--bo-fg)_7%,transparent)] p-space-100 text-left transition-[opacity,background-color] duration-200 hover:bg-[color-mix(in_srgb,var(--bo-fg)_11%,transparent)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
                       isSelected(sourceItem) && "ring-2 ring-[color:var(--bo-fg)]/25",
                     )}
                     style={{
@@ -596,10 +596,10 @@ export function OrchestrationLayeredGraph({
                   >
                     {/* Sticks under the column headers while a tall source's events scroll by. */}
                     <span
-                      className="sticky flex max-w-full min-w-0 flex-col gap-1"
+                      className="sticky flex max-w-full min-w-0 flex-col gap-space-050"
                       style={{ top: STICKY_HEADER_HEIGHT + 10 }}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex min-w-0 items-center gap-space-100">
                         <Icon
                           name={block.source.icon}
                           className="h-3.5 w-3.5 shrink-0 text-[var(--bo-muted)]"
@@ -655,7 +655,7 @@ export function OrchestrationLayeredGraph({
                         aria-label={`${row.event.sourceId}.${row.event.eventType} event`}
                         title={row.event.label}
                         className={cn(
-                          "absolute flex min-w-0 flex-col justify-center rounded-[4px] border px-2.5 text-left transition-[opacity,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
+                          "absolute flex min-w-0 flex-col justify-center rounded-[4px] border px-space-100 text-left transition-[opacity,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
                           row.routed
                             ? "border-transparent bg-[color-mix(in_srgb,var(--bo-fg)_7%,transparent)] hover:bg-[color-mix(in_srgb,var(--bo-fg)_11%,transparent)]"
                             : "border-[var(--bo-border)] bg-[var(--bo-panel)] hover:bg-[color-mix(in_srgb,var(--bo-fg)_11%,transparent)]",
@@ -669,7 +669,7 @@ export function OrchestrationLayeredGraph({
                           opacity: opacityOf(eventItem),
                         }}
                       >
-                        <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex min-w-0 items-center gap-space-100">
                           <span
                             className={cn(
                               "min-w-0 flex-1 truncate font-mono text-[12px]",
@@ -681,7 +681,7 @@ export function OrchestrationLayeredGraph({
                             <Highlighted text={row.event.eventType} terms={terms} />
                           </span>
                           {row.event.recentCount > 0 ? (
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] text-[var(--bo-fg)] tabular-nums">
+                            <span className="flex shrink-0 items-center gap-space-050 text-[10px] text-[var(--bo-fg)] tabular-nums">
                               <span className="h-1.5 w-1.5 rounded-full bg-[var(--bo-fg)]" />
                               {row.event.recentCount} recent
                             </span>
@@ -709,7 +709,7 @@ export function OrchestrationLayeredGraph({
                   aria-label={`${route.label} route, priority ${route.priority}, ${routeActionLabel(route.action)}`}
                   title={route.matcher ? `${route.label} · ${route.matcher}` : route.label}
                   className={cn(
-                    "absolute flex items-center gap-1.5 rounded-[3px] px-1 text-left text-[11.5px] leading-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
+                    "absolute flex items-center gap-space-050 rounded-[3px] px-space-050 text-left text-[11.5px] leading-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
                     route.enabled ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted-2)]",
                     isSelected(routeItem) && "bg-[color-mix(in_srgb,var(--bo-fg)_7%,transparent)]",
                   )}
@@ -748,7 +748,7 @@ export function OrchestrationLayeredGraph({
                   {...interactions(targetItem)}
                   aria-label={`${node.target.label} ${node.target.kind}`}
                   className={cn(
-                    "absolute flex items-center gap-2.5 rounded-[4px] border border-[var(--bo-border)] bg-[var(--bo-panel)] px-2.5 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[opacity,box-shadow] duration-200 hover:shadow-[0_4px_14px_rgb(0_0_0/0.06)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
+                    "absolute flex items-center gap-space-100 rounded-[4px] border border-[var(--bo-border)] bg-[var(--bo-panel)] px-space-100 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[opacity,box-shadow] duration-200 hover:shadow-[0_4px_14px_rgb(0_0_0/0.06)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-fg)]/25 focus-visible:outline-none",
                     isSelected(targetItem) && presentation.ringClassName,
                   )}
                   style={{

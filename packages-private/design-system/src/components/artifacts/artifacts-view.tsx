@@ -69,7 +69,7 @@ export function ArtifactsView({
   workflows: readonly ArtifactFile[];
 }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-space-300">
       <FilePanel
         title="Pages"
         icon="layout"
@@ -165,7 +165,7 @@ function FilePanel({
 
 function ArtifactTitle({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-space-100">
       <Icon name={icon} className="size-4 shrink-0 text-[var(--bo-muted-2)]" />
       <span className="min-w-0">{children}</span>
     </span>
@@ -195,7 +195,7 @@ function SiteAddress({ serving }: { serving: ArtifactSiteServing }) {
       target="_blank"
       rel="noreferrer"
       title={serving.url}
-      className="inline-flex max-w-[40rem] min-w-0 items-center gap-1 font-mono text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)] hover:underline"
+      className="inline-flex max-w-[40rem] min-w-0 items-center gap-space-050 font-mono text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)] hover:underline"
     >
       <span className="truncate">{address}</span>
       <Icon name="external-link" className="size-3 shrink-0" />

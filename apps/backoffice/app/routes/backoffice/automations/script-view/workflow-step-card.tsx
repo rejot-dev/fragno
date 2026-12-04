@@ -96,13 +96,13 @@ export function WorkflowStepCard({
     <div
       data-workflow-step-card={step.id}
       aria-current={runState?.current ? "step" : undefined}
-      className={`border p-3 ${runPresentation.surfaceClass}`}
+      className={`border p-space-100 ${runPresentation.surfaceClass}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div className="min-w-0">
           <p className="text-sm font-medium text-[var(--bo-fg)]">{label}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           {runState && runPresentation.showBadge ? (
             <WorkflowStepRunBadge state={runState} presentation={runPresentation} />
           ) : null}
@@ -116,7 +116,7 @@ export function WorkflowStepCard({
       <WorkflowCardDetails details={details} />
 
       {runtimeToolCalls.length > 0 ? (
-        <div className="mt-3 space-y-3 border-t border-[color:var(--bo-border)] pt-3">
+        <div className="mt-space-100 space-y-space-100 border-t border-[color:var(--bo-border)] pt-space-100">
           {runtimeToolCalls.map((runtimeToolCall) => (
             <WorkflowCardDetails
               key={`${runtimeToolCall.invocation.source.start.offset}:${runtimeToolCall.tool.id}`}
@@ -160,7 +160,7 @@ function WorkflowStepRunBadge({
   return (
     <span
       title={state.error ?? `${presentation.label}${attempts}${emissions}`}
-      className={`flex items-center gap-1.5 border px-1.5 py-0.5 text-[8px] font-semibold tracking-[0.14em] uppercase ${presentation.badgeClass}`}
+      className={`flex items-center gap-space-050 border px-space-050 py-space-025 text-[8px] font-semibold tracking-[0.14em] uppercase ${presentation.badgeClass}`}
     >
       {state.current ? (
         <span
@@ -301,10 +301,10 @@ function WorkflowCardDetails({
 
   return (
     <dl
-      className={`grid gap-x-3 gap-y-2 sm:grid-cols-[5rem_minmax(0,1fr)] ${separated ? "mt-3 border-t border-[color:var(--bo-border)] pt-3" : ""}`}
+      className={`grid gap-x-space-100 gap-y-space-100 sm:grid-cols-[5rem_minmax(0,1fr)] ${separated ? "mt-space-100 border-t border-[color:var(--bo-border)] pt-space-100" : ""}`}
     >
       {details.map(([label, value]) => (
-        <div key={label} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 sm:contents">
+        <div key={label} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-space-100 sm:contents">
           <dt className="text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
             {label}
           </dt>

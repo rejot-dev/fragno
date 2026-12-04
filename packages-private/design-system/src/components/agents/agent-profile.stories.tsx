@@ -93,7 +93,7 @@ const frontDeskSkills: AgentSkill[] = [
 ];
 
 function Page({ children }: { children: ReactNode }) {
-  return <div className="p-6 sm:p-10">{children}</div>;
+  return <div className="p-space-200 sm:p-space-400">{children}</div>;
 }
 
 export function Assistant() {
@@ -108,7 +108,7 @@ export function Assistant() {
         reasoning="Low"
         permissions={["*"]}
         instructions={
-          <div className="space-y-3">
+          <div className="space-y-space-100">
             <p>Draft replies; never send them. Sign every draft as the team, not as yourself.</p>
             <p>
               When a customer asks to move a booking, check the calendar first and propose two times
@@ -118,7 +118,7 @@ export function Assistant() {
               Invoices: look them up by the customer&apos;s name or the invoice number. When a
               customer says they paid, check the bank feed before you say so.
             </p>
-            <ul className="list-disc space-y-1 pl-5">
+            <ul className="list-disc space-y-space-050 pl-space-200">
               <li>Keep replies under 120 words.</li>
               <li>Answer in the language the customer wrote in.</li>
               <li>Link the invoice or booking you mention.</li>

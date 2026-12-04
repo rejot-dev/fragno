@@ -77,8 +77,8 @@ export function BackofficePhoneHeader({
 
   return (
     <>
-      <header className="desktop:hidden sticky top-0 z-30 border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)] pt-[env(safe-area-inset-top)]">
-        <div className="flex h-14 items-center gap-3 pr-2 pl-4">
+      <header className="sticky top-0 z-30 border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)] pt-[env(safe-area-inset-top)] desktop:hidden">
+        <div className="flex h-14 items-center gap-space-100 pr-space-100 pl-space-150">
           <p className="min-w-0 flex-1 truncate text-base font-semibold">
             {currentSection?.label ?? "Leyway"}
           </p>
@@ -94,7 +94,7 @@ export function BackofficePhoneHeader({
               onClick={() => {
                 setWorkspaceOpen(true);
               }}
-              className="flex min-h-10 max-w-[65%] min-w-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bo-selected-bg)] px-3.5 text-xs font-semibold text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] transition-[scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]"
+              className="flex min-h-10 max-w-[65%] min-w-0 cursor-pointer items-center gap-space-050 rounded-full bg-[var(--bo-selected-bg)] px-space-150 text-xs font-semibold text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] transition-[scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]"
             >
               <span className="truncate">{workspaceLabel}</span>
               <Icon name="chevron-down" className="size-3.5 shrink-0 text-[var(--bo-muted-2)]" />
@@ -163,7 +163,7 @@ export function BackofficePhoneTabBar({
 
   return (
     <>
-      <div data-phone-tab-bar className="desktop:hidden contents">
+      <div data-phone-tab-bar className="contents desktop:hidden">
         <BottomNavigation
           ariaLabel="Leyway"
           end={
@@ -217,7 +217,7 @@ function PhoneMenu({
   return (
     <>
       <SheetSection label="Sections">
-        <nav aria-label="All sections" className="grid grid-cols-2 gap-2">
+        <nav aria-label="All sections" className="grid grid-cols-2 gap-space-100">
           {sections.map((item) => (
             <SidebarNavigationItem key={item.label} item={item} collapsed={false} />
           ))}

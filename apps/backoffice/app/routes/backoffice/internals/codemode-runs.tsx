@@ -59,7 +59,7 @@ export default function BackofficeCodemodeRuns() {
   const runsPath = `${internalsBasePath}/codemode`;
 
   return (
-    <section className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
+    <section className="grid min-w-0 items-start gap-space-150 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
       <div className={`${selectedRunId ? "hidden lg:block" : "block"} min-w-0`}>
         <SurfacePanel
           caption={`${runs.length} ${runs.length === 1 ? "run" : "runs"} · newest first`}

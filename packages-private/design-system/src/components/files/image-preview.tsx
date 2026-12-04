@@ -16,7 +16,7 @@ function ImagePreviewContent({ src, alt }: ImagePreviewProps) {
       <span
         role="img"
         aria-label={alt}
-        className="inline-flex max-w-full border border-dashed border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-4 py-3 text-xs text-[var(--bo-muted)]"
+        className="inline-flex max-w-full border border-dashed border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-150 py-space-100 text-xs text-[var(--bo-muted)]"
       >
         Image unavailable{alt ? `: ${alt}` : ""}
       </span>

@@ -209,7 +209,7 @@ export default function BackofficeInternalsGitHub() {
       >
         {configError || configState?.error || (configState && configState.missing.length > 0) ? (
           <SurfacePanelBody>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-space-100">
               {configError ? <InlineAlert>{configError}</InlineAlert> : null}
               {configState?.error ? <InlineAlert>{configState.error}</InlineAlert> : null}
               {configState && configState.missing.length > 0 ? (

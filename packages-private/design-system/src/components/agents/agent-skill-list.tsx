@@ -85,7 +85,7 @@ export function AgentSkillList({
   return (
     <div className="@container/skills divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
       {groups.length === 0 ? (
-        <p className="py-3 text-sm text-[var(--bo-muted)]">This agent finds no skills.</p>
+        <p className="py-space-100 text-sm text-[var(--bo-muted)]">This agent finds no skills.</p>
       ) : (
         groups.map((group) => <SkillGroupRow key={group.key} group={group} />)
       )}
@@ -103,14 +103,14 @@ function SkillGroupRow({ group }: { group: SkillGroup }) {
   const unnamed = group.skills.length - named.length;
   return (
     <details className="group/skills">
-      <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-4 gap-y-2 py-3 @xl/skills:flex-nowrap [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-space-150 gap-y-space-100 py-space-100 @xl/skills:flex-nowrap [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 @xl/skills:w-52 @xl/skills:flex-none">
           <span className="block text-sm font-semibold text-[var(--bo-fg)]">{group.title}</span>
           <span className="block text-xs text-[var(--bo-muted-2)] tabular-nums">
             {offered} of {group.skills.length} offered
           </span>
         </span>
-        <span className="order-last flex min-w-0 basis-full flex-wrap items-center gap-1.5 @xl/skills:order-none @xl/skills:flex-1 @xl/skills:basis-auto @xl/skills:pt-0.5">
+        <span className="order-last flex min-w-0 basis-full flex-wrap items-center gap-space-050 @xl/skills:order-none @xl/skills:flex-1 @xl/skills:basis-auto @xl/skills:pt-space-025">
           {named.map((skill) => (
             <SkillChip key={skill.location} skill={skill} />
           ))}
@@ -118,7 +118,7 @@ function SkillGroupRow({ group }: { group: SkillGroup }) {
             <span className="text-xs text-[var(--bo-muted)]">and {unnamed} more</span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-1 pt-0.5 text-xs font-semibold text-[var(--bo-accent-fg)]">
+        <span className="flex shrink-0 items-center gap-space-050 pt-space-025 text-xs font-semibold text-[var(--bo-accent-fg)]">
           <span className="group-open/skills:hidden">Show</span>
           <span className="hidden group-open/skills:inline">Hide</span>
           <Icon
@@ -127,8 +127,8 @@ function SkillGroupRow({ group }: { group: SkillGroup }) {
           />
         </span>
       </summary>
-      <div className="pb-3 @xl/skills:pl-56">
-        <p className="mb-1 font-mono text-[11px] break-all text-[var(--bo-muted-2)]">
+      <div className="pb-space-100 @xl/skills:pl-space-1600">
+        <p className="mb-space-050 font-mono text-[11px] break-all text-[var(--bo-muted-2)]">
           {group.detail}
         </p>
         <ul>
@@ -150,7 +150,7 @@ function SkillChip({ skill }: { skill: AgentSkill }) {
     return (
       <span
         title={skill.description}
-        className="inline-flex min-h-6 items-center rounded-[4px] bg-[var(--bo-panel-2)] px-2 text-xs font-medium text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-border)]"
+        className="inline-flex min-h-6 items-center rounded-[4px] bg-[var(--bo-panel-2)] px-space-100 text-xs font-medium text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-border)]"
       >
         {skill.name}
       </span>
@@ -170,7 +170,7 @@ function SkillLine({ skill }: { skill: AgentSkill }) {
   const { status } = skill;
   const offered = status.kind === "offered";
   return (
-    <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 py-1 text-xs">
+    <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-baseline gap-x-space-100 py-space-050 text-xs">
       <span
         className={`truncate font-semibold ${offered ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted)]"}`}
       >
@@ -217,7 +217,7 @@ function replacementSource(location: string) {
 function SkillProblems({ problems }: { problems: readonly { path: string; message: string }[] }) {
   return (
     <details className="group/problems">
-      <summary className="flex cursor-pointer list-none items-center gap-2 py-3 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-space-100 py-space-100 [&::-webkit-details-marker]:hidden">
         <BackofficeStatusLight tone="waiting">
           {problems.length === 1 ? "1 problem" : `${problems.length} problems`}
         </BackofficeStatusLight>
@@ -226,7 +226,7 @@ function SkillProblems({ problems }: { problems: readonly { path: string; messag
           className="size-3.5 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-open/problems:rotate-180"
         />
       </summary>
-      <ul className="space-y-1 pb-3 text-xs">
+      <ul className="space-y-space-050 pb-space-100 text-xs">
         {problems.map((problem) => (
           <li key={`${problem.path}:${problem.message}`} className="text-pretty">
             <code className="font-mono text-[11px] break-all text-[var(--bo-muted)]">

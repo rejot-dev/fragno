@@ -210,27 +210,29 @@ export default function BackofficeOrganizationResendConfiguration() {
     : "border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] text-[var(--bo-muted)]";
 
   return (
-    <div className="space-y-4">
-      <section className="grid gap-3 lg:grid-cols-[1.1fr_1fr]">
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
-          <div className="flex items-start justify-between gap-3">
+    <div className="space-y-space-150">
+      <section className="grid gap-space-100 lg:grid-cols-[1.1fr_1fr]">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
+          <div className="flex items-start justify-between gap-space-100">
             <div>
               <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
                 Status
               </p>
-              <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">Resend connection</h2>
-              <p className="mt-2 text-sm text-[var(--bo-muted)]">
+              <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+                Resend connection
+              </h2>
+              <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
                 Each organization gets its own Resend fragment instance and delivery tracking.
               </p>
             </div>
             <span
-              className={`border px-2 py-1 text-[10px] tracking-[0.22em] uppercase ${statusTone}`}
+              className={`border px-space-100 py-space-050 text-[10px] tracking-[0.22em] uppercase ${statusTone}`}
             >
               {statusLabel}
             </span>
           </div>
 
-          <div className="mt-4 space-y-2 text-sm text-[var(--bo-muted)]">
+          <div className="mt-space-150 space-y-space-100 text-sm text-[var(--bo-muted)]">
             {configLoading ? (
               <p>Loading configuration…</p>
             ) : configError ? (
@@ -298,8 +300,8 @@ export default function BackofficeOrganizationResendConfiguration() {
         eyebrow="Configuration"
         description="Store API credentials for this organization. API keys are never displayed after save."
       >
-        <Form method="post" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <Form method="post" className="space-y-space-150">
+          <div className="grid gap-space-150 md:grid-cols-2">
             <Field
               label="Resend API key"
               description={
@@ -385,13 +387,13 @@ export default function BackofficeOrganizationResendConfiguration() {
             </Field>
           </div>
 
-          <div className="space-y-3">
-            <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+          <div className="space-y-space-100">
+            <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
               <p className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                 Webhook URL
               </p>
-              <p className="mt-2 break-all text-[var(--bo-fg)]">{webhookUrl}</p>
-              <p className="mt-2 text-xs text-[var(--bo-muted-2)]">
+              <p className="mt-space-100 break-all text-[var(--bo-fg)]">{webhookUrl}</p>
+              <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
                 Resend webhooks will be registered automatically when you save this configuration.
               </p>
             </div>

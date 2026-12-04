@@ -16,7 +16,7 @@ const THEME_OPTIONS = [
 ] as const;
 
 const ITEM_CLASS_NAME =
-  "group flex min-h-10 cursor-pointer items-center gap-3 rounded-[4px] px-2.5 text-sm font-medium text-[var(--bo-fg)] outline-none transition-[background-color,box-shadow] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)]";
+  "group flex min-h-10 cursor-pointer items-center gap-space-100 rounded-[4px] px-space-100 text-sm font-medium text-[var(--bo-fg)] outline-none transition-[background-color,box-shadow] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)]";
 
 const ITEM_ICON_CLASS_NAME =
   "size-4 shrink-0 text-[var(--bo-muted)] transition-colors duration-150 ease-out group-data-[highlighted]:text-[var(--bo-fg)]";
@@ -34,7 +34,7 @@ export function AppearanceOptions({ preferences }: { preferences: AppearancePref
             preferences.setTheme(value);
           }
         }}
-        className="flex flex-col gap-0.5"
+        className="flex flex-col gap-space-025"
       >
         {THEME_OPTIONS.map(({ value, label, icon }) => (
           <Menu.RadioItem
@@ -52,7 +52,7 @@ export function AppearanceOptions({ preferences }: { preferences: AppearancePref
         ))}
       </Menu.RadioGroup>
 
-      <Menu.Separator className="mx-1 my-1.5 h-px bg-[var(--bo-border)]" />
+      <Menu.Separator className="mx-space-050 my-space-050 h-px bg-[var(--bo-border)]" />
 
       <Menu.CheckboxItem
         checked={preferences.reducedMotion}
@@ -64,7 +64,7 @@ export function AppearanceOptions({ preferences }: { preferences: AppearancePref
         <span className="flex-1">Reduced motion</span>
         <span
           aria-hidden="true"
-          className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-[var(--bo-border)] p-0.5 transition-[background-color] duration-150 ease-out group-data-[checked]:bg-[var(--bo-accent)]"
+          className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-[var(--bo-border)] p-space-025 transition-[background-color] duration-150 ease-out group-data-[checked]:bg-[var(--bo-accent)]"
         >
           <span className="size-4 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-transform duration-150 ease-out group-data-[checked]:translate-x-4" />
         </span>

@@ -50,14 +50,14 @@ export function WorkflowRunDetail({
   );
 
   if (run.error) {
-    return <p className="py-5 text-sm text-[var(--bo-failed)]">{run.error}</p>;
+    return <p className="py-space-200 text-sm text-[var(--bo-failed)]">{run.error}</p>;
   }
   if (!run.instance || !run.timeline) {
     if (run.isLoading) {
       return <PaneSpinner label="Synchronizing the workflow run" />;
     }
     return (
-      <p className="py-5 text-sm text-[var(--bo-muted)]">
+      <p className="py-space-200 text-sm text-[var(--bo-muted)]">
         {`There is no run ${reference.instanceId} of ${reference.workflowName} in this scope.`}
       </p>
     );
@@ -81,7 +81,7 @@ export function WorkflowRunDetail({
   return (
     <div className="flex flex-col">
       {presentation.kind === "embedded" && unmatchedSteps !== null ? (
-        <p className="pt-2 text-xs">{unmatchedSteps}</p>
+        <p className="pt-space-100 text-xs">{unmatchedSteps}</p>
       ) : null}
       <WorkflowRunTimeline
         title={timeline.title}
@@ -135,7 +135,7 @@ function StepRecordPanel({ step }: { step: WorkflowRunStep }) {
   const error = [step.errorName, step.errorMessage].filter(Boolean).join(": ");
   return (
     <DetailPanel title={step.name} eyebrow={`${step.type} step`}>
-      <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-4">
+      <dl className="grid gap-x-space-200 gap-y-space-100 text-xs sm:grid-cols-4">
         <Fact label="Status" value={step.status} />
         <Fact label="Attempts" value={`${step.attempts} / ${step.maxAttempts}`} />
         <Fact label="First written" value={formatTimestamp(step.createdAt)} />
@@ -170,12 +170,14 @@ function DetailPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3 border-t border-[color:var(--bo-border)] py-4">
+    <section className="space-y-space-100 border-t border-[color:var(--bo-border)] py-space-150">
       <div>
         <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
           {eyebrow}
         </p>
-        <h2 className="mt-1 text-sm font-semibold break-all text-[var(--bo-fg)]">{title}</h2>
+        <h2 className="mt-space-050 text-sm font-semibold break-all text-[var(--bo-fg)]">
+          {title}
+        </h2>
       </div>
       {children}
     </section>
@@ -193,7 +195,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function ErrorText({ children }: { children: ReactNode }) {
   return (
-    <p className="bg-[var(--bo-failed-bg)] p-3 font-mono text-xs whitespace-pre-wrap text-[var(--bo-failed)]">
+    <p className="bg-[var(--bo-failed-bg)] p-space-100 font-mono text-xs whitespace-pre-wrap text-[var(--bo-failed)]">
       {children}
     </p>
   );
@@ -201,7 +203,7 @@ function ErrorText({ children }: { children: ReactNode }) {
 
 function JsonValue({ value }: { value: unknown }) {
   return (
-    <pre className="backoffice-scroll max-h-96 overflow-auto bg-[var(--bo-panel-2)] p-3 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
+    <pre className="backoffice-scroll max-h-96 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
       {JSON.stringify(value, null, 2)}
     </pre>
   );

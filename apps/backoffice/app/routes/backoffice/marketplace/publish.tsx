@@ -127,7 +127,7 @@ export default function BackofficeMarketplacePublish({ loaderData }: Route.Compo
   const isSubmitting = navigation.state === "submitting";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[
           { label: "Leyway", to: "/backoffice" },
@@ -164,12 +164,12 @@ export default function BackofficeMarketplacePublish({ loaderData }: Route.Compo
         description="No files or executable package contents are stored by the marketplace yet."
       >
         {actionData?.message ? (
-          <div className="mb-4 border border-red-400/40 bg-red-500/8 p-3 text-sm text-red-700 dark:text-red-200">
+          <div className="mb-space-150 border border-red-400/40 bg-red-500/8 p-space-100 text-sm text-red-700 dark:text-red-200">
             {actionData.message}
           </div>
         ) : null}
 
-        <Form method="post" className="grid gap-4 md:grid-cols-2">
+        <Form method="post" className="grid gap-space-150 md:grid-cols-2">
           <Field label="Slug">
             <Input name="slug" required placeholder="daily-operations-brief" className="w-full" />
           </Field>

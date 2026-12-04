@@ -72,9 +72,9 @@ import { WorkflowRunDetail } from "./workflow-run-detail";
 
 const TRACE_LIMIT = 100;
 const CLOCK_TICK_MS = 60_000;
-const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-4`;
+const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 const sectionHeaderClassName =
-  "flex h-9 items-center gap-2 border-b border-[color:var(--bo-border)]";
+  "flex h-9 items-center gap-space-100 border-b border-[color:var(--bo-border)]";
 const sectionTitleClassName = "text-sm font-semibold text-[var(--bo-fg)]";
 
 /** Traces come from the scope's Automations replica; the loader only selects scope. */
@@ -218,7 +218,7 @@ function ActivityWorkspace({
   // Side by side on wide screens. On narrower ones the list and a picked trace take turns, so a
   // picked trace does not open far below the list.
   return (
-    <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-x-space-400 gap-y-space-300 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <div ref={listRef} className={cn("min-w-0", chosenTrace !== null && "hidden xl:block")}>
         <ActivityList
           days={days}
@@ -231,7 +231,7 @@ function ActivityWorkspace({
       <div
         ref={detailRef}
         className={cn(
-          "flex min-w-0 scroll-mt-20 flex-col gap-4",
+          "flex min-w-0 scroll-mt-20 flex-col gap-space-150",
           chosenTrace === null && "hidden xl:flex",
         )}
       >
@@ -240,7 +240,7 @@ function ActivityWorkspace({
             trace: null,
             filter,
           })}
-          className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[var(--bo-accent-fg)] hover:underline xl:hidden"
+          className="inline-flex w-fit items-center gap-space-050 text-sm font-semibold text-[var(--bo-accent-fg)] hover:underline xl:hidden"
         >
           <Icon name="arrow-left" aria-hidden="true" className="size-4" />
           All activity
@@ -248,7 +248,7 @@ function ActivityWorkspace({
         {openedTrace === null ? null : trace === undefined ? (
           <PaneSpinner label="Reading the trace" />
         ) : trace === null ? (
-          <p className="py-5 text-sm text-[var(--bo-muted)]">
+          <p className="py-space-200 text-sm text-[var(--bo-muted)]">
             There is no event {openedTrace} in this scope, or it and all it set in motion have
             expired.
           </p>
@@ -371,7 +371,7 @@ const TRACE_TONE_LABEL: Record<TraceTone, string> = {
 function EffectsTitle({ effects }: { effects: readonly EventTraceEffect[] }) {
   const text = describeTraceEffects(effects);
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2" title={text}>
+    <span className="flex min-w-0 flex-1 items-center gap-space-100" title={text}>
       <Icon
         name={traceEffectsIcon(effects)}
         aria-hidden="true"
@@ -408,7 +408,7 @@ function Clock({ at, precise }: { at: Date; precise: boolean }) {
 
 function rowClassName(current: boolean): string {
   return cn(
-    "flex flex-col gap-1 rounded-[4px] px-3 py-2.5 transition-colors duration-150",
+    "flex flex-col gap-space-050 rounded-[4px] px-space-100 py-space-100 transition-colors duration-150",
     current
       ? "bg-[var(--bo-accent-bg)]"
       : "hover:bg-[color-mix(in_srgb,var(--bo-accent-bg)_50%,transparent)]",
@@ -420,7 +420,7 @@ const toggleClassName =
 
 function ShowToggle({ expanded }: { expanded: boolean }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-[var(--bo-muted)]">
+    <span className="inline-flex shrink-0 items-center gap-space-050 text-xs text-[var(--bo-muted)]">
       {expanded ? "Hide" : "Show"}
       <Icon
         name="chevron-down"
@@ -467,7 +467,7 @@ function ActivityList({
       <h2 className="sr-only">What happened</h2>
       <nav
         aria-label="Show"
-        className="flex items-stretch gap-1 shadow-[inset_0_-1px_0_var(--bo-border)]"
+        className="flex items-stretch gap-space-050 shadow-[inset_0_-1px_0_var(--bo-border)]"
       >
         {Object.entries(ACTIVITY_FILTERS).map(([id, { label }]) => (
           <Link
@@ -481,15 +481,15 @@ function ActivityList({
           </Link>
         ))}
       </nav>
-      <div className="backoffice-scroll max-h-[calc(100vh-14rem)] [scrollbar-gutter:stable] overflow-y-auto pb-1">
+      <div className="backoffice-scroll max-h-[calc(100vh-14rem)] [scrollbar-gutter:stable] overflow-y-auto pb-space-050">
         {days.length === 0 ? (
-          <p className="px-3 py-5 text-sm text-[var(--bo-muted)]">
+          <p className="px-space-100 py-space-200 text-sm text-[var(--bo-muted)]">
             {ACTIVITY_FILTERS[filter].empty}
           </p>
         ) : null}
         {days.map((day) => (
           <section key={day.label} aria-label={day.label}>
-            <h3 className="sticky top-0 z-[1] bg-[var(--bo-bg)] px-3 pt-3 pb-1 text-xs font-medium text-[var(--bo-muted-2)]">
+            <h3 className="sticky top-0 z-[1] bg-[var(--bo-bg)] px-space-100 pt-space-100 pb-space-050 text-xs font-medium text-[var(--bo-muted-2)]">
               {day.label}
             </h3>
             <ul className="flex flex-col">
@@ -533,7 +533,7 @@ function ActivityList({
           </section>
         ))}
         {capped ? (
-          <p className="px-3 pt-3 text-xs text-[var(--bo-muted-2)]">
+          <p className="px-space-100 pt-space-100 text-xs text-[var(--bo-muted-2)]">
             Showing what the latest {TRACE_LIMIT} events set in motion.
           </p>
         ) : null}
@@ -558,7 +558,7 @@ function TraceRow({
       aria-current={opened ? "page" : undefined}
       className={rowClassName(opened)}
     >
-      <span className="flex min-h-6 items-center gap-2">
+      <span className="flex min-h-6 items-center gap-space-100">
         <EffectsTitle effects={summary.effects} />
         <TraceOutcome summary={summary} />
         <Clock at={summary.occurredAt} precise={false} />
@@ -607,7 +607,7 @@ function RepeatsRow({
         onClick={onToggle}
         className={cn(rowClassName(holdsOpened && !expanded), toggleClassName)}
       >
-        <span className="flex min-h-6 items-center gap-2">
+        <span className="flex min-h-6 items-center gap-space-100">
           <EffectsTitle effects={effects} />
           <span className="shrink-0 text-xs font-medium text-[var(--bo-muted)] tabular-nums">
             ×{traces.length}
@@ -622,10 +622,10 @@ function RepeatsRow({
           )}
         </span>
         <Trigger summary={newest} />
-        <span className="flex min-h-6 items-center gap-2">
+        <span className="flex min-h-6 items-center gap-space-100">
           <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-[3px]">
             {olderCount === 0 ? null : (
-              <span className="mr-1 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+              <span className="mr-space-050 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
                 +{olderCount}
               </span>
             )}
@@ -647,7 +647,7 @@ function RepeatsRow({
         </span>
       </button>
       {expanded ? (
-        <ul className="mb-1 ml-3 flex flex-col border-l border-[color:var(--bo-border)] pl-1">
+        <ul className="mb-space-050 ml-space-100 flex flex-col border-l border-[color:var(--bo-border)] pl-space-050">
           {traces.map((trace) => {
             const opened = trace.rootEventId === openedTrace;
             return (
@@ -656,9 +656,9 @@ function RepeatsRow({
                   to={traceLink(trace.rootEventId)}
                   preventScrollReset
                   aria-current={opened ? "page" : undefined}
-                  className={cn(rowClassName(opened), "py-1")}
+                  className={cn(rowClassName(opened), "py-space-050")}
                 >
-                  <span className="flex min-h-6 items-center gap-2 text-xs">
+                  <span className="flex min-h-6 items-center gap-space-100 text-xs">
                     <Clock at={trace.occurredAt} precise />
                     <span className="min-w-0 flex-1 truncate text-[var(--bo-muted)]">
                       {describeTraceEffects(trace.effects)}
@@ -700,9 +700,9 @@ function UnhandledRow({
         type="button"
         aria-expanded={expanded}
         onClick={onToggle}
-        className={cn(rowClassName(holdsOpened && !expanded), toggleClassName, "py-1.5")}
+        className={cn(rowClassName(holdsOpened && !expanded), toggleClassName, "py-space-050")}
       >
-        <span className="flex min-h-6 items-center gap-2 text-xs text-[var(--bo-muted-2)]">
+        <span className="flex min-h-6 items-center gap-space-100 text-xs text-[var(--bo-muted-2)]">
           <span className="min-w-0 flex-1 truncate">
             {traces.length === 1 ? "1 event" : `${traces.length} events`} nothing acted on
           </span>
@@ -710,7 +710,7 @@ function UnhandledRow({
         </span>
       </button>
       {expanded ? (
-        <ul className="mb-1 ml-3 flex flex-col border-l border-[color:var(--bo-border)] pl-1">
+        <ul className="mb-space-050 ml-space-100 flex flex-col border-l border-[color:var(--bo-border)] pl-space-050">
           {traces.map((trace) => {
             const opened = trace.rootEventId === openedTrace;
             return (
@@ -719,9 +719,9 @@ function UnhandledRow({
                   to={traceLink(trace.rootEventId)}
                   preventScrollReset
                   aria-current={opened ? "page" : undefined}
-                  className={cn(rowClassName(opened), "py-1")}
+                  className={cn(rowClassName(opened), "py-space-050")}
                 >
-                  <span className="flex min-h-6 items-center gap-2 text-xs">
+                  <span className="flex min-h-6 items-center gap-space-100 text-xs">
                     <span className="min-w-0 flex-1 truncate text-[var(--bo-muted)]">
                       {describeTraceTrigger(trace)}
                     </span>
@@ -769,7 +769,7 @@ function TraceView({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-8">
+    <div className="flex min-w-0 flex-col gap-space-300">
       <CausalFlameGraph
         title={trace.root.label}
         root={trace.root}
@@ -915,7 +915,7 @@ function RunSelection({
         facts={[
           [
             "Run",
-            <span className="flex min-w-0 items-center gap-1">
+            <span className="flex min-w-0 items-center gap-space-050">
               <span className="truncate font-mono text-[12px]">{run.instanceId}</span>
               <CopyButton value={run.instanceId} label="Copy run id" text={null} />
             </span>,
@@ -946,7 +946,10 @@ function SelectionTrail({
   onSelect: (nodeId: string) => void;
 }) {
   return (
-    <nav aria-label="Causal chain to the selection" className="flex min-w-0 items-center gap-1">
+    <nav
+      aria-label="Causal chain to the selection"
+      className="flex min-w-0 items-center gap-space-050"
+    >
       {path.map((node, index) => (
         <Fragment key={node.id}>
           {index === 0 ? null : (
@@ -1003,7 +1006,7 @@ function SelectionStatus({
 
 function Facts({ facts }: { facts: readonly [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-4 gap-y-1.5 py-3 text-sm">
+    <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-space-150 gap-y-space-050 py-space-100 text-sm">
       {facts.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-[var(--bo-muted-2)]">{label}</dt>
@@ -1070,16 +1073,16 @@ function MatchedRoutes({
   onSelect: (nodeId: string) => void;
 }) {
   return (
-    <div className="mt-2 mb-4">
+    <div className="mt-space-100 mb-space-150">
       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         {routes.length === 0 ? "Routes" : `Routes · ${routes.length}`}
       </p>
       {routes.length === 0 ? (
-        <p className="mt-1 text-sm text-[var(--bo-muted)]">
+        <p className="mt-space-050 text-sm text-[var(--bo-muted)]">
           {matching ? "Matching routes…" : "No route matched this event."}
         </p>
       ) : (
-        <ul className="mt-1 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
+        <ul className="mt-space-050 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
           {routes.map((route) => {
             const status = SELECTION_STATUS[route.status];
             return (
@@ -1089,7 +1092,7 @@ function MatchedRoutes({
                   onClick={() => {
                     onSelect(route.id);
                   }}
-                  className="grid w-full grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)_auto] items-baseline gap-x-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
+                  className="grid w-full grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)_auto] items-baseline gap-x-space-150 py-space-100 text-left text-sm transition-colors duration-150 hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
                 >
                   <span className="truncate font-medium text-[var(--bo-fg)]">{route.label}</span>
                   <span
@@ -1153,7 +1156,7 @@ function RetryRouteForm({ dispatch }: { dispatch: EventTraceDispatch }) {
   return (
     <fetcher.Form
       method="post"
-      className="flex flex-col gap-2 border-t border-[color:var(--bo-border)] py-3"
+      className="flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] py-space-100"
     >
       <input type="hidden" name="intent" value="retry-route" />
       <input type="hidden" name="eventId" value={dispatch.eventId} />
@@ -1162,7 +1165,7 @@ function RetryRouteForm({ dispatch }: { dispatch: EventTraceDispatch }) {
         The route runs again as it was when the event matched it. Fix what it depends on first;
         changes to the route apply to new events.
       </p>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-space-100">
         <Button variant="secondary" type="submit" disabled={submitting}>
           {submitting ? "Retrying…" : "Retry route"}
         </Button>
@@ -1199,11 +1202,11 @@ function DispatchFacts({ dispatch }: { dispatch: EventTraceDispatch }) {
 
 function JsonBlock({ label, value }: { label: string; value: unknown }) {
   return (
-    <div className="mt-2">
+    <div className="mt-space-100">
       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         {label}
       </p>
-      <pre className="backoffice-scroll mt-1 max-h-80 overflow-auto bg-[var(--bo-panel-2)] p-3 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
+      <pre className="backoffice-scroll mt-space-050 max-h-80 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
         {JSON.stringify(value, null, 2)}
       </pre>
     </div>

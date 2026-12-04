@@ -22,7 +22,7 @@ export function ChatViewport(props: ElementProps) {
   return (
     <div
       {...props}
-      className="backoffice-scroll-invisible flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-smooth px-3 sm:px-6"
+      className="backoffice-scroll-invisible flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-smooth px-space-100 sm:px-space-200"
     />
   );
 }
@@ -37,7 +37,7 @@ export function ChatColumn(props: ElementProps) {
   return (
     <div
       {...props}
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col py-5 group-data-side-drawer/drawer:max-w-5xl group-data-side-drawer/drawer:pt-4 group-data-typing/drawer:pb-0! sm:py-8 sm:group-data-side-drawer/drawer:pt-4"
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col py-space-200 group-data-side-drawer/drawer:max-w-5xl group-data-side-drawer/drawer:pt-space-150 group-data-typing/drawer:pb-0! sm:py-space-300 sm:group-data-side-drawer/drawer:pt-space-150"
     />
   );
 }
@@ -154,10 +154,10 @@ export function ChatViewportFooter({
   return (
     <div
       {...props}
-      className="sticky bottom-0 z-20 mx-auto w-full max-w-3xl bg-[linear-gradient(to_bottom,transparent,var(--bo-bg)_1.5rem)] pt-8 pb-3 group-data-side-drawer/drawer:max-w-5xl group-data-typing/drawer:pt-3 group-data-typing/drawer:pb-2! sm:pb-5"
+      className="sticky bottom-0 z-20 mx-auto w-full max-w-3xl bg-[linear-gradient(to_bottom,transparent,var(--bo-bg)_1.5rem)] pt-space-300 pb-space-100 group-data-side-drawer/drawer:max-w-5xl group-data-typing/drawer:pt-space-100 group-data-typing/drawer:pb-space-100! sm:pb-space-200"
     >
       {alert === null ? null : (
-        <div className="mb-2">
+        <div className="mb-space-100">
           <InlineAlert>{alert}</InlineAlert>
         </div>
       )}
@@ -188,7 +188,7 @@ export function ChatHistoryControls({
   onRetry: (() => void) | null;
 }) {
   return (
-    <section className="mb-7 flex flex-col items-center gap-2 text-center text-xs text-[var(--bo-muted)]">
+    <section className="mb-space-300 flex flex-col items-center gap-space-100 text-center text-xs text-[var(--bo-muted)]">
       {explanation === null ? null : <p className="text-pretty">{explanation}</p>}
       {onRetry !== null ? (
         <Button variant="ghost" disabled={loading} onClick={onRetry}>
@@ -219,7 +219,7 @@ export function ChatScrollToLatestButton(
     <Button
       variant="secondary"
       {...props}
-      className="absolute bottom-full left-1/2 z-30 mb-3 -translate-x-1/2 shadow-[var(--bo-popover-shadow)]"
+      className="absolute bottom-full left-1/2 z-30 mb-space-100 -translate-x-1/2 shadow-[var(--bo-popover-shadow)]"
     >
       Scroll to latest
     </Button>
@@ -228,5 +228,5 @@ export function ChatScrollToLatestButton(
 
 /** The state of an operation on the whole conversation, after its newest message. */
 export function ChatThreadNotice({ children }: { children: ReactNode }) {
-  return <div className="mb-3">{children}</div>;
+  return <div className="mb-space-100">{children}</div>;
 }

@@ -85,19 +85,19 @@ export function TerminalOverlay({
           open ? "translate-y-0" : "-translate-y-[calc(100%+2rem)]",
         )}
       >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel)_62%,transparent)] px-4 backdrop-blur-3xl sm:px-5">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-space-150 border-b border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel)_62%,transparent)] px-space-150 backdrop-blur-3xl sm:px-space-200">
+          <div className="flex min-w-0 items-center gap-space-100">
             <p className="text-[10px] font-semibold tracking-[0.24em] text-[var(--bo-fg)] uppercase">
               Terminal
             </p>
             {scope}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-space-100">
             <p className="hidden text-[10px] tracking-[0.08em] text-[var(--bo-muted-2)] md:block">
               {hint}
             </p>
-            <kbd className="border border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel-2)_50%,transparent)] px-2 py-1 font-mono text-[10px] text-[var(--bo-muted)]">
+            <kbd className="border border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel-2)_50%,transparent)] px-space-100 py-space-050 font-mono text-[10px] text-[var(--bo-muted)]">
               {shortcut}
             </kbd>
             <IconButton label="Close terminal" onClick={onClose} className="text-lg">
@@ -170,7 +170,7 @@ export function TerminalScopeMenu({
         type="button"
         aria-label={`Switch terminal scope. Current scope: ${label}`}
         title="Switch scope (⌃O)"
-        className="group flex h-7 min-w-0 cursor-pointer items-center gap-1.5 border border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel-2)_50%,transparent)] px-2 text-xs font-semibold text-[var(--bo-fg)] outline-none hover:border-[color:var(--bo-border-strong)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:border-[color:var(--bo-border-strong)]"
+        className="group flex h-7 min-w-0 cursor-pointer items-center gap-space-050 border border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel-2)_50%,transparent)] px-space-100 text-xs font-semibold text-[var(--bo-fg)] outline-none hover:border-[color:var(--bo-border-strong)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:border-[color:var(--bo-border-strong)]"
       >
         <span className="size-1.5 shrink-0 bg-[var(--bo-accent)]" />
         <span className="min-w-0 truncate">{label}</span>
@@ -212,7 +212,7 @@ export function TerminalLog({ ref, children }: { ref: Ref<HTMLDivElement>; child
   return (
     <div
       ref={ref}
-      className="backoffice-scroll min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[color:color-mix(in_srgb,var(--bo-bg)_38%,transparent)] px-5 py-3 font-mono text-xs leading-6 text-[var(--bo-fg)]"
+      className="backoffice-scroll min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[color:color-mix(in_srgb,var(--bo-bg)_38%,transparent)] px-space-200 py-space-100 font-mono text-xs leading-6 text-[var(--bo-fg)]"
     >
       {children}
     </div>
@@ -222,7 +222,9 @@ export function TerminalLog({ ref, children }: { ref: Ref<HTMLDivElement>; child
 /** What the terminal says before anyone has typed, such as where it is connected. */
 export function TerminalBanner({ children }: { children: string }) {
   return (
-    <pre className={cn("mb-3 text-[var(--bo-muted)]", TERMINAL_WRAP_CLASS_NAME)}>{children}</pre>
+    <pre className={cn("mb-space-100 text-[var(--bo-muted)]", TERMINAL_WRAP_CLASS_NAME)}>
+      {children}
+    </pre>
   );
 }
 
@@ -245,7 +247,7 @@ export function TerminalLogEntry({
   durationMs: number;
 }) {
   return (
-    <div className="mb-3 last:mb-0">
+    <div className="mb-space-100 last:mb-0">
       <TerminalCommandEcho
         cwd={cwd}
         command={command}
@@ -268,7 +270,7 @@ export function TerminalLogEntry({
 /** A submitted command that has not finished yet. */
 export function TerminalLogPending({ cwd, command }: { cwd: string; command: string }) {
   return (
-    <div className="mb-3 last:mb-0">
+    <div className="mb-space-100 last:mb-0">
       <TerminalCommandEcho
         cwd={cwd}
         command={command}
@@ -290,7 +292,7 @@ function TerminalCommandEcho({
 }) {
   const [firstLine = "", ...continuationLines] = command.split("\n");
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex items-start gap-space-150">
       <div className={cn("min-w-0 flex-1", TERMINAL_WRAP_CLASS_NAME)}>
         <p>
           <span className="text-[var(--bo-accent-fg)]">{cwd}</span>
@@ -327,10 +329,10 @@ export function TerminalPrompt({
   return (
     // The invisible copy of each line sits in the textarea's column with the same font and
     // wrapping, so its rows size the textarea and line the `>` markers up with wrapped lines.
-    <div className="grid max-h-52 grid-cols-[fit-content(42%)_minmax(0,1fr)] overflow-y-auto bg-[color:color-mix(in_srgb,var(--bo-panel-2)_46%,transparent)] py-2 font-mono text-sm leading-6 backdrop-blur-2xl focus-within:bg-[color:color-mix(in_srgb,var(--bo-panel-2)_68%,transparent)]">
+    <div className="grid max-h-52 grid-cols-[fit-content(42%)_minmax(0,1fr)] overflow-y-auto bg-[color:color-mix(in_srgb,var(--bo-panel-2)_46%,transparent)] py-space-100 font-mono text-sm leading-6 backdrop-blur-2xl focus-within:bg-[color:color-mix(in_srgb,var(--bo-panel-2)_68%,transparent)]">
       <div
         title={`${scope}:${cwd}`}
-        className="col-start-1 row-start-1 truncate pr-2 pl-5 whitespace-nowrap"
+        className="col-start-1 row-start-1 truncate pr-space-100 pl-space-200 whitespace-nowrap"
       >
         <span className="text-[var(--bo-muted)]">{scope}:</span>
         <span className="text-[var(--bo-accent-fg)]">{shortenCwd(cwd)}</span>
@@ -340,7 +342,7 @@ export function TerminalPrompt({
         <span
           key={index}
           aria-hidden="true"
-          className="col-start-1 pr-2 pl-5 text-right text-[var(--bo-muted)]"
+          className="col-start-1 pr-space-100 pl-space-200 text-right text-[var(--bo-muted)]"
           style={{ gridRow: index + 2 }}
         >
           &gt;
@@ -350,7 +352,7 @@ export function TerminalPrompt({
         <span
           key={index}
           aria-hidden="true"
-          className={cn("invisible col-start-2 pr-5", TERMINAL_WRAP_CLASS_NAME)}
+          className={cn("invisible col-start-2 pr-space-200", TERMINAL_WRAP_CLASS_NAME)}
           style={{ gridRow: index + 1 }}
         >
           {line || " "}
@@ -361,7 +363,7 @@ export function TerminalPrompt({
         value={value}
         rows={1}
         className={cn(
-          "col-start-2 h-full resize-none overflow-hidden bg-transparent p-0 pr-5 text-[var(--bo-fg)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--bo-muted-2)_45%,transparent)] disabled:opacity-60",
+          "col-start-2 h-full resize-none overflow-hidden bg-transparent p-0 pr-space-200 text-[var(--bo-fg)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--bo-muted-2)_45%,transparent)] disabled:opacity-60",
           TERMINAL_WRAP_CLASS_NAME,
         )}
         style={{ gridRow: `1 / span ${lines.length}` }}
@@ -410,13 +412,13 @@ export function TerminalSuggestions({
   children: ReactNode;
 }) {
   return (
-    <div className="absolute top-full left-0 z-20 mt-2 w-full overflow-hidden border border-[color:var(--bo-border-strong)] bg-[color:color-mix(in_srgb,var(--bo-panel)_88%,transparent)] shadow-[0_18px_50px_rgba(0,0,0,0.18)] backdrop-blur-3xl">
+    <div className="absolute top-full left-0 z-20 mt-space-100 w-full overflow-hidden border border-[color:var(--bo-border-strong)] bg-[color:color-mix(in_srgb,var(--bo-panel)_88%,transparent)] shadow-[0_18px_50px_rgba(0,0,0,0.18)] backdrop-blur-3xl">
       {/* The overlay is min(32rem, 100dvh - 5rem) tall; the list fits the viewport below it. */}
       <div
         id={id}
         role="listbox"
         aria-label={label}
-        className="max-h-[min(18rem,40dvh,calc(100dvh_-_min(32rem,100dvh_-_5rem)_-_0.5rem))] overflow-auto py-1"
+        className="max-h-[min(18rem,40dvh,calc(100dvh_-_min(32rem,100dvh_-_5rem)_-_0.5rem))] overflow-auto py-space-050"
       >
         {children}
       </div>
@@ -453,18 +455,18 @@ export function TerminalSuggestion({
       role="option"
       aria-selected={active}
       className={cn(
-        "flex min-h-16 w-full items-start gap-3 px-3 py-2 text-left font-mono text-xs transition-colors",
+        "flex min-h-16 w-full items-start gap-space-100 px-space-100 py-space-100 text-left font-mono text-xs transition-colors",
         active
           ? "bg-[var(--bo-selected-bg)] font-semibold text-[var(--bo-fg)] shadow-[inset_3px_0_0_var(--bo-accent)]"
           : "text-[var(--bo-fg)] hover:bg-[var(--bo-panel-2)]",
       )}
     >
-      <span className="mt-0.5 min-w-16 text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+      <span className="mt-space-025 min-w-16 text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
         {kind}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate">{label}</span>
-        <span className="mt-1 block truncate font-sans text-[11px] text-[var(--bo-muted)]">
+        <span className="mt-space-050 block truncate font-sans text-[11px] text-[var(--bo-muted)]">
           {description}
         </span>
       </span>

@@ -11,7 +11,7 @@ export default { title: "Orchestration/Universe", parameters: { layout: "fullscr
 
 export function Organization() {
   return (
-    <div className="h-screen p-4">
+    <div className="h-screen p-space-150">
       <OrchestrationUniverseGraph universe={UNIVERSE} />
     </div>
   );
@@ -19,7 +19,7 @@ export function Organization() {
 
 export function TwoScopes() {
   return (
-    <div className="h-screen p-4">
+    <div className="h-screen p-space-150">
       <OrchestrationUniverseGraph
         universe={{
           ...UNIVERSE,
@@ -44,7 +44,7 @@ export function UnroutedForwards() {
       .map(({ eventId }) => eventId),
   );
   return (
-    <div className="h-screen p-4">
+    <div className="h-screen p-space-150">
       <OrchestrationUniverseGraph
         universe={{
           ...UNIVERSE,
@@ -71,7 +71,7 @@ export function UnroutedForwards() {
 /** Scopes that neither start a workflow nor forward an event are left out, so nothing shows. */
 export function NothingYet() {
   return (
-    <div className="h-screen p-4">
+    <div className="h-screen p-space-150">
       <OrchestrationUniverseGraph
         universe={{
           scopes: UNIVERSE.scopes.map((scope) => ({
@@ -99,7 +99,7 @@ export function ReadingScopes() {
     targets: [],
   });
   return (
-    <div className="h-screen p-4">
+    <div className="h-screen p-space-150">
       <OrchestrationUniverseGraph
         universe={{
           ...UNIVERSE,
@@ -180,7 +180,7 @@ export function Loading() {
     forwards: UNIVERSE.forwards.filter((forward) => forward.fromScopeId !== "system"),
   };
   return (
-    <div className="h-screen p-4">
+    <div className="h-screen p-space-150">
       <OrchestrationUniverseGraph universe={universe} />
     </div>
   );

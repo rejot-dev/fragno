@@ -8,15 +8,15 @@ export type StackedBarChartBucket = {
   values: Readonly<Record<string, number>>;
 };
 
-// Series take colors in order; the palette avoids the failure red so a series never reads as an error.
+// Series take the theme's series colors in order (theme.css).
 const SERIES_COLORS = [
-  "var(--bo-blue-1)",
-  "var(--bo-live)",
-  "var(--bo-waiting)",
-  "var(--bo-blue-3)",
-  "var(--bo-accent-strong)",
-  "var(--bo-muted-2)",
-  "var(--bo-blue-4)",
+  "var(--bo-series-1)",
+  "var(--bo-series-2)",
+  "var(--bo-series-3)",
+  "var(--bo-series-4)",
+  "var(--bo-series-5)",
+  "var(--bo-series-6)",
+  "var(--bo-series-7)",
 ] as const;
 
 function seriesColor(index: number) {
@@ -43,10 +43,10 @@ export function StackedBarChart({
   );
 
   return (
-    <figure className={cn("flex flex-col gap-3", className)}>
+    <figure className={cn("flex flex-col gap-space-100", className)}>
       {/* The peak labels the plot's top edge, so the plot, axis, and legend share one width. */}
       <div>
-        <p className="mb-1 text-[10px] leading-none text-[var(--bo-muted-2)] tabular-nums">
+        <p className="mb-space-050 text-[10px] leading-none text-[var(--bo-muted-2)] tabular-nums">
           {maxTotal}
         </p>
         <div
@@ -90,9 +90,9 @@ export function StackedBarChart({
         <span>{buckets.at(-1)?.label}</span>
       </div>
       <figcaption>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--bo-muted)]">
+        <ul className="flex flex-wrap gap-x-space-150 gap-y-space-050 text-xs text-[var(--bo-muted)]">
           {series.map((entry, index) => (
-            <li key={entry.id} className="flex items-center gap-1.5">
+            <li key={entry.id} className="flex items-center gap-space-050">
               <span
                 aria-hidden="true"
                 style={{ backgroundColor: seriesColor(index) }}

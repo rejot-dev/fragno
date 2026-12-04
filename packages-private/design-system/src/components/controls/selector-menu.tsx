@@ -54,7 +54,7 @@ function WorkspaceTile({
         color: color.kind === "primary" ? "var(--bo-accent-text)" : tint,
       }}
       className={cn(
-        "mr-1 flex size-[28px] shrink-0 items-center justify-center rounded-[6px]",
+        "mr-space-050 flex size-[28px] shrink-0 items-center justify-center rounded-[6px]",
         collapsed && "mr-0",
       )}
     >
@@ -84,13 +84,13 @@ export function SelectorMenuTrigger({
       type="button"
       aria-label={ariaLabel}
       className={cn(
-        "group flex min-h-12 min-w-0 cursor-pointer items-center gap-2.5 py-3.5 pr-4 pl-6 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
+        "group flex min-h-12 min-w-0 cursor-pointer items-center gap-space-100 py-space-150 pr-space-150 pl-space-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
         layout.kind === "hug"
-          ? "shrink-0 self-stretch pr-5.5"
+          ? "shrink-0 self-stretch pr-space-200"
           : layout.kind === "icon"
-            ? "shrink-0 self-stretch px-4"
+            ? "shrink-0 self-stretch px-space-150"
             : "w-full",
-        layout.kind === "workspace" && "pl-5",
+        layout.kind === "workspace" && "pl-space-200",
         layout.kind === "workspace" && layout.collapsed && "justify-center px-0",
       )}
     >
@@ -109,7 +109,7 @@ export function SelectorMenuTrigger({
       ) : null}
       <span
         className={cn(
-          "min-w-0 flex-col gap-0.5",
+          "min-w-0 flex-col gap-space-025",
           layout.kind === "hug"
             ? "hidden xl:flex"
             : layout.kind === "icon"
@@ -148,7 +148,7 @@ export function SelectorMenuTrigger({
 const POPUP_Z_INDEX = 2147483647;
 
 const POPUP_CLASS_NAME =
-  "bo-popover-surface overflow-y-auto overscroll-contain rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-1.5 text-left text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0";
+  "bo-popover-surface overflow-y-auto overscroll-contain rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-050 text-left text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0";
 
 // height "capped" keeps long option lists compact and scrollable; "content" shows everything and
 // only scrolls when the viewport is too short to fit it.
@@ -195,7 +195,9 @@ export function SelectorMenuPopup({
 // separators rather than tracked uppercase labels.
 export function SelectorMenuHeading({ children }: { children: ReactNode }) {
   return (
-    <p className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-[var(--bo-muted)]">{children}</p>
+    <p className="px-space-100 pt-space-050 pb-space-050 text-xs font-semibold text-[var(--bo-muted)]">
+      {children}
+    </p>
   );
 }
 
@@ -210,10 +212,10 @@ export function SelectorMenuGroup({
 }) {
   return (
     <>
-      <Menu.Separator className="mx-1 my-1.5 h-px bg-[var(--bo-border)] first:hidden" />
-      <Menu.Group className="flex flex-col gap-0.5">
+      <Menu.Separator className="mx-space-050 my-space-050 h-px bg-[var(--bo-border)] first:hidden" />
+      <Menu.Group className="flex flex-col gap-space-025">
         {label === null ? null : (
-          <Menu.GroupLabel className="truncate px-2.5 pt-1 pb-0.5 text-xs font-medium text-[var(--bo-muted-2)]">
+          <Menu.GroupLabel className="truncate px-space-100 pt-space-050 pb-space-025 text-xs font-medium text-[var(--bo-muted-2)]">
             {label}
           </Menu.GroupLabel>
         )}
@@ -224,7 +226,7 @@ export function SelectorMenuGroup({
 }
 
 const OPTION_CLASS_NAME =
-  "flex items-center gap-3 rounded-[4px] px-2.5 py-2 text-left outline-none transition-[background-color,box-shadow] duration-150 ease-out";
+  "flex items-center gap-space-100 rounded-[4px] px-space-100 py-space-100 text-left outline-none transition-[background-color,box-shadow] duration-150 ease-out";
 
 // A destination described by a label and, when the label alone is ambiguous, a description. The
 // current option is shown selected and cannot be chosen again.
@@ -294,14 +296,14 @@ function SelectorMenuRow({
   const rowClassName = cn(OPTION_CLASS_NAME, description === null ? "min-h-9" : "min-h-12");
   const content = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-space-025">
         <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{label}</span>
         {description === null ? null : (
           <span className="truncate text-xs text-[var(--bo-muted-2)]">{description}</span>
         )}
       </span>
       {badge === null ? null : (
-        <span className="shrink-0 rounded-[4px] bg-[var(--bo-panel-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--bo-muted)]">
+        <span className="shrink-0 rounded-[4px] bg-[var(--bo-panel-2)] px-space-050 py-space-025 text-[11px] font-medium text-[var(--bo-muted)]">
           {badge}
         </span>
       )}
@@ -342,7 +344,7 @@ function SelectorMenuRow({
 }
 
 const ACTION_CLASS_NAME =
-  "group flex min-h-10 cursor-pointer items-center gap-3 rounded-[4px] px-2.5 text-sm font-medium text-[var(--bo-fg)] outline-none transition-[background-color,color] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)] data-[disabled]:cursor-default data-[disabled]:opacity-60";
+  "group flex min-h-10 cursor-pointer items-center gap-space-100 rounded-[4px] px-space-100 text-sm font-medium text-[var(--bo-fg)] outline-none transition-[background-color,color] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)] data-[disabled]:cursor-default data-[disabled]:opacity-60";
 
 const ACTION_ICON_CLASS_NAME =
   "size-4 shrink-0 text-[var(--bo-muted)] transition-colors duration-150 ease-out group-data-[highlighted]:text-[var(--bo-fg)]";
@@ -397,11 +399,11 @@ export function SelectorMenuNote({
   children: ReactNode;
 }) {
   return tone === "error" ? (
-    <p role="alert" className="px-2.5 py-1.5 text-xs text-[var(--bo-failed)]">
+    <p role="alert" className="px-space-100 py-space-050 text-xs text-[var(--bo-failed)]">
       {children}
     </p>
   ) : (
-    <p className="px-2.5 py-1.5 text-xs text-[var(--bo-muted-2)]">{children}</p>
+    <p className="px-space-100 py-space-050 text-xs text-[var(--bo-muted-2)]">{children}</p>
   );
 }
 

@@ -113,7 +113,7 @@ export default function ResetPassword({ loaderData, actionData }: Route.Componen
 
   return (
     <div data-backoffice-root className="min-h-screen bg-[var(--bo-bg)] text-[var(--bo-fg)]">
-      <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-4 py-10">
+      <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-space-150 py-space-400">
         <div className="w-full">
           <FormContainer
             title={invalid ? "This reset link is unavailable" : "Choose a new password"}
@@ -123,9 +123,9 @@ export default function ResetPassword({ loaderData, actionData }: Route.Componen
                 : "After resetting your password, sign in again with your new password."
             }
           >
-            <div className="space-y-4">
+            <div className="space-y-space-150">
               {!invalid && loaderData.state === "ready" ? (
-                <Form method="post" className="space-y-4">
+                <Form method="post" className="space-y-space-150">
                   <input type="hidden" name="token" value={loaderData.token} />
                   <Field
                     label="New password"

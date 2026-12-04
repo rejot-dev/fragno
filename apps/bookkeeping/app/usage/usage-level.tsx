@@ -170,7 +170,7 @@ export function UsageLevelView({
 /** Picks the UTC month a usage page shows. */
 export function MonthPicker({ month }: { month: string }) {
   return (
-    <Form method="get" className="flex items-center gap-2">
+    <Form method="get" className="flex items-center gap-space-100">
       <label className="text-sm text-[var(--bo-muted)]" htmlFor="month">
         Month
       </label>
@@ -181,7 +181,7 @@ export function MonthPicker({ month }: { month: string }) {
         name="month"
         type="month"
         defaultValue={month}
-        className="rounded border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2 py-1 text-sm"
+        className="rounded border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-sm"
       />
       <button type="submit" className="text-sm text-[var(--bo-accent-fg)] hover:underline">
         Show

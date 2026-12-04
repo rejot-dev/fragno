@@ -234,7 +234,7 @@ export default function DocumentPage({ loaderData, actionData }: Route.Component
             document.proposal?.status === "proposed" ? (
               <>
                 <SurfacePanelBody>
-                  <div className="space-y-3">
+                  <div className="space-y-space-100">
                     <Callout tone="info" title="Proposed entry">
                       {document.proposal.note}
                     </Callout>

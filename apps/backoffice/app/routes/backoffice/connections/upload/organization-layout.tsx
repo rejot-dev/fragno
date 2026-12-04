@@ -45,7 +45,7 @@ export default function BackofficeOrganizationUploadLayout() {
     useLoaderData<typeof loader>();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <UploadHeader organizationLabel={organization.name || organization.id} />
       <Outlet
         context={

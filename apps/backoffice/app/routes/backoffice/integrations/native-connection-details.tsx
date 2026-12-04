@@ -15,7 +15,7 @@ export function NativeConnectionDetails({
 }) {
   return (
     <DetailSection title="Native service">
-      <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-space-100 px-space-100 py-space-100">
         <p className="text-xs text-[var(--bo-muted)]">
           Configured and managed on the service&apos;s own page.
         </p>
@@ -31,7 +31,7 @@ export function NativeConnectionDetails({
 export function NativeSummaryDetails({ summary }: { summary: string }) {
   return (
     <DetailSection title="Native service">
-      <p className="px-3 py-2.5 text-xs text-[var(--bo-muted)]">{summary}</p>
+      <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">{summary}</p>
     </DetailSection>
   );
 }

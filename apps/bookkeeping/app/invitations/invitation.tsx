@@ -145,7 +145,7 @@ export default function Invitation({ loaderData, actionData, params }: Route.Com
         </>
       )}
       {signedInAs !== null && !forSomeoneElse && (
-        <Form method="post" className="space-y-3">
+        <Form method="post" className="space-y-space-100">
           <Button
             type="submit"
             variant="solid"

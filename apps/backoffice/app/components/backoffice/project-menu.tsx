@@ -210,14 +210,14 @@ function BackofficeProjectSheetSection({
         />
       ))}
       {projectsLoading ? (
-        <p className="px-3 text-xs text-[var(--bo-muted-2)]">Loading projects…</p>
+        <p className="px-space-100 text-xs text-[var(--bo-muted-2)]">Loading projects…</p>
       ) : projects.length === 0 && !projectsError ? (
-        <p className="px-3 text-xs text-[var(--bo-muted-2)]">
+        <p className="px-space-100 text-xs text-[var(--bo-muted-2)]">
           {description.name} has no projects yet.
         </p>
       ) : null}
       {projectsError ? (
-        <p role="alert" className="px-3 text-xs text-[var(--bo-failed)]">
+        <p role="alert" className="px-space-100 text-xs text-[var(--bo-failed)]">
           {projectsError}
         </p>
       ) : null}

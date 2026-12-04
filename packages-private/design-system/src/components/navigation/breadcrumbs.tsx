@@ -13,13 +13,13 @@ export function BackofficeBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
 
   return (
     <nav aria-label="Breadcrumb" className="text-xs font-medium">
-      <ol className="flex flex-wrap items-center gap-1.5 text-[var(--bo-muted-2)]">
+      <ol className="flex flex-wrap items-center gap-space-050 text-[var(--bo-muted-2)]">
         {visibleItems.map((item, index) => {
           const isLast = index === visibleItems.length - 1;
           return (
             <li
               key={`${item.to ?? "current"}:${String(item.label)}`}
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-space-050"
             >
               {item.to && !isLast ? (
                 <Link

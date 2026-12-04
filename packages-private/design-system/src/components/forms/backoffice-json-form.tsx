@@ -261,7 +261,7 @@ function BackofficeVerticalLayout({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       {createKeyedUISchemaElements(uischema.elements).map(({ element, key }) => (
         <JsonFormsDispatch
           key={key}
@@ -291,7 +291,7 @@ function BackofficeHorizontalLayout({
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-space-200 md:grid-cols-2">
       {createKeyedUISchemaElements(uischema.elements).map(({ element, key }) => (
         <JsonFormsDispatch
           key={key}
@@ -322,11 +322,11 @@ function BackofficeGroupLayout({
   }
 
   return (
-    <fieldset className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4 sm:p-5">
+    <fieldset className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150 sm:p-space-200">
       {label ? (
-        <legend className="px-1.5 text-sm font-semibold text-[var(--bo-fg)]">{label}</legend>
+        <legend className="px-space-050 text-sm font-semibold text-[var(--bo-fg)]">{label}</legend>
       ) : null}
-      <div className="space-y-6">
+      <div className="space-y-space-200">
         {createKeyedUISchemaElements(uischema.elements).map(({ element, key }) => (
           <JsonFormsDispatch
             key={key}
@@ -485,7 +485,7 @@ function BackofficeJsonFormClient({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit} className="space-y-space-200">
       <JsonForms
         schema={schema}
         uischema={uiSchema ?? undefined}
@@ -506,14 +506,14 @@ function BackofficeJsonFormClient({
 
       {submitAttempted && errorMessages.length > 0 ? (
         <div
-          className="rounded-[4px] bg-[var(--bo-failed-bg)] px-3 py-2.5 text-[var(--bo-failed)]"
+          className="rounded-[4px] bg-[var(--bo-failed-bg)] px-space-100 py-space-100 text-[var(--bo-failed)]"
           role="alert"
         >
-          <p className="flex items-center gap-2 text-sm font-semibold">
+          <p className="flex items-center gap-space-100 text-sm font-semibold">
             <Icon name="alert-circle" className="size-4 shrink-0" strokeWidth={1.75} />
             Check the highlighted fields
           </p>
-          <p className="mt-1 pl-6 text-xs">
+          <p className="mt-space-050 pl-space-200 text-xs">
             {errorMessages.length === 1
               ? "1 field needs attention before this response can be submitted."
               : `${errorMessages.length} fields need attention before this response can be submitted.`}
@@ -522,7 +522,7 @@ function BackofficeJsonFormClient({
       ) : null}
 
       {onSubmit ? (
-        <div className="border-t border-[color:var(--bo-border)] pt-5">
+        <div className="border-t border-[color:var(--bo-border)] pt-space-200">
           <Button type="submit" variant="solid" disabled={submitting} className="min-h-12 w-full">
             {submitting ? "Submitting…" : submitLabel}
           </Button>

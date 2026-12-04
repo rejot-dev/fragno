@@ -29,7 +29,7 @@ export function SignOutButton({ then }: { then: string }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-space-100">
       <Button
         variant="secondary"
         disabled={pending}

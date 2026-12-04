@@ -18,7 +18,7 @@ export function TextArea({
           {...fieldProps}
           {...props}
           className={cn(
-            "bo-input w-full resize-y py-2.5 leading-5",
+            "bo-input w-full resize-y py-space-100 leading-5",
             fieldDensityClassNames(density).control,
             className,
           )}

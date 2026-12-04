@@ -44,7 +44,7 @@ function PresenceTile({
   children: ReactNode;
 }) {
   return (
-    <li className="-ml-1.5 flex first:ml-0">
+    <li className="-ml-space-050 flex first:ml-0">
       <Tooltip.Root>
         <Tooltip.Trigger aria-label={label} style={style} className={className}>
           {children}
@@ -53,7 +53,7 @@ function PresenceTile({
           <Tooltip.Positioner side="bottom" sideOffset={6} style={{ zIndex: POPUP_Z_INDEX }}>
             <Tooltip.Popup
               data-backoffice-root
-              className="bo-popover-surface flex max-w-72 flex-col gap-2 rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2.5 py-2 text-xs transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+              className="bo-popover-surface flex max-w-72 flex-col gap-space-100 rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
             >
               {tooltip}
             </Tooltip.Popup>

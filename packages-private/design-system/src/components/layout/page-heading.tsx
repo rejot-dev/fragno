@@ -17,8 +17,8 @@ export function PageHeading({
   actions: ReactNode | null;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 space-y-1">
+    <header className="flex flex-wrap items-end justify-between gap-x-space-200 gap-y-space-100">
+      <div className="min-w-0 space-y-space-050">
         {eyebrow === null ? null : (
           <p className="text-sm font-medium text-[var(--bo-muted-2)]">{eyebrow}</p>
         )}
@@ -29,7 +29,9 @@ export function PageHeading({
           <p className="text-sm text-pretty text-[var(--bo-muted)] tabular-nums">{meta}</p>
         )}
       </div>
-      {actions === null ? null : <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions === null ? null : (
+        <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
+      )}
     </header>
   );
 }
