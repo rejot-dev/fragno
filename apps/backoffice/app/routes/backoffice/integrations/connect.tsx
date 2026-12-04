@@ -1,12 +1,22 @@
 import type { IntegrationOverview } from "@fragno-dev/backoffice-api/v0/integrations";
+import { IconButton } from "@fragno-private/design-system/controls/button";
 import {
   SourceCatalog,
   type SourceCatalogItem,
 } from "@fragno-private/design-system/controls/source-catalog";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import type { IconName } from "@fragno-private/design-system/icon";
+import { Icon, type IconName } from "@fragno-private/design-system/icon";
 import { Suspense } from "react";
-import { Await, data, Outlet, redirect, useParams, type RouterContextProvider } from "react-router";
+import {
+  Await,
+  data,
+  Form,
+  Outlet,
+  redirect,
+  useNavigation,
+  useParams,
+  type RouterContextProvider,
+} from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
@@ -28,7 +38,9 @@ import {
   listConnections,
   listConnectorProviders,
 } from "./connect.server";
+import { ProviderReturnNotice } from "./connection-display";
 import { integrationsConnectPath } from "./connection-paths";
+import { NativeServices } from "./native-services";
 
 /** Built-in services publish no logo, so each gets a symbol for what it is. */
 const BUILT_IN_SYMBOLS: Record<string, IconName> = {
@@ -165,6 +177,15 @@ function setsUpAsApiIntegration(provider: { authTypes: readonly string[] }): boo
  */
 function investigatePrompt(label: string, subject: string): string {
   return `Investigate my ${label} connection (${subject}) in this scope. Follow the configuring-integrations skill: inspect its configuration and authorization with integrations.get, prove it still has access with integrations.verify or one read-only request, and tell me what works and what I should fix. Change nothing without asking me.`;
+}
+
+/**
+ * Asks the agent to show a connected source's settings as a block in its reply and ask whether any
+ * should change. The person reads this message in the conversation, so how to show them, and the
+ * question, are left to the configuring-integrations skill.
+ */
+function settingsPrompt(label: string, subject: string): string {
+  return `Show me the settings of my ${label} connection (${subject}).`;
 }
 
 /** Asks the agent to connect a catalog provider the project has not set up. */
@@ -313,16 +334,19 @@ export async function action({ request, context }: Route.ActionArgs) {
       search.set("target", source.target);
     }
     continueAt = `${integrationsConnectPath(selectedScope)}/${encodeURIComponent(source.id)}?${search}`;
-  } else if (intent === "investigate") {
+  } else if (intent === "investigate" || intent === "settings") {
     const source = form.get("source");
     const investigated =
       typeof source === "string"
         ? await investigatedSource(context, integrations, services, source)
         : null;
     if (!investigated) {
-      return data({ error: "Choose a connected source to investigate." }, { status: 400 });
+      return data({ error: "Choose a connected source." }, { status: 400 });
     }
-    content = investigatePrompt(investigated.label, investigated.subject);
+    content = (intent === "investigate" ? investigatePrompt : settingsPrompt)(
+      investigated.label,
+      investigated.subject,
+    );
     const search = new URLSearchParams({ agent: "opened" });
     continueAt = `${integrationsConnectPath(selectedScope)}/${encodeURIComponent(investigated.id)}?${search}`;
   } else {
@@ -386,6 +410,8 @@ export default function BackofficeIntegrationsConnect({
           Connected apps become available to your agents, and can run workflows of their own.
         </p>
       </header>
+      <ProviderReturnNotice />
+      <NativeServices selectedScope={selectedScope} />
       <Suspense fallback={<PaneSpinner label="Loading sources" />}>
         <Await
           resolve={catalog}
@@ -398,7 +424,7 @@ export default function BackofficeIntegrationsConnect({
           {(resolved) => (
             <ConnectCatalog
               catalog={resolved}
-              connectPath={integrationsConnectPath(selectedScope)}
+              selectedScope={selectedScope}
               actionError={actionData?.error ?? null}
             />
           )}
@@ -410,14 +436,16 @@ export default function BackofficeIntegrationsConnect({
 
 function ConnectCatalog({
   catalog: { services, providers },
-  connectPath,
+  selectedScope,
   actionError,
 }: {
   catalog: Awaited<Route.ComponentProps["loaderData"]["catalog"]>;
-  connectPath: string;
+  selectedScope: Route.ComponentProps["loaderData"]["selectedScope"];
   actionError: string | null;
 }) {
   const { source } = useParams();
+  const connectPath = integrationsConnectPath(selectedScope);
+  const navigation = useNavigation();
   const open: ConnectSourceContext["service"] | null =
     [
       ...services.map(({ id, label, connected }) => ({ id, label, connected })),
@@ -487,6 +515,20 @@ function ConnectCatalog({
                   }
                 />
               ),
+              action: open.connected ? (
+                <Form method="post" action={connectPath}>
+                  <input type="hidden" name="source" value={open.id} />
+                  <IconButton
+                    type="submit"
+                    name="intent"
+                    value="settings"
+                    label={`${open.label} settings`}
+                    disabled={navigation.state !== "idle"}
+                  >
+                    <Icon name="settings" className="size-4" />
+                  </IconButton>
+                </Form>
+              ) : null,
             }
       }
     />

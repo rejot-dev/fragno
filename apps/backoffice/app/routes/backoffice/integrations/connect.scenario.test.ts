@@ -322,6 +322,21 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         },
       ),
       then.assert(
+        "a connected source's settings open beside it as the agent's block, and only once connected",
+        async (ctx) => {
+          expect(await submitConnect(ctx, { intent: "settings", source: "airtable" })).toEqual({
+            redirectsTo: `${connectPage(ctx)}/airtable?agent=opened`,
+          });
+          assert(
+            (await userMessages(ctx)).at(-1) ===
+              "Show me the settings of my Airtable connection (api#airtable).",
+          );
+          expect(
+            await submitConnect(ctx, { intent: "settings", source: "gmail" }),
+          ).not.toHaveProperty("redirectsTo");
+        },
+      ),
+      then.assert(
         "choosing Gmail offers to sign in, and connecting waits for consent",
         async (ctx) => {
           // Gmail's card links to it under the address it signs in at.

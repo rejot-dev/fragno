@@ -28,8 +28,11 @@ export type SourceCatalogItem = {
   to: string;
 };
 
-/** The item opened in place, and what it shows under its card. */
-export type SourceCatalogExpansion = { id: string; content: ReactNode };
+/**
+ * The item opened in place, what it shows under its card, and a control in its card's top-right
+ * corner, such as its settings, or null.
+ */
+export type SourceCatalogExpansion = { id: string; content: ReactNode; action: ReactNode };
 
 type SourceCatalogGroup = {
   id: string;
@@ -142,25 +145,32 @@ function SourceCard({ item }: { item: SourceCatalogItem }) {
 function ExpandedSourceCard({
   item,
   content,
+  action,
   ref,
 }: {
   item: SourceCatalogItem;
   content: ReactNode;
+  action: ReactNode;
   ref: Ref<HTMLDivElement>;
 }) {
   return (
     <div
       ref={ref}
-      className={`flex scroll-mt-[calc(var(--bo-shell-top,0px)+8rem)] scroll-mb-4 flex-col rounded-[4px] border ${SELECTED_SURFACE}`}
+      className={`relative flex scroll-mt-[calc(var(--bo-shell-top,0px)+8rem)] scroll-mb-4 flex-col rounded-[4px] border ${SELECTED_SURFACE}`}
     >
       <Link
         to={item.to}
         preventScrollReset
         aria-expanded
-        className={`flex items-start gap-3 rounded-[4px] px-4 pt-3.5 pb-3 ${CARD_LINK_FOCUS}`}
+        className={`flex items-start gap-3 rounded-[4px] px-4 pt-3.5 pb-3 ${
+          // Room for the action in the corner.
+          action === null ? "" : "pr-13"
+        } ${CARD_LINK_FOCUS}`}
       >
         <SourceSummary item={item} />
       </Link>
+      {/* Beside the card's link rather than inside it, since controls cannot nest in a link. */}
+      {action === null ? null : <div className="absolute top-2 right-2">{action}</div>}
       {/* Set in the summary's text column, past the size-10 icon and its gap-3, so the content
           reads as part of the source and lines up with its name. */}
       <div className="pr-4 pb-4 pl-17">{content}</div>
@@ -281,17 +291,27 @@ export function SourceCatalog({
         ref={toolbarRef}
         className="sticky top-[var(--bo-shell-top,0px)] z-20 flex flex-col gap-3 border-b border-[color:var(--bo-border)] bg-[var(--bo-bg)] pt-1 pb-3"
       >
-        <Input
-          type="search"
-          aria-label="Search sources"
-          placeholder="Search sources, like Gmail or Linear"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setVisibleCount(PAGE_SIZE);
-          }}
-          className="w-full"
-        />
+        <div className="flex items-center gap-3">
+          <Input
+            type="search"
+            aria-label="Search sources"
+            placeholder="Search sources, like Gmail or Linear"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            className="min-w-0 flex-1"
+          />
+          <p
+            aria-live="polite"
+            className="shrink-0 text-xs whitespace-nowrap text-[var(--bo-muted)] tabular-nums"
+          >
+            {total === items.length
+              ? sourceCount(items.length)
+              : `${total} of ${sourceCount(items.length)}`}
+          </p>
+        </div>
         <nav aria-label="Categories" className="flex flex-wrap gap-1.5">
           {groups.map((group) => (
             <button
@@ -347,6 +367,7 @@ export function SourceCatalog({
                       key={item.id}
                       item={item}
                       content={expanded.content}
+                      action={expanded.action}
                       ref={expansionRef}
                     />
                   ) : (
@@ -361,6 +382,10 @@ export function SourceCatalog({
       <div ref={sentinelRef} aria-hidden="true" className="h-px" />
     </section>
   );
+}
+
+function sourceCount(count: number): string {
+  return count === 1 ? "1 source" : `${count} sources`;
 }
 
 function sourceGroupElementId(groupId: string): string {

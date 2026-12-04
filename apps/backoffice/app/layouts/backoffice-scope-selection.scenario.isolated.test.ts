@@ -20,7 +20,7 @@ import { lookupAutomationProject } from "@/routes/backoffice/automations/project
 import { loader as computersScopeLoader } from "@/routes/backoffice/computers/scope-layout";
 import { loader as dashboardLoader } from "@/routes/backoffice/dashboard/dashboard";
 import { loader as filesScopeLoader } from "@/routes/backoffice/files/scope-layout";
-import { loader as integrationsScopeLoader } from "@/routes/backoffice/integrations/scope-layout";
+import { loader as connectLoader } from "@/routes/backoffice/integrations/connect";
 import { loader as myListingsLoader } from "@/routes/backoffice/marketplace/my-listings";
 import { loader as marketplaceScopeLoader } from "@/routes/backoffice/marketplace/scope-layout";
 import { loader as pageLoader } from "@/routes/backoffice/pages/page";
@@ -52,7 +52,7 @@ type SectionLoader = (args: never) => Promise<unknown>;
 
 /** Each section page and the loaders React Router matches for it, outermost first. */
 const pages = {
-  integrations: { section: "integrations", leaf: "", loaders: [integrationsScopeLoader] },
+  integrations: { section: "integrations", leaf: "/connect", loaders: [connectLoader] },
   files: { section: "files", leaf: "", loaders: [filesScopeLoader] },
   computers: { section: "computers", leaf: "", loaders: [computersScopeLoader] },
   marketplace: { section: "marketplace", leaf: "", loaders: [marketplaceScopeLoader] },

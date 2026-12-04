@@ -1,4 +1,6 @@
+import { Icon } from "../icon";
 import { ActionItem } from "./action-item";
+import { IconButton } from "./button";
 import { SourceCatalog, type SourceCatalogItem } from "./source-catalog";
 
 export default { title: "Controls/Source catalog" };
@@ -122,6 +124,11 @@ export function ExpandedSource() {
                 Create a workflow
               </ActionItem>
             </div>
+          ),
+          action: (
+            <IconButton label="Gmail settings">
+              <Icon name="settings" className="size-4" />
+            </IconButton>
           ),
         }}
       />

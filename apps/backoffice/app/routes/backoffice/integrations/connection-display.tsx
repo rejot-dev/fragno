@@ -4,6 +4,7 @@ import type { McpAuthStatus } from "@fragno-dev/mcp-fragment/types";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
 import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
 import type { ReactNode } from "react";
+import { useSearchParams } from "react-router";
 
 import type { IntegrationConnectionRecord } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
@@ -77,3 +78,33 @@ export const integrationAuthMethodLabels = {
   signature: "Signature",
   "app-installation": "App installation",
 } as const satisfies Record<IntegrationAuthMethod, string>;
+
+/** Provider callbacks land on Connect or a connection; the query explains the return, the connection state shows the result. */
+export function ProviderReturnNotice() {
+  const [searchParams] = useSearchParams();
+  const outcome = searchParams.get("oauth");
+  const message = searchParams.get("message");
+  if (outcome === "success") {
+    return (
+      <p className="border border-[color:var(--bo-live)]/40 bg-[var(--bo-live-bg)] p-3 text-sm text-[var(--bo-live)]">
+        Authorization completed.
+      </p>
+    );
+  }
+  if (outcome === "error") {
+    return (
+      <p className="border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-3 text-sm text-[var(--bo-failed)]">
+        Authorization failed{message ? `: ${message}` : "."}
+      </p>
+    );
+  }
+  if (outcome === "returned") {
+    return (
+      <p className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3 text-sm text-[var(--bo-muted)]">
+        You’re back from the provider, but the connection isn’t confirmed yet. Ask your agent to
+        check it once you’ve finished authorizing.
+      </p>
+    );
+  }
+  return null;
+}

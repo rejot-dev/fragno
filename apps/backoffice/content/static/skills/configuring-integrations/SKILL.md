@@ -2,9 +2,9 @@
 name: configuring-integrations
 description: >
   Integrations: any service the user names, whether an MCP server, an HTTP API, an inbound webhook,
-  an Open Connector account, or Telegram, Resend, GitHub, or Workers AI. Use to connect one, change
-  its auth, credentials, or endpoint, verify, disconnect, call it, generate a typed client for it,
-  or react to its connection changes.
+  an Open Connector account, or Telegram, Resend, GitHub, or Workers AI. Use to connect one, show
+  its settings, change its auth, credentials, or endpoint, verify, disconnect, call it, generate a
+  typed client for it, or react to its connection changes.
 ---
 
 # Configuring Integrations
@@ -204,6 +204,16 @@ discovery, so verify before generating.
 
 **Complete when** the client exists and its returned `exports` cover every action from
 `integrations.actions`.
+
+## Show settings
+
+When the user asks to see a connection's settings, read it with `integrations.get` and return them
+as one settings block: read `/static/skills/generating-backoffice-uis/SKILL.md` and return `$ui`
+with every setting the connection reports. Show a secret only as set or missing, never its value.
+Then ask whether anything needs to change, and change nothing until the user says what; a change is
+a reconfigure, below.
+
+**Complete when** the block shows the connection's settings and the user was asked what to change.
 
 ## Change or remove
 
