@@ -184,7 +184,8 @@ const POPUP_SURFACE_CLASS_NAME =
 
 // height "capped" keeps long option lists compact and scrollable; "content" shows everything and
 // only scrolls when the viewport is too short to fit it.
-// width "trigger" keeps the popup exactly as wide as its trigger and wraps text that does not fit;
+// width "trigger" keeps the popup as wide as its trigger, but no narrower than a readable minimum,
+// and wraps text that does not fit;
 // "content" starts at the trigger's width and grows when the options need more room.
 export function SelectorMenuPopup({
   align,
@@ -216,8 +217,9 @@ export function SelectorMenuPopup({
           className={cn(
             POPUP_SURFACE_CLASS_NAME,
             "group/selector-popup",
+            // A trigger squeezed by the toolbar still opens a menu wide enough to read.
             width === "trigger"
-              ? "w-[var(--anchor-width)]"
+              ? "w-[max(var(--anchor-width),min(14rem,calc(100vw-2rem)))]"
               : "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[var(--anchor-width)]",
             // The edge touching the trigger stays square, and the menu unfolds from that edge
             // without shrinking sideways, so it never looks narrower than its trigger.
@@ -342,8 +344,10 @@ function SelectorMenuRow({
 }) {
   const content = (
     <>
+      {/* Decorative: the label already names the option, so the tile's initial stays out of its
+          accessible name. */}
       {tile === null ? null : (
-        <span className={TILE_SLOT_CLASS_NAME}>
+        <span aria-hidden="true" className={TILE_SLOT_CLASS_NAME}>
           <WorkspaceTile mark={tile.mark} color={tile.color} size="option" className="" />
         </span>
       )}
@@ -376,6 +380,8 @@ function SelectorMenuRow({
   if (current) {
     return (
       <Menu.Item
+        // Typing matches the label alone, not the tile's initial or the description.
+        label={label}
         disabled
         aria-current="true"
         // Only the check marks it; a raised background would read as a button inside the menu.
@@ -386,11 +392,15 @@ function SelectorMenuRow({
     );
   }
   return choose.kind === "link" ? (
-    <Menu.Item render={<Link to={choose.to} preventScrollReset />} className={selectableClassName}>
+    <Menu.Item
+      label={label}
+      render={<Link to={choose.to} preventScrollReset />}
+      className={selectableClassName}
+    >
       {content}
     </Menu.Item>
   ) : (
-    <Menu.Item onClick={choose.onSelect} className={selectableClassName}>
+    <Menu.Item label={label} onClick={choose.onSelect} className={selectableClassName}>
       {content}
     </Menu.Item>
   );
