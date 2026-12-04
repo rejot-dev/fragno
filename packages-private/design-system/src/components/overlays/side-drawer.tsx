@@ -97,6 +97,7 @@ export function SideDrawer({
   storageKey,
   halfScreenRequest,
   fullWidthInset,
+  onCoverPageChange,
   children,
 }: {
   id: string;
@@ -108,6 +109,11 @@ export function SideDrawer({
   halfScreenRequest: number | null;
   /** What the full width leaves uncovered on the screen's left, as a CSS length. */
   fullWidthInset: string;
+  /**
+   * Called as the open drawer starts and stops covering the page at its full width, for the
+   * consumer to make what it covers inert; the drawer takes the focus meanwhile.
+   */
+  onCoverPageChange: (covers: boolean) => void;
   children: ReactNode;
 }) {
   const [everOpened, setEverOpened] = useState(open);
@@ -125,10 +131,11 @@ export function SideDrawer({
     toggleFullWidth,
     startDragging,
     resizeFromKeyboard,
-  } = useDrawerWidth(defaultWidth, storageKey, halfScreenRequest, insetRef);
+  } = useDrawerWidth(defaultWidth, storageKey, halfScreenRequest, insetRef, fullWidthInset);
   const { keyboardFreeArea, typing, noteFocus, noteTouch } = useTypingInDrawer(open, asideRef);
   const full = width === "full";
   const fullWidth = useMemo(() => ({ full, toggle: toggleFullWidth }), [full, toggleFullWidth]);
+  useFocusWhileCovering(open && full, asideRef, onCoverPageChange);
 
   return (
     // The panel is the page background for what the drawer holds, so content painting the page
@@ -137,6 +144,8 @@ export function SideDrawer({
     // on an iPhone Duo on its side, after a panel at the screen's edge, and keeps a 0px-wide one's.
     <aside
       ref={asideRef}
+      // Focusable itself, so it can take the focus as it covers the page.
+      tabIndex={-1}
       onFocus={(event) => {
         noteFocus(event.target);
       }}
@@ -160,7 +169,7 @@ export function SideDrawer({
       // At its full width, it covers the page rather than squeeze it to nothing, which would
       // reflow the page into a column as tall as all its words. It drops its edge's border there,
       // which would double the border of the sidebar it meets, or sit at the screen's edge.
-      className={`group/drawer top-0 z-40 flex h-dvh shrink-0 flex-col bg-[var(--bo-panel)] ${dragging ? "" : "transition-[width,visibility] duration-200 ease-out"} [--bo-bg:var(--bo-panel)] ${open && full ? "fixed right-0" : "sticky"} ${typing ? "overflow-visible" : "overflow-hidden"} ${open ? `w-(--side-drawer-width) ${full ? "" : "border-l border-[color:var(--bo-border)]"}` : "pointer-events-none invisible w-0"}`}
+      className={`group/drawer top-0 z-40 flex h-dvh shrink-0 flex-col bg-[var(--bo-panel)] outline-none ${dragging ? "" : "transition-[width,visibility] duration-200 ease-out"} [--bo-bg:var(--bo-panel)] ${open && full ? "fixed right-0" : "sticky"} ${typing ? "overflow-visible" : "overflow-hidden"} ${open ? `w-(--side-drawer-width) ${full ? "" : "border-l border-[color:var(--bo-border)]"}` : "pointer-events-none invisible w-0"}`}
       // Marks what it holds as in a drawer, such as a chat, which widens its column there.
       data-side-drawer
       data-typing={typing || undefined}
@@ -223,15 +232,53 @@ export function SideDrawer({
 }
 
 /**
+ * While the drawer covers the page, the focus stays in it: it moves in from the page, and returns
+ * to where it was once the drawer no longer covers the page, if it is still in the drawer then.
+ */
+function useFocusWhileCovering(
+  covers: boolean,
+  asideRef: RefObject<HTMLElement | null>,
+  onCoverPageChange: (covers: boolean) => void,
+) {
+  useEffect(() => {
+    onCoverPageChange(covers);
+    const aside = asideRef.current;
+    if (!covers || aside === null) {
+      return undefined;
+    }
+    const before = document.activeElement;
+    if (!(before instanceof Node) || !aside.contains(before)) {
+      aside.focus({ preventScroll: true });
+    }
+    return () => {
+      onCoverPageChange(false);
+      const focused = document.activeElement;
+      const inDrawer = focused === null || focused === document.body || aside.contains(focused);
+      if (
+        inDrawer &&
+        before instanceof HTMLElement &&
+        before.isConnected &&
+        !aside.contains(before)
+      ) {
+        before.focus({ preventScroll: true });
+      }
+    };
+  }, [asideRef, covers, onCoverPageChange]);
+}
+
+/**
  * The drawer's width: `defaultWidth` on the server, then what was remembered under `storageKey`,
  * kept again as the reader resizes it by dragging its edge or with the keyboard, or toggles the
- * full screen; half the screen from each new `halfScreenRequest`.
+ * full screen; half the screen from each new `halfScreenRequest`. What is kept is the width the
+ * reader chose; the drawer shows its full width instead while the screen leaves too little page
+ * beside that, and returns to it once the screen has room again.
  */
 function useDrawerWidth(
   defaultWidth: SideDrawerWidth,
   storageKey: string,
   halfScreenRequest: number | null,
   insetRef: RefObject<HTMLElement | null>,
+  fullWidthInset: string,
 ) {
   const [width, setWidth] = useState<SideDrawerWidth>(defaultWidth);
   // The width the full screen returns to when toggled back.
@@ -252,7 +299,7 @@ function useDrawerWidth(
         stored === null
           ? defaultWidth
           : typeof stored === "number"
-            ? fitWidth(stored, insetRef)
+            ? Math.max(SIDE_DRAWER_MIN_WIDTH, stored)
             : stored,
       );
       return;
@@ -267,16 +314,21 @@ function useDrawerWidth(
     }
   }, [defaultWidth, insetRef, storageKey, width]);
 
-  // A screen that narrows past the page's least width hands the drawer the full width.
+  // The widest the chosen width may be before the drawer shows its full width instead, measured
+  // as the screen and the inset change; null until measured, as on the server.
+  const [maxWidth, setMaxWidth] = useState<number | null>(null);
   useEffect(() => {
-    const fitScreen = () => {
-      setWidth((current) => (typeof current === "number" ? fitWidth(current, insetRef) : current));
+    const measure = () => {
+      setMaxWidth(maxWidthInPixels(insetRef));
     };
-    window.addEventListener("resize", fitScreen);
+    measure();
+    window.addEventListener("resize", measure);
     return () => {
-      window.removeEventListener("resize", fitScreen);
+      window.removeEventListener("resize", measure);
     };
-  }, [insetRef]);
+  }, [insetRef, fullWidthInset]);
+  const shownWidth: SideDrawerWidth =
+    typeof width === "number" && maxWidth !== null && width > maxWidth ? "full" : width;
 
   const draggingRef = useRef(false);
   // Shown apart from the ref, so the drawer follows the pointer without its width's transition.
@@ -378,8 +430,15 @@ function useDrawerWidth(
   }, []);
   const toggleFullWidth = useCallback(() => {
     setCovering(true);
-    if (width === "full") {
-      setWidth(widthBeforeFull === "full" ? SIDE_DRAWER_MIN_WIDTH : widthBeforeFull);
+    if (shownWidth === "full") {
+      // Full because the screen is narrow, it returns to the widest the screen leaves room for.
+      setWidth(
+        typeof width === "number"
+          ? clampWidth(width, insetRef)
+          : widthBeforeFull === "full"
+            ? SIDE_DRAWER_MIN_WIDTH
+            : widthBeforeFull,
+      );
       afterward(WIDTH_TRANSITION_MS, () => {
         setCovering(false);
       });
@@ -390,10 +449,10 @@ function useDrawerWidth(
         setCovering(false);
       });
     }
-  }, [afterward, width, widthBeforeFull]);
+  }, [afterward, insetRef, shownWidth, width, widthBeforeFull]);
 
   return {
-    width,
+    width: shownWidth,
     covering,
     dragging,
     resetWidth,

@@ -292,6 +292,9 @@ function BackofficeShellFrame({
   const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY);
   const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY);
   const desktop = useMediaQuery(DESKTOP_QUERY);
+  // What the drawer covers at its full width is inert meanwhile: the page and the top bar, and on
+  // phones, which have no sidebar beside it, their chrome too.
+  const [agentCoversPage, setAgentCoversPage] = useState(false);
   const toggleAgentDrawer = () => {
     if (agentBesidePhone) {
       storePhoneAgentClosed(agentDrawerOpen);
@@ -398,7 +401,7 @@ function BackofficeShellFrame({
       className="relative isolate flex min-h-dvh bg-[var(--bo-bg)] text-[var(--bo-fg)]"
     >
       <BackofficeClsDebugger />
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div inert={agentCoversPage && !desktop} className="relative flex min-w-0 flex-1 flex-col">
         <div className="bo-grid-backdrop pointer-events-none absolute inset-0" />
         <BackofficePhoneHeader
           sections={sections}
@@ -409,17 +412,19 @@ function BackofficeShellFrame({
           scopeProbe={scopeProbe}
           isLoading={isLoading ?? false}
         />
-        <BackofficeTopBar
-          me={me}
-          resolvedScope={resolvedScope}
-          administeredMember={administeredMember}
-          projectList={projectList}
-          scopeProbe={scopeProbe}
-          isLoading={isLoading}
-          sidebarCollapsed={sidebarShownCollapsed}
-          agentDrawerOpen={agentDrawerOpen}
-          onAgentDrawerToggle={toggleAgentDrawer}
-        />
+        <div inert={agentCoversPage} className="contents">
+          <BackofficeTopBar
+            me={me}
+            resolvedScope={resolvedScope}
+            administeredMember={administeredMember}
+            projectList={projectList}
+            scopeProbe={scopeProbe}
+            isLoading={isLoading}
+            sidebarCollapsed={sidebarShownCollapsed}
+            agentDrawerOpen={agentDrawerOpen}
+            onAgentDrawerToggle={toggleAgentDrawer}
+          />
+        </div>
         <div className="flex min-w-0 flex-1">
           {/* Phones reach sections through the tab bar instead. */}
           <div className="desktop:contents hidden">
@@ -429,7 +434,7 @@ function BackofficeShellFrame({
               onCollapsedChange={sidebarRail ? null : setSidebarCollapsed}
             />
           </div>
-          <main className="relative z-10 flex min-w-0 flex-1 flex-col">
+          <main inert={agentCoversPage} className="relative z-10 flex min-w-0 flex-1 flex-col">
             <MemberWorkspaceBanner
               me={me}
               resolvedScope={resolvedScope}
@@ -458,6 +463,7 @@ function BackofficeShellFrame({
         draft={agentDraft}
         halfScreenRequest={agentHalfScreenRequest}
         fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
+        onCoverPageChange={setAgentCoversPage}
         // Agents read their directory from the scope's Automations replica.
         resolvedScope={automationReplicaSource ? resolvedScope : null}
         onClose={() => {

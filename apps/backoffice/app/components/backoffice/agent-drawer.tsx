@@ -56,6 +56,7 @@ export function AgentDrawer({
   draft,
   halfScreenRequest,
   fullWidthInset,
+  onCoverPageChange,
   resolvedScope,
   onClose,
 }: {
@@ -69,6 +70,8 @@ export function AgentDrawer({
   halfScreenRequest: number | null;
   /** What the drawer leaves uncovered at its full width: the sidebar, where there is one. */
   fullWidthInset: string;
+  /** Called as the drawer starts and stops covering the page, which is inert meanwhile. */
+  onCoverPageChange: (covers: boolean) => void;
   /** Null where the page has no scope to hold agents. */
   resolvedScope: BackofficeResolvedScope | null;
   onClose: () => void;
@@ -101,6 +104,7 @@ export function AgentDrawer({
       storageKey={AGENT_DRAWER_SIZES[screen].storageKey}
       halfScreenRequest={halfScreenRequest}
       fullWidthInset={fullWidthInset}
+      onCoverPageChange={onCoverPageChange}
     >
       {resolvedScope && agentsPath ? (
         <div className="flex min-h-0 flex-1 flex-col">
