@@ -1,8 +1,12 @@
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import type {
+  BackofficeAllocation,
+  BackofficeAllocationOwner,
+  BackofficeAllocationPaths,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 /**
- * Joins a tracked path's parts: the app's ID, an axis, and its segments. Segments, axes, and app
- * IDs never hold it, nor any character below the space that ends a node's range.
+ * Joins a tracked path's parts: its owner, an axis, and its segments. No part holds it, nor any
+ * character below the space that ends a node's range.
  */
 const ALLOCATION_PATH_SEPARATOR = "\u001f";
 
@@ -10,32 +14,36 @@ const ALLOCATION_PATH_SEPARATOR = "\u001f";
 const ALLOCATION_PATH_RANGE_END = " ";
 
 /**
- * A node of an app's tree on one axis, as tracked: its path, from the app's root through the axis
- * and the node's segments, and its depth, its number of segments. Apps are the only owners that
- * label usage so far; the `app:` root keeps the paths of other owners, such as Backoffice's own
- * axes, from ever colliding with an app's ID.
+ * A node of an owner's tree on one axis, as tracked: its path, from the owner, such as `app:books`
+ * or `backoffice`, through the axis and the node's segments, and its depth, its number of
+ * segments. Owners' keys never collide: apps' all start with `app:`.
  */
 type AllocationTrackerNode = { path: string; depth: number };
 
-function trackerNode(appId: string, axis: string, segments: readonly string[]) {
+function trackerNode(
+  owner: BackofficeAllocationOwner,
+  axis: string,
+  segments: readonly string[],
+): AllocationTrackerNode {
   return {
-    path: [`app:${appId}`, axis, ...segments].join(ALLOCATION_PATH_SEPARATOR),
+    path: [owner, axis, ...segments].join(ALLOCATION_PATH_SEPARATOR),
     depth: segments.length,
   };
 }
 
 /**
- * The nodes an allocation's usage adds to: on each axis, every prefix of its path, from the axis's
- * root to the path itself, so each node totals everything under it. Unallocated usage adds to
- * none.
+ * The nodes an allocation's usage adds to: for each owner, on each of its axes, every prefix of
+ * its path, from the axis's root to the path itself, so each node totals everything under it.
+ * Unallocated usage adds to none.
  */
 export function allocationTrackerNodes(allocation: BackofficeAllocation): AllocationTrackerNode[] {
-  if (allocation.kind === "unallocated") {
-    return [];
-  }
-  return Object.entries(allocation.paths).flatMap(([axis, segments]) =>
-    Array.from({ length: segments.length + 1 }, (_, depth) =>
-      trackerNode(allocation.appId, axis, segments.slice(0, depth)),
+  return (
+    Object.entries(allocation) as [BackofficeAllocationOwner, BackofficeAllocationPaths][]
+  ).flatMap(([owner, paths]) =>
+    Object.entries(paths).flatMap(([axis, segments]) =>
+      Array.from({ length: segments.length + 1 }, (_, depth) =>
+        trackerNode(owner, axis, segments.slice(0, depth)),
+      ),
     ),
   );
 }
@@ -46,11 +54,11 @@ export function allocationTrackerNodes(allocation: BackofficeAllocation): Alloca
  * deeper.
  */
 export function allocationNodeRange(input: {
-  appId: string;
+  owner: BackofficeAllocationOwner;
   axis: string;
   path: readonly string[];
 }): AllocationTrackerNode & { end: string } {
-  const node = trackerNode(input.appId, input.axis, input.path);
+  const node = trackerNode(input.owner, input.axis, input.path);
   return { ...node, end: `${node.path}${ALLOCATION_PATH_RANGE_END}` };
 }
 

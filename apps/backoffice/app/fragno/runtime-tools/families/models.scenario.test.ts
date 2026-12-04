@@ -19,6 +19,7 @@ import {
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
+import { workflowsAllocationNode } from "@/fragno/billing/workflow-allocation";
 import { blobsR2BucketsFromEnv } from "@/fragno/blobs-r2-buckets";
 import { createFakeR2, requestFromOutside, type FakeR2 } from "@/fragno/blobs-r2.test-utils";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
@@ -167,12 +168,8 @@ test("a workflow routes a ticket by the classifier's answers and bills its organ
   );
 });
 
-test("a customer's event starts a workflow whose model calls are billed to that customer", async () => {
-  const forAcme = {
-    kind: "app",
-    appId: "helpdesk",
-    paths: { customer: ["acme", "ticket-1"] },
-  } as const;
+test("a customer's event starts a workflow whose model calls are billed to that customer and to the workflow", async () => {
+  const forAcme = { "app:helpdesk": { customer: ["acme", "ticket-1"] } } as const;
   await runBackofficeScenario(
     defineBackofficeScenario({
       name: "allocated workflow model calls",
@@ -214,7 +211,7 @@ test("a customer's event starts a workflow whose model calls are billed to that 
             const billing = runtime.objects.billing.for(scope).commands;
             const node = async (path: string[]) =>
               await billing.getAllocationNode({
-                appId: "helpdesk",
+                owner: "app:helpdesk",
                 axis: "customer",
                 path,
                 periods: [period],
@@ -236,6 +233,24 @@ test("a customer's event starts a workflow whose model calls are billed to that 
             });
             expect((await node(["acme"])).children).toEqual([
               { segment: "ticket-1", periods: [{ period, cost }] },
+            ]);
+
+            // Both runs are the workflow's, whoever they were for.
+            const workflows = await billing.getAllocationNode({
+              ...workflowsAllocationNode(scope),
+              periods: [period],
+              children: { rankedBy: period, limit: 10 },
+            });
+            expect(workflows.children).toEqual([
+              {
+                segment: "/workspace/automations/ticket-triage.workflow.js",
+                periods: [
+                  {
+                    period,
+                    cost: expect.objectContaining({ total: String(2n * BigInt(cost.total)) }),
+                  },
+                ],
+              },
             ]);
           },
         ),

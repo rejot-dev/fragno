@@ -661,8 +661,9 @@ destination until acknowledged; newly queued deliveries use ownership.
 
 Agents already running when allocations shipped keep working: their queued items, dispatched and
 recorded turns, queued model-usage hooks, and deferred executions without an allocation are read as
-unallocated, and a delivery task stored before the outbox, with its one event or with an event per
-allocation, moves what Billing has not acknowledged there. Counters delivered before conversations
-were billed apart were rounded across all of them, a few nano-USD from their sum either way: the
-first delivery after rebases them, keeping what was undelivered then undelivered, so it neither
-bills that usage again nor skips any.
+unallocated, those with an allocation of before Backoffice labelled usage too as today's, and a
+delivery task stored before the outbox, with its one event or with an event per allocation, moves
+what Billing has not acknowledged there. Counters delivered before conversations were billed apart
+were rounded across all of them, a few nano-USD from their sum either way: the first delivery after
+rebases them, keeping what was undelivered then undelivered, so it neither bills that usage again
+nor skips any.

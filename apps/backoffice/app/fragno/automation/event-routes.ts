@@ -14,7 +14,7 @@ import {
   automationEventStateListInputSchema,
   automationEventStateListResultSchema,
 } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { getFragmentDurableHooks } from "@fragno-dev/db/durable-hooks";
 
 import { defineRoutes } from "@fragno-dev/core";
@@ -36,7 +36,8 @@ type AutomationEventRow = Omit<
   id: { valueOf(): string };
   occurredAt: Date;
   causation: AutomationEvent["causation"] | null;
-  allocation: AutomationEvent["allocation"] | null;
+  // In whichever shape it was stored.
+  allocation: unknown;
   createdAt: Date;
 };
 
@@ -63,8 +64,9 @@ export function automationEventRecord(
     sequence: event.sequence,
     payload: event.payload,
     actors: event.actors,
-    // Events recorded before allocations existed are unallocated.
-    allocation: event.allocation ?? UNALLOCATED,
+    // Events recorded before allocations existed have none, and those of before Backoffice
+    // labelled usage too an older shape.
+    allocation: storedBackofficeAllocationSchema.parse(event.allocation),
     subject: event.subject ?? null,
     // Events recorded before causation was tracked read as origins.
     causation: event.causation ?? { kind: "origin" },

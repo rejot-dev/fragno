@@ -388,17 +388,11 @@ type EventsListOutput = {
       [key: string]: unknown;
     };
     actors: AutomationActors;
-    allocation:
-      | {
-          kind: "unallocated";
-        }
-      | {
-          kind: "app";
-          appId: string;
-          paths: {
-            [key: string]: string[];
-          };
-        };
+    allocation: {
+      [key: string]: {
+        [key: string]: string[];
+      };
+    };
     subject: {
       scope?:
         | {
@@ -824,17 +818,11 @@ type EventsGetOutput = {
     [key: string]: unknown;
   };
   actors: AutomationActors;
-  allocation:
-    | {
-        kind: "unallocated";
-      }
-    | {
-        kind: "app";
-        appId: string;
-        paths: {
-          [key: string]: string[];
-        };
-      };
+  allocation: {
+    [key: string]: {
+      [key: string]: string[];
+    };
+  };
   subject: {
     scope?:
       | {

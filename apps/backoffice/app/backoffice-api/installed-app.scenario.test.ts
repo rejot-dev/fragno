@@ -728,9 +728,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
             .call(scope, "events.fire", { eventType: connectionTested, payload: {} });
           expect(await getEventAsOwner(ctx, fired.eventId)).toMatchObject({
             allocation: {
-              kind: "app",
-              appId: ctx.vars.appId,
-              paths: { client: ["acme", "books-2026", "invoice-1"] },
+              [`app:${ctx.vars.appId}`]: { client: ["acme", "books-2026", "invoice-1"] },
             },
           });
         },
