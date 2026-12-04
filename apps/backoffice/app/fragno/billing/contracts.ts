@@ -1,4 +1,5 @@
 import type {
+  billingAiCostSchema,
   billingAllocationNodeInputSchema as billingAllocationNodeApiInputSchema,
   billingAllocationNodeOutputSchema,
 } from "@fragno-dev/backoffice-api/v0/billing";
@@ -119,3 +120,10 @@ export type BillingAllocationNodeInput = { owner: BackofficeAllocationOwner } & 
 >;
 
 export type BillingAllocationNode = z.output<typeof billingAllocationNodeOutputSchema>;
+
+/** The root of one owner's axis, and what was allocated on it in a period. */
+export type BillingAllocationRoot = {
+  owner: BackofficeAllocationOwner;
+  axis: string;
+  cost: z.output<typeof billingAiCostSchema>;
+};

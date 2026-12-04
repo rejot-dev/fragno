@@ -98,6 +98,7 @@ test("personal usage survives organization changes and statements stay private",
               expect(await response.json()).toEqual({
                 period,
                 ownerName: "Personal",
+                explorer: { kind: "roots", roots: [] },
                 trackers: [],
                 limits: {
                   period: expect.any(String),

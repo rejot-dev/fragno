@@ -106,6 +106,16 @@ const allocationOwnerSchema = z.union([
   z.templateLiteral(["app:", z.string().regex(NO_CONTROL_CHARACTERS)]),
 ]);
 
+/**
+ * A node of an owner's tree on one axis, as Backoffice reads it: `[]` is the axis's root. Its
+ * segments follow the rules of any owner's, so it is a node a ledger can hold.
+ */
+export const backofficeAllocationNodeSchema = z.strictObject({
+  owner: allocationOwnerSchema,
+  axis: backofficeAllocationAxisSchema,
+  path: z.array(trackedSegmentSchema).max(BACKOFFICE_ALLOCATION_MAX_SEGMENTS),
+});
+
 export const backofficeAllocationSchema: z.ZodType<BackofficeAllocation> = z.partialRecord(
   allocationOwnerSchema,
   allocationPathsSchema(trackedSegmentSchema),

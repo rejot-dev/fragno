@@ -13,6 +13,7 @@ import { withDatabase } from "@fragno-dev/db";
 
 import {
   allocationNodeRange,
+  allocationRoot,
   allocationTrackerNodes,
   lastAllocationSegment,
 } from "./allocation-paths";
@@ -22,6 +23,7 @@ import {
   billingStatementInputSchema,
   billingTrackerPageInputSchema,
   type BillingAllocationNode,
+  type BillingAllocationRoot,
   type BillingAllocationNodeInput,
   type BillingEventInput,
   type BillingRecordEventResult,
@@ -299,6 +301,20 @@ function allocationNode(
       periods: input.periods.map((period) => ({ period, cost: aiCost(sumAt(others, period)) })),
     },
   };
+}
+
+function allocationRoots(
+  trackers: readonly { path: string; meter: string; quantity: bigint }[],
+): BillingAllocationRoot[] {
+  const byPath = new Map<string, AiCostAmounts>();
+  for (const tracker of trackers) {
+    const amounts = byPath.get(tracker.path) ?? noAiCost();
+    byPath.set(tracker.path, amounts);
+    amounts[FIELD_OF_METER.get(tracker.meter)!] += tracker.quantity;
+  }
+  return [...byPath]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([path, amounts]) => ({ ...allocationRoot(path), cost: aiCost(amounts) }));
 }
 
 export const billingFragmentDefinition = defineFragment("billing")
@@ -601,6 +617,23 @@ export const billingFragmentDefinition = defineFragment("billing")
        * node's rows and its children's, one range of the index, one row per period, node, and
        * cost meter. Grandchildren and deeper are in the range but not read.
        */
+      /**
+       * The root of every owner's axis that was allocated anything in `period`, by owner and axis:
+       * the period's rows at depth 0, one per root and cost meter.
+       */
+      getAllocationRoots: function (period: string) {
+        return this.serviceTx(billingFragmentSchema)
+          .retrieve((uow) =>
+            uow.find("billing_allocation_tracker", (b) =>
+              b.whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                eb.and(eb("period", "=", period), eb("depth", "=", 0)),
+              ),
+            ),
+          )
+          .transformRetrieve(([trackers]) => allocationRoots(trackers))
+          .build();
+      },
+
       getAllocationNode: function (input: BillingAllocationNodeInput) {
         const node = allocationNodeRange(input);
         return this.serviceTx(billingFragmentSchema)
