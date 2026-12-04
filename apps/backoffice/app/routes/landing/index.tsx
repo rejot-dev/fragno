@@ -150,7 +150,9 @@ export default function LandingPage() {
                   <br />
                   business with AI
                 </h1>
-                <p className="mx-auto mt-space-300 max-w-2xl text-lg leading-7 text-pretty text-white lg:mx-0">
+                {/* A size between body and heading, with room between its lines, in a white a little
+                  softer than the heading's so the heading leads. */}
+                <p className="mx-auto mt-space-300 max-w-[36rem] text-[clamp(1.125rem,1.7vw,1.375rem)] leading-[1.65] text-pretty text-white/88 lg:mx-0">
                   Turn business processes into workflows. Connect your tools and apps to Leyway and
                   let AI build automations. Deterministic and auditable.
                 </p>
@@ -254,8 +256,13 @@ export default function LandingPage() {
       </main>
 
       <LandingFooter />
-      <LandingGridOverlay />
-      <LandingFontPicker />
+      {/* Design tools for development; production builds drop them. */}
+      {import.meta.env.DEV && (
+        <>
+          <LandingGridOverlay />
+          <LandingFontPicker />
+        </>
+      )}
     </div>
   );
 }
