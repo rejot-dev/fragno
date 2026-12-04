@@ -370,6 +370,27 @@ function jsonBodyWithKey(request: ApiRequestInput, credential: ApiRequestCredent
   return { ...value, [credential.name]: credential.value };
 }
 
+/**
+ * Providers echo requests back, such as a validation error quoting the body it rejected, so the
+ * stored credential is hidden wherever it appears in what a request returns: as sent, escaped in
+ * JSON, or encoded in a URL.
+ */
+function hideCredential(text: string, credential: ApiRequestCredential | undefined): string {
+  if (!credential) {
+    return text;
+  }
+  const forms = new Set([
+    credential.value,
+    JSON.stringify(credential.value).slice(1, -1),
+    encodeURIComponent(credential.value),
+  ]);
+  let hidden = text;
+  for (const form of forms) {
+    hidden = hidden.replaceAll(form, "[redacted]");
+  }
+  return hidden;
+}
+
 function boundedErrorMessage(message: string) {
   const normalized = message.trim();
   return normalized.length > 500 ? `${normalized.slice(0, 500)}…` : normalized;
@@ -414,9 +435,17 @@ export async function performApiRequest(args: {
       headers,
       body,
       signal: controller?.signal,
+      // A 307 or 308 replays headers and body at the new location, which may be another origin, so
+      // a request carrying the stored credential reports the redirect instead of following it.
+      redirect: args.credential ? "manual" : "follow",
     });
-    const responseHeaders = Object.fromEntries(response.headers.entries());
-    const responseText = await response.text();
+    const responseHeaders = Object.fromEntries(
+      [...response.headers.entries()].map(([name, value]) => [
+        name,
+        hideCredential(value, args.credential),
+      ]),
+    );
+    const responseText = hideCredential(await response.text(), args.credential);
     const contentType = response.headers.get("content-type") ?? "";
     let responseBody:
       | { type: "json"; value: unknown }
@@ -477,7 +506,7 @@ export async function performApiRequest(args: {
     return {
       ok: false,
       response: null,
-      error: { code: "REQUEST_ERROR", message },
+      error: { code: "REQUEST_ERROR", message: hideCredential(message, args.credential) },
     };
   } finally {
     if (timeout) {

@@ -98,6 +98,15 @@ function pointSecretsAtRequestInput(
   };
 }
 
+/** Whether input already holds a secret field, whose path nests for a webhook's `auth.token`. */
+function hasSecretPath(input: unknown, [head, ...rest]: string[]): boolean {
+  if (typeof input !== "object" || input === null || head === undefined || !(head in input)) {
+    return false;
+  }
+  const value = (input as Record<string, unknown>)[head];
+  return rest.length === 0 || hasSecretPath(value, rest);
+}
+
 /** The form card integrations.requestInput starts; it submits the secrets once the user sends them. */
 const INTEGRATION_INPUT_WORKFLOW_PATH = `${AUTOMATION_STATIC_ROOT}/integration-input.workflow.js`;
 
@@ -128,7 +137,7 @@ async function requestIntegrationInput(
         `${field} is not a secret field of ${request.connectionId}; its secret fields are ${[...secretFields].join(", ")}.`,
       );
     }
-    if (field in request.input) {
+    if (hasSecretPath(request.input, field.split("."))) {
       throw new Error(`${field} is secret, so only the form collects it: leave it out of input.`);
     }
   }

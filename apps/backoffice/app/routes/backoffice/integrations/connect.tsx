@@ -4,6 +4,7 @@ import {
   SourceCatalog,
   type SourceCatalogItem,
 } from "@fragno-private/design-system/controls/source-catalog";
+import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
 import { Suspense } from "react";
@@ -16,6 +17,7 @@ import {
   useNavigation,
   useParams,
   type RouterContextProvider,
+  type ShouldRevalidateFunctionArgs,
 } from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
@@ -156,8 +158,15 @@ async function readCatalog(context: Readonly<RouterContextProvider>) {
   };
 }
 
-/** Opening a source keeps the catalog; submitting a form reads it again, for its statuses. */
-export const shouldRevalidate = shouldRevalidateWithinScope;
+/**
+ * Opening a source keeps the catalog. Closing one, or submitting a form, reads it again for its
+ * statuses: the agent may have connected the source meanwhile, in the drawer beside it.
+ */
+export function shouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
+  const closesSource =
+    args.currentParams.source !== undefined && args.nextParams.source === undefined;
+  return closesSource ? args.defaultShouldRevalidate : shouldRevalidateWithinScope(args);
+}
 
 /**
  * Whether the agent can set up a catalog provider the project has not configured, as Leyway's own
@@ -411,6 +420,9 @@ export default function BackofficeIntegrationsConnect({
         </p>
       </header>
       <ProviderReturnNotice />
+      {/* Actions post to the page itself, which closes the source that sent them, so a refusal is
+          shown here rather than inside it. */}
+      {actionData?.error ? <InlineAlert>{actionData.error}</InlineAlert> : null}
       <NativeServices selectedScope={selectedScope} />
       <Suspense fallback={<PaneSpinner label="Loading sources" />}>
         <Await
@@ -421,13 +433,7 @@ export default function BackofficeIntegrationsConnect({
             </PaneMessage>
           }
         >
-          {(resolved) => (
-            <ConnectCatalog
-              catalog={resolved}
-              selectedScope={selectedScope}
-              actionError={actionData?.error ?? null}
-            />
-          )}
+          {(resolved) => <ConnectCatalog catalog={resolved} selectedScope={selectedScope} />}
         </Await>
       </Suspense>
     </div>
@@ -437,11 +443,9 @@ export default function BackofficeIntegrationsConnect({
 function ConnectCatalog({
   catalog: { services, providers },
   selectedScope,
-  actionError,
 }: {
   catalog: Awaited<Route.ComponentProps["loaderData"]["catalog"]>;
   selectedScope: Route.ComponentProps["loaderData"]["selectedScope"];
-  actionError: string | null;
 }) {
   const { source } = useParams();
   const connectPath = integrationsConnectPath(selectedScope);
@@ -510,7 +514,6 @@ function ConnectCatalog({
                     {
                       service: open,
                       connectPath,
-                      actionError,
                     } satisfies ConnectSourceContext
                   }
                 />

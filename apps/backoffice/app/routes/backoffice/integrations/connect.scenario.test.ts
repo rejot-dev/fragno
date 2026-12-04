@@ -293,6 +293,11 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           const search = new URLSearchParams({ target: "api#airtable" });
           const opened = await openSource(ctx, `${connectPage(ctx)}/airtable?${search}`);
           expect(opened.method).toEqual({ kind: "connected", connectionId: "api#airtable" });
+          // A card linked before the agent set Airtable up names no connection; it opens on it too.
+          expect((await openSource(ctx, `${connectPage(ctx)}/airtable`)).method).toEqual({
+            kind: "connected",
+            connectionId: "api#airtable",
+          });
           expect(
             await submitConnect(ctx, {
               intent: "create-workflow",

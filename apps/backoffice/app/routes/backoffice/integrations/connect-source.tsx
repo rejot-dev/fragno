@@ -14,6 +14,7 @@ import {
 } from "react-router";
 
 import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
+import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import { integrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
 import type { Route } from "./+types/connect-source";
@@ -30,8 +31,6 @@ export type ConnectSourceContext = {
   /** A discovered service, or a catalog provider the agent sets up because Connector cannot yet. */
   service: ConnectSource;
   connectPath: string;
-  /** What the Connect page's last action reported, shown in the open source. */
-  actionError: string | null;
 };
 
 type ConnectSource = Pick<IntegrationOverview, "id" | "label"> & {
@@ -57,17 +56,19 @@ type ConnectMethod =
 export async function loader({ request, context, params }: Route.LoaderArgs) {
   const setupTarget = new URL(request.url).searchParams.get("target");
   const integrations = connectIntegrations(context);
-  // A catalog provider opens on the API connection the agent set it up at, while it exists.
-  if (setupTarget !== null && setupTarget === catalogProviderAddress(params.source)) {
+  // A catalog provider opens on the API connection the agent set it up at, while it exists. Its
+  // card may name none: the catalog was read before the agent set it up, beside the page.
+  const providerAddress = catalogProviderAddress(params.source);
+  if (setupTarget === null || setupTarget === providerAddress) {
     const connected = (await listConnections(integrations)).some(
-      (connection) => connection.connectionId === setupTarget,
+      (connection) => connection.connectionId === providerAddress,
     );
     const method: ConnectMethod = connected
-      ? { kind: "connected", connectionId: setupTarget }
+      ? { kind: "connected", connectionId: providerAddress }
       : { kind: "agent" };
     return { method };
   }
-  if (setupTarget === null || integrationConnectionKind(setupTarget) !== "connector") {
+  if (integrationConnectionKind(setupTarget) !== "connector") {
     const method: ConnectMethod = { kind: "agent" };
     return { method };
   }
@@ -87,7 +88,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export default function BackofficeIntegrationsConnectSource({ loaderData }: Route.ComponentProps) {
-  const { service, connectPath, actionError } = useOutletContext<ConnectSourceContext>();
+  const { service, connectPath } = useOutletContext<ConnectSourceContext>();
   const openAgentDrawer = useOpenAgentDrawer();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -96,18 +97,14 @@ export default function BackofficeIntegrationsConnectSource({ loaderData }: Rout
     if (searchParams.get("agent") !== "opened") {
       return;
     }
-    openAgentDrawer();
+    // Connect hands every conversation to the main agent.
+    openAgentDrawer(MAIN_PI_AGENT_NAME);
     const next = new URLSearchParams(searchParams);
     next.delete("agent");
     setSearchParams(next, { replace: true, preventScrollReset: true });
   }, [searchParams, setSearchParams, openAgentDrawer]);
 
-  return (
-    <div className="flex flex-col gap-3">
-      {actionError ? <InlineAlert>{actionError}</InlineAlert> : null}
-      <ConnectStep service={service} method={loaderData.method} connectPath={connectPath} />
-    </div>
-  );
+  return <ConnectStep service={service} method={loaderData.method} connectPath={connectPath} />;
 }
 
 const POLL_INTERVAL_MS = 3000;

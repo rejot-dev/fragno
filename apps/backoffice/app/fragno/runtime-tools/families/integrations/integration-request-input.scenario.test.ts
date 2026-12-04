@@ -231,6 +231,78 @@ test("an agent collects a connection's key in a form card, and the key reaches o
             expect(await agentConversation(alice, ctx)).not.toContain("gifs-key");
           },
         ),
+        then.assert(
+          "a webhook's nested secret stays out of input and the form places it inside auth",
+          async (ctx) => {
+            const webhook = { connectionId: "webhook#acme" };
+            const input = {
+              name: "Acme",
+              verification: { type: "none" },
+              deliveryIdentity: { type: "jsonBodyPath", path: ["id"] },
+              auth: { type: "bearer" },
+            };
+            const tokenSecret = {
+              field: "auth.token",
+              label: "Acme webhook token",
+              description: "The token Acme signs its deliveries with.",
+            };
+            const instanceId = "acme-webhook-input";
+            const started = await ctx.runCodemode({
+              scope: alice,
+              code: `async () => {
+                const inInput = await integrations.requestInput(${JSON.stringify({
+                  ...webhook,
+                  operation: "setup",
+                  title: "Connect Acme",
+                  input: { ...input, auth: { type: "bearer", token: "from-chat" } },
+                  secrets: [tokenSecret],
+                })}).then(() => "accepted", (error) => error.message);
+                await workflow.createInstance(${JSON.stringify({
+                  path: "/static/automations/integration-input.workflow.js",
+                  instanceId,
+                  payload: {
+                    ...webhook,
+                    operation: "setup",
+                    title: "Connect Acme",
+                    input,
+                    secrets: [tokenSecret],
+                  },
+                })});
+                return { inInput };
+              }`,
+            });
+            expect(started.result).toEqual({
+              inInput: expect.stringContaining("auth.token is secret"),
+            });
+            await ctx.runtime.drain();
+            const waiting = await ctx.runCodemode({
+              scope: alice,
+              code: `async () => await workflow.getInstance({ instanceId: ${JSON.stringify(instanceId)} })`,
+            });
+            const [waitingFor] = (waiting.result as { waitingFor: string[] }).waitingFor;
+            assert(waitingFor);
+            // The form sends its fields under their names, dots and all.
+            await ctx.runCodemode({
+              scope: alice,
+              code: `async () => await workflow.sendEvent(${JSON.stringify({
+                instanceId,
+                type: waitingFor,
+                payload: { "auth.token": "acme-token" },
+              })})`,
+            });
+            await ctx.runtime.drain();
+            const done = await ctx.runCodemode({
+              scope: alice,
+              code: `async () => await workflow.getInstance({ instanceId: ${JSON.stringify(instanceId)} })`,
+            });
+            expect(done.result).toMatchObject({
+              details: {
+                status: "complete",
+                output: { connectionId: "webhook#acme", status: "ready" },
+              },
+            });
+          },
+        ),
       ],
     }),
   );

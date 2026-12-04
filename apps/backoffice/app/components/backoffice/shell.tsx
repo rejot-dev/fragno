@@ -284,9 +284,6 @@ function BackofficeShellFrame({
     [agentsPath, showAgent],
   );
   const sections = useBackofficeSections(resolvedScope, me);
-  const openAgentDrawer = useCallback(() => {
-    setAgentDrawerOpen(true);
-  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY);
   const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY);
@@ -433,7 +430,7 @@ function BackofficeShellFrame({
               resolvedScope={resolvedScope}
               administeredMember={administeredMember}
             />
-            <OpenAgentDrawerContext value={openAgentDrawer}>
+            <OpenAgentDrawerContext value={showAgent}>
               <div className="flex min-w-0 flex-1 flex-col">
                 <AskAgentContext.Provider value={askAgent}>
                   <ShowAgentBesideContext.Provider value={agentBesidePhone ? showAgent : null}>
