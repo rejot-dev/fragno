@@ -28,6 +28,11 @@ import type {
 } from "@fragno-dev/backoffice-api/v0/pi";
 import { backofficeProvisioningOperations } from "@fragno-dev/backoffice-api/v0/provisioning";
 import {
+  BACKOFFICE_ALLOCATION_HEADER,
+  backofficeAllocationRequestSchema,
+  type BackofficeAllocationRequest,
+} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import {
   backofficeContextScopeSchema,
   backofficeScopeRootOwner,
   backofficeScopePathSegment,
@@ -83,6 +88,8 @@ type Prompt = {
   whenBusy: string | null;
   whenPaused: string | null;
   prompter: Principal;
+  /** What Bookkeeping allocated the prompt's work to, or that of the run that sent it. */
+  allocation: BackofficeAllocationRequest | null;
   status: PiPromptStatus;
   /** The tools the agent ran answering it, as `pi.agent.activity` reads a subagent's. */
   activity: PiAgentActivity;
@@ -131,6 +138,16 @@ type StoredEvent = {
   subject: Record<string, unknown> | null;
   payload: Record<string, unknown>;
   occurredAt: string;
+  /** What Bookkeeping allocated the work the event starts to; null for Backoffice's own events. */
+  allocation: BackofficeAllocationRequest | null;
+};
+/** Usage an organization's ledger recorded for Bookkeeping's allocated work. */
+/** What an agent's turns cost, in nano-USD, for an allocation. */
+type AllocatedUsage = {
+  organizationId: string;
+  allocation: BackofficeAllocationRequest;
+  period: string;
+  nanoUsd: bigint;
 };
 /**
  * A run of a workflow an installed package's route started, running the package's own script. It
@@ -178,7 +195,9 @@ const MANAGING_ROLES = new Set<Role>(["owner", "admin"]);
  */
 export class FakeBackoffice {
   readonly origin: string;
-  readonly client = { id: "bookkeeping", secret: "bookkeeping-secret" };
+  // Each Backoffice its own secret, as each deployment's: Bookkeeping holds on to the tokens one
+  // issued, which another would not accept.
+  readonly client = { id: "bookkeeping", secret: randomToken() };
   readonly #redirectUri: string;
   readonly #bookkeepingOrigin: string;
   /** Invitation emails Backoffice sent in Bookkeeping's name. */
@@ -248,6 +267,8 @@ export class FakeBackoffice {
   readonly #agents = new Map<string, PiAgentDefinition>();
   /** Prompts agents received, in the order they arrived. */
   readonly #prompts: Prompt[] = [];
+  /** What ledgers recorded of Bookkeeping's allocated work; unallocated usage is not kept. */
+  readonly #usage: AllocatedUsage[] = [];
   /** Agents someone stopped and nobody resumed since, by scope and name. */
   readonly #stoppedAgents = new Set<string>();
   /** The tickets opening agents' sockets, and whose they are. */
@@ -527,6 +548,8 @@ export class FakeBackoffice {
           whenBusy: null,
           whenPaused: null,
           prompter,
+          // The run's work is for whom the event that started it was.
+          allocation: event.allocation,
         }),
       getPrompt: ({ agentName, requestId }: { agentName: string; requestId: string }) =>
         this.#prompts.find(
@@ -589,7 +612,14 @@ export class FakeBackoffice {
     scope: string,
     input: Pick<
       Prompt,
-      "agentName" | "requestId" | "content" | "subagent" | "whenBusy" | "whenPaused" | "prompter"
+      | "agentName"
+      | "requestId"
+      | "content"
+      | "subagent"
+      | "whenBusy"
+      | "whenPaused"
+      | "prompter"
+      | "allocation"
     >,
   ): { requestId: string; status: "queued" } {
     if (!this.#agents.has(`${scope}${input.agentName}`)) {
@@ -673,6 +703,7 @@ export class FakeBackoffice {
     whenPaused: string | null;
     /** The email of the user who prompted, or `installation` for Bookkeeping itself. */
     prompter: string;
+    allocation: BackofficeAllocationRequest | null;
     status: string;
   }[] {
     const scope = this.#projectFileKey(slug, project, "");
@@ -686,6 +717,7 @@ export class FakeBackoffice {
         whenBusy: prompt.whenBusy,
         whenPaused: prompt.whenPaused,
         prompter: this.#who(prompt.prompter),
+        allocation: prompt.allocation,
         status: prompt.status.status,
       }));
   }
@@ -736,6 +768,116 @@ export class FakeBackoffice {
       .map((read) => ({ agentName: read.agentName, reader: this.#who(read.reader) }));
   }
 
+  /**
+   * The agent answering the prompt submitted as `requestId` used `nanoUsd` of AI on its turns, which
+   * the ledger of the organization it runs in records for the prompt's allocation, as Backoffice
+   * does: as AI cost, and as cost of agents' turns.
+   */
+  useAi(requestId: string, nanoUsd: bigint): void {
+    const prompt = this.#prompts.find((candidate) => candidate.requestId === requestId);
+    if (!prompt) {
+      throw new Error(`No agent received prompt ${requestId}.`);
+    }
+    if (prompt.allocation === null) {
+      return;
+    }
+    const owner = backofficeScopeRootOwner(parseBackofficeScopePathSegment(prompt.scope.trim()));
+    if (owner?.kind !== "org") {
+      throw new Error("The fake Backoffice keeps ledgers of organizations only.");
+    }
+    this.#usage.push({
+      organizationId: owner.orgId,
+      allocation: prompt.allocation,
+      period: new Date().toISOString().slice(0, 7),
+      nanoUsd,
+    });
+  }
+
+  /** `billing.allocations.node` in the organization's ledger. */
+  #readUsage(organizationId: string, operationId: string, body: unknown): Response {
+    if (operationId !== "billing.allocations.node") {
+      throw new ApiError("not_found", `Operation '${operationId}' is not available here.`);
+    }
+    return respond(
+      "billing.allocations.node",
+      body,
+      ({ axis, path, periods, children: ranking }) => {
+        // The usage under the node, with the segment of the child it is in; null for its own.
+        const under = this.#usage.flatMap((usage) => {
+          const allocated = usage.allocation.paths[axis];
+          return usage.organizationId === organizationId &&
+            allocated !== undefined &&
+            path.every((segment, index) => allocated[index] === segment)
+            ? [{ ...usage, child: allocated[path.length] ?? null }]
+            : [];
+        });
+        // Each charge is an agent's turn, as `useAi` records them.
+        const cost = (usages: readonly AllocatedUsage[], period: string) => {
+          const nanoUsd = usages
+            .filter((usage) => usage.period === period)
+            .reduce((sum, usage) => sum + usage.nanoUsd, 0n)
+            .toString();
+          return {
+            total: nanoUsd,
+            agents: nanoUsd,
+            models: "0",
+            workersAi: "0",
+            webSearch: "0",
+            uncategorized: "0",
+          };
+        };
+        const spent = (child: string, period: string) =>
+          under
+            .filter((usage) => usage.child === child && usage.period === period)
+            .reduce((sum, usage) => sum + usage.nanoUsd, 0n);
+        // Costliest in the ranking period first, as Backoffice ranks them.
+        const children = [...new Set(under.flatMap(({ child }) => child ?? []))]
+          .filter((child) => periods.some((period) => spent(child, period) > 0n))
+          .sort((left, right) => {
+            const [leftCost, rightCost] = [left, right].map((child) =>
+              spent(child, ranking.rankedBy),
+            );
+            return leftCost === rightCost
+              ? left.localeCompare(right)
+              : leftCost > rightCost
+                ? -1
+                : 1;
+          });
+        const others = new Set(children.slice(ranking.limit));
+        return {
+          periods: periods.map((period) => ({
+            period,
+            cost: cost(under, period),
+            own: cost(
+              under.filter(({ child }) => child === null),
+              period,
+            ),
+          })),
+          otherChildren: {
+            count: others.size,
+            periods: periods.map((period) => ({
+              period,
+              cost: cost(
+                under.filter((usage) => usage.child !== null && others.has(usage.child)),
+                period,
+              ),
+            })),
+          },
+          children: children.slice(0, ranking.limit).map((child) => ({
+            segment: child,
+            periods: periods.map((period) => ({
+              period,
+              cost: cost(
+                under.filter((usage) => usage.child === child),
+                period,
+              ),
+            })),
+          })),
+        };
+      },
+    );
+  }
+
   #who(principal: Principal): string {
     if (principal.kind === "user") {
       return this.#users.get(principal.userId)!.email;
@@ -766,6 +908,7 @@ export class FakeBackoffice {
         subject: { agentName: prompt.agentName, requestId },
         payload: status.status === "failed" ? { reason: status.reason } : {},
         occurredAt: new Date().toISOString(),
+        allocation: prompt.allocation,
       });
     }
   }
@@ -829,9 +972,21 @@ export class FakeBackoffice {
 
   /** An owner changes things in Backoffice's own UI. */
   readonly admin = {
-    /** The administrator rotates Bookkeeping's OAuth client secret, leaving Bookkeeping the old one. */
+    /**
+     * The administrator rotates Bookkeeping's OAuth client secret, leaving Bookkeeping the old one,
+     * and revokes the tokens it issued Bookkeeping with it.
+     */
     rotateClientSecret: () => {
       this.client.secret = randomToken();
+      this.admin.revokeAppTokens();
+    },
+    /** The administrator revokes the tokens Backoffice issued Bookkeeping itself. */
+    revokeAppTokens: () => {
+      for (const [token, principal] of this.#accessTokens) {
+        if (principal.kind === "app") {
+          this.#accessTokens.delete(token);
+        }
+      }
     },
     /** A member defines one of a project's agents. */
     defineAgent: (slug: string, project: string, definition: PiAgentDefinitionCreate) => {
@@ -1237,9 +1392,22 @@ export class FakeBackoffice {
     const { principal } = credential;
     const member = principal.kind === "user" ? this.#access(organization, principal.userId) : null;
     const body = request.headers.get("content-type") ? await request.json() : undefined;
+    const allocationHeader = request.headers.get(BACKOFFICE_ALLOCATION_HEADER);
+    const allocation =
+      allocationHeader === null
+        ? null
+        : backofficeAllocationRequestSchema.parse(JSON.parse(allocationHeader));
+    // As in Backoffice, an installed app reads the usage it allocated, as itself; members are
+    // denied it.
+    if (operationId.startsWith("billing.")) {
+      if (principal.kind !== "app") {
+        throw new ApiError("forbidden", "Only the installation reads the usage it allocated.");
+      }
+      return this.#readUsage(organization.id, operationId, body);
+    }
     // The installation works in the projects it was installed for, as a member does.
     if (scope.kind === "project" && (member || principal.kind === "app")) {
-      return this.#operateInWorkspace(scope, operationId, body, principal);
+      return this.#operateInWorkspace(scope, operationId, body, principal, allocation);
     }
     // Organization operations act as a user; Backoffice offers them only to a user's credential.
     if (!member) {
@@ -1282,6 +1450,7 @@ export class FakeBackoffice {
     operationId: string,
     body: unknown,
     principal: Principal,
+    allocation: BackofficeAllocationRequest | null,
   ): Response {
     const key = (path: string) => `${backofficeScopePathSegment(scope)} ${path}`;
     switch (operationId) {
@@ -1452,6 +1621,7 @@ export class FakeBackoffice {
               input.occurredAt === undefined || new Date(input.occurredAt) > new Date()
                 ? new Date().toISOString()
                 : new Date(input.occurredAt).toISOString(),
+            allocation,
           };
           const receipt = {
             accepted: true,
@@ -1481,6 +1651,7 @@ export class FakeBackoffice {
             whenBusy: input.whenBusy ?? null,
             whenPaused: input.whenPaused ?? null,
             prompter: principal,
+            allocation,
           }),
         );
       case "pi.agent.stop":

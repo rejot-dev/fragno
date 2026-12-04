@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router";
 
 import type { SessionUser } from "../../workers/auth/auth";
 import type { Organization } from "../../workers/directory/directory";
+import { canManage } from "../../workers/directory/membership";
 import { findAdministration } from "../books/books.server";
 import { booksNavigation } from "../books/navigation";
 import { requireOrganization } from "../organizations/access.server";
@@ -55,6 +56,17 @@ export default function ClientLayout({ loaderData }: Route.ComponentProps) {
       icon: "grid",
       active: pathname === base || pathname.startsWith(`${base}/administrations/`),
     },
+    // What the workspace's AI cost is its owners' and admins' to see.
+    ...(canManage(loaderData.context.roles)
+      ? [
+          {
+            label: "Usage",
+            to: `${base}/usage`,
+            icon: "activity" as const,
+            active: pathname === `${base}/usage` || pathname.startsWith(`${base}/usage/`),
+          },
+        ]
+      : []),
     {
       label: "Members",
       to: `${base}/members`,

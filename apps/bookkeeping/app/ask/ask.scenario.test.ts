@@ -18,6 +18,16 @@ async function ask(browser: ScenarioBrowser, requestId: string, content: string)
   return await response.json();
 }
 
+/**
+ * What Bookkeeping allocates the conversation's work to: the client and the administration, as no
+ * task of its own.
+ */
+async function administrationAllocation(scenario: BookkeepingScenario, browser: ScenarioBrowser) {
+  const page = await browser.navigate(`${BOOKS}/settings`);
+  const { administration } = page.loaderData["books/layout"] as { administration: { id: string } };
+  return { paths: { client: [scenario.backoffice.organization(CLIENT).id, administration.id] } };
+}
+
 async function askPage(browser: ScenarioBrowser) {
   const page = await browser.navigate(`${BOOKS}/ask`);
   assert.equal(page.status, 200, JSON.stringify(page));
@@ -66,6 +76,8 @@ test("everyone in the workspace asks the administration's agent, which reads the
       // As in Backoffice's chat, a question joins a running turn and resumes a stopped agent.
       whenBusy: "steer",
       whenPaused: "resume",
+      // Its usage is the administration's, whoever asks.
+      allocation: await administrationAllocation(scenario, ada),
     };
     expect(scenario.backoffice.prompts(CLIENT, ADMINISTRATION)).toEqual([
       { ...asked, requestId: "rent", content: "What did we spend on rent?", status: "queued" },
@@ -318,6 +330,7 @@ test("the assistant asks the firm what the books cannot answer, and the firm's a
         // After the turn under way, and not past a stop someone made.
         whenBusy: "followUp",
         whenPaused: null,
+        allocation: await administrationAllocation(scenario, ada),
         status: "queued",
       },
     ]);

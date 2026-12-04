@@ -780,6 +780,17 @@ export class Directory extends DurableObject<CloudflareEnv> {
     return row ?? null;
   }
 
+  /** The administration whose Backoffice project is `id`, whichever client's it is. */
+  findAdministrationById(id: string): Administration | null {
+    const [row] = this.ctx.storage.sql
+      .exec<Administration>(
+        `SELECT "id", "clientId", "slug", "name" FROM "administration" WHERE "id" = ?`,
+        id,
+      )
+      .toArray();
+    return row ?? null;
+  }
+
   /**
    * The administration `id` of one of the firm's clients, or null when no client of the firm has
    * it: what the firm's bookkeeping agent may keep.

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { COMPANY_DETAILS_AGENT_NAME } from "../../workers/backoffice/agents";
 import { backofficeOrigin } from "../../workers/backoffice/client";
+import { administrationAllocation } from "../../workers/backoffice/usage";
 import { parseIban } from "../../workers/books/banking/iban";
 import type { PartyDetails } from "../../workers/books/party-details/party-details";
 import { backofficeProblem } from "../organizations/access.server";
@@ -39,6 +40,11 @@ function requestPrefix(partyId: string): string {
   return `company-details:${partyId}:`;
 }
 
+/** The party a task looked up, as its request ID names it; null for a task of other work. */
+export function taskLookedUpParty(taskId: string): string | null {
+  return /^company-details:([^:]+):/u.exec(taskId)?.[1] ?? null;
+}
+
 /**
  * Asks the administration's company-details agent, as the signed-in person, to look up the party's
  * details in their own connections; returns the lookup's request ID, or why it was not asked with
@@ -64,13 +70,16 @@ export async function startCompanyDetailsLookup(
   // Says whether the project had the agent to ask.
   const submit = async () => {
     try {
-      await backoffice.call(scope, "pi.prompt.submit", {
-        agentName: COMPANY_DETAILS_AGENT_NAME,
-        requestId,
-        // A conversation of its own, so lookups never see each other's results.
-        subagent: true,
-        content: `Look up the company details of the ${party.role} "${party.name}" for ${context.user.name}, whose user ID is \`${context.user.backofficeUserId}\`.`,
-      });
+      // Each lookup is a task of its own, which its request ID names.
+      await backoffice
+        .allocate(administrationAllocation(context.administration, requestId))
+        .call(scope, "pi.prompt.submit", {
+          agentName: COMPANY_DETAILS_AGENT_NAME,
+          requestId,
+          // A conversation of its own, so lookups never see each other's results.
+          subagent: true,
+          content: `Look up the company details of the ${party.role} "${party.name}" for ${context.user.name}, whose user ID is \`${context.user.backofficeUserId}\`.`,
+        });
       return true;
     } catch (error) {
       if (error instanceof BackofficeApiRequestError && error.code === "not_found") {
