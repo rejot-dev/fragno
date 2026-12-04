@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { AI_TELEMETRY_SCHEMA } from "@earendil-works/pi-ai/models";
 import { tracing } from "cloudflare:workers";
 
@@ -195,11 +197,14 @@ function setCloudflareSpanStatus(native: Span, status: SpanStatus): void {
   }
 }
 
+type StartPiSpan = TelemetryContext["startSpan"];
+
 /** Runs one pi span over a Cloudflare span, or over none when the runtime traces nothing. */
 async function runPiSpan<T>(
   native: Span | null,
   options: SpanOptions,
   callback: (span: TelemetrySpan) => T | Promise<T>,
+  startSpan: StartPiSpan,
 ): Promise<T> {
   const recording = recordingOf(options.name);
   // Workers advance the clock only across I/O, which separates a request from its first event.
@@ -212,7 +217,7 @@ async function runPiSpan<T>(
     }
   }
   const span: TelemetrySpan = {
-    startSpan: startCloudflarePiSpan,
+    startSpan,
     // Cloudflare spans have no links.
     addLink() {},
     addEvent(name) {
@@ -252,36 +257,78 @@ async function runPiSpan<T>(
   }
 }
 
+/** Runs a callback in the async context of the invocation that records pi's spans. */
+type InvocationContext = <T>(run: () => T) => T;
+
+function inCurrentInvocation<T>(run: () => T): T {
+  return run();
+}
+
 /**
  * Cloudflare parents a span by the active async context, not by pi's explicit parent. Pi starts a
  * child inside its parent's callback, so both place it under the same span.
  */
-async function startCloudflarePiSpan<T>(
-  options: SpanOptions,
-  callback: (span: TelemetrySpan) => T | Promise<T>,
-): Promise<T> {
-  let entered = false;
-  try {
-    const result = tracing.enterSpan(options.name, (native) => {
-      entered = true;
-      return runPiSpan(native, options, callback);
-    });
-    if (entered) {
-      return await result;
+function cloudflarePiSpanStarter(invocation: () => InvocationContext): StartPiSpan {
+  async function startSpan<T>(
+    options: SpanOptions,
+    callback: (span: TelemetrySpan) => T | Promise<T>,
+  ): Promise<T> {
+    const enter = invocation();
+    let entered = false;
+    try {
+      const result = enter(() =>
+        tracing.enterSpan(options.name, (native) => {
+          entered = true;
+          return runPiSpan(native, options, callback, startSpan);
+        }),
+      );
+      if (entered) {
+        return await result;
+      }
+    } catch (error) {
+      // `runPiSpan` turns every failure into a rejection, so a throw after entering is Cloudflare's
+      // or the callback's, which must not run again without a span.
+      if (entered) {
+        throw error;
+      }
     }
-  } catch (error) {
-    // `runPiSpan` turns every failure into a rejection, so a throw after entering is Cloudflare's
-    // or the callback's, which must not run again without a span.
-    if (entered) {
-      throw error;
-    }
+    // Pi requires its callback to run even where the runtime cannot create custom spans.
+    return await runPiSpan(null, options, callback, startSpan);
   }
-  // Pi requires its callback to run even where the runtime cannot create custom spans.
-  return await runPiSpan(null, options, callback);
+  return startSpan;
 }
+
+/** One Pi object's telemetry, and the alarms its spans are recorded in. */
+export type CloudflarePiTelemetry = {
+  telemetry: TelemetryContext;
+  /** Runs the object's alarm handler, recording the spans pi starts meanwhile in its invocation. */
+  duringAlarm(alarm: () => Promise<void>): Promise<void>;
+};
 
 /**
  * Records pi's spans, such as `pi.ai.request` and `pi.durable.phase`, as Cloudflare custom spans.
  * Model requests carry the OpenTelemetry GenAI semantic conventions' attributes.
+ *
+ * A turn's tasks keep running in the async context of the request that admitted them after that
+ * request returns, and Cloudflare force-closes a span, dropping its attributes, when its
+ * invocation ends. While an alarm runs it waits for the agent's work, so spans are created in its
+ * invocation instead. Each object has its own: an isolate hosts many, and one object may not do
+ * I/O in another's context.
  */
-export const cloudflarePiTelemetry: TelemetryContext = { startSpan: startCloudflarePiSpan };
+export function createCloudflarePiTelemetry(): CloudflarePiTelemetry {
+  let alarm: InvocationContext | null = null;
+  return {
+    telemetry: { startSpan: cloudflarePiSpanStarter(() => alarm ?? inCurrentInvocation) },
+    async duringAlarm(run) {
+      const context: InvocationContext = AsyncLocalStorage.snapshot();
+      alarm = context;
+      try {
+        await run();
+      } finally {
+        if (alarm === context) {
+          alarm = null;
+        }
+      }
+    },
+  };
+}
