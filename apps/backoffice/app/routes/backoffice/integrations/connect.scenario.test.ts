@@ -391,8 +391,9 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
 
         // Its settings hand off to the agent beside Gmail, which reopens on the same account.
         const settings = await submitConnect(ctx, { intent: "settings", source: "gmail" });
-        assert("redirectsTo" in settings);
-        const reopened = await openSource(ctx, settings.redirectsTo);
+        const landing = "redirectsTo" in settings ? settings.redirectsTo : null;
+        assert(landing);
+        const reopened = await openSource(ctx, landing);
         expect(reopened.method).toEqual(connected.method);
       }),
       then.assert(
