@@ -29,12 +29,12 @@ export function MarketplacePackageFiles({
 }) {
   if (data.state !== "ready") {
     return (
-      <section className="mt-5">
+      <section className="mt-space-200">
         <h3 className="text-lg font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
           Package contents unavailable
         </h3>
         <p
-          className={`mt-2 text-sm leading-6 text-pretty ${data.state === "error" ? "text-[var(--bo-failed)]" : "text-[var(--bo-muted)]"}`}
+          className={`mt-space-100 text-sm leading-6 text-pretty ${data.state === "error" ? "text-[var(--bo-failed)]" : "text-[var(--bo-muted)]"}`}
         >
           {data.message}
         </p>
@@ -140,7 +140,7 @@ function MarketplacePackageExplorer({
   );
 
   return (
-    <div className="mt-5">
+    <div className="mt-space-200">
       <FilesExplorerView
         sources={sources}
         selectedPath={selectedPath}
@@ -157,7 +157,7 @@ function MarketplacePackageExplorer({
         rootSelection="detail"
         detailHeadingLevel={4}
         emptySelection={
-          <div className="flex min-h-64 items-center justify-center p-6 text-center">
+          <div className="flex min-h-64 items-center justify-center p-space-200 text-center">
             <p className="max-w-xs text-sm text-pretty text-[var(--bo-muted)]">
               Select a folder or file to inspect its published details.
             </p>
@@ -226,11 +226,11 @@ function MarketplacePackageWorkflows({
   }
 
   return (
-    <div className="mt-5">
+    <div className="mt-space-200">
       <div
         role="tablist"
         aria-label="Published workflows"
-        className="flex gap-4 overflow-x-auto shadow-[inset_0_-1px_0_var(--bo-border)]"
+        className="flex gap-space-150 overflow-x-auto shadow-[inset_0_-1px_0_var(--bo-border)]"
       >
         {workflowPaths.map((path) => {
           const selected = selectedPath === path;
@@ -260,8 +260,8 @@ function MarketplacePackageWorkflows({
       {!selectedPath ? (
         <MarketplacePackageMessage title="Select a workflow" />
       ) : selectedContent?.path === selectedPath ? (
-        <section className="mt-5 overflow-hidden shadow-[0_0_0_1px_var(--bo-border)]">
-          <div className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-3 py-2.5">
+        <section className="mt-space-200 overflow-hidden shadow-[0_0_0_1px_var(--bo-border)]">
+          <div className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100">
             <p
               className="truncate font-mono text-[10px] text-[var(--bo-muted)]"
               title={selectedPath}
@@ -269,7 +269,7 @@ function MarketplacePackageWorkflows({
               {selectedPath}
             </p>
           </div>
-          <div className="h-[36rem] max-h-[calc(100vh-10rem)] min-h-64 p-3">
+          <div className="h-[36rem] max-h-[calc(100vh-10rem)] min-h-64 p-space-100">
             <WorkflowFilePreview
               key={selectedPath}
               preview={{
@@ -325,7 +325,7 @@ function MarketplacePackageOverview({
   }
 
   return (
-    <article className="mt-5">
+    <article className="mt-space-200">
       <Streamdown
         mode="streaming"
         className="bo-session-markdown max-w-4xl text-sm leading-7 text-pretty [&_h1]:text-2xl [&_h2]:text-xl"
@@ -348,11 +348,13 @@ function MarketplacePackageMessage({
   action?: ReactNode;
 }) {
   return (
-    <div className="mt-5 flex min-h-64 items-center justify-center bg-[var(--bo-panel-2)] p-6 text-center shadow-[inset_0_0_0_1px_var(--bo-border)]">
+    <div className="mt-space-200 flex min-h-64 items-center justify-center bg-[var(--bo-panel-2)] p-space-200 text-center shadow-[inset_0_0_0_1px_var(--bo-border)]">
       <div className="max-w-sm">
         <p className="text-sm font-medium text-[var(--bo-fg)]">{title}</p>
         {description ? (
-          <p className="mt-2 text-sm leading-6 text-pretty text-[var(--bo-muted)]">{description}</p>
+          <p className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+            {description}
+          </p>
         ) : null}
         {action}
       </div>
@@ -362,7 +364,7 @@ function MarketplacePackageMessage({
 
 function LoadContentButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <Button onClick={onClick} variant="secondary" className="mt-4">
+    <Button onClick={onClick} variant="secondary" className="mt-space-150">
       {children}
     </Button>
   );

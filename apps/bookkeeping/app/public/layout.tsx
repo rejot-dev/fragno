@@ -24,7 +24,7 @@ export default function PublicLayout({ loaderData }: Route.ComponentProps) {
           <Icon name="book-open" className="size-6" />
           Bookkeeping
         </Link>
-        <nav aria-label="Main navigation" className="flex items-center gap-2">
+        <nav aria-label="Main navigation" className="flex items-center gap-space-100">
           {loaderData.user ? (
             <>
               <ButtonLink variant="ghost" to="/account">

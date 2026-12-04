@@ -72,12 +72,12 @@ export function ScriptWorkflowGraph({
       {...scrollViewport}
       tabIndex={0}
       aria-label="Workflow graph"
-      className={`backoffice-scroll overflow-auto overscroll-contain bg-[var(--bo-panel-2)] p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)] ${fillHeight ? "h-full min-h-0" : "max-h-[calc(100vh-10rem)] min-h-[36rem]"}`}
+      className={`backoffice-scroll overflow-auto overscroll-contain bg-[var(--bo-panel-2)] p-space-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)] ${fillHeight ? "h-full min-h-0" : "max-h-[calc(100vh-10rem)] min-h-[36rem]"}`}
     >
       {workflows.length === 0 ? (
         <NonWorkflowMessage />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-space-200">
           {workflows.map((workflow) => {
             const workflowRun =
               selectedRun?.workflowName === workflow.name ? selectedRun : undefined;
@@ -89,7 +89,7 @@ export function ScriptWorkflowGraph({
               <section key={workflow.id} aria-labelledby={`${workflow.id}-title`}>
                 <h3
                   id={`${workflow.id}-title`}
-                  className="mb-2 truncate px-1 text-[10px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase"
+                  className="mb-space-100 truncate px-space-050 text-[10px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase"
                   title={workflow.name}
                 >
                   {workflow.name}
@@ -168,14 +168,14 @@ function WorkflowUiResults({
 
   if (uiSteps.length === 0 && !hasFinalOutput) {
     return (
-      <p className="mt-3 border border-dashed border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3 text-xs text-[var(--bo-muted)]">
+      <p className="mt-space-100 border border-dashed border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100 text-xs text-[var(--bo-muted)]">
         No generated UI results yet.
       </p>
     );
   }
 
   return (
-    <div className="mt-3 space-y-3">
+    <div className="mt-space-100 space-y-space-100">
       {uiSteps.map((step) => {
         const pair = uiWaitPairings.byUiStepId.get(step.id);
         return (
@@ -246,12 +246,12 @@ function WorkflowFinalOutput({ run }: { run?: ScriptWorkflowRun }) {
   return (
     <div
       data-workflow-final-output
-      className="mt-3 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3"
+      className="mt-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100"
     >
       <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
         Final output
       </p>
-      <div className="mt-3 border-t border-[color:var(--bo-border)] pt-3">
+      <div className="mt-space-100 border-t border-[color:var(--bo-border)] pt-space-100">
         <WorkflowGeneratedUi value={run.output} />
       </div>
     </div>
@@ -305,11 +305,11 @@ function WorkflowChildTree({
   }
 
   return (
-    <ol className="ml-4 border-l border-[color:var(--bo-border-strong)] pl-5">
+    <ol className="ml-space-150 border-l border-[color:var(--bo-border-strong)] pl-space-200">
       {children.map((child) => {
         const pair = uiWaitPairings.byUiStepId.get(child.id);
         return (
-          <li key={child.id} className="relative pt-3 first:pt-4">
+          <li key={child.id} className="relative pt-space-100 first:pt-space-150">
             <span className="absolute top-7 -left-[1.65rem] flex h-5 w-5 items-center justify-center border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel-2)] font-mono text-[9px] font-semibold text-[var(--bo-muted)] tabular-nums">
               {child.kind === "branch" ? child.index + 1 : child.order}
             </span>
@@ -440,18 +440,18 @@ function ConditionCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="border border-[color:var(--bo-accent)]/40 bg-[var(--bo-accent-bg)] p-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="border border-[color:var(--bo-accent)]/40 bg-[var(--bo-accent-bg)] p-space-100">
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-accent-fg)] uppercase">
+          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-accent-fg)] uppercase">
             <Icon name="git-branch" className="h-3.5 w-3.5" />
             If
           </div>
-          <code className="mt-2 block font-mono text-xs leading-5 break-all text-[var(--bo-fg)]">
+          <code className="mt-space-100 block font-mono text-xs leading-5 break-all text-[var(--bo-fg)]">
             {condition.condition || "Condition still being written"}
           </code>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           <SourceLocationButton source={condition.source} onSelect={onSourceSelect} />
           {condition.construction.status === "partial" ? (
             <GraphBadge label={condition.construction.phase} tone="warning" />
@@ -470,18 +470,18 @@ function LoopCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="border border-violet-500/35 bg-violet-500/8 p-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="border border-violet-500/35 bg-violet-500/8 p-space-100">
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-violet-800 uppercase dark:text-violet-200">
+          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-violet-800 uppercase dark:text-violet-200">
             <Icon name="repeat" className="h-3.5 w-3.5" />
             {loop.loopType} loop
           </div>
-          <code className="mt-2 block font-mono text-xs leading-5 break-all text-[var(--bo-fg)]">
+          <code className="mt-space-100 block font-mono text-xs leading-5 break-all text-[var(--bo-fg)]">
             {loop.expression || "Loop header still being written"}
           </code>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           <SourceLocationButton source={loop.source} onSelect={onSourceSelect} />
           {loop.construction.status === "partial" ? (
             <GraphBadge label={loop.construction.phase} tone="warning" />
@@ -500,16 +500,16 @@ function ParallelCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="border border-sky-500/35 bg-sky-500/8 p-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="border border-sky-500/35 bg-sky-500/8 p-space-100">
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-sky-800 uppercase dark:text-sky-200">
+          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-sky-800 uppercase dark:text-sky-200">
             <Icon name="layers" className="h-3.5 w-3.5" />
             Parallel · {parallel.strategy}
           </div>
-          <p className="mt-1.5 font-mono text-xs text-[var(--bo-fg)]">{parallel.label}</p>
+          <p className="mt-space-050 font-mono text-xs text-[var(--bo-fg)]">{parallel.label}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           <SourceLocationButton source={parallel.source} onSelect={onSourceSelect} />
           {parallel.construction.status === "partial" ? (
             <GraphBadge label={parallel.construction.phase} tone="warning" />
@@ -528,20 +528,20 @@ function CaughtThrowCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="border border-amber-500/35 bg-amber-500/8 p-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="border border-amber-500/35 bg-amber-500/8 p-space-100">
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-amber-800 uppercase dark:text-amber-200">
+          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-amber-800 uppercase dark:text-amber-200">
             <Icon name="log-out" className="h-3.5 w-3.5" />
             Throw to catch
           </div>
           {caughtThrow.value ? (
-            <code className="mt-1.5 block font-mono text-[11px] text-[var(--bo-muted)]">
+            <code className="mt-space-050 block font-mono text-[11px] text-[var(--bo-muted)]">
               {caughtThrow.value}
             </code>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           <SourceLocationButton source={caughtThrow.source} onSelect={onSourceSelect} />
           {caughtThrow.construction.status === "partial" ? (
             <GraphBadge label={caughtThrow.construction.phase} tone="warning" />
@@ -560,14 +560,14 @@ function TryCatchCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="border border-[color-mix(in_srgb,var(--bo-blue-2)_35%,transparent)] bg-[color-mix(in_srgb,var(--bo-blue-2)_8%,transparent)] p-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="border border-[color-mix(in_srgb,var(--bo-blue-2)_35%,transparent)] bg-[color-mix(in_srgb,var(--bo-blue-2)_8%,transparent)] p-space-100">
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-blue-1)] uppercase">
+          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-blue-1)] uppercase">
             <Icon name="git-branch" className="h-3.5 w-3.5" />
             Error boundary
           </div>
-          <p className="mt-1.5 text-xs text-[var(--bo-muted)]">
+          <p className="mt-space-050 text-xs text-[var(--bo-muted)]">
             {tryNode.hasCatch && tryNode.hasFinally
               ? "The catch path handles failures, then the finally path always runs."
               : tryNode.hasCatch
@@ -577,7 +577,7 @@ function TryCatchCard({
                   : "The handler path is not parsed yet."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           <SourceLocationButton source={tryNode.source} onSelect={onSourceSelect} />
           {tryNode.construction.status === "partial" ? (
             <GraphBadge label={tryNode.construction.phase} tone="warning" />
@@ -613,25 +613,25 @@ function TerminalCard({
   const icon = presentation.icon;
 
   return (
-    <div className={`border p-3 ${presentation.surfaceClass}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`border p-space-100 ${presentation.surfaceClass}`}>
+      <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
           <div
-            className={`flex items-center gap-2 text-[9px] font-semibold tracking-[0.2em] uppercase ${presentation.labelClass}`}
+            className={`flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] uppercase ${presentation.labelClass}`}
           >
             <Icon name={icon} className="h-3.5 w-3.5" />
             {presentation.label}
           </div>
           {details.label ? (
-            <p className="mt-1.5 text-sm font-medium text-[var(--bo-fg)]">{details.label}</p>
+            <p className="mt-space-050 text-sm font-medium text-[var(--bo-fg)]">{details.label}</p>
           ) : null}
           {details.value ? (
-            <code className="mt-2 block font-mono text-[11px] leading-5 break-all text-[var(--bo-muted)]">
+            <code className="mt-space-100 block font-mono text-[11px] leading-5 break-all text-[var(--bo-muted)]">
               {details.value}
             </code>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-space-100">
           <SourceLocationButton source={terminal.source} onSelect={onSourceSelect} />
           {terminal.construction.status === "partial" ? (
             <GraphBadge label={terminal.construction.phase} tone="warning" />
@@ -682,7 +682,7 @@ function BranchCard({
   onSourceSelect?: (source: SourceRange) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-3 py-2">
+    <div className="flex items-center justify-between gap-space-100 border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-space-100 py-space-100">
       <p className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
         {branchLabel(branch)}
       </p>
@@ -775,22 +775,22 @@ function RuntimeMismatchNotice({
   const matchedStepCount = run.stepStatesByNodeId.size;
 
   return (
-    <details className="group/mismatch mb-2 border border-amber-500/35 bg-amber-500/8 text-amber-900 dark:text-amber-100">
-      <summary className="flex min-h-6 cursor-pointer list-none items-center gap-1.5 px-2 text-[9px] font-semibold tracking-[0.12em] uppercase outline-none marker:hidden hover:border-amber-500/60 focus-visible:ring-2 focus-visible:ring-amber-500/35">
+    <details className="group/mismatch mb-space-100 border border-amber-500/35 bg-amber-500/8 text-amber-900 dark:text-amber-100">
+      <summary className="flex min-h-6 cursor-pointer list-none items-center gap-space-050 px-space-100 text-[9px] font-semibold tracking-[0.12em] uppercase outline-none marker:hidden hover:border-amber-500/60 focus-visible:ring-2 focus-visible:ring-amber-500/35">
         <Icon name="alert-triangle" className="size-3 shrink-0" />
         <span>Runtime mismatch</span>
         <span className="tabular-nums opacity-70">{count}</span>
         <span className="ml-auto opacity-70 group-open/mismatch:hidden">Show</span>
         <span className="ml-auto hidden opacity-70 group-open/mismatch:inline">Hide</span>
       </summary>
-      <div className="space-y-3 border-t border-amber-500/25 px-3 py-3 text-xs leading-5 normal-case">
+      <div className="space-y-space-100 border-t border-amber-500/25 px-space-100 py-space-100 text-xs leading-5 normal-case">
         <p className="text-pretty">
           {count} runtime {count === 1 ? "step could" : "steps could"} not be matched to the
           currently displayed source. Results, generated UI, and controls for these steps are hidden
           to avoid attaching them to the wrong source step.
         </p>
 
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-[10px]">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-space-100 gap-y-space-050 font-mono text-[10px]">
           <dt className="text-amber-900/65 dark:text-amber-100/60">Instance</dt>
           <dd className="truncate select-all" title={run.instanceId}>
             {run.instanceId}
@@ -822,18 +822,18 @@ function RuntimeMismatchNotice({
         </dl>
 
         <div>
-          <p className="mb-1 text-[9px] font-semibold tracking-[0.14em] uppercase opacity-70">
+          <p className="mb-space-050 text-[9px] font-semibold tracking-[0.14em] uppercase opacity-70">
             Unmatched runtime steps
           </p>
           <div className="overflow-x-auto border border-amber-500/25 bg-[var(--bo-panel)]">
             <table className="min-w-full border-collapse text-left font-mono text-[10px]">
               <thead className="text-amber-900/65 dark:text-amber-100/60">
                 <tr className="border-b border-amber-500/25">
-                  <th className="px-2 py-1.5 font-medium">Name</th>
-                  <th className="px-2 py-1.5 font-medium">Key</th>
-                  <th className="px-2 py-1.5 font-medium">Type</th>
-                  <th className="px-2 py-1.5 font-medium">Status</th>
-                  <th className="px-2 py-1.5 font-medium">Record</th>
+                  <th className="px-space-100 py-space-050 font-medium">Name</th>
+                  <th className="px-space-100 py-space-050 font-medium">Key</th>
+                  <th className="px-space-100 py-space-050 font-medium">Type</th>
+                  <th className="px-space-100 py-space-050 font-medium">Status</th>
+                  <th className="px-space-100 py-space-050 font-medium">Record</th>
                 </tr>
               </thead>
               <tbody>
@@ -842,19 +842,22 @@ function RuntimeMismatchNotice({
                     key={`${step.stepKey}:${step.stepRecordId ?? "unknown"}`}
                     className="border-b border-amber-500/15 last:border-b-0"
                   >
-                    <td className="max-w-48 truncate px-2 py-1.5" title={step.name}>
+                    <td className="max-w-48 truncate px-space-100 py-space-050" title={step.name}>
                       {step.name ?? "—"}
                     </td>
-                    <td className="max-w-64 truncate px-2 py-1.5 select-all" title={step.stepKey}>
+                    <td
+                      className="max-w-64 truncate px-space-100 py-space-050 select-all"
+                      title={step.stepKey}
+                    >
                       {step.stepKey}
                     </td>
-                    <td className="px-2 py-1.5">{step.type ?? "—"}</td>
-                    <td className="px-2 py-1.5">
+                    <td className="px-space-100 py-space-050">{step.type ?? "—"}</td>
+                    <td className="px-space-100 py-space-050">
                       {step.status}
                       {step.current ? " · current" : ""}
                     </td>
                     <td
-                      className="max-w-64 truncate px-2 py-1.5 select-all"
+                      className="max-w-64 truncate px-space-100 py-space-050 select-all"
                       title={step.stepRecordId}
                     >
                       {step.stepRecordId ?? "—"}
@@ -873,7 +876,7 @@ function RuntimeMismatchNotice({
               buildRuntimeMismatchReport(run, sourcePath, sourceCode),
             );
           }}
-          className="inline-flex min-h-7 items-center gap-1.5 border border-amber-500/35 bg-[var(--bo-panel)] px-2 text-[9px] font-semibold tracking-[0.12em] uppercase transition-colors hover:border-amber-500/60 hover:bg-amber-500/10 focus-visible:ring-2 focus-visible:ring-amber-500/35"
+          className="inline-flex min-h-7 items-center gap-space-050 border border-amber-500/35 bg-[var(--bo-panel)] px-space-100 text-[9px] font-semibold tracking-[0.12em] uppercase transition-colors hover:border-amber-500/60 hover:bg-amber-500/10 focus-visible:ring-2 focus-visible:ring-amber-500/35"
         >
           <Icon name="copy" className="size-3" />
           Copy report
@@ -886,10 +889,12 @@ function RuntimeMismatchNotice({
 function NonWorkflowMessage() {
   return (
     <div className="flex min-h-[32rem] items-center justify-center">
-      <div className="max-w-sm border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] p-5 text-center">
+      <div className="max-w-sm border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] p-space-200 text-center">
         <Icon name="code" className="mx-auto h-5 w-5 text-[var(--bo-muted-2)]" />
-        <p className="mt-3 text-sm font-semibold text-[var(--bo-fg)]">This is a Codemode script</p>
-        <p className="mt-2 text-xs leading-5 text-[var(--bo-muted)]">
+        <p className="mt-space-100 text-sm font-semibold text-[var(--bo-fg)]">
+          This is a Codemode script
+        </p>
+        <p className="mt-space-100 text-xs leading-5 text-[var(--bo-muted)]">
           No direct <code className="font-mono">defineWorkflow()</code> call was found, so there is
           no durable workflow graph to display.
         </p>
@@ -904,12 +909,12 @@ function WorkflowDiagnostics({ visualization }: { visualization: WorkflowVisuali
   }
 
   return (
-    <div className="mt-5 border border-amber-500/30 bg-amber-500/8 p-3">
-      <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-amber-800 uppercase dark:text-amber-200">
+    <div className="mt-space-200 border border-amber-500/30 bg-amber-500/8 p-space-100">
+      <div className="flex items-center gap-space-100 text-[10px] font-semibold tracking-[0.18em] text-amber-800 uppercase dark:text-amber-200">
         <Icon name="alert-triangle" className="h-3.5 w-3.5" />
         Parser notes
       </div>
-      <ul className="mt-2 space-y-1.5 text-xs text-[var(--bo-muted)]">
+      <ul className="mt-space-100 space-y-space-050 text-xs text-[var(--bo-muted)]">
         {visualization.graph.diagnostics.map((diagnostic) => (
           <li
             key={`${diagnostic.code}:${diagnostic.source.start.line}:${diagnostic.source.start.column}:${diagnostic.message}`}

@@ -497,24 +497,24 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <div className="w-full space-y-5">
-      <header className="bo-panel-surface bg-[var(--bo-panel)] p-5 md:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+    <div className="w-full space-y-space-200">
+      <header className="bo-panel-surface bg-[var(--bo-panel)] p-space-200 md:p-space-300">
+        <div className="flex flex-col gap-space-200 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-space-100">
               <span className="bo-product-code">PKG</span>
               <p className="text-[10px] tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
                 {listing.category}
               </p>
             </div>
-            <h2 className="mt-3 max-w-3xl text-2xl font-semibold tracking-[-0.025em] text-balance text-[var(--bo-fg)] md:text-3xl">
+            <h2 className="mt-space-100 max-w-3xl text-2xl font-semibold tracking-[-0.025em] text-balance text-[var(--bo-fg)] md:text-3xl">
               {listing.name}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+            <p className="mt-space-100 max-w-2xl text-sm leading-6 text-pretty text-[var(--bo-muted)]">
               {listing.summary}
             </p>
             {listing.tags.length ? (
-              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+              <div className="mt-space-100 flex flex-wrap gap-x-space-100 gap-y-space-050">
                 {listing.tags.map((tag) => (
                   <span key={tag} className="font-mono text-xs text-[var(--bo-muted-2)]">
                     #{tag}
@@ -535,7 +535,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
         </div>
 
         {publishedVersion ? (
-          <div className="mt-4 bg-[var(--bo-live-bg)] px-4 py-3 text-sm text-[var(--bo-live)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bo-live)_35%,transparent)]">
+          <div className="mt-space-150 bg-[var(--bo-live-bg)] px-space-150 py-space-100 text-sm text-[var(--bo-live)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bo-live)_35%,transparent)]">
             <p className="text-pretty">
               {reusedPublication
                 ? `Version ${publishedVersion} was already published.`
@@ -544,7 +544,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--bo-muted)]">
+        <div className="mt-space-150 flex flex-wrap items-center gap-x-space-150 gap-y-space-100 text-xs text-[var(--bo-muted)]">
           <span>
             Published by{" "}
             <span className="font-medium text-[var(--bo-fg)]">{listing.publisherName}</span>
@@ -577,12 +577,12 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      <section className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] p-5 md:p-7">
+      <section className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] p-space-200 md:p-space-300">
         <MarketplacePackageTabs />
         {activeTab !== "install" ? (
           packageContent
         ) : (
-          <div className="mt-6">
+          <div className="mt-space-200">
             {installation.state !== "idle" ? (
               <InstallationStartingSurface scopeLabel={selectedScope.label} />
             ) : installationCollectionSource &&
@@ -611,32 +611,34 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                 )}
               </ClientOnly>
             ) : (
-              <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+              <div className="grid gap-x-space-400 gap-y-space-300 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
                 {/* The setup list can run long; the form stays in view beside it. */}
                 <div className="min-w-0 xl:sticky xl:top-6 xl:self-start">
                   <h3 className="text-lg font-semibold tracking-tight text-[var(--bo-fg)]">
                     Install package
                   </h3>
-                  <p className="mt-1 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+                  <p className="mt-space-050 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
                     Choose where to install this release in your workspace.
                   </p>
-                  <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-[color:var(--bo-border)] py-4 text-sm">
+                  <dl className="mt-space-200 grid grid-cols-2 gap-space-150 border-y border-[color:var(--bo-border)] py-space-150 text-sm">
                     <div className="min-w-0">
                       <dt className="text-xs text-[var(--bo-muted)]">Workspace</dt>
-                      <dd className="mt-1 font-medium break-words text-[var(--bo-fg)]">
+                      <dd className="mt-space-050 font-medium break-words text-[var(--bo-fg)]">
                         {selectedScope.label}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-xs text-[var(--bo-muted)]">Version</dt>
-                      <dd className="mt-1 font-mono text-[var(--bo-fg)]">v{installationVersion}</dd>
+                      <dd className="mt-space-050 font-mono text-[var(--bo-fg)]">
+                        v{installationVersion}
+                      </dd>
                     </div>
                   </dl>
                   {installationCollectionSource ? (
                     <installation.Form
                       method="post"
                       action={installationTabPath}
-                      className="mt-5"
+                      className="mt-space-200"
                       onSubmit={(event) => {
                         const path = marketplaceInstallationRootSchema.safeParse(installationRoot);
                         if (!path.success) {
@@ -684,11 +686,11 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                         required
                         aria-invalid={installationPathError !== null}
                         aria-describedby="marketplace-installation-path-help marketplace-installation-path-error"
-                        className="mt-2 w-full font-mono text-sm"
+                        className="mt-space-100 w-full font-mono text-sm"
                       />
                       <p
                         id="marketplace-installation-path-help"
-                        className="mt-2 text-xs leading-5 text-pretty text-[var(--bo-muted)]"
+                        className="mt-space-100 text-xs leading-5 text-pretty text-[var(--bo-muted)]"
                       >
                         Use a folder under <code>/workspace</code>. A workspace holds one
                         installation of a package: installing another release upgrades it in its
@@ -698,11 +700,11 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                       <p
                         id="marketplace-installation-path-error"
                         role={installationPathError ? "alert" : undefined}
-                        className="mt-2 text-xs text-[var(--bo-failed)]"
+                        className="mt-space-100 text-xs text-[var(--bo-failed)]"
                       >
                         {installationPathError}
                       </p>
-                      <div className="mt-5 flex items-center gap-3">
+                      <div className="mt-space-200 flex items-center gap-space-100">
                         <Button
                           type="submit"
                           variant="solid"
@@ -730,7 +732,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                       ) : null}
                     </installation.Form>
                   ) : (
-                    <p className="mt-5 text-sm text-[var(--bo-muted)]">
+                    <p className="mt-space-200 text-sm text-[var(--bo-muted)]">
                       {installationUnavailableMessage ??
                         `Join an organization to install into ${selectedScope.label}.`}
                     </p>
@@ -743,7 +745,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                   >
                     What installing sets up
                   </h3>
-                  <p className="mt-1 mb-5 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+                  <p className="mt-space-050 mb-space-200 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
                     Declared by this release in <code>.marketplace/installation.json</code>.
                   </p>
                   {installationSetup.state === "invalid" ? (
@@ -790,7 +792,7 @@ function VersionHistoryDropdown({
     <details className="group relative w-full sm:w-auto">
       <summary
         aria-label={`Version history. Selected version v${selectedVersion}`}
-        className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 rounded-[4px] bg-[var(--bo-panel-2)] px-3 font-mono text-xs font-medium text-[var(--bo-fg)] transition-colors duration-150 hover:bg-[var(--bo-selected-bg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+        className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-space-100 rounded-[4px] bg-[var(--bo-panel-2)] px-space-100 font-mono text-xs font-medium text-[var(--bo-fg)] transition-colors duration-150 hover:bg-[var(--bo-selected-bg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
       >
         <span>v{selectedVersion}</span>
         <Icon
@@ -798,8 +800,8 @@ function VersionHistoryDropdown({
           className="size-3.5 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-open:rotate-180"
         />
       </summary>
-      <div className="absolute top-full left-0 z-30 mt-2 w-[min(20rem,calc(100vw-4rem))] rounded-[4px] bg-[var(--bo-panel)] p-2 shadow-[0_18px_48px_rgba(0,0,0,0.18),0_0_0_1px_var(--bo-border-strong)] sm:right-0 sm:left-auto">
-        <div className="max-h-80 space-y-1 overflow-y-auto">
+      <div className="absolute top-full left-0 z-30 mt-space-100 w-[min(20rem,calc(100vw-4rem))] rounded-[4px] bg-[var(--bo-panel)] p-space-100 shadow-[0_18px_48px_rgba(0,0,0,0.18),0_0_0_1px_var(--bo-border-strong)] sm:right-0 sm:left-auto">
+        <div className="max-h-80 space-y-space-050 overflow-y-auto">
           {versions.map((version) => {
             const isLatest = version.version === latestVersion;
             const isSelected = version.version === selectedVersion;
@@ -814,13 +816,13 @@ function VersionHistoryDropdown({
                 }}
                 className={
                   isSelected
-                    ? "flex min-h-12 items-center justify-between gap-4 bg-[var(--bo-selected-bg)] px-3 py-2.5 text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-selected-border),var(--bo-selected-shadow)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
-                    : "flex min-h-12 items-center justify-between gap-4 px-3 py-2.5 text-[var(--bo-fg)] transition-colors duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
+                    ? "flex min-h-12 items-center justify-between gap-space-150 bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-selected-border),var(--bo-selected-shadow)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
+                    : "flex min-h-12 items-center justify-between gap-space-150 px-space-100 py-space-100 text-[var(--bo-fg)] transition-colors duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
                 }
               >
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold">v{version.version}</span>
-                  <span className="mt-1 block text-[10px] text-[var(--bo-muted-2)]">
+                  <span className="mt-space-050 block text-[10px] text-[var(--bo-muted-2)]">
                     {version.publishedAt ? formatDate(version.publishedAt) : "Published release"}
                   </span>
                 </span>
@@ -834,7 +836,7 @@ function VersionHistoryDropdown({
         {hasNextVersionPage && nextVersionCursor ? (
           <Link
             to={`${marketplaceListingPath(listingRef, selectedScope, catalog)}?versionCursor=${encodeURIComponent(nextVersionCursor)}`}
-            className="mt-2 flex min-h-10 items-center justify-center border-t border-[color:var(--bo-border)] px-3 pt-2 text-center text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted)] uppercase transition-colors duration-150 ease-out hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
+            className="mt-space-100 flex min-h-10 items-center justify-center border-t border-[color:var(--bo-border)] px-space-100 pt-space-100 text-center text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted)] uppercase transition-colors duration-150 ease-out hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"
           >
             Browse older versions →
           </Link>
@@ -850,7 +852,7 @@ function InstallationStartingSurface({ scopeLabel }: { scopeLabel: string }) {
       <h3 className="text-lg font-semibold tracking-tight text-[var(--bo-fg)]">
         Starting installation
       </h3>
-      <p className="mt-1 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+      <p className="mt-space-050 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
         Preparing the selected release for {scopeLabel}.
       </p>
     </section>
@@ -861,10 +863,10 @@ function InstallationFailureSurface({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="mt-4 rounded-[4px] bg-[var(--bo-failed-bg)] p-4 text-sm text-[var(--bo-failed)]"
+      className="mt-space-150 rounded-[4px] bg-[var(--bo-failed-bg)] p-space-150 text-sm text-[var(--bo-failed)]"
     >
       <p className="font-medium">Installation could not start</p>
-      <p className="mt-1 leading-6 text-pretty">{message}</p>
+      <p className="mt-space-050 leading-6 text-pretty">{message}</p>
     </div>
   );
 }

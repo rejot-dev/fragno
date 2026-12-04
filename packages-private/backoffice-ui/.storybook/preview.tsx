@@ -22,7 +22,7 @@ function BackofficeFrame({ theme, children }: { theme: BackofficeTheme; children
     <MemoryRouter>
       <div
         data-backoffice-root
-        className="min-h-screen bg-[var(--bo-bg)] p-6 font-sans text-[var(--bo-fg)]"
+        className="min-h-screen bg-[var(--bo-bg)] p-space-200 font-sans text-[var(--bo-fg)]"
       >
         {children}
       </div>

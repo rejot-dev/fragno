@@ -4,7 +4,10 @@ import {
   PillButtonLink,
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
-import { LandingHeroPhotoPlaceholder } from "@fragno-private/design-system/landing/hero-photo";
+import {
+  LandingHeroDawn,
+  LandingHeroRange,
+} from "@fragno-private/design-system/landing/hero-range";
 import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 import type { ReactNode } from "react";
 
@@ -56,7 +59,10 @@ export function GitHubButton({
 /** Separates a password form from the other way in. */
 export function OrDivider() {
   return (
-    <div className="flex items-center gap-3 pt-2 text-xs text-[var(--bo-muted-2)]" role="separator">
+    <div
+      className="flex items-center gap-space-100 pt-space-100 text-xs text-[var(--bo-muted-2)]"
+      role="separator"
+    >
       <span className="h-px flex-1 bg-[var(--bo-border)]" aria-hidden="true" />
       <span>Or</span>
       <span className="h-px flex-1 bg-[var(--bo-border)]" aria-hidden="true" />
@@ -67,9 +73,12 @@ export function OrDivider() {
 /** A problem that stops authentication, with what to do about it. */
 export function AuthAlert({ title, message }: { title: string; message: string }) {
   return (
-    <div role="alert" className="border-l-2 border-red-500 bg-red-500/5 px-3 py-3 text-pretty">
+    <div
+      role="alert"
+      className="border-l-2 border-red-500 bg-red-500/5 px-space-100 py-space-100 text-pretty"
+    >
       <p className="text-sm font-semibold text-red-600">{title}</p>
-      <p className="mt-1 text-xs leading-5 text-red-600/90">{message}</p>
+      <p className="mt-space-050 text-xs leading-5 text-red-600/90">{message}</p>
     </div>
   );
 }
@@ -99,27 +108,28 @@ export function AuthPage({
       className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
       <LandingHeader startsOverDark={true} nav="back-home" />
-      {/* The homepage's hero film over the hero photo's colors, as on the marketplace, filling the
-          screen behind the header and padded back down by its height and border. */}
+      {/* The homepage's hero: its dawn sky and drifting mountains under the same grainy film,
+          filling the screen behind the header and padded back down by its height and border. */}
       <main
         data-landing-dark
         className="relative -mt-[calc(var(--spacing)*16+1px)] flex min-h-svh overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
       >
         <div aria-hidden="true" className="landing-film-mono">
-          <LandingHeroPhotoPlaceholder photo="fitz-roy" />
+          <LandingHeroDawn />
+          <LandingHeroRange />
         </div>
         {/* Padded at the bottom by the header's height too, so the copy and form center on the
             screen rather than on the part of it below the header. */}
-        <div className="max-w-landing relative z-10 mx-auto grid w-full items-center gap-12 px-7 pt-8 pb-[calc(2rem+var(--spacing)*16+1px)] sm:px-8 lg:grid-cols-[minmax(0,1fr)_28rem] lg:px-12">
+        <div className="relative z-10 mx-auto grid w-full max-w-landing items-center gap-space-500 px-space-300 pt-space-300 pb-[calc(2rem+var(--spacing)*16+1px)] sm:px-space-300 lg:grid-cols-[minmax(0,1fr)_28rem] lg:px-space-500">
           {/* Indented slightly: the logo's mark ends in a point on its left, so aligned to the
               pixel the copy reads as sitting left of it. */}
-          <div className="hidden pl-4 lg:block">
-            <h1 className="font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.05] font-light tracking-[-0.02em]">
+          <div className="hidden pl-space-150 lg:block">
+            <h1 className="font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em]">
               What are we
               <br />
               building today?
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-7 text-pretty text-white/85">
+            <p className="mt-space-200 max-w-md text-lg leading-7 text-pretty text-white/85">
               Describe how your business runs. Leyway turns it into workflows that run the same way
               every time, ask before they act, and record every step.
             </p>
@@ -129,26 +139,26 @@ export function AuthPage({
             aria-labelledby={CARD_TITLE_ID}
             className="w-full overflow-hidden rounded-[14px] bg-[var(--bo-panel)] text-[var(--bo-fg)] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.5)]"
           >
-            <div className="p-6 sm:p-8">
+            <div className="p-space-200 sm:p-space-300">
               <h2
                 id={CARD_TITLE_ID}
-                className="font-heading text-3xl font-light tracking-[-0.02em] text-balance"
+                className="font-heading text-3xl font-normal tracking-[-0.02em] text-balance"
               >
                 {title}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+              <p className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
                 {description}
               </p>
-              <div className="mt-6 space-y-4">{children}</div>
+              <div className="mt-space-200 space-y-space-150">{children}</div>
             </div>
             {alternative ? (
               // The other way in gets its own tinted part of the card rather than a line under
               // the form.
-              <div className="border-t border-[color:var(--bo-border)] bg-[color-mix(in_srgb,var(--bo-fg)_4%,var(--bo-panel))] p-6 sm:px-8">
-                <h3 className="font-heading text-xl font-light tracking-[-0.01em]">
+              <div className="border-t border-[color:var(--bo-border)] bg-[color-mix(in_srgb,var(--bo-fg)_4%,var(--bo-panel))] p-space-200 sm:px-space-300">
+                <h3 className="font-heading text-xl font-normal tracking-[-0.01em]">
                   {alternative.title}
                 </h3>
-                <p className="mt-1 text-sm leading-6 text-[var(--bo-muted)]">
+                <p className="mt-space-050 text-sm leading-6 text-[var(--bo-muted)]">
                   {alternative.description}
                 </p>
                 <PillButtonLink
@@ -156,7 +166,7 @@ export function AuthPage({
                   variant="outlined"
                   size="default"
                   ring={false}
-                  className="mt-4 w-full bg-[var(--bo-panel)]"
+                  className="mt-space-150 w-full bg-[var(--bo-panel)]"
                 >
                   <PillLabel>{alternative.label}</PillLabel>
                   <PillArrow />

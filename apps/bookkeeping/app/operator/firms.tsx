@@ -45,7 +45,7 @@ export default function Firms({ loaderData }: Route.ComponentProps) {
     </ButtonLink>
   );
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow="Operator"
         title="Firms"

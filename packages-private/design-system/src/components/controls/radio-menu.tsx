@@ -66,13 +66,13 @@ export function RadioMenu<TValue extends string>({
           <Menu.Popup
             data-backoffice-root
             className={cn(
-              "bo-popover-surface bg-[var(--bo-panel)] p-2 text-[var(--bo-fg)] outline-none",
+              "bo-popover-surface bg-[var(--bo-panel)] p-space-100 text-[var(--bo-fg)] outline-none",
               described ? "w-72" : "w-44",
               side === "top" ? "origin-bottom-right" : "origin-top-right",
             )}
           >
             {heading === null ? null : (
-              <p className="px-2.5 py-1 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+              <p className="px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
                 {heading}
               </p>
             )}
@@ -84,7 +84,7 @@ export function RadioMenu<TValue extends string>({
                   onValueChange(option.value);
                 }
               }}
-              className="space-y-1"
+              className="space-y-space-050"
             >
               {options.map((option) => (
                 <Menu.RadioItem
@@ -92,7 +92,7 @@ export function RadioMenu<TValue extends string>({
                   value={option.value}
                   disabled={option.disabled}
                   className={cn(
-                    "flex cursor-default items-center gap-2 px-2.5 text-left text-xs text-[var(--bo-muted)] transition-[background-color,color,opacity,scale] duration-150 ease-out outline-none active:scale-[0.98] data-[disabled]:opacity-35 data-[highlighted]:bg-[var(--bo-panel-2)] data-[highlighted]:text-[var(--bo-fg)]",
+                    "flex cursor-default items-center gap-space-100 px-space-100 text-left text-xs text-[var(--bo-muted)] transition-[background-color,color,opacity,scale] duration-150 ease-out outline-none active:scale-[0.98] data-[disabled]:opacity-35 data-[highlighted]:bg-[var(--bo-panel-2)] data-[highlighted]:text-[var(--bo-fg)]",
                     option.description === null ? "min-h-10" : "min-h-14",
                   )}
                 >
@@ -107,7 +107,7 @@ export function RadioMenu<TValue extends string>({
                       {option.label}
                     </span>
                     {option.description === null ? null : (
-                      <span className="mt-0.5 block text-[10px] leading-4 text-[var(--bo-muted-2)]">
+                      <span className="mt-space-025 block text-[10px] leading-4 text-[var(--bo-muted-2)]">
                         {option.description}
                       </span>
                     )}

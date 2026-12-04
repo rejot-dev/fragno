@@ -23,14 +23,14 @@ export function RecordList({
     <div className="min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
       <ul className="divide-y divide-[color:var(--bo-border)]">
         {items.map((item) => (
-          <li key={item.key} className="flex min-w-0 items-start gap-3 p-3">
+          <li key={item.key} className="flex min-w-0 items-start gap-space-100 p-space-100">
             <span
               data-tone={item.tone}
-              className="bo-status-tone mt-2 size-1.5 shrink-0 bg-[var(--bo-status-color)]"
+              className="bo-status-tone mt-space-100 size-1.5 shrink-0 bg-[var(--bo-status-color)]"
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex flex-wrap items-start justify-between gap-space-100">
                 <p className="text-xs leading-5 font-semibold text-[var(--bo-fg)]">{item.title}</p>
                 {item.status ? (
                   <BackofficeStatusLight tone={item.tone} dot={false} wrap role="status">
@@ -39,7 +39,9 @@ export function RecordList({
                 ) : null}
               </div>
               {item.detail ? (
-                <p className="mt-1 text-[11px] leading-5 text-[var(--bo-muted)]">{item.detail}</p>
+                <p className="mt-space-050 text-[11px] leading-5 text-[var(--bo-muted)]">
+                  {item.detail}
+                </p>
               ) : null}
             </div>
           </li>
@@ -48,7 +50,7 @@ export function RecordList({
       {totalCount > items.length ? (
         <p
           role="status"
-          className="border-t border-[color:var(--bo-border)] px-3 py-2 text-[10px] text-[var(--bo-muted-2)]"
+          className="border-t border-[color:var(--bo-border)] px-space-100 py-space-100 text-[10px] text-[var(--bo-muted-2)]"
         >
           Showing the first {items.length} of {totalCount} items.
         </p>

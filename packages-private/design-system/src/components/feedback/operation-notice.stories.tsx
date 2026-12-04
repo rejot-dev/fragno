@@ -6,7 +6,7 @@ export default { title: "Feedback/Operation notice" };
 
 export function Tones() {
   return (
-    <div className="flex max-w-3xl flex-col gap-3">
+    <div className="flex max-w-3xl flex-col gap-space-100">
       <OperationNotice
         tone="progress"
         title="Compacting context"
@@ -29,7 +29,7 @@ export function Tones() {
 
 export function InlineStates() {
   return (
-    <div className="flex max-w-3xl flex-col items-start gap-3">
+    <div className="flex max-w-3xl flex-col items-start gap-space-100">
       <WorkingIndicator>Synchronizing workflow…</WorkingIndicator>
       <InlineAlert>Write a message before sending.</InlineAlert>
     </div>

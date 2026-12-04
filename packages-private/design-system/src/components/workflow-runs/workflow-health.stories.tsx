@@ -243,7 +243,7 @@ function OpenedRunView({ run, name }: { run: WorkflowHealthRun; name: string }) 
   const [search, setSearch] = useSearchParams();
   const selectedStepId = search.get("runStep");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-space-150">
       <WorkflowRunTimeline
         title={name}
         status={run.status}
@@ -260,7 +260,7 @@ function OpenedRunView({ run, name }: { run: WorkflowHealthRun; name: string }) 
         presentation={{ kind: "standalone", meta: null, actions: null, surface: "flush" }}
       />
       {run.status === "errored" ? (
-        <pre className="border border-[color:var(--bo-failed)]/30 bg-[var(--bo-failed-bg)] p-3 font-mono text-xs whitespace-pre-wrap text-[var(--bo-failed)]">
+        <pre className="border border-[color:var(--bo-failed)]/30 bg-[var(--bo-failed-bg)] p-space-100 font-mono text-xs whitespace-pre-wrap text-[var(--bo-failed)]">
           {run.error}
         </pre>
       ) : null}

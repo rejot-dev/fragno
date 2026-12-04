@@ -78,7 +78,7 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
 
   if (error || !repoId || !repo) {
     return (
-      <div className="space-y-3 text-sm text-[var(--bo-muted)]">
+      <div className="space-y-space-100 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
           Repository detail
         </p>
@@ -91,13 +91,15 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-space-150">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             Repository
           </p>
-          <h3 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">{repo.fullName}</h3>
+          <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+            {repo.fullName}
+          </h3>
           <p className="text-xs text-[var(--bo-muted-2)]">
             ID: {repo.id} · Installation {repo.installationId}
           </p>
@@ -107,55 +109,55 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
         </ButtonLink>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <div className="grid gap-space-100 md:grid-cols-2">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Repo metadata
           </p>
-          <p className="mt-2 text-[var(--bo-fg)]">{repo.fullName}</p>
-          <p className="mt-2 text-xs text-[var(--bo-muted-2)]">
+          <p className="mt-space-100 text-[var(--bo-fg)]">{repo.fullName}</p>
+          <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
             {repo.isPrivate ? "Private" : "Public"} · {repo.isFork ? "Fork" : "Source"} ·{" "}
             {repo.defaultBranch ? `default ${repo.defaultBranch}` : "no default branch"}
           </p>
           {repo.linkKeys.length > 0 ? (
-            <p className="mt-2 text-xs text-[var(--bo-muted-2)]">
+            <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
               Link keys: <span className="text-[var(--bo-fg)]">{repo.linkKeys.join(", ")}</span>
             </p>
           ) : null}
         </section>
 
-        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+        <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Pull request feed
           </p>
-          <p className="mt-2 text-xs text-[var(--bo-muted-2)]">
+          <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
             Showing open pull requests from GitHub API.
           </p>
-          <p className="mt-2 text-[var(--bo-fg)]">
+          <p className="mt-space-100 text-[var(--bo-fg)]">
             {pageInfo ? `${pageInfo.perPage} per page` : "Default pagination"}
           </p>
         </section>
       </div>
 
-      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3">
+      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100">
         <div className="flex items-center justify-between">
           <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Open pull requests
           </p>
-          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {pulls.length} shown
           </span>
         </div>
 
-        {pullsError ? <p className="mt-3 text-sm text-red-500">{pullsError}</p> : null}
+        {pullsError ? <p className="mt-space-100 text-sm text-red-500">{pullsError}</p> : null}
         {!pullsError && pulls.length === 0 ? (
-          <p className="mt-3 text-sm text-[var(--bo-muted)]">
+          <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             No open pull requests for this repo.
           </p>
         ) : null}
 
         {!pullsError && pulls.length > 0 ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-space-100 space-y-space-100">
             {pulls.map((pull, index) => {
               const record = asRecord(pull) ?? {};
               const number = asNumber(record.number);
@@ -170,24 +172,24 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
               return (
                 <article
                   key={`${repo.id}-${number ?? index}`}
-                  className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3"
+                  className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-space-100">
                     <div>
                       <p className="text-sm font-semibold text-[var(--bo-fg)]">
                         #{number ?? "?"} {title}
                       </p>
-                      <p className="mt-1 text-xs text-[var(--bo-muted-2)]">
+                      <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">
                         by {userLogin}
                         {draft ? " · draft" : ""}
                       </p>
                     </div>
-                    <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+                    <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
                       {state}
                     </span>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--bo-muted-2)]">
+                  <div className="mt-space-100 flex flex-wrap items-center gap-space-100 text-xs text-[var(--bo-muted-2)]">
                     <span>Updated {formatTimestamp(updatedAt)}</span>
                     {url ? (
                       <a

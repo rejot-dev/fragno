@@ -9,7 +9,7 @@ export function ScrollablePre({
 }) {
   return (
     <pre
-      className={`${expanded ? "max-h-[70vh] min-h-64" : "max-h-72"} backoffice-scroll max-w-full overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--bo-fg)]`}
+      className={`${expanded ? "max-h-[70vh] min-h-64" : "max-h-72"} backoffice-scroll max-w-full overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--bo-fg)]`}
     >
       {children}
     </pre>

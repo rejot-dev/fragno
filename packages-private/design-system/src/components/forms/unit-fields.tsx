@@ -138,7 +138,7 @@ function UnitNumberField<UnitId extends string>({
 
   // The unit picker sits beside the field so the field's label names only the number.
   return (
-    <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
+    <div className="grid items-end gap-space-100 sm:grid-cols-[1fr_auto]">
       <input type="hidden" name={name} value={value} />
       <Field label={label} description={hint}>
         <Input

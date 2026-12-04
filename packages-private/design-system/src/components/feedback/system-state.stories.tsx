@@ -21,7 +21,7 @@ export function ErrorWithAction() {
       actions={
         <button
           type="button"
-          className="inline-flex min-h-10 items-center border border-[color:var(--bo-border)] px-4 text-xs font-semibold"
+          className="inline-flex min-h-10 items-center border border-[color:var(--bo-border)] px-space-150 text-xs font-semibold"
         >
           Retry
         </button>

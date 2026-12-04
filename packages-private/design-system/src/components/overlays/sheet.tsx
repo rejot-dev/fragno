@@ -47,7 +47,7 @@ export function Sheet({
               : "bottom-0 rounded-t-[12px] pb-[env(safe-area-inset-bottom)] data-[ending-style]:translate-y-full data-[starting-style]:translate-y-full",
           )}
         >
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[color:var(--bo-border)] py-2 pr-2 pl-4">
+          <div className="flex shrink-0 items-center justify-between gap-space-150 border-b border-[color:var(--bo-border)] py-space-100 pr-space-100 pl-space-150">
             <BaseDialog.Title className="text-sm font-semibold">{title}</BaseDialog.Title>
             <BaseDialog.Close
               render={
@@ -57,7 +57,7 @@ export function Sheet({
               }
             />
           </div>
-          <div className="backoffice-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+          <div className="backoffice-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-space-150">
             {children}
           </div>
         </BaseDialog.Popup>
@@ -69,7 +69,7 @@ export function Sheet({
 /** A labelled group of a sheet's content. */
 export function SheetSection({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className="flex flex-col gap-2 not-first:mt-5">
+    <section aria-label={label} className="flex flex-col gap-space-100 not-first:mt-space-200">
       <h3 className="text-xs font-semibold text-[var(--bo-muted-2)]">{label}</h3>
       {children}
     </section>
@@ -77,7 +77,7 @@ export function SheetSection({ label, children }: { label: string; children: Rea
 }
 
 const OPTION_CLASS_NAME =
-  "flex min-h-12 items-center gap-3 rounded-[6px] px-3 py-2 text-left outline-none transition-[background-color] duration-150 ease-out";
+  "flex min-h-12 items-center gap-space-100 rounded-[6px] px-space-100 py-space-100 text-left outline-none transition-[background-color] duration-150 ease-out";
 
 /**
  * A destination to choose in a sheet, such as a workspace to switch to. The current option is shown
@@ -97,7 +97,7 @@ export function SheetOption({
 }) {
   const content = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-space-025">
         <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{label}</span>
         {description === null ? null : (
           <span className="truncate text-xs text-[var(--bo-muted-2)]">{description}</span>

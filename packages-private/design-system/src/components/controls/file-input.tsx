@@ -25,7 +25,7 @@ export function FileInput({
         />
       )}
       className={cn(
-        "bo-input w-full py-2 text-[var(--bo-fg)] file:mr-3 file:border-0 file:bg-transparent file:font-semibold file:text-[var(--bo-fg)]",
+        "bo-input w-full py-space-100 text-[var(--bo-fg)] file:mr-space-100 file:border-0 file:bg-transparent file:font-semibold file:text-[var(--bo-fg)]",
         fieldDensityClassNames(density).control,
         className,
       )}

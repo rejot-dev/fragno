@@ -753,56 +753,6 @@
   }
 }
 
-/* Shade in the crease below the hero, where it meets the page, as in the corner where a wall meets
-   a floor: darkest at the edge and gone a short way out. Black on the dark page needs more to show. */
-.landing-hero-crease {
-  position: absolute;
-  inset-inline: 0;
-  height: 6rem;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.04) 40%, transparent);
-}
-
-.dark .landing-hero-crease {
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.15) 40%, transparent);
-}
-
-/* Where the browser can tie an animation to scrolling, the shade deepens with the page's scroll
-   over its first 320px, rather than fading in at the first pixel. An animation outranks the page's
-   opacity classes, which remain for browsers without scroll timelines. */
-@supports (animation-timeline: scroll()) {
-  .landing-hero-crease {
-    animation: landing-hero-crease-in linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 320px;
-  }
-}
-
-@keyframes landing-hero-crease-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* A graph-paper grid behind a light landing section, in a faint tint of the page's ink: rows at a
-   steady rhythm here, and columns the section draws itself, on the landing header's column lines. It
-   fills its positioned parent and fades in from the top, so the section above flows into it. */
-.landing-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--bo-fg) 7%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 100% 56px;
-  mask-image: linear-gradient(transparent, #000 45%);
-}
-
 /* The agent's face (AgentFace): the logo's three colors swirling in a rounded square, under a soft
    highlight, with two white eyes. The swirl is a blurred conic gradient larger than the face,
    turning, and clipped by it. The eyes carry a faint shadow, so they keep their shape as the yellow
@@ -992,7 +942,11 @@
    it is hovered or focused, in its link or as the link or button itself. It is drawn over the button's own
    border: a conic gradient whose middle is cut away, so only a 2px rim shows. It fades in and out
    slowly. Its angle is a registered property, so it can be animated; with reduced motion the ring
-   shows but stays still. */
+   shows but stays still. A ringed element without a border of its own, such as a segment of the
+   preview's timeline, sets --bo-pill-ring-inset to 0px, so the ring stays inside it rather than
+   being clipped where it meets its container's edge. --bo-pill-ring-widths sets the rim on each
+   side, as padding does: the timeline's segments show only a top line, 2px 0 0, where the turning
+   gradient reads as colors sweeping along it. */
 @property --bo-pill-ring-angle {
   syntax: "<angle>";
   inherits: false;
@@ -1005,8 +959,8 @@
 
 .bo-pill-ring::before {
   position: absolute;
-  inset: -1px;
-  padding: 2px;
+  inset: var(--bo-pill-ring-inset, -1px);
+  padding: var(--bo-pill-ring-widths, 2px);
   border-radius: inherit;
   background: conic-gradient(from var(--bo-pill-ring-angle), #ff2d87, #ffd60a, #7a3cff, #ff2d87);
   content: "";
@@ -1026,7 +980,9 @@
 }
 
 :is(a:hover, a:focus-visible) > .bo-pill-ring::before,
-.bo-pill-ring:is(:hover, :focus-visible)::before {
+.bo-pill-ring:is(:hover, :focus-visible)::before,
+/* The current step of a row of ringed pills keeps its ring, as the preview's playing chapter does. */
+.bo-pill-ring[aria-current]::before {
   opacity: 1;
 }
 
@@ -1038,6 +994,136 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bo-pill-ring::before {
+    animation: none;
+  }
+}
+
+/* Words in the ring's colors (bo-pill-ring), sweeping through them as the ring turns: a gradient
+   twice the words' width, clipped to their letters and slid by its own width, so the loop has no
+   seam. The yellow is darkened to #e0a400, since the ring's own yellow vanishes as text on a light
+   band. With reduced motion the colors stay still; in forced colors the words take the text color. */
+.bo-ring-ink {
+  background: linear-gradient(90deg, #ff2d87, #e0a400, #7a3cff, #ff2d87) 0 0 / 200% 100% repeat-x;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bo-ring-ink-sweep 4.8s linear infinite;
+}
+
+@keyframes bo-ring-ink-sweep {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bo-ring-ink {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bo-ring-ink {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+/* The hero's sky (LandingHeroDawn), passing through the mark's colors in their order, violet, pink,
+   then yellow, and back the same way, about a minute each way. Each is darkened until white copy
+   reads on it, and the glow on the right is always the next color along. The colors are registered
+   properties, so the gradients between them animate. With reduced motion it stays violet. */
+@property --landing-hero-dawn-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #3b3585;
+}
+
+@property --landing-hero-dawn-upper {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #463c96;
+}
+
+@property --landing-hero-dawn-lower {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #5444a5;
+}
+
+@property --landing-hero-dawn-foot {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #634db2;
+}
+
+@property --landing-hero-dawn-glow {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: rgb(150 120 230 / 0.22);
+}
+
+.landing-hero-dawn {
+  background:
+    radial-gradient(ellipse 60% 50% at 85% 100%, var(--landing-hero-dawn-glow), transparent 75%),
+    linear-gradient(
+      to bottom,
+      var(--landing-hero-dawn-top) 0%,
+      var(--landing-hero-dawn-upper) 45%,
+      var(--landing-hero-dawn-lower) 75%,
+      var(--landing-hero-dawn-foot) 100%
+    );
+  /* A slight drift within the mark's violet, from indigo toward a warmer purple and back, so the sky
+     lives without ever leaving purple. */
+  animation: landing-hero-dawn-spectrum 120s ease-in-out infinite alternate;
+}
+
+@keyframes landing-hero-dawn-spectrum {
+  0% {
+    --landing-hero-dawn-top: #3b3585;
+    --landing-hero-dawn-upper: #463c96;
+    --landing-hero-dawn-lower: #5444a5;
+    --landing-hero-dawn-foot: #634db2;
+    --landing-hero-dawn-glow: rgb(150 120 230 / 0.22);
+  }
+  100% {
+    --landing-hero-dawn-top: #41348a;
+    --landing-hero-dawn-upper: #4d3b9b;
+    --landing-hero-dawn-lower: #5c43aa;
+    --landing-hero-dawn-foot: #6c4cb7;
+    --landing-hero-dawn-glow: rgb(170 125 235 / 0.26);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-dawn {
+    animation: none;
+  }
+}
+
+/* The hero's mountains, drawn two tiles wide at their own width along the hero's foot. They start
+   with the first tile's peaks right of the center, as the range was drawn for a 1440-wide screen,
+   and drift one tile to the left, about 18px a second, before starting over where the second tile
+   stands exactly where the first began. Screens wider than a tile, 4320px, would see its end. */
+.landing-hero-ridges {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 2160px);
+  max-width: none;
+  animation: landing-hero-ridges-drift 240s linear infinite;
+}
+
+@keyframes landing-hero-ridges-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-4320px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-ridges {
     animation: none;
   }
 }

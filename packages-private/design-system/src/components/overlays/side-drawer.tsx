@@ -547,7 +547,7 @@ export function SideDrawerHeader({ children }: { children: ReactNode }) {
   return (
     // Matches the Backoffice shell's header: its background, and its height, which the shell keeps
     // in --bo-shell-top; outside the shell, the top bar's 64px of content plus its 1px bottom border.
-    <header className="flex h-[var(--bo-shell-top,calc(--spacing(16)+1px))] shrink-0 items-center gap-1 border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)] px-3 pt-[env(safe-area-inset-top)] group-data-typing/drawer:hidden">
+    <header className="flex h-[var(--bo-shell-top,calc(--spacing(16)+1px))] shrink-0 items-center gap-space-050 border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)] px-space-100 pt-[env(safe-area-inset-top)] group-data-typing/drawer:hidden">
       {children}
     </header>
   );

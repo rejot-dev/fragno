@@ -29,9 +29,12 @@ export function SidebarNavigationItem({
       title={collapsed ? item.label : undefined}
       className={cn(
         "flex min-h-11 items-center rounded-[4px] border text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
-        // With the nav's px-4 and this 1px border, pl puts the icon slot at the selector's pl-5, so
-        // icons center under the workspace tile and labels line up with the selector's label.
-        collapsed ? "justify-center px-0" : "pr-3 pl-[calc(--spacing(1)-1px)]",
+        // With the nav's px-space-150 and this 1px border, pl puts the icon slot at the selector's
+        // pl-space-200, so icons center under the workspace tile and labels line up with the
+        // selector's label.
+        collapsed
+          ? "justify-center px-0"
+          : "pr-space-100 pl-[calc(var(--spacing-space-200)-var(--spacing-space-150)-1px)]",
         item.active
           ? "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)]"
           : "border-transparent hover:bg-[var(--bo-panel-2)]",
@@ -42,12 +45,13 @@ export function SidebarNavigationItem({
         <Icon name={item.icon} className="size-4 text-[var(--bo-muted)]" strokeWidth={1.75} />
       </span>
       {collapsed ? null : (
-        // The margins sum to 3.5 (the selector's mr-1 + gap-2.5 after its tile) so labels stay
-        // aligned, and centre the line between the glyph and the label: the size-4 glyph leaves 2 of
-        // slot padding on its right, giving 5.5 of visible space to split around the 1px line.
+        // The margins and the 1px line sum to the selector's mr-space-050 + gap-space-100 after its
+        // tile, so labels stay aligned, and centre the line between the glyph and the label: the
+        // size-4 glyph leaves 2 spacing units of slot padding on its right, which the left margin
+        // makes up for.
         <span
           aria-hidden="true"
-          className="mr-[calc(--spacing(2.75)-0.5px)] ml-[calc(--spacing(0.75)-0.5px)] h-6 w-px shrink-0 bg-[var(--bo-border)]"
+          className="mr-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px+var(--spacing)*2)/2)] ml-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px-var(--spacing)*2)/2)] h-6 w-px shrink-0 bg-[var(--bo-border)]"
         />
       )}
       {/* The brand font's ascent is far taller than its caps, so an untrimmed line box centres the
@@ -66,7 +70,7 @@ export function MobileNavigationItem({ item }: { item: NavigationItem }) {
       prefetch="intent"
       aria-current={item.active ? "page" : undefined}
       className={cn(
-        "relative flex min-h-11 min-w-0 items-center justify-center border-b-2 px-1 text-[9px] font-semibold tracking-[0.1em] uppercase transition-[scale,background-color,border-color,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none focus-visible:ring-inset active:scale-[0.96]",
+        "relative flex min-h-11 min-w-0 items-center justify-center border-b-2 px-space-050 text-[9px] font-semibold tracking-[0.1em] uppercase transition-[scale,background-color,border-color,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none focus-visible:ring-inset active:scale-[0.96]",
         item.active
           ? "border-[color:var(--bo-accent)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)]"
           : "border-transparent text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]",
@@ -80,7 +84,7 @@ export function MobileNavigationItem({ item }: { item: NavigationItem }) {
 // Icon over label, sized for a thumb; the current destination takes the foreground colour.
 function bottomNavigationClassName(active: boolean) {
   return cn(
-    "flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-semibold transition-[scale,color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset active:scale-[0.96]",
+    "flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-space-050 text-[10px] font-semibold transition-[scale,color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset active:scale-[0.96]",
     active ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted-2)] hover:text-[var(--bo-fg)]",
   );
 }
@@ -107,7 +111,7 @@ export function BottomNavigationItem({ item }: { item: NavigationItem }) {
       className={bottomNavigationClassName(item.active)}
     >
       <BottomNavigationGlyph icon={item.icon} active={item.active} />
-      <span className="max-w-full truncate px-1">{item.label}</span>
+      <span className="max-w-full truncate px-space-050">{item.label}</span>
     </Link>
   );
 }
@@ -138,7 +142,7 @@ export function BottomNavigationButton({
       className={bottomNavigationClassName(active)}
     >
       <BottomNavigationGlyph icon={icon} active={active} />
-      <span className="max-w-full truncate px-1">{label}</span>
+      <span className="max-w-full truncate px-space-050">{label}</span>
     </button>
   );
 }

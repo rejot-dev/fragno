@@ -80,12 +80,12 @@ export function FormDialog({
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title={title} description={description}>
-        <Form method="post" className="space-y-5">
+        <Form method="post" className="space-y-space-200">
           <input type="hidden" name="intent" value={intent} />
           <input type="hidden" name="resultIntent" value={resultIntent} />
           {children}
           {answered ? <FormError result={result} intent={resultIntent} /> : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-space-100">
             <Button
               variant="ghost"
               onClick={() => {

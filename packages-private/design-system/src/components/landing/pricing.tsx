@@ -1,0 +1,274 @@
+import { useState, type ReactNode } from "react";
+
+import { cn } from "../../cn";
+import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls/pill-button";
+import { Icon, type IconName } from "../icon";
+import {
+  LANDING_SECTION_INTRO_CLASS_NAME,
+  LANDING_SECTION_TITLE_CLASS_NAME,
+  LandingColumn,
+} from "./landing-section";
+
+const CONTACT_HREF = "mailto:founders@rejot.dev";
+const SEAT_PRICE_EUR = 100;
+
+// What every plan gets without a limit: the product is the same on every plan, and the plans differ
+// only in who uses it and how much.
+const EVERY_PLAN: readonly { icon: IconName; title: string; body: string }[] = [
+  {
+    icon: "terminal",
+    title: "MCP",
+    body: "Connect your own AI assistant to your workspace over MCP.",
+  },
+  {
+    icon: "link",
+    title: "Unlimited integrations",
+    body: "Connect every tool your business runs on, at no extra cost.",
+  },
+  {
+    icon: "git-branch",
+    title: "Unlimited workflows",
+    body: "Automate as many processes as you have, on any plan.",
+  },
+];
+
+/**
+ * The three plans side by side: Individual free to start, Professional per seat, and Enterprise on request,
+ * each with a small picture of what it buys. Professional is set in a violet gradient,
+ * so the plan most teams pick leads. Under them, what every plan includes.
+ */
+export function LandingPricing() {
+  return (
+    <section aria-labelledby="landing-pricing" className="text-(--bo-fg)">
+      <LandingColumn>
+        <h2 id="landing-pricing" className={LANDING_SECTION_TITLE_CLASS_NAME}>
+          Start free. Add your team when it runs.
+        </h2>
+        <p className={LANDING_SECTION_INTRO_CLASS_NAME}>
+          Every plan is all of Leyway. Try it on your own processes, then pay per seat once your
+          team runs the business on it.
+        </p>
+        {/* The cards are rows of one grid, so side by side their prices, pictures, and actions
+            start level however their summaries wrap. Side by side they join into one strip, with
+            the featured card standing out of it above and below; the grid's vertical margin makes
+            room for that overhang. */}
+        <ul className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-cards md:mt-[calc(var(--spacing-heading)+var(--spacing-space-300))] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-0">
+          <PricingTier
+            name="Individual"
+            summary="Try Leyway on your own processes."
+            price="€0"
+            cadence="per month"
+            featured={false}
+            action={
+              <PillButtonLink
+                to="/backoffice/sign-up"
+                variant="outlined"
+                size="default"
+                ring={true}
+              >
+                <PillLabel>Start for free</PillLabel>
+                <PillArrow />
+              </PillButtonLink>
+            }
+            picture={null}
+          />
+          <PricingTier
+            name="Professional"
+            summary="For teams running their business on Leyway every day."
+            price={`€${SEAT_PRICE_EUR}`}
+            cadence="per seat per month"
+            featured
+            action={<ContactAction variant="filled" />}
+            picture={<SeatCalculator />}
+          />
+          <PricingTier
+            name="Enterprise"
+            summary="For organizations with their own scale, security, and contract needs."
+            price="Custom"
+            cadence={null}
+            featured={false}
+            action={<ContactAction variant="outlined" />}
+            picture={null}
+          />
+        </ul>
+        <div className="mt-heading border-t border-(--bo-border) pt-heading md:mt-[calc(var(--spacing-heading)+var(--spacing-space-300))]">
+          <h3 className="text-sm text-(--bo-muted)">Every plan includes</h3>
+          <ul className="mt-space-300 grid grid-cols-[minmax(0,1fr)] gap-cards md:grid-cols-[repeat(3,minmax(0,1fr))]">
+            {EVERY_PLAN.map((item) => (
+              <li key={item.title} className="flex gap-space-150">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-(--bo-border) bg-(--bo-panel)">
+                  <Icon name={item.icon} className="size-4" />
+                </span>
+                <div>
+                  <p className="text-base leading-6 font-medium">{item.title}</p>
+                  <p className="mt-space-050 text-sm leading-6 text-pretty text-(--bo-muted)">
+                    {item.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </LandingColumn>
+    </section>
+  );
+}
+
+function PricingTier({
+  name,
+  summary,
+  price,
+  cadence,
+  featured,
+  action,
+  picture,
+}: {
+  name: string;
+  summary: string;
+  price: string;
+  cadence: string | null;
+  featured: boolean;
+  action: ReactNode;
+  picture: ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        "row-span-4 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 rounded-[14px] border p-card",
+        // The featured card redefines the page's colors, as the get-started band does, so its text,
+        // rules, pictures, and pills take white ink without saying so. Its shadow lifts it off the
+        // page, like the section frames'.
+        // Side by side, the outer cards give up their inner border and corners to the featured card
+        // between them, and turn back from it on the edge they share, so their outer edges recede
+        // and the three fan out around the featured card.
+        "md:first:rounded-r-none md:first:border-r-0 md:last:rounded-l-none md:last:border-l-0",
+        "md:first:origin-right md:first:[transform:perspective(1400px)_rotateY(-6deg)] md:last:origin-left md:last:[transform:perspective(1400px)_rotateY(6deg)]",
+        featured
+          ? // It reaches past its neighbours by space-300 at the top and bottom. Its padding grows by
+            // the same amount, so its content still shares the grid's rows with theirs.
+            // A quiet gradient from deep indigo to the get-started band's violet, dark enough that
+            // white text keeps at least 6:1. --bo-bg is its darkest stop, the ink of its filled pill.
+            "relative z-10 border-transparent bg-[linear-gradient(160deg,#231a5c_0%,#3d2f99_55%,#5a3fc0_100%)] md:-my-space-300 md:py-[calc(var(--spacing-card)+var(--spacing-space-300))] text-(--bo-fg) shadow-[0_1px_2px_rgb(11_11_10/0.06),0_24px_48px_-24px_rgb(70_60_150/0.6)] [--bo-bg:#231a5c] [--bo-border:rgb(255_255_255/0.24)] [--bo-fg:#ffffff] [--bo-muted:rgb(255_255_255/0.78)]"
+          : "border-(--bo-border) bg-(--bo-panel)",
+      )}
+    >
+      <div>
+        <h3 className="font-heading text-2xl leading-8 font-medium tracking-[-0.02em]">{name}</h3>
+        <p className="mt-space-100 text-sm leading-6 text-pretty text-(--bo-muted)">{summary}</p>
+      </div>
+      <p className="mt-space-400 flex flex-wrap items-baseline gap-x-space-100">
+        <span className="font-heading text-[clamp(2.25rem,3.6vw,3rem)] leading-none font-medium tracking-[-0.03em]">
+          {price}
+        </span>
+        {cadence === null ? null : <span className="text-sm text-(--bo-muted)">{cadence}</span>}
+      </p>
+      {/* A tier without a picture still fills the row, so its action stays level with the others'. */}
+      {picture === null ? (
+        <div />
+      ) : (
+        <div className="mt-space-400 border-t border-(--bo-border) pt-space-300">{picture}</div>
+      )}
+      <div className="pt-space-400">{action}</div>
+    </li>
+  );
+}
+
+// A tier's picture sits on a wash of the page's own background inside the card, so on the
+// gradient card the gradient shows through it, and on the others it reads as an inset.
+const INSET_CLASS_NAME =
+  "rounded-lg border border-(--bo-border) bg-[color-mix(in_srgb,var(--bo-bg)_55%,transparent)]";
+const CAPTION_CLASS_NAME = "mt-space-150 text-sm leading-6 text-(--bo-muted)";
+
+const MAX_SEATS = 50;
+// More seats than this are shown as a count, so the stack keeps to one line in a narrow card.
+const SHOWN_SEATS = 6;
+
+/** What Professional costs a team, worked out as the reader picks how many seats they need. */
+function SeatCalculator() {
+  const [seats, setSeats] = useState(5);
+  return (
+    <div>
+      <div
+        className={cn(
+          INSET_CLASS_NAME,
+          "flex items-center gap-space-150 px-space-150 py-space-100",
+        )}
+      >
+        {/* A face per seat, overlapping like a team's avatars. */}
+        <div aria-hidden="true" className="flex min-w-0 flex-1 items-center overflow-hidden">
+          {Array.from({ length: Math.min(seats, SHOWN_SEATS) }, (_, seat) => (
+            <span
+              key={seat}
+              className="-ml-space-100 flex size-7 items-center justify-center rounded-full border-2 border-(--bo-bg) bg-(--bo-fg) text-(--bo-bg) first:ml-0"
+            >
+              <Icon name="user" className="size-3.5" strokeWidth={2.5} />
+            </span>
+          ))}
+          {seats > SHOWN_SEATS ? (
+            <span className="ml-space-100 text-xs text-(--bo-muted) tabular-nums">
+              +{seats - SHOWN_SEATS}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-space-100">
+          <SeatButton
+            icon="minus"
+            label="Remove a seat"
+            disabled={seats === 1}
+            onClick={() => setSeats(seats - 1)}
+          />
+          <span className="w-6 text-center font-mono text-sm tabular-nums">{seats}</span>
+          <SeatButton
+            icon="plus"
+            label="Add a seat"
+            disabled={seats === MAX_SEATS}
+            onClick={() => setSeats(seats + 1)}
+          />
+        </div>
+      </div>
+      <p className={CAPTION_CLASS_NAME}>
+        <output aria-live="polite">
+          {seats} {seats === 1 ? "seat" : "seats"} is{" "}
+          <span className="font-medium text-(--bo-fg) tabular-nums">
+            €{(seats * SEAT_PRICE_EUR).toLocaleString("en")}
+          </span>{" "}
+          a month, credits included.
+        </output>
+      </p>
+    </div>
+  );
+}
+
+function SeatButton({
+  icon,
+  label,
+  disabled,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-7 items-center justify-center rounded-full border border-(--bo-border) transition-colors hover:bg-(--bo-fg) hover:text-(--bo-bg) disabled:pointer-events-none disabled:opacity-40"
+    >
+      <Icon name={icon} className="size-3.5" strokeWidth={2.5} />
+    </button>
+  );
+}
+
+function ContactAction({ variant }: { variant: "filled" | "outlined" }) {
+  // It leaves the site for the mail client, so it is a plain link drawn as a pill.
+  return (
+    <a href={CONTACT_HREF} className={pillClassName({ variant, size: "default", ring: true })}>
+      <PillLabel>Contact us</PillLabel>
+      <PillArrow />
+    </a>
+  );
+}

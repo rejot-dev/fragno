@@ -27,7 +27,7 @@ const PEOPLE: readonly LeywayBusinessCardPerson[] = [
 export const FrontAndBack = {
   args: PEOPLE[0],
   render: (person: LeywayBusinessCardPerson) => (
-    <div className="flex flex-wrap gap-8">
+    <div className="flex flex-wrap gap-space-300">
       <LeywayBusinessCardFront />
       <LeywayBusinessCardBack person={person} />
     </div>
@@ -37,7 +37,7 @@ export const FrontAndBack = {
 // Long names and roles are where a card's back runs out of room first.
 export function Team() {
   return (
-    <div className="flex flex-wrap gap-8">
+    <div className="flex flex-wrap gap-space-300">
       {PEOPLE.map((person) => (
         <LeywayBusinessCardBack key={person.name} person={person} />
       ))}

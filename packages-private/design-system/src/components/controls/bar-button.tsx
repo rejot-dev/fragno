@@ -14,9 +14,9 @@ type BarButtonText = { value: string; shown: "always" | "wide" } | null;
 
 function cellClassName(side: BarSide, text: BarButtonText, selected: boolean) {
   return cn(
-    "group flex shrink-0 cursor-pointer items-center justify-center gap-2 border-[color:var(--bo-border)] text-sm font-semibold text-[var(--bo-fg)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset",
+    "group flex shrink-0 cursor-pointer items-center justify-center gap-space-100 border-[color:var(--bo-border)] text-sm font-semibold text-[var(--bo-fg)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset",
     side === "start" ? "border-r" : "border-l",
-    text === null ? "w-12" : "px-4",
+    text === null ? "w-12" : "px-space-150",
     selected ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]",
   );
 }
@@ -43,7 +43,7 @@ function CellContent({
       </span>
       {text === null ? null : (
         // Set off from the cell's end, as the icon is from its start.
-        <span className={cn("pr-2", text.shown === "wide" && "hidden sm:inline")}>
+        <span className={cn("pr-space-100", text.shown === "wide" && "hidden sm:inline")}>
           {text.value}
         </span>
       )}

@@ -76,7 +76,7 @@ export default function BackofficeInternalsLayout({ loaderData }: Route.Componen
         trailing={null}
         options={null}
       />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
         <Outlet context={{ ...backofficeContext, ...loaderData }} />
       </div>
     </div>

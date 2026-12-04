@@ -110,7 +110,7 @@ export function ErrorBoundary() {
       sitesDomain={layoutData?.sitesDomain ?? null}
       isLoading={false}
     >
-      <div className="space-y-4">
+      <div className="space-y-space-150">
         <BackofficePageHeader
           breadcrumbs={[{ label: "Leyway", to: "/backoffice" }, { label: "Error" }]}
           eyebrow="Leyway"
@@ -124,7 +124,7 @@ export function ErrorBoundary() {
           }
           actions={
             organizationNotFound ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-space-100">
                 {currentOrganizationPath ? (
                   <ButtonLink to={currentOrganizationPath} variant="accent">
                     Open current organization
@@ -141,14 +141,14 @@ export function ErrorBoundary() {
             )
           }
         />
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
           {status ? <p>Error code: {status}</p> : null}
           {debugDetails ? (
-            <details className="mt-3" open>
+            <details className="mt-space-100" open>
               <summary className="cursor-pointer text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                 Error details
               </summary>
-              <pre className="mt-3 max-h-[60vh] overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-xs whitespace-pre-wrap text-[var(--bo-fg)]">
+              <pre className="mt-space-100 max-h-[60vh] overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-xs whitespace-pre-wrap text-[var(--bo-fg)]">
                 {debugDetails}
               </pre>
             </details>

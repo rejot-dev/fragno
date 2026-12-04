@@ -350,7 +350,7 @@ export function ComposerInteractive() {
   return (
     <div className="flex h-[22rem] flex-col border border-dashed border-[color:var(--bo-border)]">
       <ChatAttachmentDropZone disabled={false} onFiles={uploads.add}>
-        <div className="flex flex-1 flex-col justify-end p-4">
+        <div className="flex flex-1 flex-col justify-end p-space-150">
           <Column>
             <AttachmentComposer attachments={uploads.items} onFiles={uploads.add} />
           </Column>
@@ -449,7 +449,7 @@ export function DraggingFiles() {
   return (
     <div className="flex h-[22rem] flex-col border border-[color:var(--bo-border)]">
       <ChatAttachmentDropZone disabled={false} onFiles={() => undefined}>
-        <div className="flex flex-1 flex-col justify-end p-4">
+        <div className="flex flex-1 flex-col justify-end p-space-150">
           <Column>
             <AttachmentComposer attachments={[]} onFiles={() => undefined} />
           </Column>
@@ -499,13 +499,13 @@ export function StartWithAttachments() {
               placeholder="Message Bookkeeper"
               defaultValue="Book these for October."
             />
-            <div className="mt-2">
+            <div className="mt-space-100">
               <ChatComposerAttachments attachments={uploads.items} />
             </div>
             <ChatStartFooter
               note="Billing organization: Acme Bookkeeping"
               action={
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-space-100">
                   <ChatComposerAttachButton disabled={false} onFiles={uploads.add} />
                   <Button type="submit" variant="solid">
                     Send

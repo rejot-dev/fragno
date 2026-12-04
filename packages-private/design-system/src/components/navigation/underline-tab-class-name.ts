@@ -6,7 +6,7 @@ import { cn } from "../../cn";
 type UnderlineTabState = "selected" | "idle" | "disabled";
 
 const BASE =
-  "relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[4px] px-2 text-sm font-semibold whitespace-nowrap outline-none transition-[color] duration-150 ease-out after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition-[background-color] after:duration-150 after:ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0";
+  "relative inline-flex min-h-10 shrink-0 items-center gap-space-100 rounded-[4px] px-space-100 text-sm font-semibold whitespace-nowrap outline-none transition-[color] duration-150 ease-out after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition-[background-color] after:duration-150 after:ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset [&_svg]:size-4 [&_svg]:shrink-0";
 
 const STATES: Record<UnderlineTabState, string> = {
   selected: "text-[var(--bo-fg)] after:bg-[var(--bo-accent)]",

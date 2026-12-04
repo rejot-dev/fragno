@@ -176,7 +176,7 @@ export function ChatWorkflow({
           : "border-[color:var(--bo-border-strong)]",
       )}
     >
-      <header className="flex min-h-11 min-w-0 items-center gap-3 py-1.5 pr-1.5 pl-3">
+      <header className="flex min-h-11 min-w-0 items-center gap-space-100 py-space-050 pr-space-050 pl-space-100">
         <Icon name="share-2" className="size-3.5 flex-none text-[var(--bo-muted-2)]" />
         <p className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--bo-fg)]">
           {nameTo === null ? (
@@ -202,7 +202,7 @@ export function ChatWorkflow({
               onClick={() => {
                 setStepsOpenFor(stepsOpen ? null : shown.id);
               }}
-              className="flex min-h-8 w-full items-center gap-1.5 px-3 text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)] focus-visible:text-[var(--bo-fg)] focus-visible:outline-none"
+              className="flex min-h-8 w-full items-center gap-space-050 px-space-100 text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)] focus-visible:text-[var(--bo-fg)] focus-visible:outline-none"
             >
               <Icon
                 name="chevron-right"
@@ -211,13 +211,13 @@ export function ChatWorkflow({
               Steps
             </button>
           )}
-          {stepsOpen ? <div className="px-1.5">{steps}</div> : null}
+          {stepsOpen ? <div className="px-space-050">{steps}</div> : null}
         </div>
       )}
       {entryCount > 1 ? (
         <nav
           aria-label={`${name} steps`}
-          className="flex min-w-0 items-center gap-1 border-t border-[color:var(--bo-border)] pr-1.5 pl-1"
+          className="flex min-w-0 items-center gap-space-050 border-t border-[color:var(--bo-border)] pr-space-050 pl-space-050"
         >
           <StepStrip shownIndex={shownIndex}>
             {elements.map((element, index) => (
@@ -254,7 +254,7 @@ export function ChatWorkflow({
               </UnderlineToggleButton>
             )}
           </StepStrip>
-          <span className="px-1 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+          <span className="px-space-050 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
             {shownIndex + 1}/{entryCount}
           </span>
           <StepButton
@@ -276,7 +276,10 @@ export function ChatWorkflow({
         </nav>
       ) : null}
       {shown !== null ? (
-        <div key={shown.id} className="bo-chat-enter border-t border-[color:var(--bo-border)] p-3">
+        <div
+          key={shown.id}
+          className="bo-chat-enter border-t border-[color:var(--bo-border)] p-space-100"
+        >
           {shown.kind === "step" && !(needsInput && shownIndex === newestIndex) ? (
             // A disabled fieldset locks every control inside, whatever rendered them.
             <fieldset disabled className="m-0 min-w-0 border-0 p-0">
@@ -289,7 +292,7 @@ export function ChatWorkflow({
       ) : pending?.kind === "loading" ? (
         <p
           aria-live="polite"
-          className="flex min-h-20 items-center border-t border-[color:var(--bo-border)] px-3 text-xs text-[var(--bo-muted)]"
+          className="flex min-h-20 items-center border-t border-[color:var(--bo-border)] px-space-100 text-xs text-[var(--bo-muted)]"
         >
           <span className="bo-shimmer-text">{PENDING_LABEL.loading}</span>
         </p>
@@ -297,7 +300,7 @@ export function ChatWorkflow({
       {error === null ? null : (
         <p
           role="alert"
-          className="border-t border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] px-3 py-2 text-xs leading-5 [overflow-wrap:anywhere] text-[var(--bo-failed)]"
+          className="border-t border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] px-space-100 py-space-100 text-xs leading-5 [overflow-wrap:anywhere] text-[var(--bo-failed)]"
         >
           {error}
         </p>
@@ -330,7 +333,7 @@ function StepStrip({ shownIndex, children }: { shownIndex: number; children: Rea
   return (
     <div
       ref={strip}
-      className="relative flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto"
+      className="relative flex min-w-0 flex-1 [scrollbar-width:none] gap-space-050 overflow-x-auto"
     >
       {children}
     </div>
@@ -354,7 +357,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="min-h-8 px-1.5"
+      className="min-h-8 px-space-050"
     >
       <Icon name={icon} className="size-3.5" />
     </Button>
@@ -387,7 +390,7 @@ export function ChatWorkflowInputRequest({
     return null;
   }
   return (
-    <div className="bo-chat-enter mb-2 flex min-h-11 min-w-0 items-center gap-3 rounded-[4px] border border-[color:var(--bo-waiting)] bg-[var(--bo-panel)] py-1.5 pr-1.5 pl-3 text-xs shadow-[var(--bo-popover-shadow)]">
+    <div className="bo-chat-enter mb-space-100 flex min-h-11 min-w-0 items-center gap-space-100 rounded-[4px] border border-[color:var(--bo-waiting)] bg-[var(--bo-panel)] py-space-050 pr-space-050 pl-space-100 text-xs shadow-[var(--bo-popover-shadow)]">
       <ActivityMarkerDot marker="notification" />
       <p className="min-w-0 flex-1 truncate">
         <span className="font-medium text-[var(--bo-fg)]">{first.name}</span>
@@ -403,7 +406,7 @@ export function ChatWorkflowInputRequest({
         onClick={() => {
           onShow(first.id);
         }}
-        className="min-h-8 px-2.5 text-xs"
+        className="min-h-8 px-space-100 text-xs"
       >
         Show
       </Button>

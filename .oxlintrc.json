@@ -5,6 +5,7 @@
     "./packages-private/oxlint-plugins/tsdown-exports-sync.js",
     "./packages-private/oxlint-plugins/fragment-dev-browser-exports.js",
     "./packages-private/oxlint-plugins/docs-icons-sync.js",
+    "./packages-private/oxlint-plugins/design-system-spacing.js",
     "./packages-private/oxlint-plugins/vitest-assert-json-response.js",
     "./packages-private/oxlint-plugins/zod-inline-schema-definitions.js",
     "./packages-private/oxlint-plugins/zod-v4-object-factories.js",
@@ -205,6 +206,25 @@
     "unicorn/number-literal-case": "off"
   },
   "overrides": [
+    {
+      "files": [
+        "apps/backoffice/**/*.ts",
+        "apps/backoffice/**/*.tsx",
+        "apps/bookkeeping/**/*.ts",
+        "apps/bookkeeping/**/*.tsx",
+        "packages-private/design-system/**/*.ts",
+        "packages-private/design-system/**/*.tsx",
+        "packages-private/backoffice-ui/**/*.ts",
+        "packages-private/backoffice-ui/**/*.tsx",
+        "packages-private/backoffice-chat/**/*.ts",
+        "packages-private/backoffice-chat/**/*.tsx",
+        "packages-private/backoffice-conversation/**/*.ts",
+        "packages-private/backoffice-conversation/**/*.tsx"
+      ],
+      "rules": {
+        "design-system-spacing/use-spacing-scale": "error"
+      }
+    },
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       "rules": {

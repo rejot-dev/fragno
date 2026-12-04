@@ -34,14 +34,14 @@ export function HubDetail({
   detail: ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center px-3 text-center">
+    <div className="flex h-full flex-col items-center justify-center px-space-100 text-center">
       <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         {eyebrow}
       </p>
-      <p className="mt-1 line-clamp-2 text-[15px] leading-tight font-semibold break-words text-[var(--bo-fg)]">
+      <p className="mt-space-050 line-clamp-2 text-[15px] leading-tight font-semibold break-words text-[var(--bo-fg)]">
         {title}
       </p>
-      <div className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--bo-muted)]">
+      <div className="mt-space-050 line-clamp-2 text-[11px] leading-snug text-[var(--bo-muted)]">
         {detail}
       </div>
     </div>

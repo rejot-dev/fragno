@@ -9,7 +9,8 @@ import {
 } from "./stacked-table-class-names";
 
 // Panels are a titled rule over their content rather than cards, so a page of them stays flat.
-const panelHeaderClassName = "flex h-9 items-center gap-2 border-b border-[color:var(--bo-border)]";
+const panelHeaderClassName =
+  "flex h-9 items-center gap-space-100 border-b border-[color:var(--bo-border)]";
 const panelTitleClassName = "text-sm font-semibold text-[var(--bo-fg)]";
 
 /**
@@ -42,7 +43,7 @@ export function Panel({
 /** A panel's last row, such as a link to the page that shows everything the panel summarizes. */
 export function PanelFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center justify-end gap-4 border-t border-[color:var(--bo-border)] py-2 text-xs">
+    <div className="flex items-center justify-end gap-space-150 border-t border-[color:var(--bo-border)] py-space-100 text-xs">
       {children}
     </div>
   );
@@ -50,7 +51,7 @@ export function PanelFooter({ children }: { children: ReactNode }) {
 
 /** What a panel says in place of content it does not have yet. */
 export function PanelEmpty({ children }: { children: ReactNode }) {
-  return <p className="py-5 text-sm text-pretty text-[var(--bo-muted)]">{children}</p>;
+  return <p className="py-space-200 text-sm text-pretty text-[var(--bo-muted)]">{children}</p>;
 }
 
 const columnLabelClassName =
@@ -84,7 +85,7 @@ export function PanelTable({
             <tr className="border-b border-[color:var(--bo-border)] max-sm:flex">
               <th
                 scope="col"
-                className={`h-9 pr-4 max-sm:flex max-sm:items-center ${panelTitleClassName}`}
+                className={`h-9 pr-space-150 max-sm:flex max-sm:items-center ${panelTitleClassName}`}
               >
                 {title}
               </th>
@@ -92,7 +93,7 @@ export function PanelTable({
                 <th
                   key={column.label}
                   scope="col"
-                  className={`${columnLabelClassName} ${index === columns.length - 1 ? "pl-3" : "px-3"} ${column.align === "end" ? "text-right" : ""} max-sm:hidden`}
+                  className={`${columnLabelClassName} ${index === columns.length - 1 ? "pl-space-100" : "px-space-100"} ${column.align === "end" ? "text-right" : ""} max-sm:hidden`}
                 >
                   {column.label}
                 </th>
@@ -107,7 +108,7 @@ export function PanelTable({
         </table>
       </div>
       {empty === null ? null : (
-        <p className="hidden py-5 text-sm text-pretty text-[var(--bo-muted)] [div:has(tbody:empty)+&]:block">
+        <p className="hidden py-space-200 text-sm text-pretty text-[var(--bo-muted)] [div:has(tbody:empty)+&]:block">
           {empty}
         </p>
       )}
@@ -130,8 +131,10 @@ export function PanelTableRow({
   cells: readonly ReactNode[];
 }) {
   return (
-    <tr className={`${stackedTableRowClassName} max-sm:py-2.5`}>
-      <td className={`max-w-[18rem] py-2 pr-4 max-sm:max-w-none ${stackedTableTitleCellClassName}`}>
+    <tr className={`${stackedTableRowClassName} max-sm:py-space-100`}>
+      <td
+        className={`max-w-[18rem] py-space-100 pr-space-150 max-sm:max-w-none ${stackedTableTitleCellClassName}`}
+      >
         {title}
       </td>
       {cells.map((cell, index) => {
@@ -143,10 +146,10 @@ export function PanelTableRow({
             // oxlint-disable-next-line no-array-index-key
             key={index}
             data-label={column?.label}
-            className={`py-2 ${index === cells.length - 1 ? "pl-3" : "px-3"} ${stackedTableCellClassName}`}
+            className={`py-space-100 ${index === cells.length - 1 ? "pl-space-100" : "px-space-100"} ${stackedTableCellClassName}`}
           >
             <span
-              className={`flex items-center gap-3 whitespace-nowrap ${align} max-sm:justify-start max-sm:text-left`}
+              className={`flex items-center gap-space-100 whitespace-nowrap ${align} max-sm:justify-start max-sm:text-left`}
             >
               {cell}
             </span>

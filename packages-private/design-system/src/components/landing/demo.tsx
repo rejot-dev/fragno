@@ -85,7 +85,7 @@ export function LandingDemo() {
 
   return (
     <div className="border border-[color:var(--bo-border)] bg-[var(--bo-bg)] shadow-[var(--bo-panel-shadow)]">
-      <div className="mx-auto max-w-3xl px-4 pt-8 pb-2 sm:px-8 sm:pt-10">
+      <div className="mx-auto max-w-3xl px-space-150 pt-space-300 pb-space-100 sm:px-space-300 sm:pt-space-400">
         <ChatUserMessage time={null} attachments={null}>
           <p>
             When someone fills in our contact form, qualify them, add them to HubSpot, and tell
@@ -179,7 +179,7 @@ function ReviewReply({ onSend, onSkip }: { onSend: (reply: string) => void; onSk
   const [reply, setReply] = useState(DRAFT_REPLY);
   return (
     <form
-      className="space-y-3"
+      className="space-y-space-100"
       onSubmit={(event) => {
         event.preventDefault();
         onSend(reply);
@@ -206,14 +206,14 @@ function ReviewReply({ onSend, onSkip }: { onSend: (reply: string) => void; onSk
           }}
         />
       </Field>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="solid" className="min-h-10 px-4 text-xs">
+      <div className="flex flex-wrap gap-space-100">
+        <Button type="submit" variant="solid" className="min-h-10 px-space-150 text-xs">
           Send reply
         </Button>
         <Button
           type="button"
           variant="secondary"
-          className="min-h-10 px-4 text-xs"
+          className="min-h-10 px-space-150 text-xs"
           onClick={onSkip}
         >
           Don’t reply

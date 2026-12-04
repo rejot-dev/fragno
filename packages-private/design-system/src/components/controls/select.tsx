@@ -54,7 +54,7 @@ export function Select<TValue>({
       <BaseSelect.Trigger
         aria-label={ariaLabel}
         className={cn(
-          "bo-input group flex w-full cursor-pointer items-center gap-2 text-left data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+          "bo-input group flex w-full cursor-pointer items-center gap-space-100 text-left data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
           fieldDensityClassNames(density).control,
           className,
         )}
@@ -75,14 +75,14 @@ export function Select<TValue>({
         >
           <BaseSelect.Popup
             data-backoffice-root
-            className="bo-popover-surface flex max-h-72 origin-[var(--transform-origin)] flex-col gap-0.5 overflow-y-auto rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-1.5 text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+            className="bo-popover-surface flex max-h-72 origin-[var(--transform-origin)] flex-col gap-space-025 overflow-y-auto rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-050 text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
           >
             {options.map((option) => (
               <BaseSelect.Item
                 key={`${option.label}-${String(option.value)}`}
                 value={option.value}
                 className={cn(
-                  "grid cursor-pointer grid-cols-[1fr_auto] items-center gap-3 rounded-[4px] px-2.5 py-2 font-medium text-[var(--bo-fg)] transition-[background-color,box-shadow] duration-150 ease-out outline-none data-[highlighted]:bg-[var(--bo-panel-2)] data-[selected]:bg-[var(--bo-selected-bg)] data-[selected]:shadow-[var(--bo-selected-shadow)]",
+                  "grid cursor-pointer grid-cols-[1fr_auto] items-center gap-space-100 rounded-[4px] px-space-100 py-space-100 font-medium text-[var(--bo-fg)] transition-[background-color,box-shadow] duration-150 ease-out outline-none data-[highlighted]:bg-[var(--bo-panel-2)] data-[selected]:bg-[var(--bo-selected-bg)] data-[selected]:shadow-[var(--bo-selected-shadow)]",
                   density === "compact" ? "min-h-9 text-xs" : "min-h-10 text-sm",
                 )}
               >

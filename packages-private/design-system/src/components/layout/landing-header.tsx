@@ -11,12 +11,12 @@ import { useScrolled } from "./use-scrolled";
 // Mirrors the cells of the app's top bar, aligned to the page's content column. Every cell hugs
 // its item with the same padding. Once the page scrolls under the header, lines frame the cells and
 // the hero continues them downward; from md up, the hero's lines follow the cells' measured widths.
-const containerClassName = "mx-auto w-full max-w-landing px-7 sm:px-8 lg:px-12";
+const containerClassName = "mx-auto w-full max-w-landing px-page";
 // The hero draws its lines in its own ink, faintly, so they recede behind whatever it shows.
 const heroLineClassName = "border-current/8";
 // From md up, the cells reach this far past the content column on either side, so their outer
 // lines frame the hero's copy with the same room the logo and the last link get inside them.
-const outsetClassName = "md:-mx-4";
+const outsetClassName = "md:-mx-space-150";
 // The header publishes its columns here, on the document, for the hero's lines to follow.
 const COLUMNS_PROPERTY = "--landing-header-columns";
 
@@ -24,7 +24,7 @@ const COLUMNS_PROPERTY = "--landing-header-columns";
 // over light ones the header shows just its items.
 const cellSeparatorClassName =
   "border-transparent transition-[color,border-color,background-color] duration-400 ease-out group-data-[scrolled]/header:group-data-[over-dark]/header:border-[color-mix(in_srgb,var(--landing-header-ink)_12%,transparent)]";
-const navCellBaseClassName = `group/link flex items-center gap-2 whitespace-nowrap ${cellSeparatorClassName} text-sm no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset`;
+const navCellBaseClassName = `group/link flex items-center gap-space-100 whitespace-nowrap ${cellSeparatorClassName} text-sm no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset`;
 // Links rest a shade lighter than the ink and darken to it on hover.
 const navCellClassName = `${navCellBaseClassName} font-light text-[color-mix(in_srgb,var(--landing-header-ink)_68%,transparent)] hover:text-[var(--landing-header-ink)]`;
 
@@ -114,7 +114,7 @@ function usePublishedColumns() {
 }
 
 /**
- * Provides the public Leyway product header, Marketplace link, and app entry point.
+ * Provides the public Leyway product header and app entry point.
  * `startsOverDark` says whether the page opens on a dark surface marked `data-landing-dark`.
  * `nav` is the product's links and entry point; on pages that are already the way into the app,
  * only the way back home; or, on pages inside the app's flows such as approving a sign-in, what the
@@ -135,12 +135,13 @@ export function LandingHeader({
   return (
     // Clear with white ink over the page's dark surfaces, blurring what lies behind it so its
     // items stay legible over the hero's photo and copy. White with black ink over light surfaces,
-    // in both themes.
+    // in both themes. Its bottom border stays transparent, with no line under it, but keeps its
+    // pixel: the hero runs up behind the header by its height and that border.
     <header
       ref={headerRef}
       data-scrolled={scrolled || undefined}
       data-over-dark={overDarkSurface || undefined}
-      className="group/header sticky top-0 z-30 border-b border-transparent bg-white transition-[border-color,background-color] duration-400 ease-out [--landing-header-ink:var(--bo-ink)] data-[over-dark]:bg-transparent data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff] data-[scrolled]:border-[color-mix(in_srgb,var(--landing-header-ink)_8%,transparent)]"
+      className="group/header sticky top-0 z-30 border-b border-transparent bg-white transition-[background-color] duration-400 ease-out [--landing-header-ink:var(--bo-ink)] data-[over-dark]:bg-transparent data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff]"
     >
       <div className={containerClassName}>
         <div
@@ -152,7 +153,7 @@ export function LandingHeader({
             data-header-cell
             // The first cell, at the start. From md up it is framed on both sides, so its lines run on
             // into the hero's column lines.
-            className={`flex min-w-0 items-center gap-3 border-r pr-4 no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset max-[379px]:pr-2.5 md:border-l md:pl-4 ${cellSeparatorClassName}`}
+            className={`flex min-w-0 items-center gap-space-100 border-r pr-space-150 no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset max-[379px]:pr-space-100 md:border-l md:pl-space-150 ${cellSeparatorClassName}`}
             aria-label="Leyway home"
           >
             <LeywayMark className="h-[calc(var(--spacing)*9*480/920)] w-auto max-[439px]:h-[calc(var(--spacing)*7*480/920)]" />
@@ -161,27 +162,21 @@ export function LandingHeader({
           {/* Phones fit the logo and both links only with a smaller logo, and the narrowest only
               with tighter cells and no arrow too. */}
           {nav === "product" ? (
-            <nav aria-label="Product" className="col-span-2 col-start-3 grid grid-cols-subgrid">
-              <Link
-                to="/marketplace"
-                data-header-cell
-                className={`${navCellClassName} border-l px-4 max-[379px]:px-2.5`}
-              >
-                Marketplace
-              </Link>
+            // Open app is the product nav's one cell, in the last column like Back's.
+            <nav aria-label="Product" className="col-start-4">
               <Link
                 to="/backoffice"
                 data-header-cell
                 // The header's one call to action: a cell like the others, framed on both sides from md
                 // up like the logo's, holding an outlined round button in the header's ink, like the
-                // hero's Browse the marketplace. On hover, a ring in the logo's colors runs around it;
+                // hero's buttons. On hover, a ring in the logo's colors runs around it;
                 // over the hero it also lightens, while on the white header it stays white.
-                className={`${navCellBaseClassName} border-l px-4 max-[379px]:px-2.5 md:border-r`}
+                className={`${navCellBaseClassName} h-full border-l px-space-150 max-[379px]:px-space-100 md:border-r`}
               >
                 <span
                   className={cn(
                     pillClassName({ variant: "outlined", size: "default", ring: true }),
-                    "[--bo-fg:var(--landing-header-ink)] group-data-[over-dark]/header:group-hover/link:bg-[color-mix(in_srgb,var(--landing-header-ink)_10%,transparent)] max-[379px]:px-3",
+                    "[--bo-fg:var(--landing-header-ink)] group-data-[over-dark]/header:group-hover/link:bg-[color-mix(in_srgb,var(--landing-header-ink)_10%,transparent)] max-[379px]:px-space-100",
                   )}
                 >
                   <PillLabel>Open app</PillLabel>
@@ -196,7 +191,7 @@ export function LandingHeader({
             // Framed like the back link's cell, but reaching back over the free middle, so a long
             // email can shrink into it. It is no column of its own, so it publishes none.
             <div
-              className={`col-span-3 col-start-2 flex min-w-0 items-center justify-self-end border-l pl-4 max-[379px]:pl-2.5 md:border-r md:pr-4 ${cellSeparatorClassName}`}
+              className={`col-span-3 col-start-2 flex min-w-0 items-center justify-self-end border-l pl-space-150 max-[379px]:pl-space-100 md:border-r md:pr-space-150 ${cellSeparatorClassName}`}
             >
               {nav.end}
             </div>
@@ -206,7 +201,7 @@ export function LandingHeader({
               <Link
                 to="/"
                 data-header-cell
-                className={`${navCellClassName} h-full border-l px-4 max-[379px]:px-2.5 md:border-r`}
+                className={`${navCellClassName} h-full border-l px-space-150 max-[379px]:px-space-100 md:border-r`}
               >
                 <Icon
                   name="arrow-left"
@@ -251,7 +246,8 @@ export function LandingColumnLines() {
         <LandingColumns className="h-full">
           <span className={`border-x ${heroLineClassName}`} />
           <span />
-          <span className={`border-l ${heroLineClassName}`} />
+          {/* The third column is empty, so it draws no line of its own beside the last column's. */}
+          <span />
           <span className={`border-x ${heroLineClassName}`} />
         </LandingColumns>
       </div>

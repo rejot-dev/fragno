@@ -14,6 +14,7 @@ import { LandingHeroPhoto } from "./hero-photo";
 import { LandingPageColumn } from "./landing-section";
 import { LandingLivePages } from "./live-pages";
 import { LandingPartners } from "./partners";
+import { LandingPricing } from "./pricing";
 import { LandingTools } from "./tools";
 import { LandingWorkspaces } from "./workspaces";
 
@@ -63,17 +64,6 @@ export function HeroPhotoFitzRoy() {
   return <HeroPhotoFrame photo="fitz-roy" />;
 }
 
-// A photo for black ink sits on the hero's white, without the dark film.
-export function HeroPhotoLayeredDolomites() {
-  return (
-    <div className="relative h-[640px] overflow-hidden bg-white">
-      <div aria-hidden="true" className="absolute inset-0">
-        <LandingHeroPhoto photo="layered-dolomites" />
-      </div>
-    </div>
-  );
-}
-
 function HeroPhotoFrame({ photo }: { photo: ComponentProps<typeof LandingHeroPhoto>["photo"] }) {
   return (
     <div className="relative h-[640px] overflow-hidden bg-[var(--bo-charcoal)]">
@@ -94,7 +84,7 @@ export function AgentsWrite() {
 
 export function Cases() {
   return (
-    <div className="py-16 lg:py-24">
+    <div className="py-space-600 lg:py-space-800">
       <LandingCases />
     </div>
   );
@@ -198,4 +188,8 @@ export function About() {
 
 export function GetStarted() {
   return <LandingGetStarted />;
+}
+
+export function Pricing() {
+  return <LandingPricing />;
 }

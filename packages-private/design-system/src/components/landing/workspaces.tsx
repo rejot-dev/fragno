@@ -118,7 +118,7 @@ export function LandingWorkspaces() {
           <div
             role="radiogroup"
             aria-label="Workspace"
-            className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-2 md:border-r md:border-b-0"
+            className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 md:border-r md:border-b-0"
           >
             {SCOPES.map((scope) => (
               <button
@@ -130,8 +130,8 @@ export function LandingWorkspaces() {
                   setSelectedId(scope.id);
                 }}
                 className={cn(
-                  "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--bo-accent)]",
-                  scope.depth === 1 && "pl-9",
+                  "flex w-full items-center gap-space-100 px-space-100 py-space-100 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--bo-accent)]",
+                  scope.depth === 1 && "pl-space-400",
                   scope.id === selected.id
                     ? "bg-[var(--bo-panel)] shadow-[var(--bo-selected-shadow)]"
                     : "hover:bg-[var(--bo-panel)]",
@@ -148,19 +148,21 @@ export function LandingWorkspaces() {
             ))}
           </div>
 
-          <div className="p-5 sm:p-6" aria-live="polite">
+          <div className="p-space-200 sm:p-space-200" aria-live="polite">
             <p className="text-[11px] text-[var(--bo-muted-2)]">{selected.kind}</p>
-            <h3 className="mt-0.5 text-xl font-semibold tracking-[-0.02em]">{selected.label}</h3>
-            <div className="mt-5 grid gap-px border border-[color:var(--bo-border)] bg-[var(--bo-border)] sm:grid-cols-[1.1fr_0.9fr]">
-              <div className="bg-[var(--bo-panel)] p-4">
-                <p className="mb-2 text-xs text-[var(--bo-muted)]">Files</p>
-                <ul aria-label={`Files in ${selected.label}`} className="space-y-1">
+            <h3 className="mt-space-025 text-xl font-semibold tracking-[-0.02em]">
+              {selected.label}
+            </h3>
+            <div className="mt-space-200 grid gap-px border border-[color:var(--bo-border)] bg-[var(--bo-border)] sm:grid-cols-[1.1fr_0.9fr]">
+              <div className="bg-[var(--bo-panel)] p-space-150">
+                <p className="mb-space-100 text-xs text-[var(--bo-muted)]">Files</p>
+                <ul aria-label={`Files in ${selected.label}`} className="space-y-space-050">
                   {selected.files.map((entry) => (
                     <li
                       key={`${entry.kind}:${entry.name}`}
                       className={cn(
-                        "flex items-center gap-2 text-[12px]",
-                        entry.depth === 1 && "pl-5",
+                        "flex items-center gap-space-100 text-[12px]",
+                        entry.depth === 1 && "pl-space-200",
                         entry.kind === "file" && "font-mono text-[11px]",
                       )}
                     >
@@ -178,11 +180,11 @@ export function LandingWorkspaces() {
                 {selected.contents.map((item) => (
                   <li
                     key={item.label}
-                    className="flex gap-3 border-[color:var(--bo-border)] p-4 not-last:border-b"
+                    className="flex gap-space-100 border-[color:var(--bo-border)] p-space-150 not-last:border-b"
                   >
                     <Icon
                       name={item.icon}
-                      className="mt-0.5 size-4 shrink-0 text-[var(--bo-muted)]"
+                      className="mt-space-025 size-4 shrink-0 text-[var(--bo-muted)]"
                       strokeWidth={1.8}
                     />
                     <span className="min-w-0">

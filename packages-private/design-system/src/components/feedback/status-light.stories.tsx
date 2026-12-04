@@ -4,7 +4,7 @@ export default { title: "Feedback/Status light" };
 
 export function Tones() {
   return (
-    <div className="flex flex-wrap gap-4">
+    <div className="flex flex-wrap gap-space-150">
       <BackofficeStatusLight tone="info">Info</BackofficeStatusLight>
       <BackofficeStatusLight tone="live">Live</BackofficeStatusLight>
       <BackofficeStatusLight tone="waiting">Waiting</BackofficeStatusLight>
@@ -16,7 +16,7 @@ export function Tones() {
 
 export function WithoutDot() {
   return (
-    <div className="flex flex-wrap gap-4">
+    <div className="flex flex-wrap gap-space-150">
       <BackofficeStatusLight tone="live" dot={false}>
         Ready
       </BackofficeStatusLight>
@@ -29,7 +29,7 @@ export function WithoutDot() {
 
 export function Wrapping() {
   return (
-    <div className="flex w-64 flex-col gap-4">
+    <div className="flex w-64 flex-col gap-space-150">
       <BackofficeStatusLight tone="waiting" dot={false} wrap>
         Waiting for all external provider synchronizations to finish before retrying
       </BackofficeStatusLight>

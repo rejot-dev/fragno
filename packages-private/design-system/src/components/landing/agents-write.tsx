@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "../../cn";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
 import { Icon, type IconName } from "../icon";
+import { BrowserTab, BrowserTabList } from "../navigation/browser-tabs";
 import { LandingSection } from "./landing-section";
 import { ai, AiCount, ask, code, PanelLabel, type Step, StepTag } from "./workflow-steps";
 
@@ -169,24 +170,13 @@ export function LandingAgentsWrite() {
             setProcessId(value);
           }}
         >
-          <Tabs.List aria-label="Teams" className="backoffice-scroll flex gap-7 overflow-x-auto">
+          <BrowserTabList aria-label="Teams" className="backoffice-scroll overflow-x-auto">
             {PROCESSES.map((process) => (
-              <Tabs.Tab
-                key={process.id}
-                value={process.id}
-                className={(state) =>
-                  cn(
-                    "shrink-0 cursor-pointer border-b-2 pb-3 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-150 outline-none focus-visible:text-[var(--bo-fg)]",
-                    state.active
-                      ? "border-[var(--bo-fg)] text-[var(--bo-fg)]"
-                      : "border-transparent text-[var(--bo-muted-2)] hover:text-[var(--bo-fg)]",
-                  )
-                }
-              >
+              <BrowserTab key={process.id} value={process.id}>
                 {process.team}
-              </Tabs.Tab>
+              </BrowserTab>
             ))}
-          </Tabs.List>
+          </BrowserTabList>
 
           {PROCESSES.map((process) => (
             <Tabs.Panel key={process.id} value={process.id}>
@@ -245,7 +235,7 @@ function ProcessPanel({ process }: { process: Process }) {
   return (
     // From xl, the agent's side is cut from the workflow's along a slant at the wordmark's angle.
     // The stage has a fixed height, so the slant's run can be computed from it.
-    <div className="relative isolate mt-6 grid border border-[color:var(--bo-border)] bg-[var(--bo-panel)] [--seam-height:36rem] [--seam:calc(var(--seam-height)*tan(24.83deg))] xl:h-[var(--seam-height)] xl:grid-cols-2">
+    <div className="relative isolate mt-space-200 grid border border-[color:var(--bo-border)] bg-[var(--bo-panel)] [--seam-height:36rem] [--seam:calc(var(--seam-height)*tan(24.83deg))] xl:h-[var(--seam-height)] xl:grid-cols-2">
       {/* The seam: the agent's side over a copy of itself 1px wider, in the border color. */}
       <div
         aria-hidden="true"
@@ -257,9 +247,9 @@ function ProcessPanel({ process }: { process: Process }) {
       />
 
       {/* The agent's side narrows towards the bottom, so its chat keeps clear of the seam. */}
-      <div className="flex min-w-0 flex-col border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-5 sm:p-8 xl:border-b-0 xl:bg-transparent">
+      <div className="flex min-w-0 flex-col border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-200 sm:p-space-300 xl:border-b-0 xl:bg-transparent">
         <PanelLabel>Agents write it</PanelLabel>
-        <div className="mt-6 xl:max-w-[26rem]">
+        <div className="mt-space-200 xl:max-w-[26rem]">
           <ChatUserMessage time={null} attachments={null}>
             <p>{process.prompt}</p>
           </ChatUserMessage>
@@ -286,12 +276,12 @@ function ProcessPanel({ process }: { process: Process }) {
           ) : null}
         </div>
         {changed ? null : (
-          <div className="mt-auto pt-2">
+          <div className="mt-auto pt-space-100">
             <p className="text-xs text-[var(--bo-muted-2)]">Later, you ask</p>
             {/* Round like the page's calls to action, in their light gray. */}
             <button
               type="button"
-              className="mt-2 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-[var(--bo-stone-button)] px-6 py-2 text-left text-sm transition-colors duration-150 outline-none hover:bg-[var(--bo-stone-button-hover)] focus-visible:bg-[var(--bo-stone-button-hover)]"
+              className="mt-space-100 inline-flex min-h-12 cursor-pointer items-center gap-space-100 rounded-full bg-[var(--bo-stone-button)] px-space-200 py-space-100 text-left text-sm transition-colors duration-150 outline-none hover:bg-[var(--bo-stone-button-hover)] focus-visible:bg-[var(--bo-stone-button-hover)]"
               onClick={() => {
                 setChanged(true);
                 // The next run already follows the changed workflow.
@@ -309,25 +299,27 @@ function ProcessPanel({ process }: { process: Process }) {
 
       {/* The workflow's side widens towards the bottom, so its steps sit there, clear of the seam,
           under the count of runs that followed them. */}
-      <div className="flex min-w-0 flex-col p-5 sm:p-8 xl:pl-[calc(var(--seam)*0.15+2rem)]">
+      <div className="flex min-w-0 flex-col p-space-200 sm:p-space-300 xl:pl-[calc(var(--seam)*0.15+2rem)]">
         {/* Right-aligned, where the seam leaves this side narrowest. */}
         <div className="xl:text-right">
           <PanelLabel>Workflows run it</PanelLabel>
-          <div className="mt-6">
-            <p className="font-heading text-[clamp(2.25rem,3.6vw,3.25rem)] leading-none font-light tracking-[-0.05em] tabular-nums">
+          <div className="mt-space-200">
+            <p className="font-heading text-[clamp(2.25rem,3.6vw,3.25rem)] leading-none font-medium tracking-[-0.025em] tabular-nums">
               {runsFormatter.format(run.count)}
             </p>
-            <p className="mt-2 text-xs text-[var(--bo-muted)]">runs, every one the same steps</p>
+            <p className="mt-space-100 text-xs text-[var(--bo-muted)]">
+              runs, every one the same steps
+            </p>
           </div>
         </div>
 
-        <div className="mt-8 xl:mt-auto">
+        <div className="mt-space-300 xl:mt-auto">
           <p className="truncate font-mono text-[11px] text-[var(--bo-muted-2)]">
             {process.workflow}.workflow.js
           </p>
           <div
             className={cn(
-              "mt-2 flex items-center gap-2.5 border border-l-2 border-[color:var(--bo-border)] px-4 py-2.5 text-sm transition-colors duration-200",
+              "mt-space-100 flex items-center gap-space-100 border border-l-2 border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm transition-colors duration-200",
               run.at.kind === "trigger"
                 ? "border-l-[var(--bo-accent)] bg-[var(--bo-panel-2)]"
                 : "border-l-[color:var(--bo-border)]",
@@ -350,7 +342,7 @@ function ProcessPanel({ process }: { process: Process }) {
               />
             ))}
           </ol>
-          <p className="mt-4 text-xs leading-5 text-[var(--bo-muted)]">
+          <p className="mt-space-150 text-xs leading-5 text-[var(--bo-muted)]">
             <AiCount steps={steps} />
           </p>
         </div>
@@ -407,7 +399,7 @@ function LiveStepRow({
   return (
     <li
       className={cn(
-        "flex items-center gap-3 border-t border-l-2 border-t-[color:var(--bo-border)] px-4 py-2.5 text-sm transition-colors duration-200",
+        "flex items-center gap-space-100 border-t border-l-2 border-t-[color:var(--bo-border)] px-space-150 py-space-100 text-sm transition-colors duration-200",
         progress === "running"
           ? "border-l-[var(--bo-accent)] bg-[var(--bo-panel-2)]"
           : added

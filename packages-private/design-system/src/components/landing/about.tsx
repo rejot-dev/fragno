@@ -22,13 +22,13 @@ const BELIEFS: readonly Belief[] = [
 /** The About page: what Leyway is for, what it believes, and who backs it. */
 export function LandingAbout() {
   return (
-    <div className="space-y-24">
+    <div className="space-y-space-800">
       <header>
         <p className="text-sm font-semibold text-[var(--bo-muted)]">About us</p>
-        <h1 className="font-heading mt-4 max-w-4xl text-[clamp(2.5rem,5.5vw,4.75rem)] leading-[1] font-light tracking-[-0.06em] text-balance">
+        <h1 className="mt-space-150 max-w-4xl font-heading text-[clamp(2.5rem,5.5vw,4.75rem)] leading-[1] font-medium tracking-[-0.03em] text-balance">
           We build automation that businesses can trust.
         </h1>
-        <p className="mt-8 max-w-2xl text-lg leading-8 text-pretty text-[var(--bo-muted)]">
+        <p className="mt-space-300 max-w-2xl text-lg leading-8 text-pretty text-[var(--bo-muted)]">
           Leyway turns how a business runs into workflows. You describe the process, agents write
           it, and it runs the same way every time: deterministic, auditable, and in your control.
         </p>
@@ -37,14 +37,14 @@ export function LandingAbout() {
         id="landing-about-beliefs"
         title="What we believe."
         visual={
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid gap-space-150 md:grid-cols-3">
             {BELIEFS.map((belief) => (
               <li
                 key={belief.title}
-                className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-6"
+                className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-200"
               >
                 <h3 className="text-base font-semibold">{belief.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+                <p className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
                   {belief.body}
                 </p>
               </li>

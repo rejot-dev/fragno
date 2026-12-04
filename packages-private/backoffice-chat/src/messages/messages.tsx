@@ -424,7 +424,7 @@ export function CompactionMessage() {
         time={createdAt ?? null}
       >
         <div className="text-sm leading-7 text-[var(--bo-muted)]">
-          <p className="mb-2 text-[10px] text-[var(--bo-muted-2)]">
+          <p className="mb-space-100 text-[10px] text-[var(--bo-muted-2)]">
             Pi continues from this summary instead of the history before it.
           </p>
           <MarkdownText text={summary} className="[&_h2]:text-sm [&_h3]:text-xs" />

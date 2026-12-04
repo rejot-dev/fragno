@@ -189,7 +189,7 @@ export default function BackofficeOnboarding({ loaderData, actionData }: Route.C
   const { state, email, memberOf, administrations, workspaceSetUp } = loaderData;
   return (
     <BackofficeStandaloneLayout headerEnd={<OnboardingAccount email={email} />}>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-5 py-10">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-space-200 px-space-200 py-space-400">
         <OnboardingStep
           state={state}
           memberOf={memberOf}
@@ -259,7 +259,7 @@ function OnboardingStep({
 
 function QuestionHeading({ title, description }: { title: string; description: string }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-space-100">
       <h1 className="text-3xl leading-tight font-semibold text-balance">{title}</h1>
       <p className="text-sm text-pretty text-[var(--bo-muted)]">{description}</p>
     </div>
@@ -368,7 +368,7 @@ function QuestionForm({
   children: ReactNode;
 }) {
   return (
-    <Form method="post" className="space-y-6">
+    <Form method="post" className="space-y-space-200">
       <input type="hidden" name="question" value={question} />
       <QuestionHeading title={title} description={description} />
       {children}
@@ -377,7 +377,7 @@ function QuestionForm({
           {error}
         </Callout>
       ) : null}
-      <div className="flex flex-wrap gap-2">{actions}</div>
+      <div className="flex flex-wrap gap-space-100">{actions}</div>
     </Form>
   );
 }
@@ -516,11 +516,11 @@ function AdministrationQuestion({
       error={error}
       actions={<SubmitButton label="Continue" variant="accent" value={null} />}
     >
-      <ul className="space-y-3">
+      <ul className="space-y-space-100">
         {administrations.map(({ organizationId, name, managingOrganizationName, leavable }) => (
           <li
             key={organizationId}
-            className="space-y-2 rounded-[4px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-4 py-3.5"
+            className="space-y-space-100 rounded-[4px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-150 py-space-150"
           >
             <p className="text-sm font-semibold">{name}</p>
             <p className="text-sm text-pretty text-[var(--bo-muted)]">
@@ -663,7 +663,7 @@ function SettingUp() {
   }, [revalidator]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <QuestionHeading
         title="Setting up Leyway"
         description="This takes a moment. The page continues on its own."

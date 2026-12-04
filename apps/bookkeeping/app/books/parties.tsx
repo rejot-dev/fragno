@@ -113,7 +113,7 @@ export default function PartiesPage({ actionData }: Route.ComponentProps) {
             submit="Add"
             result={actionData}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-space-150 sm:grid-cols-2">
               <Field label="Party">
                 <Select
                   name="partyId"
@@ -133,7 +133,7 @@ export default function PartiesPage({ actionData }: Route.ComponentProps) {
                 </Field>
               ) : null}
             </div>
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+            <div className="grid gap-space-150 sm:grid-cols-[1fr_8rem]">
               <Field label="As">
                 <Select
                   name="role"

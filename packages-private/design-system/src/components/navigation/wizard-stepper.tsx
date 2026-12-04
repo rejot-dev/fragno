@@ -23,8 +23,8 @@ export function WizardStepper({
   const totalSteps = steps.length;
   if (totalSteps === 0) {
     return (
-      <div className="space-y-3">
-        <div className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]">
+      <div className="space-y-space-100">
+        <div className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
           No steps available.
         </div>
       </div>
@@ -35,8 +35,8 @@ export function WizardStepper({
   const activeValue = String(clampedStep);
 
   return (
-    <div className="space-y-3">
-      <Progress.Root value={progressValue} className="space-y-2">
+    <div className="space-y-space-100">
+      <Progress.Root value={progressValue} className="space-y-space-100">
         <div className="flex items-center justify-between text-xs font-semibold text-[var(--bo-muted-2)]">
           <Progress.Label>Progress</Progress.Label>
           <Progress.Value className="text-[var(--bo-muted)] tabular-nums" />
@@ -49,9 +49,9 @@ export function WizardStepper({
       <Tabs.Root
         value={activeValue}
         onValueChange={(value) => onStepChange?.(Number(value))}
-        className="space-y-3"
+        className="space-y-space-100"
       >
-        <Tabs.List className="grid gap-2 md:grid-cols-3">
+        <Tabs.List className="grid gap-space-100 md:grid-cols-3">
           {steps.map((step, index) => {
             const isComplete = index < clampedStep;
             return (
@@ -59,7 +59,7 @@ export function WizardStepper({
                 key={step.title}
                 value={String(index)}
                 className={cn(
-                  "cursor-pointer rounded-[4px] border p-3 text-left transition-[background-color,border-color,box-shadow] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
+                  "cursor-pointer rounded-[4px] border p-space-100 text-left transition-[background-color,border-color,box-shadow] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
                   isComplete
                     ? "border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] text-[var(--bo-fg)]"
                     : "border-transparent text-[var(--bo-muted)]",
@@ -67,13 +67,13 @@ export function WizardStepper({
                 )}
                 aria-current={index === clampedStep ? "step" : undefined}
               >
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--bo-muted-2)]">
+                <span className="flex items-center gap-space-050 text-xs font-semibold text-[var(--bo-muted-2)]">
                   {isComplete ? (
                     <Icon name="check" className="size-3.5 text-[var(--bo-accent-text)]" />
                   ) : null}
                   Step {index + 1}
                 </span>
-                <span className="mt-1 block text-sm font-semibold text-[var(--bo-fg)]">
+                <span className="mt-space-050 block text-sm font-semibold text-[var(--bo-fg)]">
                   {step.title}
                 </span>
               </Tabs.Tab>
@@ -85,9 +85,9 @@ export function WizardStepper({
           <Tabs.Panel
             key={step.title}
             value={String(index)}
-            className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 text-sm text-[var(--bo-muted)]"
+            className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]"
           >
-            <div className="space-y-2">
+            <div className="space-y-space-100">
               {step.description ? <p>{step.description}</p> : null}
               {step.helper ? (
                 <p className="text-xs text-[var(--bo-muted-2)]">{step.helper}</p>

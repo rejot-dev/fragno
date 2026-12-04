@@ -25,8 +25,8 @@ export function BackofficeDownloadState({
 
   // A pane spinner, as other loading panes show, with the progress spelled out beneath it.
   return (
-    <div role="status" className="flex min-h-24 flex-1 items-center justify-center px-4">
-      <div className="flex max-w-md flex-col items-center gap-2 text-center">
+    <div role="status" className="flex min-h-24 flex-1 items-center justify-center px-space-150">
+      <div className="flex max-w-md flex-col items-center gap-space-100 text-center">
         <Spinner />
         <p className="text-sm font-semibold text-balance text-[var(--bo-fg)]">{title}</p>
         <p className="text-sm text-pretty text-[var(--bo-muted)] tabular-nums">{description}</p>

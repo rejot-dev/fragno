@@ -88,13 +88,13 @@ const GROUPS: { title: string; tokens: string[] }[] = [
 
 export function Palette() {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-space-400">
       {GROUPS.map((group) => (
-        <section key={group.title} className="flex flex-col gap-4">
+        <section key={group.title} className="flex flex-col gap-space-150">
           <h2 className="text-lg font-semibold">{group.title}</h2>
-          <div className="flex flex-wrap gap-5">
+          <div className="flex flex-wrap gap-space-200">
             {group.tokens.map((token) => (
-              <figure key={token} className="flex w-32 flex-col gap-2">
+              <figure key={token} className="flex w-32 flex-col gap-space-100">
                 <div
                   className="size-32 rounded-[4px] shadow-[var(--bo-panel-shadow)]"
                   style={{ background: `var(${token})` }}

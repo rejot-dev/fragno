@@ -64,7 +64,7 @@ export function PackageSetup({
   }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-space-300">
       {permissions.length ? (
         <PackageSetupSection
           icon="key"
@@ -82,7 +82,7 @@ export function PackageSetup({
           count={agents.length}
           description="Defined in the workspace and kept in sync with the package; only reinstalling changes them."
         >
-          <ul className="space-y-3">
+          <ul className="space-y-space-100">
             {agents.map((agent) => (
               <li key={agent.name}>
                 <AgentCard agent={agent} />
@@ -142,18 +142,18 @@ function PackageSetupSection({
 }) {
   return (
     <section>
-      <div className="mb-3 flex items-start gap-2.5">
+      <div className="mb-space-100 flex items-start gap-space-100">
         <span className="flex size-7 shrink-0 items-center justify-center bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]">
           <Icon name={icon} className="size-3.5" strokeWidth={1.8} />
         </span>
         <div className="min-w-0">
-          <h4 className="flex items-baseline gap-2 text-sm font-semibold text-[var(--bo-fg)]">
+          <h4 className="flex items-baseline gap-space-100 text-sm font-semibold text-[var(--bo-fg)]">
             {title}
             <span className="font-mono text-[11px] font-medium text-[var(--bo-muted-2)]">
               {count}
             </span>
           </h4>
-          <p className="mt-0.5 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+          <p className="mt-space-025 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
             {description}
           </p>
         </div>
@@ -165,13 +165,13 @@ function PackageSetupSection({
 
 function GrantList({ grants }: { grants: readonly string[] }) {
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="flex flex-wrap gap-space-050">
       {grants.map((grant) => {
         const separator = grant.indexOf(".");
         return (
           <li
             key={grant}
-            className="bg-[var(--bo-panel-2)] px-2 py-1 font-mono text-[11px] text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-border)]"
+            className="bg-[var(--bo-panel-2)] px-space-100 py-space-050 font-mono text-[11px] text-[var(--bo-fg)] shadow-[inset_0_0_0_1px_var(--bo-border)]"
           >
             {separator === -1 ? (
               grant
@@ -192,8 +192,8 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
   const narrowsNothing = agent.permissions.includes("*");
   return (
     <article className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
-      <div className="space-y-3 p-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div className="space-y-space-100 p-space-100">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-space-100 gap-y-space-050">
           <h5 className="font-mono text-sm font-semibold text-[var(--bo-fg)]">{agent.name}</h5>
           <span className="font-mono text-[11px] text-[var(--bo-muted)]">
             {agent.model ?? "Preferred model"}
@@ -201,7 +201,7 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
         </div>
         <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">{agent.description}</p>
         <div>
-          <p className="mb-1.5 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
+          <p className="mb-space-050 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
             Permissions
           </p>
           <p className="text-[11px] leading-5 text-pretty text-[var(--bo-muted)]">
@@ -210,7 +210,7 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
               : "Each turn runs with the permissions of whoever prompts it, narrowed to these:"}
           </p>
           {narrowsNothing ? null : (
-            <div className="mt-1.5">
+            <div className="mt-space-050">
               <GrantList grants={agent.permissions} />
             </div>
           )}
@@ -218,7 +218,7 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
       </div>
       {agent.instructions ? (
         <details className="group/instructions border-t border-[color:var(--bo-border)]">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-3 px-3 marker:hidden">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-space-100 px-space-100 marker:hidden">
             <span className="text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
               Instructions
             </span>
@@ -227,7 +227,7 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
               className="size-3.5 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-open/instructions:rotate-180"
             />
           </summary>
-          <pre className="max-h-72 overflow-auto border-t border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 font-mono text-[11px] leading-5 break-words whitespace-pre-wrap text-[var(--bo-fg)]">
+          <pre className="max-h-72 overflow-auto border-t border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] leading-5 break-words whitespace-pre-wrap text-[var(--bo-fg)]">
             {agent.instructions}
           </pre>
         </details>
@@ -239,12 +239,12 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
 function RouteRow({ route }: { route: PackageSetupRoute }) {
   const { trigger, action, runsAs } = route;
   return (
-    <article className="space-y-2 p-3">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+    <article className="space-y-space-100 p-space-100">
+      <div className="flex flex-wrap items-start justify-between gap-x-space-100 gap-y-space-050">
         <h5 className="text-xs leading-5 font-semibold text-pretty text-[var(--bo-fg)]">
           {route.name}
         </h5>
-        <span className="flex items-center gap-2">
+        <span className="flex items-center gap-space-100">
           {route.enabled ? null : (
             <BackofficeStatusLight tone="muted" dot={false}>
               Starts off
@@ -255,15 +255,15 @@ function RouteRow({ route }: { route: PackageSetupRoute }) {
           </span>
         </span>
       </div>
-      <dl className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[11px] leading-5">
+      <dl className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-space-100 gap-y-space-050 text-[11px] leading-5">
         <RouteClause label="When">
           {trigger.kind === "event" ? (
             <>
-              <code className="bg-[var(--bo-panel-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--bo-fg)]">
+              <code className="bg-[var(--bo-panel-2)] px-space-050 py-space-025 font-mono text-[10px] text-[var(--bo-fg)]">
                 {trigger.source} · {trigger.eventType}
               </code>
               {trigger.condition ? (
-                <span className="ml-1.5 text-[var(--bo-muted)]">if {trigger.condition}</span>
+                <span className="ml-space-050 text-[var(--bo-muted)]">if {trigger.condition}</span>
               ) : null}
             </>
           ) : (
@@ -310,10 +310,10 @@ function RouteClause({ label, children }: { label: string; children: ReactNode }
 
 function EventTypeRow({ eventType }: { eventType: PackageSetupEventType }) {
   return (
-    <article className="space-y-1.5 p-3">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+    <article className="space-y-space-050 p-space-100">
+      <div className="flex flex-wrap items-start justify-between gap-x-space-100 gap-y-space-050">
         <h5 className="text-xs leading-5 font-semibold text-[var(--bo-fg)]">{eventType.label}</h5>
-        <code className="bg-[var(--bo-panel-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--bo-fg)]">
+        <code className="bg-[var(--bo-panel-2)] px-space-050 py-space-025 font-mono text-[10px] text-[var(--bo-fg)]">
           {eventType.source} · {eventType.eventType}
         </code>
       </div>
@@ -324,7 +324,7 @@ function EventTypeRow({ eventType }: { eventType: PackageSetupEventType }) {
       ) : null}
       {eventType.payloadFields.length ? (
         <p className="text-[11px] leading-5 text-[var(--bo-muted)]">
-          <span className="mr-1.5 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
+          <span className="mr-space-050 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
             Payload
           </span>
           <span className="font-mono text-[10px] text-[var(--bo-fg)]">

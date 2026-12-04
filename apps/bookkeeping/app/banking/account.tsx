@@ -233,7 +233,7 @@ export default function BankAccountPage({ loaderData, actionData }: Route.Compon
         <Form method="post" encType="multipart/form-data">
           <SurfacePanelBody>
             <input type="hidden" name="intent" value={IMPORT} />
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-wrap items-end gap-space-100">
               <Field
                 label="Import statements"
                 description="A CAMT.053 file, as your bank exports it. Statements imported before are skipped."
@@ -268,7 +268,7 @@ export default function BankAccountPage({ loaderData, actionData }: Route.Compon
         title={show === "to-book" ? "To book" : "All transactions"}
         meta={null}
         actions={
-          <div className="flex gap-1">
+          <div className="flex gap-space-050">
             {SHOWS.map((option) => (
               <ButtonLink
                 key={option}

@@ -718,7 +718,7 @@ function SubagentTranscript({ path, view }: { path: string; view: ConversationVi
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ThreadPrimitive.Root asChild>
-        <div className="space-y-3">
+        <div className="space-y-space-100">
           {error === null ? null : (
             <ChatHistoryControls
               explanation={null}
@@ -795,7 +795,7 @@ export function SubagentBatchMessage() {
   }
   return (
     <MessagePrimitive.Root asChild>
-      <div className="mb-9">
+      <div className="mb-space-400">
         <ChatEventDivider marker="notification" time={createdAt ?? null}>
           {batchLabel(batch)}
         </ChatEventDivider>

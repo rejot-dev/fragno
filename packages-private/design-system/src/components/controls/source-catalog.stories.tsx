@@ -116,7 +116,7 @@ export function ExpandedSource() {
         expanded={{
           id: "gmail",
           content: (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-space-100">
               <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
                 Your agents can use Gmail now. Next, put it to work in a workflow.
               </p>

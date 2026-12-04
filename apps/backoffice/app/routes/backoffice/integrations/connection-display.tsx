@@ -36,7 +36,7 @@ export function IntegrationConnectionStateLight({
 export function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border border-[color:var(--bo-border)]">
-      <h3 className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-2 text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
+      <h3 className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
         {title}
       </h3>
       {children}
@@ -86,21 +86,21 @@ export function ProviderReturnNotice() {
   const message = searchParams.get("message");
   if (outcome === "success") {
     return (
-      <p className="border border-[color:var(--bo-live)]/40 bg-[var(--bo-live-bg)] p-3 text-sm text-[var(--bo-live)]">
+      <p className="border border-[color:var(--bo-live)]/40 bg-[var(--bo-live-bg)] p-space-100 text-sm text-[var(--bo-live)]">
         Authorization completed.
       </p>
     );
   }
   if (outcome === "error") {
     return (
-      <p className="border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-3 text-sm text-[var(--bo-failed)]">
+      <p className="border border-[color:var(--bo-failed)]/40 bg-[var(--bo-failed-bg)] p-space-100 text-sm text-[var(--bo-failed)]">
         Authorization failed{message ? `: ${message}` : "."}
       </p>
     );
   }
   if (outcome === "returned") {
     return (
-      <p className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3 text-sm text-[var(--bo-muted)]">
+      <p className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100 text-sm text-[var(--bo-muted)]">
         You’re back from the provider, but the connection isn’t confirmed yet. Ask your agent to
         check it once you’ve finished authorizing.
       </p>

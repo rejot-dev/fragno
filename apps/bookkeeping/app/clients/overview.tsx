@@ -38,7 +38,7 @@ export default function ClientOverview({ loaderData }: Route.ComponentProps) {
     </ButtonLink>
   ) : null;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={`Welcome, ${user.name}`}
         title={client.name}

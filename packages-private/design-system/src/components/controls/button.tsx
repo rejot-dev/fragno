@@ -10,7 +10,7 @@ import { cn } from "../../cn";
 export type ButtonVariant = "accent" | "secondary" | "ghost" | "solid" | "danger";
 
 const BASE =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] px-3 text-sm font-semibold transition-[background-color,box-shadow,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
+  "inline-flex min-h-11 items-center justify-center gap-space-100 rounded-[4px] px-space-100 text-sm font-semibold transition-[background-color,box-shadow,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // The brand's filled button, like solid.

@@ -36,15 +36,15 @@ export function OAuthConsentReview({
       description={`${request.clientName} is requesting access to your account.`}
       eyebrow="Leyway OAuth"
     >
-      <div className="space-y-4">
+      <div className="space-y-space-150">
         <p className="text-sm text-[var(--bo-muted)]">
           Signed in as <strong className="text-[var(--bo-fg)]">{request.userEmail}</strong>
         </p>
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
           <p className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             Requested OAuth scopes
           </p>
-          <ul className="mt-2 space-y-1 text-sm text-[var(--bo-fg)]">
+          <ul className="mt-space-100 space-y-space-050 text-sm text-[var(--bo-fg)]">
             {request.scopes.map((scope) => (
               <li key={scope} className="font-mono">
                 {scope}
@@ -56,7 +56,7 @@ export function OAuthConsentReview({
         {request.resources.length > 0 ? (
           <div className="text-xs text-[var(--bo-muted)]">
             <p>Requested resources</p>
-            <ul className="mt-1 space-y-1 font-mono break-all">
+            <ul className="mt-space-050 space-y-space-050 font-mono break-all">
               {request.resources.map((resource) => (
                 <li key={resource}>{resource}</li>
               ))}
@@ -66,17 +66,19 @@ export function OAuthConsentReview({
         {request.claimsRequest !== null ? (
           <div className="text-xs text-[var(--bo-muted)]">
             <p>Additional OIDC claims request</p>
-            <pre className="mt-1 break-all whitespace-pre-wrap">{request.claimsRequest}</pre>
+            <pre className="mt-space-050 break-all whitespace-pre-wrap">
+              {request.claimsRequest}
+            </pre>
           </div>
         ) : null}
-        <dl className="space-y-2 text-xs text-[var(--bo-muted)]">
+        <dl className="space-y-space-100 text-xs text-[var(--bo-muted)]">
           <div>
             <dt>Client ID</dt>
-            <dd className="mt-1 font-mono break-all">{request.clientId}</dd>
+            <dd className="mt-space-050 font-mono break-all">{request.clientId}</dd>
           </div>
           <div>
             <dt>Return to</dt>
-            <dd className="mt-1 break-all">{request.redirectUri}</dd>
+            <dd className="mt-space-050 break-all">{request.redirectUri}</dd>
           </div>
         </dl>
         {error === null ? null : (

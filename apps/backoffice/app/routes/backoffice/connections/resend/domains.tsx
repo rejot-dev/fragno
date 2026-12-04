@@ -63,19 +63,23 @@ export default function BackofficeOrganizationResendDomains() {
 
   if (configError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{configError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {configError}
+      </div>
     );
   }
 
   if (domainsError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{domainsError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {domainsError}
+      </div>
     );
   }
 
   if (!domains.length) {
     return (
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         No domains available for this Resend API key yet.
       </div>
     );
@@ -85,23 +89,25 @@ export default function BackofficeOrganizationResendDomains() {
   const detailVisibility = isDetailRoute ? "block" : "hidden lg:block";
 
   return (
-    <section className="grid gap-4 lg:grid-cols-[1fr_1.35fr]">
+    <section className="grid gap-space-150 lg:grid-cols-[1fr_1.35fr]">
       <div
-        className={`${listVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${listVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               Domains
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">Configured domains</h2>
+            <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+              Configured domains
+            </h2>
           </div>
-          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {domains.length} shown
           </span>
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-space-150 space-y-space-100">
           {domains.map((domain) => {
             const isSelected = domain.id === selectedDomainId;
             const statusTone = getResendDomainStatusTone(domain.status);
@@ -112,24 +118,24 @@ export default function BackofficeOrganizationResendDomains() {
                 aria-current={isSelected ? "page" : undefined}
                 className={
                   isSelected
-                    ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-3 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-                    : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
+                    ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+                    : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
                 }
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-space-100">
                   <div>
                     <p className="text-sm font-semibold text-[var(--bo-fg)]">{domain.name}</p>
-                    <p className="mt-1 text-xs text-[var(--bo-muted-2)]">
+                    <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">
                       {domain.region} · Added {formatTimestamp(domain.createdAt)}
                     </p>
                   </div>
                   <span
-                    className={`border px-2 py-1 text-[9px] tracking-[0.22em] uppercase ${statusTone}`}
+                    className={`border px-space-100 py-space-050 text-[9px] tracking-[0.22em] uppercase ${statusTone}`}
                   >
                     {formatResendDomainStatus(domain.status)}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--bo-muted-2)]">
+                <div className="mt-space-100 flex flex-wrap items-center gap-space-100 text-[11px] text-[var(--bo-muted-2)]">
                   <span>Sending {formatResendCapability(domain.capabilities.sending)}</span>
                   <span>·</span>
                   <span>Receiving {formatResendCapability(domain.capabilities.receiving)}</span>
@@ -140,14 +146,14 @@ export default function BackofficeOrganizationResendDomains() {
         </div>
 
         {hasMore ? (
-          <p className="mt-4 text-xs text-[var(--bo-muted-2)]">
+          <p className="mt-space-150 text-xs text-[var(--bo-muted-2)]">
             Showing the first 100 domains returned by Resend.
           </p>
         ) : null}
       </div>
 
       <div
-        className={`${detailVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${detailVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <Outlet
           context={{

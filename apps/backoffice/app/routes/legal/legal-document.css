@@ -1,17 +1,9 @@
-/* Unlayered, so these win over the Tailwind classes Streamdown puts on each element. */
+/* Unlayered, so these win over the Tailwind classes Streamdown puts on each element. Every space
+   comes from the design system's spacing scale or layout tokens (theme.css). */
 .legal-document {
-  max-width: 64rem;
-  margin-inline: auto;
   color: var(--bo-muted);
   font-size: 0.95rem;
   line-height: 1.75;
-}
-
-/* Prose keeps a readable measure, centered on the same axis as the tables, which run wider
-   because they carry up to five columns. */
-.legal-document :where(h1, h2, h3, p, ul, ol, blockquote) {
-  max-width: 46rem;
-  margin-inline: auto;
 }
 
 .legal-document :where(h1, h2, h3, strong, th) {
@@ -24,39 +16,40 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
   /* Clears the sticky landing header when a heading is the target of a link. */
-  scroll-margin-top: 6rem;
+  scroll-margin-top: var(--spacing-space-1200);
 }
 
+/* Set like the landing hero's headline: semibold, tracked in by 0.02em. */
 .legal-document h1 {
   margin-top: 0;
-  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.06em;
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .legal-document h2 {
-  margin-top: 3.5rem;
+  margin-top: var(--spacing-space-600);
   font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.25;
 }
 
 .legal-document h3 {
-  margin-top: 2rem;
+  margin-top: var(--spacing-space-400);
   font-size: 1.125rem;
   font-weight: 500;
   line-height: 1.35;
 }
 
 .legal-document :where(p, ul, ol) {
-  margin-top: 1rem;
+  margin-top: var(--spacing-space-200);
   margin-bottom: 0;
 }
 
 /* The "last updated" line under the title. */
 .legal-document h1 + p {
-  margin-top: 1.5rem;
+  margin-top: var(--spacing-stack);
   font-size: 0.875rem;
 }
 
@@ -72,12 +65,12 @@
 }
 
 .legal-document ul {
-  padding-left: 1.25rem;
+  padding-left: var(--spacing-space-300);
   list-style-type: disc;
 }
 
 .legal-document li + li {
-  margin-top: 0.375rem;
+  margin-top: var(--spacing-space-100);
 }
 
 .legal-document code {
@@ -95,7 +88,7 @@
 }
 
 .legal-document [data-streamdown="table-wrapper"] {
-  margin-top: 1.5rem;
+  margin-top: var(--spacing-space-300);
   margin-bottom: 0;
 }
 
@@ -113,7 +106,7 @@
 .legal-document :where(th, td) {
   /* Narrow tables fit a phone; wide ones overflow and scroll sideways. */
   min-width: 9rem;
-  padding: 0.75rem 1.25rem 0.75rem 0;
+  padding: var(--spacing-space-150) var(--spacing-space-300) var(--spacing-space-150) 0;
   border: 0;
   border-bottom: 1px solid var(--bo-border);
   text-align: left;

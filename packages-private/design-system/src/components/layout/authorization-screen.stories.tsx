@@ -11,8 +11,8 @@ export function Default() {
       title="Install Bookkeeping"
       description="Bookkeeping asks to act in Acme Inc. within the access below."
     >
-      <form className="space-y-4">
-        <fieldset className="space-y-2">
+      <form className="space-y-space-150">
+        <fieldset className="space-y-space-100">
           <legend className="text-sm font-semibold text-[var(--bo-fg)]">Permissions</legend>
           <Checkbox name="permission" value="files.read" defaultChecked>
             <span className="font-mono">files.read</span>
@@ -21,7 +21,7 @@ export function Default() {
             <span className="font-mono">workflows.run</span>
           </Checkbox>
         </fieldset>
-        <div className="flex gap-2">
+        <div className="flex gap-space-100">
           <Button variant="accent" type="submit">
             Install
           </Button>

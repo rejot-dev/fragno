@@ -1,4 +1,3 @@
-import type { PresencePerson } from "@fragno-private/design-system/feedback/presence-stack";
 import type { IconName } from "@fragno-private/design-system/icon";
 
 /**
@@ -8,8 +7,6 @@ import type { IconName } from "@fragno-private/design-system/icon";
 export type DashboardDemoState = {
   now: number;
   scopeLabel: string;
-  /** Who else is in the organization now, as the top bar's presence stack shows them. */
-  people: readonly PresencePerson[];
   attention: readonly DashboardDemoAttention[];
   recentActivity: readonly DashboardDemoActivity[];
   /** The Integrations page's connections once the first story has connected Google Drive and Slack. */
@@ -29,11 +26,7 @@ export type DashboardDemoActivity = {
   title: string;
   trigger: string;
   icon: IconName;
-  outcome:
-    | { kind: "running" }
-    | { kind: "waiting" }
-    | { kind: "settled"; duration: string }
-    | { kind: "quiet" };
+  outcome: { kind: "waiting" } | { kind: "settled"; duration: string } | { kind: "quiet" };
   occurredAt: Date;
 };
 
@@ -62,22 +55,6 @@ function before(duration: number) {
 export const DASHBOARD_DEMO_STATE: DashboardDemoState = {
   now: NOW,
   scopeLabel: "Acme",
-  people: [
-    {
-      id: "noor",
-      initials: "N",
-      name: "Noor",
-      email: "noor@acme.test",
-      activity: "On the Dashboard · now",
-    },
-    {
-      id: "jan",
-      initials: "J",
-      name: "Jan",
-      email: "jan@acme.test",
-      activity: "In Agents · 3m ago",
-    },
-  ],
   attention: [{ workflow: "customer-intake", updatedAt: before(2 * MINUTE) }],
   recentActivity: [
     {
@@ -85,7 +62,7 @@ export const DASHBOARD_DEMO_STATE: DashboardDemoState = {
       title: "pull-request-review",
       trigger: "GitHub · Pull request opened · acme/web#482",
       icon: "share-2",
-      outcome: { kind: "running" },
+      outcome: { kind: "settled", duration: "48.2s" },
       occurredAt: before(1 * MINUTE),
     },
     {

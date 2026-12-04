@@ -22,7 +22,7 @@ export function StepRow({ step, number, added }: { step: Step; number: number; a
   return (
     <li
       className={cn(
-        "flex items-baseline gap-3 border-t border-l-2 border-t-[color:var(--bo-border)] px-4 py-3 text-sm first:border-t-0",
+        "flex items-baseline gap-space-100 border-t border-l-2 border-t-[color:var(--bo-border)] px-space-150 py-space-100 text-sm first:border-t-0",
         added ? "border-l-[var(--bo-live)] bg-[var(--bo-live-bg)]" : "border-l-transparent",
       )}
     >
@@ -32,12 +32,12 @@ export function StepRow({ step, number, added }: { step: Step; number: number; a
       <span className="min-w-0 flex-1">{step.text}</span>
       {added ? <StepTag className="text-[var(--bo-live)]">Added</StepTag> : null}
       {step.kind === "ai" ? (
-        <StepTag className="bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]">AI</StepTag>
+        <StepTag className="border border-[color:var(--bo-blue-4)] text-[var(--bo-blue-1)]">
+          AI
+        </StepTag>
       ) : null}
       {step.kind === "ask" ? (
-        <StepTag className="bg-[var(--bo-waiting-bg)] text-[var(--bo-waiting)]">
-          Waits for you
-        </StepTag>
+        <StepTag className="bg-[var(--bo-fg)] text-[var(--bo-bg)]">Waits for you</StepTag>
       ) : null}
     </li>
   );
@@ -47,7 +47,7 @@ export function StepTag({ className, children }: { className: string; children: 
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase",
+        "shrink-0 rounded-full px-space-100 py-space-025 text-[10px] font-semibold tracking-[0.08em] uppercase",
         className,
       )}
     >

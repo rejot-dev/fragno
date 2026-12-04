@@ -85,7 +85,7 @@ export default function BackofficeAppMemberReach({
       description={`When ${appName} acts for you in ${organizationName}, it can also act in your personal workspace, such as using your connections.`}
       eyebrow="Leyway apps"
     >
-      <div className="space-y-4">
+      <div className="space-y-space-150">
         <p className="text-sm text-[var(--bo-muted)]">
           Signed in as <strong className="text-[var(--bo-fg)]">{page.userEmail}</strong>
         </p>
@@ -125,7 +125,7 @@ export default function BackofficeAppMemberReach({
             {actionData.message}
           </p>
         ) : null}
-        <Form method="post" className="flex flex-col gap-2 sm:flex-row">
+        <Form method="post" className="flex flex-col gap-space-100 sm:flex-row">
           {mayAllow ? (
             <>
               <input type="hidden" name="activation" value={installation.activation} />

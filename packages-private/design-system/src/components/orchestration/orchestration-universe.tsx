@@ -783,9 +783,9 @@ function FocusCard({
     <div
       role="status"
       style={{ bottom: FRAME_PADDING - 6, left: FRAME_PADDING - 6 }}
-      className="absolute flex max-w-sm items-start gap-2.5 rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] py-2 pr-2 pl-3 shadow-sm"
+      className="absolute flex max-w-sm items-start gap-space-100 rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] py-space-100 pr-space-100 pl-space-100 shadow-sm"
     >
-      <Icon name={icon} className="mt-0.5 size-4 shrink-0 text-[var(--bo-muted)]" />
+      <Icon name={icon} className="mt-space-025 size-4 shrink-0 text-[var(--bo-muted)]" />
       <div className="min-w-0 flex-1">
         <p className="text-[10px] font-medium tracking-[0.12em] text-[var(--bo-muted)] uppercase">
           {kind}
@@ -1498,7 +1498,7 @@ function UniverseView({ universe, waited }: { universe: OrchestrationUniverse; w
       </svg>
 
       {layout.planets.length === 0 ? (
-        <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-[var(--bo-muted)]">
+        <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-space-300 text-center text-sm text-[var(--bo-muted)]">
           No scope here starts a workflow or forwards events yet.
         </p>
       ) : null}
@@ -1515,7 +1515,7 @@ function UniverseView({ universe, waited }: { universe: OrchestrationUniverse; w
 
       <div
         style={{ top: FRAME_PADDING - 6, right: FRAME_PADDING - 6 }}
-        className={`absolute flex items-center gap-0.5 rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] p-0.5 shadow-sm ${waited ? "bo-planet-reveal" : ""}`}
+        className={`absolute flex items-center gap-space-025 rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] p-space-025 shadow-sm ${waited ? "bo-planet-reveal" : ""}`}
       >
         <IconButton
           label="Zoom in"

@@ -8,7 +8,7 @@ export type DetailListItem = { key: string; label: string; value: ReactNode };
  */
 export function DetailList({ items }: { items: readonly DetailListItem[] }) {
   return (
-    <dl className="grid min-w-0 gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
+    <dl className="grid min-w-0 gap-x-space-150 gap-y-space-050 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
       {items.map((item) => (
         <div key={item.key} className="contents">
           <dt className="text-[var(--bo-muted-2)]">{item.label}</dt>

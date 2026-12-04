@@ -114,7 +114,7 @@ export default function NewFirm({ loaderData, actionData }: Route.ComponentProps
   // Keep the identifier of a failed attempt, so trying again finds what it made.
   const externalId = actionData?.externalId ?? loaderData.externalId;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow="Operator"
         title="New firm"
@@ -123,7 +123,7 @@ export default function NewFirm({ loaderData, actionData }: Route.ComponentProps
       />
       <div className="max-w-2xl">
         <FormContainer title="Firm">
-          <Form method="post" className="space-y-4">
+          <Form method="post" className="space-y-space-150">
             <input type="hidden" name="externalId" value={externalId} />
             <Field label="Firm name">
               <Input className="w-full" name="name" autoComplete="organization" required />
@@ -168,9 +168,9 @@ function nextStep(owner: FirmOwner): string {
 
 function Created({ name, path, owner }: { name: string; path: string; owner: FirmOwner }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading eyebrow="Operator" title="New firm" meta={null} actions={null} />
-      <div role="status" className="max-w-2xl space-y-3 text-sm">
+      <div role="status" className="max-w-2xl space-y-space-100 text-sm">
         <p className="font-medium">{name} was created.</p>
         <p>{nextStep(owner)}</p>
         {owner.status === "invited" && (

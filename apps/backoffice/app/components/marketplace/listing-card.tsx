@@ -33,8 +33,8 @@ export function MarketplaceListingCard({
       to={to}
       className={
         featured
-          ? "group relative flex min-h-72 flex-col overflow-hidden bg-[var(--bo-panel)] p-6 shadow-[inset_0_0_0_1px_var(--bo-border)] transition-[scale,background-color,box-shadow] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:shadow-[inset_0_0_0_1px_var(--bo-accent),0_16px_36px_rgba(var(--bo-accent-rgb),0.1)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96] md:p-7 lg:col-span-2"
-          : "group flex min-h-72 flex-col bg-[var(--bo-panel)] p-6 shadow-[inset_0_0_0_1px_var(--bo-border)] transition-[scale,background-color,box-shadow] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:shadow-[inset_0_0_0_1px_var(--bo-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96]"
+          ? "group relative flex min-h-72 flex-col overflow-hidden bg-[var(--bo-panel)] p-space-200 shadow-[inset_0_0_0_1px_var(--bo-border)] transition-[scale,background-color,box-shadow] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:shadow-[inset_0_0_0_1px_var(--bo-accent),0_16px_36px_rgba(var(--bo-accent-rgb),0.1)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96] md:p-space-300 lg:col-span-2"
+          : "group flex min-h-72 flex-col bg-[var(--bo-panel)] p-space-200 shadow-[inset_0_0_0_1px_var(--bo-border)] transition-[scale,background-color,box-shadow] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:shadow-[inset_0_0_0_1px_var(--bo-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96]"
       }
     >
       {featured ? (
@@ -44,14 +44,14 @@ export function MarketplaceListingCard({
         />
       ) : null}
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-start justify-between gap-space-150">
+        <div className="flex flex-wrap items-center gap-space-100">
           {presentation.kind === "catalog" && listing.featured ? (
-            <span className="bg-[var(--bo-accent-bg)] px-2 py-1 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-accent-fg)] uppercase shadow-[inset_0_0_0_1px_var(--bo-accent)]">
+            <span className="bg-[var(--bo-accent-bg)] px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-accent-fg)] uppercase shadow-[inset_0_0_0_1px_var(--bo-accent)]">
               Featured
             </span>
           ) : null}
-          <span className="bg-[var(--bo-panel-2)] px-2 py-1 text-[9px] tracking-[0.14em] text-[var(--bo-muted-2)] uppercase shadow-[inset_0_0_0_1px_var(--bo-border)]">
+          <span className="bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[9px] tracking-[0.14em] text-[var(--bo-muted-2)] uppercase shadow-[inset_0_0_0_1px_var(--bo-border)]">
             {listing.category}
           </span>
         </div>
@@ -60,24 +60,24 @@ export function MarketplaceListingCard({
         </span>
       </div>
 
-      <div className="mt-8 flex-1">
+      <div className="mt-space-300 flex-1">
         <h3
           className={`font-semibold tracking-[-0.025em] text-balance text-[var(--bo-fg)] transition-colors duration-150 ease-out group-hover:text-[var(--bo-accent-fg)] ${featured ? "max-w-2xl text-3xl" : "text-2xl"}`}
         >
           {listing.name}
         </h3>
         <p
-          className={`mt-3 line-clamp-4 leading-6 text-pretty text-[var(--bo-muted)] ${featured ? "max-w-2xl text-[15px]" : "text-sm"}`}
+          className={`mt-space-100 line-clamp-4 leading-6 text-pretty text-[var(--bo-muted)] ${featured ? "max-w-2xl text-[15px]" : "text-sm"}`}
         >
           {listing.summary}
         </p>
         {note ? (
-          <p className="mt-4 border-l-2 border-[color:var(--bo-accent)] pl-3 text-xs leading-5 text-pretty text-[var(--bo-fg)]">
+          <p className="mt-space-150 border-l-2 border-[color:var(--bo-accent)] pl-space-100 text-xs leading-5 text-pretty text-[var(--bo-fg)]">
             {note}
           </p>
         ) : null}
         {listing.tags.length ? (
-          <div className="mt-5 flex flex-wrap gap-1.5">
+          <div className="mt-space-200 flex flex-wrap gap-space-050">
             {listing.tags.map((tag) => (
               <span key={tag} className="text-[10px] text-[var(--bo-muted-2)]">
                 #{tag}
@@ -87,12 +87,12 @@ export function MarketplaceListingCard({
         ) : null}
       </div>
 
-      <div className="mt-7 flex items-end justify-between gap-4 border-t border-[color:var(--bo-border)] pt-4">
+      <div className="mt-space-300 flex items-end justify-between gap-space-150 border-t border-[color:var(--bo-border)] pt-space-150">
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-[var(--bo-fg)]">
             {listing.publisherName}
           </p>
-          <p className="mt-1 text-[9px] text-[var(--bo-muted-2)]">
+          <p className="mt-space-050 text-[9px] text-[var(--bo-muted-2)]">
             Published {publishedAtFormatter.format(new Date(listing.publishedAt))}
           </p>
         </div>

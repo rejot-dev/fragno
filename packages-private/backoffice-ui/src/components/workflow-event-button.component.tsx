@@ -59,12 +59,12 @@ export const WorkflowEventButton: ComponentFn<
         disabled={disabled}
         aria-describedby={error ? errorId : undefined}
         onClick={(event) => void submit(event.currentTarget.form)}
-        className="min-h-10 px-4 text-xs"
+        className="min-h-10 px-space-150 text-xs"
       >
         {label}
       </Button>
       {host && !available && submissionState !== "sent" ? (
-        <p className="mt-1.5 text-[10px] leading-4 text-[var(--bo-muted-2)]">
+        <p className="mt-space-050 text-[10px] leading-4 text-[var(--bo-muted-2)]">
           This workflow is no longer waiting for {props.eventType}.
         </p>
       ) : null}
@@ -72,7 +72,7 @@ export const WorkflowEventButton: ComponentFn<
         <p
           id={errorId}
           role="alert"
-          className="mt-1.5 text-[10px] leading-4 text-[var(--bo-failed)]"
+          className="mt-space-050 text-[10px] leading-4 text-[var(--bo-failed)]"
         >
           {error}
         </p>

@@ -144,7 +144,7 @@ function CodemodeResult({
   }
   const canExpand = codemodeDetails.hasResult && resultPresentation.kind === "ordinary";
   return (
-    <div className="space-y-2">
+    <div className="space-y-space-100">
       {canExpand ? (
         <div className="flex justify-end">
           <Button

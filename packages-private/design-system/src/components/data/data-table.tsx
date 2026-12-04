@@ -23,7 +23,7 @@ export function DataTable({
     <div className="min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
       <div className="backoffice-scroll max-w-full overflow-x-auto">
         <table className="min-w-full border-collapse text-left text-xs">
-          <caption className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-2 text-left text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+          <caption className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
             {caption}
           </caption>
           <thead className="bg-[var(--bo-panel-2)]">
@@ -32,7 +32,7 @@ export function DataTable({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`border-b border-[color:var(--bo-border)] px-3 py-2 text-[9px] font-semibold tracking-[0.16em] whitespace-nowrap text-[var(--bo-muted-2)] uppercase ${column.align === "end" ? "text-right" : "text-left"}`}
+                  className={`border-b border-[color:var(--bo-border)] px-space-100 py-space-100 text-[9px] font-semibold tracking-[0.16em] whitespace-nowrap text-[var(--bo-muted-2)] uppercase ${column.align === "end" ? "text-right" : "text-left"}`}
                 >
                   {column.label}
                 </th>
@@ -45,7 +45,7 @@ export function DataTable({
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className={`max-w-80 px-3 py-2 align-top break-words text-[var(--bo-fg)] ${column.align === "end" ? "text-right tabular-nums" : "text-left"}`}
+                    className={`max-w-80 px-space-100 py-space-100 align-top break-words text-[var(--bo-fg)] ${column.align === "end" ? "text-right tabular-nums" : "text-left"}`}
                   >
                     {row[column.key] ?? ""}
                   </td>
@@ -58,7 +58,7 @@ export function DataTable({
       {totalRowCount > rows.length ? (
         <p
           role="status"
-          className="border-t border-[color:var(--bo-border)] px-3 py-2 text-[10px] text-[var(--bo-muted-2)]"
+          className="border-t border-[color:var(--bo-border)] px-space-100 py-space-100 text-[10px] text-[var(--bo-muted-2)]"
         >
           Showing the first {rows.length} of {totalRowCount} rows.
         </p>

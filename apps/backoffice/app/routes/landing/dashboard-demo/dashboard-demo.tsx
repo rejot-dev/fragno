@@ -26,9 +26,7 @@ import { ListRow, ListRowIcon, RowList } from "@fragno-private/design-system/dat
 import { Metric } from "@fragno-private/design-system/data/metric";
 import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
 import { StackedBarChart } from "@fragno-private/design-system/data/stacked-bar-chart";
-import { PresenceStack } from "@fragno-private/design-system/feedback/presence-stack";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
 import { Panel } from "@fragno-private/design-system/layout/panel";
 import {
@@ -46,8 +44,6 @@ import {
 import { TabPinMenu } from "@fragno-private/design-system/navigation/tab-pin-menu";
 import { SideDrawerHeader } from "@fragno-private/design-system/overlays/side-drawer";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-
-import { IntegrationConnectionStateLight } from "@/routes/backoffice/integrations/connection-display";
 
 import type {
   DashboardDemoActivity,
@@ -183,7 +179,9 @@ export function DashboardDemo({
                   trailing={null}
                   options={null}
                 />
-                <div className={`${backofficePageColumnClassName} flex flex-col gap-4 p-6`}>
+                <div
+                  className={`${backofficePageColumnClassName} flex flex-col gap-space-150 p-space-200`}
+                >
                   <ConnectionsPanel connections={state.connections} />
                 </div>
               </>
@@ -231,7 +229,9 @@ export function DashboardDemo({
                   }
                   options={null}
                 />
-                <div className={`${backofficePageColumnClassName} flex flex-col gap-4 p-6`}>
+                <div
+                  className={`${backofficePageColumnClassName} flex flex-col gap-space-150 p-space-200`}
+                >
                   {signupsOpen ? (
                     <SignupsPage signups={state.signups} />
                   ) : (
@@ -269,37 +269,39 @@ function GoogleConsentWindow({ consent }: { consent: DashboardDemoScene["consent
       <div
         className={`w-[400px] overflow-hidden rounded-[10px] border border-black/10 bg-white text-[#1f1f1f] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)] transition-[translate,scale] duration-300 ease-out ${open ? "translate-y-0 scale-100" : "translate-y-2 scale-[0.98]"}`}
       >
-        <div className="flex items-center gap-2 border-b border-black/10 bg-[#f1f3f4] px-3 py-2">
-          <span className="flex gap-1.5">
+        <div className="flex items-center gap-space-100 border-b border-black/10 bg-[#f1f3f4] px-space-100 py-space-100">
+          <span className="flex gap-space-050">
             <span className="size-2.5 rounded-full bg-[#ff5f57]" />
             <span className="size-2.5 rounded-full bg-[#febc2e]" />
             <span className="size-2.5 rounded-full bg-[#28c840]" />
           </span>
-          <span className="mx-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-0.5 text-[11px] text-black/60">
+          <span className="mx-auto flex items-center gap-space-050 rounded-full bg-white px-space-100 py-space-025 text-[11px] text-black/60">
             <Icon name="lock" className="size-3" />
             accounts.google.com
           </span>
         </div>
-        <div className="px-7 pt-6 pb-5">
+        <div className="px-space-300 pt-space-200 pb-space-200">
           <p className="text-xs text-black/60">Sign in with Google</p>
-          <p className="mt-3 text-xl leading-7">Leyway wants access to your Google Account</p>
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-black/15 py-1 pr-3 pl-1 text-xs">
+          <p className="mt-space-100 text-xl leading-7">
+            Leyway wants access to your Google Account
+          </p>
+          <p className="mt-space-100 inline-flex items-center gap-space-100 rounded-full border border-black/15 py-space-050 pr-space-100 pl-space-050 text-xs">
             <span className="flex size-5 items-center justify-center rounded-full bg-[#5f6368] text-[10px] font-semibold text-white">
               S
             </span>
             sam@acme.test
           </p>
-          <p className="mt-5 text-sm">This will allow Leyway to:</p>
-          <p className="mt-2 flex items-start gap-3 border-y border-black/10 py-3 text-sm">
-            <Icon name="hard-drive" className="mt-0.5 size-4 shrink-0 text-black/60" />
+          <p className="mt-space-200 text-sm">This will allow Leyway to:</p>
+          <p className="mt-space-100 flex items-start gap-space-100 border-y border-black/10 py-space-100 text-sm">
+            <Icon name="hard-drive" className="mt-space-025 size-4 shrink-0 text-black/60" />
             See and download all your Google Drive files
           </p>
-          <div className="mt-5 flex justify-end gap-2">
-            <span className="rounded-full px-4 py-2 text-sm font-medium text-[#0b57d0]">
+          <div className="mt-space-200 flex justify-end gap-space-100">
+            <span className="rounded-full px-space-150 py-space-100 text-sm font-medium text-[#0b57d0]">
               Cancel
             </span>
             <span
-              className={`rounded-full px-5 py-2 text-sm font-medium text-white transition-[background-color,scale] duration-150 ${approving ? "scale-95 bg-[#0842a0]" : "bg-[#0b57d0]"}`}
+              className={`rounded-full px-space-200 py-space-100 text-sm font-medium text-white transition-[background-color,scale] duration-150 ${approving ? "scale-95 bg-[#0842a0]" : "bg-[#0b57d0]"}`}
             >
               Continue
             </span>
@@ -341,9 +343,6 @@ function TopBar({ state, drawerOpen }: { state: DashboardDemoState; drawerOpen: 
         </SelectorMenu>
       </div>
       <div className="ml-auto flex shrink-0 items-stretch">
-        <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)] px-4">
-          <PresenceStack people={state.people} />
-        </div>
         <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)]">
           <SelectorMenu>
             <SelectorMenuTrigger
@@ -372,7 +371,7 @@ function Sidebar({ active }: { active: string }) {
     // through SidebarNavigation, which pins itself to the window: the demo is a fixed desktop.
     <aside className="flex w-16 shrink-0 flex-col border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)]">
       <nav aria-label="Leyway" className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-col gap-2.5 px-2 py-4">
+        <div className="flex flex-col gap-space-100 px-space-100 py-space-150">
           {NAVIGATION.map((item) => (
             <SidebarNavigationItem
               key={item.label}
@@ -381,7 +380,7 @@ function Sidebar({ active }: { active: string }) {
             />
           ))}
         </div>
-        <div className="mt-auto flex flex-col gap-2.5 border-t border-[color:var(--bo-border)] px-2 py-3">
+        <div className="mt-auto flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] px-space-100 py-space-100">
           <SidebarNavigationItem item={SETTINGS} collapsed />
           <IconButton label="Expand sidebar" className="self-center">
             <Icon name="chevrons-right" className="size-4" strokeWidth={1.75} />
@@ -412,7 +411,7 @@ function AgentDrawer({ scene, shaded }: { scene: DashboardDemoScene; shaded: boo
           scaled size, lifting it off the drawer's bottom. */}
       <div className="absolute inset-y-0 right-0 flex w-[400px] flex-col [&_.sticky]:static">
         <SideDrawerHeader>
-          <span className="flex min-w-0 flex-1 items-center gap-1.5 px-2 text-sm font-semibold">
+          <span className="flex min-w-0 flex-1 items-center gap-space-050 px-space-100 text-sm font-semibold">
             Assistant
             <Icon name="chevron-down" className="size-3.5 text-[var(--bo-muted-2)]" />
           </span>
@@ -436,7 +435,7 @@ function AgentDrawer({ scene, shaded }: { scene: DashboardDemoScene; shaded: boo
           {/* After the viewport rather than in it, so a wrapping draft or a growing thread never
               pushes the composer off the drawer's bottom. Pulled up over the viewport's end, so
               its fade still runs over the last message, and inset like the viewport. */}
-          <div className="relative z-10 -mt-8 shrink-0 px-3 sm:px-6">
+          <div className="relative z-10 -mt-space-300 shrink-0 px-space-100 sm:px-space-200">
             <ChatViewportFooter alert={null}>
               <ChatComposer
                 disabled={false}
@@ -496,7 +495,7 @@ function Turn({ demo, scene }: { demo: DashboardDemoId; scene: DashboardDemoScen
         </ChatUserMessage>
       ) : null}
       {work === "none" ? null : (
-        <div className="mb-4">
+        <div className="mb-space-150">
           <AgentWork
             turn={AGENT_TURNS[demo]}
             running={work === "running"}
@@ -574,7 +573,7 @@ function AttentionPanel({
     <Panel title="Needs attention" leading={null} footer={null}>
       <RowList
         empty={
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-space-100">
             <Icon name="check" className="size-4 text-[var(--bo-live)]" />
             Nothing needs attention. Runs are healthy and every connection is ready.
           </span>
@@ -584,7 +583,7 @@ function AttentionPanel({
           <ListRow
             key={item.workflow}
             to={null}
-            leading={<ListRowIcon name="edit-3" tone="info" />}
+            leading={<ListRowIcon name="edit-3" tone="muted" />}
             title={item.workflow}
             detail="Waiting for your input"
             trailing={<RowTime time={formatRelativeTime(item.updatedAt, now)} />}
@@ -596,15 +595,6 @@ function AttentionPanel({
     </Panel>
   );
 }
-
-// As on the real Overview: only what is still going gets a status, settled work shows how long it
-// took, and work that neither needs a look nor took measurable time shows nothing.
-const OUTCOME_TONE: Record<DashboardDemoActivity["outcome"]["kind"], BackofficeStatusTone> = {
-  running: "live",
-  waiting: "waiting",
-  settled: "muted",
-  quiet: "muted",
-};
 
 function RecentActivityPanel({
   entries,
@@ -620,7 +610,7 @@ function RecentActivityPanel({
           <ListRow
             key={entry.id}
             to={null}
-            leading={<ListRowIcon name={entry.icon} tone={OUTCOME_TONE[entry.outcome.kind]} />}
+            leading={<ListRowIcon name={entry.icon} tone="muted" />}
             title={entry.title}
             detail={entry.trigger}
             trailing={
@@ -638,10 +628,10 @@ function RecentActivityPanel({
   );
 }
 
+// As on the real Overview: only what is still going gets a status, settled work shows how long it
+// took, and work that neither needs a look nor took measurable time shows nothing.
 function ActivityOutcome({ outcome }: { outcome: DashboardDemoActivity["outcome"] }) {
   switch (outcome.kind) {
-    case "running":
-      return <BackofficeStatusLight tone="live">Running</BackofficeStatusLight>;
     case "waiting":
       return <BackofficeStatusLight tone="waiting">Waiting</BackofficeStatusLight>;
     case "settled":
@@ -660,7 +650,6 @@ function ActivityOutcome({ outcome }: { outcome: DashboardDemoActivity["outcome"
 const CONNECTION_COLUMNS: readonly SurfaceTableColumn[] = [
   { label: "Connection", align: "start" },
   { label: "Auth", align: "start" },
-  { label: "State", align: "start" },
   { label: "Last change", align: "start" },
 ];
 
@@ -685,7 +674,6 @@ function ConnectionsPanel({ connections }: { connections: readonly DashboardDemo
               <span key="auth" className="whitespace-nowrap">
                 {connection.authLabel}
               </span>,
-              <IntegrationConnectionStateLight key="state" state="ready" />,
               <span key="changed" className="text-xs whitespace-nowrap">
                 {connection.changed}
               </span>,
@@ -704,25 +692,28 @@ function SignupsPage({ signups }: { signups: DashboardDemoSignups }) {
   );
   const total = totals.reduce((sum, count) => sum + count, 0);
   return (
-    <div className="bo-chat-enter flex flex-col gap-4">
+    <div className="bo-chat-enter flex flex-col gap-space-150">
       <Panel title="Signups this week" leading={null} footer={null}>
-        <div className="grid grid-cols-4 gap-6 py-4">
+        <div className="grid grid-cols-4 gap-space-200 py-space-150">
           <Metric tone="info" label="Signups" value={String(total)} detail="+18% on last week" />
           {signups.plans.map((plan, index) => (
             <Metric key={plan.id} tone={null} label={plan.label} value={String(totals[index])} />
           ))}
         </div>
-        {/* In the app's own series colors: the landing page shows the preview in black and
-            white until it is pointed at, and then in the app's real colors. */}
-        <StackedBarChart
-          ariaLabel="Signups per day by plan"
-          series={signups.plans}
-          buckets={signups.perDay.map((day) => ({
-            id: day.day,
-            label: day.day,
-            values: day.values,
-          }))}
-        />
+        {/* In the mark's colors rather than the app's, so the chart matches the landing page
+            around it, softened so the bars do not outshout the screen around them. Stacked like
+            the mark: violet ground at the foot, pink above it, yellow on top. */}
+        <div className="[--bo-series-1:#9a7ce6] [--bo-series-2:#e889ad] [--bo-series-3:#efd27a]">
+          <StackedBarChart
+            ariaLabel="Signups per day by plan"
+            series={signups.plans}
+            buckets={signups.perDay.map((day) => ({
+              id: day.day,
+              label: day.day,
+              values: day.values,
+            }))}
+          />
+        </div>
       </Panel>
       <DataTable
         caption="Latest signups"

@@ -108,7 +108,7 @@ export default function BackofficeCodemodeRunDetail() {
         ]}
       />
       <SurfacePanelBody>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-space-150">
           {run.error ? <InlineAlert>{run.error}</InlineAlert> : null}
 
           {run.logs === null ? (

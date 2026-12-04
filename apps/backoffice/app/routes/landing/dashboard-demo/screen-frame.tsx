@@ -39,10 +39,11 @@ export function ScreenFrame({
   // Sizes are in container widths, so the screen keeps its proportions.
   return (
     <div className="@container w-full">
-      {/* A low block resting on the page: a hard edge straight below, without blur like the app's
+      {/* As wide as its container, so whoever places the screen decides where its edges land.
+          A low block resting on the page: a hard edge straight below, without blur like the app's
           selected-item shadow, reads as its side, in the border color so it shows in either theme;
           a faint soft shadow under it sets it down. */}
-      <div className="relative mx-auto w-[88cqw] overflow-hidden rounded-[1cqw] shadow-[0_0.5cqw_0_0_var(--bo-border),0_0.6cqw_1.6cqw_-0.2cqw_color-mix(in_srgb,var(--bo-ink)_8%,transparent)]">
+      <div className="relative w-full overflow-hidden rounded-[1cqw] shadow-[0_0.5cqw_0_0_var(--bo-border),0_0.6cqw_1.6cqw_-0.2cqw_color-mix(in_srgb,var(--bo-ink)_8%,transparent)]">
         {/* The bar sits outside the figure: inside an image, its controls would be hidden from
             assistive technology. */}
         <figure
@@ -69,16 +70,19 @@ export function ScreenFrame({
                 The dashboard is nearly white, so the glass past the sheen is faintly tinted;
                 otherwise the sheen would not show against it. It sits inside the content's layers
                 rather than over the screen, so a shade dims the sheen with what is under it and
-                the part in focus stays the brightest. */}
+                the part in focus stays the brightest. It also draws the line between the screen and
+                the bar, so a shade dims that line too: drawn on the bar, it stayed light above a
+                dimmed screen and read as a gap. Its width undoes the scale, so it stays 1px. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-30 bg-[linear-gradient(102.34deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0.1)_20%,color-mix(in_srgb,var(--bo-ink)_3%,transparent)_20.3%,color-mix(in_srgb,var(--bo-ink)_5%,transparent)_100%)]"
+              className="pointer-events-none absolute inset-0 z-30 border-b border-(--bo-border) bg-[linear-gradient(102.34deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0.1)_20%,color-mix(in_srgb,var(--bo-ink)_3%,transparent)_20.3%,color-mix(in_srgb,var(--bo-ink)_5%,transparent)_100%)]"
+              style={{ borderBottomWidth: 1 / (scale ?? 1) }}
             />
           </div>
         </figure>
         {/* In the app's sidebar color, so the bar reads as part of the screen rather than a strip
             under it. */}
-        <div className="border-t border-(--bo-border) bg-(--bo-sidebar-bg)">{bar}</div>
+        <div className="bg-(--bo-sidebar-bg)">{bar}</div>
       </div>
     </div>
   );

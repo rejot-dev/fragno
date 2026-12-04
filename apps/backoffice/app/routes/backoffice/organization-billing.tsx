@@ -125,7 +125,7 @@ export default function BackofficeOrganizationBilling({ loaderData }: Route.Comp
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Personal usage</h1>
       <SettingsTabs active="usage" />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>{usage}</div>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>{usage}</div>
     </div>
   );
 }
@@ -153,7 +153,7 @@ function BillingUsage({ period, trackers, limits, ownerName }: Route.ComponentPr
             <ButtonLink variant="ghost" to={billingPagePath(previousPeriod)}>
               ← Previous
             </ButtonLink>
-            <Form method="get" className="flex gap-2">
+            <Form method="get" className="flex gap-space-100">
               <Input
                 key={period}
                 type="month"
@@ -257,7 +257,7 @@ function UsageLimitsPanel({ limits }: { limits: UsageLimits }) {
   const resetsOn = formatTimestamp(usageLimitResetAt(limits.period).toISOString());
   return (
     <SurfacePanel caption="Monthly limits" actions={null}>
-      <div className="grid gap-3 p-3 sm:grid-cols-2">
+      <div className="grid gap-space-100 p-space-100 sm:grid-cols-2">
         {limits.limits.map((status) => {
           const percent = usageLimitPercent(status);
           return (

@@ -9,7 +9,7 @@ function FieldRequiredMark({ density }: { density: FieldDensity }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-[4px] bg-[var(--bo-panel-2)] px-1.5 py-0.5 font-medium text-[var(--bo-muted)]",
+        "shrink-0 rounded-[4px] bg-[var(--bo-panel-2)] px-space-050 py-space-025 font-medium text-[var(--bo-muted)]",
         density === "compact" ? "text-[10px]" : "text-[11px]",
       )}
     >
@@ -55,7 +55,7 @@ export function Field({
     >
       <BaseField.Label
         className={cn(
-          "flex items-center justify-between gap-3 font-semibold text-[var(--bo-fg)]",
+          "flex items-center justify-between gap-space-100 font-semibold text-[var(--bo-fg)]",
           fieldDensityClassNames(density).label,
         )}
       >
@@ -112,7 +112,7 @@ export function CheckboxField({
         required={required}
         onCheckedChange={onCheckedChange}
       >
-        <span className="flex items-center justify-between gap-3">
+        <span className="flex items-center justify-between gap-space-100">
           {label}
           {required ? <FieldRequiredMark density={density} /> : null}
         </span>

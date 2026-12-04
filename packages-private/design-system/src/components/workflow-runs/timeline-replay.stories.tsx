@@ -22,8 +22,8 @@ function Frame({ moments }: { moments: readonly number[] }) {
   const horizon = cursor ?? scale.endedAt;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4 text-[var(--bo-fg)]">
-      <div className="flex items-center gap-3">
+    <div className="flex max-w-3xl flex-col gap-space-150 text-[var(--bo-fg)]">
+      <div className="flex items-center gap-space-100">
         <span className="text-sm font-semibold">Replay</span>
         <span className="text-xs text-[var(--bo-muted)]">
           {cursor === null ? "Showing the latest state" : "Replaying"}

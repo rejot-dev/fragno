@@ -81,7 +81,7 @@ export function FileImage({ path, alt }: { path: string; alt: string }) {
           to={filesExplorerPathFromScopePath(filesScopeBasePath(scope), filePath)}
           aria-label={`Open ${filePath} in Files`}
           title={filePath}
-          className="min-h-10 px-2 text-[11px] text-[var(--bo-muted)] no-underline hover:text-[var(--bo-accent-fg)]"
+          className="min-h-10 px-space-100 text-[11px] text-[var(--bo-muted)] no-underline hover:text-[var(--bo-accent-fg)]"
         >
           <Icon name="folder" className="size-3.5" strokeWidth={1.5} />
           Open in Files

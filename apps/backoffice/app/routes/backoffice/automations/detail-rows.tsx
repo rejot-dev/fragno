@@ -13,8 +13,8 @@ export function AutomationDetailRows({
 }) {
   const rowClassName =
     layout === "inspector"
-      ? "grid grid-cols-[7rem_minmax(0,1fr)] gap-2 px-3 py-2.5"
-      : `grid gap-1.5 px-3 py-2.5 ${compact ? "grid-cols-[6rem_minmax(0,1fr)]" : "md:grid-cols-[9rem_1fr] md:px-4 md:py-3"}`;
+      ? "grid grid-cols-[7rem_minmax(0,1fr)] gap-space-100 px-space-100 py-space-100"
+      : `grid gap-space-050 px-space-100 py-space-100 ${compact ? "grid-cols-[6rem_minmax(0,1fr)]" : "md:grid-cols-[9rem_1fr] md:px-space-150 md:py-space-100"}`;
 
   return (
     <dl className="divide-y divide-[color:var(--bo-border)]">

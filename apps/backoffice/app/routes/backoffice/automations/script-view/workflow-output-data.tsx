@@ -6,16 +6,16 @@ export function WorkflowOutputDisclosure({ value }: { value: unknown }) {
   return (
     <details
       data-workflow-output
-      className="group mt-3 border-t border-[color:var(--bo-border)] pt-3"
+      className="group mt-space-100 border-t border-[color:var(--bo-border)] pt-space-100"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase select-none">
+      <summary className="flex cursor-pointer list-none items-center gap-space-050 text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase select-none">
         <Icon
           name="chevron-right"
           className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90"
         />
         Output
       </summary>
-      <div className="mt-3 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3">
+      <div className="mt-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100">
         <WorkflowOutputData value={value} />
       </div>
     </details>

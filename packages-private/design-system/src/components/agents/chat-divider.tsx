@@ -18,7 +18,10 @@ const timeFormatter = new Intl.DateTimeFormat("en-US", {
 /** Sets apart a stretch of the thread, such as history the agent no longer has in context. */
 export function ChatBoundaryDivider({ children }: { children: string }) {
   return (
-    <div role="separator" className="my-12 flex items-center gap-5 text-xs text-[var(--bo-muted)]">
+    <div
+      role="separator"
+      className="my-space-500 flex items-center gap-space-200 text-xs text-[var(--bo-muted)]"
+    >
       <span className="h-px min-w-8 flex-1 bg-[var(--bo-border-strong)]" />
       <span className="min-w-0 text-center text-pretty">{children}</span>
       <span className="h-px min-w-8 flex-1 bg-[var(--bo-border-strong)]" />
@@ -43,10 +46,10 @@ export function ChatEventDivider({
   return (
     <div
       {...props}
-      className="bo-chat-enter mb-7 flex min-w-0 items-center gap-3 text-[10px] text-[var(--bo-muted-2)]"
+      className="bo-chat-enter mb-space-300 flex min-w-0 items-center gap-space-100 text-[10px] text-[var(--bo-muted-2)]"
     >
       <span className="h-px flex-1 bg-[var(--bo-border)]" />
-      <span className="flex items-center gap-2 font-medium">
+      <span className="flex items-center gap-space-100 font-medium">
         <ActivityMarkerDot marker={marker} />
         {children}
       </span>
@@ -84,14 +87,14 @@ export function ChatEventLink({
   onShow: () => void;
 }) {
   return (
-    <div {...props} className="bo-chat-enter mb-7 min-w-0">
+    <div {...props} className="bo-chat-enter mb-space-300 min-w-0">
       <button
         type="button"
         onClick={onShow}
-        className="group/event flex min-h-9 w-full min-w-0 items-center gap-3 text-left text-[10px] text-[var(--bo-muted-2)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
+        className="group/event flex min-h-9 w-full min-w-0 items-center gap-space-100 text-left text-[10px] text-[var(--bo-muted-2)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
       >
         <span className="h-px w-4 shrink-0 bg-[var(--bo-border)]" />
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-space-100">
           <ActivityMarkerDot marker={marker} />
           <span className="truncate font-medium text-[var(--bo-muted)]">{title}</span>
           {note === null ? null : <span className="truncate">{note}</span>}
@@ -102,7 +105,7 @@ export function ChatEventLink({
             {timeFormatter.format(time)}
           </time>
         )}
-        <span className="flex shrink-0 items-center gap-1 font-medium text-[var(--bo-muted)] transition-colors duration-150 group-hover/event:text-[var(--bo-fg)]">
+        <span className="flex shrink-0 items-center gap-space-050 font-medium text-[var(--bo-muted)] transition-colors duration-150 group-hover/event:text-[var(--bo-fg)]">
           {action}
           <Icon name="arrow-up" className="size-3" />
         </span>
@@ -136,11 +139,11 @@ export function ChatEventDisclosure({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div {...props} className="bo-chat-enter mb-7 min-w-0">
+    <div {...props} className="bo-chat-enter mb-space-300 min-w-0">
       <Collapsible.Root open={open} onOpenChange={setOpen}>
-        <Collapsible.Trigger className="group/event flex min-h-9 w-full min-w-0 items-center gap-3 text-left text-[10px] text-[var(--bo-muted-2)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30">
+        <Collapsible.Trigger className="group/event flex min-h-9 w-full min-w-0 items-center gap-space-100 text-left text-[10px] text-[var(--bo-muted-2)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30">
           <span className="h-px w-4 shrink-0 bg-[var(--bo-border)]" />
-          <span className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 items-center gap-space-100">
             <ActivityMarkerDot marker={marker} />
             <span className="truncate font-medium text-[var(--bo-muted)] transition-colors duration-150 group-hover/event:text-[var(--bo-fg)]">
               {title}
@@ -156,7 +159,7 @@ export function ChatEventDisclosure({
           <DisclosureChevron open={open} />
         </Collapsible.Trigger>
         <Collapsible.Panel className={collapsiblePanelClassName}>
-          <div className="mt-1 ml-[1.375rem] border-l border-[color:var(--bo-border-strong)] py-1 pl-4">
+          <div className="mt-space-050 ml-[1.375rem] border-l border-[color:var(--bo-border-strong)] py-space-050 pl-space-150">
             {children}
           </div>
         </Collapsible.Panel>

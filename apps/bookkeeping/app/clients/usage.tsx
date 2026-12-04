@@ -37,7 +37,7 @@ export function headers() {
 export default function ClientUsage({ loaderData, params }: Route.ComponentProps) {
   const { clientName, month, usage } = loaderData;
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <PageHeading
         eyebrow={clientName}
         title="Usage"

@@ -165,14 +165,14 @@ export function AgentStartComposer({
             placeholder={`Message ${displayName}`}
           />
           {attachments === null ? null : (
-            <div className="mt-2">
+            <div className="mt-space-100">
               <ChatComposerAttachments attachments={attachments.items} />
             </div>
           )}
           <ChatStartFooter
             note={usageLabel}
             action={
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex items-center justify-end gap-space-100">
                 {attachments === null ? null : (
                   <ChatComposerAttachButton disabled={sending} onFiles={attachments.add} />
                 )}

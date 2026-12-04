@@ -115,23 +115,23 @@ export default function BackofficeAppInstall({
       description={`${install.clientName} is asking to be installed for you or one of your organizations.`}
       eyebrow="Leyway apps"
     >
-      <div className="space-y-4">
+      <div className="space-y-space-150">
         <p className="text-sm text-[var(--bo-muted)]">
           Signed in as <strong className="text-[var(--bo-fg)]">{install.userEmail}</strong>
         </p>
         {/* Native controls keep this consent screen usable without JavaScript, where the
             design-system pickers cannot be operated. */}
-        <Form method="get" className="space-y-2">
+        <Form method="get" className="space-y-space-100">
           {/* Keep the app's request while switching where to install. */}
           {Object.entries(install.appRequest).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <label className="block space-y-2 text-sm">
+          <label className="block space-y-space-100 text-sm">
             <span className="font-semibold">Install for</span>
             <select
               name="owner"
               defaultValue={install.selectedOwner.value}
-              className="bo-input min-h-11 w-full px-3 py-2 text-sm"
+              className="bo-input min-h-11 w-full px-space-100 py-space-100 text-sm"
               onChange={(event) => {
                 void submit(event.currentTarget.form);
               }}
@@ -156,7 +156,7 @@ export default function BackofficeAppInstall({
             link a different account, uninstall the app first.
           </p>
         ) : null}
-        <Form method="post" className="space-y-4" key={install.selectedOwner.value}>
+        <Form method="post" className="space-y-space-150" key={install.selectedOwner.value}>
           <input type="hidden" name="owner" value={install.selectedOwner.value} />
           <input type="hidden" name="actionsRevision" value={install.actionsRevision} />
           {install.firstParty ? (
@@ -168,16 +168,16 @@ export default function BackofficeAppInstall({
               </p>
             </>
           ) : (
-            <fieldset className="space-y-2 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-              <legend className="px-1 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+            <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
+              <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                 Permissions
               </legend>
               {install.requestedPermissions.length === 0 ? (
                 <p className="text-sm text-[var(--bo-muted)]">This app requests no permissions.</p>
               ) : (
                 install.requestedPermissions.map(({ permission, operations }) => (
-                  <div key={permission} className="space-y-1">
-                    <label className="flex items-center gap-2 text-sm">
+                  <div key={permission} className="space-y-space-050">
+                    <label className="flex items-center gap-space-100 text-sm">
                       <input
                         type="checkbox"
                         name="permission"
@@ -187,11 +187,11 @@ export default function BackofficeAppInstall({
                       <span className="font-mono">{permission}</span>
                     </label>
                     {operations.length === 0 ? (
-                      <p className="pl-6 text-xs text-[var(--bo-muted)]">
+                      <p className="pl-space-200 text-xs text-[var(--bo-muted)]">
                         No API operation uses this permission yet.
                       </p>
                     ) : (
-                      <ul className="list-disc space-y-0.5 pl-10 text-xs leading-5 text-[var(--bo-muted)]">
+                      <ul className="list-disc space-y-space-025 pl-space-400 text-xs leading-5 text-[var(--bo-muted)]">
                         {operations.map((operation) => (
                           <li key={operation}>{operation}</li>
                         ))}
@@ -231,14 +231,14 @@ export default function BackofficeAppInstall({
           </p>
           <dl className="text-xs text-[var(--bo-muted)]">
             <dt>Returns to</dt>
-            <dd className="mt-1 break-all">{install.returnOrigin}</dd>
+            <dd className="mt-space-050 break-all">{install.returnOrigin}</dd>
           </dl>
           {actionData ? (
             <p role="alert" className="text-sm text-[var(--bo-failed)]">
               {actionData.message}
             </p>
           ) : null}
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-space-100 sm:flex-row">
             <Button variant="accent" type="submit" name="intent" value="install" disabled={pending}>
               {pending ? "Installing…" : current ? "Update installation" : "Install"}
             </Button>
@@ -274,15 +274,20 @@ function MemberReachField({
 }) {
   const explanation = `${appName} can then ask members to let it into their personal workspaces, where it may do what it may do here, only when acting for that member. Each member decides for themselves.`;
   return (
-    <fieldset className="space-y-2 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-      <legend className="px-1 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+    <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
+      <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         Members' personal workspaces
       </legend>
       {firstParty ? (
         <p className="text-sm leading-6 text-pretty text-[var(--bo-muted)]">{explanation}</p>
       ) : (
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="memberReach" defaultChecked={current} className="mt-1" />
+        <label className="flex items-start gap-space-100 text-sm">
+          <input
+            type="checkbox"
+            name="memberReach"
+            defaultChecked={current}
+            className="mt-space-050"
+          />
           <span className="leading-6 text-pretty">{explanation}</span>
         </label>
       )}
@@ -304,8 +309,8 @@ function ActionsSummary({
     return null;
   }
   return (
-    <fieldset className="space-y-2 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-      <legend className="px-1 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+    <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
+      <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         Actions
       </legend>
       <p className="text-sm text-[var(--bo-muted)]">
@@ -321,7 +326,7 @@ function ActionsSummary({
           These actions changed since this installation was approved.
         </p>
       ) : null}
-      <ul className="space-y-1 text-sm">
+      <ul className="space-y-space-050 text-sm">
         {actions.actions.map((action) => (
           <li key={action.id}>
             <span className="font-semibold">{action.label}</span>{" "}
@@ -348,11 +353,11 @@ function ResourceFields({
     current?.kind ?? "owner",
   );
   return (
-    <fieldset className="space-y-2 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-4">
-      <legend className="px-1 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+    <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
+      <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
         Access to
       </legend>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-space-100 text-sm">
         <input
           type="radio"
           name="resources"
@@ -364,7 +369,7 @@ function ResourceFields({
         />
         {personal ? "Your whole personal workspace" : "The whole organization"}
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-space-100 text-sm">
         <input
           type="radio"
           name="resources"
@@ -378,9 +383,9 @@ function ResourceFields({
         Selected projects
       </label>
       {resources === "projects" ? (
-        <div className="space-y-1 pl-6">
+        <div className="space-y-space-050 pl-space-200">
           {projects.map((project) => (
-            <label key={project.id} className="flex items-center gap-2 text-sm">
+            <label key={project.id} className="flex items-center gap-space-100 text-sm">
               <input
                 type="checkbox"
                 name="projectId"

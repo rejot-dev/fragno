@@ -67,7 +67,7 @@ export function DashboardSections({
   return (
     <>
       <AttentionPanel attention={dashboard.attention} now={now} selectedScope={selectedScope} />
-      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+      <div className="grid items-start gap-x-space-500 gap-y-space-400 lg:grid-cols-2">
         <ComingUpPanel dashboard={dashboard} now={now} selectedScope={selectedScope} />
         {loaderData.hasAgents ? <AgentsPanel agents={agents} now={now} /> : null}
       </div>
@@ -100,7 +100,7 @@ function AttentionPanel({
     <Panel title="Needs attention" leading={null} footer={null}>
       <RowList
         empty={
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-space-100">
             <Icon name="check" className="size-4 text-[var(--bo-live)]" />
             Nothing needs attention. Runs are healthy and every connection is ready.
           </span>
@@ -144,7 +144,7 @@ function AttentionRow({
     // The run shows what it asks right here, as its card in a conversation does.
     case "awaiting-input":
       return (
-        <li className="py-3">
+        <li className="py-space-100">
           <WorkflowRunCard
             run={item.run}
             nameTo={dashboardRunPath(selectedScope, item.run)}
@@ -208,7 +208,7 @@ function ConversationButton({ run }: { run: AutomationWorkflowRun }) {
       onClick={() => {
         openAgentDrawer(agentName);
       }}
-      className="min-h-8 px-2 text-xs text-[var(--bo-muted)]"
+      className="min-h-8 px-space-100 text-xs text-[var(--bo-muted)]"
     >
       <Icon name="message-square" className="size-3.5" />
       Conversation
@@ -251,7 +251,7 @@ function InvestigateButton({ request }: { request: string }) {
         askAgent({ agentName: MAIN_PI_AGENT_NAME, text: request });
       }}
       // The agent drawer only opens from the sm breakpoint up.
-      className="hidden min-h-8 px-2 text-xs text-[var(--bo-muted)] sm:inline-flex"
+      className="hidden min-h-8 px-space-100 text-xs text-[var(--bo-muted)] sm:inline-flex"
     >
       <Icon name="search" className="size-3.5" />
       Investigate
@@ -411,7 +411,7 @@ function AgentsPanel({ agents, now }: { agents: readonly PiAgentListing[]; now: 
                     </BackofficeStatusLight>
                   ) : null}
                   {agent.latestAt !== null ? (
-                    <span className="flex shrink-0 items-center gap-2">
+                    <span className="flex shrink-0 items-center gap-space-100">
                       <SparkBars
                         values={agent.turnsPerBucket}
                         ariaLabel={`${agent.displayName} turns over the last ${WINDOW_LABEL}`}

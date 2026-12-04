@@ -35,23 +35,23 @@ export function AppAuthLayout({
     <div
       data-backoffice-root
       style={accent}
-      className="flex min-h-screen flex-col items-center bg-[var(--bo-bg)] px-4 py-10 text-[var(--bo-fg)] sm:py-16"
+      className="flex min-h-screen flex-col items-center bg-[var(--bo-bg)] px-space-150 py-space-400 text-[var(--bo-fg)] sm:py-space-600"
     >
       <a
         href={brand.homeUrl}
-        className="flex items-center gap-3 rounded-[4px] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--bo-accent)]"
+        className="flex items-center gap-space-100 rounded-[4px] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--bo-accent)]"
       >
         <img src={brand.logoUrl} alt="" width={40} height={40} className="size-10 rounded-[8px]" />
         <span className="text-xl font-semibold text-[var(--bo-fg)]">{brand.name}</span>
       </a>
-      <main className="mt-8 w-full max-w-sm rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] p-6 shadow-[var(--bo-selected-shadow)] sm:p-8">
+      <main className="mt-space-300 w-full max-w-sm rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] p-space-200 shadow-[var(--bo-selected-shadow)] sm:p-space-300">
         <h1 className="text-2xl font-semibold text-balance">{title}</h1>
-        <div className="mt-2 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+        <div className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
           {description}
         </div>
-        <div className="mt-6">{children}</div>
+        <div className="mt-space-200">{children}</div>
       </main>
-      <footer className="mt-6 flex w-full max-w-sm flex-wrap items-center justify-between gap-2 text-xs text-[var(--bo-muted)]">
+      <footer className="mt-space-200 flex w-full max-w-sm flex-wrap items-center justify-between gap-space-100 text-xs text-[var(--bo-muted)]">
         <a
           href={brand.supportUrl}
           className="text-[var(--bo-accent-text)] underline-offset-4 hover:underline"

@@ -133,7 +133,7 @@ export default function BackofficeOrganizationOverview({ loaderData }: Route.Com
           <SurfacePanelBody>
             <form
               onSubmit={(event) => void handleNameSubmit(event)}
-              className="flex max-w-xl flex-col gap-3"
+              className="flex max-w-xl flex-col gap-space-100"
             >
               <Field
                 label="Organization name"
@@ -150,7 +150,7 @@ export default function BackofficeOrganizationOverview({ loaderData }: Route.Com
                   className="w-full"
                 />
               </Field>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-space-100">
                 <Button
                   variant="accent"
                   type="submit"

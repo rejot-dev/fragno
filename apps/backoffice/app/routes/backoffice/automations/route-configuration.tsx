@@ -62,8 +62,8 @@ export function AutomationRouteTargetDetail({ target }: { target: AutomationRout
 
   return (
     <section className="overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
-      <div className="flex items-start justify-between gap-3 border-b border-[color:var(--bo-border)] px-3 py-2.5">
-        <div className="flex min-w-0 items-start gap-2.5">
+      <div className="flex items-start justify-between gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 py-space-100">
+        <div className="flex min-w-0 items-start gap-space-100">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-violet-500/10 text-violet-700 dark:text-violet-300">
             <Icon name="git-branch" className="h-3.5 w-3.5" strokeWidth={1.8} />
           </span>
@@ -71,10 +71,12 @@ export function AutomationRouteTargetDetail({ target }: { target: AutomationRout
             <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
               Target
             </p>
-            <p className="mt-1 text-xs font-medium text-[var(--bo-fg)]">{targetLabel(target)}</p>
+            <p className="mt-space-050 text-xs font-medium text-[var(--bo-fg)]">
+              {targetLabel(target)}
+            </p>
           </div>
         </div>
-        <code className="shrink-0 bg-violet-500/8 px-2 py-1 text-[8px] font-semibold tracking-[0.12em] text-violet-700 uppercase dark:text-violet-300">
+        <code className="shrink-0 bg-violet-500/8 px-space-100 py-space-050 text-[8px] font-semibold tracking-[0.12em] text-violet-700 uppercase dark:text-violet-300">
           {target.kind}
         </code>
       </div>
@@ -82,7 +84,10 @@ export function AutomationRouteTargetDetail({ target }: { target: AutomationRout
       {rows.length > 0 ? (
         <dl className="divide-y divide-[color:var(--bo-border)]">
           {rows.map((row) => (
-            <div key={row.label} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2 px-3 py-2.5">
+            <div
+              key={row.label}
+              className="grid grid-cols-[7rem_minmax(0,1fr)] gap-space-100 px-space-100 py-space-100"
+            >
               <dt className="text-[9px] tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
                 {row.label}
               </dt>
@@ -91,7 +96,7 @@ export function AutomationRouteTargetDetail({ target }: { target: AutomationRout
           ))}
         </dl>
       ) : (
-        <p className="px-3 py-3 text-[11px] leading-5 text-[var(--bo-muted)]">
+        <p className="px-space-100 py-space-100 text-[11px] leading-5 text-[var(--bo-muted)]">
           The event remains in the system scope.
         </p>
       )}
@@ -134,18 +139,18 @@ const actorMatcherRows = (matcher: AutomationActorMatcher) => [
 
 function ActorMatcherNode({ matcher }: { matcher: AutomationActorMatcher }) {
   return (
-    <div className="py-1.5">
-      <div className="flex items-baseline gap-2">
-        <span className="shrink-0 bg-sky-500/10 px-1.5 py-0.5 text-[8px] font-semibold tracking-[0.14em] text-sky-700 uppercase dark:text-sky-300">
+    <div className="py-space-050">
+      <div className="flex items-baseline gap-space-100">
+        <span className="shrink-0 bg-sky-500/10 px-space-050 py-space-025 text-[8px] font-semibold tracking-[0.14em] text-sky-700 uppercase dark:text-sky-300">
           actor
         </span>
         <p className="text-[10px] text-[var(--bo-muted)]">
           Match trusted actor provenance structurally
         </p>
       </div>
-      <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 border-l border-sky-500/25 pl-3">
+      <dl className="mt-space-100 flex flex-wrap gap-x-space-150 gap-y-space-050 border-l border-sky-500/25 pl-space-100">
         {actorMatcherRows(matcher).map((row) => (
-          <div key={row.label} className="flex items-baseline gap-1.5">
+          <div key={row.label} className="flex items-baseline gap-space-050">
             <dt className="text-[8px] tracking-[0.12em] text-[var(--bo-muted-2)] uppercase">
               {row.label}
             </dt>
@@ -176,16 +181,18 @@ function MatcherBranch({
     tone === "red" ? "border-red-500/25" : "border-[color:var(--bo-border-strong)]";
 
   return (
-    <div className="py-1">
-      <div className="flex items-baseline gap-2">
+    <div className="py-space-050">
+      <div className="flex items-baseline gap-space-100">
         <span
-          className={`shrink-0 px-1.5 py-0.5 text-[8px] font-semibold tracking-[0.14em] uppercase ${badgeClassName}`}
+          className={`shrink-0 px-space-050 py-space-025 text-[8px] font-semibold tracking-[0.14em] uppercase ${badgeClassName}`}
         >
           {operator}
         </span>
         <p className="text-[10px] text-[var(--bo-muted)]">{description}</p>
       </div>
-      <div className={`mt-1.5 ml-1.5 border-l pl-3 ${railClassName}`}>{children}</div>
+      <div className={`mt-space-050 ml-space-050 border-l pl-space-100 ${railClassName}`}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -218,13 +225,13 @@ function MatcherGroup({
       tone="amber"
     >
       {matchers.length > 0 ? (
-        <div className="space-y-0.5">
+        <div className="space-y-space-025">
           {matcherRenderEntries(matchers).map(({ key, matcher }) => (
             <MatcherNode key={key} matcher={matcher} />
           ))}
         </div>
       ) : (
-        <p className="py-1 text-[10px] text-[var(--bo-muted-2)]">No conditions</p>
+        <p className="py-space-050 text-[10px] text-[var(--bo-muted-2)]">No conditions</p>
       )}
     </MatcherBranch>
   );
@@ -250,8 +257,8 @@ function MatcherNode({ matcher }: { matcher: AutomationEventMatcher }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 py-1.5">
-      <code className="min-w-0 bg-[var(--bo-panel-2)] px-1.5 py-0.5 text-[10px] break-all text-[var(--bo-fg)]">
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-space-100 gap-y-space-050 py-space-050">
+      <code className="min-w-0 bg-[var(--bo-panel-2)] px-space-050 py-space-025 text-[10px] break-all text-[var(--bo-fg)]">
         {matcher.path}
       </code>
       <span className="shrink-0 text-[9px] font-medium text-amber-700 dark:text-amber-300">
@@ -273,24 +280,27 @@ export function AutomationEventMatcherDetail({
 }) {
   return (
     <section className="overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
-      <div className="flex items-start gap-2.5 border-b border-[color:var(--bo-border)] px-3 py-2.5">
+      <div className="flex items-start gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 py-space-100">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-amber-500/10 text-amber-700 dark:text-amber-300">
           <Icon name="code" className="h-3.5 w-3.5" strokeWidth={1.8} />
         </span>
         <div>
           <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">Matcher</p>
-          <p className="mt-1 text-xs font-medium text-[var(--bo-fg)]">
+          <p className="mt-space-050 text-xs font-medium text-[var(--bo-fg)]">
             {matcher ? "Conditional event match" : "All source events"}
           </p>
         </div>
       </div>
 
-      <div className="px-3 py-2.5">
+      <div className="px-space-100 py-space-100">
         {matcher ? (
           <MatcherNode matcher={matcher} />
         ) : (
-          <div className="flex items-start gap-2 text-[11px] leading-5 text-[var(--bo-muted)]">
-            <Icon name="disc" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--bo-muted-2)]" />
+          <div className="flex items-start gap-space-100 text-[11px] leading-5 text-[var(--bo-muted)]">
+            <Icon
+              name="disc"
+              className="mt-space-025 h-3.5 w-3.5 shrink-0 text-[var(--bo-muted-2)]"
+            />
             <p>Every event matching this source and event type activates the route.</p>
           </div>
         )}

@@ -115,7 +115,7 @@ function OrchestrationPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3 pt-3">
+    <div className="flex flex-col gap-space-100 pt-space-100">
       {errors.length > 0 ? (
         <p className="text-xs text-[var(--bo-failed)]">
           {errors.join(", ")} could not be read, so the graph may be incomplete.
@@ -125,7 +125,7 @@ function OrchestrationPanel({
           it, the inspector keeps a fixed height and stays in view while the page scrolls. */}
       <div
         className={
-          inspected ? "grid items-start gap-3 2xl:grid-cols-[minmax(0,1fr)_28rem]" : "grid"
+          inspected ? "grid items-start gap-space-100 2xl:grid-cols-[minmax(0,1fr)_28rem]" : "grid"
         }
       >
         <div className="flex min-w-0 flex-col">

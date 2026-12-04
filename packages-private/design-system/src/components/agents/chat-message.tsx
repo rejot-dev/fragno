@@ -36,14 +36,14 @@ export function ChatUserMessage({
     time === null ? null : (
       <MessageTime
         time={time}
-        className="mt-1 block text-right text-[10px] text-[var(--bo-muted-2)]"
+        className="mt-space-050 block text-right text-[10px] text-[var(--bo-muted-2)]"
       />
     );
   return (
     <div
       {...props}
       data-chat-turn-start
-      className="bo-chat-enter group relative mb-7 flex justify-end pl-6 sm:pl-24"
+      className="bo-chat-enter group relative mb-space-300 flex justify-end pl-space-200 sm:pl-space-800"
     >
       <div className="flex max-w-[92%] min-w-0 flex-col items-end sm:max-w-[88%]">
         {attachments}
@@ -51,7 +51,7 @@ export function ChatUserMessage({
           timeLabel
         ) : (
           // The selected navigation item's surface, so what the reader wrote reads as theirs.
-          <div className="max-w-full rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-4 py-3 text-sm leading-6 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]">
+          <div className="max-w-full rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-150 py-space-100 text-sm leading-6 text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]">
             {children}
             {timeLabel}
           </div>
@@ -79,23 +79,23 @@ export function ChatAssistantMessage({
   children: ReactNode;
 }) {
   return (
-    <div {...props} className="bo-chat-enter group relative mb-9 min-w-0">
-      <div className="mb-3.5 flex items-center gap-2">
+    <div {...props} className="bo-chat-enter group relative mb-space-400 min-w-0">
+      <div className="mb-space-150 flex items-center gap-space-100">
         <AgentFace size="message" motion={running ? "thinking" : "lively"} />
         <span className="text-sm font-semibold text-[var(--bo-fg)]">{author.name}</span>
         {author.time === null ? null : (
           <MessageTime time={author.time} className="text-xs text-[var(--bo-muted-2)]" />
         )}
       </div>
-      <div className="space-y-3 text-sm leading-7 text-[var(--bo-muted)]">{children}</div>
-      {footer === null ? null : <div className="mt-3 space-y-3">{footer}</div>}
+      <div className="space-y-space-100 text-sm leading-7 text-[var(--bo-muted)]">{children}</div>
+      {footer === null ? null : <div className="mt-space-100 space-y-space-100">{footer}</div>}
     </div>
   );
 }
 
 export function ChatStoppedNotice() {
   return (
-    <p className="inline-flex items-center gap-2 rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-2 text-xs text-[var(--bo-muted-2)] shadow-[var(--bo-selected-shadow)]">
+    <p className="inline-flex items-center gap-space-100 rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-xs text-[var(--bo-muted-2)] shadow-[var(--bo-selected-shadow)]">
       <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--bo-muted-2)]" />
       Response stopped
     </p>
@@ -116,7 +116,7 @@ export function ChatTokenUsage({
   cost: number;
 }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+    <div className="flex flex-wrap gap-x-space-150 gap-y-space-050 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
       <span>{input.toLocaleString()} input</span>
       <span>{output.toLocaleString()} output</span>
       <span>{total.toLocaleString()} total</span>
@@ -128,7 +128,7 @@ export function ChatTokenUsage({
 /** Revealed on hover where the reader has a pointer, and always shown on touch screens. */
 export function ChatMessageActions({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-10 items-center justify-end gap-3 transition-opacity duration-150 focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">
+    <div className="flex min-h-10 items-center justify-end gap-space-100 transition-opacity duration-150 focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100">
       {children}
     </div>
   );

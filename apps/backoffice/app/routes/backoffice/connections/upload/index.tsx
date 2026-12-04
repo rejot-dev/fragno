@@ -33,7 +33,7 @@ export default function BackofficeConnectionsUpload() {
   const activeOrganizationId = me.activeOrganization?.organization.id ?? null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[
           { label: "Leyway", to: "/backoffice" },
@@ -51,31 +51,31 @@ export default function BackofficeConnectionsUpload() {
       />
 
       {organizations.length === 0 ? (
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
           No organizations are linked to this account yet.
         </div>
       ) : (
-        <section className="grid gap-3 md:grid-cols-2">
+        <section className="grid gap-space-100 md:grid-cols-2">
           {organizations.map(({ organization, roles }) => (
             <div
               key={organization.id}
-              className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4"
+              className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150"
             >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
                     {organization.slug}
                   </p>
-                  <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">
+                  <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
                     {organization.name}
                   </h2>
                 </div>
-                <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+                <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
                   {activeOrganizationId === organization.id ? "Active" : "Idle"}
                 </span>
               </div>
 
-              <div className="mt-4 space-y-2 text-sm text-[var(--bo-muted)]">
+              <div className="mt-space-150 space-y-space-100 text-sm text-[var(--bo-muted)]">
                 <p className="flex items-center justify-between">
                   <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                     Roles
@@ -92,7 +92,7 @@ export default function BackofficeConnectionsUpload() {
                 </p>
               </div>
 
-              <div className="mt-4">
+              <div className="mt-space-150">
                 <ButtonLink
                   variant="accent"
                   to={`/backoffice/connections/upload/${encodeURIComponent(organization.slug)}`}

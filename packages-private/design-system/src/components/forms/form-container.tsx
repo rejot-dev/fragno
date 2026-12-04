@@ -14,18 +14,18 @@ export function FormContainer({
   eyebrow?: string;
 }) {
   return (
-    <section className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4">
-      <div className="flex flex-col gap-3 border-b border-[color:var(--bo-border)] pb-3 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2">
+    <section className="rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
+      <div className="flex flex-col gap-space-100 border-b border-[color:var(--bo-border)] pb-space-100 md:flex-row md:items-start md:justify-between">
+        <div className="space-y-space-100">
           {eyebrow ? (
             <p className="text-xs font-semibold text-[var(--bo-muted-2)]">{eyebrow}</p>
           ) : null}
           <h2 className="text-xl font-semibold text-[var(--bo-fg)]">{title}</h2>
           {description ? <p className="text-sm text-[var(--bo-muted)]">{description}</p> : null}
         </div>
-        {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex items-center gap-space-100">{actions}</div> : null}
       </div>
-      <div className="mt-3 space-y-3">{children}</div>
+      <div className="mt-space-100 space-y-space-100">{children}</div>
     </section>
   );
 }

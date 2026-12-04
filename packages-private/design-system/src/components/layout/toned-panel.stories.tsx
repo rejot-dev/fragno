@@ -6,7 +6,7 @@ export default { title: "Layout/Toned panel" };
 
 export function Tones() {
   return (
-    <div className="grid max-w-4xl gap-3 sm:grid-cols-2">
+    <div className="grid max-w-4xl gap-space-100 sm:grid-cols-2">
       {BACKOFFICE_STATUS_TONES.map((tone) => (
         <TonedPanel key={tone} tone={tone} label={tone}>
           <p className="text-xs text-[var(--bo-fg)]">Related report content.</p>

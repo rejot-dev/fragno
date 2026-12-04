@@ -10,7 +10,7 @@ export function ToolArgumentsBlock({ rawText, value }: { rawText?: string; value
 
   const restKeys = Object.keys(codeArgument.rest);
   return (
-    <div className="space-y-2">
+    <div className="space-y-space-100">
       {restKeys.length > 0 ? <ScrollablePre>{formatJson(codeArgument.rest)}</ScrollablePre> : null}
       <ScrollablePre>{formatToolArgumentsDisplayText({ rawText, value })}</ScrollablePre>
     </div>

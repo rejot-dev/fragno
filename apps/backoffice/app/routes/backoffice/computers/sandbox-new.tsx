@@ -53,16 +53,16 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
   const [startupTimeoutSeconds, setStartupTimeoutSeconds] = useState(values.startupTimeoutSeconds);
 
   return (
-    <section className="bo-panel-surface w-full max-w-3xl bg-[var(--bo-panel)] p-4">
+    <section className="bo-panel-surface w-full max-w-3xl bg-[var(--bo-panel)] p-space-150">
       <Link
         to={sandboxesPath(routeScope)}
         className="text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"
       >
         ← Sandboxes
       </Link>
-      <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">New sandbox</h2>
+      <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">New sandbox</h2>
 
-      <Form method="post" className="mt-5 space-y-6">
+      <Form method="post" className="mt-space-200 space-y-space-200">
         <div className="md:w-1/2">
           <Field
             label="Sandbox id"
@@ -107,12 +107,12 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
         <details
           // A refused start may come from an advanced field, so keep them visible to fix.
           open={actionData !== undefined}
-          className="border-t border-[color:var(--bo-border)] pt-4"
+          className="border-t border-[color:var(--bo-border)] pt-space-150"
         >
           <summary className="cursor-pointer text-sm font-semibold text-[var(--bo-fg)] select-none">
             Advanced
           </summary>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="mt-space-150 grid gap-space-150 md:grid-cols-2">
             <Field label="Startup command" description="Must succeed before the sandbox is ready.">
               <Input
                 name="startupCommand"
@@ -175,7 +175,7 @@ function ChoiceGroup({
   return (
     <fieldset>
       <legend className="text-sm font-semibold text-[var(--bo-fg)]">{legend}</legend>
-      <div className={`mt-2 grid gap-2 ${columns}`}>{children}</div>
+      <div className={`mt-space-100 grid gap-space-100 ${columns}`}>{children}</div>
     </fieldset>
   );
 }
@@ -194,7 +194,7 @@ function ChoiceCard({
   description: string;
 }) {
   return (
-    <label className="cursor-pointer border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-2.5 transition-colors hover:border-[color:var(--bo-border-strong)] has-[:checked]:border-[color:var(--bo-accent)] has-[:checked]:bg-[var(--bo-accent-bg)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--bo-accent)]">
+    <label className="cursor-pointer border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 transition-colors hover:border-[color:var(--bo-border-strong)] has-[:checked]:border-[color:var(--bo-accent)] has-[:checked]:bg-[var(--bo-accent-bg)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--bo-accent)]">
       <input
         type="radio"
         name={name}
@@ -203,7 +203,7 @@ function ChoiceCard({
         className="sr-only"
       />
       <span className="block text-sm font-semibold text-[var(--bo-fg)]">{label}</span>
-      <span className="mt-0.5 block text-xs text-[var(--bo-muted)]">{description}</span>
+      <span className="mt-space-025 block text-xs text-[var(--bo-muted)]">{description}</span>
     </label>
   );
 }

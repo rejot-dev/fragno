@@ -23,7 +23,7 @@ function storyLink(target: BackofficeUiLinkTarget): string {
  */
 const storyWidgets: BackofficeUiHostWidgets = {
   orchestration: () => (
-    <div className="pt-3">
+    <div className="pt-space-100">
       <OrchestrationLayeredGraph
         graph={ORGANIZATION_GRAPH}
         selected={null}
@@ -43,7 +43,7 @@ const storyWidgets: BackofficeUiHostWidgets = {
 export function StoryPage({ source, scope }: { source: string; scope: StoryScope }) {
   const built = useMemo(() => buildPageSource(source), [source]);
   return (
-    <div className={`${backofficePageColumnClassName} flex flex-col gap-4`}>
+    <div className={`${backofficePageColumnClassName} flex flex-col gap-space-150`}>
       <h1 className="text-lg font-semibold text-[var(--bo-fg)]">
         {built.kind === "valid" ? built.definition.title : "Invalid page"}
       </h1>

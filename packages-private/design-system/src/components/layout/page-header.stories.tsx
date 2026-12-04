@@ -27,7 +27,7 @@ export function WithEyebrowCodeAndActions() {
       actions={
         <button
           type="button"
-          className="inline-flex min-h-10 items-center bg-[var(--bo-btn-bg)] px-4 text-xs font-semibold text-[var(--bo-btn-fg)] hover:bg-[var(--bo-btn-bg-hover)]"
+          className="inline-flex min-h-10 items-center bg-[var(--bo-btn-bg)] px-space-150 text-xs font-semibold text-[var(--bo-btn-fg)] hover:bg-[var(--bo-btn-bg-hover)]"
         >
           Run now
         </button>

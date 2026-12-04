@@ -204,15 +204,15 @@ export default function BackofficeOrganizationTelegramConfiguration() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <FormContainer
         title="Telegram credentials"
         eyebrow="Configuration"
         description="Store bot credentials for this organization. The bot token is never displayed after save."
       >
-        <Form method="post" onSubmit={handleSubmit} className="space-y-4">
+        <Form method="post" onSubmit={handleSubmit} className="space-y-space-150">
           <input type="hidden" name="intent" value="save-config" />
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-space-150 md:grid-cols-2">
             <Field label="Bot token" description="Copy from BotFather. Required.">
               <Input
                 type="password"

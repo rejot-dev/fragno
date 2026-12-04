@@ -31,7 +31,7 @@ export function Input({
   return (
     <BaseInput
       type={type}
-      className={cn("bo-input py-2", fieldDensityClassNames(density).control, className)}
+      className={cn("bo-input py-space-100", fieldDensityClassNames(density).control, className)}
       {...props}
     />
   );

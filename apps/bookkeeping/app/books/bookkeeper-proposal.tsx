@@ -148,14 +148,14 @@ function requestState(
 /** The agent's work so far, oldest first, one line per step. */
 function BookkeeperSteps({ steps }: { steps: AgentStep[] }) {
   return (
-    <ol className="space-y-1 text-sm">
+    <ol className="space-y-space-050 text-sm">
       {steps.map((step, position) => {
         const { label, detail, state } = agentStepLine(step);
         const running = state === "running";
         const failed = state === "failed";
         return (
           // Steps have no IDs, and a step keeps its place as the work goes on.
-          <li key={position} className="flex items-center gap-2">
+          <li key={position} className="flex items-center gap-space-100">
             <Icon
               name={failed ? "x" : running ? "loader" : "check"}
               className={
@@ -273,7 +273,7 @@ export function BookkeeperProposal({
     const state = requestState(progress!, subject);
     const steps = "steps" in progress! ? progress.steps : [];
     body = (
-      <div className="space-y-2">
+      <div className="space-y-space-100">
         <BackofficeStatusLight tone={state.tone}>{state.label}</BackofficeStatusLight>
         {state.detail === null ? null : (
           <p className="text-sm text-pretty text-[var(--bo-muted)]">{state.detail}</p>

@@ -184,7 +184,7 @@ function SubagentRow({ subagent }: { subagent: ChatSubagentRun }) {
   return (
     <li className="bo-chat-enter border-t border-[color:var(--bo-border)] first:border-t-0">
       <Collapsible.Root open={open} onOpenChange={setOpen}>
-        <Collapsible.Trigger className="group/subagent grid w-full grid-cols-[0.75rem_minmax(0,1fr)_auto] items-baseline gap-x-2.5 px-3 py-2.5 text-left transition-[background-color] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset data-[panel-open]:bg-[var(--bo-panel-2)]">
+        <Collapsible.Trigger className="group/subagent grid w-full grid-cols-[0.75rem_minmax(0,1fr)_auto] items-baseline gap-x-space-100 px-space-100 py-space-100 text-left transition-[background-color] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset data-[panel-open]:bg-[var(--bo-panel-2)]">
           <span className="flex h-4 items-center justify-center self-start">
             <RowMarker status={subagent.status} />
           </span>
@@ -192,7 +192,7 @@ function SubagentRow({ subagent }: { subagent: ChatSubagentRun }) {
           <span className="min-w-0 truncate text-xs font-medium text-[var(--bo-fg)] group-data-[panel-open]/subagent:break-words group-data-[panel-open]/subagent:whitespace-pre-wrap">
             {subagent.task}
           </span>
-          <span className="flex items-center gap-2 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+          <span className="flex items-center gap-space-100 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
             <RowTiming status={subagent.status} />
             <span className="transition-colors duration-150 group-hover/subagent:text-[var(--bo-fg)]">
               <DisclosureChevron open={open} />
@@ -201,7 +201,7 @@ function SubagentRow({ subagent }: { subagent: ChatSubagentRun }) {
           {/* The open transcript tells the same, at length. */}
           <span
             aria-live={subagent.status.kind === "running" ? "polite" : undefined}
-            className="col-start-2 col-end-4 mt-0.5 min-w-0 overflow-hidden text-xs leading-5 text-[var(--bo-muted)] group-data-[panel-open]/subagent:hidden"
+            className="col-start-2 col-end-4 mt-space-025 min-w-0 overflow-hidden text-xs leading-5 text-[var(--bo-muted)] group-data-[panel-open]/subagent:hidden"
           >
             <RowStatus status={subagent.status} />
           </span>
@@ -209,7 +209,7 @@ function SubagentRow({ subagent }: { subagent: ChatSubagentRun }) {
         <Collapsible.Panel className={collapsiblePanelClassName}>
           {/* The rail runs down from the row's marker, so the transcript reads as the row's. */}
           <div className="relative bg-[var(--bo-panel-2)] before:absolute before:top-0 before:bottom-3 before:left-[1.125rem] before:w-px before:bg-[var(--bo-border-strong)]">
-            <div className="backoffice-scroll max-h-[28rem] overflow-y-auto overscroll-contain pt-1 pr-3 pb-4 pl-[2.125rem]">
+            <div className="backoffice-scroll max-h-[28rem] overflow-y-auto overscroll-contain pt-space-050 pr-space-100 pb-space-150 pl-[2.125rem]">
               {subagent.transcript}
             </div>
           </div>
@@ -272,7 +272,7 @@ export function ChatSubagentGroup({
       // Scrolled into view clear of the composer that floats over the thread's bottom.
       className="bo-chat-enter min-w-0 scroll-mt-6 scroll-mb-56 overflow-hidden rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] outline-none"
     >
-      <header className="flex min-h-11 min-w-0 items-center gap-3 border-b border-[color:var(--bo-border)] px-3">
+      <header className="flex min-h-11 min-w-0 items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-100">
         <Icon
           name="git-branch"
           className={cn(
@@ -280,7 +280,7 @@ export function ChatSubagentGroup({
             active ? "text-[var(--bo-accent-text)]" : "text-[var(--bo-muted-2)]",
           )}
         />
-        <p className="flex min-w-0 flex-1 items-baseline gap-2 text-xs">
+        <p className="flex min-w-0 flex-1 items-baseline gap-space-100 text-xs">
           <span className="shrink-0 font-medium text-[var(--bo-fg)]">{title}</span>
           <span className="truncate text-[10px] text-[var(--bo-muted-2)] tabular-nums">
             {countSummary(counts)}
@@ -296,7 +296,7 @@ export function ChatSubagentGroup({
           onClick={() => {
             setExpanded((current) => !current);
           }}
-          className="flex min-h-9 w-full items-center gap-2 border-b border-[color:var(--bo-border)] px-3 text-left text-[10px] font-medium text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset"
+          className="flex min-h-9 w-full items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 text-left text-[10px] font-medium text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset"
         >
           <Icon name={expanded ? "chevron-up" : "chevron-down"} className="size-3.5" />
           {expanded ? (
@@ -345,7 +345,7 @@ export function ChatSubagentsRunning({
     return null;
   }
   return (
-    <div className="bo-chat-enter mb-2 flex min-h-11 min-w-0 items-center gap-3 rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] py-1.5 pr-1.5 pl-3 text-xs shadow-[var(--bo-popover-shadow)]">
+    <div className="bo-chat-enter mb-space-100 flex min-h-11 min-w-0 items-center gap-space-100 rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] py-space-050 pr-space-050 pl-space-100 text-xs shadow-[var(--bo-popover-shadow)]">
       <Icon name="git-branch" className="size-3.5 flex-none text-[var(--bo-accent-text)]" />
       <p className="min-w-0 flex-1 truncate">
         <span className="font-medium text-[var(--bo-fg)]">
@@ -357,7 +357,7 @@ export function ChatSubagentsRunning({
         </span>
       </p>
       <SubagentProgress statuses={statuses} />
-      <Button variant="secondary" onClick={onShow} className="min-h-8 px-2.5 text-xs">
+      <Button variant="secondary" onClick={onShow} className="min-h-8 px-space-100 text-xs">
         Show
       </Button>
     </div>

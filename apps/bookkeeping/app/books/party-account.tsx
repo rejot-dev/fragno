@@ -293,7 +293,7 @@ export default function PartyAccountPage({ loaderData, actionData, params }: Rou
                 outstanding.size === 0
                   ? "Nothing"
                   : [...outstanding].map(([currency, minor]) => (
-                      <span key={currency} className="mr-3 tabular-nums">
+                      <span key={currency} className="mr-space-100 tabular-nums">
                         {currency === books.functionalCurrency ? "" : `${currency} `}
                         <Balance minor={minor} digits={index.minorUnitDigits(currency)} />
                       </span>
@@ -403,13 +403,13 @@ export default function PartyAccountPage({ loaderData, actionData, params }: Rou
               id={SETTLE_FORM}
               method="post"
               ref={form}
-              className="flex w-full flex-wrap items-center justify-end gap-3"
+              className="flex w-full flex-wrap items-center justify-end gap-space-100"
             >
               <input type="hidden" name="intent" value={ALLOCATE} />
               <div className="mr-auto">
                 <FormError result={actionData} intent={ALLOCATE} />
               </div>
-              <label className="flex items-center gap-2 text-sm text-[var(--bo-muted)]">
+              <label className="flex items-center gap-space-100 text-sm text-[var(--bo-muted)]">
                 Amount
                 <Input
                   className="w-36 text-right tabular-nums"
@@ -471,7 +471,7 @@ export default function PartyAccountPage({ loaderData, actionData, params }: Rou
               );
             })}
           </SurfaceTable>
-          <div className="px-4 pb-3 empty:hidden">
+          <div className="px-space-150 pb-space-100 empty:hidden">
             <FormError result={actionData} intent={UNDO} />
           </div>
         </SurfaceSection>
@@ -539,12 +539,12 @@ function CompanyDetails({
       }
     >
       <SurfacePanelBody>
-        <div className="space-y-4">
+        <div className="space-y-space-150">
           <FormError result={actionData} intent={LOOK_UP_DETAILS} />
           {lookup ? <LookupState lookup={lookup} role={role} onApply={apply} /> : null}
-          <Form method="post" className="space-y-4" ref={form}>
+          <Form method="post" className="space-y-space-150" ref={form}>
             <input type="hidden" name="intent" value={SAVE_DETAILS} />
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-space-150 sm:grid-cols-3">
               {DETAIL_FIELDS.map((field) => (
                 <Field
                   key={field.name}
@@ -558,7 +558,7 @@ function CompanyDetails({
             <Field label={ADDRESS_LABEL}>
               <TextArea name="address" rows={2} defaultValue={saved("address")} />
             </Field>
-            <div className="flex flex-wrap items-center justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-space-100">
               <div className="mr-auto">
                 <FormError result={actionData} intent={SAVE_DETAILS} />
               </div>
@@ -619,7 +619,7 @@ function LookupState({
       const found = foundDetails(lookup);
       return (
         <Callout tone="info" title={`Found in ${lookup.source}`}>
-          <dl className="my-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dl className="my-space-100 grid grid-cols-[auto_1fr] gap-x-space-150 gap-y-space-050">
             {found.map(([name, value]) => (
               <Fragment key={name}>
                 <dt className="font-medium">{detailLabel(name)}</dt>
@@ -631,7 +631,7 @@ function LookupState({
           {lookup.invalidIban === null
             ? null
             : ` The IBAN it gave, ${lookup.invalidIban}, is not a valid IBAN: correct it before saving.`}
-          <div className="mt-3">
+          <div className="mt-space-100">
             <Button
               type="button"
               variant="secondary"

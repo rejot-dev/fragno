@@ -30,7 +30,7 @@ export function ResultContent({
           />
         }
       >
-        <div className="space-y-3">
+        <div className="space-y-space-100">
           <BackofficeUiRenderer ui={parsedValue.value.$ui} />
           <RawValueDisclosure value={value} />
         </div>
@@ -51,12 +51,15 @@ export function ResultContent({
 
 function GeneratedUiFailureNotice({ message, value }: { message: string; value: unknown }) {
   return (
-    <div role="alert" className="border border-[color:var(--bo-failed)] bg-[var(--bo-panel)] p-3">
+    <div
+      role="alert"
+      className="border border-[color:var(--bo-failed)] bg-[var(--bo-panel)] p-space-100"
+    >
       <p className="text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-failed)] uppercase">
         Generated interface unavailable
       </p>
-      <p className="mt-1 text-xs leading-relaxed text-[var(--bo-muted)]">{message}</p>
-      <div className="mt-3">
+      <p className="mt-space-050 text-xs leading-relaxed text-[var(--bo-muted)]">{message}</p>
+      <div className="mt-space-100">
         <RawValueDisclosure value={value} />
       </div>
     </div>

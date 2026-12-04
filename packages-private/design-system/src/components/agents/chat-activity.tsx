@@ -148,7 +148,7 @@ export function ChatActivity({
       className="bo-chat-enter min-w-0 rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)] transition-[border-color] duration-200 data-[open]:border-[color:var(--bo-border-strong)]"
     >
       <div className="flex min-w-0 items-center">
-        <Collapsible.Trigger className="group/activity flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset">
+        <Collapsible.Trigger className="group/activity flex min-h-11 min-w-0 flex-1 items-center gap-space-100 px-space-100 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset">
           {running ? (
             <>
               <ActivityMarkerDot marker="progress" />
@@ -166,7 +166,7 @@ export function ChatActivity({
                       : "live"
                 }
               />
-              <span className="flex min-w-0 flex-1 items-baseline gap-2">
+              <span className="flex min-w-0 flex-1 items-baseline gap-space-100">
                 <span className="shrink-0 font-medium text-[var(--bo-fg)]">
                   {settledTitle(status.outcome, status.durationMs)}
                 </span>
@@ -185,7 +185,9 @@ export function ChatActivity({
         </Collapsible.Trigger>
       </div>
       <Collapsible.Panel className={collapsiblePanelClassName}>
-        <ol className="border-t border-[color:var(--bo-border)] px-3 py-2">{children}</ol>
+        <ol className="border-t border-[color:var(--bo-border)] px-space-100 py-space-100">
+          {children}
+        </ol>
       </Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -193,14 +195,14 @@ export function ChatActivity({
 
 // The rail runs behind the markers, from the first step's marker to the last step's.
 const STEP_CLASS_NAME =
-  "bo-chat-enter relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 before:absolute before:top-0 before:bottom-0 before:left-[0.625rem] before:w-px before:bg-[var(--bo-border-strong)] first:before:top-[1.125rem] last:before:bottom-auto last:before:h-[1.125rem] only:before:hidden";
+  "bo-chat-enter relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-space-100 before:absolute before:top-0 before:bottom-0 before:left-[0.625rem] before:w-px before:bg-[var(--bo-border-strong)] first:before:top-[1.125rem] last:before:bottom-auto last:before:h-[1.125rem] only:before:hidden";
 
 function StepMarker({ icon, state }: { icon: IconName | null; state: StepState }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "relative z-10 mt-2 flex size-5 items-center justify-center self-start bg-[var(--bo-panel)]",
+        "relative z-10 mt-space-100 flex size-5 items-center justify-center self-start bg-[var(--bo-panel)]",
         state === "running"
           ? "text-[var(--bo-accent-text)]"
           : state === "failed"
@@ -288,7 +290,7 @@ export function ChatActivityStep({
           {detail}
         </code>
       )}
-      <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+      <span className="ml-auto flex shrink-0 items-center gap-space-100 pl-space-100">
         {durationMs === null ? null : (
           <span className="text-[10px] text-[var(--bo-muted-2)] tabular-nums">
             {formatActivityDuration(durationMs)}
@@ -302,16 +304,16 @@ export function ChatActivityStep({
   return (
     <ChatActivityItem icon={icon} state={state}>
       {children === null ? (
-        <div className="flex min-h-9 min-w-0 items-center gap-2 text-xs">{row}</div>
+        <div className="flex min-h-9 min-w-0 items-center gap-space-100 text-xs">{row}</div>
       ) : (
         <Collapsible.Root open={open} onOpenChange={setOpen} className="min-w-0">
-          <div className="flex min-w-0 items-center gap-1">
-            <Collapsible.Trigger className="-ml-1.5 flex min-h-9 min-w-0 flex-1 items-center gap-2 px-1.5 text-left text-xs transition-colors duration-150 outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset">
+          <div className="flex min-w-0 items-center gap-space-050">
+            <Collapsible.Trigger className="-ml-space-050 flex min-h-9 min-w-0 flex-1 items-center gap-space-100 px-space-050 text-left text-xs transition-colors duration-150 outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset">
               {row}
             </Collapsible.Trigger>
           </div>
           <Collapsible.Panel className={collapsiblePanelClassName}>
-            <div className="space-y-3 pt-1 pb-3">{children}</div>
+            <div className="space-y-space-100 pt-space-050 pb-space-100">{children}</div>
           </Collapsible.Panel>
         </Collapsible.Root>
       )}

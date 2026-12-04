@@ -45,7 +45,7 @@ test("opening an organization's site selects that organization, when the viewer 
       {
         kind: "project",
         owner: { kind: "org", orgId: "org-b", jurisdiction: null },
-        projectId: "p-1",
+        projectId: "project-1",
       },
       me("org-a"),
     ),

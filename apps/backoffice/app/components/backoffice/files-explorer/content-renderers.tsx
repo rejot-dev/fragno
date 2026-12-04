@@ -82,11 +82,11 @@ export function WorkflowFilePreview({ preview }: { preview: FilesContentPreview 
       <Tabs.Panel
         value="code"
         tabIndex={0}
-        className="backoffice-scroll min-h-0 flex-1 overflow-auto overscroll-contain pt-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)]"
+        className="backoffice-scroll min-h-0 flex-1 overflow-auto overscroll-contain pt-space-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)]"
       >
         <SourceView source={source} label="Workflow code" />
       </Tabs.Panel>
-      <Tabs.Panel value="graph" className="flex min-h-0 flex-1 flex-col pt-3">
+      <Tabs.Panel value="graph" className="flex min-h-0 flex-1 flex-col pt-space-100">
         <WorkflowStartRouteSummary routing={preview.workflowRouting} />
         <div className="min-h-0 flex-1 [--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-4)_24%,var(--bo-panel))] [--bo-accent-fg:var(--bo-blue-1)] [--bo-accent:var(--bo-blue-2)] dark:[--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-1)_20%,var(--bo-panel))] dark:[--bo-accent-fg:var(--bo-blue-4)]">
           <ScriptWorkflowGraph
@@ -109,7 +109,7 @@ function WorkflowStartRouteSummary({ routing }: { routing: WorkflowFileRouting }
   }
   if (routing.status === "loading") {
     return (
-      <div role="status" className="mb-3 flex shrink-0 justify-center py-2.5">
+      <div role="status" className="mb-space-100 flex shrink-0 justify-center py-space-100">
         <Spinner />
         <span className="sr-only">Synchronizing workflow routes</span>
       </div>
@@ -119,16 +119,16 @@ function WorkflowStartRouteSummary({ routing }: { routing: WorkflowFileRouting }
     return (
       <div
         role="alert"
-        className="mb-3 flex shrink-0 items-start gap-2 border border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] px-3 py-2.5 text-xs text-[var(--bo-failed)]"
+        className="mb-space-100 flex shrink-0 items-start gap-space-100 border border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] px-space-100 py-space-100 text-xs text-[var(--bo-failed)]"
       >
-        <Icon name="alert-triangle" className="mt-0.5 size-3.5 shrink-0" />
+        <Icon name="alert-triangle" className="mt-space-025 size-3.5 shrink-0" />
         <span>Workflow routing unavailable: {routing.message}</span>
       </div>
     );
   }
   if (routing.routes.length === 0) {
     return (
-      <div className="mb-3 shrink-0 border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-3 py-2.5 text-xs text-[var(--bo-muted)]">
+      <div className="mb-space-100 shrink-0 border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
         No configured route starts this workflow.
       </div>
     );
@@ -137,15 +137,15 @@ function WorkflowStartRouteSummary({ routing }: { routing: WorkflowFileRouting }
   return (
     <section
       aria-label="Workflow start routes"
-      className="backoffice-scroll mb-3 max-h-48 shrink-0 space-y-2 overflow-auto overscroll-contain"
+      className="backoffice-scroll mb-space-100 max-h-48 shrink-0 space-y-space-100 overflow-auto overscroll-contain"
     >
       {routing.routes.map((route) => (
         <div
           key={route.id}
-          className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-3 py-2.5"
+          className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100"
         >
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-2.5">
+          <div className="flex min-w-0 items-start justify-between gap-space-100">
+            <div className="flex min-w-0 items-start gap-space-100">
               <span className="flex size-7 shrink-0 items-center justify-center bg-[var(--bo-accent-bg)] text-[var(--bo-accent-strong)]">
                 {route.trigger.kind === "event" ? (
                   <Icon name="shield" className="size-3.5" />
@@ -158,16 +158,16 @@ function WorkflowStartRouteSummary({ routing }: { routing: WorkflowFileRouting }
                   {route.trigger.kind === "event" ? "Runs on" : "Scheduled"}
                   {route.enabled ? "" : " · Disabled"}
                 </p>
-                <p className="mt-1 font-mono text-xs font-semibold break-all text-[var(--bo-fg)]">
+                <p className="mt-space-050 font-mono text-xs font-semibold break-all text-[var(--bo-fg)]">
                   {workflowRouteTriggerText(route)}
                 </p>
                 {route.trigger.kind === "event" && route.trigger.matcher ? (
-                  <p className="mt-1.5 font-mono text-[10px] leading-4 break-all text-[var(--bo-muted)]">
+                  <p className="mt-space-050 font-mono text-[10px] leading-4 break-all text-[var(--bo-muted)]">
                     {automationEventMatcherText(route.trigger.matcher)}
                   </p>
                 ) : null}
                 {route.trigger.kind === "schedule" ? (
-                  <p className="mt-1.5 text-[10px] leading-4 text-[var(--bo-muted)] tabular-nums">
+                  <p className="mt-space-050 text-[10px] leading-4 text-[var(--bo-muted)] tabular-nums">
                     Next ·{" "}
                     {route.nextOccurrenceAt ? (
                       <time dateTime={route.nextOccurrenceAt}>
@@ -263,7 +263,7 @@ function PageFilePreview({ preview }: { preview: FilesContentPreview }) {
   return (
     <div>
       {preview.pageHref === null ? null : (
-        <div className="mb-4">
+        <div className="mb-space-150">
           <ButtonLink to={preview.pageHref} variant="secondary">
             <Icon name="layout" />
             Open page
@@ -291,13 +291,16 @@ const MarkdownRenderer: FilesContentRenderer = {
     }
 
     return (
-      <section className="bg-[var(--bo-panel-2)] p-3 shadow-[inset_0_0_0_1px_var(--bo-border)] md:p-4">
+      <section className="bg-[var(--bo-panel-2)] p-space-100 shadow-[inset_0_0_0_1px_var(--bo-border)] md:p-space-150">
         <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
           Frontmatter
         </p>
-        <dl className="mt-3 divide-y divide-[var(--bo-border)] border-y border-[var(--bo-border)]">
+        <dl className="mt-space-100 divide-y divide-[var(--bo-border)] border-y border-[var(--bo-border)]">
           {Object.entries(frontmatter).map(([key, value]) => (
-            <div key={key} className="grid gap-1 py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
+            <div
+              key={key}
+              className="grid gap-space-050 py-space-100 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-space-150"
+            >
               <dt className="font-mono text-[10px] font-semibold text-[var(--bo-muted-2)]">
                 {key}
               </dt>

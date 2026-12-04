@@ -1,58 +1,41 @@
-import { LandingAgentsWrite } from "./agents-write";
 import { LandingCases } from "./cases";
 import { LandingGetStarted } from "./get-started";
 import { LandingClosing } from "./hero";
+import { LandingHowItWorks } from "./how-it-works";
 import { LandingColumn as Column } from "./landing-section";
-import { LandingPartners } from "./partners";
-
-const GRID_LINE_CLASS_NAME = "border-[color-mix(in_srgb,var(--bo-fg)_7%,transparent)]";
+import { LandingPricing } from "./pricing";
 
 /**
- * The homepage after its hero, in reading order: the two ways to start, example businesses running
- * on it, how an agent sets up each team's process, the partners who set it up, and the point of
- * view it closes on. The audit trail and tools sections are off the page for now.
+ * The homepage after its hero, in reading order: how it works, the two ways to start, example
+ * businesses running on it, the plans, and the point of view it closes on. The agents-write, partners, audit
+ * trail, and tools sections are off the page for now.
  */
 export function LandingHomeSections() {
   return (
     <>
-      {/* Right under the dashboard demo, the two ways to start: alone in the app, or with the
-          agency partner. */}
-      <div className="mt-16 sm:mt-20">
+      {/* Right under the dashboard demo, how the product works, step by step. Closer than a
+          section apart: without a heading, the panels' own top padding already adds to the gap. */}
+      <div className="mt-space-600">
+        <LandingHowItWorks />
+      </div>
+      {/* Then the two ways to start: alone in the app, or with the agency partner. As far below the
+          how-it-works panels as they sit below the preview, so the panels' own padding and this
+          margin leave them centered between the two. */}
+      <div className="mt-space-600">
         <LandingGetStarted />
       </div>
       {/* The header's Product link lands here; the margin keeps it clear of the sticky header. */}
-      <div id="product" className="relative scroll-mt-16 pt-16 sm:pt-20">
-        <div aria-hidden="true" className="landing-grid">
-          {/* The hero's column lines, continued: the landing page's header publishes its columns
-              as --landing-header-columns, and these sit on them, outset like its cells. */}
-          <div className="max-w-landing mx-auto hidden h-full w-full px-5 sm:px-8 md:block lg:px-12">
-            <div className="-mx-4 grid h-full grid-cols-[var(--landing-header-columns)]">
-              <span className={`border-x ${GRID_LINE_CLASS_NAME}`} />
-              <span />
-              <span className={`border-l ${GRID_LINE_CLASS_NAME}`} />
-              <span className={`border-x ${GRID_LINE_CLASS_NAME}`} />
-            </div>
-          </div>
-        </div>
-        <div className="relative">
-          {/* The cases set their own column, like the sections below. */}
-          <LandingCases />
-        </div>
+      <div id="product" className="scroll-mt-16 pt-section">
+        <LandingCases />
       </div>
-      {/* Past the cases' grid, on the plain page, so nothing competes with the seam. */}
-      <div className="pt-24 sm:pt-32">
-        <Column>
-          <LandingAgentsWrite />
-        </Column>
-      </div>
-      <div className="pt-24 sm:pt-32">
-        <Column>
-          <LandingPartners />
-        </Column>
+      {/* The plans, a section below the cases. The header can link here; the margin keeps it clear of
+          the sticky header. */}
+      <div id="pricing" className="scroll-mt-16 pt-section">
+        <LandingPricing />
       </div>
       {/* The page closes on a plain light gray, with the light theme's ink in both themes, so the
-          footer's dark gray below reads as the page's end. */}
-      <div className="mt-24 bg-[var(--bo-stone)] pt-24 pb-24 text-[#111827] [--bo-bg:var(--bo-stone)] [--bo-fg:#111827] [--bo-muted:#56647a] sm:mt-32 sm:pt-32 sm:pb-32">
+          footer's dark gray below reads as the page's end. It clips the closing's watermark at its edges. */}
+      <div className="mt-section overflow-hidden bg-[var(--bo-stone)] py-section text-[#111827] [--bo-bg:var(--bo-stone)] [--bo-fg:#111827] [--bo-muted:#56647a]">
         <Column>
           <LandingClosing />
         </Column>

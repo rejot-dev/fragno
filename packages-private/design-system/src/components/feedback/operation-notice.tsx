@@ -21,13 +21,13 @@ export function OperationNotice({
       role={failed ? "alert" : "status"}
       aria-live={tone === "progress" ? "polite" : undefined}
       className={cn(
-        "flex min-h-12 items-center justify-between gap-3 border px-3 py-2 text-xs",
+        "flex min-h-12 items-center justify-between gap-space-100 border px-space-100 py-space-100 text-xs",
         failed
           ? "border-[color:var(--bo-failed)] bg-[var(--bo-failed-bg)] text-[var(--bo-failed)]"
           : "border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] text-[var(--bo-muted)]",
       )}
     >
-      <span className="flex min-w-0 items-center gap-3">
+      <span className="flex min-w-0 items-center gap-space-100">
         {tone === "progress" ? (
           <span
             aria-hidden="true"
@@ -40,7 +40,7 @@ export function OperationNotice({
           </span>
           <span
             className={cn(
-              "mt-0.5 block text-[10px]",
+              "mt-space-025 block text-[10px]",
               failed ? "opacity-80" : "text-[var(--bo-muted-2)]",
             )}
           >
@@ -52,7 +52,7 @@ export function OperationNotice({
         <button
           type="button"
           onClick={() => void onRetry()}
-          className="inline-flex min-h-10 shrink-0 items-center px-3 text-[10px] font-semibold transition-[background-color,scale] duration-150 ease-out hover:bg-[var(--bo-panel)] active:scale-[0.96]"
+          className="inline-flex min-h-10 shrink-0 items-center px-space-100 text-[10px] font-semibold transition-[background-color,scale] duration-150 ease-out hover:bg-[var(--bo-panel)] active:scale-[0.96]"
         >
           Retry
         </button>

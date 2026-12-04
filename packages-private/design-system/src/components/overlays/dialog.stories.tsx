@@ -25,8 +25,8 @@ export function AddRecord() {
         title="New journal"
         description="Entries are numbered per journal, without gaps."
       >
-        <form className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+        <form className="space-y-space-150">
+          <div className="grid gap-space-150 sm:grid-cols-[8rem_1fr]">
             <Field label="Code">
               <Input className="w-full" name="code" />
             </Field>
@@ -34,7 +34,7 @@ export function AddRecord() {
               <Input className="w-full" name="name" />
             </Field>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-space-100">
             <Button
               variant="ghost"
               onClick={() => {

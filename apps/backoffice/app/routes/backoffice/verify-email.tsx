@@ -200,7 +200,7 @@ export default function VerifyEmail() {
       className="relative isolate min-h-screen bg-[var(--bo-bg)] text-[var(--bo-fg)]"
     >
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgba(var(--bo-overlay),0.96),rgba(var(--bo-overlay),0.96)),linear-gradient(90deg,rgba(var(--bo-grid),0.45)_1px,transparent_1px),linear-gradient(0deg,rgba(var(--bo-grid),0.45)_1px,transparent_1px)] bg-[size:100%_100%,28px_28px,28px_28px]" />
-      <main className="relative mx-auto flex min-h-screen w-full max-w-xl items-center px-4 py-10">
+      <main className="relative mx-auto flex min-h-screen w-full max-w-xl items-center px-space-150 py-space-400">
         <div className="w-full">
           <FormContainer
             eyebrow={content.eyebrow}
@@ -211,7 +211,7 @@ export default function VerifyEmail() {
               <confirmation.Form
                 method="post"
                 action="/backoffice/verify-email"
-                className="space-y-4"
+                className="space-y-space-150"
               >
                 <input type="hidden" name="intent" value="confirm" />
                 <input type="hidden" name="userId" value={data.userId} />
@@ -226,9 +226,13 @@ export default function VerifyEmail() {
                 </Button>
               </confirmation.Form>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-space-150">
                 {data.result !== "confirmation_recorded" && data.result !== "already_confirmed" ? (
-                  <Form method="post" action="/backoffice/verify-email" className="space-y-3">
+                  <Form
+                    method="post"
+                    action="/backoffice/verify-email"
+                    className="space-y-space-100"
+                  >
                     <input type="hidden" name="intent" value="resend" />
                     <Field
                       label="Email address"
@@ -247,7 +251,7 @@ export default function VerifyEmail() {
                     </Button>
                   </Form>
                 ) : null}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-space-100">
                   <ButtonLink variant="accent" to="/backoffice/login">
                     Continue to sign in
                   </ButtonLink>

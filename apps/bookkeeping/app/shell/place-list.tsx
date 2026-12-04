@@ -32,7 +32,8 @@ export function PlaceList({
               )}
             </>
           );
-          const className = "flex min-h-12 items-center gap-3 px-4 text-sm font-medium";
+          const className =
+            "flex min-h-12 items-center gap-space-100 px-space-150 text-sm font-medium";
           return (
             <li key={path}>
               {member ? (

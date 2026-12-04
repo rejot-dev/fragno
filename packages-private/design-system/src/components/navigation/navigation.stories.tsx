@@ -47,7 +47,7 @@ export function Sidebar() {
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
       />
-      <div className="flex-1 p-6 text-sm text-[var(--bo-muted)]">Page content</div>
+      <div className="flex-1 p-space-200 text-sm text-[var(--bo-muted)]">Page content</div>
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function SidebarCollapsed() {
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
       />
-      <div className="flex-1 p-6 text-sm text-[var(--bo-muted)]">Page content</div>
+      <div className="flex-1 p-space-200 text-sm text-[var(--bo-muted)]">Page content</div>
     </div>
   );
 }
@@ -80,7 +80,7 @@ export function Mobile() {
 export function Bottom() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <div className="flex-1 p-6 text-sm text-[var(--bo-muted)]">Page content</div>
+      <div className="flex-1 p-space-200 text-sm text-[var(--bo-muted)]">Page content</div>
       <BottomNavigation ariaLabel="Backoffice" end={null}>
         {items.slice(0, 3).map((item) => (
           <BottomNavigationItem key={item.to} item={item} />

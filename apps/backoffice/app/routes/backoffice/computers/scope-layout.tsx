@@ -25,7 +25,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const statusText = isRouteErrorResponse(error) ? error.statusText || "Error" : "Error";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[
           { label: "Leyway", to: "/backoffice" },
@@ -36,11 +36,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         title="Computers unavailable"
         description="The requested scope could not be opened."
       />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
           {statusCode} · {statusText}
         </p>
-        <p className="mt-2 text-[var(--bo-fg)]">
+        <p className="mt-space-100 text-[var(--bo-fg)]">
           {getRouteErrorMessage(error, "An unexpected error occurred.")}
         </p>
       </div>

@@ -4,7 +4,7 @@ export default { title: "Controls/Action item" };
 
 export function NextSteps() {
   return (
-    <div className="flex max-w-xs flex-col gap-1.5 bg-[var(--bo-panel)] p-4">
+    <div className="flex max-w-xs flex-col gap-space-050 bg-[var(--bo-panel)] p-space-150">
       <ActionItem icon="share-2" emphasis="primary">
         Create a workflow
       </ActionItem>

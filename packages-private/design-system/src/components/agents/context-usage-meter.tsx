@@ -22,7 +22,7 @@ export function ContextUsageMeter({
     return (
       <span
         title={`${tokens.toLocaleString()} estimated context tokens`}
-        className="border-l border-[color:var(--bo-border)] px-2 text-[10px] whitespace-nowrap text-[var(--bo-muted-2)] tabular-nums"
+        className="border-l border-[color:var(--bo-border)] px-space-100 text-[10px] whitespace-nowrap text-[var(--bo-muted-2)] tabular-nums"
       >
         {tokenFormatter.format(tokens)}
         <ContextUnit />
@@ -33,7 +33,7 @@ export function ContextUsageMeter({
   return (
     <span
       title={`${tokens.toLocaleString()} of ${contextWindow.toLocaleString()} estimated context tokens`}
-      className={`border-l border-[color:var(--bo-border)] px-2 text-[10px] whitespace-nowrap tabular-nums ${ratio >= WARNING_RATIO ? "text-[var(--bo-waiting)]" : "text-[var(--bo-muted-2)]"}`}
+      className={`border-l border-[color:var(--bo-border)] px-space-100 text-[10px] whitespace-nowrap tabular-nums ${ratio >= WARNING_RATIO ? "text-[var(--bo-waiting)]" : "text-[var(--bo-muted-2)]"}`}
     >
       {Math.min(100, Math.round(ratio * 100))}%
       <ContextUnit />

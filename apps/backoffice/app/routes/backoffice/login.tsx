@@ -381,7 +381,7 @@ function BackofficeLogin({
           Your password has been reset. Sign in with your new password.
         </p>
       ) : null}
-      <Form method="post" className="space-y-4">
+      <Form method="post" className="space-y-space-150">
         <Field label="Email address">
           <Input
             type="email"

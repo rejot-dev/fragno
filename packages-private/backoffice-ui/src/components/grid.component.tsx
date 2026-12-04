@@ -11,11 +11,11 @@ const gridColumnsClass = {
 } as const;
 
 const gridGapClass = {
-  sm: "gap-2",
-  md: "gap-3",
-  lg: "gap-5",
+  sm: "gap-space-100",
+  md: "gap-space-100",
+  lg: "gap-space-200",
   // Between a page's panels.
-  xl: "gap-x-12 gap-y-10",
+  xl: "gap-x-space-500 gap-y-space-400",
 } as const;
 
 export const Grid: ComponentFn<typeof backofficeUiCatalog, "Grid"> = ({ props, children }) => (

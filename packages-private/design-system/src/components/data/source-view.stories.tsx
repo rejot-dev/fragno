@@ -4,7 +4,7 @@ export default { title: "Data/Source view" };
 
 export function Script() {
   return (
-    <div className="max-w-2xl bg-[var(--bo-panel)] p-4">
+    <div className="max-w-2xl bg-[var(--bo-panel)] p-space-150">
       <SourceView
         label="hello.js"
         source={'export {};\nconsole.log("Hello from your JavaScript file!");\n'}
@@ -15,7 +15,7 @@ export function Script() {
 
 export function LongLinesWrap() {
   return (
-    <div className="max-w-md bg-[var(--bo-panel)] p-4">
+    <div className="max-w-md bg-[var(--bo-panel)] p-space-150">
       <SourceView
         label="data.json"
         source={Array.from(

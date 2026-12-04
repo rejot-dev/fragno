@@ -58,12 +58,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function LegalDocument({ loaderData }: Route.ComponentProps) {
   return (
+    // Headings in the body's Plus Jakarta Sans, not the theme's Outfit, as on the landing page.
     <div
       data-backoffice-root
-      className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
+      className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] [--font-heading:var(--font-sans)]"
     >
       <LandingHeader startsOverDark={false} nav="product" />
-      <main className="max-w-landing mx-auto w-full flex-1 px-7 pt-14 pb-24 sm:px-8 lg:px-12 lg:pt-20">
+      <main className="mx-auto w-full max-w-landing flex-1 px-page pt-space-600 pb-section lg:pt-space-800">
         <Streamdown
           mode="static"
           className="legal-document"

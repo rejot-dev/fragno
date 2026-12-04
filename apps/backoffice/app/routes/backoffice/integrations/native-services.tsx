@@ -29,7 +29,7 @@ export function NativeServices({ selectedScope }: { selectedScope: BackofficeSco
         {services.map((service) => (
           <li
             key={service.routeSegment}
-            className="flex items-center justify-between gap-4 px-4 py-3"
+            className="flex items-center justify-between gap-space-150 px-space-150 py-space-100"
           >
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--bo-fg)]">{service.label}</p>

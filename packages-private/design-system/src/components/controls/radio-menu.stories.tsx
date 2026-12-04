@@ -34,7 +34,7 @@ const ACTION_OPTIONS: RadioMenuOption<ComposerAction>[] = [
 export function ToolbarControl() {
   const [display, setDisplay] = useState<Display>("simple");
   return (
-    <div className="flex items-center gap-3 text-xs text-[var(--bo-muted)]">
+    <div className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
       <RadioMenu
         label="Workflow display options"
         heading={null}
@@ -54,7 +54,7 @@ export function SplitButtonHalf() {
   return (
     <div className="flex h-80 items-end justify-end">
       <div className="flex items-stretch">
-        <span className="inline-flex min-h-10 items-center border border-r-0 border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] px-4 text-xs font-semibold text-[var(--bo-accent-fg)]">
+        <span className="inline-flex min-h-10 items-center border border-r-0 border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] px-space-150 text-xs font-semibold text-[var(--bo-accent-fg)]">
           {action === "compact" ? "Compact" : "Send"}
         </span>
         <RadioMenu

@@ -39,7 +39,7 @@ export function DeviceAuthorizationReview({
         description={`${clientName} on another device is asking to sign in to your account.`}
       />
       <section aria-label="Sign-in request" className="bo-screen-surface">
-        <div className="flex items-center gap-3 p-4">
+        <div className="flex items-center gap-space-100 p-space-150">
           <span
             aria-hidden="true"
             className="flex size-10 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary)] text-base font-semibold text-[var(--primary-foreground)]"
@@ -48,7 +48,7 @@ export function DeviceAuthorizationReview({
           </span>
           <div className="min-w-0">
             <DeviceCaption>Signing in as</DeviceCaption>
-            <p className="mt-0.5 truncate text-base font-semibold text-[var(--bo-fg)]">
+            <p className="mt-space-025 truncate text-base font-semibold text-[var(--bo-fg)]">
               {displayName}
             </p>
             {account.name === null ? null : (
@@ -56,10 +56,10 @@ export function DeviceAuthorizationReview({
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-[color:var(--bo-border)] p-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-space-200 gap-y-space-100 border-t border-[color:var(--bo-border)] p-space-150">
           <div>
             <DeviceCaption>Code</DeviceCaption>
-            <p className="mt-1 font-mono text-2xl tracking-[0.18em] text-[var(--bo-fg)] tabular-nums">
+            <p className="mt-space-050 font-mono text-2xl tracking-[0.18em] text-[var(--bo-fg)] tabular-nums">
               {userCode}
             </p>
           </div>
@@ -67,14 +67,14 @@ export function DeviceAuthorizationReview({
             Check that it matches the code on your device.
           </p>
         </div>
-        <div className="border-t border-[color:var(--bo-border)] p-4">
+        <div className="border-t border-[color:var(--bo-border)] p-space-150">
           <DeviceCaption>{`${clientName} will be able to`}</DeviceCaption>
-          <ul className="mt-2 space-y-2 text-sm text-[var(--bo-fg)]">
+          <ul className="mt-space-100 space-y-space-100 text-sm text-[var(--bo-fg)]">
             {permissions.map(({ scope, description }) => (
-              <li key={scope} className="flex gap-2">
+              <li key={scope} className="flex gap-space-100">
                 <Icon
                   name="check"
-                  className="mt-0.5 size-4 shrink-0 text-[var(--bo-accent-text)]"
+                  className="mt-space-025 size-4 shrink-0 text-[var(--bo-accent-text)]"
                   strokeWidth={2.25}
                 />
                 {description ?? <span className="font-mono">{scope}</span>}
@@ -131,7 +131,7 @@ export function DeviceAuthorizationOutcome({
 
 function DeviceColumn({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-5 py-10">
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-space-200 px-space-200 py-space-400">
       {children}
     </div>
   );
@@ -139,7 +139,7 @@ function DeviceColumn({ children }: { children: ReactNode }) {
 
 function DeviceHeading({ title, description }: { title: string; description: string }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-space-100">
       <h1 className="text-3xl leading-tight font-semibold text-balance">{title}</h1>
       <p className="text-sm leading-6 text-pretty text-[var(--bo-muted)]">{description}</p>
     </div>

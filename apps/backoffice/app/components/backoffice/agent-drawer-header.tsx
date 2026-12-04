@@ -23,8 +23,8 @@ export function AgentDrawerHeader({
   return (
     <SideDrawerHeader>
       {/* Flush with the drawer's edges, past the header's padding, as the top bar's cells are. */}
-      <div className="-ml-3 flex min-w-0 flex-1 items-stretch self-stretch">{start}</div>
-      <div className="-mr-3 flex shrink-0 items-stretch self-stretch">
+      <div className="-ml-space-100 flex min-w-0 flex-1 items-stretch self-stretch">{start}</div>
+      <div className="-mr-space-100 flex shrink-0 items-stretch self-stretch">
         {fullWidth ? <FullWidthButton /> : null}
         <BarButton
           side="end"

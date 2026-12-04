@@ -13,7 +13,7 @@ import { ScopeOrchestration } from "./orchestration-panel";
 import { OrganizationUniverse } from "./orchestration-universe-panel";
 import { dashboardMapViewPath, shouldRevalidateOrchestration, type DashboardMapView } from "./path";
 
-const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-4`;
+const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 
 const MAP_VIEWS: Record<DashboardMapView, string> = { graph: "Graph", universe: "Universe" };
 
@@ -49,7 +49,7 @@ export default function BackofficeDashboardMap({ loaderData }: Route.ComponentPr
         {selectedScope.kind === "org" ? (
           <nav
             aria-label="Map view"
-            className="flex items-stretch gap-1 shadow-[inset_0_-1px_0_var(--bo-border)]"
+            className="flex items-stretch gap-space-050 shadow-[inset_0_-1px_0_var(--bo-border)]"
           >
             {Object.entries(MAP_VIEWS).map(([id, label]) => (
               <Link

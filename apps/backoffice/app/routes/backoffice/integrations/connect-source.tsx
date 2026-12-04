@@ -143,7 +143,7 @@ function ConnectStep({
   return (
     <>
       {method.kind === "agent" && service.connected ? (
-        <Form method="post" action={connectPath} className="flex flex-col gap-3">
+        <Form method="post" action={connectPath} className="flex flex-col gap-space-100">
           <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
             Already connected. Your agent checks that it still works and tells you what to fix.
           </p>
@@ -160,7 +160,7 @@ function ConnectStep({
           </ActionItem>
         </Form>
       ) : method.kind === "agent" ? (
-        <Form method="post" action={connectPath} className="flex flex-col gap-3">
+        <Form method="post" action={connectPath} className="flex flex-col gap-space-100">
           <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
             Needs details only you have, like a token. Your agent sets it up with you.
           </p>
@@ -221,7 +221,7 @@ function AuthorizationState({
       );
     case "needs-authorization":
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-space-100">
           <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
             Waiting for you to sign in to {service.label}…
           </p>
@@ -237,7 +237,7 @@ function AuthorizationState({
       );
     case "needs-input":
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-space-100">
           <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
             Sign in with {service.label}. Leyway never sees your password.
           </p>
@@ -275,7 +275,7 @@ function ConnectedActions({
   connectPath: string;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-space-100">
       <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
         Your agents can use {service.label} now. Next, put it to work in a workflow.
       </p>

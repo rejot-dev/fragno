@@ -8,7 +8,7 @@ import { Button } from "./button";
 export function OptionsPopover({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Popover.Root>
-      <Popover.Trigger render={<Button variant="ghost" className="group/options gap-1" />}>
+      <Popover.Trigger render={<Button variant="ghost" className="group/options gap-space-050" />}>
         {label}
         <Icon
           name="chevron-down"
@@ -19,7 +19,7 @@ export function OptionsPopover({ label, children }: { label: string; children: R
         <Popover.Positioner side="bottom" align="end" sideOffset={4} className="z-50">
           <Popover.Popup
             data-backoffice-root
-            className="bo-popover-surface w-64 origin-top-right border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] p-2 text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+            className="bo-popover-surface w-64 origin-top-right border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] p-space-100 text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
           >
             {children}
           </Popover.Popup>
@@ -43,7 +43,7 @@ export function OptionsPopoverDownload({
     <a
       href={href}
       download={filename}
-      className="mt-1 flex min-h-10 items-center px-3 text-xs font-medium text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] active:scale-[0.96]"
+      className="mt-space-050 flex min-h-10 items-center px-space-100 text-xs font-medium text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] active:scale-[0.96]"
     >
       {children}
     </a>

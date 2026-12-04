@@ -13,7 +13,7 @@ export function UnderlineTabList({
   return (
     <Tabs.List
       className={cn(
-        "flex min-w-0 items-stretch gap-4 shadow-[inset_0_-1px_0_var(--bo-border)]",
+        "flex min-w-0 items-stretch gap-space-150 shadow-[inset_0_-1px_0_var(--bo-border)]",
         className,
       )}
       {...props}

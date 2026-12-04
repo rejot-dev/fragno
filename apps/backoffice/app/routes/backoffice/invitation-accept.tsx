@@ -62,7 +62,7 @@ export default function BackofficeInvitationAccept() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[
           { label: "Leyway", to: "/backoffice" },
@@ -80,7 +80,7 @@ export default function BackofficeInvitationAccept() {
       >
         <Notice notice={notice} />
         {accepted ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-space-100">
             <ButtonLink
               variant="accent"
               to={`/backoffice/organizations/${encodeURIComponent(organization.slug)}`}

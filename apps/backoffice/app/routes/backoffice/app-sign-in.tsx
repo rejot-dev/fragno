@@ -99,7 +99,7 @@ export function AppSignIn({
           </>
         }
       >
-        <Form method="post" className="space-y-4">
+        <Form method="post" className="space-y-space-150">
           <input type="hidden" name="email" value={actionData.email} />
           <Field label="Code">
             <Input
@@ -134,9 +134,9 @@ export function AppSignIn({
             {pending && submittedIntent === "verify_code" ? "Checking…" : "Continue"}
           </Button>
         </Form>
-        <div className="mt-6 space-y-3 border-t border-[var(--bo-border)] pt-4 text-sm text-[var(--bo-muted)]">
+        <div className="mt-space-200 space-y-space-100 border-t border-[var(--bo-border)] pt-space-150 text-sm text-[var(--bo-muted)]">
           <p>Didn't get it? Check your spam or promotions folder.</p>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-space-100">
             <Form method="post">
               <input type="hidden" name="email" value={actionData.email} />
               <Button
@@ -181,13 +181,13 @@ export function AppSignIn({
           </>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-space-150">
           {actionData.error === null ? null : (
             <p role="alert" className="text-sm text-[var(--bo-failed)]">
               {actionData.error}
             </p>
           )}
-          <Form method="post" className="space-y-2">
+          <Form method="post" className="space-y-space-100">
             <input type="hidden" name="email" value={actionData.email} />
             <Button
               type="submit"
@@ -206,7 +206,7 @@ export function AppSignIn({
             </p>
           </Form>
           <Divider label="Or use your password" />
-          <Form method="post" className="space-y-4">
+          <Form method="post" className="space-y-space-150">
             {/* Lets password managers pair the password with this address. */}
             <input type="hidden" name="email" value={actionData.email} autoComplete="username" />
             <Field label="Password">
@@ -240,8 +240,8 @@ export function AppSignIn({
       title={`Continue to ${branding.displayName}`}
       description="Enter your email to sign in. New here? This creates your account."
     >
-      <div className="space-y-4">
-        <Form method="post" className="space-y-4">
+      <div className="space-y-space-150">
+        <Form method="post" className="space-y-space-150">
           <Field label="Email">
             <Input
               type="email"
@@ -291,7 +291,10 @@ export function AppSignIn({
 
 function Divider({ label }: { label: string }) {
   return (
-    <div role="separator" className="flex items-center gap-3 text-xs text-[var(--bo-muted)]">
+    <div
+      role="separator"
+      className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]"
+    >
       <span className="h-px flex-1 bg-[var(--bo-border)]" aria-hidden="true" />
       <span>{label}</span>
       <span className="h-px flex-1 bg-[var(--bo-border)]" aria-hidden="true" />

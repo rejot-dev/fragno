@@ -37,12 +37,12 @@ const tabClassName = (variant: OverflowTabRowVariant, disabled: boolean, active:
   // Boxed tabs are sidebar navigation items laid out in a row: the selected tab is the raised
   // surface, the rest are ghosts until hovered.
   if (disabled) {
-    return "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-3 text-sm font-semibold cursor-not-allowed border-transparent text-[var(--bo-muted-2)] opacity-50";
+    return "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-space-100 text-sm font-semibold cursor-not-allowed border-transparent text-[var(--bo-muted-2)] opacity-50";
   }
   if (active) {
-    return "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-3 text-sm font-semibold border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]";
+    return "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-space-100 text-sm font-semibold border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]";
   }
-  return "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-3 text-sm font-semibold border-transparent text-[var(--bo-muted)] outline-none transition-[scale,background-color,color] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]";
+  return "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-space-100 text-sm font-semibold border-transparent text-[var(--bo-muted)] outline-none transition-[scale,background-color,color] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]";
 };
 
 const measurementTabClassName = (variant: OverflowTabRowVariant) => {
@@ -51,7 +51,7 @@ const measurementTabClassName = (variant: OverflowTabRowVariant) => {
   }
   return variant === "underline"
     ? underlineTabClassName("idle")
-    : "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-3 text-sm font-semibold";
+    : "inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-space-100 text-sm font-semibold";
 };
 
 const moreTriggerClassName = (variant: OverflowTabRowVariant, active: boolean) => {
@@ -70,8 +70,8 @@ const moreTriggerClassName = (variant: OverflowTabRowVariant, active: boolean) =
   }
 
   return active
-    ? "group inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-3 text-sm font-semibold gap-2 border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]"
-    : "group inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-3 text-sm font-semibold gap-2 border-transparent text-[var(--bo-muted)] outline-none transition-[scale,background-color,color] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96] data-[popup-open]:bg-[var(--bo-panel-2)] data-[popup-open]:text-[var(--bo-fg)]";
+    ? "group inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-space-100 text-sm font-semibold gap-space-100 border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] outline-none transition-[scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]"
+    : "group inline-flex min-h-10 shrink-0 items-center rounded-[4px] border px-space-100 text-sm font-semibold gap-space-100 border-transparent text-[var(--bo-muted)] outline-none transition-[scale,background-color,color] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96] data-[popup-open]:bg-[var(--bo-panel-2)] data-[popup-open]:text-[var(--bo-fg)]";
 };
 
 export function OverflowTabRow({
@@ -149,7 +149,7 @@ export function OverflowTabRow({
   const visibleTabs = items.slice(0, visibleTabCount);
   const overflowTabs = items.slice(visibleTabCount);
   const activeTabIsOverflowing = overflowTabs.some((tab) => tab.active);
-  const rowGapClassName = variant === "boxed" ? "gap-2" : "gap-4";
+  const rowGapClassName = variant === "boxed" ? "gap-space-100" : "gap-space-150";
 
   // The invisible measurement row must not widen the document on narrow screens.
   return (
@@ -165,7 +165,7 @@ export function OverflowTabRow({
           </span>
         ))}
         <span data-group-separator className="h-6 w-px shrink-0" />
-        <span data-more-trigger className={`${measurementTabClassName(variant)} gap-2`}>
+        <span data-more-trigger className={`${measurementTabClassName(variant)} gap-space-100`}>
           More
           <span className="text-xs tabular-nums">99</span>
           <span className="size-3.5 shrink-0" />
@@ -235,7 +235,7 @@ export function OverflowTabRow({
                       return (
                         <Fragment key={tab.id}>
                           {startsGroup ? (
-                            <Menu.Separator className="mx-1 my-1.5 h-px bg-[var(--bo-border)]" />
+                            <Menu.Separator className="mx-space-050 my-space-050 h-px bg-[var(--bo-border)]" />
                           ) : null}
                           {tab.disabled || tab.active ? (
                             <Menu.Item disabled className={menuItemClassName}>

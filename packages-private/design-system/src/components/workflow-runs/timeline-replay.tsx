@@ -116,7 +116,7 @@ export function TimelineReplayControls({
   subject: string;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-space-100">
       <button
         type="button"
         aria-label={replay.playing ? "Pause replay" : `Replay ${subject}`}
@@ -137,7 +137,7 @@ export function TimelineReplayControls({
         title={`Replays at ${replay.speed}× the recorded speed; idle gaps pass in a moment. Click to change.`}
         onClick={replay.changeSpeed}
         className={cn(
-          "relative min-w-7 rounded-[3px] border px-1 text-[10px] leading-4 font-semibold tabular-nums transition-[color,border-color,scale] duration-150 ease-out after:absolute after:-inset-1.5 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96]",
+          "relative min-w-7 rounded-[3px] border px-space-050 text-[10px] leading-4 font-semibold tabular-nums transition-[color,border-color,scale] duration-150 ease-out after:absolute after:-inset-1.5 focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96]",
           replay.playing
             ? "border-[color:var(--bo-waiting)]/40 text-[var(--bo-waiting)]"
             : "border-[color:var(--bo-border)] text-[var(--bo-muted)] hover:border-[color:var(--bo-muted-2)] hover:text-[var(--bo-fg)]",

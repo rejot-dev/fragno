@@ -22,6 +22,37 @@ Add UI components to the private design system package (`packages-private/design
 including landing page sections. Move an existing component there when Storybook work needs it.
 Components that depend on Backoffice runtime data or routes stay in `apps/backoffice`.
 
+## Spacing
+
+Always use the design system's spacing system for margin, padding, gap, and space-between, in
+Backoffice, Bookkeeping, and every package on the design system's theme. Never use numeric Tailwind
+spacing (`p-4`, `mt-2.5`, `gap-6`): the theme's `--spacing` unit is 3.2px, so those land between
+pixels. The `design-system-spacing/use-spacing-scale` lint rule rejects them. The tokens are defined
+in `packages-private/design-system/src/theme.css` and shown in Storybook under Foundations → Spacing.
+
+- **Layout tokens first**, named for what the space is for. They grow at `sm` and `lg`:
+  - `page`: the content column's inline padding (`px-page`).
+  - `section`: between sections, and a band's padding (`pt-section`, `py-section`).
+  - `heading`: between a section's heading and its content (`mt-heading`).
+  - `stack`: between a heading and the text under it (`mt-stack`).
+  - `cards`: between a grid's cards or columns (`gap-cards`).
+  - `card`: inside a card (`p-card`).
+  - `gutter`: between adjacent controls (`gap-gutter`).
+- **Otherwise the scale**, 8px based and named for its multiple of 8px: `space-025` (2px),
+  `space-050` (4), `space-100` (8), `space-150` (12), `space-200` (16), `space-300` (24),
+  `space-400` (32), `space-500` (40), `space-600` (48), `space-800` (64), `space-1200` (96),
+  `space-1600` (128). Write `p-space-200`, `gap-space-300`, `-mt-space-100`.
+- No arbitrary spacing values (`p-[13px]`). When alignment needs arithmetic, build it from the tokens,
+  e.g. `pl-[calc(var(--spacing-space-200)-var(--spacing-space-150)-1px)]`, and explain it in a
+  comment.
+- Sizes (`w-*`, `h-*`, `size-*`) and positions (`top-*`, `inset-*`) are not spacing and keep their
+  utilities.
+- Need a value that isn't there? Add a step or a layout token to `theme.css`; don't work around it.
+  Never name a token for a display value (`block`, `grid`, `flex`): Tailwind's `inline-*` size
+  utility would turn `inline-block`, `inline-grid`, or `inline-flex` into a width too.
+- On the landing page, the development grid overlay (`?grid` or Shift+G) shows the columns, the
+  `page` and `cards` tokens, and the 8px base.
+
 ## Tests
 
 In Backoffice, we test exclusively through scenario tests, unless specifically direct otherwise by me.

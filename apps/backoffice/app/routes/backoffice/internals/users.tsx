@@ -85,7 +85,7 @@ export default function BackofficeInternalUsers() {
       caption={caption}
       actions={
         <form
-          className="flex gap-2"
+          className="flex gap-space-100"
           onSubmit={(event) => {
             event.preventDefault();
             runSearch();
@@ -233,7 +233,7 @@ function SystemUserRow({
           }}
           className="min-w-28"
         />,
-        <div key="action" className="flex flex-col items-end gap-1">
+        <div key="action" className="flex flex-col items-end gap-space-050">
           {isCurrentUser ? (
             <span className="max-w-36 text-right text-xs text-[var(--bo-muted-2)]">
               You cannot change your own role.

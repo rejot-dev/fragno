@@ -99,7 +99,7 @@ export default function DocumentsPage({ loaderData, actionData }: Route.Componen
           <SurfacePanelBody>
             <input type="hidden" name="intent" value={UPLOAD} />
             <input type="hidden" name="documentId" value={loaderData.documentId} />
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-wrap items-end gap-space-100">
               <Field
                 label="Upload a document"
                 description={`An invoice or receipt: a PDF, or a PNG, JPEG, or WebP image of at most ${loaderData.documentMaxSize}.`}

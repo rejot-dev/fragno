@@ -104,7 +104,7 @@ export function FileTreeExplorer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-[color:var(--bo-border)] p-3">
+      <div className="shrink-0 border-b border-[color:var(--bo-border)] p-space-100">
         <div className="relative">
           <Icon
             name="search"
@@ -119,7 +119,7 @@ export function FileTreeExplorer({
             }}
             placeholder="Filter by name"
             aria-label="Filter file or folder names"
-            className="min-h-10 w-full pr-11 pl-9"
+            className="min-h-10 w-full pr-space-400 pl-space-400"
           />
           {isTreeNameSearchActive ? (
             <IconButton
@@ -134,21 +134,21 @@ export function FileTreeExplorer({
           ) : null}
         </div>
         {isTreeNameSearchActive ? (
-          <p className="mt-2 px-1 text-[11px] font-semibold text-[var(--bo-muted-2)] tabular-nums">
+          <p className="mt-space-100 px-space-050 text-[11px] font-semibold text-[var(--bo-muted-2)] tabular-nums">
             {treeNameSearch.matchCount}{" "}
             {treeNameSearch.matchCount === 1 ? "matching name" : "matching names"}
           </p>
         ) : null}
       </div>
 
-      <div className="backoffice-scroll min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="backoffice-scroll min-h-0 flex-1 overflow-y-auto p-space-100">
         {isTreeNameSearchActive && treeNameSearch.matchCount === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-pretty text-[var(--bo-muted)]">
+          <p className="px-space-100 py-space-200 text-center text-sm text-pretty text-[var(--bo-muted)]">
             No file or folder names match “{treeNameQuery.trim()}”.
           </p>
         ) : null}
 
-        <nav aria-label={ariaLabel} className="flex flex-col gap-3">
+        <nav aria-label={ariaLabel} className="flex flex-col gap-space-100">
           {treeNameSearch.tree.map((node) => (
             <FileTreeNodeRow
               key={node.path}
@@ -172,7 +172,7 @@ export function FileTreeExplorer({
 }
 
 const ROW =
-  "flex min-h-9 min-w-0 items-center gap-2.5 rounded-[4px] border px-2 text-left text-sm transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none";
+  "flex min-h-9 min-w-0 items-center gap-space-100 rounded-[4px] border px-space-100 text-left text-sm transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none";
 const ROW_SELECTED =
   "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] font-semibold text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]";
 const ROW_RESTING =
@@ -245,7 +245,7 @@ function FileTreeNodeRow({
       {!isCollapsed && hasChildren ? (
         // The guide line sits under the parent's chevron, so each level indents by half a
         // chevron slot and the nesting stays readable without depth bookkeeping.
-        <div className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-[color:var(--bo-border)]">
+        <div className="mt-space-025 ml-space-150 flex flex-col gap-space-025 border-l border-[color:var(--bo-border)]">
           {node.children.map((child) => (
             <FileTreeNodeRow
               key={child.path}
@@ -309,7 +309,7 @@ function FileTreeRootRow({
       }}
       className={cn(
         ROW,
-        "w-full gap-3 pl-0 font-semibold",
+        "w-full gap-space-100 pl-0 font-semibold",
         isSelected
           ? ROW_SELECTED
           : "border-transparent text-[var(--bo-fg)] hover:bg-[var(--bo-panel-2)]",

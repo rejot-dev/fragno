@@ -268,7 +268,7 @@ const overviewExpression = `(() => ({
 
 function JsonResult({ value }: { value: unknown }) {
   return (
-    <pre className="max-h-80 overflow-auto border border-[color:var(--bo-border)] bg-[#08110f] p-3 text-xs leading-5 text-[#a8d8c7]">
+    <pre className="max-h-80 overflow-auto border border-[color:var(--bo-border)] bg-[#08110f] p-space-100 text-xs leading-5 text-[#a8d8c7]">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -286,7 +286,7 @@ function CommandOutput({
   return (
     <>
       {screenshotUrl ? (
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-2">
+        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100">
           <img
             className="max-h-[34rem] w-full object-contain"
             src={screenshotUrl}
@@ -296,7 +296,7 @@ function CommandOutput({
       ) : null}
 
       {result !== null ? (
-        <div className="space-y-2">
+        <div className="space-y-space-100">
           <p className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
             Last command result
           </p>
@@ -309,8 +309,8 @@ function CommandOutput({
 
 function EventLog({ events, onClear }: { events: ConsoleEntry[]; onClear: () => void }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-space-100">
+      <div className="flex items-center justify-between gap-space-100">
         <p className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
           Live console + network events
         </p>
@@ -319,7 +319,7 @@ function EventLog({ events, onClear }: { events: ConsoleEntry[]; onClear: () => 
         </Button>
       </div>
       {events.length === 0 ? (
-        <p className="border border-dashed border-[color:var(--bo-border)] p-3 text-sm text-[var(--bo-muted)]">
+        <p className="border border-dashed border-[color:var(--bo-border)] p-space-100 text-sm text-[var(--bo-muted)]">
           Connect and interact with the page to stream requests, console calls, logs, and
           exceptions.
         </p>
@@ -328,7 +328,7 @@ function EventLog({ events, onClear }: { events: ConsoleEntry[]; onClear: () => 
           {events.map((event) => (
             <div
               key={event.id}
-              className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 border-b border-[#173128] px-3 py-2 text-xs last:border-b-0"
+              className="grid grid-cols-[5rem_minmax(0,1fr)] gap-space-100 border-b border-[#173128] px-space-100 py-space-100 text-xs last:border-b-0"
             >
               <span className="font-mono text-[#6d9989]">{event.timestamp}</span>
               <span className="break-all text-[#a8d8c7]">{event.summary}</span>
@@ -570,7 +570,7 @@ export function CloudflareCdpInspector({
       }
     >
       <SurfacePanelBody>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-space-150">
           <p className="text-sm text-pretty text-[var(--bo-muted)]">
             Connects straight to target{" "}
             <code className="font-mono text-xs text-[var(--bo-fg)]">{targetId}</code> through its
@@ -581,7 +581,7 @@ export function CloudflareCdpInspector({
           {error ? <InlineAlert>{error}</InlineAlert> : null}
 
           <form
-            className="flex flex-col gap-3 md:flex-row md:items-end"
+            className="flex flex-col gap-space-100 md:flex-row md:items-end"
             onSubmit={(event) => void navigate(event)}
           >
             <div className="min-w-0 flex-1">
@@ -604,7 +604,7 @@ export function CloudflareCdpInspector({
             </Button>
           </form>
 
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-space-100 sm:grid-cols-2 xl:grid-cols-3">
             {inspectionOperations.map(({ label, run }) => (
               <Button
                 key={label}

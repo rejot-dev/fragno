@@ -423,8 +423,8 @@ export default function BackofficeIntegrationsConnect({
 }: Route.ComponentProps) {
   const { selectedScope, catalog } = loaderData;
   return (
-    <div className={`${backofficePageBodyClassName} flex flex-col gap-6`}>
-      <header className="flex flex-col gap-2">
+    <div className={`${backofficePageBodyClassName} flex flex-col gap-space-200`}>
+      <header className="flex flex-col gap-space-100">
         <h1 className="text-xl font-semibold text-[var(--bo-fg)]">Connect a source</h1>
         <p className="text-sm text-[var(--bo-muted)]">
           Connected apps become available to your agents, and can run workflows of their own.

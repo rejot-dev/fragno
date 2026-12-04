@@ -31,7 +31,7 @@ export function StandalonePage({
 /** Who is signed in, with the control that signs them out, for a standalone page's header. */
 export function StandalonePageAccount({ email, signOut }: { email: string; signOut: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 text-sm">
+    <div className="flex min-w-0 items-center gap-space-100 text-sm">
       <p className="min-w-0 truncate text-[var(--bo-muted)]">
         {/* A phone's header keeps room for the address and the sign-out control. */}
         <span className="max-sm:sr-only">Signed in as </span>

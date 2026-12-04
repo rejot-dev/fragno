@@ -39,7 +39,7 @@ export default function BooksLayout({ loaderData }: Route.ComponentProps) {
   const { administration, books, canSetUp } = loaderData;
   const base = booksPath({ slug: client.client.slug, administration: administration.slug });
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-200">
       <Outlet context={{ ...client, books, canSetUp, base } satisfies BooksOutletContext} />
     </div>
   );

@@ -97,7 +97,7 @@ export function TelegramErrorBoundary({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-space-150">
       <BackofficePageHeader
         breadcrumbs={[
           { label: "Leyway", to: "/backoffice" },
@@ -108,11 +108,11 @@ export function TelegramErrorBoundary({
         title="Telegram integration unavailable"
         description="The Telegram automation integration could not be loaded."
       />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
           {statusCode} · {statusText}
         </p>
-        <p className="mt-2 text-[var(--bo-fg)]">{message}</p>
+        <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>
       </div>
     </div>
   );

@@ -301,7 +301,7 @@ export function OrganizationUniverseAt({
     );
   }
   return (
-    <div className="flex flex-col gap-2 pt-3">
+    <div className="flex flex-col gap-space-100 pt-space-100">
       {readers}
       {scopes.problems.length > 0 ? (
         <p className="text-xs text-[var(--bo-muted)]">{scopes.problems.join(" ")}</p>

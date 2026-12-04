@@ -11,7 +11,7 @@ const SAMPLE_IMAGE = `data:image/svg+xml,${encodeURIComponent(
 
 export function Preview() {
   return (
-    <div className="flex flex-wrap items-start gap-6">
+    <div className="flex flex-wrap items-start gap-space-200">
       <ImagePreview src={SAMPLE_IMAGE} alt="Quarterly layout sketch" />
       <ImagePreview src={null} alt="Missing receipt" />
       <ImagePreview src="https://invalid.example/broken.png" alt="Broken link" />

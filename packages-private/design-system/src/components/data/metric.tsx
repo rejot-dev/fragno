@@ -24,11 +24,13 @@ export function Metric({
       {/* A figure wraps rather than truncating: a hidden digit reads as a different amount. */}
       <p
         data-tone={figureTone ?? undefined}
-        className={`mt-1.5 text-2xl leading-tight font-semibold [overflow-wrap:anywhere] tabular-nums ${figureTone === null ? "text-[var(--bo-fg)]" : "bo-status-tone text-[var(--bo-status-color)]"}`}
+        className={`mt-space-050 text-2xl leading-tight font-semibold [overflow-wrap:anywhere] tabular-nums ${figureTone === null ? "text-[var(--bo-fg)]" : "bo-status-tone text-[var(--bo-status-color)]"}`}
       >
         {value}
       </p>
-      {detail ? <p className="mt-1 text-xs leading-5 text-[var(--bo-muted)]">{detail}</p> : null}
+      {detail ? (
+        <p className="mt-space-050 text-xs leading-5 text-[var(--bo-muted)]">{detail}</p>
+      ) : null}
     </section>
   );
 }

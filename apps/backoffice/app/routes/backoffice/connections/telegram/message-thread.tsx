@@ -312,9 +312,9 @@ function TelegramAttachmentCard({
       : null;
 
   return (
-    <div className="space-y-3 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
+    <div className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
+        <div className="min-w-0 space-y-space-050">
           <p className="text-xs font-medium text-[var(--bo-fg)] capitalize">
             {getAttachmentTitle(attachment)}
           </p>
@@ -329,7 +329,7 @@ function TelegramAttachmentCard({
         <a
           href={buildTelegramAttachmentDownloadPath(attachmentBasePath, attachment)}
           download
-          className="inline-flex border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-3 py-2 text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted)] uppercase transition-colors hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)]"
+          className="inline-flex border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted)] uppercase transition-colors hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)]"
         >
           Download
         </a>
@@ -406,13 +406,13 @@ function ChatMessages({
   }, [chatId, messages.length, messagesError]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-space-100">
+      <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             Messages
           </p>
-          <h3 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">{chatTitle}</h3>
+          <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">{chatTitle}</h3>
           <p className="text-xs text-[var(--bo-muted-2)]">Chat ID: {chatId}</p>
         </div>
         <ButtonLink variant="secondary" to={backPath} className="lg:hidden">
@@ -421,8 +421,8 @@ function ChatMessages({
       </div>
 
       <ScrollArea.Root className="relative overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)]">
-        <ScrollArea.Viewport ref={viewportRef} className="max-h-[420px] p-3">
-          <ScrollArea.Content className="space-y-2">
+        <ScrollArea.Viewport ref={viewportRef} className="max-h-[420px] p-space-100">
+          <ScrollArea.Content className="space-y-space-100">
             {messagesError ? (
               <div className="text-sm text-red-500">{messagesError}</div>
             ) : messages.length > 0 ? (
@@ -437,34 +437,34 @@ function ChatMessages({
                 return (
                   <div
                     key={message.id}
-                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-3"
+                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-between gap-space-100">
                       <p className="text-xs font-semibold text-[var(--bo-fg)]">{author}</p>
                       <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                         {formatTimestamp(message.sentAt)}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm text-[var(--bo-muted)]">{content}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    <p className="mt-space-100 text-sm text-[var(--bo-muted)]">{content}</p>
+                    <div className="mt-space-100 flex flex-wrap gap-space-100">
                       {message.commandName ? (
-                        <span className="inline-flex border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+                        <span className="inline-flex border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
                           /{message.commandName}
                         </span>
                       ) : null}
                       {hasAttachments ? (
-                        <span className="inline-flex border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] px-2 py-1 text-[9px] tracking-[0.22em] text-[var(--bo-accent-fg)] uppercase">
+                        <span className="inline-flex border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] text-[var(--bo-accent-fg)] uppercase">
                           {message.attachments.length} attachment
                           {message.attachments.length === 1 ? "" : "s"}
                         </span>
                       ) : null}
                     </div>
                     {hasAttachments ? (
-                      <div className="mt-3 space-y-2 border-t border-[color:var(--bo-border)] pt-3">
+                      <div className="mt-space-100 space-y-space-100 border-t border-[color:var(--bo-border)] pt-space-100">
                         <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
                           Attachments
                         </p>
-                        <div className="space-y-2">
+                        <div className="space-y-space-100">
                           {message.attachments.map((attachment) => (
                             <TelegramAttachmentCard
                               key={`${message.id}:${attachment.fileId}`}
@@ -490,9 +490,9 @@ function ChatMessages({
         <ScrollArea.Corner className="bg-transparent" />
       </ScrollArea.Root>
 
-      <Form ref={formRef} method="post" className="space-y-2">
+      <Form ref={formRef} method="post" className="space-y-space-100">
         {sendError ? <div className="text-sm text-red-500">{sendError}</div> : null}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-space-100 sm:flex-row sm:items-end">
           <TextArea
             name="text"
             aria-label="Bot message"

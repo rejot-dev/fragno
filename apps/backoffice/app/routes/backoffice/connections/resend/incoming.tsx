@@ -63,13 +63,15 @@ export default function BackofficeOrganizationResendIncoming() {
 
   if (configError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{configError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {configError}
+      </div>
     );
   }
 
   if (incomingError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
         {incomingError}
       </div>
     );
@@ -77,7 +79,7 @@ export default function BackofficeOrganizationResendIncoming() {
 
   if (!emails.length) {
     return (
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         No incoming emails yet. Once receiving is configured and Resend delivers a webhook, messages
         will appear here.
       </div>
@@ -88,23 +90,25 @@ export default function BackofficeOrganizationResendIncoming() {
   const detailVisibility = isDetailRoute ? "block" : "hidden lg:block";
 
   return (
-    <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+    <section className="grid min-w-0 gap-space-150 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
       <div
-        className={`${listVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${listVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               Incoming
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">Received email log</h2>
+            <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+              Received email log
+            </h2>
           </div>
-          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {emails.length} shown
           </span>
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-space-150 space-y-space-100">
           {emails.map((email) => {
             const isSelected = email.id === selectedEmailId;
             const subject = email.subject || "(No subject)";
@@ -121,21 +125,25 @@ export default function BackofficeOrganizationResendIncoming() {
                 aria-current={isSelected ? "page" : undefined}
                 className={
                   isSelected
-                    ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-3 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-                    : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-3 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
+                    ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+                    : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
                 }
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-space-100">
                   <div>
                     <p className="text-sm font-semibold text-[var(--bo-fg)]">{subject}</p>
-                    <p className="mt-1 text-xs text-[var(--bo-muted-2)]">From: {email.from}</p>
-                    <p className="mt-1 text-xs text-[var(--bo-muted-2)]">To: {recipients}</p>
+                    <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">
+                      From: {email.from}
+                    </p>
+                    <p className="mt-space-050 text-xs text-[var(--bo-muted-2)]">
+                      To: {recipients}
+                    </p>
                   </div>
-                  <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2 py-1 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+                  <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
                     Incoming
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--bo-muted-2)]">
+                <div className="mt-space-100 flex flex-wrap items-center gap-space-100 text-[11px] text-[var(--bo-muted-2)]">
                   <span>{formatTimestamp(email.createdAt)}</span>
                   <span>·</span>
                   <span>{attachmentLabel}</span>
@@ -146,14 +154,14 @@ export default function BackofficeOrganizationResendIncoming() {
         </div>
 
         {hasNextPage ? (
-          <p className="mt-4 text-xs text-[var(--bo-muted-2)]">
+          <p className="mt-space-150 text-xs text-[var(--bo-muted-2)]">
             Showing the latest 50 incoming emails. Use pagination in the fragment API to load more.
           </p>
         ) : null}
       </div>
 
       <div
-        className={`${detailVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${detailVisibility} min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <Outlet
           context={{

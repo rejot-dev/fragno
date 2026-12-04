@@ -137,8 +137,8 @@ export const FileUpload: ComponentFn<typeof backofficeUiCatalog, "FileUpload"> =
         />
       </div>
 
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+        <div className="flex min-w-0 items-center gap-space-100">
           <div className="flex size-9 shrink-0 items-center justify-center bg-[var(--bo-panel)] text-[var(--bo-muted)] shadow-[inset_0_0_0_1px_var(--bo-border)]">
             {uploadState === "complete" ? (
               <Icon name="check" className="size-4" />
@@ -150,7 +150,7 @@ export const FileUpload: ComponentFn<typeof backofficeUiCatalog, "FileUpload"> =
             <p className="truncate text-xs font-medium text-[var(--bo-foreground)]">
               {value?.filename ?? retryFileRef.current?.name ?? "No file selected"}
             </p>
-            <p className="mt-0.5 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+            <p className="mt-space-025 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
               {uploadState === "uploading"
                 ? progressValue === undefined
                   ? "Uploading…"
@@ -163,7 +163,7 @@ export const FileUpload: ComponentFn<typeof backofficeUiCatalog, "FileUpload"> =
           <label
             htmlFor={inputId}
             aria-disabled={disabled || uploadState === "uploading"}
-            className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-3 text-[10px] font-semibold text-[var(--bo-foreground)] transition-[background-color,scale,opacity] duration-150 hover:bg-[var(--bo-panel-2)] active:scale-[0.96] aria-disabled:pointer-events-none aria-disabled:opacity-45"
+            className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-space-050 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 text-[10px] font-semibold text-[var(--bo-foreground)] transition-[background-color,scale,opacity] duration-150 hover:bg-[var(--bo-panel-2)] active:scale-[0.96] aria-disabled:pointer-events-none aria-disabled:opacity-45"
           >
             {value ? "Replace" : "Choose file"}
           </label>
@@ -173,12 +173,12 @@ export const FileUpload: ComponentFn<typeof backofficeUiCatalog, "FileUpload"> =
           <progress
             max={100}
             value={progressValue}
-            className="mt-3 h-1.5 w-full accent-[var(--bo-accent)]"
+            className="mt-space-100 h-1.5 w-full accent-[var(--bo-accent)]"
           />
         ) : null}
 
         {uploadState === "failed" && error ? (
-          <div className="mt-3 flex items-start justify-between gap-3 border-t border-[color:var(--bo-border)] pt-3">
+          <div className="mt-space-100 flex items-start justify-between gap-space-100 border-t border-[color:var(--bo-border)] pt-space-100">
             <p role="alert" className="text-[10px] leading-4 text-[var(--bo-failed)]">
               {error}
             </p>
@@ -211,7 +211,7 @@ export const FileUpload: ComponentFn<typeof backofficeUiCatalog, "FileUpload"> =
               : "No file selected."}
       </p>
       {!host ? (
-        <p className="mt-1.5 text-[10px] leading-4 text-[var(--bo-muted-2)]">
+        <p className="mt-space-050 text-[10px] leading-4 text-[var(--bo-muted-2)]">
           File uploads are unavailable in this generated interface.
         </p>
       ) : null}

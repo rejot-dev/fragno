@@ -26,12 +26,12 @@ export function SurfacePanel({
 }) {
   return (
     <section aria-label={caption} className="bo-panel-surface min-w-0 bg-[var(--bo-panel)]">
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
           {caption}
         </p>
         {actions === null ? null : (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
         )}
       </div>
       {children}
@@ -57,15 +57,15 @@ export function SurfaceSection({
 }) {
   return (
     <section aria-label={title} className="bo-panel-surface min-w-0 bg-[var(--bo-panel)]">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-space-100 gap-y-space-025">
           <h2 className="text-[15px] font-semibold text-balance text-[var(--bo-fg)]">{title}</h2>
           {meta === null ? null : (
             <p className="text-sm text-[var(--bo-muted)] tabular-nums">{meta}</p>
           )}
         </div>
         {actions === null ? null : (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
         )}
       </div>
       {children}
@@ -87,18 +87,18 @@ export function SurfaceCard({ children }: { children: ReactNode }) {
 
 /** Free-form panel content, such as a form. */
 export function SurfacePanelBody({ children }: { children: ReactNode }) {
-  return <div className="border-t border-[color:var(--bo-border)] p-4">{children}</div>;
+  return <div className="border-t border-[color:var(--bo-border)] p-space-150">{children}</div>;
 }
 
 /** The panel's records as a RowList, inset to line up with the caption. */
 export function SurfacePanelRows({ children }: { children: ReactNode }) {
-  return <div className="border-t border-[color:var(--bo-border)] px-4">{children}</div>;
+  return <div className="border-t border-[color:var(--bo-border)] px-space-150">{children}</div>;
 }
 
 /** The panel's last row, such as its pagination. */
 export function SurfacePanelFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[color:var(--bo-border)] px-4 py-2">
+    <div className="flex flex-wrap items-center justify-end gap-space-100 border-t border-[color:var(--bo-border)] px-space-150 py-space-100">
       {children}
     </div>
   );
@@ -113,11 +113,14 @@ export function SurfaceFacts({ items }: { items: readonly SurfaceFact[] }) {
     // row never leaves a gap showing it.
     <dl className="flex min-w-0 flex-wrap gap-px border-t border-[color:var(--bo-border)] bg-[var(--bo-border)]">
       {items.map((item) => (
-        <div key={item.key} className="min-w-44 flex-1 bg-[var(--bo-panel)] px-4 py-3">
+        <div
+          key={item.key}
+          className="min-w-44 flex-1 bg-[var(--bo-panel)] px-space-150 py-space-100"
+        >
           <dt className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             {item.label}
           </dt>
-          <dd className="mt-1 text-sm font-semibold break-words text-[var(--bo-fg)]">
+          <dd className="mt-space-050 text-sm font-semibold break-words text-[var(--bo-fg)]">
             {item.value}
           </dd>
         </div>
@@ -150,7 +153,7 @@ export function SurfaceTable({
               <th
                 key={column.label}
                 scope="col"
-                className={`px-4 py-2 font-normal whitespace-nowrap ${column.align === "end" ? "text-right" : "text-left"}`}
+                className={`px-space-150 py-space-100 font-normal whitespace-nowrap ${column.align === "end" ? "text-right" : "text-left"}`}
               >
                 {column.label}
               </th>
@@ -178,7 +181,7 @@ export function SurfaceTableRow({
 }) {
   return (
     <tr
-      className={`text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] ${stackedTableRowClassName} max-sm:px-4 max-sm:py-3`}
+      className={`text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] ${stackedTableRowClassName} max-sm:px-space-150 max-sm:py-space-100`}
     >
       {cells.map((cell, index) => (
         <SurfaceTableCell
@@ -187,7 +190,7 @@ export function SurfaceTableRow({
           key={index}
           column={columns[index]}
           first={index === 0}
-          className="px-4 py-2.5"
+          className="px-space-150 py-space-100"
         >
           {cell}
         </SurfaceTableCell>
@@ -209,7 +212,10 @@ export function SurfaceTableGroupRow({
 }) {
   return (
     <tr className="bg-[var(--bo-panel-2)] max-sm:block">
-      <td colSpan={columns.length} className="px-4 py-2 text-[var(--bo-fg)] max-sm:block">
+      <td
+        colSpan={columns.length}
+        className="px-space-150 py-space-100 text-[var(--bo-fg)] max-sm:block"
+      >
         {children}
       </td>
     </tr>
@@ -226,7 +232,7 @@ export function SurfaceTableTotalRow({
 }) {
   return (
     <tr
-      className={`border-t border-[color:color-mix(in_srgb,var(--bo-fg)_22%,transparent)] font-semibold text-[var(--bo-fg)] ${stackedTableRowClassName} max-sm:px-4 max-sm:py-3`}
+      className={`border-t border-[color:color-mix(in_srgb,var(--bo-fg)_22%,transparent)] font-semibold text-[var(--bo-fg)] ${stackedTableRowClassName} max-sm:px-space-150 max-sm:py-space-100`}
     >
       {cells.map((cell, index) => (
         <SurfaceTableCell
@@ -235,7 +241,7 @@ export function SurfaceTableTotalRow({
           key={index}
           column={columns[index]}
           first={index === 0}
-          className="px-4 py-3"
+          className="px-space-150 py-space-100"
         >
           {cell}
         </SurfaceTableCell>

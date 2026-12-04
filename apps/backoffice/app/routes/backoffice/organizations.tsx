@@ -130,7 +130,7 @@ export default function BackofficeOrganizations({ actionData }: Route.ComponentP
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Organizations</h1>
       <SettingsTabs active="organizations" />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-4`}>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
         <SurfacePanel
           caption={`${organizations.length} ${organizations.length === 1 ? "organization" : "organizations"}`}
           actions={
@@ -166,7 +166,7 @@ export default function BackofficeOrganizations({ actionData }: Route.ComponentP
                       to={`/backoffice/organizations/${encodeURIComponent(organization.slug)}`}
                       className="group block max-w-[24rem] min-w-0"
                     >
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-space-100">
                         <span className="truncate font-semibold text-[var(--bo-fg)] group-hover:underline">
                           {organization.name}
                         </span>
@@ -218,7 +218,7 @@ export default function BackofficeOrganizations({ actionData }: Route.ComponentP
                         <span key="expires" className="whitespace-nowrap">
                           {formatDateTime(entry.invitation.expiresAt)}
                         </span>,
-                        <div key="actions" className="flex flex-wrap justify-end gap-2">
+                        <div key="actions" className="flex flex-wrap justify-end gap-space-100">
                           <Button
                             variant="accent"
                             type="button"
@@ -326,12 +326,12 @@ function CreateOrganizationForm({
   return (
     <SurfacePanel caption="Create an organization" actions={null}>
       <SurfacePanelBody>
-        <Form method="post" className="flex max-w-2xl flex-col gap-4">
+        <Form method="post" className="flex max-w-2xl flex-col gap-space-150">
           <p className="text-sm text-pretty text-[var(--bo-muted)]">
             Organizations share projects, automations, and integrations with their members. You
             become its owner.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-space-100 sm:grid-cols-2">
             <Field label="Name" required>
               <Input
                 type="text"
@@ -353,7 +353,7 @@ function CreateOrganizationForm({
               />
             </Field>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-space-100">
             <Button variant="accent" type="submit" disabled={!name.trim() || creating}>
               {creating ? "Creating…" : "Create organization"}
             </Button>

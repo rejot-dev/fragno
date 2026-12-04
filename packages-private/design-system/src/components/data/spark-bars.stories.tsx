@@ -12,8 +12,8 @@ export function InATableCell() {
           { name: "idle-workflow", values: [0, 0, 0, 0, 0, 0, 0, 0] },
         ].map((row) => (
           <tr key={row.name}>
-            <td className="py-1 pr-6">{row.name}</td>
-            <td className="py-1">
+            <td className="py-space-050 pr-space-200">{row.name}</td>
+            <td className="py-space-050">
               <SparkBars values={row.values} ariaLabel={`Runs of ${row.name}`} />
             </td>
           </tr>

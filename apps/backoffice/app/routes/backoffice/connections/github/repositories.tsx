@@ -45,19 +45,23 @@ export default function BackofficeOrganizationGitHubRepositories() {
 
   if (configError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{configError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {configError}
+      </div>
     );
   }
 
   if (reposError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-600">{reposError}</div>
+      <div className="border border-red-200 bg-red-50 p-space-150 text-sm text-red-600">
+        {reposError}
+      </div>
     );
   }
 
   if (!repos.length) {
     return (
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4 text-sm text-[var(--bo-muted)]">
+      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
         No linked repositories yet. Use the Configuration tab to link repositories first.
       </div>
     );
@@ -67,23 +71,25 @@ export default function BackofficeOrganizationGitHubRepositories() {
   const detailVisibility = isDetailRoute ? "block" : "hidden lg:block";
 
   return (
-    <section className="grid gap-4 lg:grid-cols-[1fr_1.45fr]">
+    <section className="grid gap-space-150 lg:grid-cols-[1fr_1.45fr]">
       <div
-        className={`${listVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${listVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
               Repositories
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--bo-fg)]">Linked repositories</h2>
+            <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
+              Linked repositories
+            </h2>
           </div>
-          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-2 py-1 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
+          <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {repos.length} total
           </span>
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-space-150 space-y-space-100">
           {repos.map((repo) => {
             const isSelected = repo.id === selectedRepoId;
             return (
@@ -93,11 +99,11 @@ export default function BackofficeOrganizationGitHubRepositories() {
                 aria-current={isSelected ? "page" : undefined}
                 className={
                   isSelected
-                    ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-3 py-2 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
-                    : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-3 py-2 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
+                    ? "block w-full border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 text-left text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)]"
+                    : "block w-full border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[var(--bo-muted)] hover:border-[color:var(--bo-border-strong)]"
                 }
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-space-100">
                   <div>
                     <p className="text-sm font-semibold text-[var(--bo-fg)]">{repo.fullName}</p>
                     <p className="text-xs text-[var(--bo-muted-2)]">
@@ -105,7 +111,7 @@ export default function BackofficeOrganizationGitHubRepositories() {
                       {repo.defaultBranch ? `default ${repo.defaultBranch}` : "no default branch"}
                     </p>
                   </div>
-                  <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-2 py-1 text-[9px] tracking-[0.22em] uppercase">
+                  <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[9px] tracking-[0.22em] uppercase">
                     {repo.isPrivate ? "Private" : "Public"}
                   </span>
                 </div>
@@ -116,7 +122,7 @@ export default function BackofficeOrganizationGitHubRepositories() {
       </div>
 
       <div
-        className={`${detailVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-4`}
+        className={`${detailVisibility} border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150`}
       >
         <Outlet
           context={{

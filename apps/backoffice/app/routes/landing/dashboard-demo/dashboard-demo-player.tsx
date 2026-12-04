@@ -1,3 +1,4 @@
+import { cn } from "@fragno-private/design-system/cn";
 import { Icon } from "@fragno-private/design-system/icon";
 import { memo, useEffect, useRef, useState } from "react";
 
@@ -11,7 +12,7 @@ import {
 } from "./dashboard-demo-story";
 import { ScreenFrame } from "./screen-frame";
 
-// The timeline in the bottom bar redraws as a story plays; the dashboard redraws only when its scene changes.
+// The bar redraws when the story moves to another chapter; the dashboard only when its scene changes.
 const StillDashboardDemo = memo(DashboardDemo);
 
 // Longer than any frame of a playing page, shorter than any part.
@@ -27,16 +28,12 @@ export function DashboardDemoPlayer({ state }: { state: DashboardDemoState }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef({ index: 0, elapsed: 0 });
   const [scene, setScene] = useState(() => sceneAt(0, 0));
-  const [timeline, setTimeline] = useState({ index: 0, progress: 0 });
+  const [chapter, setChapter] = useState(0);
 
   const show = (index: number, elapsed: number) => {
     const next = sceneAt(index, elapsed);
     setScene((current) => (sameScene(current, next) ? current : next));
-    // Coarse steps are smooth enough for a thin bar, and spare most frames a render.
-    const progress = Math.floor((elapsed / durationOf(index)) * 200) / 200;
-    setTimeline((current) =>
-      current.index === index && current.progress === progress ? current : { index, progress },
-    );
+    setChapter(index);
   };
 
   useEffect(() => {
@@ -89,68 +86,62 @@ export function DashboardDemoPlayer({ state }: { state: DashboardDemoState }) {
         label="The Leyway dashboard, in one story: someone asks the agent to connect Google Drive and Slack, then for a page of this week's signups, then to tell #sales on Slack about every Business signup."
         // One timeline for the one story, in a segment per part.
         bar={
-          <div className="px-5 py-3">
-            <ol className="flex gap-5">
-              {DASHBOARD_DEMOS.map((demo, index) => {
-                const fill =
-                  index < timeline.index ? 1 : index === timeline.index ? timeline.progress : 0;
-                const active = index === timeline.index;
-                return (
-                  // Every chapter keeps its size as the story plays, so the one under a finger stays
-                  // the one it taps.
-                  <li key={demo.id} className="min-w-0 flex-1">
-                    <button
-                      type="button"
-                      aria-current={active ? "step" : undefined}
-                      onClick={() => {
-                        playheadRef.current = { index, elapsed: 0 };
-                        show(index, 0);
-                      }}
-                      // A chapter of the story, like a video player's: its progress on a track above
-                      // its number and title. The part playing is the brightest; parts played stay
-                      // filled, dimmer, so the track reads as the story so far.
-                      className={`group font-heading flex w-full flex-col gap-2.5 rounded-sm text-left text-[15px] font-normal tracking-[-0.01em] transition-colors duration-150 ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--bo-fg)/40 ${active ? "text-(--bo-fg)" : "text-(--bo-muted) hover:text-(--bo-fg)"}`}
+          <ol className="flex divide-x divide-(--bo-border)">
+            {DASHBOARD_DEMOS.map((demo, index) => {
+              const active = index === chapter;
+              const played = index < chapter;
+              return (
+                // From sm, the chapters share the bar's width evenly. On phones the others shrink
+                // to their icons and the one playing takes the rest, so it can name itself.
+                <li
+                  key={demo.id}
+                  className={active ? "min-w-0 flex-1" : "shrink-0 sm:min-w-0 sm:flex-1"}
+                >
+                  <button
+                    type="button"
+                    aria-current={active ? "step" : undefined}
+                    aria-label={demo.title}
+                    onClick={() => {
+                      playheadRef.current = { index, elapsed: 0 };
+                      show(index, 0);
+                    }}
+                    // Each chapter is its whole segment of the bar, edge to edge, rather than a
+                    // control inside one. Along its top runs the header's Open app ring, in the
+                    // logo's turning colors, cut down to a top line: the one playing keeps the line
+                    // on its selected surface, the others show it when pointed at. The ones played carry a check in
+                    // the label's color, the ones to come are quiet. The focus outline is inset, so
+                    // the screen's rounded, clipped edge does not cut it.
+                    className={cn(
+                      "bo-pill-ring flex min-h-12 w-full items-center justify-center gap-space-100 px-space-200 text-sm font-semibold transition-[background-color,color] duration-150 ease-out [--bo-pill-ring-inset:0px] [--bo-pill-ring-widths:2px_0_0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--bo-fg)",
+                      active
+                        ? "bg-(--bo-selected-bg) text-(--bo-fg)"
+                        : played
+                          ? "text-(--bo-fg)"
+                          : "text-(--bo-muted) hover:text-(--bo-fg)",
+                    )}
+                  >
+                    <Icon
+                      name={played ? "check" : demo.icon}
+                      className="size-4 shrink-0"
+                      strokeWidth={played ? 2.5 : 1.75}
+                    />
+                    {/* Trimmed to cap height and baseline, so the letters center in the segment.
+                       Truncating clips to that trimmed line box, which would cut the ascenders
+                       and descenders; the padding gives them room, and the margin takes it back
+                       so the line stays put. */}
+                    <span
+                      className={`-my-space-050 truncate py-space-050 [text-box:trim-both_cap_alphabetic] ${active ? "" : "max-sm:hidden"}`}
                     >
-                      <span
-                        aria-hidden="true"
-                        className="h-0.5 w-full overflow-hidden rounded-full bg-(--bo-fg)/10"
-                      >
-                        <span
-                          className={`block h-full rounded-full ${active ? "bg-(--bo-fg)" : "bg-(--bo-fg)/30"}`}
-                          style={{ width: `${fill * 100}%` }}
-                        />
-                      </span>
-                      <span className="flex min-w-0 items-center gap-2.5 leading-5">
-                        <Icon
-                          name={demo.icon}
-                          className={`size-4 shrink-0 transition-colors duration-150 ${active ? "text-(--bo-fg)/80" : "text-(--bo-muted) group-hover:text-(--bo-fg)/80"}`}
-                          strokeWidth={1.75}
-                        />
-                        {/* Truncating clips to the line box, which is tighter than Outfit's ascenders and
-                          descenders; the padding gives them room without moving the line. */}
-                        {/* On phones only icons fit; the playing chapter's title shows below. */}
-                        <span className="-my-1 truncate py-1 max-sm:sr-only">{demo.title}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-            <p
-              aria-hidden="true"
-              className="font-heading mt-2 truncate text-[15px] leading-5 tracking-[-0.01em] text-(--bo-fg) sm:hidden"
-            >
-              {DASHBOARD_DEMOS[timeline.index]?.title}
-            </p>
-          </div>
+                      {demo.title}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         }
       >
-        {/* The screen alone, not the timeline below it, shows in a light black and white, its darks
-            lifted toward gray, so the hero photo and the brand carry the page's color; it fades into
-            the app's real colors while the pointer is over the preview. */}
-        <div className="h-full brightness-[1.08] contrast-[0.8] grayscale transition-[filter] duration-500 ease-out group-hover/preview:brightness-100 group-hover/preview:contrast-100 group-hover/preview:grayscale-0">
-          <StillDashboardDemo state={state} scene={scene} />
-        </div>
+        <StillDashboardDemo state={state} scene={scene} />
       </ScreenFrame>
     </div>
   );

@@ -92,7 +92,7 @@ export default function BackofficeWorkflowsOrganization() {
   const baseScopePath = `${internalsBasePath}/workflows`;
 
   return (
-    <section className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
+    <section className="grid min-w-0 items-start gap-space-150 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
       <div className={`${listVisibility} min-w-0`}>
         <SurfacePanel
           caption={`${instances.length} ${instances.length === 1 ? "instance" : "instances"} · ${workflows.length} ${workflows.length === 1 ? "workflow" : "workflows"}`}
@@ -148,7 +148,7 @@ export default function BackofficeWorkflowsOrganization() {
             </SurfacePanelRows>
           )}
           {warnings.length > 0 ? (
-            <p className="border-t border-[color:var(--bo-border)] px-4 py-3 text-xs text-pretty text-[var(--bo-muted)]">
+            <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-xs text-pretty text-[var(--bo-muted)]">
               {warnings.join(" ")}
             </p>
           ) : null}

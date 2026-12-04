@@ -282,7 +282,7 @@ function OrganizationMemberRow({
 
   const identity = (
     <div key="member" className="min-w-0">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-space-100">
         <span className="truncate font-semibold text-[var(--bo-fg)]">{member.user.name}</span>
         {isSelf ? (
           <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
@@ -302,7 +302,7 @@ function OrganizationMemberRow({
     </div>
   );
   const roles = canManageMembers ? (
-    <fieldset key="roles" className="flex gap-4 whitespace-nowrap">
+    <fieldset key="roles" className="flex gap-space-150 whitespace-nowrap">
       <legend className="sr-only">Roles for {member.user.name}</legend>
       {roleOptions.map((role) => (
         <Checkbox
@@ -338,8 +338,8 @@ function OrganizationMemberRow({
         identity,
         roles,
         joined,
-        <div key="actions" className="flex flex-col items-end gap-1">
-          <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+        <div key="actions" className="flex flex-col items-end gap-space-050">
+          <div className="flex items-center justify-end gap-space-100 whitespace-nowrap">
             <Button
               variant="accent"
               type="button"

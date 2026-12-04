@@ -45,7 +45,7 @@ import { WorkflowRunDetail } from "./workflow-run-detail";
 // Enough runs to see how a workflow on a five-minute schedule did over most of a day.
 const RUN_LIMIT = 200;
 const CLOCK_TICK_MS = 60_000;
-const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-4`;
+const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 
 /** Workflows come from the scope's Automations replica; the loader only selects scope. */
 export async function loader({ context }: Route.LoaderArgs) {
@@ -155,7 +155,7 @@ function WorkflowsWorkspace({
   const picked = chosen !== null || ownRun !== null;
   // Side by side on wide screens. On narrower ones the list and a picked workflow take turns.
   return (
-    <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-x-space-400 gap-y-space-300 xl:grid-cols-[16rem_minmax(0,1fr)]">
       <div className={cn("min-w-0", picked && "hidden xl:block")}>
         <WorkflowList
           workflows={workflows}
@@ -164,14 +164,14 @@ function WorkflowsWorkspace({
           now={now}
         />
       </div>
-      <div className={cn("flex min-w-0 flex-col gap-4", !picked && "hidden xl:flex")}>
+      <div className={cn("flex min-w-0 flex-col gap-space-150", !picked && "hidden xl:flex")}>
         <Link
           to={dashboardWorkflowsPath(scope, {
             scriptPath: null,
             filter: { kind: "all" },
             run: null,
           })}
-          className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[var(--bo-accent-fg)] hover:underline xl:hidden"
+          className="inline-flex w-fit items-center gap-space-050 text-sm font-semibold text-[var(--bo-accent-fg)] hover:underline xl:hidden"
         >
           <Icon name="arrow-left" aria-hidden="true" className="size-4" />
           All workflows
@@ -208,7 +208,7 @@ function OwnRun({
 }) {
   const navigate = useNavigate();
   return (
-    <section aria-label="Workflow run" className="flex min-w-0 flex-col gap-2">
+    <section aria-label="Workflow run" className="flex min-w-0 flex-col gap-space-100">
       <p className="text-sm text-[var(--bo-muted)]">
         This run belongs to no saved workflow, so it shows on its own.
       </p>
@@ -250,7 +250,9 @@ function WorkflowList({
 }) {
   return (
     <nav aria-label="Workflows" className="flex min-w-0 flex-col">
-      <h2 className="px-3 pb-2 text-xs font-medium text-[var(--bo-muted-2)]">Workflows</h2>
+      <h2 className="px-space-100 pb-space-100 text-xs font-medium text-[var(--bo-muted-2)]">
+        Workflows
+      </h2>
       <ul className="flex flex-col">
         {workflows.map((workflow) => {
           const current = workflow.scriptPath === shown;
@@ -267,19 +269,19 @@ function WorkflowList({
                 aria-current={current ? "page" : undefined}
                 title={workflow.scriptPath}
                 className={cn(
-                  "flex flex-col gap-1 rounded-[4px] px-3 py-2.5 transition-colors duration-150",
+                  "flex flex-col gap-space-050 rounded-[4px] px-space-100 py-space-100 transition-colors duration-150",
                   current
                     ? "bg-[var(--bo-accent-bg)]"
                     : "hover:bg-[color-mix(in_srgb,var(--bo-accent-bg)_50%,transparent)]",
                 )}
               >
-                <span className="flex min-h-6 items-center gap-2">
+                <span className="flex min-h-6 items-center gap-space-100">
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--bo-fg)]">
                     {workflow.name}
                   </span>
                   {latest === null ? null : <WorkflowRunStatusLight status={latest.status} />}
                 </span>
-                <span className="flex items-center gap-2 text-xs text-[var(--bo-muted)]">
+                <span className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
                   <span className="min-w-0 flex-1 truncate tabular-nums">
                     {latest === null
                       ? "Has not run yet"

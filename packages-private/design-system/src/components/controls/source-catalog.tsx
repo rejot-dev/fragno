@@ -111,7 +111,7 @@ function SourceSummary({ item }: { item: SourceCatalogItem }) {
     <>
       <SourceIcon icon={item.icon} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
+        <span className="flex items-center gap-space-100">
           {item.status === null ? null : (
             // A live dot, whose state the tooltip and screen readers spell out.
             <span title={item.status} className="flex shrink-0">
@@ -121,7 +121,7 @@ function SourceSummary({ item }: { item: SourceCatalogItem }) {
           )}
           <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{item.label}</span>
         </span>
-        <span className="mt-1 line-clamp-2 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+        <span className="mt-space-050 line-clamp-2 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
           {item.description}
         </span>
       </span>
@@ -135,7 +135,7 @@ function SourceCard({ item }: { item: SourceCatalogItem }) {
       to={item.to}
       preventScrollReset
       aria-expanded={false}
-      className={`flex min-h-20 items-start gap-3 rounded-[4px] border px-4 py-3.5 transition-[border-color,background-color,box-shadow] duration-150 ease-out ${RESTING_SURFACE} ${CARD_LINK_FOCUS}`}
+      className={`flex min-h-20 items-start gap-space-100 rounded-[4px] border px-space-150 py-space-150 transition-[border-color,background-color,box-shadow] duration-150 ease-out ${RESTING_SURFACE} ${CARD_LINK_FOCUS}`}
     >
       <SourceSummary item={item} />
     </Link>
@@ -163,18 +163,20 @@ function ExpandedSourceCard({
         to={item.to}
         preventScrollReset
         aria-expanded
-        className={`flex items-start gap-3 rounded-[4px] px-4 pt-3.5 pb-3 ${
+        className={`flex items-start gap-space-100 rounded-[4px] px-space-150 pt-space-150 pb-space-100 ${
           // Room for the action in the corner.
-          action === null ? "" : "pr-13"
+          action === null ? "" : "pr-space-500"
         } ${CARD_LINK_FOCUS}`}
       >
         <SourceSummary item={item} />
       </Link>
       {/* Beside the card's link rather than inside it, since controls cannot nest in a link. */}
       {action === null ? null : <div className="absolute top-2 right-2">{action}</div>}
-      {/* Set in the summary's text column, past the size-10 icon and its gap-3, so the content
-          reads as part of the source and lines up with its name. */}
-      <div className="pr-4 pb-4 pl-17">{content}</div>
+      {/* Set in the summary's text column: past the link's inline padding, the size-10 icon, and
+          its gap, so the content reads as part of the source and lines up with its name. */}
+      <div className="pr-space-150 pb-space-150 pl-[calc(var(--spacing-space-150)+var(--spacing)*10+var(--spacing-space-100))]">
+        {content}
+      </div>
     </div>
   );
 }
@@ -290,7 +292,7 @@ export function SourceCatalog({
     >
       <div
         ref={toolbarRef}
-        className="sticky top-[var(--bo-shell-top,0px)] z-20 flex flex-col gap-3 border-b border-[color:var(--bo-border)] bg-[var(--bo-bg)] pt-1 pb-3"
+        className="sticky top-[var(--bo-shell-top,0px)] z-20 flex flex-col gap-space-100 border-b border-[color:var(--bo-border)] bg-[var(--bo-bg)] pt-space-050 pb-space-100"
       >
         {/* The placeholder counts the sources a search would look through: all of them, or the
             chosen category's. Screen readers hear the count as it changes. */}
@@ -308,7 +310,7 @@ export function SourceCatalog({
         <p aria-live="polite" className="sr-only">
           {`${sourceCount(total)} shown`}
         </p>
-        <nav aria-label="Categories" className="flex flex-wrap gap-1.5">
+        <nav aria-label="Categories" className="flex flex-wrap gap-space-050">
           {groups.map((group) => (
             <button
               key={group.id}
@@ -317,14 +319,14 @@ export function SourceCatalog({
               onClick={() => {
                 toggleGroup(group.id);
               }}
-              className={`shrink-0 rounded-[4px] border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-[border-color,background-color,box-shadow,color] duration-150 ease-out ${CARD_LINK_FOCUS} ${
+              className={`shrink-0 rounded-[4px] border px-space-100 py-space-050 text-xs font-semibold whitespace-nowrap transition-[border-color,background-color,box-shadow,color] duration-150 ease-out ${CARD_LINK_FOCUS} ${
                 group.id === selectedGroup?.id
                   ? `${SELECTED_SURFACE} text-[var(--bo-fg)]`
                   : `${RESTING_SURFACE} text-[var(--bo-muted)] hover:text-[var(--bo-fg)]`
               }`}
             >
               {group.label}
-              <span className="ml-1.5 text-[var(--bo-muted-2)] tabular-nums">
+              <span className="ml-space-050 text-[var(--bo-muted-2)] tabular-nums">
                 {group.items.length}
               </span>
             </button>
@@ -333,7 +335,7 @@ export function SourceCatalog({
       </div>
 
       {total === 0 ? (
-        <p className="py-10 text-center text-sm text-[var(--bo-muted)]">
+        <p className="py-space-400 text-center text-sm text-[var(--bo-muted)]">
           No source matches “{query.trim()}”.
         </p>
       ) : (
@@ -352,11 +354,11 @@ export function SourceCatalog({
               <h3
                 id={`${sourceGroupElementId(group.id)}-heading`}
                 style={{ top: `calc(var(--bo-shell-top, 0px) + ${toolbarHeight}px)` }}
-                className="sticky z-10 bg-[var(--bo-bg)] px-4 pt-5 pb-2 text-xs font-semibold text-[var(--bo-muted-2)]"
+                className="sticky z-10 bg-[var(--bo-bg)] px-space-150 pt-space-200 pb-space-100 text-xs font-semibold text-[var(--bo-muted-2)]"
               >
                 {group.label}
               </h3>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-space-100 sm:grid-cols-2 xl:grid-cols-3">
                 {shown.map((item) =>
                   expanded !== null && item.id === expanded.id ? (
                     <ExpandedSourceCard

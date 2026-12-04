@@ -69,7 +69,11 @@ export function WorkflowStepGeneratedUi({
   return (
     <div
       data-workflow-step-generated-ui
-      className={standalone ? undefined : "mt-3 border-t border-[color:var(--bo-border)] pt-3"}
+      className={
+        standalone
+          ? undefined
+          : "mt-space-100 border-t border-[color:var(--bo-border)] pt-space-100"
+      }
     >
       {parsedResult.kind === "valid" ? (
         <InteractiveWorkflowStepGeneratedUi
@@ -161,7 +165,7 @@ function InteractiveWorkflowStepGeneratedUi({
   // Without its saved event IDs, the form could send an answer it already sent.
   if (usesBrowserDraft && draftError !== null) {
     return (
-      <div className="flex flex-col items-start gap-2">
+      <div className="flex flex-col items-start gap-space-100">
         <p role="alert" className="text-xs text-[var(--bo-failed)]">
           Saved input in this browser could not be read, so this form cannot tell what it already
           sent: {draftError}

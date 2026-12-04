@@ -16,7 +16,7 @@ export function MarketplaceCatalogViewTabs({
 }) {
   // Pulled back by the tabs' own padding so their labels line up with the page content.
   return (
-    <div className="-ml-2">
+    <div className="-ml-space-100">
       <AutomationSubpageTabs
         tabs={[
           { id: "featured", label: "Featured", to: marketplaceScopeTabPath(scope, catalog) },

@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import { Link } from "react-router";
 
 import calendlyUrl from "../../connection-icons/calendly.svg?url";
@@ -6,7 +7,9 @@ import googleDriveUrl from "../../connection-icons/google-drive.svg?url";
 import hubspotUrl from "../../connection-icons/hubspot.svg?url";
 import slackUrl from "../../connection-icons/slack.svg?url";
 import stripeUrl from "../../connection-icons/stripe.svg?url";
+import { LeywayMark } from "../brand/leyway-mark";
 import { Icon, type IconName } from "../icon";
+import { BrowserTab, BrowserTabList } from "../navigation/browser-tabs";
 import {
   LANDING_FRAME_CLASS_NAME,
   LANDING_SECTION_TITLE_CLASS_NAME,
@@ -231,33 +234,123 @@ type CaseSlug = keyof typeof LANDING_CASES;
 const CASE_SLUGS = Object.keys(LANDING_CASES) as CaseSlug[];
 
 /**
- * The homepage's cases: one photo card per example business, each opening its own page, in a row
- * across the window's full width.
+ * The homepage's cases: a tab per example business. Each shows the story, what it was like before
+ * and what changed, beside the workflow that does the work, laid over a photo of the business.
  */
 export function LandingCases() {
   return (
     <section id="cases" aria-labelledby="landing-cases" className="scroll-mt-24">
       <LandingColumn>
-        <div className="flex max-w-2xl flex-col gap-4">
-          <h2 id="landing-cases" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-            How businesses run on Leyway
-          </h2>
-          <p className="max-w-xl text-base leading-7 text-pretty text-[var(--bo-muted)]">
-            The same idea in three trades: the routine runs as code, AI answers one question at a
-            time, and people sign off where it matters.
-          </p>
-        </div>
-        {/* The row runs the window's full width: it reaches past the column on each side by the
-            column's margin plus its padding, which LandingColumn sets per breakpoint. From xl the
-            outer cards take that bleed on top of a third of the column each and pad their text
-            back by as much, so the photos reach the window's edges while the text keeps its place
-            and width in the column. */}
-        <CaseCards
-          slugs={CASE_SLUGS.slice(0, 3)}
-          className="-mx-[var(--case-bleed)] mt-10 overflow-hidden [--case-bleed:calc((100vw-min(100vw,var(--container-landing)))/2+var(--spacing)*7)] sm:[--case-bleed:calc((100vw-min(100vw,var(--container-landing)))/2+var(--spacing)*8)] lg:[--case-bleed:calc((100vw-min(100vw,var(--container-landing)))/2+var(--spacing)*12)] xl:grid-cols-[calc(var(--case-bleed)+(100%-var(--case-bleed)*2)/3)_calc((100%-var(--case-bleed)*2)/3)_calc(var(--case-bleed)+(100%-var(--case-bleed)*2)/3)]"
-        />
+        <h2 id="landing-cases" className={LANDING_SECTION_TITLE_CLASS_NAME}>
+          How businesses run on Leyway
+        </h2>
+        <Tabs.Root defaultValue={CASE_SLUGS[0]} className="mt-space-600">
+          {/* The app's own tabs, as on the dashboard. */}
+          <BrowserTabList
+            aria-label="Example businesses"
+            className="backoffice-scroll overflow-x-auto"
+          >
+            {CASE_SLUGS.map((slug) => {
+              const story: Case = LANDING_CASES[slug];
+              return (
+                <BrowserTab key={slug} value={slug}>
+                  <Icon name={story.icon} className="size-4" />
+                  {story.industry}
+                </BrowserTab>
+              );
+            })}
+          </BrowserTabList>
+          {CASE_SLUGS.map((slug) => (
+            <Tabs.Panel key={slug} value={slug} className="pt-space-600 outline-none">
+              <CasePanel story={LANDING_CASES[slug]} />
+            </Tabs.Panel>
+          ))}
+        </Tabs.Root>
       </LandingColumn>
     </section>
+  );
+}
+
+/** One case on the homepage: its story on the left, its main workflow over its photo on the right. */
+function CasePanel({ story }: { story: Case }) {
+  // Only its main workflow; the case's own page lists the others.
+  const [workflow] = story.workflows;
+  return (
+    <div className="grid gap-space-600 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-space-800">
+      <div>
+        <h3 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.1] font-medium tracking-[-0.02em] text-balance">
+          {story.headline}
+        </h3>
+        <p className="mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
+          {story.summary}
+        </p>
+        {/* Before and after as two stops on one line: the old way, marked by the clock it cost,
+            and the new one, by Leyway's own mark. */}
+        <ol className="mt-space-400 border-t border-[color:var(--bo-border)] pt-space-400">
+          <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-space-150 pb-space-400">
+            <span
+              aria-hidden="true"
+              className="absolute top-8 bottom-1 left-[0.875rem] border-l border-dashed border-[color:var(--bo-border-strong)]"
+            />
+            <span className="flex size-7 items-center justify-center rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
+              <Icon name="clock" className="size-3.5 text-[var(--bo-muted)]" />
+            </span>
+            <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em] text-[var(--bo-muted)]">
+              Before
+            </h4>
+            <p className="col-start-2 mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+              {story.before}
+            </p>
+          </li>
+          <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-space-150">
+            <span className="flex size-7 items-center justify-center rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] shadow-[var(--bo-panel-shadow)]">
+              <LeywayMark className="h-2.5 w-auto" />
+            </span>
+            <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em]">
+              With Leyway
+            </h4>
+            <ul className="col-start-2 mt-space-100 space-y-space-100">
+              {story.outcomes.map((outcome) => (
+                <li key={outcome} className="flex gap-space-100 text-sm leading-6">
+                  <Icon
+                    name="check"
+                    className="mt-space-050 size-4 shrink-0 text-[var(--bo-live)]"
+                    strokeWidth={2.5}
+                  />
+                  {outcome}
+                </li>
+              ))}
+            </ul>
+          </li>
+        </ol>
+        <ul aria-label="Connected apps" className="mt-space-400 flex flex-wrap gap-space-100">
+          {story.tools.map((tool) => (
+            <li
+              key={tool.name}
+              className="inline-flex items-center gap-space-050 rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] py-space-050 pr-space-150 pl-space-100 text-xs font-medium"
+            >
+              <ToolMark tool={tool} className="size-3.5" />
+              {tool.name}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {/* The workflow is the point, the photo only sets the scene: the card overlaps the photo's
+          lower part, so it reads as the work done in that business. Decorative, since the story
+          beside it says what the photo shows. */}
+      <div>
+        <img
+          src={`${story.image}?auto=format&fit=crop&w=1400&q=70`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="aspect-[3/2] w-full rounded-[14px] bg-[var(--bo-border)] object-cover"
+        />
+        <div className="relative -mt-[22%] px-space-200 sm:px-space-500">
+          <WorkflowCard workflow={workflow} />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -272,45 +365,45 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
     <article>
       <Link
         to="/#cases"
-        className="inline-flex items-center gap-1.5 text-sm text-[var(--bo-muted)] no-underline transition-colors duration-150 hover:text-[var(--bo-fg)]"
+        className="inline-flex items-center gap-space-050 text-sm text-[var(--bo-muted)] no-underline transition-colors duration-150 hover:text-[var(--bo-fg)]"
       >
         <Icon name="arrow-left" className="size-4" />
         All cases
       </Link>
 
-      <header className="mt-10 border-b border-[color:var(--bo-border)] pb-14">
-        <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[var(--bo-accent-strong)] uppercase">
+      <header className="mt-space-400 border-b border-[color:var(--bo-border)] pb-space-600">
+        <p className="flex items-center gap-space-100 text-xs font-semibold tracking-[0.14em] text-[var(--bo-accent-strong)] uppercase">
           <Icon name={story.icon} className="size-4" />
           {story.industry}
           <span className="text-[var(--bo-muted-2)]">· Example case</span>
         </p>
-        <h1 className="font-heading mt-5 max-w-4xl text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.98] font-light tracking-[-0.06em] text-balance">
+        <h1 className="mt-space-200 max-w-4xl font-heading text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.98] font-medium tracking-[-0.03em] text-balance">
           {story.headline}
         </h1>
-        <p className="mt-7 max-w-2xl text-lg leading-8 text-pretty text-[var(--bo-muted)]">
+        <p className="mt-space-300 max-w-2xl text-lg leading-8 text-pretty text-[var(--bo-muted)]">
           {story.business} {story.summary}
         </p>
       </header>
 
-      <div className="grid gap-12 py-14 lg:grid-cols-2 lg:gap-16">
+      <div className="grid gap-space-500 py-space-600 lg:grid-cols-2 lg:gap-space-600">
         <section aria-labelledby="case-before">
-          <h2 id="case-before" className="font-heading text-2xl font-light tracking-[-0.04em]">
+          <h2 id="case-before" className="font-heading text-2xl font-medium tracking-[-0.02em]">
             Before
           </h2>
-          <p className="mt-4 text-base leading-7 text-pretty text-[var(--bo-muted)]">
+          <p className="mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
             {story.before}
           </p>
         </section>
         <section aria-labelledby="case-after">
-          <h2 id="case-after" className="font-heading text-2xl font-light tracking-[-0.04em]">
+          <h2 id="case-after" className="font-heading text-2xl font-medium tracking-[-0.02em]">
             With Leyway
           </h2>
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-space-150 space-y-space-100">
             {story.outcomes.map((outcome) => (
-              <li key={outcome} className="flex gap-3 text-base leading-7">
+              <li key={outcome} className="flex gap-space-100 text-base leading-7">
                 <Icon
                   name="check"
-                  className="mt-1.5 size-4 shrink-0 text-[var(--bo-accent-strong)]"
+                  className="mt-space-050 size-4 shrink-0 text-[var(--bo-accent-strong)]"
                 />
                 {outcome}
               </li>
@@ -322,25 +415,25 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
       <section aria-labelledby="case-workflows">
         <h2
           id="case-workflows"
-          className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] font-light tracking-[-0.05em]"
+          className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] font-medium tracking-[-0.025em]"
         >
           The workflows
         </h2>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-pretty text-[var(--bo-muted)]">
+        <p className="mt-space-150 max-w-2xl text-base leading-7 text-pretty text-[var(--bo-muted)]">
           Described to an agent in a sentence or two, written as code you can read, and run the same
           way every time.
         </p>
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <div className="mt-space-400 grid gap-space-200 lg:grid-cols-2">
           {story.workflows.map((workflow) => (
             <WorkflowCard key={workflow.name} workflow={workflow} />
           ))}
         </div>
-        <p className="mt-8 flex flex-wrap items-center gap-2 text-sm text-[var(--bo-muted)]">
+        <p className="mt-space-300 flex flex-wrap items-center gap-space-100 text-sm text-[var(--bo-muted)]">
           Connected to
           {story.tools.map((tool) => (
             <span
               key={tool.name}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] py-1 pr-3 pl-2 text-xs font-medium text-[var(--bo-fg)]"
+              className="inline-flex items-center gap-space-050 rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] py-space-050 pr-space-100 pl-space-100 text-xs font-medium text-[var(--bo-fg)]"
             >
               <ToolMark tool={tool} className="size-3.5" />
               {tool.name}
@@ -349,13 +442,13 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
         </p>
       </section>
 
-      <section aria-labelledby="case-others" className="mt-24">
-        <h2 id="case-others" className="font-heading text-2xl font-light tracking-[-0.04em]">
+      <section aria-labelledby="case-others" className="mt-space-800">
+        <h2 id="case-others" className="font-heading text-2xl font-medium tracking-[-0.02em]">
           More cases
         </h2>
         <CaseCards
           slugs={CASE_SLUGS.filter((other) => other !== slug)}
-          className="mt-8 overflow-hidden rounded-[14px] xl:grid-cols-3"
+          className="mt-space-300 overflow-hidden rounded-[14px] xl:grid-cols-3"
         />
       </section>
     </article>
@@ -433,7 +526,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
             {/* Not a link yet: the case pages stay unpublished until they are ready, so the card
                 does not navigate. Hovering still clears its glass, to show the photo. */}
             <div
-              className={`group relative isolate flex min-h-[26rem] w-full flex-col overflow-hidden bg-[var(--bo-ink)] p-6 text-white ${fillsRow ? "sm:aspect-[2/1]" : "sm:aspect-square"} sm:min-h-0 xl:block xl:aspect-auto xl:h-[var(--case-height)] xl:pt-[calc(var(--case-height)*0.3)] xl:pb-20 ${slantClassNames.clip} ${slantClassNames.text}`}
+              className={`group relative isolate flex min-h-[26rem] w-full flex-col overflow-hidden bg-[var(--bo-ink)] p-space-200 text-white ${fillsRow ? "sm:aspect-[2/1]" : "sm:aspect-square"} sm:min-h-0 xl:block xl:aspect-auto xl:h-[var(--case-height)] xl:pt-[calc(var(--case-height)*0.3)] xl:pb-space-800 ${slantClassNames.clip} ${slantClassNames.text}`}
             >
               <img
                 src={`${story.image}?auto=format&fit=crop&w=1200&q=70`}
@@ -459,20 +552,23 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                 {story.industry}
               </span>
               <span
-                className={`mt-[30%] mb-auto block pb-8 xl:mt-0 xl:pb-0 ${fillsRow ? "sm:mt-[10%] sm:max-w-[calc(50%-3rem)] xl:max-w-none" : "sm:mt-[20%]"} ${slantClassNames.body}`}
+                className={`mt-[30%] mb-auto block pb-space-300 xl:mt-0 xl:pb-0 ${fillsRow ? "sm:mt-[10%] sm:max-w-[calc(50%-3rem)] xl:max-w-none" : "sm:mt-[20%]"} ${slantClassNames.body}`}
               >
-                <span className="font-heading block text-2xl leading-[1.15] font-light tracking-[-0.04em] text-balance">
+                <span className="block font-heading text-2xl leading-[1.15] font-medium tracking-[-0.02em] text-balance">
                   {story.headline}
                 </span>
-                <span className="mt-3 block text-sm leading-6 text-pretty text-white/85">
+                <span className="mt-space-100 block text-sm leading-6 text-pretty text-white/85">
                   {story.summary}
                 </span>
                 {/* The apps the case's workflows connect, frosted over the photo. */}
-                <span className="mt-4 flex flex-wrap gap-1.5" aria-label="Connected apps">
+                <span
+                  className="mt-space-150 flex flex-wrap gap-space-050"
+                  aria-label="Connected apps"
+                >
                   {story.tools.map((tool) => (
                     <span
                       key={tool.name}
-                      className="inline-flex items-center gap-2 rounded-full bg-white/15 py-1 pr-3 pl-1 text-xs font-medium text-white backdrop-blur-sm"
+                      className="inline-flex items-center gap-space-100 rounded-full bg-white/15 py-space-050 pr-space-100 pl-space-050 text-xs font-medium text-white backdrop-blur-sm"
                     >
                       {/* Logos sit on a white disc so their own colors read over any photo. */}
                       <span className="flex size-5 items-center justify-center rounded-full bg-white">
@@ -484,7 +580,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                 </span>
               </span>
               <span
-                className={`flex items-center justify-between gap-3 border-t border-white/20 pt-4 text-xs text-white/75 xl:absolute xl:bottom-6 xl:mt-0 ${slantClassNames.footer}`}
+                className={`flex items-center justify-between gap-space-100 border-t border-white/20 pt-space-150 text-xs text-white/75 xl:absolute xl:bottom-6 xl:mt-0 ${slantClassNames.footer}`}
               >
                 {story.workflows.length} workflows · {steps.length} steps
               </span>
@@ -498,20 +594,17 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
 
 function WorkflowCard({ workflow }: { workflow: CaseWorkflow }) {
   return (
-    <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-4 sm:p-6`}>
-      <div className="flex items-baseline justify-between gap-3">
+    <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-space-150 sm:p-space-200`}>
+      <div className="flex items-baseline justify-between gap-space-100">
         <PanelLabel>What runs every time</PanelLabel>
         <span className="truncate font-mono text-[11px] text-[var(--bo-muted-2)]">
           {workflow.name}.workflow.js
         </span>
       </div>
-      <p className="mt-3 text-sm leading-6 text-pretty">{workflow.purpose}</p>
+      <p className="mt-space-100 text-sm leading-6 text-pretty">{workflow.purpose}</p>
 
-      <div className="mt-5 flex items-center gap-2.5 rounded-t-[10px] border border-[color:var(--bo-border)] px-4 py-3 text-sm">
-        <Icon
-          name={workflow.trigger.icon}
-          className="size-4 shrink-0 text-[var(--bo-accent-strong)]"
-        />
+      <div className="mt-space-200 flex items-center gap-space-100 rounded-t-[10px] border border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm">
+        <Icon name={workflow.trigger.icon} className="size-4 shrink-0 text-[var(--bo-fg)]" />
         {workflow.trigger.text}
       </div>
       <ol className="overflow-hidden rounded-b-[10px] border-x border-b border-[color:var(--bo-border)]">
@@ -520,7 +613,7 @@ function WorkflowCard({ workflow }: { workflow: CaseWorkflow }) {
         ))}
       </ol>
 
-      <p className="mt-4 text-xs leading-5 text-[var(--bo-muted)]">
+      <p className="mt-space-150 text-xs leading-5 text-[var(--bo-muted)]">
         <AiCount steps={workflow.steps} />
       </p>
     </div>

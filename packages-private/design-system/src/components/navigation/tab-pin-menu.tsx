@@ -97,11 +97,11 @@ function TabPinMenuList({
   }
   if (listed.items.length === 0) {
     return (
-      <div className="flex gap-3 px-2.5 pt-1 pb-2.5">
+      <div className="flex gap-space-100 px-space-100 pt-space-050 pb-space-100">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--bo-panel-2)] text-[var(--bo-muted)]">
           <Icon name={icon} className="size-4" />
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-space-025">
           <p className="text-sm font-semibold text-[var(--bo-fg)]">{empty.title}</p>
           <p className="text-xs leading-5 text-balance text-[var(--bo-muted)]">
             {empty.description}
@@ -112,7 +112,7 @@ function TabPinMenuList({
   }
   const pinnedIdSet = new Set(pinnedIds);
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-space-025">
       {listed.items.map((item) => {
         const active = item.id === activeId;
         const pinned = pinnedIdSet.has(item.id);
@@ -137,21 +137,24 @@ function TabPinMenuList({
           <li
             key={item.id}
             className={cn(
-              "flex min-h-10 items-center rounded-[4px] pr-1 text-sm text-[var(--bo-fg)] transition-[background-color] duration-150 ease-out",
+              "flex min-h-10 items-center rounded-[4px] pr-space-050 text-sm text-[var(--bo-fg)] transition-[background-color] duration-150 ease-out",
               active
                 ? "bg-[var(--bo-panel-2)] font-semibold"
                 : "font-medium hover:bg-[var(--bo-panel-2)]",
             )}
           >
             {active ? (
-              <span aria-current="page" className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5">
+              <span
+                aria-current="page"
+                className="flex min-w-0 flex-1 items-center gap-space-100 px-space-100"
+              >
                 {name}
               </span>
             ) : (
               <Link
                 to={item.to}
                 onClick={onOpen}
-                className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[4px] px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
+                className="flex min-h-10 min-w-0 flex-1 items-center gap-space-100 rounded-[4px] px-space-100 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
               >
                 {name}
               </Link>
@@ -185,7 +188,7 @@ function TabPinMenuNote({ tone, children }: { tone: "muted" | "failed"; children
     <p
       role={tone === "failed" ? "alert" : "status"}
       className={cn(
-        "px-2.5 pb-2 text-xs leading-5 text-pretty",
+        "px-space-100 pb-space-100 text-xs leading-5 text-pretty",
         tone === "failed" ? "text-[var(--bo-failed)]" : "text-[var(--bo-muted)]",
       )}
     >
@@ -197,7 +200,7 @@ function TabPinMenuNote({ tone, children }: { tone: "muted" | "failed"; children
 /** A path or file name inside menu prose, kept on one line. */
 export function TabPinMenuCode({ children }: { children: string }) {
   return (
-    <code className="rounded-[3px] bg-[var(--bo-panel-2)] px-1 py-px font-mono text-[11px] whitespace-nowrap text-[var(--bo-fg)]">
+    <code className="rounded-[3px] bg-[var(--bo-panel-2)] px-space-050 py-px font-mono text-[11px] whitespace-nowrap text-[var(--bo-fg)]">
       {children}
     </code>
   );

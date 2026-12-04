@@ -109,7 +109,7 @@ export default function JournalPage({ loaderData }: Route.ComponentProps) {
             {entries.items.map((entry) => (
               <Fragment key={entry.id}>
                 <SurfaceTableGroupRow columns={LINE_COLUMNS}>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <div className="flex flex-wrap items-center gap-x-space-150 gap-y-space-050">
                     <Link
                       to={entryPath(base, journal.code, entry.entryNumber)}
                       className="font-semibold tabular-nums hover:underline"
@@ -123,7 +123,7 @@ export default function JournalPage({ loaderData }: Route.ComponentProps) {
                     {entry.reference === null ? null : (
                       <span className="text-[var(--bo-muted)]">Ref. {entry.reference}</span>
                     )}
-                    <span className="ml-auto flex items-center gap-3">
+                    <span className="ml-auto flex items-center gap-space-100">
                       {entry.reverses ? (
                         <BackofficeStatusLight tone="muted">
                           Reverses {journal.code} {entry.reverses.entryNumber}

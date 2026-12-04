@@ -63,9 +63,9 @@ export default function Start({ loaderData }: Route.ComponentProps) {
     <section className="auth">
       <h1>Where to?</h1>
       {invitations.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-space-100">
           <h2>Invitations</h2>
-          <ul className="space-y-1">
+          <ul className="space-y-space-050">
             {invitations.map(({ path, invitedTo, role, invitedBy }) => (
               <li key={path}>
                 <Link to={path}>
@@ -80,9 +80,9 @@ export default function Start({ loaderData }: Route.ComponentProps) {
       {MODES.map((mode) => {
         const inMode = places.filter((place) => place.mode === mode);
         return inMode.length === 0 ? null : (
-          <div key={mode} className="space-y-2">
+          <div key={mode} className="space-y-space-100">
             <h2>{MODE_GROUP_LABELS[mode]}</h2>
-            <ul className="space-y-1">
+            <ul className="space-y-space-050">
               {inMode.map(({ name, path }) => (
                 <li key={path}>
                   <Link to={path}>{name}</Link>

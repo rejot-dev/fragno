@@ -33,13 +33,13 @@ const VARIANTS: { variant: ButtonVariant; label: string; description: string }[]
 
 export function Variants() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-space-200">
       {VARIANTS.map(({ variant, label, description }) => (
-        <div key={variant} className="flex items-center gap-6">
+        <div key={variant} className="flex items-center gap-space-200">
           <div className="w-36 shrink-0">
             <Button variant={variant}>{label}</Button>
           </div>
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-space-025">
             <code className="font-mono text-xs font-semibold">variant="{variant}"</code>
             <p className="text-sm text-[var(--bo-muted)]">{description}</p>
           </div>
@@ -51,7 +51,7 @@ export function Variants() {
 
 export function WithIcons() {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-space-100">
       <Button variant="accent">
         <Icon name="plus" className="size-4" />
         New automation
@@ -66,7 +66,7 @@ export function WithIcons() {
 
 export function Disabled() {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-space-100">
       <Button variant="accent" disabled>
         Save changes
       </Button>
@@ -85,7 +85,7 @@ export function Disabled() {
 
 export function Links() {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-space-100">
       <ButtonLink variant="accent" to="/automations/new">
         Create automation
       </ButtonLink>
@@ -98,7 +98,7 @@ export function Links() {
 
 export function IconButtons() {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-space-050">
       <IconButton label="Settings">
         <Icon name="settings" className="size-4" strokeWidth={1.75} />
       </IconButton>

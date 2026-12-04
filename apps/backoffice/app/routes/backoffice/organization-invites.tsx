@@ -186,7 +186,7 @@ export default function BackofficeOrganizationInvites() {
         <SurfacePanelBody>
           <form
             onSubmit={(event) => void handleInviteSubmit(event)}
-            className="flex max-w-xl flex-col gap-4"
+            className="flex max-w-xl flex-col gap-space-150"
           >
             <Field
               label="Email"
@@ -203,9 +203,11 @@ export default function BackofficeOrganizationInvites() {
                 className="w-full"
               />
             </Field>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-semibold text-[var(--bo-fg)]">Roles</legend>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <fieldset className="flex flex-col gap-space-100">
+              <legend className="mb-space-100 text-sm font-semibold text-[var(--bo-fg)]">
+                Roles
+              </legend>
+              <div className="flex flex-wrap gap-x-space-200 gap-y-space-100">
                 {ROLE_OPTIONS.map((role) => (
                   <Checkbox
                     key={role}
@@ -220,7 +222,7 @@ export default function BackofficeOrganizationInvites() {
                 ))}
               </div>
             </fieldset>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-space-100">
               <Button variant="accent" type="submit" disabled={!canManageMembers || invitingMember}>
                 {invitingMember ? "Creating…" : "Create invitation"}
               </Button>
@@ -237,7 +239,7 @@ export default function BackofficeOrganizationInvites() {
             )}
             {inviteLink ? (
               <Field label="Invitation link">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-space-100">
                   <Input readOnly value={inviteLink} className="w-full font-mono text-xs" />
                   <CopyButton value={inviteLink} label="Copy link" text="Copy link" />
                 </div>

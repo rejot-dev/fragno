@@ -131,7 +131,7 @@ function RecordedOrganizations() {
           description={`Run \`${CAPTURE_COMMAND} org:<organization-slug>\`.`}
         />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-space-100">
           {recorded.map(({ organization, from, capturedAt }) => (
             <li key={organization.slug}>
               <a href={recordingUrl(organization.slug)} className="font-medium underline">
@@ -153,7 +153,7 @@ function Replay({ orgSlug }: { orgSlug: string | null }) {
   return (
     <main
       data-backoffice-root
-      className="flex flex-1 flex-col gap-4 bg-[var(--bo-bg)] p-6 text-[var(--bo-fg)]"
+      className="flex flex-1 flex-col gap-space-150 bg-[var(--bo-bg)] p-space-200 text-[var(--bo-fg)]"
     >
       <Suspense fallback={null}>
         {orgSlug ? <ReplayedOrganization orgSlug={orgSlug} /> : <RecordedOrganizations />}

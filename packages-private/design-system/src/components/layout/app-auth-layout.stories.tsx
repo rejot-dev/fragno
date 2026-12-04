@@ -21,7 +21,7 @@ export function Email() {
       title="Continue to Bookkeeping"
       description="Enter your email. We'll send you a code, so there's no password to remember."
     >
-      <form className="space-y-4">
+      <form className="space-y-space-150">
         <Field label="Email">
           <Input type="email" placeholder="you@example.com" className="w-full" />
         </Field>

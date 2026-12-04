@@ -14,12 +14,12 @@ export function EmailConnectionDetails({
   return (
     <DetailSection title="Email address">
       {mailbox === null ? (
-        <p className="px-3 py-2.5 text-xs text-[var(--bo-muted)]">
+        <p className="px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
           No address yet. Ask your agent to set one up.
         </p>
       ) : (
-        <div className="flex flex-col gap-2 px-3 py-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-space-100 px-space-100 py-space-100">
+          <div className="flex items-center gap-space-100">
             <span className="min-w-0 truncate font-mono text-sm font-semibold text-[var(--bo-fg)]">
               {mailbox.address}
             </span>

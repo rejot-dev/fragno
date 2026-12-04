@@ -22,7 +22,7 @@ function FieldSet({ density }: { density: FieldDensity }) {
   const [confirmed, setConfirmed] = useState(false);
 
   return (
-    <div className="flex w-80 flex-col gap-4">
+    <div className="flex w-80 flex-col gap-space-150">
       <code className="font-mono text-xs font-semibold">density="{density}"</code>
       <Field density={density} label="Name" description="Shown on the receipt." required>
         <Input
@@ -69,7 +69,7 @@ function FieldSet({ density }: { density: FieldDensity }) {
 
 export function Densities() {
   return (
-    <div className="flex flex-wrap items-start gap-10">
+    <div className="flex flex-wrap items-start gap-space-400">
       <FieldSet density="compact" />
       <FieldSet density="default" />
       <FieldSet density="comfortable" />
@@ -80,7 +80,7 @@ export function Densities() {
 export function Choices() {
   return (
     <form className="w-80">
-      <fieldset className="space-y-2">
+      <fieldset className="space-y-space-100">
         <legend className="text-sm font-semibold text-[var(--bo-fg)]">Permissions</legend>
         <Checkbox name="permission" value="files.read" defaultChecked>
           files.read
@@ -92,8 +92,8 @@ export function Choices() {
           admin
         </Checkbox>
       </fieldset>
-      <fieldset className="mt-4 grid grid-cols-3 gap-2">
-        <legend className="mb-2 text-sm font-semibold text-[var(--bo-fg)]">Capture</legend>
+      <fieldset className="mt-space-150 grid grid-cols-3 gap-space-100">
+        <legend className="mb-space-100 text-sm font-semibold text-[var(--bo-fg)]">Capture</legend>
         <Checkbox appearance="card" density="compact" name="capture" value="record" defaultChecked>
           Record
         </Checkbox>

@@ -32,9 +32,9 @@ function Frame({
   const { pulses, fire } = usePulses();
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-stretch gap-4 shadow-[inset_0_-1px_0_var(--bo-border)]">
+    <div className="mx-auto flex max-w-[1100px] flex-col gap-space-150">
+      <div className="flex flex-wrap items-center justify-between gap-space-100">
+        <div className="flex items-stretch gap-space-150 shadow-[inset_0_-1px_0_var(--bo-border)]">
           <UnderlineToggleButton
             pressed={mode === "routes"}
             onClick={() => {
@@ -52,7 +52,7 @@ function Frame({
             Catalog
           </UnderlineToggleButton>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-space-100">
           {simulations.map((simulation) => (
             <Button
               key={simulation.label}
