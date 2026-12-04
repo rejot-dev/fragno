@@ -509,13 +509,14 @@ describe("api-fragment", () => {
     await setup.test.cleanup();
   });
 
-  test("sends an API key in the header or query parameter the connection names", async () => {
+  test("sends an API key in the header, query parameter, or JSON body field the connection names", async () => {
     const setup = await buildApiTest();
     const fragment = setup.fragments.api.fragment;
 
     for (const [slug, location, parameter] of [
       ["anthropic", "header", "x-api-key"],
       ["maps", "query", "key"],
+      ["mandrill", "body", "key"],
     ] as const) {
       const created = await fragment.callRoute("PUT", "/connections/:slug", {
         pathParams: { slug },
@@ -560,6 +561,38 @@ describe("api-fragment", () => {
     assert(new Headers(headerCall.init?.headers).get("x-api-key") === "anthropic-key");
     assert(new URL(queryCall.url).searchParams.get("key") === "maps-key");
     assert(new URL(queryCall.url).searchParams.get("page") === "2");
+
+    const sent = await fragment.callRoute("POST", "/connections/:slug/request", {
+      pathParams: { slug: "mandrill" },
+      body: {
+        method: "POST",
+        path: "/messages/send",
+        body: { type: "json", value: { key: "caller-key", message: { text: "Hi" } } },
+      },
+    });
+    assert(sent.type === "json");
+    assert(sent.data.ok);
+    const bodyCall = setup.fetchRecorder.calls.at(-1);
+    expect(JSON.parse(String(bodyCall?.init?.body))).toEqual({
+      key: "mandrill-key",
+      message: { text: "Hi" },
+    });
+    assert(new Headers(bodyCall?.init?.headers).get("content-type") === "application/json");
+
+    // Without a JSON object body the key has nowhere to go, so the provider is never called.
+    for (const request of [
+      { method: "GET", path: "/users/info", body: { type: "empty" } },
+      { method: "POST", path: "/messages/send", body: { type: "text", value: "Hi" } },
+      { method: "POST", path: "/messages/send", body: { type: "json", value: ["Hi"] } },
+    ] as const) {
+      const refused = await fragment.callRoute("POST", "/connections/:slug/request", {
+        pathParams: { slug: "mandrill" },
+        body: request,
+      });
+      assert(refused.type === "json");
+      expect(refused.data).toMatchObject({ ok: false, error: { code: "REQUEST_ERROR" } });
+    }
+    expect(setup.fetchRecorder.calls).toHaveLength(3);
 
     await setup.test.cleanup();
   });

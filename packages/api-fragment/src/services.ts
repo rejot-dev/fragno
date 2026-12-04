@@ -293,7 +293,11 @@ async function resolveClientCredentialsAuth(args: {
 }
 
 /** A value every request to the connection carries, wherever the provider expects it. */
-export type ApiRequestCredential = { location: "header" | "query"; name: string; value: string };
+export type ApiRequestCredential = {
+  location: "header" | "query" | "body";
+  name: string;
+  value: string;
+};
 
 function authorizationHeader(value: string): ApiRequestCredential {
   return { location: "header", name: "authorization", value };
@@ -350,6 +354,22 @@ function resolveRequestUrl(baseUrl: string, path: string, query?: Record<string,
   return url;
 }
 
+/** Like a header key, the stored key replaces any value the caller sends under its field. */
+function jsonBodyWithKey(request: ApiRequestInput, credential: ApiRequestCredential) {
+  if (request.method === "GET") {
+    throw new Error(
+      `This connection sends its key in the JSON body field ${credential.name}, which a GET request cannot carry`,
+    );
+  }
+  const value = request.body.type === "json" ? request.body.value : undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(
+      `This connection sends its key in the JSON body field ${credential.name}, so requests need a JSON object body`,
+    );
+  }
+  return { ...value, [credential.name]: credential.value };
+}
+
 function boundedErrorMessage(message: string) {
   const normalized = message.trim();
   return normalized.length > 500 ? `${normalized.slice(0, 500)}…` : normalized;
@@ -379,7 +399,10 @@ export async function performApiRequest(args: {
       url.searchParams.set(args.credential.name, args.credential.value);
     }
     let body: BodyInit | undefined;
-    if (args.request.body.type === "json") {
+    if (args.credential?.location === "body") {
+      body = JSON.stringify(jsonBodyWithKey(args.request, args.credential));
+      headers.set("content-type", headers.get("content-type") ?? "application/json");
+    } else if (args.request.body.type === "json") {
       headers.set("content-type", headers.get("content-type") ?? "application/json");
       body = JSON.stringify(args.request.body.value);
     } else if (args.request.body.type === "text") {

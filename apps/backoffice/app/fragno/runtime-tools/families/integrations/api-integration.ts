@@ -478,7 +478,7 @@ export function createApiIntegration({
           return {
             connectionId,
             status: "needs-input",
-            instructions: `Submit the base URL, an optional display name, and the auth settings beside them; \`type\` selects none, bearer, basic, client_credentials, oauth, or apiKey, a key every request carries in the header or query parameter the provider documents. This address supplies the slug. OAuth submissions start consent immediately. ${describeCallback(
+            instructions: `Submit the base URL, an optional display name, and the auth settings beside them; \`type\` selects none, bearer, basic, client_credentials, oauth, or apiKey, a key every request carries in the header, query parameter, or top-level JSON body field the provider documents; a body key fails GET requests and requests without a JSON object body. This address supplies the slug. OAuth submissions start consent immediately. ${describeCallback(
               await access.oauthCallbackUrl(),
             )}`,
             inputSchema: z.toJSONSchema(apiSetupConnectionInputSchema, { io: "input" }),

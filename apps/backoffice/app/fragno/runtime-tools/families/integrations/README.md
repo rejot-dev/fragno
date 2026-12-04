@@ -337,8 +337,9 @@ API setup reads the Fragment's sanitized auth status, never secrets or tokens. A
 returns `needs-input` with flat auth variants beside `baseUrl` and an optional `name`; `type`
 selects `none`, `bearer`, `basic`, `client_credentials`, `oauth`, or `apiKey`, and `secretFields`
 names `token`, `password`, `clientSecret`, and `key`. An `apiKey` connection sends its key in the
-header or query parameter its `location` and `parameter` name, and its settings repeat both, since
-neither is secret.
+header, query parameter, or top-level JSON body field its `location` and `parameter` name, and its
+settings repeat both, since neither is secret. A body key needs a JSON object body, so GET requests
+and requests without one fail before reaching the provider.
 
 `integrations.requestInput` collects secrets without passing them through the conversation. It
 checks that every requested field is one of the check's `secretFields` and absent from the given

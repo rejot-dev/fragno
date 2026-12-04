@@ -20,14 +20,16 @@ export interface ApiFragmentConfig {
 const tokenEndpointAuthMethodSchema = z.enum(["client_secret_basic", "client_secret_post", "none"]);
 
 const apiKeyLocationSchema = z
-  .enum(["header", "query"])
-  .describe("Where every request carries the key.");
+  .enum(["header", "query", "body"])
+  .describe(
+    "Where every request carries the key; a body key needs a request whose body is a JSON object.",
+  );
 const apiKeyParameterSchema = z
   .string()
   .trim()
   .min(1)
   .describe(
-    "The header or query parameter that carries the key, such as the header x-api-key or the query parameter api_key.",
+    "The header, query parameter, or top-level JSON body field that carries the key, such as the header x-api-key or the query parameter api_key.",
   );
 
 export const authConfigSchema = z.discriminatedUnion("type", [
