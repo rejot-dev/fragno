@@ -21,12 +21,14 @@ import type {
 } from "@/fragno/pi/agent/pi-agent-contract";
 import type { PiAgentDependencies } from "@/fragno/pi/agent/pi-agent-harness";
 
+import type { CloudflarePiTelemetry } from "./lib/cloudflare-pi-telemetry";
 import type { PiAgentViewer } from "./pi-agent-viewers";
 import type { PiObject, PiAgentViewerSession, PiAgentViewing } from "./pi-object";
 
 /** One durable agent per object; scoped managers own agent discovery. */
 export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
   #object!: PiObject;
+  #telemetry!: CloudflarePiTelemetry;
   // View sockets hibernate with the object, so they outlive this map, which `ctx` restores.
   readonly #viewers = new Map<WebSocket, PiAgentViewerSession>();
 
@@ -50,9 +52,13 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
         await import("@/backoffice-runtime/runtime-services");
       const { piAgentDurableObjectId } =
         await import("@/backoffice-runtime/cloudflare-durable-object-factory");
-      const { cloudflarePiTelemetry } = await import("./lib/cloudflare-pi-telemetry");
+      const { createCloudflarePiTelemetry } = await import("./lib/cloudflare-pi-telemetry");
+      this.#telemetry = createCloudflarePiTelemetry();
       // Every Pi in Workers, scripted scenario agents included, traces through Cloudflare.
-      const dependencies = { ...(await loadDependencies()), telemetry: cloudflarePiTelemetry };
+      const dependencies = {
+        ...(await loadDependencies()),
+        telemetry: this.#telemetry.telemetry,
+      };
       const analyticsEnabled =
         import.meta.env.BACKOFFICE_TARGET === "cloudflare" &&
         import.meta.env.PROD &&
@@ -236,7 +242,7 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
     await this.#object.abort(config, revision);
   }
   async alarm(): Promise<void> {
-    await this.#object.alarm();
+    await this.#telemetry.duringAlarm(() => this.#object.alarm());
   }
 }
 
