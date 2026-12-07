@@ -18,11 +18,12 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 /**
  * What AI cost each workflow of a scope this UTC month, in nano-USD, by the path of its file: the
- * costliest only, as a ledger reads them. Untracked where no ledger pays for the scope's work, as
- * in System scope; failed when its ledger could not be read.
+ * costliest only, as a ledger reads them, and how many other files cost something, which are not
+ * listed. Untracked where no ledger pays for the scope's work, as in System scope; failed when its
+ * ledger could not be read.
  */
 export type WorkflowCosts =
-  | { kind: "read"; period: string; byScriptPath: Record<string, string> }
+  | { kind: "read"; period: string; byScriptPath: Record<string, string>; unlisted: number }
   | { kind: "untracked" }
   | { kind: "failed"; message: string };
 
@@ -99,6 +100,7 @@ export async function readWorkflowCosts(
       byScriptPath: Object.fromEntries(
         node.children.map(({ segment, periods: [{ cost }] }) => [segment, cost.total]),
       ),
+      unlisted: node.otherChildren.count,
     };
   } catch (error) {
     // The page shows its workflows without what they cost.

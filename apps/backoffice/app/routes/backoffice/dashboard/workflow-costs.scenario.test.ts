@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { assert, expect, test } from "vitest";
 
 import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
@@ -156,6 +156,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               kind: "read",
               period,
               byScriptPath: { [INVOICE_SYNC]: "255000", [CLOSE_BOOKS]: "50000" },
+              unlisted: 0,
             });
 
             const stepCosts = async (search: Record<string, string>) =>
@@ -274,6 +275,30 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
             ]) {
               await expect(usage(search)).rejects.toMatchObject({ status: 400 });
             }
+          },
+        ),
+        then.assert(
+          "past the files a read lists, the Workflows tab knows others cost something too",
+          async (ctx) => {
+            const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
+            // With the two above, three more files than a read lists, each costing less.
+            for (let index = 0; index < 201; index += 1) {
+              const scriptPath = `/workspace/automations/bulk-${String(index).padStart(3, "0")}.workflow.js`;
+              await ranStep(
+                ctx,
+                { scope: org, scriptPath, instanceId: "bulk-1" },
+                "do:work",
+                1_000,
+              );
+            }
+            const page = await openWorkflows(
+              routeRequest(ctx, "/backoffice/dashboard/org/ada/workflows", adaOrg),
+            );
+            const costs = await page.costs;
+            assert(costs.kind === "read");
+            expect(Object.keys(costs.byScriptPath)).toHaveLength(200);
+            expect(costs.byScriptPath).toMatchObject({ [INVOICE_SYNC]: "255000" });
+            assert(costs.unlisted === 3);
           },
         ),
       ],

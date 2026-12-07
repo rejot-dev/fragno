@@ -345,11 +345,16 @@ function WorkflowCost({
   if (read.kind !== "read") {
     return null;
   }
-  const total = read.byScriptPath[scriptPath] ?? "0";
+  const total = read.byScriptPath[scriptPath] ?? null;
+  // A file the read did not list may be one of the files it left out, of unknown cost.
+  if (total === null && read.unlisted > 0) {
+    return null;
+  }
+  // Usage recorded before it named its workflow is in no file's cost, so "recorded".
   return (
     <span title="AI cost this UTC month">
       {" "}
-      · {total === "0" ? "no AI cost" : formatNanoUsd(total)} this month
+      · {total === null || total === "0" ? "no AI cost recorded" : formatNanoUsd(total)} this month
     </span>
   );
 }
