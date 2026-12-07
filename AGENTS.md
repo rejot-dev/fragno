@@ -153,4 +153,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## References
 
-- **Apps built on Leyway:** [`apps/bookkeeping (BK)`](apps/bookkeeping) is the example app.
+- **Apps built on Leyway:** [`apps/bookkeeping (BK)`](apps/bookkeeping) is the first-party example
+  app; [`apps/crm`](apps/crm) the third-party one.

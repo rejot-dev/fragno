@@ -1,0 +1,11 @@
+{
+  "slug": "crm-agent",
+  "metadata": {
+    "name": "CRM agent",
+    "summary": "Works with the contacts in the CRM connected to this organization, and drafts the follow-ups people ask for there.",
+    "description": "Defines the CRM agent, which reads and adds contacts through the CRM's actions, the CRM's events, and the route that asks the agent to draft a follow-up whenever someone asks for one in the CRM.",
+    "category": "operations",
+    "tags": []
+  },
+  "version": "1.0.0"
+}

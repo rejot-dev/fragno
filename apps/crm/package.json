@@ -1,0 +1,48 @@
+{
+  "name": "@fragno-apps/crm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "preview": "vite preview",
+    "deploy": "pnpm run build && wrangler deploy",
+    "types:generate": "wrangler types --env-interface CloudflareEnv --env-file .dev.vars.example && react-router typegen",
+    "types:check": "pnpm run types:generate && tsc --noEmit",
+    "test": "vitest run",
+    "backoffice:connect": "tsx scripts/connect-backoffice.ts",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
+  },
+  "dependencies": {
+    "@fragno-dev/backoffice-api": "workspace:*",
+    "@fragno-dev/db": "workspace:*",
+    "@fragno-private/design-system": "workspace:*",
+    "better-auth": "1.7.1",
+    "isbot": "^5.1.32",
+    "kysely": "^0.28.17",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "^8.2.0",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "catalog:",
+    "@fragno-private/fake-cloudflare": "workspace:*",
+    "@fragno-private/fake-leyway": "workspace:*",
+    "@fragno-private/vitest-config": "workspace:*",
+    "@react-router/dev": "^8.2.0",
+    "@rejot-dev/backoffice-local": "workspace:*",
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/node": "^24.10.9",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "tailwindcss": "^4.2.1",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}
