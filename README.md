@@ -176,9 +176,11 @@ for large files. See [Release](apps/backoffice/README.md#release) in the applica
 
 ## Build on Leyway
 
-- **Apps** sign people in with Leyway, are installed into organizations, and give agents their
-  actions. [Bookkeeping](apps/bookkeeping) is the reference app, and the
-  [`backoffice-apps` skill](.agents/skills/backoffice-apps/SKILL.md) explains the integration.
+- **Apps** are installed into organizations and give agents their actions. They keep their own
+  accounts or, run by Leyway's operators, sign people in with Leyway.
+  [Bookkeeping](apps/bookkeeping) is the first-party reference app, [CRM](apps/crm) the third-party
+  one, and the [`backoffice-apps` skill](.agents/skills/backoffice-apps/SKILL.md) explains the
+  integration.
 - **The HTTP API** is defined in [`@fragno-dev/backoffice-api`](packages/backoffice-api), with an
   OpenAPI document.
 - **The CLI** in [`apps/leyway-cli`](apps/leyway-cli) signs in through the device flow, runs code in

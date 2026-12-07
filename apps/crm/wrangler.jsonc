@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "fragno-crm",
+  "main": "workers/worker.ts",
+  "compatibility_date": "2026-10-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [
+      { "name": "AUTH", "class_name": "Auth" },
+      { "name": "CRM", "class_name": "Crm" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Auth", "Crm"] }],
+  "observability": { "enabled": true },
+}

@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@import "@fragno-private/design-system/theme.css";
+@import "@fragno-private/design-system/components.css";
+
+body[data-backoffice-root] {
+  min-height: 100vh;
+  background: var(--bo-bg);
+  color: var(--bo-fg);
+}
+
+a {
+  text-underline-offset: 4px;
+}
+
+.page {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page h1 {
+  font-size: 28px;
+  font-weight: 650;
+}
+
+.page h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.header {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 1px solid var(--bo-border);
+}
+
+.header nav {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.brand {
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--bo-fg);
+  text-decoration: none;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--bo-border);
+  border-radius: 10px;
+  background: var(--bo-panel);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth {
+  width: 100%;
+  max-width: 400px;
+  margin: 80px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.muted {
+  color: var(--bo-muted);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notes li + li {
+  padding-top: 16px;
+  border-top: 1px solid var(--bo-border);
+}
+
+.note-text {
+  white-space: pre-wrap;
+}
