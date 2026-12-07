@@ -1358,6 +1358,7 @@ function workflowRun(overrides: Partial<AutomationWorkflowRun> = {}): Automation
     instanceId,
     workflowName: "codemode-script",
     remoteWorkflowName: "demo",
+    runGeneration: 1,
     status: "active",
     codemode: { filename: absolutePath, code: "", trigger: { type: "manual" }, agentName: null },
     output: null,

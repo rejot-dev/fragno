@@ -259,6 +259,7 @@ test("a customer's event starts a workflow whose model calls are billed to that 
               scope,
               scriptPath: file,
               instanceId: "triage-ticket-1",
+              runGeneration: 1,
             });
             expect((await read(run)).children).toEqual([
               { segment: "do:classify ticket", periods: [{ period, cost }] },

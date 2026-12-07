@@ -37,6 +37,7 @@ const workflowRun = (input: Partial<AutomationWorkflowRun> = {}): AutomationWork
   workflowName: "codemode-script",
   remoteWorkflowName: "install-example",
   status: "waiting",
+  runGeneration: 1,
   codemode: {
     filename: ".marketplace/install.workflow.js",
     code: "",

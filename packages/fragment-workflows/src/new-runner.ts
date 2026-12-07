@@ -303,6 +303,7 @@ function buildWorkflowEvent(instance: WorkflowInstanceRecord) {
     payload: instance.params ?? {},
     timestamp: instance.createdAt,
     instanceId: instance.instanceId,
+    runGeneration: instance.runGeneration,
   };
 }
 

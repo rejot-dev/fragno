@@ -559,6 +559,7 @@ describe("Pi codemode tool", () => {
           id: event.instanceId,
           payload: params.trigger.type === "manual" ? params.trigger.payload : {},
           instanceId: event.instanceId,
+          runGeneration: event.runGeneration,
           timestamp: event.timestamp,
         },
         remote,

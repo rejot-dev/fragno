@@ -393,6 +393,7 @@ describe("Interactive chat workflow scenarios", () => {
               expect(resolveOptions).toHaveBeenCalledWith({
                 payload: { metadata: { runtime: "default" } },
                 instanceId: expect.any(String),
+                runGeneration: 1,
                 timestamp: expect.any(Date),
               });
               expect(observedSystemPrompts).toEqual(["You are resolved for this session."]);
@@ -1568,6 +1569,7 @@ describe("Interactive chat workflow scenarios", () => {
               expect(resolveOptions).toHaveBeenCalledWith({
                 payload: { metadata: { runtime: "default" } },
                 instanceId: expect.any(String),
+                runGeneration: 1,
                 timestamp: expect.any(Date),
               });
               expect(status).toMatchObject({
@@ -2603,6 +2605,7 @@ describe("Interactive chat workflow scenarios", () => {
               expect(resolveOptions).toHaveBeenCalledWith({
                 payload: { metadata: { runtime: "default" } },
                 instanceId: expect.any(String),
+                runGeneration: 1,
                 timestamp: expect.any(Date),
               });
             },
