@@ -83,10 +83,13 @@ shortened so its key still parses.
 
 A run is labelled as it executes (`codemode-workflow.ts`), whoever started it, so runs that started
 before the labels existed are labelled from their next step; a run another workflow started is its
-own file's, so no usage counts for two files. Each step's callback calls tools that act as the step:
-the runner gives the step's key to its callback (`tx.stepKey`), the Codemode host gives the guest a
-token for the step's tools, and the guest passes it with each call the callback makes, so steps
-running side by side are told apart. Agents a step prompts bill their turns to it.
+own file's, so no usage counts for two files. An agent's inline workflow (`inline-workflow.ts`) is
+part of the task that scheduled it and keeps that task's labels, such as the saved workflow step
+that prompted the agent, rather than labelling a file that runs once. Each step's callback calls
+tools that act as the step: the runner gives the step's key to its callback (`tx.stepKey`), the
+Codemode host gives the guest a token for the step's tools, and the guest passes it with each call
+the callback makes, so steps running side by side are told apart. Agents a step prompts bill their
+turns to it.
 
 Reads follow the tree, one node at a time, and read only a node's rows and its children's: a scope's
 node lists its files, without reading their runs; a file's node on `steps` its steps this month; a

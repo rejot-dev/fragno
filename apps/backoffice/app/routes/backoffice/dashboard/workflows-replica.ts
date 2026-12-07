@@ -3,6 +3,7 @@ import { workflowsSchema } from "@fragno-dev/workflows/schema";
 
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { readAutomationRoutes } from "@/fragno/automation/lofi/reads";
+import { INLINE_WORKFLOW_ROOT } from "@/fragno/codemode/inline-workflow";
 
 type CodemodeRunTrigger =
   | { type: "event"; event: { source: string; eventType: string } }
@@ -14,9 +15,9 @@ const workflowTable = (name: keyof typeof workflowsSchema.tables) =>
 // A run's params hold its whole program, so the reads take only what they need from them.
 const SCRIPT_PATH = `"params" ->> '$.program.filename'`;
 // Saved workflows run from their script. An agent's inline workflow runs once from a script of its
-// own, which the agent names under `/pi/` (see `codemode-tool.ts`), so it is no workflow to follow.
+// own, so it is no workflow to follow.
 const SAVED_SCRIPT_RUN = `"workflowName" = ? AND ${SCRIPT_PATH} IS NOT NULL
-  AND ${SCRIPT_PATH} NOT LIKE '/pi/%'`;
+  AND ${SCRIPT_PATH} NOT LIKE '${INLINE_WORKFLOW_ROOT}%'`;
 
 /**
  * What the Workflows tab lists: each saved workflow script that ran, with how many of its runs
