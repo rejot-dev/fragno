@@ -2,20 +2,36 @@
 
 ## Backoffice calls the app: declared actions
 
-Read [Bookkeeping's endpoint](../../../../apps/bookkeeping/workers/backoffice/actions.ts), the
+Read [CRM's endpoint](../../../../apps/crm/workers/backoffice/actions.ts) (or
+[Bookkeeping's](../../../../apps/bookkeeping/workers/backoffice/actions.ts)), the
 [action verifier](../../../../packages/backoffice-api/src/v0/app-actions.ts), and the
 [action registration contract](../../../../packages/backoffice-api/src/v0/apps.ts).
 
-Declare the operations agents actually need, with stable action IDs and JSON input/output schemas.
-Register an HTTPS endpoint (HTTP loopback is supported for development). Choose action-change
-approval by trust: `automatic` applies revisions to existing installations and is reserved for apps
-administrators operate; `installation` keeps each installation's approved declaration until an owner
-approves a new revision. Keep declaration and handler together so setup imports the actual served
-actions.
-
-Backoffice exposes them through `app#<slug>`. `integrations.verify` sends a ping;
+Backoffice exposes the app's actions through `app#<slug>`, to members, their agents, and the agents
+and routes of the app's own [package](app-packages.md). `integrations.verify` sends a ping;
 `integrations.execute` sends an action. Backoffice validates declared inputs and outputs. The
-request body is `{ type: "ping" }` or `{ type: "action", actionId, input }`.
+request body is `{ type: "ping" }` or `{ type: "action", actionId, input }`. Register an HTTPS
+endpoint (HTTP loopback is supported for development).
+
+### Add an action
+
+Declare the operations agents actually need, nothing broader:
+
+1. Add it to the app's canonical action list, beside its handler, so setup registers what the
+   endpoint serves: a stable ID such as `contacts.add-note`, a label, a description written for the
+   agent choosing it, and JSON input and output schemas. Derive the input schema from the validator
+   the handler parses with, as CRM does with `z.toJSONSchema`.
+2. Dispatch it at the endpoint (below), returning the declared output.
+3. Rerun `backoffice:connect`: `admin.apps.update-actions` stores a new actions revision.
+4. Existing installations take the revision as the app's `changeApproval` says: `automatic` applies
+   it, and is reserved for apps administrators operate; `installation` keeps each installation on
+   the revision it approved until an owner approves the new one, on the install page or with
+   `apps.installations.approve-actions`.
+5. Call it through Backoffice with
+   `integrations.execute --connection-id 'app#<slug>' --action-id <id> --input-json '<input>'`, and
+   name it in the agents of the app's package.
+
+### Serve actions
 
 At the app endpoint:
 
