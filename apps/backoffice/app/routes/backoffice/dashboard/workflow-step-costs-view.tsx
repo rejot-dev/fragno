@@ -14,9 +14,16 @@ import {
 import type { WorkflowStepCosts } from "./workflow-costs.server";
 
 /**
+ * How long to wait before each read again after the first, since charges can reach the ledger
+ * after the progress that caused them: an agent's turn that a step prompted bills when it ends,
+ * which may be after its run ended. Two more reads, at 5 and 30 seconds, then none.
+ */
+const FOLLOW_UP_WAITS_MS = [5_000, 25_000];
+
+/**
  * What a workflow's steps cost, from the Workflows tab's resource route at `path`, read again
- * whenever the path or `progress` changes, such as when a step ends, so costs keep up with what was
- * read without polling; null while first reading, and where there is no path to read.
+ * whenever the path or `progress` changes, such as when a step ends, and twice more a little later;
+ * null while first reading, and where there is no path to read.
  */
 export function useWorkflowStepCosts(
   path: string | null,
@@ -28,26 +35,33 @@ export function useWorkflowStepCosts(
       return () => {};
     }
     const controller = new AbortController();
-    async function load(from: string) {
-      let costs: WorkflowStepCosts;
+    const { signal } = controller;
+    async function load(from: string): Promise<WorkflowStepCosts> {
       try {
-        const response = await fetch(from, {
-          headers: { accept: "application/json" },
-          signal: controller.signal,
-        });
+        const response = await fetch(from, { headers: { accept: "application/json" }, signal });
         // This application-owned resource route returns what the ledger read, unchanged.
-        costs = response.ok
+        return response.ok
           ? await response.json<WorkflowStepCosts>()
           : { kind: "failed", message: `Reading costs failed with status ${response.status}.` };
       } catch (error) {
-        if (controller.signal.aborted) {
+        return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+      }
+    }
+    async function follow(from: string) {
+      for (const wait of [0, ...FOLLOW_UP_WAITS_MS]) {
+        await waitUnlessAborted(wait, signal);
+        if (signal.aborted) {
           return;
         }
-        costs = { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+        const costs = await load(from);
+        // A newer path or progress replaced this read while it ran.
+        if (signal.aborted) {
+          return;
+        }
+        setRead({ path: from, costs });
       }
-      setRead({ path: from, costs });
     }
-    void load(path);
+    void follow(path);
     return () => {
       controller.abort();
     };
@@ -56,6 +70,21 @@ export function useWorkflowStepCosts(
 }
 
 const HEALTH_COST_LABEL = "AI cost this month";
+
+/** Waits `ms`, or until `signal` aborts. */
+function waitUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
 
 /**
  * What each step of a workflow cost this month, by step name, as its health's steps column shows it:
