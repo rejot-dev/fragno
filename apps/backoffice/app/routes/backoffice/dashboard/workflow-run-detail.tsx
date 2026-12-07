@@ -54,13 +54,17 @@ export function WorkflowRunDetail({
   const run = useWorkflowRunTimeline({ replica, reference });
   // Only runs of a workflow file have their steps' costs recorded.
   const program = run.instance?.codemode ?? null;
+  // A restarted run starts again, after the instance was created.
   const startedIn =
-    run.instance === null ? null : new Date(run.instance.createdAt).toISOString().slice(0, 7);
+    run.instance === null
+      ? null
+      : new Date(run.instance.startedAt ?? run.instance.createdAt).toISOString().slice(0, 7);
   const costs = useWorkflowStepCosts(
     program === null || run.instance === null || startedIn === null
       ? null
       : dashboardWorkflowStepCostsPath(costsIn, program.filename, {
           instanceId: run.instance.instanceId,
+          runGeneration: run.instance.runGeneration,
           startedIn,
         }),
     runProgress(run.instance),

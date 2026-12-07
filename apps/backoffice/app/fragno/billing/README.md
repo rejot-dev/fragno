@@ -68,9 +68,11 @@ does not relabel a run.
 
 Backoffice labels workflow runs on two axes (`workflow-allocation.ts`):
 
-- `workflow: [scope, file, run, step]`: the scope a workflow file is in
-  (`backofficeScopePathSegment`), the file's path, the run's instance ID, and the step by its key,
-  such as `do:fetch#1` for the second step of that name. Work outside steps stops at the run.
+- `workflow: [scope, file, instance, generation, step]`: the scope a workflow file is in
+  (`backofficeScopePathSegment`), the file's path, the run's instance ID, which run of the instance
+  it is (`runGeneration`, as a route that restarts an instance runs it again from scratch), and the
+  step by its key, such as `do:fetch#1` for the second step of that name. Work outside steps stops
+  at the run.
 - `steps: [scope, file, step]`: the step by its name, so a step's occurrences, in a run and across
   runs, add up, as do steps of one name and different types, which a workflow's health counts as
   one; work outside steps stops at the file.

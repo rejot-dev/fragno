@@ -153,12 +153,13 @@ export async function readWorkflowStepCosts(
 /**
  * What each step of one run cost, by step key, over the UTC months from the one it started in to
  * this one, at most the last twelve: a run's usage is charged in the months it worked, and a ledger
- * read covers at most twelve.
+ * read covers at most twelve. A run is one generation of its instance, as a route that restarts the
+ * instance starts another.
  */
 export async function readWorkflowRunCosts(
   context: Readonly<RouterContextProvider>,
   scope: BackofficeContextScope,
-  run: { scriptPath: string; instanceId: string; startedIn: string },
+  run: { scriptPath: string; instanceId: string; runGeneration: number; startedIn: string },
 ): Promise<WorkflowStepCosts> {
   const ledger = ledgerOf(context, scope);
   if (ledger === null) {

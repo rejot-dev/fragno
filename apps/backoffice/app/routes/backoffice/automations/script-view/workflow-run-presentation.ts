@@ -85,6 +85,8 @@ export type AutomationWorkflowRun = {
   workflowName: string;
   remoteWorkflowName: string | null;
   status: WorkflowInstanceStatus;
+  /** Which run of the instance this is: one more each time a route restarts it. */
+  runGeneration: number;
   /** `null` for workflows that are not Codemode scripts, such as Backoffice's own workflows. */
   codemode: CodemodeWorkflowRunProgram | null;
   output: unknown;

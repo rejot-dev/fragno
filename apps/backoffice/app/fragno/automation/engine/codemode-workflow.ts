@@ -61,13 +61,14 @@ const runtimeWithCapabilityGrants = ({
  */
 function codemodeWorkflowExecution(
   params: CodemodeWorkflowParams,
-  instanceId: string,
+  { instanceId, runGeneration }: { instanceId: string; runGeneration: number },
   step: string | null,
 ): BackofficeDeferredExecution {
   const run = {
     scope: params.execution.scope,
     scriptPath: params.program.filename,
     instanceId,
+    runGeneration,
   };
   const { allocation } = params.execution;
   return {
@@ -162,7 +163,7 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
       }
 
       const params = codemodeWorkflowParamsSchema.parse(event.payload);
-      const execution = codemodeWorkflowExecution(params, event.instanceId, null);
+      const execution = codemodeWorkflowExecution(params, event, null);
       assertCodemodeCapabilityGrantsBelongToExecution({
         execution,
         capabilityGrants: params.execution.capabilityGrants,
@@ -209,8 +210,7 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
         dependencies: params.program.dependencies,
         context: contextFor(execution),
         // Each step's tools act as the step, so what they cost is the step's.
-        stepContext: (stepKey) =>
-          contextFor(codemodeWorkflowExecution(params, event.instanceId, stepKey)),
+        stepContext: (stepKey) => contextFor(codemodeWorkflowExecution(params, event, stepKey)),
         // Each tick is a run of the workflow's scope, billed like any other run there.
         codemode: codemodeRunnerFor(
           new BackofficeKernel(runtime).scoped(
@@ -224,6 +224,7 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
         workflowEvent: {
           ...automationEvent,
           instanceId: event.instanceId,
+          runGeneration: event.runGeneration,
           timestamp: event.timestamp,
           payload: automationEvent.payload,
         },

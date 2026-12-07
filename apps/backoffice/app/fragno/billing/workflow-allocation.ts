@@ -9,8 +9,9 @@ import type { BillingAllocationNodeInput } from "./contracts";
 
 /**
  * Backoffice's axis of what each workflow run cost: the scope a workflow file is in, the file, the
- * run, and the step, by its key. A scope's node holds its files, so listing them never reads runs;
- * only reading a file's node would rank its runs.
+ * run's instance, which of its runs it is, and the step, by its key. An instance a route restarts
+ * runs again from scratch, so each run's steps are its own. A scope's node holds its files, so
+ * listing them never reads runs; only reading a file's node would rank its runs.
  */
 const WORKFLOW_AXIS = "workflow";
 
@@ -22,7 +23,23 @@ const WORKFLOW_AXIS = "workflow";
  */
 const STEPS_AXIS = "steps";
 
-type WorkflowRun = { scope: BackofficeContextScope; scriptPath: string; instanceId: string };
+/** A run of a workflow file: its instance, and which run of the instance it is. */
+type WorkflowRun = {
+  scope: BackofficeContextScope;
+  scriptPath: string;
+  instanceId: string;
+  runGeneration: number;
+};
+
+/** A run's path on the workflow axis. */
+function runPath({ scope, scriptPath, instanceId, runGeneration }: WorkflowRun): string[] {
+  return [
+    backofficeScopePathSegment(scope),
+    segment(scriptPath),
+    segment(instanceId),
+    String(runGeneration),
+  ];
+}
 
 /**
  * A segment of what its workflow's author named, such as a file, run, or step: allocation segments
@@ -58,14 +75,14 @@ export function workflowStepNameSegment(name: string): string {
  */
 export function allocateToWorkflowRun(
   allocation: BackofficeAllocation,
-  { scope, scriptPath, instanceId }: WorkflowRun,
+  run: WorkflowRun,
 ): BackofficeAllocation {
-  const file = [backofficeScopePathSegment(scope), segment(scriptPath)];
+  const file = [backofficeScopePathSegment(run.scope), segment(run.scriptPath)];
   return {
     ...allocation,
     backoffice: {
       ...allocation.backoffice,
-      [WORKFLOW_AXIS]: [...file, segment(instanceId)],
+      [WORKFLOW_AXIS]: runPath(run),
       [STEPS_AXIS]: file,
     },
   };
@@ -74,16 +91,16 @@ export function allocateToWorkflowRun(
 /** `allocation`, with its usage also allocated to the step `stepKey` of a workflow run. */
 export function allocateToWorkflowStep(
   allocation: BackofficeAllocation,
-  { scope, scriptPath, instanceId }: WorkflowRun,
+  run: WorkflowRun,
   stepKey: string,
 ): BackofficeAllocation {
-  const file = [backofficeScopePathSegment(scope), segment(scriptPath)];
+  const file = [backofficeScopePathSegment(run.scope), segment(run.scriptPath)];
   const [{ name }] = parseStepKey(stepKey).segments;
   return {
     ...allocation,
     backoffice: {
       ...allocation.backoffice,
-      [WORKFLOW_AXIS]: [...file, segment(instanceId), workflowRunStepSegment(stepKey)],
+      [WORKFLOW_AXIS]: [...runPath(run), workflowRunStepSegment(stepKey)],
       [STEPS_AXIS]: [...file, workflowStepNameSegment(name)],
     },
   };
@@ -109,7 +126,7 @@ export function workflowRunAllocationNode(run: WorkflowRun): NodeAddress {
   return {
     owner: "backoffice",
     axis: WORKFLOW_AXIS,
-    path: [backofficeScopePathSegment(run.scope), segment(run.scriptPath), segment(run.instanceId)],
+    path: runPath(run),
   };
 }
 

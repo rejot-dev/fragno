@@ -66,7 +66,12 @@ const adaOrg = { scopeKind: "org", scopeId: "ada" };
  */
 async function ranStep(
   ctx: BackofficeScenarioContext<Vars>,
-  run: { scope: BackofficeContextScope; scriptPath: string; instanceId: string },
+  run: {
+    scope: BackofficeContextScope;
+    scriptPath: string;
+    instanceId: string;
+    runGeneration: number;
+  },
   stepKey: string,
   nanoUsd: number,
   at: Date = now,
@@ -122,8 +127,18 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
           "each workflow shows its own runs' cost, not a project's workflow of the same ledger",
           async (ctx) => {
             const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
-            const firstSync = { scope: org, scriptPath: INVOICE_SYNC, instanceId: "sync-1" };
-            const secondSync = { scope: org, scriptPath: INVOICE_SYNC, instanceId: "sync-2" };
+            const firstSync = {
+              scope: org,
+              scriptPath: INVOICE_SYNC,
+              instanceId: "sync-1",
+              runGeneration: 1,
+            };
+            const secondSync = {
+              scope: org,
+              scriptPath: INVOICE_SYNC,
+              instanceId: "sync-2",
+              runGeneration: 1,
+            };
             await ranStep(ctx, firstSync, "do:fetch", 120_000);
             await ranStep(ctx, firstSync, "do:post", 80_000);
             // A step of another type, of a name a step already has, which health counts as one.
@@ -133,7 +148,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
             await ranStep(ctx, secondSync, "do:fetch#1", 20_000);
             await ranStep(
               ctx,
-              { scope: org, scriptPath: CLOSE_BOOKS, instanceId: "close-1" },
+              { scope: org, scriptPath: CLOSE_BOOKS, instanceId: "close-1", runGeneration: 1 },
               "do:close",
               50_000,
             );
@@ -144,6 +159,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
                 scope: { kind: "project", owner: org, projectId: "books" },
                 scriptPath: INVOICE_SYNC,
                 instanceId: "sync-1",
+                runGeneration: 1,
               },
               "do:fetch",
               1_000_000,
@@ -181,7 +197,12 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
             });
             // In one run, each occurrence is a step of its own.
             expect(
-              await stepCosts({ file: INVOICE_SYNC, run: "sync-2", since: period }),
+              await stepCosts({
+                file: INVOICE_SYNC,
+                run: "sync-2",
+                generation: "1",
+                since: period,
+              }),
             ).toMatchObject({
               kind: "read",
               total: models(50_000),
@@ -196,7 +217,12 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
           "a run that worked across months shows its steps' cost over all of them, costliest first",
           async (ctx) => {
             const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
-            const run = { scope: org, scriptPath: CLOSE_BOOKS, instanceId: "close-0" };
+            const run = {
+              scope: org,
+              scriptPath: CLOSE_BOOKS,
+              instanceId: "close-0",
+              runGeneration: 1,
+            };
             await ranStep(ctx, run, "do:close", 900_000, lastMonth);
             await ranStep(ctx, run, "do:tidy", 10_000);
             const since = lastMonth.toISOString().slice(0, 7);
@@ -204,7 +230,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               await openStepCosts(
                 routeRequest(
                   ctx,
-                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams({ file: CLOSE_BOOKS, run: "close-0", since })}`,
+                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams({ file: CLOSE_BOOKS, run: "close-0", generation: "1", since })}`,
                   adaOrg,
                 ),
               ),
@@ -286,7 +312,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               const scriptPath = `/workspace/automations/bulk-${String(index).padStart(3, "0")}.workflow.js`;
               await ranStep(
                 ctx,
-                { scope: org, scriptPath, instanceId: "bulk-1" },
+                { scope: org, scriptPath, instanceId: "bulk-1", runGeneration: 1 },
                 "do:work",
                 1_000,
               );
@@ -299,6 +325,39 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
             expect(Object.keys(costs.byScriptPath)).toHaveLength(200);
             expect(costs.byScriptPath).toMatchObject({ [INVOICE_SYNC]: "255000" });
             assert(costs.unlisted === 3);
+          },
+        ),
+        then.assert(
+          "a restarted run shows only its own steps' cost, and its file both runs'",
+          async (ctx) => {
+            const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
+            const restarted = {
+              scope: org,
+              scriptPath: INVOICE_SYNC,
+              instanceId: "sync-2",
+              runGeneration: 2,
+            };
+            await ranStep(ctx, restarted, "do:post", 7_000);
+            const stepCosts = async (search: Record<string, string>) =>
+              await openStepCosts(
+                routeRequest(
+                  ctx,
+                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams({ file: INVOICE_SYNC, ...search })}`,
+                  adaOrg,
+                ),
+              );
+            expect(
+              await stepCosts({ run: "sync-2", generation: "2", since: period }),
+            ).toMatchObject({
+              total: models(7_000),
+              steps: [{ step: "do:post", cost: models(7_000) }],
+            });
+            expect(
+              await stepCosts({ run: "sync-2", generation: "1", since: period }),
+            ).toMatchObject({ total: models(50_000) });
+            expect(await stepCosts({})).toMatchObject({
+              steps: expect.arrayContaining([{ step: "post", cost: models(92_000) }]),
+            });
           },
         ),
       ],

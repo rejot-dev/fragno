@@ -17,6 +17,8 @@ export type WorkflowEvent<T> = {
   /** Stable workflow instance creation time across retries and restarts. */
   timestamp: Date;
   instanceId: string;
+  /** Which run of the instance this is: 1 at first, and one more each time it is restarted. */
+  runGeneration: number;
 };
 
 /** Retry behavior for a step execution. */

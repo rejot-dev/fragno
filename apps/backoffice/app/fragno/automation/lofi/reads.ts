@@ -194,8 +194,8 @@ export function readWorkflowRuns(
 
   const instances = reader.query({
     sql: `SELECT ${internalId} AS "ref", "id", "instanceId", "workflowName",
-              "remoteWorkflowName", "status", "params", "output", "errorName", "errorMessage",
-              "createdAt", "updatedAt", "startedAt", "completedAt"
+              "remoteWorkflowName", "status", "runGeneration", "params", "output", "errorName",
+              "errorMessage", "createdAt", "updatedAt", "startedAt", "completedAt"
             FROM ${workflowTable("workflow_instance")}
             WHERE ${where}
             ORDER BY "updatedAt" DESC, "id" DESC`,
@@ -207,6 +207,7 @@ export function readWorkflowRuns(
       workflowName: instance.workflowName,
       remoteWorkflowName: instance.remoteWorkflowName,
       status: instance.status,
+      runGeneration: instance.runGeneration,
       params: instance.params,
       output: instance.output,
       errorName: instance.errorName,
