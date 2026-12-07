@@ -11,6 +11,7 @@ import {
   allocateToWorkflowStep,
 } from "@/fragno/billing/workflow-allocation";
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
+import { isInlineWorkflowFilename } from "@/fragno/codemode/inline-workflow";
 import {
   createEventRuntime,
   type EventEmitter,
@@ -68,15 +69,19 @@ function codemodeWorkflowExecution(
     scriptPath: params.program.filename,
     instanceId,
   };
+  const { allocation } = params.execution;
   return {
     kind: "deferred",
     scope: params.execution.scope,
     scopeRestriction: params.execution.scopeRestriction,
     actors: params.execution.actors,
-    allocation:
-      step === null
-        ? allocateToWorkflowRun(params.execution.allocation, run)
-        : allocateToWorkflowStep(params.execution.allocation, run, step),
+    // An inline workflow is part of the agent's task that scheduled it, so its usage stays where
+    // the task's is, such as with the saved workflow step that prompted the agent.
+    allocation: isInlineWorkflowFilename(run.scriptPath)
+      ? allocation
+      : step === null
+        ? allocateToWorkflowRun(allocation, run)
+        : allocateToWorkflowStep(allocation, run, step),
   };
 }
 

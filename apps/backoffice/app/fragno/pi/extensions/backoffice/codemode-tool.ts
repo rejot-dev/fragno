@@ -16,6 +16,7 @@ import {
   runBackofficeCodemode,
   type BackofficeCodemodeExecuteResult,
 } from "@/fragno/codemode/execute";
+import { inlineWorkflowFilename } from "@/fragno/codemode/inline-workflow";
 import { inlineWorkflowProgram } from "@/fragno/codemode/workflow-program";
 import {
   requirePiStateBackend,
@@ -238,7 +239,7 @@ export function createCodemodeTool(agent: BackofficeAgentContext) {
             const instanceId = hashToolCallId(`${agent.agentName}--${taskId}`);
             const prepared = prepareCodemodeWorkflowInstance({
               program: inlineWorkflowProgram({
-                filename: `/pi/${agent.agentName}/${taskId}.workflow.js`,
+                filename: inlineWorkflowFilename(agent.agentName, taskId),
                 code,
                 modules: result.modules,
               }),

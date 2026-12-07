@@ -28,7 +28,10 @@ import type { PiAgentConfig, PiManagerAgentDirectory } from "@fragno-dev/backoff
 import { PI_NOTIFICATION_ENTRY_KIND } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
 import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { PostHog } from "posthog-node";
 
 import type { Context, Message } from "@earendil-works/pi-ai";
@@ -2929,6 +2932,104 @@ for (const leaveOrganization of [false, true]) {
     );
   });
 }
+
+test("an inline workflow an agent runs for a saved workflow's step bills that step", async () => {
+  const scope = { kind: "org", orgId: "org-1", jurisdiction: null } as const;
+  const execution = createBackofficeUserExecution({ scope, userId: "owner" });
+  const savedPath = "/workspace/automations/delegate.workflow.js";
+  const inlineWorkflow = `defineWorkflow({ name: "inline-work" }, async (event, step) =>
+    await step.do("do the work", async () => await pi.submitPrompt({
+      agentName: "assistant",
+      requestId: event.instanceId + ":work",
+      content: "Do the work",
+      subagent: true,
+    })));`;
+  let worked = 0;
+  const respond: FauxResponseStep = (context) => {
+    const asked = lastUserText(context);
+    if (asked === "Do the work") {
+      worked += 1;
+      return fauxAssistantMessage("Done.");
+    }
+    // The agent schedules the work, then answers once it hears back.
+    if (asked !== "Delegate the work" || context.messages.at(-1)?.role === "toolResult") {
+      return fauxAssistantMessage("Noted.");
+    }
+    return fauxAssistantMessage([fauxToolCall("codemode", { code: inlineWorkflow })], {
+      stopReason: "toolUse",
+    });
+  };
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "inline workflow usage stays with the saved workflow's step",
+      files: backofficeFiles.custom({
+        workspace: {
+          "automations/delegate.workflow.js": `export default defineWorkflow({ name: "delegate" }, async (event, step) =>
+            await step.do("ask agent", async () => await pi.submitPrompt({
+              agentName: "assistant",
+              requestId: event.instanceId + ":ask",
+              content: "Delegate the work",
+            })));`,
+        },
+      }),
+      options: { drain: false },
+      objects: {
+        ...scenarioObjects,
+        ...scriptedAgents(Array.from({ length: 12 }, () => respond)),
+      },
+      piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
+      setup: ({ given }) => [
+        given.auth.user({ id: "owner", role: "admin" }),
+        given.auth.organization({ id: "org-1", ownerUserId: "owner", ownerRoles: ["owner"] }),
+      ],
+      steps: ({ when, then }) => [
+        when.workflow.createInstance({
+          orgId: "org-1",
+          path: savedPath,
+          remoteWorkflowName: "delegate",
+          instanceId: "delegate-1",
+          execution,
+          event: {
+            id: "delegate-requested",
+            scopeRestriction: null,
+            allocation: UNALLOCATED,
+            scope,
+            source: "scenario",
+            eventType: "work.requested",
+            occurredAt: "2026-10-20T09:00:00.000Z",
+            sequence: null,
+            payload: {},
+            actors: execution.actors,
+            causation: { kind: "origin" },
+          },
+        }),
+        then.assert(
+          "the agent's inline work is billed to the saved workflow and its step, not a file of its own",
+          async ({ runtime }) => {
+            await runtime.drain();
+            expect(worked).toBe(1);
+            const billing = runtime.objects.billing.for(scope).commands;
+            const period = new Date(runtime.now()).toISOString().slice(0, 7);
+            // The faux model charges nothing, so this follows where the turns' charges went.
+            const children = async (axis: string, path: string[]) =>
+              (
+                await billing.getAllocationNode({
+                  owner: "backoffice",
+                  axis,
+                  path,
+                  periods: [period],
+                  children: { rankedBy: [period], limit: 10 },
+                })
+              ).children.map(({ segment }) => segment);
+            const scopeSegment = backofficeScopePathSegment(scope);
+            expect(await children("workflow", [scopeSegment])).toEqual([savedPath]);
+            expect(await children("steps", [scopeSegment, savedPath])).toEqual(["ask agent"]);
+          },
+        ),
+      ],
+    }),
+  );
+});
 
 /** The events an agent was notified of, as the model reads them. */
 function heardEvents(context: Context) {
