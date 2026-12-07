@@ -95,9 +95,11 @@ Reads follow the tree, one node at a time, and read only a node's rows and its c
 node lists its files, without reading their runs; a file's node on `steps` its steps this month; a
 run's node its steps. A scope's Workflows tab shows each file's monthly cost, each step's this month
 as a column of the workflow's steps, and a run's cost by step
-(`dashboard/workflow-costs.server.ts`). Nothing reads a file's own node on `workflow`, which would
-rank every run of the month (`ranksWorkflowRuns`). A step named after its item, such as
-`save ${id}`, is a child of its file per item on `steps`, which its file's read ranks.
+(`dashboard/workflow-costs.server.ts`). A file past the 200 costliest has no cost shown rather than
+none, and the tab says "recorded", as usage from before the labels is in no file's cost. Nothing
+reads a file's own node on `workflow`, which would rank every run of the month
+(`ranksWorkflowRuns`). A step named after its item, such as `save ${id}`, is a child of its file per
+item on `steps`, which its file's read ranks.
 
 The usage page explores a ledger's allocation trees for a month: the roots of every owner's axes
 (`getAllocationRoots`, the month's rows at depth 0), then a node and its costliest children, by kind
