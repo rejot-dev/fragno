@@ -1,4 +1,5 @@
-import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 
 import { defineConfig, mergeConfig } from "vitest/config";
 
@@ -9,9 +10,12 @@ export default mergeConfig(
   defineConfig({
     resolve: {
       // Bookkeeping's Durable Objects run on in-memory SQLite outside workerd; see `scenario/`.
+      // The real path, so pages and the scenario harness share one module and its `env`.
       alias: {
-        "cloudflare:workers": fileURLToPath(
-          new URL("./scenario/cloudflare-workers.ts", import.meta.url),
+        "cloudflare:workers": realpathSync(
+          createRequire(import.meta.url).resolve(
+            "@fragno-private/fake-cloudflare/cloudflare-workers",
+          ),
         ),
       },
     },

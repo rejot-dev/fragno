@@ -1,11 +1,12 @@
 import { assert, expect, test } from "vitest";
 
+import { workflowInstanceId } from "@fragno-private/fake-leyway";
+
 import {
   runBookkeepingScenario,
   type BookkeepingScenario,
   type ScenarioBrowser,
 } from "../../scenario/bookkeeping-scenario";
-import { workflowInstanceId } from "../../scenario/fake-backoffice";
 import { INVOICE } from "../../scenario/fixtures/invoice";
 import {
   ACCOUNT_IBAN,

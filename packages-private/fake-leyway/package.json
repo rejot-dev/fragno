@@ -1,0 +1,32 @@
+{
+  "name": "@fragno-private/fake-leyway",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Leyway as an app's server sees it over HTTP, in process, for the scenario tests of apps built on it: first- or third-party.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rejot-dev/fragno.git",
+    "directory": "packages-private/fake-leyway"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/fake-leyway.ts"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
+  },
+  "dependencies": {
+    "@fragno-dev/backoffice-api": "workspace:*",
+    "jose": "^6.2.3",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@fragno-private/typescript-config": "workspace:*",
+    "@types/node": "^24.10.9",
+    "typescript": "catalog:"
+  }
+}

@@ -13,6 +13,12 @@ import {
   type AppActionTokenClaims,
 } from "@fragno-dev/backoffice-api/v0/app-actions";
 import {
+  backofficeAppInstallationClaimErrorSchema,
+  backofficeAppInstallationClaimRequestSchema,
+  backofficeAppInstallationClaimResultSchema,
+  type BackofficeAppInstallationClaimError,
+} from "@fragno-dev/backoffice-api/v0/apps";
+import {
   marketplacePackageDeclarationSchema,
   type MarketplacePackageDeclaration,
 } from "@fragno-dev/backoffice-api/v0/marketplace";
@@ -46,12 +52,43 @@ import { z } from "zod";
 
 /**
  * The key Backoffice signs action requests with, one for the whole test run as a deployment has
- * one: Bookkeeping's verifier caches signing keys for as long as its isolate lives.
+ * one: the app's verifier caches signing keys for as long as its isolate lives.
  */
 const ACTION_SIGNING_KEY_ID = "scenario-action-key";
 const actionSigningKey = generateKeyPair("ES256");
 
 type Role = "owner" | "admin" | "member";
+type Permission = { namespace: string; permission: string };
+type ExternalAccount = { id: string; label: string };
+
+/**
+ * How Backoffice trusts the app, as its registration declares. A third-party app's installations
+ * hold what their owners granted of the permissions it requests, which this fake checks where it
+ * models them; a first-party app's follow what it requests, which this fake does not check.
+ */
+export type FakeBackofficeTrust =
+  | { kind: "first-party" }
+  | { kind: "third-party"; requestedPermissions: Permission[] };
+
+/** The app Backoffice serves in a scenario: its OAuth client, where it runs, and its trust. */
+export type FakeBackofficeApp = {
+  /** Its permanent slug, which also names its OAuth client. */
+  slug: string;
+  origin: string;
+  /** Where OAuth returns people on the app's origin, e.g. `/api/auth/callback/backoffice`. */
+  callbackPath: string;
+  trust: FakeBackofficeTrust;
+};
+
+/** The app's installation in an organization, as the install page and claims leave it. */
+type Installation = {
+  status: "active" | "uninstalled";
+  /** Increments on reinstallation; credentials and codes of an earlier one stop working. */
+  activation: number;
+  grantedPermissions: Permission[];
+  /** The app's own tenant the installation is linked to; null until the app claims it. */
+  externalAccount: ExternalAccount | null;
+};
 type User = { id: string; email: string; name: string };
 type Organization = {
   id: string;
@@ -62,8 +99,9 @@ type Organization = {
   members: Map<string, { roles: Role[]; joinedAt: string }>;
   /** The organization whose members act in this one, as a firm does in its clients. */
   managingOrganizationId: string | null;
-  installation: "active" | "uninstalled";
-  /** Projects Bookkeeping provisioned, by its identifier for them. */
+  /** The app's installation; null where nobody installed it. */
+  installation: Installation | null;
+  /** Projects the app provisioned, by its identifier for them. */
   projects: Map<string, { id: string; slug: string; name: string }>;
 };
 type Invitation = {
@@ -88,7 +126,7 @@ type Prompt = {
   whenBusy: string | null;
   whenPaused: string | null;
   prompter: Principal;
-  /** What Bookkeeping allocated the prompt's work to, or that of the run that sent it. */
+  /** What the app allocated the prompt's work to, or that of the run that sent it. */
   allocation: BackofficeAllocationRequest | null;
   status: PiPromptStatus;
   /** The tools the agent ran answering it, as `pi.agent.activity` reads a subagent's. */
@@ -121,7 +159,7 @@ type InstallRun = {
   outcome: { error: string | null } | null;
 };
 /**
- * Who a credential acts as: a user who authorized Bookkeeping, or Bookkeeping itself; or the
+ * Who a credential acts as: a user who authorized the app, or the app itself; or the
  * automation route whose work this is, such as a run a route started.
  */
 type Principal =
@@ -131,17 +169,19 @@ type Principal =
 /** An event an app fired into a workspace, by the workspace's key. */
 type StoredEvent = {
   scope: string;
+  /** Who fired it, as a credential names them; Backoffice for its own events. */
+  firedBy: Principal | { kind: "backoffice" };
   id: string;
   source: string;
   eventType: string;
-  /** What the event is about, as `pi` events name the agent and prompt; null for Bookkeeping's. */
+  /** What the event is about, as `pi` events name the agent and prompt; null for the app's. */
   subject: Record<string, unknown> | null;
   payload: Record<string, unknown>;
   occurredAt: string;
-  /** What Bookkeeping allocated the work the event starts to; null for Backoffice's own events. */
+  /** What the app allocated the work the event starts to; null for Backoffice's own events. */
   allocation: BackofficeAllocationRequest | null;
 };
-/** Usage an organization's ledger recorded for Bookkeeping's allocated work. */
+/** Usage an organization's ledger recorded for the app's allocated work. */
 /** What an agent's turns cost, in nano-USD, for an allocation. */
 type AllocatedUsage = {
   organizationId: string;
@@ -188,34 +228,44 @@ function slugify(name: string): string {
 const MANAGING_ROLES = new Set<Role>(["owner", "admin"]);
 
 /**
- * Backoffice as Bookkeeping sees it over HTTP: OAuth sign-in, the credential exchange, the v0
- * operations Bookkeeping calls, and provisioning. Inputs and outputs go through
- * `@fragno-dev/backoffice-api`'s schemas, so the fake cannot drift from the published contract.
- * Scenarios change what only Backoffice's own UI could, such as removing a member.
+ * Backoffice as one app sees it over HTTP: OAuth sign-in and consent, the install page and claims,
+ * the credential exchange, the v0 operations the app calls, and a first-party app's provisioning.
+ * Inputs and outputs go through `@fragno-dev/backoffice-api`'s schemas, so the fake cannot drift
+ * from the published contract. Scenarios change what only Backoffice's own UI could, such as
+ * removing a member.
  */
 export class FakeBackoffice {
   readonly origin: string;
-  // Each Backoffice its own secret, as each deployment's: Bookkeeping holds on to the tokens one
-  // issued, which another would not accept.
-  readonly client = { id: "bookkeeping", secret: randomToken() };
+  readonly client: { id: string; secret: string };
+  readonly #app: FakeBackofficeApp;
   readonly #redirectUri: string;
-  readonly #bookkeepingOrigin: string;
-  /** Invitation emails Backoffice sent in Bookkeeping's name. */
+  /** Invitation emails Backoffice sent in the app's name. */
   readonly sentInvitations: { to: string; url: string }[] = [];
   #emailConfigured = true;
   readonly #users = new Map<string, User>();
   readonly #organizations = new Map<string, Organization>();
   readonly #invitations = new Map<string, Invitation>();
-  /** Users who authorized Bookkeeping; first-party apps are authorized without asking. */
+  /** Users who authorized the app; first-party apps are authorized without asking. */
   readonly #consents = new Set<string>();
   readonly #codes = new Map<string, { userId: string; challenge: string }>();
+  /** Codes the install page returned the app, by code: one activation's approval, for five minutes. */
+  readonly #installCodes = new Map<
+    string,
+    { organizationId: string; activation: number; expiresAt: number }
+  >();
   readonly #accessTokens = new Map<string, Principal>();
   readonly #refreshTokens = new Map<string, string>();
   readonly #executionTokens = new Map<
     string,
-    { principal: Principal; scope: BackofficeContextScope; organizationId: string }
+    {
+      principal: Principal;
+      scope: BackofficeContextScope;
+      organizationId: string;
+      /** The installation's activation it was issued in. */
+      activation: number;
+    }
   >();
-  /** Blobs by scope and key, e.g. the documents Bookkeeping stores in a project. */
+  /** Blobs by scope and key, e.g. the documents the app stores in a project. */
   readonly #blobs = new Map<string, StoredBlob>();
   /**
    * Uploads not completed yet, by upload ID, with the bytes storage took for them, if any. As in
@@ -227,10 +277,10 @@ export class FakeBackoffice {
   >();
   /** What each download URL reads, by its token: whatever the blob holds when it is read. */
   readonly #downloads = new Map<string, string>();
-  /** Bookkeeping's app ID, which names the source of the events it fires. */
-  readonly appId = "bookkeeping-app";
+  /** The app's ID in Backoffice's registry, which names the source of the events it fires. */
+  readonly appId: string;
   /**
-   * What each release in Bookkeeping's Marketplace declares, by listing ID and version: its agents,
+   * What each release in the app's Marketplace declares, by listing ID and version: its agents,
    * routes, event definitions, and the permissions its installer approves.
    */
   readonly #appPackages = new Map<string, MarketplacePackageDeclaration>();
@@ -267,7 +317,7 @@ export class FakeBackoffice {
   readonly #agents = new Map<string, PiAgentDefinition>();
   /** Prompts agents received, in the order they arrived. */
   readonly #prompts: Prompt[] = [];
-  /** What ledgers recorded of Bookkeeping's allocated work; unallocated usage is not kept. */
+  /** What ledgers recorded of the app's allocated work; unallocated usage is not kept. */
   readonly #usage: AllocatedUsage[] = [];
   /** Agents someone stopped and nobody resumed since, by scope and name. */
   readonly #stoppedAgents = new Set<string>();
@@ -281,7 +331,7 @@ export class FakeBackoffice {
   /** Who read agents' earlier history, in the order they read it. */
   readonly #historyReads: { scope: string; agentName: string; reader: Principal }[] = [];
   /**
-   * Blobs one scope shares with another, by share ID; revoking the share deletes it. Bookkeeping
+   * Blobs one scope shares with another, by share ID; revoking the share deletes it. The app
    * shares no folders, so neither does this fake.
    */
   readonly #shares = new Map<string, Share>();
@@ -301,24 +351,33 @@ export class FakeBackoffice {
   /** What happens elsewhere after Backoffice answered the next request, before the answer arrives. */
   readonly #beforeNextDelivery = new Map<string, () => Promise<void>>();
 
-  constructor({ origin, bookkeepingOrigin }: { origin: string; bookkeepingOrigin: string }) {
+  constructor({ origin, app }: { origin: string; app: FakeBackofficeApp }) {
     this.origin = origin;
-    this.#bookkeepingOrigin = bookkeepingOrigin;
-    this.#redirectUri = `${bookkeepingOrigin}/api/auth/callback/backoffice`;
+    this.#app = app;
+    // Each Backoffice its own secret, as each deployment's: the app holds on to the tokens one
+    // issued, which another would not accept.
+    this.client = { id: app.slug, secret: randomToken() };
+    this.appId = `${app.slug}-app`;
+    this.#redirectUri = `${app.origin}${app.callbackPath}`;
   }
 
   /**
-   * The person at Backoffice's sign-in page enters `email` and the code emailed to them, which
-   * creates their account the first time, and returns to Bookkeeping. Returns Bookkeeping's
-   * callback URL.
+   * The person at Backoffice's sign-in page enters `email` and the code emailed to them, and
+   * returns to the app. A first-party app's sign-in creates their account the first time and
+   * records their consent without asking; a third-party app's needs an existing account, whose
+   * owner approves the consent page. Returns the app's callback URL.
    */
   completeSignIn(authorizationUrl: string, email: string): string {
-    const url = new URL(authorizationUrl);
-    assertEqual(url.origin + url.pathname, `${this.origin}/api/auth/oauth2/authorize`);
-    assertEqual(url.searchParams.get("client_id"), this.client.id);
-    assertEqual(url.searchParams.get("redirect_uri"), this.#redirectUri);
-    assertEqual(url.searchParams.get("code_challenge_method"), "S256");
-    const user = this.#userByEmail(email) ?? this.#createUser(email);
+    const url = this.#authorizationRequest(authorizationUrl);
+    let user = this.#userByEmail(email);
+    if (!user) {
+      if (this.#app.trust.kind === "third-party") {
+        throw new Error(
+          `Backoffice has no user ${email}; a third-party app cannot sign people up.`,
+        );
+      }
+      user = this.#createUser(email);
+    }
     this.#consents.add(user.id);
     const code = randomToken();
     this.#codes.set(code, { userId: user.id, challenge: url.searchParams.get("code_challenge")! });
@@ -326,6 +385,124 @@ export class FakeBackoffice {
     callback.searchParams.set("code", code);
     callback.searchParams.set("state", url.searchParams.get("state")!);
     return callback.toString();
+  }
+
+  /**
+   * The person signed in as `email` denies a third-party app on the consent page. Returns the app's
+   * callback URL, which carries the denial.
+   */
+  denySignIn(authorizationUrl: string, email: string): string {
+    if (this.#app.trust.kind === "first-party") {
+      throw new Error("Backoffice asks no consent for a first-party app.");
+    }
+    const url = this.#authorizationRequest(authorizationUrl);
+    this.userId(email);
+    const callback = new URL(this.#redirectUri);
+    callback.searchParams.set("error", "access_denied");
+    callback.searchParams.set("state", url.searchParams.get("state")!);
+    return callback.toString();
+  }
+
+  #authorizationRequest(authorizationUrl: string): URL {
+    const url = new URL(authorizationUrl);
+    assertEqual(url.origin + url.pathname, `${this.origin}/api/auth/oauth2/authorize`);
+    assertEqual(url.searchParams.get("client_id"), this.client.id);
+    assertEqual(url.searchParams.get("redirect_uri"), this.#redirectUri);
+    assertEqual(url.searchParams.get("code_challenge_method"), "S256");
+    return url;
+  }
+
+  /**
+   * `email`, an owner or admin of the organization at `organization`, approves installing the app
+   * there on the install page the app sent them to, granting `grantedPermissions` of what it
+   * requests. Installing again where it is active changes the grants; after an uninstall it starts
+   * a new activation, linked to nothing. Returns the app's `redirect_uri`, with the code it claims.
+   */
+  completeInstall(
+    installUrl: string,
+    input: { email: string; organization: string; grantedPermissions: Permission[] },
+  ): string {
+    const request = this.#installRequest(installUrl);
+    const organization = this.#organizationBySlug(input.organization);
+    const roles = organization.members.get(this.userId(input.email))?.roles ?? [];
+    if (!roles.some((role) => MANAGING_ROLES.has(role))) {
+      throw new Error(`${input.email} does not own or administer ${organization.slug}.`);
+    }
+    const requested =
+      this.#app.trust.kind === "third-party" ? this.#app.trust.requestedPermissions : [];
+    const unrequested = input.grantedPermissions.filter(
+      (granted) => !requested.some((permission) => isDeepStrictEqual(permission, granted)),
+    );
+    if (unrequested.length > 0) {
+      throw new Error(`The app does not request ${JSON.stringify(unrequested)}.`);
+    }
+    const current = organization.installation;
+    organization.installation =
+      current?.status === "active"
+        ? { ...current, grantedPermissions: input.grantedPermissions }
+        : {
+            status: "active",
+            activation: (current?.activation ?? 0) + 1,
+            grantedPermissions: input.grantedPermissions,
+            externalAccount: null,
+          };
+    const code = randomToken();
+    this.#installCodes.set(code, {
+      organizationId: organization.id,
+      activation: organization.installation.activation,
+      expiresAt: Date.now() + 5 * 60_000,
+    });
+    request.redirect.searchParams.set("code", code);
+    request.redirect.searchParams.set("state", request.state);
+    return request.redirect.toString();
+  }
+
+  /** The person on the install page cancels. Returns the app's `redirect_uri`, with the refusal. */
+  cancelInstall(installUrl: string): string {
+    const request = this.#installRequest(installUrl);
+    request.redirect.searchParams.set("error", "access_denied");
+    request.redirect.searchParams.set("state", request.state);
+    return request.redirect.toString();
+  }
+
+  #installRequest(installUrl: string): { redirect: URL; state: string } {
+    const url = new URL(installUrl);
+    assertEqual(url.origin + url.pathname, `${this.origin}/backoffice/apps/install`);
+    assertEqual(url.searchParams.get("client_id"), this.client.id);
+    const redirect = new URL(url.searchParams.get("redirect_uri") ?? "");
+    // As in Backoffice, the install page returns only to an origin the client registered.
+    assertEqual(redirect.origin, this.#app.origin);
+    const state = url.searchParams.get("state");
+    if (!state) {
+      throw new Error("The install page needs the app's state.");
+    }
+    return { redirect, state };
+  }
+
+  /** The app's installation in the organization at `slug`, as Backoffice holds it. */
+  installation(slug: string): Installation | null {
+    return structuredClone(this.#organizationBySlug(slug).installation);
+  }
+
+  /** The events apps fired into the organization at `slug`, oldest first, and who fired each. */
+  events(slug: string): {
+    eventType: string;
+    payload: Record<string, unknown>;
+    /** The email of the person it was fired as, or `installation` for the app itself. */
+    firedBy: string;
+  }[] {
+    const scope = `${backofficeScopePathSegment({
+      kind: "org",
+      orgId: this.#organizationBySlug(slug).id,
+      jurisdiction: null,
+    })} `;
+    return this.#events
+      .filter((event) => event.scope === scope)
+      .map((event) => ({
+        eventType: event.eventType,
+        payload: event.payload,
+        firedBy: event.firedBy.kind === "backoffice" ? "backoffice" : this.#who(event.firedBy),
+      }));
   }
 
   /** Someone who already has a Backoffice account, e.g. one they signed up for in Backoffice. */
@@ -342,7 +519,7 @@ export class FakeBackoffice {
     return user.id;
   }
 
-  /** The organization Backoffice holds for one of Bookkeeping's workspaces. */
+  /** The organization Backoffice holds for one of the app's workspaces. */
   organization(slug: string): {
     id: string;
     name: string;
@@ -363,7 +540,7 @@ export class FakeBackoffice {
     };
   }
 
-  /** The person withdraws Bookkeeping's authorization in Backoffice; their tokens stop working. */
+  /** The person withdraws the app's authorization in Backoffice; their tokens stop working. */
   revokeAuthorization(email: string): void {
     const userId = this.userId(email);
     this.#consents.delete(userId);
@@ -402,7 +579,7 @@ export class FakeBackoffice {
     }
   }
 
-  /** Backoffice does the next `operationId` it is asked to, but Bookkeeping never hears the answer. */
+  /** Backoffice does the next `operationId` it is asked to, but the app never hears the answer. */
   failNextResponse(operationId: string): void {
     this.#failNextResponse.add(operationId);
   }
@@ -430,7 +607,7 @@ export class FakeBackoffice {
 
   /**
    * `happen` runs while Backoffice works on the next request for `operationId`, before it answers,
-   * e.g. an agent answering while Bookkeeping asks how far it got.
+   * e.g. an agent answering while the app asks how far it got.
    */
   beforeNextAnswer(operationId: string, happen: () => Promise<void>): void {
     this.#beforeNextAnswer.set(operationId, happen);
@@ -482,7 +659,7 @@ export class FakeBackoffice {
   }
 
   /**
-   * Runs the installed packages' routes the event matches. The fake knows the actions Bookkeeping's
+   * Runs the installed packages' routes the event matches. The fake knows the actions the app's
    * packages declare: starting a run of a package's workflow, and sending a run an event.
    */
   #routeEvent(event: StoredEvent): void {
@@ -648,27 +825,28 @@ export class FakeBackoffice {
   }
 
   /**
-   * A run a route started in one of the organization's projects, once its steps ran as far as they
-   * can: how it stands, and its output once complete.
+   * A run a route started in one of the organization's projects, or in the organization's own
+   * workspace when `project` is null, once its steps ran as far as they can: how it stands, and its
+   * output once complete.
    */
   async workflowRun(
     slug: string,
-    project: string,
+    project: string | null,
     instanceId: string,
   ): Promise<Pick<WorkflowRun, "status" | "output" | "error"> | null> {
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 0);
     });
-    const run = this.#runs.get(`${this.#projectFileKey(slug, project, "")}|${instanceId}`);
+    const run = this.#runs.get(`${this.#workspaceKey(slug, project, "")}|${instanceId}`);
     return run ? { status: run.status, output: run.output, error: run.error } : null;
   }
 
   /**
-   * An event type's state in one of the organization's projects: each key's latest event's
-   * payload, by key.
+   * An event type's state in one of the organization's projects, or its own workspace when
+   * `project` is null: each key's latest event's payload, by key.
    */
-  eventStates(slug: string, project: string, eventType: string): Map<string, unknown> {
-    const prefix = `${this.#projectFileKey(slug, project, "")}|app:${this.appId}|${eventType}|`;
+  eventStates(slug: string, project: string | null, eventType: string): Map<string, unknown> {
+    const prefix = `${this.#workspaceKey(slug, project, "")}|app:${this.appId}|${eventType}|`;
     return new Map(
       [...this.#eventStates]
         .filter(([id]) => id.startsWith(prefix))
@@ -676,24 +854,36 @@ export class FakeBackoffice {
     );
   }
 
-  /** The packages installed in the workspace of one of the organization's projects. */
-  installedPackages(slug: string, project: string): { listingId: string; version: string }[] {
-    const prefix = this.#projectFileKey(slug, project, "");
+  /**
+   * The packages installed in the workspace of one of the organization's projects, or in its own
+   * when `project` is null.
+   */
+  installedPackages(
+    slug: string,
+    project: string | null,
+  ): { listingId: string; version: string }[] {
+    const prefix = this.#workspaceKey(slug, project, "");
     return [...this.#installations].flatMap(([key, { version }]) =>
       key.startsWith(prefix) ? [{ listingId: key.slice(prefix.length), version }] : [],
     );
   }
 
-  /** The agents defined in the workspace of one of the organization's projects. */
-  agents(slug: string, project: string): PiAgentDefinition[] {
-    const prefix = this.#projectFileKey(slug, project, "");
+  /**
+   * The agents defined in the workspace of one of the organization's projects, or in its own when
+   * `project` is null.
+   */
+  agents(slug: string, project: string | null): PiAgentDefinition[] {
+    const prefix = this.#workspaceKey(slug, project, "");
     return [...this.#agents].flatMap(([key, agent]) => (key.startsWith(prefix) ? [agent] : []));
   }
 
-  /** The prompts the agents of one of the organization's projects received, oldest first. */
+  /**
+   * The prompts the agents of one of the organization's projects received, or of its own workspace
+   * when `project` is null, oldest first.
+   */
   prompts(
     slug: string,
-    project: string,
+    project: string | null,
   ): {
     agentName: string;
     requestId: string;
@@ -701,12 +891,12 @@ export class FakeBackoffice {
     subagent: boolean;
     whenBusy: string | null;
     whenPaused: string | null;
-    /** The email of the user who prompted, or `installation` for Bookkeeping itself. */
+    /** The email of the user who prompted, or `installation` for the app itself. */
     prompter: string;
     allocation: BackofficeAllocationRequest | null;
     status: string;
   }[] {
-    const scope = this.#projectFileKey(slug, project, "");
+    const scope = this.#workspaceKey(slug, project, "");
     return this.#prompts
       .filter((prompt) => prompt.scope === scope)
       .map((prompt) => ({
@@ -732,7 +922,7 @@ export class FakeBackoffice {
 
   /** Whether someone stopped one of the agents of a project of the organization, and nobody resumed it. */
   agentStopped(slug: string, project: string, agentName: string): boolean {
-    return this.#stoppedAgents.has(this.#projectFileKey(slug, project, agentName));
+    return this.#stoppedAgents.has(this.#workspaceKey(slug, project, agentName));
   }
 
   /**
@@ -745,7 +935,7 @@ export class FakeBackoffice {
     ticket: string,
   ): { agentName: string; watcher: string } | null {
     const issued = this.#watchTickets.get(ticket);
-    return issued?.scope === this.#projectFileKey(slug, project, "")
+    return issued?.scope === this.#workspaceKey(slug, project, "")
       ? { agentName: issued.agentName, watcher: this.#who(issued.prompter) }
       : null;
   }
@@ -757,12 +947,12 @@ export class FakeBackoffice {
     agentName: string,
     entries: readonly { id: number }[],
   ): void {
-    this.#histories.set(this.#projectFileKey(slug, project, agentName), entries);
+    this.#histories.set(this.#workspaceKey(slug, project, agentName), entries);
   }
 
   /** Who read the earlier history of agents in one of the organization's projects, as `prompts` names them. */
   historyReaders(slug: string, project: string): { agentName: string; reader: string }[] {
-    const scope = this.#projectFileKey(slug, project, "");
+    const scope = this.#workspaceKey(slug, project, "");
     return this.#historyReads
       .filter((read) => read.scope === scope)
       .map((read) => ({ agentName: read.agentName, reader: this.#who(read.reader) }));
@@ -902,6 +1092,7 @@ export class FakeBackoffice {
     if (status.status !== "running") {
       this.#routeEvent({
         scope: prompt.scope,
+        firedBy: { kind: "backoffice" },
         id: crypto.randomUUID(),
         source: "pi",
         eventType: status.status === "completed" ? "turn.completed" : "turn.failed",
@@ -927,7 +1118,7 @@ export class FakeBackoffice {
    * prefix each opens: those whose sharing scope has not revoked them.
    */
   mountedShares(slug: string, project: string): { name: string; prefix: string }[] {
-    const scope = this.#projectFileKey(slug, project, "");
+    const scope = this.#workspaceKey(slug, project, "");
     return [...this.#acceptedShares.values()].flatMap((accepted) => {
       const share = this.#shares.get(accepted.shareId);
       return accepted.scope === scope && share
@@ -938,7 +1129,7 @@ export class FakeBackoffice {
 
   /** The key prefixes one of the organization's projects shares and has not revoked. */
   standingShares(slug: string, project: string): string[] {
-    const scope = this.#projectFileKey(slug, project, "");
+    const scope = this.#workspaceKey(slug, project, "");
     return [...this.#shares.values()].flatMap((share) =>
       `${backofficeScopePathSegment(share.from)} ` === scope ? [share.prefix] : [],
     );
@@ -959,12 +1150,12 @@ export class FakeBackoffice {
 
   /** The bytes of one of the organization's projects' blobs, if it has one under `key`. */
   blob(slug: string, project: string, key: string): Uint8Array | undefined {
-    return this.#blobs.get(this.#projectFileKey(slug, project, key))?.bytes;
+    return this.#blobs.get(this.#workspaceKey(slug, project, key))?.bytes;
   }
 
   /** The keys of every blob of one of the organization's projects. */
   blobKeys(slug: string, project: string): string[] {
-    const prefix = this.#projectFileKey(slug, project, "");
+    const prefix = this.#workspaceKey(slug, project, "");
     return [...this.#blobs.keys()].flatMap((key) =>
       key.startsWith(prefix) ? [key.slice(prefix.length)] : [],
     );
@@ -973,14 +1164,14 @@ export class FakeBackoffice {
   /** An owner changes things in Backoffice's own UI. */
   readonly admin = {
     /**
-     * The administrator rotates Bookkeeping's OAuth client secret, leaving Bookkeeping the old one,
-     * and revokes the tokens it issued Bookkeeping with it.
+     * The administrator rotates the app's OAuth client secret, leaving the app the old one,
+     * and revokes the tokens it issued the app with it.
      */
     rotateClientSecret: () => {
       this.client.secret = randomToken();
       this.admin.revokeAppTokens();
     },
-    /** The administrator revokes the tokens Backoffice issued Bookkeeping itself. */
+    /** The administrator revokes the tokens Backoffice issued the app itself. */
     revokeAppTokens: () => {
       for (const [token, principal] of this.#accessTokens) {
         if (principal.kind === "app") {
@@ -988,19 +1179,25 @@ export class FakeBackoffice {
         }
       }
     },
-    /** A member defines one of a project's agents. */
-    defineAgent: (slug: string, project: string, definition: PiAgentDefinitionCreate) => {
-      this.#agents.set(this.#projectFileKey(slug, project, definition.agentName), {
+    /**
+     * A member defines an agent in one of the organization's projects, or in its own workspace when
+     * `project` is null.
+     */
+    defineAgent: (slug: string, project: string | null, definition: PiAgentDefinitionCreate) => {
+      this.#agents.set(this.#workspaceKey(slug, project, definition.agentName), {
         ...definition,
         steward: { kind: "members" },
       });
     },
-    /** A member deletes one of a project's agents. */
-    deleteAgent: (slug: string, project: string, agentName: string) => {
-      this.#agents.delete(this.#projectFileKey(slug, project, agentName));
+    /**
+     * A member deletes an agent of one of the organization's projects, or of its own workspace when
+     * `project` is null.
+     */
+    deleteAgent: (slug: string, project: string | null, agentName: string) => {
+      this.#agents.delete(this.#workspaceKey(slug, project, agentName));
     },
     /**
-     * Backoffice's administrator publishes a release in Bookkeeping's Marketplace, as
+     * Backoffice's administrator publishes a release in the app's Marketplace, as
      * `backoffice:connect` does. Published releases never change.
      */
     publishAppPackage: (input: {
@@ -1021,16 +1218,16 @@ export class FakeBackoffice {
     },
     /**
      * A member uninstalls a package from a project, which deletes the agents it defines. As in
-     * Backoffice, Bookkeeping's packages are its own while it is installed: members uninstall it.
+     * Backoffice, the app's packages are its own while it is installed: members uninstall it.
      */
     uninstallPackage: (slug: string, project: string, listingId: string) => {
-      if (this.#organizationBySlug(slug).installation === "active") {
-        throw new Error(`${listingId} belongs to Bookkeeping. Uninstall the app to remove it.`);
+      if (this.#organizationBySlug(slug).installation?.status === "active") {
+        throw new Error(`${listingId} belongs to the app. Uninstall the app to remove it.`);
       }
-      this.#installations.delete(this.#projectFileKey(slug, project, listingId));
+      this.#installations.delete(this.#workspaceKey(slug, project, listingId));
       for (const [key, agent] of this.#agents) {
         if (
-          key.startsWith(this.#projectFileKey(slug, project, "")) &&
+          key.startsWith(this.#workspaceKey(slug, project, "")) &&
           agent.steward.kind === "package" &&
           agent.steward.listingId === listingId
         ) {
@@ -1040,7 +1237,7 @@ export class FakeBackoffice {
     },
     /** Someone replaces one of a project's blobs, or deletes it with null. */
     replaceBlob: (slug: string, project: string, key: string, bytes: Uint8Array | null) => {
-      const blobKey = this.#projectFileKey(slug, project, key);
+      const blobKey = this.#workspaceKey(slug, project, key);
       if (bytes === null) {
         this.#blobs.delete(blobKey);
       } else {
@@ -1052,8 +1249,9 @@ export class FakeBackoffice {
       }
     },
     /**
-     * A global administrator creates an organization owned by these people and installs Bookkeeping
-     * there, as `backoffice:connect` does for the operators. Returns its ID.
+     * A global administrator creates an organization owned by these people, and installs a
+     * first-party app there, as `backoffice:connect` does for the operators; owners install a
+     * third-party app themselves, through the install page. Returns its ID.
      */
     createOrganization: (name: string, ownerEmails: string[]): string => {
       const now = new Date().toISOString();
@@ -1071,7 +1269,10 @@ export class FakeBackoffice {
           ownerEmails.map((email) => [this.userId(email), { roles: ["owner"], joinedAt: now }]),
         ),
         managingOrganizationId: null,
-        installation: "active",
+        installation:
+          this.#app.trust.kind === "first-party"
+            ? firstPartyInstallation(1, { id: `admin:${slug}`, label: name })
+            : null,
         projects: new Map(),
       };
       this.#organizations.set(organization.id, organization);
@@ -1100,14 +1301,34 @@ export class FakeBackoffice {
       this.#organizationBySlug(slug).managingOrganizationId =
         managerSlug === null ? null : this.#organizationBySlug(managerSlug).id;
     },
+    /** An owner uninstalls the app, which clears the account it was linked to. */
     uninstall: (slug: string) => {
-      this.#organizationBySlug(slug).installation = "uninstalled";
+      const organization = this.#organizationBySlug(slug);
+      if (organization.installation?.status !== "active") {
+        throw new Error(`The app is not installed in ${slug}.`);
+      }
+      organization.installation = {
+        ...organization.installation,
+        status: "uninstalled",
+        grantedPermissions: [],
+        externalAccount: null,
+      };
     },
-    /** An owner installs Bookkeeping again, after uninstalling it. */
+    /**
+     * An owner installs a first-party app again, after uninstalling it, linked to the organization
+     * the app provisioned as before. A third-party app is installed again through the install page.
+     */
     reinstall: (slug: string) => {
-      this.#organizationBySlug(slug).installation = "active";
+      const organization = this.#organizationBySlug(slug);
+      if (this.#app.trust.kind !== "first-party" || organization.installation === null) {
+        throw new Error("Owners install a third-party app again through the install page.");
+      }
+      organization.installation = firstPartyInstallation(organization.installation.activation + 1, {
+        id: organization.externalId,
+        label: organization.name,
+      });
     },
-    /** A project made in Backoffice itself, which Bookkeeping did not provision. */
+    /** A project made in Backoffice itself, which the app did not provision. */
     createProject: (slug: string, name: string) => {
       const organization = this.#organizationBySlug(slug);
       const project = { id: crypto.randomUUID(), slug: slugify(name), name };
@@ -1116,7 +1337,7 @@ export class FakeBackoffice {
   };
 
   /**
-   * Backoffice calls Bookkeeping's action endpoint at `endpointUrl` with `body`, as
+   * Backoffice calls the app's action endpoint at `endpointUrl` with `body`, as
    * `integrations.execute` does: for a member's agent, or for an automation as the installation,
    * in one of the organization's projects or, with `project` null, in the organization. Returns
    * the signed request.
@@ -1129,6 +1350,12 @@ export class FakeBackoffice {
     body: unknown;
   }): Promise<Request> {
     const organization = this.#organizationBySlug(input.organization);
+    const installation = organization.installation;
+    if (installation?.status !== "active" || installation.externalAccount === null) {
+      throw new Error(
+        `Backoffice calls the app's actions only where it is installed and claimed, not in ${organization.slug}.`,
+      );
+    }
     const actor: AppActionTokenClaims["actor"] =
       input.actor === "installation"
         ? { kind: "installation" }
@@ -1152,9 +1379,9 @@ export class FakeBackoffice {
     const token = await new SignJWT({
       actor,
       installation: {
-        appId: this.client.id,
-        activation: 1,
-        externalAccount: { id: organization.externalId, label: organization.name },
+        appId: this.appId,
+        activation: installation.activation,
+        externalAccount: installation.externalAccount,
       },
       scopeRestriction,
       bodySha256: await appActionBodySha256(body),
@@ -1194,6 +1421,9 @@ export class FakeBackoffice {
       }
       if (url.pathname === "/api/backoffice/execution-token") {
         return await this.#executionToken(request);
+      }
+      if (url.pathname === "/api/backoffice/app-installations/claim") {
+        return await this.#claim(request);
       }
       // Presigned storage URLs, which hold their authority: no credential.
       const storage = /^\/storage\/(uploads|downloads)\/([^/]+)$/u.exec(url.pathname);
@@ -1236,6 +1466,73 @@ export class FakeBackoffice {
       }
       throw error;
     }
+  }
+
+  /**
+   * The app's server links an installation an owner approved on the install page to one of its own
+   * accounts: the code proves the approval, the client-credentials token proves the app.
+   */
+  async #claim(request: Request): Promise<Response> {
+    const refuse = (status: number, error: BackofficeAppInstallationClaimError) =>
+      Response.json(backofficeAppInstallationClaimErrorSchema.parse(error), { status });
+    if (this.#accessTokens.get(bearer(request))?.kind !== "app") {
+      return refuse(401, {
+        error: "authentication_failed",
+        message: "A client-credentials bearer token is required.",
+      });
+    }
+    const input = backofficeAppInstallationClaimRequestSchema.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!input.success) {
+      return refuse(400, {
+        error: "invalid_request",
+        message: "The body must contain a code and an externalAccount with an id and label.",
+      });
+    }
+    const code = this.#installCodes.get(input.data.code);
+    if (!code || code.expiresAt <= Date.now()) {
+      return refuse(400, {
+        error: "invalid_code",
+        message: "The installation code is invalid for this app.",
+      });
+    }
+    const organization = this.#organizations.get(code.organizationId)!;
+    const installation = organization.installation;
+    if (installation?.status !== "active") {
+      return refuse(409, {
+        error: "app_installation_inactive",
+        message: "Backoffice app is not installed here.",
+      });
+    }
+    if (installation.activation !== code.activation) {
+      return refuse(409, {
+        error: "app_installation_activation_stale",
+        message: "Backoffice app was reinstalled since this installation was approved.",
+      });
+    }
+    if (
+      installation.externalAccount !== null &&
+      installation.externalAccount.id !== input.data.externalAccount.id
+    ) {
+      return refuse(409, {
+        error: "app_installation_already_claimed",
+        message:
+          "Backoffice app installation is already linked to another account; uninstall it first.",
+      });
+    }
+    installation.externalAccount = input.data.externalAccount;
+    return Response.json(
+      backofficeAppInstallationClaimResultSchema.parse({
+        id: `installation-${organization.id}`,
+        appId: this.appId,
+        owner: { kind: "org", orgId: organization.id, jurisdiction: null },
+        grantedPermissions: installation.grantedPermissions,
+        resourceScope: { kind: "owner" },
+        externalAccount: installation.externalAccount,
+        activation: installation.activation,
+      }),
+    );
   }
 
   async #storage(request: Request, upload: boolean, token: string): Promise<Response> {
@@ -1335,7 +1632,7 @@ export class FakeBackoffice {
   }
 
   /**
-   * An app credential for one organization, as Backoffice issues it: Bookkeeping must be
+   * An app credential for one organization, as Backoffice issues it: the app must be
    * installed there, and a user's credential needs the user to act there now, as a member or a
    * member of the organization managing it.
    */
@@ -1352,10 +1649,10 @@ export class FakeBackoffice {
           ? scope.owner.orgId
           : null;
     if (organizationId === null) {
-      return scopeUnavailable("Bookkeeping only works in organizations and their projects.");
+      return scopeUnavailable("The app only works in organizations and their projects.");
     }
     const organization = this.#organizations.get(organizationId);
-    if (organization?.installation !== "active") {
+    if (organization?.installation?.status !== "active") {
       return scopeUnavailable("This app is not installed by the requested scope's owner.");
     }
     if (
@@ -1368,11 +1665,21 @@ export class FakeBackoffice {
       return scopeUnavailable("You are not a member of this organization or of its manager.");
     }
     const accessToken = randomToken();
-    this.#executionTokens.set(accessToken, { principal, scope, organizationId: organization.id });
+    this.#executionTokens.set(accessToken, {
+      principal,
+      scope,
+      organizationId: organization.id,
+      activation: organization.installation.activation,
+    });
     return Response.json({
       accessToken,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       scope,
+      installation: {
+        appId: this.appId,
+        activation: organization.installation.activation,
+        externalAccount: organization.installation.externalAccount,
+      },
     });
   }
 
@@ -1386,7 +1693,8 @@ export class FakeBackoffice {
       throw new ApiError("forbidden", "The credential is bound to another scope.");
     }
     const organization = this.#organizations.get(credential.organizationId)!;
-    if (organization.installation !== "active") {
+    const installation = organization.installation;
+    if (installation?.status !== "active" || installation.activation !== credential.activation) {
       throw new ApiError("authentication_failed", "The installation is no longer active.");
     }
     const { principal } = credential;
@@ -1397,6 +1705,12 @@ export class FakeBackoffice {
       allocationHeader === null
         ? null
         : backofficeAllocationRequestSchema.parse(JSON.parse(allocationHeader));
+    if (operationId === "events.fire") {
+      if (principal.kind === "user" && !member) {
+        throw new ApiError("forbidden", "You no longer act in this organization.");
+      }
+      return this.#fireEvent(scope, body, principal, installation, allocation);
+    }
     // As in Backoffice, an installed app reads the usage it allocated, as itself; members are
     // denied it.
     if (operationId.startsWith("billing.")) {
@@ -1405,8 +1719,30 @@ export class FakeBackoffice {
       }
       return this.#readUsage(organization.id, operationId, body);
     }
-    // The installation works in the projects it was installed for, as a member does.
-    if (scope.kind === "project" && (member || principal.kind === "app")) {
+    // The installation works in the projects it was installed for, as a member does, and in the
+    // organization's own workspace.
+    if (
+      (scope.kind === "project" && (member || principal.kind === "app")) ||
+      (scope.kind === "org" && principal.kind === "app")
+    ) {
+      // A third-party installation does only what its owner granted it.
+      const operation: { permissions: readonly Permission[] } | undefined =
+        backofficeApiV0.operations[operationId as keyof Operations];
+      const missing = (operation?.permissions ?? []).filter(
+        (required) =>
+          this.#app.trust.kind === "third-party" &&
+          !installation.grantedPermissions.some(
+            (granted) =>
+              granted.namespace === required.namespace &&
+              granted.permission === required.permission,
+          ),
+      );
+      if (missing.length > 0) {
+        throw new ApiError(
+          "forbidden",
+          `The installation was not granted ${missing.map(({ namespace, permission }) => `${namespace}.${permission}`).join(", ")}.`,
+        );
+      }
       return this.#operateInWorkspace(scope, operationId, body, principal, allocation);
     }
     // Organization operations act as a user; Backoffice offers them only to a user's credential.
@@ -1444,7 +1780,7 @@ export class FakeBackoffice {
     }
   }
 
-  /** The workspace operations Bookkeeping calls in a project, as the person or as itself. */
+  /** The workspace operations the app calls in a project, as the person or as itself. */
   #operateInWorkspace(
     scope: BackofficeContextScope,
     operationId: string,
@@ -1465,9 +1801,9 @@ export class FakeBackoffice {
       case "packages.install":
         return respond("packages.install", body, (input) => {
           if (input.visibility !== "app" || principal.kind !== "app") {
-            throw new ApiError("forbidden", "Only Bookkeeping installs from its Marketplace.");
+            throw new ApiError("forbidden", "Only the app installs from its Marketplace.");
           }
-          // Bookkeeping names the version it ships; Backoffice would install the latest otherwise.
+          // The app names the version it ships; Backoffice would install the latest otherwise.
           const version = input.version;
           if (version === undefined) {
             throw new ApiError("invalid_request", "The fake installs only a named version.");
@@ -1569,7 +1905,7 @@ export class FakeBackoffice {
                 marketplace: { kind: "app" as const, appId: this.appId },
                 listingId,
                 version: installation.version,
-                installationRoot: "/workspace/bookkeeping",
+                installationRoot: `/workspace/${this.#app.slug}`,
                 permissions: installation.declaration.permissions,
                 settings: {},
               }
@@ -1584,7 +1920,7 @@ export class FakeBackoffice {
           const identity = {
             listingId: run.listingId,
             version: run.version,
-            installationRoot: "/workspace/bookkeeping",
+            installationRoot: `/workspace/${this.#app.slug}`,
             installer: null,
           };
           if (run.outcome === null) {
@@ -1597,49 +1933,6 @@ export class FakeBackoffice {
                 status: "errored" as const,
                 error: { name: "NonRetryableError", message: run.outcome.error },
               };
-        });
-      case "events.fire":
-        return respond("events.fire", body, (input) => {
-          if (principal.kind !== "app") {
-            throw new ApiError("forbidden", "Only Bookkeeping fires events in this fake.");
-          }
-          if (input.targetScope !== undefined) {
-            throw new ApiError("invalid_request", "The fake fires events only where it is asked.");
-          }
-          const source = `app:${this.appId}`;
-          const event: StoredEvent = {
-            scope: key(""),
-            id:
-              input.idempotencyKey === undefined
-                ? crypto.randomUUID()
-                : `${source} ${input.idempotencyKey}`,
-            source,
-            eventType: input.eventType,
-            subject: null,
-            payload: input.payload ?? {},
-            occurredAt:
-              input.occurredAt === undefined || new Date(input.occurredAt) > new Date()
-                ? new Date().toISOString()
-                : new Date(input.occurredAt).toISOString(),
-            allocation,
-          };
-          const receipt = {
-            accepted: true,
-            eventId: event.id,
-            scope,
-            source,
-            eventType: event.eventType,
-          };
-          // As in Backoffice, an event fired again under its key stores nothing more.
-          if (
-            this.#events.some((stored) => stored.scope === event.scope && stored.id === event.id)
-          ) {
-            return receipt;
-          }
-          this.#events.push(event);
-          this.#keepEventState(event);
-          this.#routeEvent(event);
-          return receipt;
         });
       case "pi.prompt.submit":
         return respond("pi.prompt.submit", body, (input) =>
@@ -1882,6 +2175,65 @@ export class FakeBackoffice {
     }
   }
 
+  /**
+   * `events.fire` where the credential is bound, as the person or the installation. A third-party
+   * app's installation needs `events.emit` granted, as a person's credential does through it.
+   */
+  #fireEvent(
+    scope: BackofficeContextScope,
+    body: unknown,
+    principal: Principal,
+    installation: Installation,
+    allocation: BackofficeAllocationRequest | null,
+  ): Response {
+    return respond("events.fire", body, (input) => {
+      if (
+        this.#app.trust.kind === "third-party" &&
+        !installation.grantedPermissions.some(
+          ({ namespace, permission }) => namespace === "events" && permission === "emit",
+        )
+      ) {
+        throw new ApiError("forbidden", "The installation was not granted events.emit.");
+      }
+      if (input.targetScope !== undefined) {
+        throw new ApiError("invalid_request", "The fake fires events only where it is asked.");
+      }
+      const source = `app:${this.appId}`;
+      const event: StoredEvent = {
+        scope: `${backofficeScopePathSegment(scope)} `,
+        firedBy: principal,
+        id:
+          input.idempotencyKey === undefined
+            ? crypto.randomUUID()
+            : `${source} ${input.idempotencyKey}`,
+        source,
+        eventType: input.eventType,
+        subject: null,
+        payload: input.payload ?? {},
+        occurredAt:
+          input.occurredAt === undefined || new Date(input.occurredAt) > new Date()
+            ? new Date().toISOString()
+            : new Date(input.occurredAt).toISOString(),
+        allocation,
+      };
+      const receipt = {
+        accepted: true,
+        eventId: event.id,
+        scope,
+        source,
+        eventType: event.eventType,
+      };
+      // As in Backoffice, an event fired again under its key stores nothing more.
+      if (this.#events.some((stored) => stored.scope === event.scope && stored.id === event.id)) {
+        return receipt;
+      }
+      this.#events.push(event);
+      this.#keepEventState(event);
+      this.#routeEvent(event);
+      return receipt;
+    });
+  }
+
   #share(share: Share) {
     return {
       shareId: share.shareId,
@@ -1903,21 +2255,28 @@ export class FakeBackoffice {
     };
   }
 
-  #projectFileKey(slug: string, project: string, path: string): string {
+  /**
+   * The key of a path in a workspace of the organization at `slug`: one of its projects', or, when
+   * `project` is null, the organization's own.
+   */
+  #workspaceKey(slug: string, project: string | null, path: string): string {
     const organization = this.#organizationBySlug(slug);
+    const owner = { kind: "org" as const, orgId: organization.id, jurisdiction: null };
+    if (project === null) {
+      return `${backofficeScopePathSegment(owner)} ${path}`;
+    }
     const found = [...organization.projects.values()].find(({ name }) => name === project);
     if (!found) {
       throw new Error(`${slug} has no project ${project}.`);
     }
-    const scope: BackofficeContextScope = {
-      kind: "project",
-      owner: { kind: "org", orgId: organization.id, jurisdiction: null },
-      projectId: found.id,
-    };
+    const scope: BackofficeContextScope = { kind: "project", owner, projectId: found.id };
     return `${backofficeScopePathSegment(scope)} ${path}`;
   }
 
   async #provision(request: Request, operationId: string): Promise<Response> {
+    if (this.#app.trust.kind === "third-party") {
+      throw new ApiError("forbidden", "Only first-party apps provision.");
+    }
     if (this.#accessTokens.get(bearer(request))?.kind !== "app") {
       throw new ApiError(
         "authentication_failed",
@@ -1959,7 +2318,10 @@ export class FakeBackoffice {
           createdAt: now,
           members: new Map([[input.ownerUserId, { roles: ["owner"], joinedAt: now }]]),
           managingOrganizationId: null,
-          installation: "active",
+          installation: firstPartyInstallation(1, {
+            id: input.externalOrganizationId,
+            label: input.name,
+          }),
           projects: new Map(),
         };
         this.#organizations.set(organization.id, organization);
@@ -1996,7 +2358,10 @@ export class FakeBackoffice {
           // The inviting user does not become a member.
           members: new Map(),
           managingOrganizationId: null,
-          installation: "active",
+          installation: firstPartyInstallation(1, {
+            id: input.externalOrganizationId,
+            label: input.name,
+          }),
           projects: new Map(),
         };
         this.#organizations.set(organization.id, organization);
@@ -2039,7 +2404,7 @@ export class FakeBackoffice {
       case "organizations.provisionManaged": {
         const input = backofficeProvisioningOperations[operationId].input.parse(body);
         const managing = this.#organizations.get(input.managingOrganizationId);
-        if (managing?.installation !== "active") {
+        if (managing?.installation?.status !== "active") {
           throw new ApiError(
             "not_found",
             "This app is not installed in the managing organization.",
@@ -2073,13 +2438,16 @@ export class FakeBackoffice {
           // The managing organization's owner or admin who asked does not become a member.
           members: new Map(),
           managingOrganizationId: managing.id,
-          installation: "active",
+          installation: firstPartyInstallation(1, {
+            id: input.externalOrganizationId,
+            label: input.name,
+          }),
           projects: new Map(),
         };
         this.#organizations.set(organization.id, organization);
         if (input.owner.kind === "invitee") {
           throw new Error(
-            "The fake provisions managed organizations without an owner, as Bookkeeping does.",
+            "The fake provisions managed organizations without an owner, as the app does.",
           );
         }
         return Response.json(
@@ -2097,7 +2465,7 @@ export class FakeBackoffice {
         const managed = [...this.#organizations.values()].filter(
           (organization) =>
             organization.managingOrganizationId === input.managingOrganizationId &&
-            organization.installation === "active",
+            organization.installation?.status === "active",
         );
         const start = input.cursor === null ? 0 : Number(input.cursor);
         const end = start + input.pageSize;
@@ -2120,7 +2488,7 @@ export class FakeBackoffice {
       case "projects.provision": {
         const input = backofficeProvisioningOperations[operationId].input.parse(body);
         const organization = this.#organizations.get(input.organizationId);
-        if (organization?.installation !== "active") {
+        if (organization?.installation?.status !== "active") {
           throw new ApiError("not_found", "This app is not installed in the organization.");
         }
         if (
@@ -2154,7 +2522,7 @@ export class FakeBackoffice {
       case "invitations.create": {
         const input = backofficeProvisioningOperations[operationId].input.parse(body);
         const organization = this.#organizations.get(input.organizationId);
-        if (organization?.installation !== "active") {
+        if (organization?.installation?.status !== "active") {
           throw new ApiError("not_found", "This app is not installed in the organization.");
         }
         const inviter = this.#access(organization, input.inviterUserId);
@@ -2207,13 +2575,13 @@ export class FakeBackoffice {
         const input = backofficeProvisioningOperations[operationId].input.parse(body);
         const invitation = this.#invitations.get(input.invitationId);
         const organization = invitation && this.#organizations.get(invitation.organizationId);
-        if (!invitation || organization?.installation !== "active") {
+        if (!invitation || organization?.installation?.status !== "active") {
           throw new ApiError(
             "not_found",
             "The invitation is not to one of this app's organizations.",
           );
         }
-        if (new URL(input.url).origin !== this.#bookkeepingOrigin) {
+        if (new URL(input.url).origin !== this.#app.origin) {
           throw new ApiError("invalid_request", "Invitation links go to the app's own origin.");
         }
         if (invitation.status !== "pending") {
@@ -2233,7 +2601,7 @@ export class FakeBackoffice {
         const input = backofficeProvisioningOperations[operationId].input.parse(body);
         const invitation = this.#invitations.get(input.invitationId);
         const organization = invitation && this.#organizations.get(invitation.organizationId);
-        if (!invitation || organization?.installation !== "active") {
+        if (!invitation || organization?.installation?.status !== "active") {
           throw new ApiError(
             "not_found",
             "The invitation is not to one of this app's organizations.",
@@ -2349,6 +2717,17 @@ export class FakeBackoffice {
   }
 }
 
+/**
+ * A first-party app's active installation: its grants follow what the app requests, which this fake
+ * does not check, and the organization the app provisioned is its linked account.
+ */
+function firstPartyInstallation(
+  activation: number,
+  externalAccount: ExternalAccount,
+): Installation {
+  return { status: "active", activation, grantedPermissions: [], externalAccount };
+}
+
 /** Backoffice numbers a slug that is taken in the same place. */
 function nextSlug(name: string, taken: string[]): string {
   const base = slugify(name) || "untitled";
@@ -2393,7 +2772,7 @@ function envelope(event: StoredEvent) {
   return { id: event.id, subject: event.subject, payload: event.payload };
 }
 
-/** Whether an event matches a route's matcher, of the operators Bookkeeping's routes use. */
+/** Whether an event matches a route's matcher, of the operators the app's routes use. */
 function matches(matcher: unknown, event: StoredEvent): boolean {
   const node = matcher as Record<string, unknown>;
   if (Array.isArray(node.all)) {
