@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 
+import { env as workerEnv } from "@fragno-private/fake-cloudflare/cloudflare-workers";
+import { FakeDurableObjectNamespace } from "@fragno-private/fake-cloudflare/durable-objects";
 import type { RouteConfigEntry } from "@react-router/dev/routes";
 import {
   createStaticHandler,
@@ -7,6 +9,8 @@ import {
   type RouteObject,
   type StaticHandler,
 } from "react-router";
+
+import { FakeBackoffice } from "@fragno-private/fake-leyway";
 
 import routeConfig from "../app/routes";
 import { Auth } from "../workers/auth/auth";
@@ -20,9 +24,6 @@ import {
 import { AGENT_PACKAGES } from "../workers/backoffice/agents";
 import { Books } from "../workers/books/books";
 import { Directory } from "../workers/directory/directory";
-import { env as workerEnv } from "./cloudflare-workers";
-import { FakeBackoffice } from "./fake-backoffice";
-import { FakeDurableObjectNamespace } from "./fake-durable-objects";
 
 const BOOKKEEPING_ORIGIN = "https://bookkeeping.test";
 const BACKOFFICE_ORIGIN = "https://backoffice.test";
@@ -317,7 +318,12 @@ export class ScenarioAgent {
 export class BookkeepingScenario {
   readonly backoffice = new FakeBackoffice({
     origin: BACKOFFICE_ORIGIN,
-    bookkeepingOrigin: BOOKKEEPING_ORIGIN,
+    app: {
+      slug: "bookkeeping",
+      origin: BOOKKEEPING_ORIGIN,
+      callbackPath: "/api/auth/callback/backoffice",
+      trust: { kind: "first-party" },
+    },
   });
   readonly env: CloudflareEnv;
   /** The agent packages Bookkeeping shipped before `deploy` replaced them. */

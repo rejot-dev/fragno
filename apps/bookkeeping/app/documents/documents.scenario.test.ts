@@ -5,13 +5,14 @@ import { readFileSync } from "node:fs";
 
 import type { CodemodeCalls, CodemodeCallSubject } from "@fragno-dev/backoffice-api/v0/pi";
 
+import { workflowInstanceId } from "@fragno-private/fake-leyway";
+
 import {
   runBookkeepingScenario,
   type BookkeepingScenario,
   type ScenarioBrowser,
   type ScenarioPage,
 } from "../../scenario/bookkeeping-scenario";
-import { workflowInstanceId } from "../../scenario/fake-backoffice";
 import { INVOICE } from "../../scenario/fixtures/invoice";
 import { AGENT_PACKAGES } from "../../workers/backoffice/agents";
 import type { DocumentView } from "../../workers/books/documents/documents";

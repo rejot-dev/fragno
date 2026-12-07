@@ -17,7 +17,8 @@ function toSqliteValue(value: unknown): unknown {
 function fromSqliteRow(row: Record<string, unknown>): Row {
   const converted: Row = {};
   for (const [column, value] of Object.entries(row)) {
-    converted[column] = Buffer.isBuffer(value) ? new Uint8Array(value).buffer : (value as SqlValue);
+    converted[column] =
+      value instanceof Uint8Array ? new Uint8Array(value).buffer : (value as SqlValue);
   }
   return converted;
 }
