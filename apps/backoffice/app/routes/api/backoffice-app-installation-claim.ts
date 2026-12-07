@@ -1,15 +1,9 @@
-import { appInstallationExternalAccountSchema } from "@fragno-dev/backoffice-api/v0/apps";
-import { z } from "zod";
+import { backofficeAppInstallationClaimRequestSchema } from "@fragno-dev/backoffice-api/v0/apps";
 
 import { verifyAppInstallationCode } from "@/fragno/auth/token-lifecycle";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/backoffice-app-installation-claim";
-
-const claimRequestSchema = z.strictObject({
-  code: z.string().min(1),
-  externalAccount: appInstallationExternalAccountSchema,
-});
 
 function jsonResponse(body: unknown, status: number) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -30,7 +24,9 @@ export async function action({ request, context }: Route.ActionArgs) {
       401,
     );
   }
-  const input = claimRequestSchema.safeParse(await request.json().catch(() => null));
+  const input = backofficeAppInstallationClaimRequestSchema.safeParse(
+    await request.json().catch(() => null),
+  );
   if (!input.success) {
     return jsonResponse(
       {

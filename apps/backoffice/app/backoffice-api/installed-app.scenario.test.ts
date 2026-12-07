@@ -1298,9 +1298,14 @@ describe("installed-app event delivery SQLite scenarios", () => {
             }
             const exchanged = await exchange(ctx, ctx.vars.installationToken, finance);
             assert.equal(exchanged.status, 200, await exchanged.clone().text());
-            const installationCredential = backofficeExecutionTokenResultSchema.parse(
-              await exchanged.json(),
-            ).accessToken;
+            const issued = backofficeExecutionTokenResultSchema.parse(await exchanged.json());
+            // The app checks the credential against the installation it claimed before using it.
+            expect(issued.installation).toEqual({
+              appId: ctx.vars.appId,
+              activation: 2,
+              externalAccount: { id: "bookkeeping-org-acme", label: "Acme Bookkeeping" },
+            });
+            const installationCredential = issued.accessToken;
             await expectApiError(
               sendEvent(ctx, { credential: installationCredential }),
               "forbidden",

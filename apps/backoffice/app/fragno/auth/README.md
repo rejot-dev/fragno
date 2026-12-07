@@ -22,11 +22,13 @@ OAuth access token
 { "scope": { "kind": "org", "orgId": "organization-id" } }
 ```
 
-It returns `{ accessToken, expiresAt, scope }`. The credential lifetime remains 15 minutes. A
-`scope: null` request selects the user's earliest organization, or the user's own scope when they
-belong to none. Users create their organizations themselves; sign-up creates none. Explicit scopes
-must be available to that user. An unavailable organization does not silently fall back to a
-personal scope. Responses use `cache-control: no-store`.
+It returns `{ accessToken, expiresAt, scope, installation }`. The credential lifetime remains 15
+minutes. `installation` names an app's credential's `appId`, `activation`, and `externalAccount`, so
+the app's server checks it against the installation it claimed before using it; it is null for
+Backoffice's own clients. A `scope: null` request selects the user's earliest organization, or the
+user's own scope when they belong to none. Users create their organizations themselves; sign-up
+creates none. Explicit scopes must be available to that user. An unavailable organization does not
+silently fall back to a personal scope. Responses use `cache-control: no-store`.
 
 - Malformed request bodies return `400` with `invalid_request`.
 - Invalid OAuth credentials, ineligible clients, or revoked consent return `401` with

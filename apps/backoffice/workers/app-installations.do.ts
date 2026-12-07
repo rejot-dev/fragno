@@ -6,6 +6,7 @@ import type {
   BackofficeAppInstallationPage,
   BackofficeAppInstallationAccessInput,
   BackofficeAppInstallationActionsApprovalInput,
+  BackofficeAppInstallationClaimResult,
 } from "@fragno-dev/backoffice-api/v0/apps";
 import { DurableObject } from "cloudflare:workers";
 
@@ -13,7 +14,6 @@ import type {
   BackofficeAppInstallationsCommands,
   BackofficeAppInstallationInput,
   BackofficeAppInstallationClaimInput,
-  BackofficeAppInstallationClaimResult,
   BackofficeAppConnection,
   AppEndpointCallInput,
   AppEndpointResponse,
