@@ -55,9 +55,9 @@ identities and management authority before calling either object.
 
 Neither fragment exposes HTTP routes. System admin runtime tools expose OAuth client provisioning,
 app registration, and listing. Organization and user runtime tools expose declaration review and
-installation management. An installed app can act for a signed-in member through an app-bound
-credential (see below). Ordinary developer registration and app-only background execution remain
-outside this scaffold. Apps ship agents and files as [app packages](#app-packages).
+installation management. An installed app acts for a member, or as its installation, through an
+app-bound credential (see below). Ordinary developer registration remains outside this scaffold.
+Apps ship agents and files as [app packages](#app-packages).
 
 ## System admin OAuth client tools
 

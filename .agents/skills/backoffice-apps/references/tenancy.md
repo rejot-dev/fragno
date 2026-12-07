@@ -25,7 +25,9 @@ data survives uninstalling, so a reinstall picks up where the app left off. An a
 is not necessarily this scope.
 
 Bookkeeping's tenants are organizations only. Choose kinds from the product's needs; a product that
-serves individuals can rely on personal installations.
+serves individuals can rely on personal installations. The install page offers the person both, and
+the app learns which they chose only from the claim: an organizations-only app refuses a personal
+installation after claiming it, records nothing, and asks them to install in an organization.
 
 ## Link an owner: install and claim
 
@@ -43,7 +45,8 @@ An owner links an existing organization, or themselves, to one of the app's own 
    flow.
 4. The server claims the installation with its client-credentials token:
    `POST /api/backoffice/app-installations/claim` with `{ code, externalAccount: { id, label } }`.
-   The code is a five-minute, single-app proof of one activation's approval.
+   The code is a five-minute, single-app proof of one activation's approval. The claim answers
+   errors as `{ error: <code>, message }`, not the versioned API's `{ error: { code, message } }`.
 5. Record the returned installation: `owner`, `grantedPermissions`, `resourceScope`, and
    `activation`, keyed by the app's tenant ID. Apps cannot read installations through `apps.*`
    later, so the claim result is the app's record of them.
@@ -55,35 +58,3 @@ mean a reinstall or uninstall overtook the approval: send the owner through the 
 
 **Complete when:** a linked tenant maps to exactly one installation, a cancelled or forged callback
 links nothing, and a second claim for a different tenant is refused.
-
-## Confirm access by pulling authority
-
-Read [the access boundary](../../../../apps/bookkeeping/app/organizations/access.server.ts) and its
-[scenarios](../../../../apps/bookkeeping/app/organizations/access.scenario.test.ts). Keep a
-read-only projection keyed by Backoffice owner and user IDs. For each protected request:
-
-1. Require the local session and resolve the target tenant, refusing one of another kind than the
-   route serves.
-2. Trust membership only within its explicit confirmation lifetime. Bookkeeping uses 60 seconds,
-   which is also its maximum stale local-access window after removal.
-3. Once stale or absent, obtain the user's OAuth token, exchange for that organization's execution
-   credential, and call `org.get` as that user to refresh organization details and roles.
-4. On confirmed scope refusal (removal, uninstall, or resources that no longer include the target),
-   remove the cached membership and deny access (Bookkeeping uses 404). Preserve domain data. On
-   outage, return 503 for unconfirmed access; neither extend stale authority nor delete membership
-   merely because the service is unreachable.
-
-Adopt Backoffice's owner/admin/member roles unless the product explicitly needs additional local
-authorization. Enforce product-specific management rules in server actions, not just hidden UI.
-Bookkeeping lets all members read books and only owners/admins invite or create administrations.
-
-Use `org.members.list` and `org.invitations.list` as the viewer and follow their cursors to refresh
-member listings. Installed apps cannot ask which organizations someone belongs to, so the projection
-holds only what the app learned itself: tenants it provisioned or claimed, invitations it sent, and
-confirmed visits. If discovery of other tenants is required, design that read path explicitly; do
-not claim the cache already supplies it.
-
-This is pull-based confirmation, not webhook replication. Keep that simpler boundary until a product
-requirement demands push delivery. Fresh local membership can remain usable during an outage only
-until the stated confirmation deadline; scoped API operations still enforce their own live
-Backoffice authority.
