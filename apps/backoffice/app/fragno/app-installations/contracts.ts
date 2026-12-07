@@ -10,12 +10,12 @@ import {
   type BackofficeAppInstallation,
   type BackofficeAppInstallationAccessInput,
   type BackofficeAppInstallationActionsApprovalInput,
+  type BackofficeAppInstallationClaimResult,
   type BackofficeAppInstallationMutationResult,
   type BackofficeAppInstallationPage,
   type BackofficeAppInstallationPageInput,
   appInstallationAccessSchema,
   appInstallationExternalAccountSchema,
-  backofficeAppInstallationSchema,
 } from "@fragno-dev/backoffice-api/v0/apps";
 import {
   backofficeAppLookupInputSchema,
@@ -93,22 +93,6 @@ export type BackofficeAppInstallationClaimInput = z.infer<
 
 /** Uninstalled records retain their identity, but hold no effective grants. */
 export type BackofficeAppInstallationStatus = BackofficeAppInstallation["status"];
-
-/** What the app learns about the installation it claimed; never credentials or installer identity. */
-export const backofficeAppInstallationClaimResultSchema = z.lazy(() =>
-  backofficeAppInstallationSchema._zod.innerType.pick({
-    id: true,
-    appId: true,
-    owner: true,
-    grantedPermissions: true,
-    resourceScope: true,
-    externalAccount: true,
-    activation: true,
-  }),
-);
-export type BackofficeAppInstallationClaimResult = z.infer<
-  typeof backofficeAppInstallationClaimResultSchema
->;
 
 /**
  * What an active installation of a first-party app may do: Backoffice operates the app, so no owner

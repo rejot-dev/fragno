@@ -1,3 +1,4 @@
+import { backofficeExecutionTokenInstallationSchema } from "@fragno-dev/backoffice-api/v0/apps";
 import { backofficeContextScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { z } from "zod";
 
@@ -21,6 +22,8 @@ export const backofficeExecutionTokenResultSchema = z.strictObject({
   accessToken: z.string().min(1),
   expiresAt: z.iso.datetime(),
   scope: backofficeContextScopeSchema,
+  /** The installation an app's credential is bound to; null for Backoffice's own clients. */
+  installation: backofficeExecutionTokenInstallationSchema.nullable(),
 });
 export type BackofficeExecutionTokenResult = z.infer<typeof backofficeExecutionTokenResultSchema>;
 

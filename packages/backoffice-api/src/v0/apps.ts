@@ -240,6 +240,22 @@ export const appInstallationExternalAccountSchema = z.lazy(() =>
 );
 export type AppInstallationExternalAccount = z.infer<typeof appInstallationExternalAccountSchema>;
 
+/**
+ * The installation an app's execution credential acts within, which the exchange returns beside it.
+ * A reinstall is a new activation, linked to no account until the app claims it, so the app's server
+ * compares this with the installation it claimed before using the credential.
+ */
+export const backofficeExecutionTokenInstallationSchema = z.lazy(() =>
+  z.strictObject({
+    appId: z.string().min(1),
+    activation: z.number().int().positive(),
+    externalAccount: appInstallationExternalAccountSchema.nullable(),
+  }),
+);
+export type BackofficeExecutionTokenInstallation = z.infer<
+  typeof backofficeExecutionTokenInstallationSchema
+>;
+
 /** Access changes are explicit control-plane operations and cannot change the owner. */
 export const backofficeAppInstallationAccessInputSchema = z.lazy(() =>
   backofficeAppLookupInputSchema._zod.innerType.extend(
@@ -342,6 +358,60 @@ export const backofficeAppInstallationPageSchema = z
   )
   .meta({ id: "BackofficeAppInstallationPage" });
 export type BackofficeAppInstallationPage = z.infer<typeof backofficeAppInstallationPageSchema>;
+
+/**
+ * What an app's server posts to `/api/backoffice/app-installations/claim`, with its
+ * client-credentials token, after Backoffice's install page returned the owner with `code`: it links
+ * the approved installation to one of the app's own tenants.
+ */
+export const backofficeAppInstallationClaimRequestSchema = z.lazy(() =>
+  z.strictObject({
+    code: z.string().min(1),
+    externalAccount: appInstallationExternalAccountSchema,
+  }),
+);
+export type BackofficeAppInstallationClaimRequest = z.infer<
+  typeof backofficeAppInstallationClaimRequestSchema
+>;
+
+/** What the app learns about the installation it claimed; never credentials or installer identity. */
+export const backofficeAppInstallationClaimResultSchema = z.lazy(() =>
+  backofficeAppInstallationSchema._zod.innerType.pick({
+    id: true,
+    appId: true,
+    owner: true,
+    grantedPermissions: true,
+    resourceScope: true,
+    externalAccount: true,
+    activation: true,
+  }),
+);
+export type BackofficeAppInstallationClaimResult = z.infer<
+  typeof backofficeAppInstallationClaimResultSchema
+>;
+
+/**
+ * Why a claim was refused. `invalid_code`: the code is expired, forged, or another app's.
+ * `app_installation_inactive` and `app_installation_activation_stale`: an uninstall or reinstall
+ * overtook the approval. `app_installation_already_claimed`: the installation is linked to another
+ * of the app's accounts until the owner uninstalls it.
+ */
+export const backofficeAppInstallationClaimErrorSchema = z.lazy(() =>
+  z.object({
+    error: z.enum([
+      "invalid_request",
+      "authentication_failed",
+      "invalid_code",
+      "app_installation_inactive",
+      "app_installation_activation_stale",
+      "app_installation_already_claimed",
+    ]),
+    message: z.string(),
+  }),
+);
+export type BackofficeAppInstallationClaimError = z.infer<
+  typeof backofficeAppInstallationClaimErrorSchema
+>;
 
 /**
  * App operations manage the installations of the scoped owner, an organization or the calling

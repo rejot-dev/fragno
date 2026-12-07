@@ -299,6 +299,7 @@ async function exchangeFirstPartyUserToken(
     accessToken: issued.token,
     expiresAt: issued.expiresAt.toISOString(),
     scope,
+    installation: null,
   };
 }
 
@@ -362,7 +363,16 @@ async function exchangeInstalledAppToken(
       scopeRestriction: scope,
     },
   );
-  return { accessToken: issued.token, expiresAt: issued.expiresAt.toISOString(), scope };
+  return {
+    accessToken: issued.token,
+    expiresAt: issued.expiresAt.toISOString(),
+    scope,
+    installation: {
+      appId: identity.appId,
+      activation: installation.activation,
+      externalAccount: installation.externalAccount,
+    },
+  };
 }
 
 /**
