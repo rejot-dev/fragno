@@ -113,16 +113,20 @@ function Trail({ period, view }: { period: string; view: UsageExplorerView }) {
       aria-label="Where in the allocation trees"
       className="flex flex-wrap items-center gap-space-050 text-xs"
     >
-      {steps.map((step, index) => (
-        <Fragment key={index}>
-          {index === 0 ? null : <span className="text-[var(--bo-muted-2)]">›</span>}
-          {index === steps.length - 1 ? (
-            <span className="text-[var(--bo-fg)]">{step.label}</span>
-          ) : (
-            <ExplorerLink to={explorerPath(period, step.place)}>{step.label}</ExplorerLink>
-          )}
-        </Fragment>
-      ))}
+      {steps.map((step, index) => {
+        // Each step leads to a place of its own, so where it leads names it.
+        const to = explorerPath(period, step.place);
+        return (
+          <Fragment key={to}>
+            {index === 0 ? null : <span className="text-[var(--bo-muted-2)]">›</span>}
+            {index === steps.length - 1 ? (
+              <span className="text-[var(--bo-fg)]">{step.label}</span>
+            ) : (
+              <ExplorerLink to={to}>{step.label}</ExplorerLink>
+            )}
+          </Fragment>
+        );
+      })}
     </nav>
   );
 }
