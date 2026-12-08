@@ -7,15 +7,20 @@ import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert
 import { useEffect } from "react";
 import {
   Form,
+  Link,
   useNavigation,
   useOutletContext,
   useRevalidator,
   useSearchParams,
 } from "react-router";
 
+import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
-import { integrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
+import {
+  integrationConnectionKind,
+  type IntegrationConnectionKind,
+} from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
 import type { Route } from "./+types/connect-source";
 import {
@@ -24,18 +29,49 @@ import {
   isConnectedConnectorAccount,
   listConnections,
 } from "./connect.server";
+import { integrationConnectionPath } from "./connection-paths";
 import { ConnectorActionForm } from "./connector-action-form";
 
 /** What the Connect page hands the source it opened. */
 export type ConnectSourceContext = {
-  /** A discovered service, or a catalog provider the agent sets up because Connector cannot yet. */
+  /**
+   * A discovered service, a catalog provider the agent sets up because Connector cannot yet, or a
+   * custom source named only by its connections.
+   */
   service: ConnectSource;
   connectPath: string;
+  selectedScope: BackofficeScopeSelection;
 };
 
+/** One of a source's connections; a source may hold several, of different kinds. */
+export type SourceConnection = {
+  connectionId: string;
+  name: string;
+  kind: IntegrationConnectionKind;
+};
+
+/** What people call each way a source is connected. */
+export const connectionMethodLabels = {
+  connector: "OAuth",
+  api: "API",
+  mcp: "MCP server",
+  webhook: "Webhook",
+  native: "Built in",
+} as const satisfies Record<IntegrationConnectionKind, string>;
+
+const METHOD_ORDER: readonly IntegrationConnectionKind[] = [
+  "connector",
+  "api",
+  "mcp",
+  "webhook",
+  "native",
+];
+
 type ConnectSource = Pick<IntegrationOverview, "id" | "label"> & {
-  /** Whether the source has a connection already, which the agent then investigates. */
-  connected: boolean;
+  /** The source's connections; with any, the agent investigates it rather than connecting it. */
+  connections: readonly SourceConnection[];
+  /** Where the source opens: a Connector service's sign-in address, or its API connection. */
+  target: string | null;
 };
 
 /**
@@ -88,7 +124,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export default function BackofficeIntegrationsConnectSource({ loaderData }: Route.ComponentProps) {
-  const { service, connectPath } = useOutletContext<ConnectSourceContext>();
+  const { service, connectPath, selectedScope } = useOutletContext<ConnectSourceContext>();
   const openAgentDrawer = useOpenAgentDrawer();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -104,7 +140,56 @@ export default function BackofficeIntegrationsConnectSource({ loaderData }: Rout
     setSearchParams(next, { replace: true, preventScrollReset: true });
   }, [searchParams, setSearchParams, openAgentDrawer]);
 
-  return <ConnectStep service={service} method={loaderData.method} connectPath={connectPath} />;
+  return (
+    <div className="flex flex-col gap-space-200">
+      {service.connections.length > 0 ? (
+        <SourceConnections connections={service.connections} selectedScope={selectedScope} />
+      ) : null}
+      <ConnectStep service={service} method={loaderData.method} connectPath={connectPath} />
+    </div>
+  );
+}
+
+/** The ways the source is connected, each with its connections, which open their own pages. */
+function SourceConnections({
+  connections,
+  selectedScope,
+}: {
+  connections: readonly SourceConnection[];
+  selectedScope: BackofficeScopeSelection;
+}) {
+  const methods = METHOD_ORDER.filter((kind) =>
+    connections.some((connection) => connection.kind === kind),
+  );
+  return (
+    <section aria-label="Connected through" className="flex flex-col gap-space-100">
+      <h3 className="text-xs font-semibold text-[var(--bo-fg)]">Connected through</h3>
+      {methods.map((kind) => (
+        <div key={kind} className="flex flex-col gap-space-050">
+          <h4 className="text-xs text-[var(--bo-muted)]">{connectionMethodLabels[kind]}</h4>
+          <ul aria-label={connectionMethodLabels[kind]} className="flex flex-col gap-space-050">
+            {connections
+              .filter((connection) => connection.kind === kind)
+              .map((connection) => (
+                <li key={connection.connectionId}>
+                  <Link
+                    to={integrationConnectionPath(selectedScope, connection.connectionId)}
+                    className="group flex min-w-0 items-baseline gap-space-100 text-xs leading-5"
+                  >
+                    <span className="truncate font-semibold text-[var(--bo-fg)] group-hover:underline">
+                      {connection.name}
+                    </span>
+                    <span className="truncate font-mono text-[11px] text-[var(--bo-muted)]">
+                      {connection.connectionId}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 const POLL_INTERVAL_MS = 3000;
@@ -142,7 +227,7 @@ function ConnectStep({
 
   return (
     <>
-      {method.kind === "agent" && service.connected ? (
+      {method.kind === "agent" && service.connections.length > 0 ? (
         <Form method="post" action={connectPath} className="flex flex-col gap-space-100">
           <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
             Already connected. Your agent checks that it still works and tells you what to fix.

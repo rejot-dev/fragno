@@ -210,7 +210,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           iconUrl: "https://static.example/logo/Gmail.svg",
           // Communication is Gmail's primary category, which Telegram shares.
           categories: [{ id: "communication" }, { id: "productivity" }],
-          connected: false,
+          connections: [],
         });
         expect(page.services.find((service) => service.id === "telegram")).toMatchObject({
           iconUrl: null,
@@ -250,7 +250,8 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
               description: "Spreadsheet databases.",
               iconUrl: "https://static.example/logo/Airtable.svg",
               categories: [{ id: "productivity", label: "Productivity" }],
-              connectionId: null,
+              connections: [],
+              target: null,
             },
           ]);
           expect(page.services.map((service) => service.id)).not.toContain("jira");
@@ -265,7 +266,11 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
             await submitConnect(ctx, { intent: "ask-agent", source: "jira" }),
           ).not.toHaveProperty("redirectsTo");
           expect(await userMessages(ctx)).toEqual([
-            "Help me connect Airtable in this scope. Follow the configuring-integrations skill to set it up as an API integration (integration api) at api#airtable: find in Airtable's API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.",
+            [
+              "Help me connect Airtable in this scope. Follow the configuring-integrations skill and choose the most appropriate way to connect it, then tell me which you chose and why. The ways it can connect:",
+              "- As an API integration (integration api) at api#airtable: find in Airtable's API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.",
+              "- Through Airtable's remote MCP server (integration mcp) at mcp#airtable, if it offers one: find its endpoint URL and how it authenticates, then ask me for any token with a setup form that says where to find it.",
+            ].join("\n"),
           ]);
         },
       ),
@@ -282,11 +287,12 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           });
           const catalog = await openConnect(ctx, "");
           expect(catalog.providers.find((provider) => provider.id === "airtable")).toMatchObject({
-            connectionId: "api#airtable",
+            connections: [{ connectionId: "api#airtable", name: "Airtable", kind: "api" }],
+            target: "api#airtable",
           });
           // Airtable's connection is an API connection, which does not connect Custom HTTP API.
           expect(catalog.services.find((service) => service.id === "api")).toMatchObject({
-            connected: false,
+            connections: [],
           });
 
           // Airtable opens on its connection, and its first workflow goes to the agent from there.
@@ -387,7 +393,9 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         const connected = await openSource(ctx, ctx.vars.gmailLink);
         assert(connected.method.kind === "connected");
         const catalog = await openConnect(ctx, "");
-        assert(catalog.services.find((service) => service.id === "gmail")?.connected);
+        expect(catalog.services.find((service) => service.id === "gmail")?.connections).toEqual([
+          { connectionId: connected.method.connectionId, name: "gmail", kind: "connector" },
+        ]);
 
         // Its settings hand off to the agent beside Gmail, which reopens on the same account.
         const settings = await submitConnect(ctx, { intent: "settings", source: "gmail" });
@@ -425,6 +433,54 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           );
           expect(prompt).toContain("ask me what it should do and how often it should run");
           expect(prompt).toContain("My time zone is Europe/Amsterdam.");
+        },
+      ),
+      then.assert(
+        "an API connection joins the service its address names, and one naming no listed service becomes a custom source",
+        async (ctx) => {
+          await ctx.runCodemode({
+            scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+            code: `async () => {
+              await integrations.setup({
+                kind: "input",
+                connectionId: "api#gmail",
+                input: { type: "bearer", name: "Gmail API", baseUrl: "https://gmail.googleapis.com", token: "gmail-token" },
+              });
+              await integrations.setup({
+                kind: "input",
+                connectionId: "api#billing",
+                input: { type: "bearer", name: "Billing", baseUrl: "https://billing.example", token: "billing-token" },
+              });
+            }`,
+          });
+          const connected = await openSource(ctx, ctx.vars.gmailLink);
+          assert(connected.method.kind === "connected");
+          const catalog = await openConnect(ctx, "");
+          // Gmail keeps one card, holding its Connector account and its API connection.
+          expect(catalog.services.find((service) => service.id === "gmail")?.connections).toEqual([
+            { connectionId: "api#gmail", name: "Gmail API", kind: "api" },
+            { connectionId: connected.method.connectionId, name: "gmail", kind: "connector" },
+          ]);
+          expect(catalog.custom).toEqual([
+            {
+              id: "billing",
+              label: "Billing",
+              connections: [{ connectionId: "api#billing", name: "Billing", kind: "api" }],
+              target: "api#billing",
+            },
+          ]);
+
+          // Billing opens on its connection, and is investigated by it.
+          expect((await openSource(ctx, `${connectPage(ctx)}/billing`)).method).toEqual({
+            kind: "connected",
+            connectionId: "api#billing",
+          });
+          expect(await submitConnect(ctx, { intent: "investigate", source: "billing" })).toEqual({
+            redirectsTo: `${connectPage(ctx)}/billing?agent=opened&target=api%23billing`,
+          });
+          expect((await userMessages(ctx)).at(-1)).toContain(
+            "Investigate my Billing connection (api#billing) in this scope.",
+          );
         },
       ),
     ],
@@ -488,7 +544,8 @@ test("Connect in an organization offers only the catalog providers its agent set
               description: "Spreadsheet databases.",
               iconUrl: "https://static.example/logo/Airtable.svg",
               categories: [{ id: "productivity", label: "Productivity" }],
-              connectionId: null,
+              connections: [],
+              target: null,
             },
           ]);
         },
@@ -503,7 +560,11 @@ test("Connect in an organization offers only the catalog providers its agent set
             await submitConnect(ctx, { intent: "ask-agent", source: "jira" }),
           ).not.toHaveProperty("redirectsTo");
           expect(await userMessages(ctx)).toEqual([
-            "Help me connect Airtable in this scope. Follow the configuring-integrations skill to set it up as an API integration (integration api) at api#airtable: find in Airtable's API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.",
+            [
+              "Help me connect Airtable in this scope. Follow the configuring-integrations skill and choose the most appropriate way to connect it, then tell me which you chose and why. The ways it can connect:",
+              "- As an API integration (integration api) at api#airtable: find in Airtable's API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.",
+              "- Through Airtable's remote MCP server (integration mcp) at mcp#airtable, if it offers one: find its endpoint URL and how it authenticates, then ask me for any token with a setup form that says where to find it.",
+            ].join("\n"),
           ]);
         },
       ),
