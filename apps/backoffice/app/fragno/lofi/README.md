@@ -255,7 +255,9 @@ download the outbox again.
   their steps included, when anything in it changes. Sending the changes would let pages update in
   place.
 - **A frozen leader stalls every tab's views,** of Files, the dashboard, pages, Agents, and
-  Integrations. See the risks of the replica worker in lofi's README.
+  Integrations. See the risks of the replica worker in lofi's README. Their status then says that
+  another tab or a suspended page holds the local database, which an agent's run card shows in place
+  of a run it cannot read.
 - **The worker path has no automated browser test.** The scenario tests run the same hosts in Node.
   It was checked by hand in Chrome: the Files explorer, and the dashboard's Overview and Events in
   two tabs, where an event fired showed in both within about 110 ms, and after the leading tab

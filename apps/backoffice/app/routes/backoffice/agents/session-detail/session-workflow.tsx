@@ -142,7 +142,9 @@ export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference 
   const run = records.instances[0] ?? null;
   const steps = useMemo(() => (run === null ? [] : orderedSteps(run)), [run]);
   const timeline = useWorkflowRunTimelineProjection(run);
-  const syncError = records.error ?? (replica === null ? replicaError : null);
+  // A replica can open and still serve nothing, as while a frozen page holds its database, so its
+  // error explains a run that has not arrived; a run it already shows stays.
+  const syncError = records.error ?? (run === null ? replicaError : null);
   const status: ChatWorkflowStatus =
     syncError !== null
       ? { kind: "synchronization-failed", error: `Workflow synchronization failed: ${syncError}` }

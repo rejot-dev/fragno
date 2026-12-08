@@ -956,7 +956,9 @@ only to the tab that shows it.
   a worker counts, and what other browsers do, is untested. A tab steals the lead from a frozen
   leader, but the frozen tab keeps the database's OPFS access handles, which wa-sqlite's VFS
   releases only when asked, so the new leader opens the replica once the frozen tab resumes or is
-  discarded.
+  discarded. WebKit, as in Safari or an embedded web view, may keep such a page frozen indefinitely,
+  such as in its back/forward cache. A leader whose open outlasts `leaderTimeoutMs` reports that a
+  frozen page holds the database, as every tab's status error, until its first status replaces it.
 - **Late timers move the lead.** If a browser delays a hidden leader's timers past the timeout,
   another tab takes the lead and builds every view again. The lead then sits in a tab whose timers
   run.

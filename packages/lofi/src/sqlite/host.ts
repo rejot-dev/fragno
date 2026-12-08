@@ -67,6 +67,9 @@ type Leader = {
  * leader keeps the database's OPFS access handles, so its successor opens the replica only when it
  * resumes or is discarded.
  */
+const DATABASE_HELD_MESSAGE =
+  "Another tab or a suspended page of this site still holds the local database, so it cannot open. Close the site's other tabs, or restart the browser.";
+
 export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost {
   const engines = new Map(options.engines.map((engine) => [engine.kind, engine] as const));
   if (engines.size !== options.engines.length) {
@@ -225,6 +228,15 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
     };
     beat();
     const heartbeat = setInterval(beat, options.heartbeatIntervalMs);
+    // A frozen tab keeps the database's OPFS access handles, and opening waits for them without end,
+    // so an open that outlasts a silent leader says why every view still loads. Its first status
+    // replaces the message once a frozen tab resumes or is discarded.
+    const held = setTimeout(() => {
+      if (!term.aborted) {
+        postToPage({ type: "unavailable", message: DATABASE_HELD_MESSAGE });
+        tell({ type: "unavailable", message: DATABASE_HELD_MESSAGE });
+      }
+    }, options.leaderTimeoutMs);
     try {
       let opened: Leader;
       try {
@@ -249,6 +261,8 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
         postToPage({ type: "unavailable", message });
         tell({ type: "unavailable", message });
         return "unavailable";
+      } finally {
+        clearTimeout(held);
       }
       if (!term.aborted) {
         leader = opened;

@@ -187,6 +187,8 @@ type ScenarioStep =
   | { type: "waitForStatus"; tab: string; status: unknown }
   /** Whether the backend answers; while it does not, every request fails with a 503. */
   | { type: "backend"; available: boolean }
+  /** Whether a frozen page holds the database's files, which a leader then waits to open. */
+  | { type: "database"; held: boolean }
   | { type: "waitForLeader"; tab: string }
   | { type: "check"; check: (ctx: ScenarioContext) => void };
 
@@ -238,6 +240,8 @@ const waitForStatus = (tab: string, status: unknown): ScenarioStep => ({
 });
 const backendDown = (): ScenarioStep => ({ type: "backend", available: false });
 const backendUp = (): ScenarioStep => ({ type: "backend", available: true });
+const holdDatabase = (): ScenarioStep => ({ type: "database", held: true });
+const releaseDatabase = (): ScenarioStep => ({ type: "database", held: false });
 const waitForLeader = (tab: string): ScenarioStep => ({ type: "waitForLeader", tab });
 const check = (check: (ctx: ScenarioContext) => void): ScenarioStep => ({ type: "check", check });
 
@@ -268,6 +272,8 @@ async function runScenario(steps: ScenarioStep[]): Promise<ScenarioContext> {
     .build();
   await migrate(fragment);
   let backendAvailable = true;
+  let databaseFree = Promise.resolve();
+  let freeDatabase = () => {};
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!backendAvailable) {
       return new Response(null, { status: 503, statusText: "Service Unavailable" });
@@ -325,6 +331,7 @@ async function runScenario(steps: ScenarioStep[]): Promise<ScenarioContext> {
             guardedEngine,
           ],
           openDatabase: async (open) => {
+            await databaseFree;
             ctx.databasesOpened++;
             return await files.open(open);
           },
@@ -388,6 +395,15 @@ async function runScenario(steps: ScenarioStep[]): Promise<ScenarioContext> {
         break;
       case "backend":
         backendAvailable = step.available;
+        break;
+      case "database":
+        if (step.held) {
+          databaseFree = new Promise((resolve) => {
+            freeDatabase = resolve;
+          });
+        } else {
+          freeDatabase();
+        }
         break;
       case "waitForLeader":
         await ctx.tabs.get(step.tab)!.host.leading;
@@ -753,6 +769,22 @@ describe("Lofi SQLite host", () => {
     expect(ctx.errors.length).toBeGreaterThan(0);
     expect(new Set(ctx.errors.map(String))).toEqual(new Set([`Error: ${unavailable.error}`]));
     ctx.errors.length = 0;
+  });
+
+  it("says why a tab has no data while a frozen page holds the database, until it lets go", async () => {
+    const ctx = await runScenario([
+      holdDatabase(),
+      openTab("a"),
+      waitForStatus("a", {
+        phase: "catching-up",
+        error: expect.stringContaining("still holds the local database"),
+      }),
+      watch("a", "users", usersView),
+      releaseDatabase(),
+      waitForView("a", "users", []),
+      waitForStatus("a", { phase: "caught-up", error: null }),
+    ]);
+    expect(ctx.errors).toEqual([]);
   });
 
   it("shares a leader only with tabs that expect the same backend", async () => {
