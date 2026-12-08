@@ -68,7 +68,7 @@ type Leader = {
  * resumes or is discarded.
  */
 const DATABASE_HELD_MESSAGE =
-  "Another tab or a suspended page of this site still holds the local database, so it cannot open. Close the site's other tabs, or restart the browser.";
+  "This site is open in another tab or a paused page, which keeps this page from loading its data. Close the site's other tabs, or restart the browser.";
 
 export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost {
   const engines = new Map(options.engines.map((engine) => [engine.kind, engine] as const));

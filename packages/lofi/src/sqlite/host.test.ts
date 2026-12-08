@@ -777,7 +777,7 @@ describe("Lofi SQLite host", () => {
       openTab("a"),
       waitForStatus("a", {
         phase: "catching-up",
-        error: expect.stringContaining("still holds the local database"),
+        error: expect.stringContaining("keeps this page from loading its data"),
       }),
       watch("a", "users", usersView),
       releaseDatabase(),
