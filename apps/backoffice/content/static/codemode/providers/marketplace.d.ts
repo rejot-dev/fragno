@@ -293,10 +293,6 @@ type AutomationRouteScopeTemplate =
             orgIdTemplate: string;
           }
         | {
-            kind: "user";
-            userIdTemplate: string;
-          }
-        | {
             kind: "app";
             owner:
               | {

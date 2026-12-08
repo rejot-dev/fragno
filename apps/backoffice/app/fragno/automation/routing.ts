@@ -17,6 +17,7 @@ import {
 import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
 import type {
   BackofficeContextScope,
+  BackofficeOrganizationContextScope,
   BackofficeProjectOwner,
   BackofficeRootOwner,
   BackofficeScopeIdNames,
@@ -373,6 +374,11 @@ export const renderAutomationScopeTemplate = async (
     }
     return resolved;
   };
+  // Auth resolves an organization reference to that organization, so the kind always matches.
+  const renderOrganization = async (
+    owner: Extract<AutomationRouteScopeTemplate, { kind: "org" }>,
+  ): Promise<BackofficeOrganizationContextScope> =>
+    (await renderRootOwner(owner)) as BackofficeOrganizationContextScope;
   const renderOwner = async (
     owner: Extract<AutomationRouteScopeTemplate, { kind: "project" }>["owner"],
   ): Promise<BackofficeProjectOwner<BackofficeScopeIdNames>> =>
@@ -382,7 +388,7 @@ export const renderAutomationScopeTemplate = async (
           owner: await renderRootOwner(owner.owner),
           appId: renderId(owner.appIdTemplate, "app id"),
         }
-      : await renderRootOwner(owner);
+      : await renderOrganization(owner);
 
   switch (template.kind) {
     case "system":
@@ -399,9 +405,10 @@ export const renderAutomationScopeTemplate = async (
       return scope;
     }
     case "org":
-    case "user":
     case "app":
       return await renderOwner(template);
+    case "user":
+      return await renderRootOwner(template);
     case "project":
       return {
         kind: "project",

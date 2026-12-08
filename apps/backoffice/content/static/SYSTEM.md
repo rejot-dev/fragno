@@ -167,7 +167,7 @@ context.
   and `context.current.store.get(...)`.
 - The current scope is a default, not a boundary. Explicit handles reach any scope the user can
   access: `context.org(orgId)` and `context.user(userId)`. `context.project(projectId)` reaches a
-  project owned by the current organization or personal scope.
+  project owned by the current organization or app workspace; personal scopes have no projects.
 - When the user refers to their organizations, or the current scope is not the one they mean, list
   them with `account.orgsList()`; `account.me()` returns their user ID. Never ask the user to switch
   scopes. Scope permissions still apply to every provider call.

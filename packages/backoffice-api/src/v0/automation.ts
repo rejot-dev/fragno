@@ -315,7 +315,7 @@ export type AutomationRouteScopeTemplate =
   | AutomationRouteAppScopeTemplate
   | {
       kind: "project";
-      owner: AutomationRouteRootOwnerTemplate | AutomationRouteAppScopeTemplate;
+      owner: { kind: "org"; orgIdTemplate: string } | AutomationRouteAppScopeTemplate;
       projectIdTemplate: string;
     };
 
@@ -597,7 +597,6 @@ const automationRouteScopeTemplateSchema: z.ZodType<AutomationRouteScopeTemplate
         kind: z.literal("project"),
         owner: z.discriminatedUnion("kind", [
           automationRouteOrganizationScopeTemplateSchema,
-          automationRouteUserScopeTemplateSchema,
           automationRouteAppScopeTemplateSchema,
         ]),
         projectIdTemplate: z.string().trim().min(1),

@@ -15,6 +15,7 @@ import { installedAppAsDelegate } from "@/fragno/app-installations/authority";
 import { AUTOMATION_SYSTEM_INITIATOR } from "./actors";
 import { STATE_INDEX } from "./event-state";
 import type { AutomationHookUnitOfWork } from "./internal-hooks";
+import { retiredPersonalProjectOwner } from "./retired-personal-projects";
 import { automationFragmentSchema } from "./schema";
 
 type AutomationRouteDispatchStateColumns = {
@@ -60,9 +61,24 @@ export function readRouteDispatchState(
     case "failed":
       return { status: row.status, failedAttempts: row.failedAttempts, error: row.error! };
     case "completed":
-      return { status: "completed", outcome: row.outcome!, failedAttempts: row.failedAttempts };
+      return {
+        status: "completed",
+        outcome: readStoredOutcome(row.outcome!),
+        failedAttempts: row.failedAttempts,
+      };
   }
   throw new Error(`Unknown automation route dispatch status '${row.status}'.`);
+}
+
+/** A forward into a retired personal project reads as one into the workspace that owned it. */
+function readStoredOutcome(
+  outcome: AutomationRouteDispatchOutcome,
+): AutomationRouteDispatchOutcome {
+  if (outcome.kind !== "event_forwarded") {
+    return outcome;
+  }
+  const owner = retiredPersonalProjectOwner(outcome.scope);
+  return owner ? { ...outcome, scope: owner } : outcome;
 }
 
 /** A settled route has acted or given up, so a replayed dispatch must not act again. */

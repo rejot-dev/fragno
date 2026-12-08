@@ -61,8 +61,9 @@ Scope syntax:
   app:<owner>:<app-id>
   project:<owner>:<project-id>
 
-  An app's <owner> is org:<organization-slug> or user:<user-id>. A project's owner may
-  also be an app, e.g. project:app:org:<organization-slug>:<app-id>:<project-id>.
+  An app's <owner> is org:<organization-slug> or user:<user-id>. A project's owner is
+  org:<organization-slug> or an app, e.g. project:app:user:<user-id>:<app-id>:<project-id>;
+  personal scopes own no projects.
 
   Organization scopes always use the slug after org:, never the internal organization ID.
   Run 'leyway scopes' to print the exact values available to you.

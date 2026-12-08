@@ -15,7 +15,11 @@ type WorkflowContextScope =
   | { kind: "system" }
   | WorkflowRootOwnerScope
   | WorkflowAppScope
-  | { kind: "project"; owner: WorkflowRootOwnerScope | WorkflowAppScope; projectId: string };
+  | {
+      kind: "project";
+      owner: { kind: "org"; orgId: string; jurisdiction: WorkflowJurisdiction } | WorkflowAppScope;
+      projectId: string;
+    };
 
 type WorkflowActorEntity =
   | { scope: "internal"; type: string; id: string }

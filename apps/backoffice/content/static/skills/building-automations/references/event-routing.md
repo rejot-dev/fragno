@@ -69,9 +69,9 @@ Use `forward_event` to deliver the same domain event to another scope. Create th
 source scope and choose a target it may reach:
 
 - an organization reaches its own projects and its members' personal scopes;
-- a personal scope reaches its projects and the organizations, and their projects, where its owner
-  may emit events. That is checked on every forward, so once the owner leaves an organization, its
-  forwards fail.
+- a personal scope, which has no projects, reaches the organizations, and their projects, where its
+  owner may emit events. That is checked on every forward, so once the owner leaves an organization,
+  its forwards fail.
 
 Scope templates resolve identifiers; they do not grant access.
 

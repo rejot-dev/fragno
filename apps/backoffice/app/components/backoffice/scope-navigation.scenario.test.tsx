@@ -2,6 +2,7 @@
 
 import { afterEach, assert, describe, expect, test } from "vitest";
 
+import { backofficeScopeProjectOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { useState } from "react";
 import {
   createMemoryRouter,
@@ -86,7 +87,7 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
   const [collapsed, setCollapsed] = useState(false);
   const sections = useBackofficeSections(scope, me);
   const routeScope = backofficeRouteScopeFromResolvedScope(scope);
-  const owner = routeScope.kind === "project" ? routeScope.owner : routeScope;
+  const owner = backofficeScopeProjectOwner(routeScope);
   return (
     <>
       {navigation === "desktop" ? (
@@ -114,10 +115,9 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
           sidebarCollapsed={collapsed}
         />
       )}
-      {owner.kind !== "system" ? (
+      {owner ? (
         <BackofficeProjectMenu
           owner={owner}
-          administeredMember={null}
           currentProject={
             scope.kind === "project"
               ? { slug: scope.project.slug, label: scope.project.name }
@@ -167,12 +167,7 @@ async function querySettingsLink(navigation: Navigation): Promise<HTMLElement | 
 function personalScopes(userId: string): BackofficeRouteScope[] {
   const owner = { kind: "user" as const, userId, jurisdiction: null };
   const app = { kind: "app" as const, owner, appId: "bookkeeping" };
-  return [
-    owner,
-    { kind: "project", owner, projectSlug: "books" },
-    app,
-    { kind: "project", owner: app, projectSlug: "books" },
-  ];
+  return [owner, app, { kind: "project", owner: app, projectSlug: "books" }];
 }
 
 describe("scope navigation scenarios", () => {

@@ -10,7 +10,6 @@ import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { createInstalledAppExecution } from "@/fragno/app-installations/authority";
 import { backofficeExecutionTokenResultSchema } from "@/fragno/auth/execution-token";
-import { createAutomationsRouteCaller } from "@/fragno/automation/route-callers";
 import {
   defineBackofficeScenario,
   runBackofficeScenario,
@@ -138,7 +137,6 @@ type Vars = {
   secondOrgCredential: string;
   otherAppCredential: string;
   installationCredential: string;
-  personalProjectId: string;
 };
 type Ctx = BackofficeScenarioContext<Vars>;
 
@@ -519,7 +517,6 @@ describe("an installed app acting for a member reaches the member's personal wor
           secondOrgCredential: "",
           otherAppCredential: "",
           installationCredential: "",
-          personalProjectId: "",
         }),
         setup: ({ given }) => [given.auth.user({ id: "platform-admin", role: "admin" })],
         steps: ({ when, then, runner }) => [
@@ -621,15 +618,6 @@ describe("an installed app acting for a member reaches the member's personal wor
                 scope: personalScope(ctx.vars.memberId),
                 code: `async () => await state.writeFile({ path: "/workspace/notes.md", content: "notes" })`,
               });
-              const project = await createAutomationsRouteCaller({
-                object: ctx.runtime.objects.automations.for(personalScope(ctx.vars.memberId)),
-              })("POST", "/projects", {
-                body: { name: "Side project", createdByUserId: ctx.vars.memberId },
-              });
-              assert(project.type === "json", `Project creation failed with ${project.status}`);
-              ctx.vars.personalProjectId = String(
-                z.object({ id: z.unknown() }).parse(project.data).id,
-              );
               // Only an organization's installation reaches members.
               const personalInstall = await ctx.runtime.objects.appInstallations
                 .for(personalScope(ctx.vars.memberId))
@@ -644,6 +632,21 @@ describe("an installed app acting for a member reaches the member's personal wor
               expect(personalInstall).toMatchObject({
                 ok: false,
                 error: { code: "APP_MEMBER_REACH_NOT_ORGANIZATION" },
+              });
+              // A personal workspace has no projects to limit an installation to.
+              const personalProjectsInstall = await ctx.runtime.objects.appInstallations
+                .for(personalScope(ctx.vars.memberId))
+                .commands.installApp({
+                  actionsRevision: 1,
+                  appId: ctx.vars.brandAppId,
+                  grantedPermissions: appGrants,
+                  installedByUserId: ctx.vars.memberId,
+                  resourceScope: { kind: "projects", projectIds: ["side-project"] },
+                  memberReach: { kind: "none" },
+                });
+              expect(personalProjectsInstall).toMatchObject({
+                ok: false,
+                error: { code: "APP_RESOURCE_PROJECTS_NOT_ORGANIZATION" },
               });
             },
           ),
@@ -765,17 +768,6 @@ describe("an installed app acting for a member reaches the member's personal wor
               await expectForbiddenScope(
                 appClient(ctx, ctx.vars.brandCredential).call(
                   personalScope(ctx.vars.otherId),
-                  "integrations.list",
-                  { cursor: null },
-                ),
-              );
-              await expectForbiddenScope(
-                appClient(ctx, ctx.vars.brandCredential).call(
-                  {
-                    kind: "project",
-                    owner: personalScope(ctx.vars.memberId),
-                    projectId: ctx.vars.personalProjectId,
-                  },
                   "integrations.list",
                   { cursor: null },
                 ),

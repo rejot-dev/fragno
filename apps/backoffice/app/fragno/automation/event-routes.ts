@@ -1,5 +1,6 @@
 import {
   type AutomationEvent,
+  type AutomationEventSubject,
   automationEventDetailSchema,
   automationEventRouteDispatchSchema,
   type AutomationEventRecord,
@@ -24,6 +25,7 @@ import { automationFragmentDefinition } from "./definition";
 import { STATE_INDEX } from "./event-state";
 import { EVENTS_BY_TIME_INDEX } from "./events-storage-runtime";
 import { isProjectWiringStateType } from "./project-wiring";
+import { retiredPersonalProjectOwner } from "./retired-personal-projects";
 import {
   eventRouteDispatchesOfRows,
   ROUTES_BY_STATUS_INDEX,
@@ -51,6 +53,18 @@ const reservedEventStateError = {
   code: "EVENT_STATE_RESERVED",
 } as const;
 
+/**
+ * A subject stored about a retired personal project keeps everything but its scope, which no current
+ * scope can name; the event's payload still names the project.
+ */
+function readStoredSubject(subject: AutomationEventSubject | null): AutomationEventSubject | null {
+  if (!subject?.scope || !retiredPersonalProjectOwner(subject.scope)) {
+    return subject;
+  }
+  const { scope: _retired, ...rest } = subject;
+  return rest;
+}
+
 export function automationEventRecord(
   event: AutomationEventRow,
 ): AutomationEventRecord & { createdAt: string } {
@@ -67,7 +81,7 @@ export function automationEventRecord(
     // Events recorded before allocations existed have none, and those of before Backoffice
     // labelled usage too an older shape.
     allocation: storedBackofficeAllocationSchema.parse(event.allocation),
-    subject: event.subject ?? null,
+    subject: readStoredSubject(event.subject ?? null),
     // Events recorded before causation was tracked read as origins.
     causation: event.causation ?? { kind: "origin" },
     createdAt: event.createdAt.toISOString(),

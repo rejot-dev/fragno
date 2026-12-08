@@ -15,7 +15,6 @@ import {
   backofficeRouteScopePath,
   type BackofficeRouteScope,
 } from "@/backoffice-runtime/route-scope";
-import type { AdministeredMember } from "@/fragno/auth/contracts";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 
 import { scopeSwitchPath } from "./scope-switch-path";
@@ -31,20 +30,10 @@ export type BackofficeProjectMenuOwner = Extract<
   { kind: "project" }
 >["owner"];
 
-function ownerDescription(
-  owner: BackofficeProjectMenuOwner,
-  administeredMember: AdministeredMember | null,
-): { name: string; scope: string } {
+function ownerDescription(owner: BackofficeProjectMenuOwner): { name: string; scope: string } {
   switch (owner.kind) {
     case "org":
       return { name: "This organization", scope: "the organization scope" };
-    case "user":
-      return administeredMember?.userId === owner.userId
-        ? {
-            name: `${administeredMember.email}'s personal workspace`,
-            scope: `${administeredMember.email}'s personal scope`,
-          }
-        : { name: "Your personal workspace", scope: "your personal scope" };
     case "app":
       return { name: "This app", scope: "the app's workspace" };
     default:
@@ -110,7 +99,6 @@ function projectChoices({
 
 type ProjectListProps = {
   owner: BackofficeProjectMenuOwner;
-  administeredMember: AdministeredMember | null;
   currentProject: BackofficeProjectOption | null;
   projects: BackofficeProjectOption[];
   projectsError: string | null;
@@ -119,14 +107,13 @@ type ProjectListProps = {
 
 export function BackofficeProjectMenu({
   owner,
-  administeredMember,
   currentProject,
   projects,
   projectsError,
   projectsLoading,
 }: ProjectListProps) {
   const location = useLocation();
-  const description = ownerDescription(owner, administeredMember);
+  const description = ownerDescription(owner);
   const choices = projectChoices({
     pathname: location.pathname,
     owner,
@@ -188,14 +175,13 @@ export function BackofficeProjectMenu({
 /** The project choices as a section of the phone's workspace sheet. */
 function BackofficeProjectSheetSection({
   owner,
-  administeredMember,
   currentProject,
   projects,
   projectsError,
   projectsLoading,
 }: ProjectListProps) {
   const location = useLocation();
-  const description = ownerDescription(owner, administeredMember);
+  const description = ownerDescription(owner);
   const choices = projectChoices({
     pathname: location.pathname,
     owner,
@@ -242,13 +228,11 @@ const EMPTY_PROJECTS: BackofficeProjectOption[] = [];
 export function StreamedBackofficeProjectMenu({
   presentation,
   owner,
-  administeredMember,
   currentProject,
   projectList,
 }: {
   presentation: "menu" | "sheet";
   owner: BackofficeProjectMenuOwner;
-  administeredMember: AdministeredMember | null;
   currentProject: BackofficeProjectOption | null;
   projectList: Promise<AutomationProjectList> | null;
 }) {
@@ -257,7 +241,6 @@ export function StreamedBackofficeProjectMenu({
   const menu = (list: AutomationProjectList | null) => (
     <Presentation
       owner={owner}
-      administeredMember={administeredMember}
       currentProject={currentProject}
       projects={
         list?.kind === "listed"

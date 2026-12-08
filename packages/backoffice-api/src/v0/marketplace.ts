@@ -70,7 +70,6 @@ export const marketplaceOwnerScopeSchema = z.lazy(() =>
       kind: z.literal("project"),
       owner: z.discriminatedUnion("kind", [
         marketplaceOrganizationOwnerScopeSchema,
-        marketplaceUserOwnerScopeSchema,
         marketplaceAppOwnerScopeSchema,
       ]),
       projectId: marketplaceOwnerIdSchema,

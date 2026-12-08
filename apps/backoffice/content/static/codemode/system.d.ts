@@ -45,7 +45,7 @@
 /// <reference path="/static/codemode/providers/otp.d.ts" />
 // Agents: define, prompt, stop, and read conversations. Read to work with an agent, including your own definition.
 /// <reference path="/static/codemode/providers/pi.d.ts" />
-// Projects in an organization or personal scope. Read to create or list projects.
+// Projects in an organization. Read to create or list projects.
 /// <reference path="/static/codemode/providers/projects.d.ts" />
 // Reson8 speech-to-text. Read to transcribe audio.
 /// <reference path="/static/codemode/providers/reson8.d.ts" />
@@ -75,7 +75,7 @@ type BackofficeCodemodeScope =
   | BackofficeCodemodeAppScope
   | {
       kind: "project";
-      owner: BackofficeCodemodeRootOwner | BackofficeCodemodeAppScope;
+      owner: { kind: "org"; orgId: string } | BackofficeCodemodeAppScope;
       projectId: string;
     };
 interface BackofficeCodemodeScopedProviders {
@@ -116,6 +116,6 @@ declare const context: {
   org(orgId: string): BackofficeCodemodeScopedProviders;
   /** Providers bound to a user context. */
   user(userId: string): BackofficeCodemodeScopedProviders;
-  /** Providers bound to a project of the current organization or personal scope. */
+  /** Providers bound to a project of the current organization or app workspace. */
   project(projectId: string): BackofficeCodemodeScopedProviders;
 };

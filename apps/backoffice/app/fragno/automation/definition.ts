@@ -1173,7 +1173,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
       }),
       internalAskProjectWiring: defineHook(async function ({ projectId }) {
         const { ownerScope, runtime } = config;
-        if (ownerScope.kind !== "org" && ownerScope.kind !== "user") {
+        if (ownerScope.kind !== "org") {
           throw new Error("Only a project's owner asks it for its wiring.");
         }
         if (!runtime) {

@@ -88,7 +88,6 @@ export function BackofficeTopBar({
             <StreamedBackofficeProjectMenu
               presentation="menu"
               owner={backofficeRouteScopeFromResolvedScope(projectOwner)}
-              administeredMember={administeredMember}
               currentProject={
                 resolvedScope.kind === "project"
                   ? { slug: resolvedScope.project.slug, label: resolvedScope.project.name }

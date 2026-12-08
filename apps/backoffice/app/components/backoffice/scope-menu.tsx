@@ -99,15 +99,9 @@ const triggerKindLabelFor = (
   me: BackofficeMeData,
   administeredMember: AdministeredMember | null,
 ): string => {
-  const ownerUserId =
-    scope.kind === "user"
-      ? scope.userId
-      : scope.kind === "project" && scope.owner.kind === "user"
-        ? scope.owner.userId
-        : null;
-  return ownerUserId !== null &&
-    ownerUserId !== me.user.id &&
-    administeredMember?.userId === ownerUserId
+  return scope.kind === "user" &&
+    scope.userId !== me.user.id &&
+    administeredMember?.userId === scope.userId
     ? "Member workspace"
     : triggerKindLabel(scope);
 };

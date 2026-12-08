@@ -71,7 +71,7 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
     "Classifiers for typed questions about data and images, typed extraction from PDFs and images, and image generation. Read to classify, read a PDF, or generate images.",
   otp: "Identity-claim links for external senders. Read to let an external user link their account.",
   pi: "Agents: define, prompt, stop, and read conversations. Read to work with an agent, including your own definition.",
-  projects: "Projects in an organization or personal scope. Read to create or list projects.",
+  projects: "Projects in an organization. Read to create or list projects.",
   reson8: "Reson8 speech-to-text. Read to transcribe audio.",
   sandbox: "Cloudflare sandboxes with a real shell. Read when work needs command-line tools.",
   js: "Saved JavaScript: check, run, build modules, and inspect codemode runs. Read to save, run, or debug a script file.",

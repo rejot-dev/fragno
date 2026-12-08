@@ -284,10 +284,6 @@ type AutomationRouteScopeTemplate =
             orgIdTemplate: string;
           }
         | {
-            kind: "user";
-            userIdTemplate: string;
-          }
-        | {
             kind: "app";
             owner:
               | {
@@ -524,11 +520,6 @@ type AutomationForwardSenders =
                   jurisdiction: "eu" | "us" | null;
                 }
               | {
-                  kind: "user";
-                  userId: string;
-                  jurisdiction: "eu" | "us" | null;
-                }
-              | {
                   kind: "app";
                   owner:
                     | {
@@ -584,11 +575,6 @@ type AutomationForwardSendersInput =
               | {
                   kind: "org";
                   orgId: string;
-                  jurisdiction?: "eu" | "us" | null;
-                }
-              | {
-                  kind: "user";
-                  userId: string;
                   jurisdiction?: "eu" | "us" | null;
                 }
               | {

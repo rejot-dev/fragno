@@ -173,12 +173,12 @@ a bug and rejects unchanged.
 
 ### Listing
 
-`projects.list` lists projects in the selected organization or personal scope. It requires a user
-principal and `projects.read`; personal-scope users and organization members receive that
-permission, and delegated agents must also be granted it.
+`projects.list` lists projects in the selected organization; personal scopes have no projects. It
+requires a user principal and `projects.read`; organization members receive that permission, and
+delegated agents must also be granted it.
 
 ```ts
-const page = await backoffice.call({ kind: "user", userId }, "projects.list", { pageSize: 25 });
+const page = await backoffice.call({ kind: "org", orgId }, "projects.list", { pageSize: 25 });
 // page: { projects, nextCursor, hasNextPage }
 ```
 
@@ -196,10 +196,10 @@ owner.
 
 ### Creating
 
-`projects.create` creates a project in the selected owner scope and returns `{ projectId, slug }`.
-It requires a user principal and the `projects.create` permission. Personal-scope users and
-organization members receive this permission; delegated agents must also be granted it. The creator
-is derived from the principal, never supplied in the input.
+`projects.create` creates a project in the selected organization and returns `{ projectId, slug }`.
+It requires a user principal and the `projects.create` permission. Organization members receive this
+permission; delegated agents must also be granted it. The creator is derived from the principal,
+never supplied in the input.
 
 ```ts
 const project = await backoffice.call({ kind: "org", orgId }, "projects.create", {
@@ -216,7 +216,7 @@ projects.create --name "Customer Support" --slug support --format json
 ```
 
 Omitting `slug` derives it from the name; omitting `description` stores `null`. A duplicate slug
-within the owner returns `conflict`. Select an organization or personal scope—not System, an app
+within the owner returns `conflict`. Select an organization—not a personal scope, System, an app
 workspace, or a project. Creating a sibling from a project requires explicitly selecting its owner
 scope, which project-restricted credentials cannot do.
 

@@ -241,7 +241,7 @@ export const renderCodemodeScopedContextTypes = (namespaces: readonly string[]) 
     '  | { kind: "system" }',
     "  | BackofficeCodemodeRootOwner",
     "  | BackofficeCodemodeAppScope",
-    '  | { kind: "project"; owner: BackofficeCodemodeRootOwner | BackofficeCodemodeAppScope; projectId: string };',
+    '  | { kind: "project"; owner: { kind: "org"; orgId: string } | BackofficeCodemodeAppScope; projectId: string };',
     "interface BackofficeCodemodeScopedProviders {",
     ...scopedProviderEntries,
     "}",
@@ -254,7 +254,7 @@ export const renderCodemodeScopedContextTypes = (namespaces: readonly string[]) 
     "  org(orgId: string): BackofficeCodemodeScopedProviders;",
     "  /** Providers bound to a user context. */",
     "  user(userId: string): BackofficeCodemodeScopedProviders;",
-    "  /** Providers bound to a project of the current organization or personal scope. */",
+    "  /** Providers bound to a project of the current organization or app workspace. */",
     "  project(projectId: string): BackofficeCodemodeScopedProviders;",
     "};",
   ].join("\n");

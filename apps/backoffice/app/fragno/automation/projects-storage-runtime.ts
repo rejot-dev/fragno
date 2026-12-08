@@ -120,16 +120,16 @@ const triggerProjectEvent = ({
 /** This Automations object's scope cannot own projects. */
 export class AutomationProjectOwnerRequiredError extends Error {
   constructor() {
-    super("Projects are only stored by organization, user, and app Automations.");
+    super("Projects are only stored by organization and app Automations.");
     this.name = "AutomationProjectOwnerRequiredError";
   }
 }
 
-/** Projects are stored by the scope that owns them; system and project scopes own none. */
+/** Projects are stored by the scope that owns them; system, personal, and project scopes own none. */
 function requireProjectOwner(
   ownerScope: BackofficeContextScope,
 ): BackofficeProjectOwner<BackofficeScopeIdNames> {
-  if (ownerScope.kind === "system" || ownerScope.kind === "project") {
+  if (ownerScope.kind !== "org" && ownerScope.kind !== "app") {
     throw new AutomationProjectOwnerRequiredError();
   }
   return ownerScope;

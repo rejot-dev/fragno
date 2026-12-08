@@ -64,7 +64,10 @@ function connectionScopesOf(
       continue;
     }
     for (const projectId of projectIds) {
-      scopes.set(`project:${projectId}`, { kind: "project", owner, projectId });
+      // Only organizations own projects, so personal installations never list any.
+      if (owner.kind === "org") {
+        scopes.set(`project:${projectId}`, { kind: "project", owner, projectId });
+      }
     }
   }
   return [...scopes.values()];

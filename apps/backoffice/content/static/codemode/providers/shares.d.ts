@@ -72,11 +72,6 @@ type SharesCreateInput = {
               jurisdiction?: "eu" | "us" | null;
             }
           | {
-              kind: "user";
-              userId: string;
-              jurisdiction?: "eu" | "us" | null;
-            }
-          | {
               kind: "app";
               owner:
                 | {
@@ -144,11 +139,6 @@ type SharesCreateOutput = {
               jurisdiction: "eu" | "us" | null;
             }
           | {
-              kind: "user";
-              userId: string;
-              jurisdiction: "eu" | "us" | null;
-            }
-          | {
               kind: "app";
               owner:
                 | {
@@ -202,11 +192,6 @@ type SharesAcceptInput = {
           | {
               kind: "org";
               orgId: string;
-              jurisdiction?: "eu" | "us" | null;
-            }
-          | {
-              kind: "user";
-              userId: string;
               jurisdiction?: "eu" | "us" | null;
             }
           | {
@@ -267,11 +252,6 @@ type SharesAcceptOutput = {
           | {
               kind: "org";
               orgId: string;
-              jurisdiction: "eu" | "us" | null;
-            }
-          | {
-              kind: "user";
-              userId: string;
               jurisdiction: "eu" | "us" | null;
             }
           | {
@@ -360,11 +340,6 @@ type SharesListOutput = {
                 jurisdiction: "eu" | "us" | null;
               }
             | {
-                kind: "user";
-                userId: string;
-                jurisdiction: "eu" | "us" | null;
-              }
-            | {
                 kind: "app";
                 owner:
                   | {
@@ -421,11 +396,6 @@ type SharesListOutput = {
             | {
                 kind: "org";
                 orgId: string;
-                jurisdiction: "eu" | "us" | null;
-              }
-            | {
-                kind: "user";
-                userId: string;
                 jurisdiction: "eu" | "us" | null;
               }
             | {
