@@ -49,6 +49,7 @@ import {
   connectIntegrations,
   isConnectedConnectorAccount,
   listConnections,
+  listConnectionStates,
   listConnectorProviders,
 } from "./connect.server";
 import { ProviderReturnNotice } from "./connection-display";
@@ -95,12 +96,14 @@ function connectionService(connection: IntegrationConnection, kind: IntegrationC
 }
 
 /**
- * The scope's connections by the service they belong to. A Connector name still waiting on its
- * sign-in is a setup target, not a connection.
+ * The scope's connections by the service they belong to, each ready by the state its source last
+ * recorded. A Connector name still waiting on its sign-in is a setup target, not a connection.
  */
 function connectionsByService(
   connections: readonly IntegrationConnection[],
+  states: readonly { connectionId: string; state: string }[],
 ): Map<string, SourceConnection[]> {
+  const stateOf = new Map(states.map(({ connectionId, state }) => [connectionId, state]));
   const byService = new Map<string, SourceConnection[]>();
   for (const connection of connections) {
     const kind = integrationConnectionKind(connection.connectionId);
@@ -111,7 +114,14 @@ function connectionsByService(
     const service = connectionService(connection, kind);
     byService.set(service, [
       ...(byService.get(service) ?? []),
-      { connectionId: connection.connectionId, name: connection.name, kind },
+      {
+        connectionId: connection.connectionId,
+        name: connection.name,
+        kind,
+        // A source records a new connection's state from a hook just after saving it, and the page
+        // reads the catalog again once it has, so until then the saved connection counts as ready.
+        ready: (stateOf.get(connection.connectionId) ?? "ready") === "ready",
+      },
     ]);
   }
   return byService;
@@ -171,12 +181,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
  */
 async function readCatalog(context: Readonly<RouterContextProvider>) {
   const integrations = connectIntegrations(context);
-  const [services, connections, providers] = await Promise.all([
+  const [services, connections, states, providers] = await Promise.all([
     integrations.discover(),
     listConnections(integrations),
+    listConnectionStates(context),
     listConnectorProviders(context),
   ]);
-  const byService = connectionsByService(connections);
+  const byService = connectionsByService(connections, states);
   const discovered = new Set(services.map((service) => service.id));
   const catalogued = new Set([...discovered, ...providers.map((provider) => provider.service)]);
   // A Connector service opens on its sign-in address, any other source on the API connection the
@@ -188,6 +199,7 @@ async function readCatalog(context: Readonly<RouterContextProvider>) {
       : null;
   }
   return {
+    connectionsVersion: connectionsVersion(states),
     services: services.map((service) => ({
       ...service,
       connections: byService.get(service.id) ?? [],
@@ -251,30 +263,38 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
 }
 
 /**
- * Reads the page again whenever one of the scope's connections changes, such as one the agent sets
- * up in the drawer beside it. Connection events reach the scope's replica; the catalog itself comes
- * from the sources, which the replica cannot read.
+ * Which state of the scope's connections a catalog was read in. Each change is a new event, so the
+ * latest event of every connection marks it; the replica's connections fold the same events.
  */
-function useReadAgainOnConnectionChange() {
+function connectionsVersion(records: readonly { connectionId: string; eventId: string }[]) {
+  return records
+    .map(({ connectionId, eventId }) => `${connectionId} ${eventId}`)
+    .sort()
+    .join("\n");
+}
+
+/**
+ * Reads the page again whenever the scope's connections differ from those the catalog was read in,
+ * such as one the agent sets up in the drawer beside it. Connection events reach the scope's
+ * replica; the catalog itself comes from the sources, which the replica cannot read.
+ */
+function useReadAgainOnConnectionChange(readIn: string) {
   const { replica, caughtUp } = useCurrentAutomationReplica();
   const connections = useAutomationRead(replica, "integrationConnections", undefined);
   const revalidator = useRevalidator();
-  // Each change is a new event, so the latest event of every connection marks what changed. A
-  // replica still catching up has not reached the state the page was read in.
+  // A replica still catching up has not reached the state the catalog was read in.
   const latest =
-    caughtUp && connections.status === "ready"
-      ? connections.data.map(({ connectionId, eventId }) => `${connectionId} ${eventId}`).join("\n")
-      : null;
-  const readAt = useRef<string | null>(null);
+    caughtUp && connections.status === "ready" ? connectionsVersion(connections.data) : null;
+  // The replica follows the server, so the catalog can be read in a state the replica has not
+  // reached yet; each state the replica reaches asks for the catalog once.
+  const requested = useRef<string | null>(null);
   useEffect(() => {
-    if (latest === null) {
+    if (latest === null || latest === readIn || latest === requested.current) {
       return;
     }
-    if (readAt.current !== null && readAt.current !== latest) {
-      void revalidator.revalidate();
-    }
-    readAt.current = latest;
-  }, [latest, revalidator]);
+    requested.current = latest;
+    void revalidator.revalidate();
+  }, [latest, readIn, revalidator]);
 }
 
 /**
@@ -473,7 +493,6 @@ export default function BackofficeIntegrationsConnect({
   actionData,
 }: Route.ComponentProps) {
   const { selectedScope, catalog } = loaderData;
-  useReadAgainOnConnectionChange();
   return (
     <div className={`${backofficePageBodyClassName} flex flex-col gap-space-200`}>
       <header className="flex flex-col gap-space-100">
@@ -503,6 +522,11 @@ export default function BackofficeIntegrationsConnect({
   );
 }
 
+/** A source is connected once one of its connections works; a saved one may still wait on consent. */
+function isConnected(connections: readonly SourceConnection[]): boolean {
+  return connections.some((connection) => connection.ready);
+}
+
 /** A custom source's card names its connections, so a search for an address finds it. */
 function describeConnections(connections: readonly SourceConnection[]): string {
   return connections
@@ -520,6 +544,7 @@ function ConnectCatalog({
   const { source } = useParams();
   const connectPath = integrationsConnectPath(selectedScope);
   const navigation = useNavigation();
+  useReadAgainOnConnectionChange(catalog.connectionsVersion);
   const open = catalogSources(catalog).find((candidate) => candidate.id === source) ?? null;
   // Choosing the open source again closes it.
   const linkTo = (candidate: { id: string; target: string | null }) =>
@@ -527,7 +552,7 @@ function ConnectCatalog({
 
   const items: SourceCatalogItem[] = [
     ...catalog.services.map((service) => {
-      const connected = service.connections.length > 0;
+      const connected = isConnected(service.connections);
       return {
         id: service.id,
         label: service.label,
@@ -543,7 +568,7 @@ function ConnectCatalog({
       };
     }),
     ...catalog.providers.map((provider) => {
-      const connected = provider.connections.length > 0;
+      const connected = isConnected(provider.connections);
       return {
         id: provider.id,
         label: provider.label,
@@ -557,15 +582,18 @@ function ConnectCatalog({
       };
     }),
     // Listed under Custom rather than Connected, so Custom has a group of its own to choose.
-    ...catalog.custom.map((custom) => ({
-      id: custom.id,
-      label: custom.label,
-      description: describeConnections(custom.connections),
-      icon: { kind: "symbol" as const, name: "tool" as const },
-      categories: [CUSTOM, CONNECTED],
-      status: CONNECTED.label,
-      to: linkTo(custom),
-    })),
+    ...catalog.custom.map((custom) => {
+      const connected = isConnected(custom.connections);
+      return {
+        id: custom.id,
+        label: custom.label,
+        description: describeConnections(custom.connections),
+        icon: { kind: "symbol" as const, name: "tool" as const },
+        categories: connected ? [CUSTOM, CONNECTED] : [CUSTOM],
+        status: connected ? CONNECTED.label : null,
+        to: linkTo(custom),
+      };
+    }),
   ];
 
   return (

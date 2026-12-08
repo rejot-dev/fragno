@@ -48,6 +48,8 @@ export type SourceConnection = {
   connectionId: string;
   name: string;
   kind: IntegrationConnectionKind;
+  /** Whether it works yet; one waiting on a sign-in or a key is saved, but not ready. */
+  ready: boolean;
 };
 
 /** What people call each way a source is connected. */
@@ -140,12 +142,22 @@ export default function BackofficeIntegrationsConnectSource({ loaderData }: Rout
     setSearchParams(next, { replace: true, preventScrollReset: true });
   }, [searchParams, setSearchParams, openAgentDrawer]);
 
+  // A saved connection that does not work yet, such as one waiting on OAuth consent, is finished
+  // with the agent before anything builds on it.
+  const loaded = loaderData.method;
+  const method: ConnectMethod =
+    loaded.kind === "connected" &&
+    !service.connections.some(
+      (connection) => connection.connectionId === loaded.connectionId && connection.ready,
+    )
+      ? { kind: "agent" }
+      : loaded;
   return (
     <div className="flex flex-col gap-space-200">
       {service.connections.length > 0 ? (
         <SourceConnections connections={service.connections} selectedScope={selectedScope} />
       ) : null}
-      <ConnectStep service={service} method={loaderData.method} connectPath={connectPath} />
+      <ConnectStep service={service} method={method} connectPath={connectPath} />
     </div>
   );
 }
@@ -182,6 +194,9 @@ function SourceConnections({
                     <span className="truncate font-mono text-[11px] text-[var(--bo-muted)]">
                       {connection.connectionId}
                     </span>
+                    {connection.ready ? null : (
+                      <span className="shrink-0 text-[var(--bo-waiting)]">Not ready</span>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -230,7 +245,9 @@ function ConnectStep({
       {method.kind === "agent" && service.connections.length > 0 ? (
         <Form method="post" action={connectPath} className="flex flex-col gap-space-100">
           <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
-            Already connected. Your agent checks that it still works and tells you what to fix.
+            {service.connections.some((connection) => connection.ready)
+              ? "Already connected. Your agent checks that it still works and tells you what to fix."
+              : "Not ready yet. Your agent checks what is missing, such as a sign-in or a key, and helps you finish."}
           </p>
           <input type="hidden" name="source" value={service.id} />
           <ActionItem
@@ -241,7 +258,9 @@ function ConnectStep({
             emphasis="primary"
             disabled={busy}
           >
-            Investigate connection
+            {service.connections.some((connection) => connection.ready)
+              ? "Investigate connection"
+              : "Finish setup"}
           </ActionItem>
         </Form>
       ) : method.kind === "agent" ? (

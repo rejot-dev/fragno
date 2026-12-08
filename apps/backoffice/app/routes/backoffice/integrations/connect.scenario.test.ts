@@ -11,6 +11,7 @@ import { createBackofficeServiceExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import type { BackofficeScenarioContext } from "@/fragno/automation/scenario";
+import { recordIntegrationConnectionState } from "@/fragno/runtime-tools/families/integrations/integration-events";
 import { runProjectConnectorScenario } from "@/fragno/runtime-tools/families/project-connector-scenario.test-utils";
 import {
   behindBackofficeLayout,
@@ -394,7 +395,12 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         assert(connected.method.kind === "connected");
         const catalog = await openConnect(ctx, "");
         expect(catalog.services.find((service) => service.id === "gmail")?.connections).toEqual([
-          { connectionId: connected.method.connectionId, name: "gmail", kind: "connector" },
+          {
+            connectionId: connected.method.connectionId,
+            name: "gmail",
+            kind: "connector",
+            ready: true,
+          },
         ]);
 
         // Its settings hand off to the agent beside Gmail, which reopens on the same account.
@@ -458,14 +464,21 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           const catalog = await openConnect(ctx, "");
           // Gmail keeps one card, holding its Connector account and its API connection.
           expect(catalog.services.find((service) => service.id === "gmail")?.connections).toEqual([
-            { connectionId: "api#gmail", name: "Gmail API", kind: "api" },
-            { connectionId: connected.method.connectionId, name: "gmail", kind: "connector" },
+            { connectionId: "api#gmail", name: "Gmail API", kind: "api", ready: true },
+            {
+              connectionId: connected.method.connectionId,
+              name: "gmail",
+              kind: "connector",
+              ready: true,
+            },
           ]);
           expect(catalog.custom).toEqual([
             {
               id: "billing",
               label: "Billing",
-              connections: [{ connectionId: "api#billing", name: "Billing", kind: "api" }],
+              connections: [
+                { connectionId: "api#billing", name: "Billing", kind: "api", ready: true },
+              ],
               target: "api#billing",
             },
           ]);
@@ -481,6 +494,46 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           expect((await userMessages(ctx)).at(-1)).toContain(
             "Investigate my Billing connection (api#billing) in this scope.",
           );
+        },
+      ),
+      then.assert(
+        "a saved connection its source reports unavailable, such as one waiting on consent, is not ready until it reports ready",
+        async (ctx) => {
+          const scope: BackofficeContextScope = {
+            kind: "user",
+            userId: ctx.vars.userId,
+            jurisdiction: null,
+          };
+          const automations = ctx.runtime.objects.automations.for(scope).commands;
+          // A source records its state from a durable hook, which keeps it once the scope drains.
+          const report = async (state: "ready" | "unavailable") => {
+            await recordIntegrationConnectionState(
+              automations,
+              {
+                id: `billing-${state}`,
+                scope,
+                service: "api",
+                connectionId: "api#billing",
+                state,
+                label: { name: "Billing", authMethod: "bearer" },
+                occurredAt: new Date(),
+                sequence: null,
+              },
+              { propagationContext: null },
+            );
+            await ctx.drain();
+          };
+          const billing = (catalog: Awaited<ReturnType<typeof openConnect>>) =>
+            catalog.custom.find((source) => source.id === "billing")?.connections;
+
+          await report("unavailable");
+          const waiting = await openConnect(ctx, "");
+          expect(billing(waiting)).toMatchObject([{ connectionId: "api#billing", ready: false }]);
+          await report("ready");
+          const ready = await openConnect(ctx, "");
+          expect(billing(ready)).toMatchObject([{ connectionId: "api#billing", ready: true }]);
+          // The version the page compares the replica's connections against moves with each state.
+          expect(ready.connectionsVersion).not.toBe(waiting.connectionsVersion);
         },
       ),
     ],
