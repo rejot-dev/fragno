@@ -119,7 +119,6 @@ export function BackofficePhoneHeader({
             <StreamedBackofficeProjectMenu
               presentation="sheet"
               owner={backofficeRouteScopeFromResolvedScope(projectOwner)}
-              administeredMember={administeredMember}
               currentProject={
                 resolvedScope.kind === "project"
                   ? { slug: resolvedScope.project.slug, label: resolvedScope.project.name }

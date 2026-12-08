@@ -74,14 +74,7 @@ describe("Backoffice scopes", () => {
       } as const,
       "project:app:org:acme:books:ledger",
     ],
-    [
-      {
-        kind: "project",
-        owner: { kind: "user", userId: "a@b", jurisdiction: "eu" },
-        projectId: "ledger",
-      } as const,
-      "project:user:a%40b@eu:ledger",
-    ],
+    [{ kind: "user", userId: "a@b", jurisdiction: "eu" } as const, "user:a%40b@eu"],
   ])("round-trips path segments with encoded delimiters for %#", (scope, segment) => {
     expect(backofficeScopePathSegment(scope)).toBe(segment);
     expect(parseBackofficeScopePathSegment(segment)).toEqual(scope);
@@ -146,6 +139,9 @@ describe("Backoffice scopes", () => {
     );
     expect(() => parseBackofficeScopePathSegment("project:system:project-1")).toThrow(
       "System scope cannot own a project.",
+    );
+    expect(() => parseBackofficeScopePathSegment("project:user:alice:project-1")).toThrow(
+      "User scope cannot own a project.",
     );
     expect(() =>
       parseBackofficeScopePathSegment("project:project:org:org-1:project-1:project-2"),

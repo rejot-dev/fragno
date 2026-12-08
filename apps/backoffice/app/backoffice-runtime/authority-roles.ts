@@ -69,7 +69,9 @@ type BackofficePermissionDecisions = {
  * organization they administer.
  */
 const PERSONAL_WORKSPACE_PERMISSION_DECISIONS = {
-  projects: { create: "grant", read: "grant" },
+  // A personal workspace has no projects to create. Reading stays granted because a site's data
+  // permissions include it.
+  projects: { create: "deny", read: "grant" },
   account: { read: "grant", manage: "grant" },
   admin: {
     appsManage: "deny",

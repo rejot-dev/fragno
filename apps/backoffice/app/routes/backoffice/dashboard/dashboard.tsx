@@ -120,7 +120,11 @@ export default function BackofficeDashboard({ loaderData }: Route.ComponentProps
       pageSources={loaderData.pageSources}
     />
   );
-  if (searchParams.get(CREATE_PROJECT_PARAM) === "1") {
+  // Only workspaces that own projects offer to create one; a personal workspace owns none.
+  if (
+    searchParams.get(CREATE_PROJECT_PARAM) === "1" &&
+    backofficeScopeProjectOwner(loaderData.selectedScope)
+  ) {
     return (
       <>
         {header}

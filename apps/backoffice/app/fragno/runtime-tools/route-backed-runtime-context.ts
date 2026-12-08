@@ -643,11 +643,10 @@ const createRuntimeContext = ({
         ...createRouteBackedAutomationRouterRuntime({ object: automationsObject, execution }),
       },
     },
-    // Never escalate a project-scoped run to its owner's scope to create a sibling.
+    // Never escalate a project-scoped run to its owner's scope to create a sibling. Personal scopes
+    // own no projects.
     projects:
-      runtime.config.bindings.automations &&
-      userId &&
-      (execution.scope.kind === "org" || execution.scope.kind === "user")
+      runtime.config.bindings.automations && userId && execution.scope.kind === "org"
         ? { runtime: createProjectsRuntime({ object: automationsObject, execution, userId }) }
         : null,
     identity: {

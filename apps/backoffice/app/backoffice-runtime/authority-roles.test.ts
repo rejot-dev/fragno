@@ -234,11 +234,7 @@ describe("Backoffice authority role grants", () => {
         organization: null,
         administeredMember: { kind: "user" as const, userId: "user-2", jurisdiction: null },
       },
-      {
-        kind: "project" as const,
-        owner: { kind: "user" as const, userId: "user-2", jurisdiction: null },
-        projectId: "project-1",
-      },
+      { kind: "user" as const, userId: "user-2", jurisdiction: null },
       "member-administrator",
     ],
     [

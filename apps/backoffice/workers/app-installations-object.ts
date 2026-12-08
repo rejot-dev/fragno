@@ -235,6 +235,12 @@ export class AppInstallationsObject
     if (resourceScope.kind === "owner") {
       return;
     }
+    if (this.#owner.kind !== "org") {
+      throw new BackofficeAppDomainError(
+        "APP_RESOURCE_PROJECTS_NOT_ORGANIZATION",
+        "A personal workspace has no projects; install the app for everything it has.",
+      );
+    }
     const automations = this.#runtime.objects.automations.for(this.#owner).commands;
     const projects = await Promise.all(
       resourceScope.projectIds.map((projectId) =>

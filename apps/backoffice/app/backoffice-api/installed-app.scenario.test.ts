@@ -175,7 +175,7 @@ type WorkspaceScope = { kind: "app"; owner: OwnerScope; appId: string };
 type AppScope =
   | OwnerScope
   | WorkspaceScope
-  | { kind: "project"; owner: OwnerScope; projectId: string };
+  | { kind: "project"; owner: OrgScope | WorkspaceScope; projectId: string };
 
 function orgScope(orgId: string): OrgScope {
   return { kind: "org", orgId, jurisdiction: null };

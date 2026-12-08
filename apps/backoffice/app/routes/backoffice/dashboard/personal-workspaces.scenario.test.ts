@@ -41,12 +41,8 @@ const scenarioObjects = {
 
 type PersonalProjectsVars = {
   adaSession: string;
-  adaOrgId: string;
   adaCookie: string;
   adaId: string;
-  beaSession: string;
-  beaCookie: string;
-  projectUrl: string;
 };
 
 /** Builds the route arguments React Router passes for one signed-in browser request. */
@@ -159,69 +155,58 @@ async function rejection(promise: Promise<unknown>): Promise<Response> {
   return thrown;
 }
 
-test("a user keeps projects in their personal workspace that nobody else can open", async () => {
+test("a personal workspace has no projects, so it offers none to open or create", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario<PersonalProjectsVars>({
       objects: scenarioObjects,
-      name: "Personal projects",
-      vars: () => ({
-        adaSession: "",
-        adaOrgId: "",
-        adaCookie: "",
-        adaId: "",
-        beaSession: "",
-        beaCookie: "",
-        projectUrl: "",
-      }),
+      name: "Personal workspaces have no projects",
+      vars: () => ({ adaSession: "", adaCookie: "", adaId: "" }),
       steps: ({ when, then }) => [
         when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "adaSession" }),
-        when.auth.createOrganization({
-          cookie: ({ vars }) => vars.adaSession,
-          name: "Ada",
-          slug: "ada",
-          captureOrganizationIdAs: "adaOrgId",
-        }),
-        when.auth.signUp({ email: "bea@example.test", captureSessionCookieAs: "beaSession" }),
-        then.assert("Ada and Bea, a system administrator, sign in to Backoffice", async (ctx) => {
-          const granted = await ctx.runtime.objects.auth
-            .singleton()
-            .commands.grantBackofficeAdminByEmail({ email: "bea@example.test" });
-          assert(granted.status === "granted");
+        then.assert("Ada signs in to Backoffice", async (ctx) => {
           const session = await authRequest(ctx, "/get-session", ctx.vars.adaSession);
           ctx.vars.adaId = z
             .object({ user: z.object({ id: z.string() }) })
             .parse(await session.json()).user.id;
           ctx.vars.adaCookie = await backofficeCookie(ctx, ctx.vars.adaSession);
-          ctx.vars.beaCookie = await backofficeCookie(ctx, ctx.vars.beaSession);
         }),
-        then.assert("Ada creates a project from her personal dashboard", async (ctx) => {
-          const response = await behindBackofficeLayout(dashboardAction)(
-            routeRequest(ctx, ctx.vars.adaCookie, `/backoffice/dashboard/user/${ctx.vars.adaId}`, {
-              intent: "create-project",
-              name: "Ledger",
-            }),
-          );
-          assert(response instanceof Response);
-          ctx.vars.projectUrl = `/backoffice/dashboard/project/user:${ctx.vars.adaId}:ledger`;
-          expect(response.headers.get("location")).toBe(ctx.vars.projectUrl);
-        }),
-        then.assert("Ada opens the project by its slug", async (ctx) => {
-          expect(await openPage(ctx, ctx.vars.adaCookie, ctx.vars.projectUrl)).toEqual({
-            kind: "project",
-            owner: { kind: "user", userId: ctx.vars.adaId, jurisdiction: null },
-            project: { id: expect.any(String), slug: "ledger" },
-            label: "Ledger",
-          });
-        }),
-        then.assert("the project does not belong to Ada's organization", async (ctx) => {
+        then.assert("her personal dashboard does not create a project", async (ctx) => {
           const response = await rejection(
-            openPage(ctx, ctx.vars.adaCookie, "/backoffice/dashboard/project/org:ada:ledger"),
+            behindBackofficeLayout(dashboardAction)(
+              routeRequest(
+                ctx,
+                ctx.vars.adaCookie,
+                `/backoffice/dashboard/user/${ctx.vars.adaId}`,
+                {
+                  intent: "create-project",
+                  name: "Ledger",
+                },
+              ),
+            ),
           );
           assert(response.status === 404);
         }),
-        then.assert("a system administrator cannot open Ada's project", async (ctx) => {
-          const response = await rejection(openPage(ctx, ctx.vars.beaCookie, ctx.vars.projectUrl));
-          assert(response.status === 404);
+        then.assert("her personal terminal offers no project commands", async (ctx) => {
+          for (const command of ["projects.create --name Ledger", "projects.list"]) {
+            const result = await runTerminal(
+              ctx,
+              ctx.vars.adaCookie,
+              `/backoffice/terminal/user/${ctx.vars.adaId}`,
+              command,
+            );
+            assert.isFalse(result.ok, result.output);
+            expect(result.output).toContain("unavailable");
+          }
+        }),
+        then.assert("a page URL naming a personal project does not open", async (ctx) => {
+          const response = await rejection(
+            openPage(
+              ctx,
+              ctx.vars.adaCookie,
+              `/backoffice/dashboard/project/user:${ctx.vars.adaId}:ledger`,
+            ),
+          );
+          assert(response.status === 404, `Expected 404, got ${response.status}`);
         }),
       ],
     }),
@@ -304,40 +289,6 @@ test("an organization's owners and admins work in its members' personal workspac
             label: "bea@example.test",
           });
         }),
-        then.assert("Ada creates a project in Bea's personal workspace", async (ctx) => {
-          const response = await behindBackofficeLayout(dashboardAction)(
-            routeRequest(ctx, ctx.vars.adaCookie, `/backoffice/dashboard/user/${ctx.vars.beaId}`, {
-              intent: "create-project",
-              name: "Taxes",
-            }),
-          );
-          assert(response instanceof Response);
-          expect(response.headers.get("location")).toBe(
-            `/backoffice/dashboard/project/user:${ctx.vars.beaId}:taxes`,
-          );
-        }),
-        then.assert("Bea finds the project in her own workspace", async (ctx) => {
-          expect(
-            await openPage(
-              ctx,
-              ctx.vars.beaCookie,
-              `/backoffice/dashboard/project/user:${ctx.vars.beaId}:taxes`,
-            ),
-          ).toMatchObject({ kind: "project", project: { slug: "taxes" }, label: "Taxes" });
-        }),
-        then.assert("Ada's terminal in Bea's workspace lists Bea's projects", async (ctx) => {
-          const result = await runTerminal(
-            ctx,
-            ctx.vars.adaCookie,
-            `/backoffice/terminal/user/${ctx.vars.beaId}`,
-            "projects.list --format json",
-          );
-          assert.isTrue(result.ok, result.output);
-          const { projects } = z
-            .object({ projects: z.array(z.object({ slug: z.string() })) })
-            .parse(JSON.parse(result.output));
-          expect(projects.map(({ slug }) => slug)).toEqual(["taxes"]);
-        }),
         then.assert(
           "a member cannot open their administrator's personal workspace",
           async (ctx) => {
@@ -349,11 +300,7 @@ test("an organization's owners and admins work in its members' personal workspac
         ),
         then.assert("someone outside Acme cannot open Bea's personal workspace", async (ctx) => {
           const response = await rejection(
-            openPage(
-              ctx,
-              ctx.vars.cyCookie,
-              `/backoffice/dashboard/project/user:${ctx.vars.beaId}:taxes`,
-            ),
+            openPage(ctx, ctx.vars.cyCookie, `/backoffice/dashboard/user/${ctx.vars.beaId}`),
           );
           assert(response.status === 404);
         }),
@@ -364,7 +311,7 @@ test("an organization's owners and admins work in its members' personal workspac
               userId: ctx.vars.beaId,
               jurisdiction: null,
             }),
-          ).toContainEqual(BACKOFFICE_PERMISSION.projects.create);
+          ).toContainEqual(BACKOFFICE_PERMISSION.store.modify);
         }),
         then.assert(
           "Bea forwards events from Acme into her own workspace, but not into Cy's",
@@ -405,27 +352,6 @@ test("an organization's owners and admins work in its members' personal workspac
             ).toEqual([]);
           },
         ),
-        then.assert("Ada forwards events from Bea's workspace into Bea's project", async (ctx) => {
-          const project = await openPage(
-            ctx,
-            ctx.vars.adaCookie,
-            `/backoffice/dashboard/project/user:${ctx.vars.beaId}:taxes`,
-          );
-          assert(project.kind === "project");
-          const projectScope = {
-            kind: "project" as const,
-            owner: { kind: "user" as const, userId: ctx.vars.beaId, jurisdiction: null },
-            projectId: project.project.id,
-          };
-          const result = await runTerminal(
-            ctx,
-            ctx.vars.adaCookie,
-            `/backoffice/terminal/user/${ctx.vars.beaId}`,
-            `events.fire --source custom --event-type review.forwarded --target-scope-json '${JSON.stringify(projectScope)}' --format json`,
-          );
-          assert.isTrue(result.ok, result.output);
-          expect(await forwardedEvents(ctx, projectScope)).toHaveLength(1);
-        }),
         when.auth.removeMember({
           orgId: ({ vars }) => vars.acmeId,
           userId: ({ vars }) => vars.beaId,

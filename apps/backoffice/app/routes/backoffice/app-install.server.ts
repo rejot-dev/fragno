@@ -193,28 +193,33 @@ export async function loadAppInstallChoices(
   // The page opens only once onboarding has created the personal scope, so there is a selection.
   const selected = owners.find(({ value }) => value === input.selectedOwner) ?? owners[0];
 
-  const callProjectsRoute = createAutomationsRouteCaller({
-    object: runtime.objects.automations.for(selected.owner),
-  });
   const projects: { id: string; name: string }[] = [];
-  let cursor: string | null = null;
-  // Approval must offer every project, not silently widen access when a page is empty or fails.
-  do {
-    const query = new URLSearchParams({ pageSize: "100" });
-    if (cursor !== null) {
-      query.set("cursor", cursor);
-    }
-    const response = await callProjectsRoute("GET", "/projects", { query });
-    if (response.type !== "json") {
-      throw new Error(`Projects for '${selected.value}' could not be loaded (${response.status}).`);
-    }
-    projects.push(
-      ...response.data.projects
-        .filter(({ archivedAt }) => archivedAt === null)
-        .map(({ projectId, name }) => ({ id: projectId, name })),
-    );
-    cursor = response.data.nextCursor;
-  } while (cursor !== null);
+  // Only organizations own projects; a personal workspace's rows from before are not offered.
+  if (selected.owner.kind === "org") {
+    const callProjectsRoute = createAutomationsRouteCaller({
+      object: runtime.objects.automations.for(selected.owner),
+    });
+    let cursor: string | null = null;
+    // Approval must offer every project, not silently widen access when a page is empty or fails.
+    do {
+      const query = new URLSearchParams({ pageSize: "100" });
+      if (cursor !== null) {
+        query.set("cursor", cursor);
+      }
+      const response = await callProjectsRoute("GET", "/projects", { query });
+      if (response.type !== "json") {
+        throw new Error(
+          `Projects for '${selected.value}' could not be loaded (${response.status}).`,
+        );
+      }
+      projects.push(
+        ...response.data.projects
+          .filter(({ archivedAt }) => archivedAt === null)
+          .map(({ projectId, name }) => ({ id: projectId, name })),
+      );
+      cursor = response.data.nextCursor;
+    } while (cursor !== null);
+  }
   const installation = await runtime.objects.appInstallations
     .for(selected.owner)
     .commands.getInstallation({ appId: input.appId });

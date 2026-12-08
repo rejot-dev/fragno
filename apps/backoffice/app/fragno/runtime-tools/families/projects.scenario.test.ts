@@ -84,7 +84,7 @@ describe("project runtime scenarios", () => {
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: "project creation through runtime tools",
-        vars: () => ({ organizationProjectId: "", personalProjectId: "" }),
+        vars: () => ({ organizationProjectId: "" }),
         setup: ({ given }) => [
           given.auth.user({ id: "owner" }),
           given.auth.user({ id: "member" }),
@@ -140,33 +140,29 @@ describe("project runtime scenarios", () => {
               ]),
             );
           }),
-          then.assert("Codemode can reuse the slug in the user's own scope", async (ctx) => {
-            const context = projectContext(
-              ctx,
-              createBackofficeUserExecution({ scope: personal, userId: "member" }),
-            );
-            const result = await runBackofficeCodemode({
-              code: `async () => await projects.create({ name: "My Support", slug: "customer-support", description: "Personal workflows" })`,
-              codemode: codemodeRunnerFor(
-                ctx.runtime.objects.codemode.for(personal).commands,
-                context.execution,
-              ),
-              families: runtimeToolFamilies,
-              toolContext: createBackofficeToolContext(context),
-            });
-            assert(!result.error, result.error ?? "Codemode failed");
-            const created = result.result as { projectId: string; slug: string };
-            expect(created).toEqual({ projectId: expect.any(String), slug: "customer-support" });
-            ctx.vars.personalProjectId = created.projectId;
-            expect(await projects(ctx, personal)).toMatchObject([
-              {
-                projectId: created.projectId,
-                name: "My Support",
-                description: "Personal workflows",
-                createdByUserId: "member",
-              },
-            ]);
-          }),
+          then.assert(
+            "Codemode in the user's personal scope finds project creation unavailable",
+            async (ctx) => {
+              const context = projectContext(
+                ctx,
+                createBackofficeUserExecution({ scope: personal, userId: "member" }),
+              );
+              const result = await runBackofficeCodemode({
+                code: `async () => await projects.create({ name: "My Support" })`,
+                codemode: codemodeRunnerFor(
+                  ctx.runtime.objects.codemode.for(personal).commands,
+                  context.execution,
+                ),
+                families: runtimeToolFamilies,
+                toolContext: createBackofficeToolContext(context),
+              });
+              expect(result.errorDetails).toMatchObject({
+                details: { code: "TOOL_UNAVAILABLE" },
+                metadata: { tool: "projects.create" },
+              });
+              expect(await projects(ctx, personal)).toEqual([]);
+            },
+          ),
           then.assert(
             "conflicts and invalid or forged input leave the projects unchanged",
             async (ctx) => {
@@ -195,9 +191,6 @@ describe("project runtime scenarios", () => {
               expect((await projects(ctx, organization)).map(({ projectId }) => projectId)).toEqual(
                 [ctx.vars.organizationProjectId],
               );
-              expect((await projects(ctx, personal)).map(({ projectId }) => projectId)).toEqual([
-                ctx.vars.personalProjectId,
-              ]);
             },
           ),
         ],
@@ -205,7 +198,7 @@ describe("project runtime scenarios", () => {
     );
   });
 
-  test("lists owner-isolated pages through Bash and Codemode, including archived projects", async () => {
+  test("lists pages through Bash and Codemode, including archived projects", async () => {
     await runBackofficeScenario(
       defineBackofficeScenario({
         objects: scenarioObjects,
@@ -245,12 +238,6 @@ describe("project runtime scenarios", () => {
             owner: organization,
             name: "Alpha",
             description: "First by slug",
-            createdByUserId: "member",
-          }),
-          when.project.create({
-            owner: personal,
-            name: "Alpha",
-            description: "Private",
             createdByUserId: "member",
           }),
           then.assert("Bash returns the first page in slug order with public IDs", async (ctx) => {
@@ -328,24 +315,6 @@ describe("project runtime scenarios", () => {
             );
           }),
           then.assert(
-            "personal listings never include the organization's projects",
-            async (ctx) => {
-              const bash = await terminal(
-                projectContext(
-                  ctx,
-                  createBackofficeUserExecution({ scope: personal, userId: "member" }),
-                ),
-              );
-              const result = await bash.exec("projects.list --format json");
-              assert.equal(result.exitCode, 0, result.stderr);
-              expect(JSON.parse(result.stdout)).toMatchObject({
-                projects: [{ slug: "alpha", description: "Private", archivedAt: null }],
-                nextCursor: null,
-                hasNextPage: false,
-              });
-            },
-          ),
-          then.assert(
             "invalid cursors and page sizes are rejected without changing the listing",
             async (ctx) => {
               const context = projectContext(
@@ -418,25 +387,20 @@ describe("project runtime scenarios", () => {
             createdByUserId: "owner",
             captureIdAs: "projectId",
           }),
-          then.assert(
-            "nonmembers cannot create in the organization or another user's scope",
-            async (ctx) => {
-              for (const scope of [
-                organization,
-                { kind: "user", userId: "owner", jurisdiction: null } as const,
-              ]) {
-                const bash = await terminal(
-                  projectContext(ctx, createBackofficeUserExecution({ scope, userId: "outsider" })),
-                );
-                const denied = await bash.exec("projects.create --name Unauthorized");
-                assert.equal(denied.exitCode, 1);
-                expect(denied.stderr).toContain("Required permission: projects.create.");
-                const deniedList = await bash.exec("projects.list --format json");
-                assert.equal(deniedList.exitCode, 1);
-                expect(deniedList.stderr).toContain("Required permission: projects.read.");
-              }
-            },
-          ),
+          then.assert("nonmembers cannot create in the organization", async (ctx) => {
+            const bash = await terminal(
+              projectContext(
+                ctx,
+                createBackofficeUserExecution({ scope: organization, userId: "outsider" }),
+              ),
+            );
+            const denied = await bash.exec("projects.create --name Unauthorized");
+            assert.equal(denied.exitCode, 1);
+            expect(denied.stderr).toContain("Required permission: projects.create.");
+            const deniedList = await bash.exec("projects.list --format json");
+            assert.equal(deniedList.exitCode, 1);
+            expect(deniedList.stderr).toContain("Required permission: projects.read.");
+          }),
           then.assert(
             "project-scoped credentials cannot create siblings or escape to the owner",
             async (ctx) => {
@@ -462,11 +426,15 @@ describe("project runtime scenarios", () => {
             },
           ),
           then.assert(
-            "system, app workspace, and principal-free contexts do not offer project creation",
+            "system, personal, app workspace, and principal-free contexts do not offer project creation",
             async (ctx) => {
               for (const execution of [
                 createBackofficeSystemExecution(organization),
                 createBackofficeUserExecution({ scope: { kind: "system" }, userId: "owner" }),
+                createBackofficeUserExecution({
+                  scope: { kind: "user", userId: "owner", jurisdiction: null },
+                  userId: "owner",
+                }),
                 createBackofficeUserExecution({
                   scope: { kind: "app", owner: organization, appId: "workspace-app" },
                   userId: "owner",

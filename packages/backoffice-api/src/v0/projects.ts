@@ -66,14 +66,14 @@ export type ProjectPage = z.output<typeof projectPageSchema>;
 export const projectsOperations = {
   "projects.list": {
     description:
-      "List projects in the selected organization or personal scope, ordered by slug, including archived projects. Select the owner scope, not a project, app workspace, or System. Resume with nextCursor and the same pageSize.",
+      "List projects in the selected organization, ordered by slug, including archived projects. Select the organization scope, not a project, personal scope, app workspace, or System; personal scopes have no projects. Resume with nextCursor and the same pageSize.",
     permissions: [BACKOFFICE_PERMISSION.projects.read],
     input: directoryPageInputSchema,
     output: projectPageSchema,
   },
   "projects.create": {
     description:
-      "Create a project in the selected organization or personal scope as the current user. Select the owner scope, not a project, app workspace, or System. Omit slug to derive it from the name; slugs must be unique within the owner.",
+      "Create a project in the selected organization as the current user. Select the organization scope, not a project, personal scope, app workspace, or System; personal scopes have no projects. Omit slug to derive it from the name; slugs must be unique within the owner.",
     permissions: [BACKOFFICE_PERMISSION.projects.create],
     input: projectCreateInputSchema,
     output: projectCreateResultSchema,

@@ -162,11 +162,6 @@ type EventsFireInput = {
               jurisdiction?: "eu" | "us" | null;
             }
           | {
-              kind: "user";
-              userId: string;
-              jurisdiction?: "eu" | "us" | null;
-            }
-          | {
               kind: "app";
               owner:
                 | {
@@ -226,11 +221,6 @@ type EventsFireOutput = {
           | {
               kind: "org";
               orgId: string;
-              jurisdiction: "eu" | "us" | null;
-            }
-          | {
-              kind: "user";
-              userId: string;
               jurisdiction: "eu" | "us" | null;
             }
           | {
@@ -298,11 +288,6 @@ type EventsListOutput = {
                 jurisdiction: "eu" | "us" | null;
               }
             | {
-                kind: "user";
-                userId: string;
-                jurisdiction: "eu" | "us" | null;
-              }
-            | {
                 kind: "app";
                 owner:
                   | {
@@ -354,11 +339,6 @@ type EventsListOutput = {
             | {
                 kind: "org";
                 orgId: string;
-                jurisdiction: "eu" | "us" | null;
-              }
-            | {
-                kind: "user";
-                userId: string;
                 jurisdiction: "eu" | "us" | null;
               }
             | {
@@ -432,11 +412,6 @@ type EventsListOutput = {
                   jurisdiction: "eu" | "us" | null;
                 }
               | {
-                  kind: "user";
-                  userId: string;
-                  jurisdiction: "eu" | "us" | null;
-                }
-              | {
                   kind: "app";
                   owner:
                     | {
@@ -506,11 +481,6 @@ type EventsListOutput = {
                     | {
                         kind: "org";
                         orgId: string;
-                        jurisdiction: "eu" | "us" | null;
-                      }
-                    | {
-                        kind: "user";
-                        userId: string;
                         jurisdiction: "eu" | "us" | null;
                       }
                     | {
@@ -631,11 +601,6 @@ type EventsListOutput = {
                                   jurisdiction: "eu" | "us" | null;
                                 }
                               | {
-                                  kind: "user";
-                                  userId: string;
-                                  jurisdiction: "eu" | "us" | null;
-                                }
-                              | {
                                   kind: "app";
                                   owner:
                                     | {
@@ -728,11 +693,6 @@ type EventsGetOutput = {
               jurisdiction: "eu" | "us" | null;
             }
           | {
-              kind: "user";
-              userId: string;
-              jurisdiction: "eu" | "us" | null;
-            }
-          | {
               kind: "app";
               owner:
                 | {
@@ -784,11 +744,6 @@ type EventsGetOutput = {
           | {
               kind: "org";
               orgId: string;
-              jurisdiction: "eu" | "us" | null;
-            }
-          | {
-              kind: "user";
-              userId: string;
               jurisdiction: "eu" | "us" | null;
             }
           | {
@@ -862,11 +817,6 @@ type EventsGetOutput = {
                 jurisdiction: "eu" | "us" | null;
               }
             | {
-                kind: "user";
-                userId: string;
-                jurisdiction: "eu" | "us" | null;
-              }
-            | {
                 kind: "app";
                 owner:
                   | {
@@ -936,11 +886,6 @@ type EventsGetOutput = {
                   | {
                       kind: "org";
                       orgId: string;
-                      jurisdiction: "eu" | "us" | null;
-                    }
-                  | {
-                      kind: "user";
-                      userId: string;
                       jurisdiction: "eu" | "us" | null;
                     }
                   | {
@@ -1058,11 +1003,6 @@ type EventsGetOutput = {
                             | {
                                 kind: "org";
                                 orgId: string;
-                                jurisdiction: "eu" | "us" | null;
-                              }
-                            | {
-                                kind: "user";
-                                userId: string;
                                 jurisdiction: "eu" | "us" | null;
                               }
                             | {
@@ -1193,11 +1133,6 @@ type EventsRoutesListOutput = {
                         | {
                             kind: "org";
                             orgId: string;
-                            jurisdiction: "eu" | "us" | null;
-                          }
-                        | {
-                            kind: "user";
-                            userId: string;
                             jurisdiction: "eu" | "us" | null;
                           }
                         | {
@@ -1367,11 +1302,6 @@ type EventsRoutesRetryOutput =
                     | {
                         kind: "org";
                         orgId: string;
-                        jurisdiction: "eu" | "us" | null;
-                      }
-                    | {
-                        kind: "user";
-                        userId: string;
                         jurisdiction: "eu" | "us" | null;
                       }
                     | {

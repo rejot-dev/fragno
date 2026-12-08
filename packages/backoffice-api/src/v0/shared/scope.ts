@@ -38,9 +38,13 @@ export type BackofficeAppScope<TNames extends BackofficeScopeNames> = {
   appId: string;
 };
 
-/** The scopes that can own a project. Projects never own projects. */
+/**
+ * The scopes that can own a project. A personal scope owns none: it has one person, and the
+ * administrators of every organization that person belongs to reach it, so a project there would
+ * separate nothing. Projects never own projects.
+ */
 export type BackofficeProjectOwner<TNames extends BackofficeScopeNames> =
-  | BackofficeRootOwner<TNames>
+  | BackofficeOrganizationScope<TNames>
   | BackofficeAppScope<TNames>;
 
 /**
@@ -135,7 +139,6 @@ export const backofficeProjectScopeSchema = z.lazy(() =>
     kind: z.literal("project"),
     owner: z.discriminatedUnion("kind", [
       backofficeOrganizationScopeSchema,
-      backofficeUserScopeSchema,
       backofficeAppScopeSchema,
     ]),
     projectId: z.string().trim().min(1),
@@ -240,18 +243,18 @@ export function backofficeScopeJurisdiction(
 
 /**
  * The scope whose projects sit beside a workspace: the workspace itself, or a project's owner.
- * The system scope owns no projects.
+ * System and personal scopes own no projects.
  */
 export function backofficeScopeProjectOwner<TNames extends BackofficeScopeNames>(
   scope: BackofficeScope<TNames>,
 ): BackofficeProjectOwner<TNames> | null {
   switch (scope.kind) {
     case "system":
+    case "user":
       return null;
     case "project":
       return scope.owner;
     case "org":
-    case "user":
     case "app":
       return scope;
     default:
@@ -537,7 +540,7 @@ export function parseBackofficeScopeSegment<TNames extends BackofficeScopeNames>
       }
       case "project": {
         const owner = readOwner("Project");
-        if (owner.kind === "system" || owner.kind === "project") {
+        if (owner.kind !== "org" && owner.kind !== "app") {
           throw new BackofficeScopeParseError(
             `${scopeLabel(owner.kind)} scope cannot own a project.`,
           );

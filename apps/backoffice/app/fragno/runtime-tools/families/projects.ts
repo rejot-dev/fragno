@@ -17,7 +17,7 @@ type ProjectsToolContext = BackofficeToolContext<{ projects: ProjectsRuntime | u
 function getProjectsRuntime(context: ProjectsToolContext): ProjectsRuntime {
   if (!context.runtimes.projects) {
     throw new Error(
-      "Project tools require an organization or personal scope and a user principal.",
+      "Projects belong to organizations, and a personal workspace has none. Run project tools in an organization scope, as a user.",
     );
   }
   return context.runtimes.projects;

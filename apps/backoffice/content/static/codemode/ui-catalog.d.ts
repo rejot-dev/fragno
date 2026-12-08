@@ -568,12 +568,6 @@ type BackofficeUiComponents = {
                   jurisdiction?: "eu" | "us" | null;
                 }
               | {
-                  kind: "user";
-                  /** at least 1 characters */
-                  userId: string;
-                  jurisdiction?: "eu" | "us" | null;
-                }
-              | {
                   kind: "app";
                   owner:
                     | {
@@ -633,12 +627,6 @@ type BackofficeUiComponents = {
                     kind: "org";
                     /** at least 1 characters */
                     orgId: string;
-                    jurisdiction?: "eu" | "us" | null;
-                  }
-                | {
-                    kind: "user";
-                    /** at least 1 characters */
-                    userId: string;
                     jurisdiction?: "eu" | "us" | null;
                   }
                 | {
