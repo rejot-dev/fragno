@@ -8,6 +8,11 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 const BACKOFFICE_DEV_SERVER_SECTION = "backoffice-dev-server";
 const TMUX_SECTION = "tmux";
 const LEYWAY_MCP_SERVER = "leyway";
+// A separate name keeps prod connectable next to the dev server and its tools visibly prod's.
+const LEYWAY_PROD_MCP_SERVER = "leyway-prod";
+const LEYWAY_PROD_MCP_URL = "https://leyway.com/api/v0/mcp";
+// Dev server sign-in callbacks take 25173 and 25200–25999 (port + 20000), so this one is free.
+const LEYWAY_PROD_OAUTH_CALLBACK_PORT = 25_172;
 
 function run(cwd: string, command: string, args: string[]): string {
   return execFileSync(command, args, {
@@ -37,7 +42,8 @@ function hasWorktreeTmuxSession(cwd: string, worktreeName: string): boolean {
 /**
  * Tells the agent which local origin this worktree's Backoffice dev server and preview use, and
  * how to find and start servers in the user's tmux sessions. `/leyway` connects the dev server's
- * MCP endpoint on request, so sessions that do not use it neither connect nor ask to sign in.
+ * MCP endpoint on request, and `/leyway prod` Leyway Cloud's, so sessions that do not use them
+ * neither connect nor ask to sign in.
  */
 export default function registerBackofficeDevServerExtension(pi: ExtensionAPI) {
   pi.on("before_agent_start", (event, ctx) => {
@@ -71,8 +77,32 @@ export default function registerBackofficeDevServerExtension(pi: ExtensionAPI) {
   });
 
   pi.registerCommand(LEYWAY_MCP_SERVER, {
-    description: "Connect the MCP server of this worktree's Backoffice dev server",
-    handler: async (_args, ctx) => {
+    description:
+      "Connect the MCP server of this worktree's Backoffice dev server, or of Leyway Cloud with `prod`",
+    getArgumentCompletions: (prefix) =>
+      "prod".startsWith(prefix) ? [{ value: "prod", label: "prod" }] : null,
+    handler: async (args, ctx) => {
+      const target = args.trim();
+      if (target === "prod") {
+        // Fixed for the same reason as the dev server's: a forwarded port stays forwarded.
+        pi.registerMcpServer(LEYWAY_PROD_MCP_SERVER, {
+          url: LEYWAY_PROD_MCP_URL,
+          oauth: { callbackPort: LEYWAY_PROD_OAUTH_CALLBACK_PORT },
+          exposure: "codemode",
+          description: "Run Codemode in Leyway Cloud (production)",
+        });
+        ctx.ui.notify(
+          `Leyway Cloud MCP registered at ${LEYWAY_PROD_MCP_URL}. Sign in with /mcp login ${LEYWAY_PROD_MCP_SERVER}; ` +
+            `a browser on another machine needs port ${LEYWAY_PROD_OAUTH_CALLBACK_PORT} forwarded for the sign-in callback.`,
+          "info",
+        );
+        return;
+      }
+      if (target !== "") {
+        ctx.ui.notify(`Unknown target "${target}": use /leyway or /leyway prod.`, "error");
+        return;
+      }
+
       // The issuer follows the host, and pi rejects a callback from another one. VS Code opens
       // 127.0.0.1 links as localhost, so sign-in only completes when the server is localhost too.
       const port = backofficeDevServerPort(ctx.cwd);
