@@ -61,6 +61,7 @@ type SessionRun = {
 type SessionWorkflows = {
   /** The scope's Automations replica, which runs are read from; null until it opens. */
   replica: LofiSqliteClient | null;
+  /** Why the replica's synchronization fails now, which explains a run that has not arrived. */
   replicaError: string | null;
   /** Each run's newest card, keyed by instance id. */
   runs: ReadonlyMap<string, SessionRun>;
@@ -71,7 +72,7 @@ type SessionWorkflows = {
 const SessionWorkflowsContext = createContext<SessionWorkflows | null>(null);
 
 export function SessionWorkflowsProvider({ children }: { children: ReactNode }) {
-  const { replica, error } = useCurrentAutomationReplica();
+  const { replica, syncError } = useCurrentAutomationReplica();
   const [cards, setCards] = useState<ReadonlyMap<string, SessionRun>>(() => new Map());
   const setCard = useCallback((cardId: string, run: SessionRun | null) => {
     setCards((current) => {
@@ -89,8 +90,8 @@ export function SessionWorkflowsProvider({ children }: { children: ReactNode }) 
   }, []);
   const runs = useMemo(() => newestCards(cards), [cards]);
   const value = useMemo(
-    () => ({ replica, replicaError: error, runs, setCard }),
-    [replica, error, runs, setCard],
+    () => ({ replica, replicaError: syncError, runs, setCard }),
+    [replica, syncError, runs, setCard],
   );
   return (
     <SessionWorkflowsContext.Provider value={value}>{children}</SessionWorkflowsContext.Provider>
@@ -142,8 +143,8 @@ export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference 
   const run = records.instances[0] ?? null;
   const steps = useMemo(() => (run === null ? [] : orderedSteps(run)), [run]);
   const timeline = useWorkflowRunTimelineProjection(run);
-  // A replica can open and still serve nothing, as while a frozen page holds its database, so its
-  // error explains a run that has not arrived; a run it already shows stays.
+  // A replica can open, or have caught up, and still serve nothing, as while a frozen page holds its
+  // database, so its error explains a run that has not arrived; a run it already shows stays.
   const syncError = records.error ?? (run === null ? replicaError : null);
   const status: ChatWorkflowStatus =
     syncError !== null

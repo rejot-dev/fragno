@@ -771,7 +771,7 @@ describe("Lofi SQLite host", () => {
     ctx.errors.length = 0;
   });
 
-  it("says why a tab has no data while a frozen page holds the database, until it lets go", async () => {
+  it("says why tabs have no data while a frozen page holds the database, until it lets go", async () => {
     const ctx = await runScenario([
       holdDatabase(),
       openTab("a"),
@@ -780,9 +780,18 @@ describe("Lofi SQLite host", () => {
         error: expect.stringContaining("keeps this page from loading its data"),
       }),
       watch("a", "users", usersView),
+      // A tab that joins while the leader still waits is told why too.
+      openTab("b"),
+      waitForStatus("b", {
+        phase: "catching-up",
+        error: expect.stringContaining("keeps this page from loading its data"),
+      }),
+      watch("b", "users", usersView),
       releaseDatabase(),
       waitForView("a", "users", []),
+      waitForView("b", "users", []),
       waitForStatus("a", { phase: "caught-up", error: null }),
+      waitForStatus("b", { phase: "caught-up", error: null }),
     ]);
     expect(ctx.errors).toEqual([]);
   });
