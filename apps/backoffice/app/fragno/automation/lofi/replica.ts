@@ -54,6 +54,12 @@ type CurrentAutomationReplica = {
    * before it caught up, while it retries.
    */
   error: string | null;
+  /**
+   * Why synchronization fails now, even after the replica caught up, such as while another tab
+   * holds its database. Views that already show data keep it; a view still waiting for its data
+   * says why.
+   */
+  syncError: string | null;
 };
 
 const subscribeToNothing = () => () => {};
@@ -145,6 +151,7 @@ function useOpenedReplica(
     caughtUp,
     fraction: status?.phase === "catching-up" ? status.fraction : null,
     error: unavailable ?? current?.error ?? downloadError,
+    syncError: unavailable ?? current?.error ?? status?.error ?? null,
   };
 }
 

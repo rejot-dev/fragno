@@ -67,6 +67,9 @@ type Leader = {
  * leader keeps the database's OPFS access handles, so its successor opens the replica only when it
  * resumes or is discarded.
  */
+const DATABASE_HELD_MESSAGE =
+  "This site is open in another tab or a paused page, which keeps this page from loading its data. Close the site's other tabs, or restart the browser.";
+
 export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost {
   const engines = new Map(options.engines.map((engine) => [engine.kind, engine] as const));
   if (engines.size !== options.engines.length) {
@@ -87,6 +90,8 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
   // The page's live views, which every new leader is sent.
   const views = new Map<number, SubscribeRequest>();
   let leader: Leader | null = null;
+  // Why this tab, leading, cannot open the database yet; tabs that join meanwhile are told too.
+  let databaseHeld: string | null = null;
 
   options.port.onmessage = (event: MessageEvent<LofiSqliteRequest>) => {
     const request = event.data;
@@ -144,8 +149,14 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
           tell({ ...request, tab });
         }
         break;
-      case "heartbeat":
       case "hello":
+        // A leader still opening answers no hello, so a tab that joins while the database is held
+        // would wait without a reason.
+        if (databaseHeld !== null) {
+          tell({ type: "unavailable", message: databaseHeld });
+        }
+        break;
+      case "heartbeat":
       case "subscribe":
       case "unsubscribe":
         // For the leader.
@@ -225,6 +236,25 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
     };
     beat();
     const heartbeat = setInterval(beat, options.heartbeatIntervalMs);
+    // A frozen tab keeps the database's OPFS access handles, and opening the database waits for
+    // them without end, so an open that outlasts a silent leader says why every view still loads.
+    // Only the database's own open counts: a slow backend is not a held database. The leader's first
+    // status replaces the message once a frozen tab resumes or is discarded.
+    const whileOpeningDatabase = async <T>(opening: Promise<T>): Promise<T> => {
+      const held = setTimeout(() => {
+        if (!term.aborted) {
+          databaseHeld = DATABASE_HELD_MESSAGE;
+          postToPage({ type: "unavailable", message: DATABASE_HELD_MESSAGE });
+          tell({ type: "unavailable", message: DATABASE_HELD_MESSAGE });
+        }
+      }, options.leaderTimeoutMs);
+      try {
+        return await opening;
+      } finally {
+        clearTimeout(held);
+        databaseHeld = null;
+      }
+    };
     try {
       let opened: Leader;
       try {
@@ -235,6 +265,7 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
           postToPage,
           tell,
           signal: term,
+          whileOpeningDatabase,
         });
       } catch (error) {
         // Either way the tab releases the lock, so another tab tries.
@@ -302,9 +333,15 @@ async function openLeader(
     postToPage: (response: LofiSqliteResponse) => void;
     tell: (message: LofiSqliteTabMessage) => void;
     signal: AbortSignal;
+    /** Wraps opening the database, which a frozen tab can hold up. */
+    whileOpeningDatabase: <T>(opening: Promise<T>) => Promise<T>;
   },
 ): Promise<Leader> {
-  const { replica, withViews } = await openReplicaViews(options, context.engines);
+  const { replica, withViews } = await openReplicaViews(
+    options,
+    context.engines,
+    context.whileOpeningDatabase,
+  );
   /** By tab, the kind of each of the tab's views, by id. */
   const tabViews = new Map<string, Map<number, string>>([[context.tab, new Map()]]);
   const tabChannels = new Map<string, BroadcastChannel>();
@@ -466,10 +503,12 @@ async function openLeader(
 async function openReplicaViews(
   options: LofiSqliteHostOptions,
   engines: ReadonlyMap<string, LofiSqliteViewEngine>,
+  whileOpeningDatabase: <T>(opening: Promise<T>) => Promise<T>,
 ) {
   let database: LofiSqliteSyncDatabase | undefined;
   const replica = await openLofiSqliteReplicaOn(options.replica, {
-    openDatabase: async (open) => (database = await options.openDatabase(open)),
+    openDatabase: async (open) =>
+      (database = await whileOpeningDatabase(options.openDatabase(open))),
   });
   const { connection } = database!;
   const registrations = [...options.replica.schemas, ...options.replica.localSchemas];

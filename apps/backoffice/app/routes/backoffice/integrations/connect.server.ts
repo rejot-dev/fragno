@@ -17,6 +17,16 @@ export function connectIntegrations(context: Readonly<RouterContextProvider>): C
   return createIntegrationsRuntime({ runtime, kernel, execution, nowEpochMs: Date.now });
 }
 
+/**
+ * Each connection's state as its source last recorded it: an MCP server waiting on OAuth consent is
+ * listed, but not ready.
+ */
+export function listConnectionStates(context: Readonly<RouterContextProvider>) {
+  const { execution } = requireRouteScope(context);
+  const { runtime } = context.get(BackofficeWorkerContext);
+  return runtime.objects.automations.for(execution.scope).commands.listIntegrationConnections();
+}
+
 /** Every provider the Connector's catalog lists, including those this project cannot connect yet. */
 export function listConnectorProviders(context: Readonly<RouterContextProvider>) {
   const { execution } = requireRouteScope(context);

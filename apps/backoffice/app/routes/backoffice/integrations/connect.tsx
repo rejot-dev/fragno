@@ -1,4 +1,7 @@
-import type { IntegrationOverview } from "@fragno-dev/backoffice-api/v0/integrations";
+import type {
+  IntegrationConnection,
+  IntegrationOverview,
+} from "@fragno-dev/backoffice-api/v0/integrations";
 import { IconButton } from "@fragno-private/design-system/controls/button";
 import {
   SourceCatalog,
@@ -7,7 +10,7 @@ import {
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import {
   Await,
   data,
@@ -16,13 +19,18 @@ import {
   redirect,
   useNavigation,
   useParams,
+  useRevalidator,
   type RouterContextProvider,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { useAutomationRead, useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
-import { integrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
+import {
+  integrationConnectionKind,
+  type IntegrationConnectionKind,
+} from "@/fragno/runtime-tools/families/integrations/integration-connections";
 import {
   requireRouteScope,
   requireScopeSelection,
@@ -31,13 +39,17 @@ import {
 import { submitPiManagerPrompt } from "../agents/data";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/connect";
-import type { ConnectSourceContext } from "./connect-source";
+import {
+  connectionMethodLabels,
+  type ConnectSourceContext,
+  type SourceConnection,
+} from "./connect-source";
 import {
   catalogProviderAddress,
   connectIntegrations,
-  type ConnectIntegrations,
   isConnectedConnectorAccount,
   listConnections,
+  listConnectionStates,
   listConnectorProviders,
 } from "./connect.server";
 import { ProviderReturnNotice } from "./connection-display";
@@ -64,20 +76,55 @@ const POPULAR = { id: "popular", label: "Popular" };
 /** Leads the catalog, ahead of Popular, with every source the scope has connected. */
 const CONNECTED = { id: "connected", label: "Connected" };
 
-const LEADING_CATEGORY_IDS = [CONNECTED.id, POPULAR.id];
+/** Connections whose address names no service the catalog lists, such as an internal API. */
+const CUSTOM = { id: "custom", label: "Custom" };
+
+const LEADING_CATEGORY_IDS = [CONNECTED.id, CUSTOM.id, POPULAR.id];
+
+/** Kinds whose addresses are chosen by whoever sets them up, so they name no service of their own. */
+const ADDRESSED_KINDS: readonly IntegrationConnectionKind[] = ["api", "mcp", "webhook"];
 
 /**
- * Whether a discovered service has a connection of its own. Custom HTTP API is generic: each of its
- * connections is some other API, such as a catalog provider the agent set up, so it never counts.
+ * The service a connection belongs to. API, MCP, and webhook connections report their mechanism as
+ * their integration, so their address's slug names the service instead: `mcp#linear` and
+ * `api#linear` both belong to Linear.
  */
-function isServiceConnected(
-  service: IntegrationOverview,
-  connections: readonly { integrationId: string }[],
-): boolean {
-  return (
-    service.id !== "api" &&
-    connections.some((connection) => connection.integrationId === service.id)
-  );
+function connectionService(connection: IntegrationConnection, kind: IntegrationConnectionKind) {
+  return ADDRESSED_KINDS.includes(kind)
+    ? connection.connectionId.slice(connection.connectionId.indexOf("#") + 1)
+    : connection.integrationId;
+}
+
+/**
+ * The scope's connections by the service they belong to, each ready by the state its source last
+ * recorded. A Connector name still waiting on its sign-in is a setup target, not a connection.
+ */
+function connectionsByService(
+  connections: readonly IntegrationConnection[],
+  states: readonly { connectionId: string; state: string }[],
+): Map<string, SourceConnection[]> {
+  const stateOf = new Map(states.map(({ connectionId, state }) => [connectionId, state]));
+  const byService = new Map<string, SourceConnection[]>();
+  for (const connection of connections) {
+    const kind = integrationConnectionKind(connection.connectionId);
+    // Sources only list addresses in namespaces they own, so every listed connection has a kind.
+    if (kind === null || (kind === "connector" && !isConnectedConnectorAccount(connection))) {
+      continue;
+    }
+    const service = connectionService(connection, kind);
+    byService.set(service, [
+      ...(byService.get(service) ?? []),
+      {
+        connectionId: connection.connectionId,
+        name: connection.name,
+        kind,
+        // A source records a new connection's state from a hook just after saving it, and the page
+        // reads the catalog again once it has, so until then the saved connection counts as ready.
+        ready: (stateOf.get(connection.connectionId) ?? "ready") === "ready",
+      },
+    ]);
+  }
+  return byService;
 }
 
 /** The address a Connector service signs in under, or null for a service the agent sets up. */
@@ -89,13 +136,17 @@ function connectorSetupTarget(service: IntegrationOverview): string | null {
 }
 
 /**
- * Where a service opens in the catalog; a Connector service's names its sign-in address. Not
- * `?connection=`: that marks a provider's return, which this page's loader redirects here from.
+ * Where a source opens in the catalog, on its target. Not `?connection=`: that marks a provider's
+ * return, which this page's loader redirects here from.
  */
-function connectSourcePath(connectPath: string, service: IntegrationOverview): string {
-  const path = `${connectPath}/${encodeURIComponent(service.id)}`;
-  const connectionId = connectorSetupTarget(service);
-  return connectionId === null ? path : `${path}?${new URLSearchParams({ target: connectionId })}`;
+function connectSourcePath(
+  connectPath: string,
+  source: { id: string; target: string | null },
+): string {
+  const path = `${connectPath}/${encodeURIComponent(source.id)}`;
+  return source.target === null
+    ? path
+    : `${path}?${new URLSearchParams({ target: source.target })}`;
 }
 
 /**
@@ -114,48 +165,87 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       candidate.setupTargets.some((target) => target.connectionId === returned),
     );
     const connectPath = integrationsConnectPath(selectedScope);
-    throw redirect(owner ? connectSourcePath(connectPath, owner) : connectPath);
+    throw redirect(
+      owner
+        ? connectSourcePath(connectPath, { id: owner.id, target: connectorSetupTarget(owner) })
+        : connectPath,
+    );
   }
 
   return { selectedScope, catalog: readCatalog(context) };
 }
 
-/** Every source the scope can connect, with those it already has marked. */
+/**
+ * Every source the scope can connect, each with the connections it has. A connection whose service
+ * the catalog does not list becomes a custom source of its own, so no connection goes unlisted.
+ */
 async function readCatalog(context: Readonly<RouterContextProvider>) {
   const integrations = connectIntegrations(context);
-  const [services, connections, providers] = await Promise.all([
+  const [services, connections, states, providers] = await Promise.all([
     integrations.discover(),
     listConnections(integrations),
+    listConnectionStates(context),
     listConnectorProviders(context),
   ]);
-  const addresses = new Set(connections.map((connection) => connection.connectionId));
+  const byService = connectionsByService(connections, states);
   const discovered = new Set(services.map((service) => service.id));
+  const catalogued = new Set([...discovered, ...providers.map((provider) => provider.service)]);
+  // A Connector service opens on its sign-in address, any other source on the API connection the
+  // agent set it up at, while it has one.
+  function apiTarget(service: string): string | null {
+    const address = catalogProviderAddress(service);
+    return byService.get(service)?.some((connection) => connection.connectionId === address)
+      ? address
+      : null;
+  }
   return {
+    connectionsVersion: connectionsVersion(states),
     services: services.map((service) => ({
       ...service,
-      connected: isServiceConnected(service, connections),
+      connections: byService.get(service.id) ?? [],
+      target: connectorSetupTarget(service),
     })),
-    // Catalog providers the project has not configured, which the agent sets up with an API key.
-    // Discovery already lists the configured ones, and built-in services such as GitHub win.
+    // Catalog providers the project has not configured, which the agent sets up with an API key,
+    // or which already have a connection. Discovery already lists the configured ones, and built-in
+    // services such as GitHub win.
     providers: providers
-      .filter((provider) => !discovered.has(provider.service) && setsUpAsApiIntegration(provider))
-      .map((provider) => {
-        const address = catalogProviderAddress(provider.service);
-        return {
-          id: provider.service,
-          label: provider.displayName,
-          // Catalog descriptions are phrases without a closing period.
-          description: provider.description ? provider.description.replace(/\.?$/, ".") : "",
-          iconUrl: provider.iconUrl,
-          categories: provider.categories.map(({ id, displayName }) => ({
-            id,
-            label: displayName,
-          })),
-          // The API connection the agent set the provider up at, once it has.
-          connectionId: addresses.has(address) ? address : null,
-        };
-      }),
+      .filter(
+        (provider) =>
+          !discovered.has(provider.service) &&
+          (setsUpAsApiIntegration(provider) || byService.has(provider.service)),
+      )
+      .map((provider) => ({
+        id: provider.service,
+        label: provider.displayName,
+        // Catalog descriptions are phrases without a closing period.
+        description: provider.description ? provider.description.replace(/\.?$/, ".") : "",
+        iconUrl: provider.iconUrl,
+        categories: provider.categories.map(({ id, displayName }) => ({
+          id,
+          label: displayName,
+        })),
+        connections: byService.get(provider.service) ?? [],
+        target: apiTarget(provider.service),
+      })),
+    custom: [...byService]
+      .filter(([service]) => !catalogued.has(service))
+      .map(([service, sourceConnections]) => ({
+        id: service,
+        // The service has no name but what its connections were given.
+        label: sourceConnections[0].name,
+        connections: sourceConnections,
+        target: apiTarget(service),
+      })),
   };
+}
+
+type Catalog = Awaited<ReturnType<typeof readCatalog>>;
+
+/** Every source of the catalog, whichever list it comes from. */
+function catalogSources(catalog: Catalog) {
+  return [...catalog.services, ...catalog.providers, ...catalog.custom].map(
+    ({ id, label, connections, target }) => ({ id, label, connections, target }),
+  );
 }
 
 /**
@@ -165,7 +255,46 @@ async function readCatalog(context: Readonly<RouterContextProvider>) {
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
   const closesSource =
     args.currentParams.source !== undefined && args.nextParams.source === undefined;
-  return closesSource ? args.defaultShouldRevalidate : shouldRevalidateWithinScope(args);
+  // Reading the page again where it is, as when a connection changes, reads the catalog too.
+  const readsAgain = args.currentUrl.href === args.nextUrl.href;
+  return closesSource || readsAgain
+    ? args.defaultShouldRevalidate
+    : shouldRevalidateWithinScope(args);
+}
+
+/**
+ * Which state of the scope's connections a catalog was read in. Each change is a new event, so the
+ * latest event of every connection marks it; the replica's connections fold the same events.
+ */
+function connectionsVersion(records: readonly { connectionId: string; eventId: string }[]) {
+  return records
+    .map(({ connectionId, eventId }) => `${connectionId} ${eventId}`)
+    .sort()
+    .join("\n");
+}
+
+/**
+ * Reads the page again whenever the scope's connections differ from those the catalog was read in,
+ * such as one the agent sets up in the drawer beside it. Connection events reach the scope's
+ * replica; the catalog itself comes from the sources, which the replica cannot read.
+ */
+function useReadAgainOnConnectionChange(readIn: string) {
+  const { replica, caughtUp } = useCurrentAutomationReplica();
+  const connections = useAutomationRead(replica, "integrationConnections", undefined);
+  const revalidator = useRevalidator();
+  // A replica still catching up has not reached the state the catalog was read in.
+  const latest =
+    caughtUp && connections.status === "ready" ? connectionsVersion(connections.data) : null;
+  // The replica follows the server, so the catalog can be read in a state the replica has not
+  // reached yet; each state the replica reaches asks for the catalog once.
+  const requested = useRef<string | null>(null);
+  useEffect(() => {
+    if (latest === null || latest === readIn || latest === requested.current) {
+      return;
+    }
+    requested.current = latest;
+    void revalidator.revalidate();
+  }, [latest, readIn, revalidator]);
 }
 
 /**
@@ -197,9 +326,18 @@ function settingsPrompt(label: string, subject: string): string {
   return `Show me the settings of my ${label} connection (${subject}).`;
 }
 
-/** Asks the agent to connect a catalog provider the project has not set up. */
-function unconfiguredProviderPrompt(provider: { service: string; displayName: string }): string {
-  return `Help me connect ${provider.displayName} in this scope. Follow the configuring-integrations skill to set it up as an API integration (integration api) at ${catalogProviderAddress(provider.service)}: find in ${provider.displayName}'s API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.`;
+/**
+ * Asks the agent to connect a catalog provider the project has not set up, choosing how. Each way
+ * names the address Connect finds it at, so whichever the agent chooses lands on the provider's
+ * card. The catalog cannot say whether a provider runs an MCP server, so the agent finds out.
+ */
+function connectPrompt(provider: { service: string; displayName: string }): string {
+  const label = provider.displayName;
+  return [
+    `Help me connect ${label} in this scope. Follow the configuring-integrations skill and choose the most appropriate way to connect it, then tell me which you chose and why. The ways it can connect:`,
+    `- As an API integration (integration api) at ${catalogProviderAddress(provider.service)}: find in ${label}'s API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.`,
+    `- Through ${label}'s remote MCP server (integration mcp) at mcp#${provider.service}, if it offers one: find its endpoint URL and how it authenticates, then ask me for any token with a setup form that says where to find it.`,
+  ].join("\n");
 }
 
 // The agent asks what the workflow should do before building it, so the page only says which
@@ -223,80 +361,17 @@ function workflowPrompt({
   ].join("\n");
 }
 
-/**
- * The source a connected account belongs to: a Connector service's account, or the API connection
- * the agent set a catalog provider up at. `target` is where the source opens on that account.
- */
-async function connectedSource(
-  context: Readonly<RouterContextProvider>,
-  integrations: ConnectIntegrations,
-  services: readonly IntegrationOverview[],
-  connectionId: string,
-) {
-  const connection = (await listConnections(integrations)).find(
-    (candidate) => candidate.connectionId === connectionId,
-  );
-  if (!connection) {
-    return null;
-  }
-  if (isConnectedConnectorAccount(connection)) {
-    const service = services.find((candidate) => candidate.id === connection.integrationId);
-    return service
-      ? {
-          id: service.id,
-          label: service.label,
-          connectionId,
-          target: connectorSetupTarget(service),
-        }
-      : null;
-  }
-  const provider = (await listConnectorProviders(context)).find(
-    (candidate) => catalogProviderAddress(candidate.service) === connectionId,
-  );
-  return provider
-    ? { id: provider.service, label: provider.displayName, connectionId, target: connectionId }
-    : null;
-}
-
-/**
- * A source with a connection to investigate: a connected discovered service, or a catalog
- * provider with the API connection the agent set it up at.
- */
-async function investigatedSource(
-  context: Readonly<RouterContextProvider>,
-  integrations: ConnectIntegrations,
-  services: readonly IntegrationOverview[],
-  source: string,
-) {
-  const connections = await listConnections(integrations);
-  const service = services.find((candidate) => candidate.id === source);
-  if (service) {
-    return isServiceConnected(service, connections)
-      ? {
-          id: service.id,
-          label: service.label,
-          subject: `integration ${service.id}`,
-          target: connectorSetupTarget(service),
-        }
-      : null;
-  }
-  const address = catalogProviderAddress(source);
-  if (!connections.some((connection) => connection.connectionId === address)) {
-    return null;
-  }
-  const provider = (await listConnectorProviders(context)).find(
-    (candidate) => candidate.service === source,
-  );
-  return provider
-    ? { id: provider.service, label: provider.displayName, subject: address, target: address }
-    : null;
+/** The connections a prompt names its source by: `api#airtable`, or several. */
+function connectionSubject(connections: readonly SourceConnection[]): string {
+  return connections.map((connection) => connection.connectionId).join(", ");
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = form.get("intent");
   const integrations = connectIntegrations(context);
-  const services = await integrations.discover();
+  const catalog = await readCatalog(context);
+  const { services } = catalog;
   const selectedScope = requireScopeSelection(context);
 
   // Paths are built from the scope rather than the request, whose URL is React Router's data
@@ -331,17 +406,16 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   if (intent === "create-workflow") {
     const connectionId = form.get("connectionId");
-    const source =
-      typeof connectionId === "string"
-        ? await connectedSource(context, integrations, services, connectionId)
-        : null;
-    if (!source) {
+    const source = catalogSources(catalog).find((candidate) =>
+      candidate.connections.some((connection) => connection.connectionId === connectionId),
+    );
+    if (!source || typeof connectionId !== "string") {
       return data({ error: "Choose a connected account." }, { status: 400 });
     }
     const timeZone = form.get("timeZone");
     content = workflowPrompt({
       service: source.label,
-      connectionId: source.connectionId,
+      connectionId,
       timeZone: typeof timeZone === "string" && timeZone !== "" ? timeZone : "UTC",
     });
     // The source opens again on its connected account, which `target` names.
@@ -352,16 +426,13 @@ export async function action({ request, context }: Route.ActionArgs) {
     continueAt = `${integrationsConnectPath(selectedScope)}/${encodeURIComponent(source.id)}?${search}`;
   } else if (intent === "investigate" || intent === "settings") {
     const source = form.get("source");
-    const investigated =
-      typeof source === "string"
-        ? await investigatedSource(context, integrations, services, source)
-        : null;
-    if (!investigated) {
+    const investigated = catalogSources(catalog).find((candidate) => candidate.id === source);
+    if (!investigated || investigated.connections.length === 0) {
       return data({ error: "Choose a connected source." }, { status: 400 });
     }
     content = (intent === "investigate" ? investigatePrompt : settingsPrompt)(
       investigated.label,
-      investigated.subject,
+      connectionSubject(investigated.connections),
     );
     // The source opens again on the account it was showing, which `target` names.
     const search = new URLSearchParams({ agent: "opened" });
@@ -387,7 +458,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       content = `Help me connect ${service.label} (integration ${service.id}) in this scope.`;
     } else if (provider) {
       sourceId = provider.service;
-      content = unconfiguredProviderPrompt(provider);
+      content = connectPrompt(provider);
     } else {
       return data({ error: "Choose a source to connect." }, { status: 400 });
     }
@@ -451,62 +522,78 @@ export default function BackofficeIntegrationsConnect({
   );
 }
 
+/** A source is connected once one of its connections works; a saved one may still wait on consent. */
+function isConnected(connections: readonly SourceConnection[]): boolean {
+  return connections.some((connection) => connection.ready);
+}
+
+/** A custom source's card names its connections, so a search for an address finds it. */
+function describeConnections(connections: readonly SourceConnection[]): string {
+  return connections
+    .map((connection) => `${connectionMethodLabels[connection.kind]} · ${connection.connectionId}`)
+    .join(", ");
+}
+
 function ConnectCatalog({
-  catalog: { services, providers },
+  catalog,
   selectedScope,
 }: {
-  catalog: Awaited<Route.ComponentProps["loaderData"]["catalog"]>;
+  catalog: Catalog;
   selectedScope: Route.ComponentProps["loaderData"]["selectedScope"];
 }) {
   const { source } = useParams();
   const connectPath = integrationsConnectPath(selectedScope);
   const navigation = useNavigation();
-  const open: ConnectSourceContext["service"] | null =
-    [
-      ...services.map(({ id, label, connected }) => ({ id, label, connected })),
-      ...providers.map(({ id, label, connectionId }) => ({
-        id,
-        label,
-        connected: connectionId !== null,
-      })),
-    ].find((candidate) => candidate.id === source) ?? null;
+  useReadAgainOnConnectionChange(catalog.connectionsVersion);
+  const open = catalogSources(catalog).find((candidate) => candidate.id === source) ?? null;
+  // Choosing the open source again closes it.
+  const linkTo = (candidate: { id: string; target: string | null }) =>
+    candidate.id === open?.id ? connectPath : connectSourcePath(connectPath, candidate);
 
   const items: SourceCatalogItem[] = [
-    ...services.map((service) => ({
-      id: service.id,
-      label: service.label,
-      description: service.description,
-      icon: service.iconUrl
-        ? { kind: "image" as const, url: service.iconUrl }
-        : { kind: "symbol" as const, name: BUILT_IN_SYMBOLS[service.id] ?? "box" },
-      categories: service.connected
-        ? [CONNECTED, POPULAR, ...service.categories]
-        : [POPULAR, ...service.categories],
-      status: service.connected ? CONNECTED.label : null,
-      // Choosing the open source again closes it.
-      to: service.id === open?.id ? connectPath : connectSourcePath(connectPath, service),
-    })),
-    ...providers.map((provider) => ({
-      id: provider.id,
-      label: provider.label,
-      description: provider.description,
-      icon: provider.iconUrl
-        ? { kind: "image" as const, url: provider.iconUrl }
-        : { kind: "symbol" as const, name: "box" as const },
-      categories:
-        provider.connectionId === null ? provider.categories : [CONNECTED, ...provider.categories],
-      status: provider.connectionId === null ? null : CONNECTED.label,
-      // A connected provider opens on its API connection; otherwise on the offer to set it up with
-      // the agent.
-      to:
-        provider.id === open?.id
-          ? connectPath
-          : `${connectPath}/${encodeURIComponent(provider.id)}${
-              provider.connectionId === null
-                ? ""
-                : `?${new URLSearchParams({ target: provider.connectionId })}`
-            }`,
-    })),
+    ...catalog.services.map((service) => {
+      const connected = isConnected(service.connections);
+      return {
+        id: service.id,
+        label: service.label,
+        description: service.description,
+        icon: service.iconUrl
+          ? { kind: "image" as const, url: service.iconUrl }
+          : { kind: "symbol" as const, name: BUILT_IN_SYMBOLS[service.id] ?? "box" },
+        categories: connected
+          ? [CONNECTED, POPULAR, ...service.categories]
+          : [POPULAR, ...service.categories],
+        status: connected ? CONNECTED.label : null,
+        to: linkTo(service),
+      };
+    }),
+    ...catalog.providers.map((provider) => {
+      const connected = isConnected(provider.connections);
+      return {
+        id: provider.id,
+        label: provider.label,
+        description: provider.description,
+        icon: provider.iconUrl
+          ? { kind: "image" as const, url: provider.iconUrl }
+          : { kind: "symbol" as const, name: "box" as const },
+        categories: connected ? [CONNECTED, ...provider.categories] : provider.categories,
+        status: connected ? CONNECTED.label : null,
+        to: linkTo(provider),
+      };
+    }),
+    // Listed under Custom rather than Connected, so Custom has a group of its own to choose.
+    ...catalog.custom.map((custom) => {
+      const connected = isConnected(custom.connections);
+      return {
+        id: custom.id,
+        label: custom.label,
+        description: describeConnections(custom.connections),
+        icon: { kind: "symbol" as const, name: "tool" as const },
+        categories: connected ? [CUSTOM, CONNECTED] : [CUSTOM],
+        status: connected ? CONNECTED.label : null,
+        to: linkTo(custom),
+      };
+    }),
   ];
 
   return (
@@ -525,24 +612,26 @@ function ConnectCatalog({
                     {
                       service: open,
                       connectPath,
+                      selectedScope,
                     } satisfies ConnectSourceContext
                   }
                 />
               ),
-              action: open.connected ? (
-                <Form method="post" action={connectPath}>
-                  <input type="hidden" name="source" value={open.id} />
-                  <IconButton
-                    type="submit"
-                    name="intent"
-                    value="settings"
-                    label={`${open.label} settings`}
-                    disabled={navigation.state !== "idle"}
-                  >
-                    <Icon name="settings" className="size-4" />
-                  </IconButton>
-                </Form>
-              ) : null,
+              action:
+                open.connections.length > 0 ? (
+                  <Form method="post" action={connectPath}>
+                    <input type="hidden" name="source" value={open.id} />
+                    <IconButton
+                      type="submit"
+                      name="intent"
+                      value="settings"
+                      label={`${open.label} settings`}
+                      disabled={navigation.state !== "idle"}
+                    >
+                      <Icon name="settings" className="size-4" />
+                    </IconButton>
+                  </Form>
+                ) : null,
             }
       }
     />
