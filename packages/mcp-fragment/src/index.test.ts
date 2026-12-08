@@ -6,6 +6,7 @@ import { buildDatabaseFragmentsTest, drainDurableHooks } from "@fragno-dev/test"
 import { mcpFragmentDefinition } from "./definition";
 import { createMcpFragmentClients } from "./index";
 import { parseSecretPayload, stringifySecretPayload } from "./mcp-api";
+import { mcpOAuthClientMetadataDocument } from "./mcp-types";
 import { mcpRoutesFactory } from "./routes";
 import { mcpSchema } from "./schema";
 import {
@@ -15,9 +16,23 @@ import {
 
 const bearerToken = "secret";
 const oauthRedirectUri = "https://app.test/oauth/callback";
+const oauthClientMetadataUrl = "https://app.test/oauth/client-metadata.json";
 const onServerConfigurationChanged = vi.fn();
 const onServerConfigurationDeleted = vi.fn();
 const onServerReadinessChanged = vi.fn();
+
+/** Serves the app's Client ID Metadata Document, as an integrator would at its URL. */
+async function serveMetadataDocument(clientId: string) {
+  return clientId === oauthClientMetadataUrl
+    ? Response.json(
+        mcpOAuthClientMetadataDocument({
+          clientId: new URL(clientId),
+          clientName: "Test app",
+          redirectUri: new URL(oauthRedirectUri),
+        }),
+      )
+    : new Response("Not found", { status: 404 });
+}
 
 async function readinessChanges(fragment: McpTestFragmentResult["fragment"]) {
   await drainDurableHooks(fragment);
@@ -37,6 +52,7 @@ const buildMcpTest = async (options: { allowedOAuthRedirectUris?: (url: URL) => 
       instantiate(mcpFragmentDefinition)
         .withConfig({
           ...(allowedOAuthRedirectUris ? { allowedOAuthRedirectUris } : {}),
+          oauthClientMetadataUrl: () => new URL(oauthClientMetadataUrl),
           onServerConfigurationChanged,
           onServerConfigurationDeleted,
           onServerReadinessChanged,
@@ -94,6 +110,48 @@ async function readAuthSecret(fragmentResult: McpTestFragmentResult, serverId: s
       )
       .executeRetrieve()
   )[0];
+}
+
+/** Starts consent for a server and returns its authorization link. */
+async function startConsent(fragment: McpTestFragmentResult["fragment"], slug: string) {
+  const started = await fragment.callRoute("POST", "/servers/:slug/auth/start", {
+    pathParams: { slug },
+    query: { redirectUri: oauthRedirectUri },
+    body: { discardTokens: false },
+  });
+  assert(started.type === "json");
+  return started.data.authorizationUrl;
+}
+
+/** Consents at the provider and returns to the callback, as the browser would. */
+async function finishConsent(
+  fragment: McpTestFragmentResult["fragment"],
+  authorizationUrl: string,
+) {
+  const authorize = await fetch(authorizationUrl, { redirect: "manual" });
+  const location = authorize.headers.get("location");
+  assert(location, `authorization failed with ${authorize.status}`);
+  const callback = await fragment.callRoute("GET", "/oauth/callback", {
+    query: Object.fromEntries(new URL(location).searchParams),
+  });
+  assert(callback.type === "json", JSON.stringify(callback));
+}
+
+function clientIdOf(authorizationUrl: string) {
+  return new URL(authorizationUrl).searchParams.get("client_id");
+}
+
+/** Replaces the stored access token with an expired one the server rejects, forcing a refresh. */
+async function expireAccessToken(fragmentResult: McpTestFragmentResult, slug: string) {
+  const authSecret = await readAuthSecret(fragmentResult, slug);
+  assert(authSecret);
+  const payload = parseSecretPayload<{ tokens: { access_token: string } }>(authSecret.payload);
+  payload.tokens.access_token = "stale-access-token";
+  const expire = fragmentResult.db.createUnitOfWork("expire").forSchema(mcpSchema);
+  expire.update("secret", authSecret.id, (b) =>
+    b.set({ payload: stringifySecretPayload(payload), expiresAt: new Date(Date.now() - 1_000) }),
+  );
+  await expire.executeMutations();
 }
 
 async function completeOAuthFlow(
@@ -1358,18 +1416,7 @@ describe("mcp-fragment", () => {
 
       // A stale access token makes the next operation refresh with the forgotten client.
       oauthServer.forgetRegisteredClients();
-      const authSecret = await readAuthSecret(setup.fragments.mcp, slug);
-      assert(authSecret);
-      const payload = parseSecretPayload<{ tokens: { access_token: string } }>(authSecret.payload);
-      payload.tokens.access_token = "stale-access-token";
-      const expire = setup.fragments.mcp.db.createUnitOfWork("expire").forSchema(mcpSchema);
-      expire.update("secret", authSecret.id, (b) =>
-        b.set({
-          payload: stringifySecretPayload(payload),
-          expiresAt: new Date(Date.now() - 1_000),
-        }),
-      );
-      await expire.executeMutations();
+      await expireAccessToken(setup.fragments.mcp, slug);
       const rejected = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
         pathParams: { slug },
         body: { name: "echo", arguments: { text: "with a forgotten client" } },
@@ -1390,6 +1437,210 @@ describe("mcp-fragment", () => {
       expect(called.data).toMatchObject({ structuredContent: { echoed: "with a new client" } });
     } finally {
       await oauthServer.close();
+    }
+  });
+
+  test("a server that stops registering clients accepts the metadata document URL on the next consent", async () => {
+    const oauthServer = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      oauth: true,
+      enableJsonResponse: true,
+      requiredBearerToken: "documented-client-access-token",
+    });
+    const slug = "documented-client";
+    try {
+      await createServer(fragment, {
+        slug,
+        endpointUrl: oauthServer.endpointUrl,
+        auth: { type: "oauth" },
+      });
+      const registered = await startConsent(fragment, slug);
+      assert(clientIdOf(registered) === "test-client-1");
+      await finishConsent(fragment, registered);
+
+      oauthServer.identifyClients({
+        registration: false,
+        metadataDocuments: serveMetadataDocument,
+      });
+      const documented = await startConsent(fragment, slug);
+      expect(clientIdOf(documented)).toBe(oauthClientMetadataUrl);
+      await finishConsent(fragment, documented);
+
+      // A stale access token makes the next operation refresh, presenting the document URL too.
+      await expireAccessToken(setup.fragments.mcp, slug);
+      const tokenRequests = oauthServer.getTokenRequestCount();
+      const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+        pathParams: { slug },
+        body: { name: "echo", arguments: { text: "with a documented client" } },
+      });
+      assert(called.type === "json");
+      expect(called.data).toMatchObject({
+        structuredContent: { echoed: "with a documented client" },
+      });
+      expect(oauthServer.getTokenRequestCount()).toBe(tokenRequests + 1);
+    } finally {
+      await oauthServer.close();
+    }
+  });
+
+  test("a pending consent keeps its own client until it completes", async () => {
+    const oauthServer = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      oauth: true,
+      enableJsonResponse: true,
+      requiredBearerToken: "pending-client-access-token",
+    });
+    const slug = "pending-client";
+    const echo = async (text: string) => {
+      const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+        pathParams: { slug },
+        body: { name: "echo", arguments: { text } },
+      });
+      assert(called.type === "json", JSON.stringify(called));
+      expect(called.data).toMatchObject({ structuredContent: { echoed: text } });
+    };
+    try {
+      await createServer(fragment, {
+        slug,
+        endpointUrl: oauthServer.endpointUrl,
+        auth: { type: "oauth" },
+      });
+      await finishConsent(fragment, await startConsent(fragment, slug));
+      const registered = await startConsent(fragment, slug);
+      oauthServer.identifyClients({ registration: true, metadataDocuments: serveMetadataDocument });
+      const documented = await startConsent(fragment, slug);
+      expect([clientIdOf(registered), clientIdOf(documented)]).toEqual([
+        "test-client-1",
+        oauthClientMetadataUrl,
+      ]);
+
+      // The server binds refresh tokens to their client, so this refresh needs the registered one.
+      await expireAccessToken(setup.fragments.mcp, slug);
+      await echo("while a consent with another client is pending");
+
+      // Each link completes with the client it was made with, whichever started last.
+      await finishConsent(fragment, registered);
+      await finishConsent(fragment, documented);
+      await expireAccessToken(setup.fragments.mcp, slug);
+      await echo("with the client of the consent that completed last");
+    } finally {
+      await oauthServer.close();
+    }
+  });
+
+  test("a server that stops accepting metadata documents gets a registered client on the next consent", async () => {
+    const oauthServer = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      oauth: true,
+      enableJsonResponse: true,
+      requiredBearerToken: "registered-again-access-token",
+    });
+    oauthServer.identifyClients({ registration: false, metadataDocuments: serveMetadataDocument });
+    const slug = "registered-again";
+    try {
+      await createServer(fragment, {
+        slug,
+        endpointUrl: oauthServer.endpointUrl,
+        auth: { type: "oauth" },
+      });
+      const documented = await startConsent(fragment, slug);
+      expect(clientIdOf(documented)).toBe(oauthClientMetadataUrl);
+      await finishConsent(fragment, documented);
+
+      oauthServer.identifyClients({ registration: true, metadataDocuments: null });
+      const registered = await startConsent(fragment, slug);
+      assert(clientIdOf(registered) === "test-client-1");
+      await finishConsent(fragment, registered);
+      const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+        pathParams: { slug },
+        body: { name: "echo", arguments: { text: "registered again" } },
+      });
+      assert(called.type === "json");
+    } finally {
+      await oauthServer.close();
+    }
+  });
+
+  test("a registered client with a URL client ID is kept across consents", async () => {
+    const oauthServer = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      oauth: true,
+      enableJsonResponse: true,
+      requiredBearerToken: "url-client-access-token",
+      registeredClientIdPrefix: "https://clients.example/",
+    });
+    const slug = "url-client";
+    try {
+      await createServer(fragment, {
+        slug,
+        endpointUrl: oauthServer.endpointUrl,
+        auth: { type: "oauth" },
+      });
+      const first = await startConsent(fragment, slug);
+      await finishConsent(fragment, first);
+      const second = await startConsent(fragment, slug);
+      expect([clientIdOf(first), clientIdOf(second)]).toEqual([
+        "https://clients.example/1",
+        "https://clients.example/1",
+      ]);
+    } finally {
+      await oauthServer.close();
+    }
+  });
+
+  test("a configured client secret is not offered to a different authorization server", async () => {
+    const client = {
+      requiredClientId: "configured-client",
+      requiredClientSecret: "configured-secret",
+    };
+    const oauthServer = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      oauth: true,
+      enableJsonResponse: true,
+      requiredBearerToken: "configured-access-token",
+      disableDynamicRegistration: true,
+      ...client,
+    });
+    const otherServer = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      oauth: true,
+      disableDynamicRegistration: true,
+      ...client,
+    });
+    const slug = "configured-client";
+    const auth = {
+      type: "oauth" as const,
+      clientId: client.requiredClientId,
+      clientSecret: client.requiredClientSecret,
+    };
+    try {
+      await createServer(fragment, { slug, endpointUrl: oauthServer.endpointUrl, auth });
+      // The first consent stays pending, so the server has no discovery of its own yet.
+      await startConsent(fragment, slug);
+
+      const otherOrigin = new URL(otherServer.endpointUrl).origin;
+      oauthServer.setAuthorizationServer(otherOrigin);
+      const refused = await fragment.callRoute("POST", "/servers/:slug/auth/start", {
+        pathParams: { slug },
+        query: { redirectUri: oauthRedirectUri },
+        body: { discardTokens: false },
+      });
+      assert(refused.type === "error");
+      expect(refused.error).toMatchObject({
+        code: "OAUTH_ERROR",
+        message: expect.stringContaining("reconfigure the client"),
+      });
+
+      // Reconfiguring confirms the client for whichever server the endpoint names now.
+      const replaced = await fragment.callRoute("PUT", "/servers/:slug/configuration", {
+        pathParams: { slug },
+        body: { endpointUrl: oauthServer.endpointUrl, auth },
+      });
+      assert(replaced.type === "json");
+      expect(new URL(await startConsent(fragment, slug)).origin).toBe(otherOrigin);
+    } finally {
+      await oauthServer.close();
+      await otherServer.close();
     }
   });
 
@@ -1720,6 +1971,7 @@ describe("mcp-fragment", () => {
         instantiate(mcpFragmentDefinition)
           .withConfig({
             allowedEndpointUrls: () => false,
+            oauthClientMetadataUrl: () => null,
           })
           .withRoutes([mcpRoutesFactory]),
       )

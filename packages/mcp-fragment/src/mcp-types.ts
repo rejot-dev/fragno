@@ -5,6 +5,12 @@ export interface McpFragmentConfig {
   allowedEndpointUrls?: (url: URL) => boolean;
   /** Allows OAuth callback URLs. OAuth start is rejected when this policy is omitted. */
   allowedOAuthRedirectUris?: (url: URL) => boolean;
+  /**
+   * Where the integrator serves `mcpOAuthClientMetadataDocument` for an allowed OAuth callback URL,
+   * or null where it serves none. Authorization servers that fetch such documents identify the
+   * client by this URL instead of registering it, and some, like Moneybird, register no clients.
+   */
+  oauthClientMetadataUrl: (redirectUri: URL) => URL | null;
   /** Optional fetch implementation for tests/custom runtimes. */
   fetch?: typeof fetch;
 }
@@ -107,6 +113,26 @@ export const mcpOAuthRedirectUriSchema = z.url().refine((value) => {
   const protocol = new URL(value).protocol;
   return protocol === "https:" || protocol === "http:";
 }, "MCP OAuth redirect URI must use HTTP or HTTPS");
+
+/**
+ * The Client ID Metadata Document to serve at `clientId`, the URL `oauthClientMetadataUrl` returns
+ * for `redirectUri`. Authorization servers reject a document whose `client_id` is not that URL.
+ */
+export function mcpOAuthClientMetadataDocument(input: {
+  clientId: URL;
+  clientName: string;
+  redirectUri: URL;
+}) {
+  return {
+    client_id: input.clientId.toString(),
+    client_name: input.clientName,
+    redirect_uris: [input.redirectUri.toString()],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    // Anyone can read the document, so the client it describes has no secret.
+    token_endpoint_auth_method: "none",
+  };
+}
 
 export const oauthStartInputSchema = z.object({
   scope: z.string().optional(),

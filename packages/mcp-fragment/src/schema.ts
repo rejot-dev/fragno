@@ -62,5 +62,13 @@ export const mcpSchema = schema("mcp-fragment", (s) => {
     .alterTable("oauthState", (t) =>
       // States are retained after use, so pending reads seek the newest live one instead of scanning.
       t.createIndex("idx_oauth_state_pending", ["serverId", "consumedAt", "expiresAt"]),
+    )
+    .alterTable("oauthState", (t) =>
+      // A consent keeps the discovery and client its link was made with, and the server takes them
+      // over only when it completes. Null only for states started before then; those cannot be
+      // completed or resumed.
+      t
+        .addColumn("discoveryPayload", column("text").nullable())
+        .addColumn("clientPayload", column("text").nullable()),
     );
 });

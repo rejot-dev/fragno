@@ -29,6 +29,8 @@ import {
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { loader as mcpOAuthClientMetadataLoader } from "@/routes/api/mcp-oauth-client-metadata";
+import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { ApiObject } from "../../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../../workers/app-installations-object";
@@ -810,7 +812,7 @@ test("OAuth setup resumes source-owned consent, reauthorizes, and recovers from 
           expect(run.result).toMatchObject({
             blocked: {
               status: "blocked",
-              reason: expect.stringContaining("dynamic client registration"),
+              reason: expect.stringContaining("needs a pre-registered client"),
             },
             retried: { status: "blocked" },
             started: { status: "needs-authorization" },
@@ -829,6 +831,82 @@ test("OAuth setup resumes source-owned consent, reauthorizes, and recovers from 
           expect(ready.result).toMatchObject({
             checked: { status: "ready" },
             echoed: { structuredContent: { echoed: "static" } },
+          });
+        },
+      ),
+    ],
+  }));
+});
+
+/** The provider fetches the document a URL client ID names from Backoffice's public route. */
+function fetchClientMetadataDocument(ctx: BackofficeScenarioContext) {
+  return async (clientId: string) => {
+    const request = new Request(clientId);
+    // The loader reads the requested path; React Router's params decode its segment twice.
+    return mcpOAuthClientMetadataLoader({
+      request,
+      context: createBackofficeRouterContextProvider(request, {
+        runtime: ctx.runtime.services,
+        kernel: new BackofficeKernel(ctx.runtime.services),
+        env: ctx.runtime.env as unknown as CloudflareEnv,
+        ctx: {} as ExecutionContext,
+      }),
+    } as never);
+  };
+}
+
+test("a provider that stops registering clients accepts Leyway's client metadata document on reauthorization", async () => {
+  // An ID with an escaped character, so the document's URL holds an escaped escape.
+  const scope = { kind: "user", userId: "mcp/user", jurisdiction: null } as const;
+  const connectionId = "mcp#docs";
+  const metadataDocumentUrl =
+    "https://example.com/api/mcp/user%3Amcp%252Fuser/oauth/client-metadata.json";
+  await runMcpIntegrationScenario("memory", (providers) => ({
+    name: "MCP OAuth with Leyway's client metadata document",
+    setup: ({ given }) => [given.auth.user({ id: scope.userId, email: "mcp@example.test" })],
+    steps: ({ then }) => [
+      then.assert("consent uses a client the provider registered", async (ctx) => {
+        const started = await ctx.runCodemode({
+          scope,
+          code: `async () => await integrations.setup({ kind: "input", connectionId: ${JSON.stringify(connectionId)}, input: {
+            type: "oauth", name: "Docs", endpointUrl: ${JSON.stringify(`${oauthOrigin}/mcp`)},
+          } })`,
+        });
+        const progress = integrationSetupProgressSchema.parse(started.result);
+        assert(progress.status === "needs-authorization");
+        assert(
+          new URL(progress.authorizationUrl).searchParams.get("client_id") === "test-client-1",
+        );
+        await completeConsent(ctx, scope, providers.oauth, progress.authorizationUrl);
+      }),
+      then.assert(
+        "once the provider forgets it, reauthorization names the document and consent completes",
+        async (ctx) => {
+          providers.oauth.identifyClients({
+            registration: false,
+            metadataDocuments: fetchClientMetadataDocument(ctx),
+          });
+          const run = await ctx.runCodemode({
+            scope,
+            code: `async () => await integrations.reconfigure({ kind: "input", connectionId: ${JSON.stringify(connectionId)}, input: { reauthorize: true } })`,
+          });
+          const progress = integrationSetupProgressSchema.parse(run.result);
+          assert(progress.status === "needs-authorization");
+          expect(new URL(progress.authorizationUrl).searchParams.get("client_id")).toBe(
+            metadataDocumentUrl,
+          );
+          await completeConsent(ctx, scope, providers.oauth, progress.authorizationUrl);
+          await ctx.drain();
+          const ready = await ctx.runCodemode({
+            scope,
+            code: `async () => ({
+              checked: await integrations.setup({ kind: "check", connectionId: ${JSON.stringify(connectionId)} }),
+              echoed: await integrations.execute({ connectionId: ${JSON.stringify(connectionId)}, actionId: "echo", input: { text: "documented" } }),
+            })`,
+          });
+          expect(ready.result).toMatchObject({
+            checked: { status: "ready" },
+            echoed: { structuredContent: { echoed: "documented" } },
           });
         },
       ),

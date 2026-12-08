@@ -136,6 +136,8 @@ async function startServer(options: Parsed["options"], logger: Logger): Promise<
   const fragment = createMcpFragment(
     {
       allowedOAuthRedirectUris: (url) => url.toString() === oauthRedirectUri,
+      // Authorization servers cannot fetch a document from this loopback server.
+      oauthClientMetadataUrl: () => null,
     },
     { mountRoute: fragmentMountRoute, databaseNamespace: "mcp-fragment" },
   );

@@ -28,18 +28,43 @@ as elicitation, sampling, subscriptions, or the tasks extension.
 import { createMcpFragment } from "@fragno-dev/mcp-fragment";
 
 const oauthRedirectUri = "https://app.example.com/mcp/oauth/callback";
+const oauthClientMetadataUrl = "https://app.example.com/mcp/oauth/client-metadata.json";
 const fragment = createMcpFragment(
   {
     // Optional SSRF/tenant allow-list hook.
     allowedEndpointUrls: (url) => url.protocol === "https:",
     // OAuth start is denied unless the callback is explicitly allowed.
     allowedOAuthRedirectUris: (url) => url.toString() === oauthRedirectUri,
+    // Where you serve the Client ID Metadata Document for a callback, or `() => null` if you
+    // serve none. Servers that accept such documents then identify your app by this URL
+    // instead of registering a client.
+    oauthClientMetadataUrl: () => new URL(oauthClientMetadataUrl),
   },
   {
     databaseAdapter: yourDatabaseAdapter,
   },
 );
 ```
+
+Serve the document at that URL, publicly and over HTTPS:
+
+```ts
+import { mcpOAuthClientMetadataDocument } from "@fragno-dev/mcp-fragment/types";
+
+Response.json(
+  mcpOAuthClientMetadataDocument({
+    clientId: new URL(oauthClientMetadataUrl),
+    clientName: "Your app",
+    redirectUri: new URL(oauthRedirectUri),
+  }),
+);
+```
+
+Consent chooses the client against the server's current metadata: a document URL where the server
+accepts one, the stored registration or a new one otherwise, and always a configured client ID. A
+pending consent keeps its own discovery and client, which replace the server's only when it
+completes. A configured client secret is bound to the authorization server its first consent offers
+it to and never offered to another; reconfigure the client when the endpoint names a new one.
 
 ## Hooks
 

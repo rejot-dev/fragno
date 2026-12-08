@@ -21,6 +21,24 @@ export const appendBackofficeScopeQuery = (url: URL, scope: BackofficeContextSco
   url.searchParams.set("scope", backofficeScopePathSegment(scope));
 };
 
+/**
+ * The scope segment of a public fragment path, decoded once as written. React Router's params
+ * decode it twice, which corrupts segments naming IDs that hold escaped characters.
+ */
+export function scopedPublicPathSegment(pathname: string, publicPrefix: string): string | null {
+  const encoded = pathname.startsWith(`${publicPrefix}/`)
+    ? pathname.slice(publicPrefix.length + 1).split("/")[0]
+    : undefined;
+  if (!encoded) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    return null;
+  }
+}
+
 /** Decodes only the scope segment, preserving the suffix for exact public ingress matching. */
 export function scopedPublicFragmentPathSuffix({
   pathname,
@@ -213,6 +231,20 @@ export function isScopedPublicOAuthRedirectUriAllowed({
 
   const scopePathSegment = callbackPath.slice(callbackPrefix.length, -callbackSuffix.length);
   return scopePathSegment.length > 0 && !scopePathSegment.includes("/");
+}
+
+/**
+ * Where Backoffice serves the Client ID Metadata Document for an MCP OAuth callback: beside it, so
+ * each scope is its own client. Authorization servers fetch the document, which needs HTTPS, so a
+ * local origin serves none and servers register a client instead.
+ */
+export function mcpOAuthClientMetadataUrl(redirectUri: URL): URL | null {
+  if (redirectUri.protocol !== "https:") {
+    return null;
+  }
+  const url = new URL(redirectUri);
+  url.pathname = url.pathname.replace(/\/oauth\/callback$/, "/oauth/client-metadata.json");
+  return url;
 }
 
 // A Connector consent started in the Connect wizard returns one segment deeper, under `connect/`.

@@ -14,6 +14,7 @@ export type McpConfig = Pick<
   McpFragmentConfig,
   | "allowedOAuthRedirectUris"
   | "fetch"
+  | "oauthClientMetadataUrl"
   | "onServerConfigurationChanged"
   | "onServerConfigurationDeleted"
   | "onServerReadinessChanged"
@@ -28,6 +29,7 @@ export function createMcpServer(
     {
       allowedOAuthRedirectUris: config.allowedOAuthRedirectUris,
       fetch: config.fetch,
+      oauthClientMetadataUrl: config.oauthClientMetadataUrl,
       onServerConfigurationChanged: config.onServerConfigurationChanged,
       onServerConfigurationDeleted: config.onServerConfigurationDeleted,
       onServerReadinessChanged: config.onServerReadinessChanged,

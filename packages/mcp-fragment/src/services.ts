@@ -1,4 +1,9 @@
-import { auth, type OAuthTokens } from "@modelcontextprotocol/client";
+import {
+  auth,
+  type OAuthClientInformationMixed,
+  type OAuthDiscoveryState,
+  type OAuthTokens,
+} from "@modelcontextprotocol/client";
 
 import { parseSecretPayload, stringifySecretPayload, type McpClientAuth } from "./mcp-api";
 import type { AuthConfig, McpAuthStatus, McpFragmentConfig } from "./mcp-types";
@@ -6,6 +11,7 @@ import {
   BufferedOAuthClientProvider,
   type OAuthProviderChanges,
   type OAuthProviderSnapshot,
+  type StoredOAuthClient,
 } from "./oauth-provider";
 
 /** A buffered OAuth secret is kept, replaced, or removed because the server rejected it. */
@@ -80,6 +86,8 @@ type StoredAuthPayload =
       type: "oauth";
       tokens?: OAuthTokens;
       redirectUri?: string;
+      /** The issuer the configured client secret was first offered to; see `withClientIssuer`. */
+      clientIssuer?: string;
     })
   | {
       type: "client_credentials";
@@ -173,14 +181,29 @@ export function mcpAuthReadyUntil(
   return new Date(new Date(authSecret.expiresAt).getTime() - TOKEN_EXPIRY_SKEW_MS);
 }
 
-/**
- * Projects the newest unexpired, unconsumed state; any such state completes the same server.
- * States started before links were retained have no URL and cannot be resumed.
- */
+/** A state's link, discovery, and client; null in states started before they were retained. */
+type OAuthStateConsent = {
+  authorizationUrl: string | null;
+  discoveryPayload: string | null;
+  clientPayload: string | null;
+};
+
+/** Whether a state can complete: states started before consent kept its own link, discovery, and client cannot. */
+export function isCompletableOAuthState<T extends OAuthStateConsent>(
+  state: T,
+): state is T & { authorizationUrl: string; discoveryPayload: string; clientPayload: string } {
+  return (
+    state.authorizationUrl !== null &&
+    state.discoveryPayload !== null &&
+    state.clientPayload !== null
+  );
+}
+
+/** Projects the newest unexpired, unconsumed state; any such state completes the same server. */
 export function pendingOAuthLink(
-  state: { authorizationUrl: string | null; expiresAt: Date } | null,
+  state: (OAuthStateConsent & { expiresAt: Date }) | null,
 ): { authorizationUrl: string; expiresAt: Date } | null {
-  return state?.authorizationUrl
+  return state && isCompletableOAuthState(state)
     ? { authorizationUrl: state.authorizationUrl, expiresAt: state.expiresAt }
     : null;
 }
@@ -197,9 +220,37 @@ export function resolveOAuthStartClient(
     scope: input.scope ?? configured?.scopes?.join(" "),
     // A client ID and secret belong together; never pair an override with a stored secret.
     ...(input.clientId
-      ? { clientId: input.clientId, clientSecret: input.clientSecret }
-      : { clientId: configured?.clientId, clientSecret: configured?.clientSecret }),
+      ? { clientId: input.clientId, clientSecret: input.clientSecret, clientIssuer: undefined }
+      : {
+          clientId: configured?.clientId,
+          clientSecret: configured?.clientSecret,
+          clientIssuer: configured?.clientIssuer,
+        }),
   };
+}
+
+/**
+ * Binds the configured client secret to the issuer its first consent offers it to, so a later
+ * consent refuses another issuer even while the first is pending and the server has no discovery
+ * of its own. Reconfiguring replaces the payload and with it the binding. Null when there is no
+ * configured secret or it is bound already.
+ */
+export function withClientIssuer(payload: string, issuer: string): string | null {
+  const auth = parseSecretPayload<StoredAuthPayload>(payload);
+  return auth.type === "oauth" && auth.clientSecret !== undefined && auth.clientIssuer === undefined
+    ? stringifySecretPayload({ ...auth, clientIssuer: issuer })
+    : null;
+}
+
+/** Reads a stored client; clients stored before their source was kept were registered or configured. */
+function parseStoredClient(payload: string): StoredOAuthClient {
+  const stored = parseSecretPayload<StoredOAuthClient | OAuthClientInformationMixed>(payload);
+  return "source" in stored ? stored : { source: "registration", information: stored };
+}
+
+function storedClientOf(secrets: Pick<SecretRecord, "kind" | "payload">[]) {
+  const secret = secretByKind(secrets, "oauth-client");
+  return secret ? parseStoredClient(secret.payload) : undefined;
 }
 
 /** Clearing OAuth consent keeps the configured client and scopes for the next start. */
@@ -220,6 +271,18 @@ async function parseSecretKind<T>(
   return secret ? parseSecretPayload<T>(secret.payload) : undefined;
 }
 
+/** The issuer a discovery found, comparable across trailing-slash spellings. */
+function discoveredIssuer(state: OAuthDiscoveryState | undefined): string | undefined {
+  const issuer = state?.authorizationServerMetadata?.issuer ?? state?.authorizationServerUrl;
+  return issuer === undefined ? undefined : new URL(issuer).href;
+}
+
+/**
+ * Starts consent against freshly discovered metadata and returns what its pending state keeps:
+ * the link, the PKCE verifier, and the discovery and client the link was made with. Nothing
+ * server-wide changes until the callback completes, so an abandoned consent leaves the working
+ * client and tokens alone and concurrent consents each complete with their own client.
+ */
 export async function createOAuthStartSnapshot(args: {
   config: McpFragmentConfig;
   server: { id: { toString(): string } | string; endpointUrl: string };
@@ -229,10 +292,18 @@ export async function createOAuthStartSnapshot(args: {
   scope?: string;
   clientId?: string;
   clientSecret?: string;
+  clientIssuer: string | undefined;
 }): Promise<{
   authorizationUrl: URL;
-  changes: Awaited<ReturnType<typeof prepareOAuthChanges>>;
+  oauthState: NonNullable<OAuthProviderChanges["oauthState"]>;
+  issuer: string;
+  discoveryPayload: string;
+  clientPayload: string;
 }> {
+  const savedDiscovery = await parseSecretKind<OAuthDiscoveryState>(
+    args.secrets,
+    "oauth-discovery",
+  );
   const snapshot: OAuthProviderSnapshot = {
     serverId: args.server.id.toString(),
     endpointUrl: args.server.endpointUrl,
@@ -241,8 +312,14 @@ export async function createOAuthStartSnapshot(args: {
     stateId: args.stateId,
     clientId: args.clientId,
     clientSecret: args.clientSecret,
-    clientInformation: await parseSecretKind(args.secrets, "oauth-client"),
-    discoveryState: await parseSecretKind(args.secrets, "oauth-discovery"),
+    startingConsent: {
+      clientMetadataUrl:
+        args.config.oauthClientMetadataUrl(new URL(args.redirectUri))?.toString() ?? null,
+    },
+    clientInformation: storedClientOf(args.secrets),
+    // Consent discovers the server again: since the last discovery it may have changed how it
+    // identifies clients, and the client chosen now is used until the next consent.
+    discoveryState: undefined,
   };
   const provider = new BufferedOAuthClientProvider(snapshot);
   await auth(provider, {
@@ -251,10 +328,35 @@ export async function createOAuthStartSnapshot(args: {
     fetchFn: args.config.fetch,
   });
   const authorizationUrl = provider.changes.authorizationUrl;
+  const oauthState = provider.changes.oauthState;
+  const discoveryState = provider.discoveryState();
+  const client = provider.storedClient();
   if (!authorizationUrl) {
     throw new Error("OAuth authorization did not produce a redirect URL");
   }
-  return { authorizationUrl, changes: await prepareOAuthChanges(provider.changes) };
+  const issuer = discoveredIssuer(discoveryState);
+  if (!oauthState || issuer === undefined || !client) {
+    throw new Error("OAuth authorization did not settle its verifier, discovery, and client");
+  }
+  // A configured secret was issued by the server it was configured for. Starting consent has sent
+  // it nowhere yet; completing it would send it to the new server's token endpoint. Servers
+  // configured before secrets were bound fall back to the issuer their last consent used.
+  const boundIssuer =
+    args.clientSecret === undefined
+      ? undefined
+      : (args.clientIssuer ?? discoveredIssuer(savedDiscovery));
+  if (boundIssuer !== undefined && issuer !== boundIssuer) {
+    throw new Error(
+      "The MCP server names a different authorization server than its configured OAuth client was issued by; reconfigure the client before consenting.",
+    );
+  }
+  return {
+    authorizationUrl,
+    oauthState,
+    issuer,
+    discoveryPayload: stringifySecretPayload(discoveryState),
+    clientPayload: stringifySecretPayload(client),
+  };
 }
 
 export async function createOAuthCallbackSnapshot(args: {
@@ -269,6 +371,8 @@ export async function createOAuthCallbackSnapshot(args: {
     scope?: string | null;
     expiresAt: Date | string;
     consumedAt?: Date | string | null;
+    discoveryPayload: string;
+    clientPayload: string;
   };
   server: { id: { toString(): string } | string; endpointUrl: string };
   secrets: Pick<SecretRecord, "kind" | "payload">[];
@@ -283,9 +387,10 @@ export async function createOAuthCallbackSnapshot(args: {
     redirectUrl: args.state.redirectUri,
     scope: args.state.scope ?? undefined,
     stateId: args.stateId,
-    clientInformation: await parseSecretKind(args.secrets, "oauth-client"),
+    // The exchange binds to the issuer and client this consent's link was made with.
+    clientInformation: parseStoredClient(args.state.clientPayload),
     tokens: authPayload?.tokens,
-    discoveryState: await parseSecretKind(args.secrets, "oauth-discovery"),
+    discoveryState: parseSecretPayload(args.state.discoveryPayload),
     oauthState: {
       id: args.state.id.toString(),
       codeVerifier: args.state.codeVerifier,
@@ -304,7 +409,12 @@ export async function createOAuthCallbackSnapshot(args: {
     fetchFn: args.config.fetch,
   });
   provider.consumeState();
-  const changes = await prepareOAuthChanges(provider.changes);
+  // The consent's discovery and client become the server's now that it completed.
+  const changes = await prepareOAuthChanges({
+    ...provider.changes,
+    clientInformation: provider.storedClient(),
+    discoveryState: provider.discoveryState(),
+  });
   return {
     ...changes,
     ...(changes.tokens
@@ -372,14 +482,13 @@ export async function createMcpOperationAuth(args: {
     if (!authPayload.tokens?.access_token) {
       return undefined;
     }
-    const clientSecret = secretByKind(args.secrets, "oauth-client");
     const discoverySecret = secretByKind(args.secrets, "oauth-discovery");
     const provider = new BufferedOAuthClientProvider({
       serverId: args.server.id.toString(),
       endpointUrl: args.server.endpointUrl,
       redirectUrl: authPayload.redirectUri,
       scope: authPayload.tokens.scope,
-      clientInformation: clientSecret ? parseSecretPayload(clientSecret.payload) : undefined,
+      clientInformation: storedClientOf(args.secrets),
       tokens: authPayload.tokens,
       discoveryState: discoverySecret ? parseSecretPayload(discoverySecret.payload) : undefined,
     });
@@ -434,14 +543,13 @@ export async function resolveMcpOperationAuth(args: {
       throw new Error("OAuth access token expired and no refresh token is available");
     }
 
-    const clientSecret = secretByKind(args.secrets, "oauth-client");
     const discoverySecret = secretByKind(args.secrets, "oauth-discovery");
     const provider = new BufferedOAuthClientProvider({
       serverId: args.server.id.toString(),
       endpointUrl: args.server.endpointUrl,
       redirectUrl: authPayload.redirectUri,
       scope: authPayload.tokens.scope,
-      clientInformation: clientSecret ? parseSecretPayload(clientSecret.payload) : undefined,
+      clientInformation: storedClientOf(args.secrets),
       tokens: authPayload.tokens,
       discoveryState: discoverySecret ? parseSecretPayload(discoverySecret.payload) : undefined,
     });
