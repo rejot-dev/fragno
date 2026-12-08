@@ -8,10 +8,12 @@ import {
   createOAuthCallbackSnapshot,
   createMcpOperationAuth,
   createOAuthStartSnapshot,
+  isCompletableOAuthState,
   isMcpAuthReady,
   mcpAuthReadyUntil,
   resolveMcpOperationAuth,
   resolveOAuthStartClient,
+  withClientIssuer,
   withoutOAuthConsent,
   writeOAuthSecretChanges,
   type AuthPersistenceChanges,
@@ -309,7 +311,7 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
             if (!server) {
               return { found: false as const };
             }
-            const { authorizationUrl, changes } = await createOAuthStartSnapshot({
+            const started = await createOAuthStartSnapshot({
               config,
               server,
               secrets,
@@ -319,11 +321,10 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
             });
             return {
               found: true as const,
-              authorizationUrl: authorizationUrl.toString(),
               serverId: server.id.toString(),
               authMode: server.authMode,
               secrets,
-              changes,
+              started,
             };
           })
           .mutate(({ uow, retrieveResult }) => {
@@ -331,43 +332,28 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
               return { found: false as const };
             }
 
-            const upsertSecret = (kind: string, payload: string, expiresAt: Date | null) => {
-              const existing = retrieveResult.secrets.find((secret) => secret.kind === kind);
-              if (existing) {
-                uow.update("secret", existing.id, (b) =>
-                  b.set({ payload, expiresAt, updatedAt: b.now() }).check(),
-                );
-                return;
-              }
-              uow.create("secret", {
-                id: `${retrieveResult.serverId}:${kind}`,
-                serverId: retrieveResult.serverId,
-                kind,
-                payload,
-                expiresAt,
-              });
-            };
-
-            writeOAuthSecretChanges(retrieveResult.changes, {
-              upsert: (kind, payload) => {
-                upsertSecret(kind, payload, null);
-              },
-              remove: (kind) => {
-                const existing = retrieveResult.secrets.find((secret) => secret.kind === kind);
-                if (existing) {
-                  uow.delete("secret", existing.id);
-                }
-              },
-            });
+            const { started } = retrieveResult;
             const authSecret = retrieveResult.secrets.find((secret) => secret.kind === "auth");
-            if (input.discardTokens && authSecret) {
+            if (authSecret) {
               // Keeps the client configuration; only consent evidence is discarded.
-              const payload = withoutOAuthConsent(authSecret.payload);
-              uow.update("secret", authSecret.id, (b) =>
-                b.set({ payload, expiresAt: null, updatedAt: b.now() }).check(),
-              );
+              const kept = input.discardTokens
+                ? { payload: withoutOAuthConsent(authSecret.payload), expiresAt: null }
+                : { payload: authSecret.payload, expiresAt: authSecret.expiresAt ?? null };
+              // A client ID in the request overrides the configured client, whose secret then
+              // goes nowhere and stays unbound.
+              const bound =
+                input.clientId === undefined
+                  ? withClientIssuer(kept.payload, started.issuer)
+                  : null;
+              const after = { ...kept, payload: bound ?? kept.payload };
+              if (input.discardTokens || bound !== null) {
+                // Concurrent first consents conflict here, so the retry sees the other's binding.
+                uow.update("secret", authSecret.id, (b) =>
+                  b.set({ ...after, updatedAt: b.now() }).check(),
+                );
+              }
               const { authMode } = retrieveResult;
-              const ready = isMcpAuthReady(authMode, { payload, expiresAt: null });
+              const ready = isMcpAuthReady(authMode, after);
               if (ready !== isMcpAuthReady(authMode, authSecret)) {
                 uow.triggerHook("onServerReadinessChanged", {
                   serverId: retrieveResult.serverId,
@@ -375,19 +361,19 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
                 });
               }
             }
-            if (retrieveResult.changes.oauthState) {
-              uow.create("oauthState", {
-                id: retrieveResult.changes.oauthState.id,
-                serverId: retrieveResult.serverId,
-                // The link carries only the PKCE challenge, never the verifier.
-                authorizationUrl: retrieveResult.authorizationUrl,
-                codeVerifier: retrieveResult.changes.oauthState.codeVerifier,
-                redirectUri: retrieveResult.changes.oauthState.redirectUri,
-                scope: retrieveResult.changes.oauthState.scope ?? null,
-                expiresAt: retrieveResult.changes.oauthState.expiresAt,
-                consumedAt: null,
-              });
-            }
+            uow.create("oauthState", {
+              id: started.oauthState.id,
+              serverId: retrieveResult.serverId,
+              // The link carries only the PKCE challenge, never the verifier.
+              authorizationUrl: started.authorizationUrl.toString(),
+              codeVerifier: started.oauthState.codeVerifier,
+              redirectUri: started.oauthState.redirectUri,
+              scope: started.oauthState.scope ?? null,
+              expiresAt: started.oauthState.expiresAt,
+              consumedAt: null,
+              discoveryPayload: started.discoveryPayload,
+              clientPayload: started.clientPayload,
+            });
 
             return { found: true as const };
           })
@@ -395,7 +381,7 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
             retrieveResult.found
               ? {
                   found: true as const,
-                  authorizationUrl: retrieveResult.authorizationUrl,
+                  authorizationUrl: retrieveResult.started.authorizationUrl.toString(),
                 }
               : { found: false as const },
           )
@@ -425,7 +411,12 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
               ),
           )
           .transformRetrieve(async ([state, server, secrets, cache]) => {
-            if (!state || state.consumedAt || new Date(state.expiresAt).getTime() < Date.now()) {
+            if (
+              !state ||
+              state.consumedAt ||
+              new Date(state.expiresAt).getTime() < Date.now() ||
+              !isCompletableOAuthState(state)
+            ) {
               return { found: false as const, reason: "invalid_state" as const };
             }
             if (!server) {

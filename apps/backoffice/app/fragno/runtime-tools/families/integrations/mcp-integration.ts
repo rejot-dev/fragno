@@ -33,7 +33,10 @@ import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/objec
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { mcpCapability } from "@/fragno/backoffice-capabilities/capabilities/mcp";
 import type { McpFragment } from "@/fragno/mcp";
-import { mcpPublicAddress } from "@/fragno/scoped-public-fragment-routes";
+import {
+  mcpOAuthClientMetadataUrl,
+  mcpPublicAddress,
+} from "@/fragno/scoped-public-fragment-routes";
 
 import {
   isSuccessStatus,
@@ -254,7 +257,14 @@ function inspectMcpServer(
 function describeCallback(callbackUrl: string | null) {
   return callbackUrl === null
     ? "OAuth is unavailable: this deployment has no public origin for OAuth callbacks."
-    : `For OAuth with a pre-registered client, register this exact callback URL in the provider's OAuth app: ${callbackUrl}. Servers with dynamic client registration register it themselves.`;
+    : `For OAuth with a pre-registered client, register this exact callback URL in the provider's OAuth app: ${callbackUrl}. ${describeClientlessServers(callbackUrl)}`;
+}
+
+/** Which servers need no pre-registered client: documents identify one only over HTTPS. */
+function describeClientlessServers(callbackUrl: string) {
+  return mcpOAuthClientMetadataUrl(new URL(callbackUrl)) === null
+    ? "Servers that register clients dynamically need no OAuth app; servers that only accept client metadata documents do, because this deployment's origin is not HTTPS and serves none."
+    : "Servers that register clients dynamically or accept client metadata documents need no OAuth app.";
 }
 
 function describeAuthorization(
@@ -271,13 +281,15 @@ function describeAuthorization(
   };
 }
 
-function describeOAuthStartFailure(connectionId: string): IntegrationSetupProgress {
+function describeOAuthStartFailure(
+  connectionId: string,
+  callbackUrl: string,
+): IntegrationSetupProgress {
   // The source's discovery error can echo provider responses, so only the remedy is reported.
   return {
     connectionId,
     status: "blocked",
-    reason:
-      "The MCP server's OAuth discovery or client registration failed. If the server does not support dynamic client registration, run integrations.reconfigure with a clientId and clientSecret.",
+    reason: `The MCP server's OAuth discovery or client registration failed. If the server needs a pre-registered client, run integrations.reconfigure with a clientId and clientSecret. ${describeClientlessServers(callbackUrl)}`,
   };
 }
 
@@ -373,8 +385,13 @@ export function createMcpIntegration({
         await resolveRuntimePublicScopePathSegment(runtime, context.execution.scope, "MCP"),
       ).oauthRedirectUri;
     }
-    /** Returns null when the server's OAuth discovery or registration rejects the start. */
-    async function startOAuth(slug: string, discardTokens: boolean): Promise<string | null> {
+    /** Fails when the server's OAuth discovery or registration rejects the start. */
+    async function startOAuth(
+      slug: string,
+      discardTokens: boolean,
+    ): Promise<
+      { status: "started"; authorizationUrl: string } | { status: "failed"; callbackUrl: string }
+    > {
       const redirectUri = await oauthCallbackUrl();
       if (redirectUri === null) {
         throw new BackofficeUnavailableError(describeCallback(null));
@@ -387,10 +404,10 @@ export function createMcpIntegration({
         }),
       );
       if (response.type === "json" && isSuccessStatus(response.status)) {
-        return response.data.authorizationUrl;
+        return { status: "started", authorizationUrl: response.data.authorizationUrl };
       }
       if (response.type === "error" && response.error.code === "OAUTH_ERROR") {
-        return null;
+        return { status: "failed", callbackUrl: redirectUri };
       }
       return fail(response);
     }
@@ -525,10 +542,10 @@ export function createMcpIntegration({
     discardTokens: boolean,
   ): Promise<IntegrationSetupProgress> {
     const connectionId = encodeMcpConnectionId(slug);
-    const authorizationUrl = await access.startOAuth(slug, discardTokens);
-    return authorizationUrl === null
-      ? describeOAuthStartFailure(connectionId)
-      : describeAuthorization(connectionId, authorizationUrl);
+    const started = await access.startOAuth(slug, discardTokens);
+    return started.status === "started"
+      ? describeAuthorization(connectionId, started.authorizationUrl)
+      : describeOAuthStartFailure(connectionId, started.callbackUrl);
   }
 
   async function setupExistingServer(
@@ -651,7 +668,7 @@ export function createMcpIntegration({
           return {
             connectionId,
             status: "needs-input",
-            instructions: `Submit the streamable HTTP endpoint URL, an optional display name, and the auth settings beside them; \`type\` selects none, bearer, client_credentials, or oauth. This address supplies the slug. OAuth submissions start consent immediately; include clientId and clientSecret when the server does not support dynamic client registration. ${describeCallback(
+            instructions: `Submit the streamable HTTP endpoint URL, an optional display name, and the auth settings beside them; \`type\` selects none, bearer, client_credentials, or oauth. This address supplies the slug. OAuth submissions start consent immediately; include clientId and clientSecret when the server needs a pre-registered client. ${describeCallback(
               await access.oauthCallbackUrl(),
             )}`,
             inputSchema: z.toJSONSchema(mcpSetupServerInputSchema, { io: "input" }),

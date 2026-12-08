@@ -3,13 +3,19 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 
-import { createTestMcpServer, type TestMcpServerOptions } from "./mcp-test-server";
+import {
+  createTestMcpServer,
+  type TestMcpServer,
+  type TestMcpServerOptions,
+} from "./mcp-test-server";
 
 export interface TestMcpServerHandle {
   endpointUrl: string;
   getMcpRequestCount: () => number;
   getTokenRequestCount: () => number;
   forgetRegisteredClients: () => void;
+  identifyClients: TestMcpServer["identifyClients"];
+  setAuthorizationServer: (origin: string) => void;
   setTokenLifetimeSeconds: (seconds: number) => void;
   close: () => Promise<void>;
 }
@@ -75,6 +81,8 @@ export async function startStreamableHttpTestMcpServer(
     getMcpRequestCount: mcpServer.getMcpRequestCount,
     getTokenRequestCount: mcpServer.getTokenRequestCount,
     forgetRegisteredClients: mcpServer.forgetRegisteredClients,
+    identifyClients: mcpServer.identifyClients,
+    setAuthorizationServer: mcpServer.setAuthorizationServer,
     setTokenLifetimeSeconds: mcpServer.setTokenLifetimeSeconds,
     close: async () => {
       await mcpServer.close();

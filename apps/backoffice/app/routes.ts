@@ -331,6 +331,10 @@ export default [
     route("resend/:scopeSegment/*", "routes/api/resend.ts"),
     route("reson8/:scopeSegment/auth/token", "routes/api/reson8-token.ts"),
     route("mcp/:scopeSegment/servers/:serverSlug/auth/start", "routes/api/mcp-oauth-start.ts"),
+    route(
+      "mcp/:scopeSegment/oauth/client-metadata.json",
+      "routes/api/mcp-oauth-client-metadata.ts",
+    ),
     route("mcp/:scopeSegment/*", "routes/api/mcp.ts"),
     route("connector/:scopeSegment/*", "routes/api/project-connector.ts"),
     route(

@@ -6,6 +6,15 @@ import type {
   OAuthTokens,
 } from "@modelcontextprotocol/client";
 
+/**
+ * A client as stored, with how it was obtained. Registration may issue a URL-shaped client ID too,
+ * so the ID alone does not tell a metadata document's URL from a registered client.
+ */
+export type StoredOAuthClient = {
+  source: "configuration" | "registration" | "metadata-document";
+  information: OAuthClientInformationMixed;
+};
+
 export interface OAuthProviderSnapshot {
   serverId: string;
   endpointUrl: string;
@@ -15,7 +24,12 @@ export interface OAuthProviderSnapshot {
   clientId?: string;
   clientSecret?: string;
   clientName?: string;
-  clientInformation?: OAuthClientInformationMixed;
+  /**
+   * Set when starting consent, which chooses the client against freshly discovered metadata:
+   * `clientMetadataUrl` is the URL client ID to use where the server accepts one.
+   */
+  startingConsent?: { clientMetadataUrl: string | null };
+  clientInformation?: StoredOAuthClient;
   tokens?: OAuthTokens;
   discoveryState?: OAuthDiscoveryState;
   flow?: "authorization_code" | "client_credentials";
@@ -31,7 +45,7 @@ export interface OAuthProviderSnapshot {
 
 export interface OAuthProviderChanges {
   authorizationUrl?: URL;
-  clientInformation?: OAuthClientInformationMixed;
+  clientInformation?: StoredOAuthClient;
   tokens?: OAuthTokens;
   discoveryState?: OAuthDiscoveryState;
   oauthState?: {
@@ -57,6 +71,10 @@ export class BufferedOAuthClientProvider implements OAuthClientProvider {
 
   get redirectUrl() {
     return this.snapshot.redirectUrl;
+  }
+
+  get clientMetadataUrl() {
+    return this.snapshot.startingConsent?.clientMetadataUrl ?? undefined;
   }
 
   get clientMetadata(): OAuthClientMetadata {
@@ -89,21 +107,66 @@ export class BufferedOAuthClientProvider implements OAuthClientProvider {
   clientInformation() {
     // Preserve the SDK's issuer stamp instead of rebuilding static credentials after discovery.
     if (this.changes.clientInformation) {
-      return this.changes.clientInformation;
+      return this.changes.clientInformation.information;
     }
     if (this.snapshot.clientId) {
-      const clientInformation = {
+      const information = {
         client_id: this.snapshot.clientId,
         client_secret: this.snapshot.clientSecret,
       };
-      this.changes.clientInformation = clientInformation;
-      return clientInformation;
+      this.changes.clientInformation = { source: "configuration", information };
+      return information;
     }
-    return this.changes.clientInvalidated ? undefined : this.snapshot.clientInformation;
+    const stored = this.storedClient();
+    const consent = this.snapshot.startingConsent;
+    if (stored && consent && !this.#suitsServer(stored, consent)) {
+      // Returning nothing makes the SDK use the URL client ID or register a client.
+      return undefined;
+    }
+    return stored?.information;
   }
 
-  saveClientInformation(clientInformation: OAuthClientInformationMixed) {
-    this.changes.clientInformation = clientInformation;
+  /** The client to store: the one saved since the snapshot, else the snapshot's unless rejected. */
+  storedClient() {
+    return (
+      this.changes.clientInformation ??
+      (this.changes.clientInvalidated ? undefined : this.snapshot.clientInformation)
+    );
+  }
+
+  /**
+   * Whether a stored client still suits how the server identifies clients. A server that accepts
+   * URL client IDs may drop the clients it registered, as Moneybird did, while the URL keeps
+   * working; one that stops accepting them rejects a URL client ID. The SDK discovers the server
+   * before it reads the client, so this sees the server's current metadata.
+   */
+  #suitsServer(stored: StoredOAuthClient, consent: { clientMetadataUrl: string | null }) {
+    const acceptsDocuments =
+      this.discoveryState()?.authorizationServerMetadata?.client_id_metadata_document_supported ===
+      true;
+    if (acceptsDocuments && consent.clientMetadataUrl !== null) {
+      return (
+        stored.source === "metadata-document" &&
+        stored.information.client_id === consent.clientMetadataUrl
+      );
+    }
+    return acceptsDocuments || stored.source !== "metadata-document";
+  }
+
+  saveClientInformation(information: OAuthClientInformationMixed) {
+    this.changes.clientInformation = { source: this.#sourceOf(information), information };
+  }
+
+  /** The SDK saves a client it chose, or stamps its issuer onto the one it read, which keeps its source. */
+  #sourceOf(information: OAuthClientInformationMixed): StoredOAuthClient["source"] {
+    if (information.client_id === this.snapshot.clientId) {
+      return "configuration";
+    }
+    const read = this.storedClient();
+    if (read?.information.client_id === information.client_id) {
+      return read.source;
+    }
+    return information.client_id === this.clientMetadataUrl ? "metadata-document" : "registration";
   }
 
   tokens() {

@@ -29,6 +29,7 @@ import { encodeMcpConnectionId } from "@/fragno/runtime-tools/families/integrati
 import {
   isScopedPublicOAuthRedirectUriAllowed,
   MCP_PUBLIC_PREFIX,
+  mcpOAuthClientMetadataUrl,
 } from "@/fragno/scoped-public-fragment-routes";
 
 import type { BackofficeObjectState } from "./lib/backoffice-fragment-durable-object";
@@ -118,6 +119,7 @@ export class McpObject extends RpcTarget implements McpCommands {
           publicPrefix: MCP_PUBLIC_PREFIX,
           redirectUri,
         }),
+      oauthClientMetadataUrl: mcpOAuthClientMetadataUrl,
       onServerConfigurationChanged: async (payload, context) => {
         const scope = ownerScope;
         await this.#runtimeServices.objects.automations.for(scope).commands.ingestEvent(
