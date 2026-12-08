@@ -363,7 +363,6 @@ type BackofficeJwksCacheEntry = {
 };
 
 const backofficeJwksCacheByAuthority = new Map<string, BackofficeJwksCacheEntry>();
-const backofficeJwksRefreshByAuthority = new Map<string, Promise<BackofficeJwksCacheEntry>>();
 const backofficeUnknownKeyRefreshAtByAuthority = new Map<string, number>();
 const backofficeJwksLocalAuthorityByAuthObject = new WeakMap<object, number>();
 let nextBackofficeJwksLocalAuthority = 1;
@@ -417,32 +416,19 @@ function cacheBackofficeJwks(
   return entry;
 }
 
+// Each request loads the keys itself; only the settled entry is shared. Workers refuse to settle a
+// promise in a request other than the one that created it, so sharing an in-flight load across
+// concurrent requests fails every request but the one that started it.
 async function refreshBackofficeJwks(
   authObject: JwksFetchObject,
   cacheAuthority: string,
   requestOrigin: string,
 ): Promise<BackofficeJwksCacheEntry> {
-  const activeRefresh = backofficeJwksRefreshByAuthority.get(cacheAuthority);
-  if (activeRefresh) {
-    return await activeRefresh;
-  }
-
-  const refresh = (async () => {
-    const jwks = await loadBackofficeJwks(authObject, requestOrigin);
-    return cacheBackofficeJwks(cacheAuthority, {
-      resolver: createLocalJWKSet(jwks),
-      refreshedAtEpochMs: Date.now(),
-    });
-  })();
-  backofficeJwksRefreshByAuthority.set(cacheAuthority, refresh);
-
-  try {
-    return await refresh;
-  } finally {
-    if (backofficeJwksRefreshByAuthority.get(cacheAuthority) === refresh) {
-      backofficeJwksRefreshByAuthority.delete(cacheAuthority);
-    }
-  }
+  const jwks = await loadBackofficeJwks(authObject, requestOrigin);
+  return cacheBackofficeJwks(cacheAuthority, {
+    resolver: createLocalJWKSet(jwks),
+    refreshedAtEpochMs: Date.now(),
+  });
 }
 
 async function resolveBackofficeJwks(
@@ -463,11 +449,6 @@ async function refreshBackofficeJwksForUnknownKey(
   requestOrigin: string,
   attemptedEntry: BackofficeJwksCacheEntry,
 ): Promise<BackofficeJwksCacheEntry | null> {
-  const activeRefresh = backofficeJwksRefreshByAuthority.get(cacheAuthority);
-  if (activeRefresh) {
-    return await activeRefresh;
-  }
-
   const currentEntry = backofficeJwksCacheByAuthority.get(cacheAuthority);
   if (currentEntry && currentEntry !== attemptedEntry) {
     return currentEntry;

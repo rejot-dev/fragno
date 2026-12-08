@@ -144,38 +144,6 @@ describe("Backoffice JWT verification", () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
-  test("coalesces concurrent JWKS cache loads", async () => {
-    const requestUrl = createRequestUrl();
-    const pair = await generateKeyPair("ES256");
-    const publicJwk = await exportJWK(pair.publicKey);
-    let resolveJwksResponse!: (response: Response) => void;
-    const jwksResponse = new Promise<Response>((resolve) => {
-      resolveJwksResponse = resolve;
-    });
-    const fetch = vi.fn().mockImplementation(async () => await jwksResponse);
-    const durableObjectId = { toString: () => "AUTH:singleton" };
-    const firstAuthObject = { id: durableObjectId, fetch };
-    const secondAuthObject = { id: durableObjectId, fetch };
-    const token = await issueJwt(pair.privateKey, "key-1");
-
-    const firstVerification = verifyBackofficeJwtRequest(
-      cookieRequest(token, requestUrl),
-      firstAuthObject,
-    );
-    const secondVerification = verifyBackofficeJwtRequest(
-      cookieRequest(token, requestUrl),
-      secondAuthObject,
-    );
-    expect(fetch).toHaveBeenCalledOnce();
-
-    resolveJwksResponse(Response.json({ keys: [{ ...publicJwk, kid: "key-1", alg: "ES256" }] }));
-    await expect(Promise.all([firstVerification, secondVerification])).resolves.toEqual([
-      expect.objectContaining({ ok: true }),
-      expect.objectContaining({ ok: true }),
-    ]);
-    expect(fetch).toHaveBeenCalledOnce();
-  });
-
   test("reloads JWKS after the cache lifetime", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-26T12:00:00Z"));
