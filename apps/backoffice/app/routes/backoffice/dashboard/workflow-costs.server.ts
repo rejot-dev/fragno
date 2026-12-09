@@ -8,7 +8,7 @@ import {
 } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
-import type { BillingAllocationNode } from "@/fragno/billing";
+import type { BillingAllocationBranch } from "@/fragno/billing";
 import {
   workflowRunAllocationNode,
   workflowsAllocationNode,
@@ -89,10 +89,10 @@ export async function readWorkflowCosts(
   }
   const period = new Date().toISOString().slice(0, 7);
   try {
-    const node = await ledger.getAllocationNode({
+    const node = await ledger.getAllocationBranch({
       ...workflowsAllocationNode(scope),
       periods: [period],
-      children: { rankedBy: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
+      children: { periods: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
     });
     return {
       kind: "read",
@@ -109,12 +109,12 @@ export async function readWorkflowCosts(
 }
 
 /** A node's costs over every period it was read for. */
-function stepCosts(node: BillingAllocationNode): WorkflowStepCosts {
+function stepCosts(node: BillingAllocationBranch): WorkflowStepCosts {
   return {
     kind: "read",
     from: node.periods[0].period,
     total: sumAiCosts(node.periods.map(({ cost }) => cost)),
-    outsideSteps: sumAiCosts(node.periods.map(({ own }) => own)),
+    outsideSteps: sumAiCosts(node.own.map(({ cost }) => cost)),
     steps: node.children.map(({ segment, periods }) => ({
       step: segment,
       cost: sumAiCosts(periods.map(({ cost }) => cost)),
@@ -139,10 +139,10 @@ export async function readWorkflowStepCosts(
   const period = new Date().toISOString().slice(0, 7);
   try {
     return stepCosts(
-      await ledger.getAllocationNode({
+      await ledger.getAllocationBranch({
         ...workflowStepsAllocationNode(scope, scriptPath),
         periods: [period],
-        children: { rankedBy: [period], limit: STEPS_SHOWN },
+        children: { periods: [period], limit: STEPS_SHOWN },
       }),
     );
   } catch (error) {
@@ -168,10 +168,10 @@ export async function readWorkflowRunCosts(
   const periods = monthsSince(run.startedIn, new Date().toISOString().slice(0, 7));
   try {
     return stepCosts(
-      await ledger.getAllocationNode({
+      await ledger.getAllocationBranch({
         ...workflowRunAllocationNode({ scope, ...run }),
         periods,
-        children: { rankedBy: periods, limit: STEPS_SHOWN },
+        children: { periods: periods, limit: STEPS_SHOWN },
       }),
     );
   } catch (error) {

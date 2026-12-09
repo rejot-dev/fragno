@@ -5,7 +5,7 @@ import {
 } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { buildStepKey, parseStepKey } from "@fragno-dev/workflows/step-identity";
 
-import type { BillingAllocationNodeInput } from "./contracts";
+import type { BillingAllocationBranchInput } from "./contracts";
 
 /**
  * Backoffice's axis of what each workflow run cost: the scope a workflow file is in, the file, the
@@ -106,7 +106,7 @@ export function allocateToWorkflowStep(
   };
 }
 
-type NodeAddress = Pick<BillingAllocationNodeInput, "owner" | "axis" | "path">;
+type NodeAddress = Pick<BillingAllocationBranchInput, "owner" | "axis" | "path">;
 
 /**
  * Whether `node` is a workflow file's on the workflow axis, whose children are every run of the

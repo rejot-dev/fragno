@@ -2670,12 +2670,12 @@ test("each turn's model usage is billed to the allocation of the work that sent 
             // the children of a node they reached.
             const children = async (appId: string, path: string[]) =>
               (
-                await billing.getAllocationNode({
+                await billing.getAllocationBranch({
                   owner: `app:${appId}`,
                   axis: "client",
                   path,
                   periods: [period],
-                  children: { rankedBy: [period], limit: 10 },
+                  children: { periods: [period], limit: 10 },
                 })
               ).children.map(({ segment }) => segment);
             expect(await children("books", [])).toEqual(["acme", "globex"]);
@@ -3013,12 +3013,12 @@ test("an inline workflow an agent runs for a saved workflow's step bills that st
             // The faux model charges nothing, so this follows where the turns' charges went.
             const children = async (axis: string, path: string[]) =>
               (
-                await billing.getAllocationNode({
+                await billing.getAllocationBranch({
                   owner: "backoffice",
                   axis,
                   path,
                   periods: [period],
-                  children: { rankedBy: [period], limit: 10 },
+                  children: { periods: [period], limit: 10 },
                 })
               ).children.map(({ segment }) => segment);
             const scopeSegment = backofficeScopePathSegment(scope);

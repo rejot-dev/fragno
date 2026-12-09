@@ -27,9 +27,9 @@ import {
   billingPeriodSchema,
   billingStatementInputSchema,
   billingTrackerPageInputSchema,
-  type BillingAllocationNode,
+  type BillingAllocationBranch,
   type BillingAllocationRoot,
-  type BillingAllocationNodeInput,
+  type BillingAllocationBranchInput,
   type BillingEventInput,
   type BillingRecordEventResult,
   type BillingStatement,
@@ -236,23 +236,13 @@ function aiCost(amounts: AiCostAmounts): BillingAiCost {
   };
 }
 
-/**
- * A node's cost and its children's, from its tracker rows and theirs, which hold everything under
- * them: the costliest children in the ranking period, and the rest summed. Every child is read and
- * ranked, but only those returned are built.
- */
-function allocationNode(
-  input: BillingAllocationNodeInput,
-  node: { path: string; depth: number },
-  trackers: readonly {
-    period: string;
-    depth: number;
-    path: string;
-    meter: string;
-    quantity: bigint;
-  }[],
-): BillingAllocationNode {
-  // By path, then period: each row read once.
+type AllocationTrackerAmount = { period: string; path: string; meter: string; quantity: bigint };
+
+/** The columns reads sum trackers from; the others are not read. */
+const ALLOCATION_TRACKER_AMOUNT_COLUMNS = ["period", "path", "meter", "quantity"] as const;
+
+/** Tracker rows' amounts by path, then period. */
+function amountsByPath(trackers: readonly AllocationTrackerAmount[]) {
   const byPath = new Map<string, Map<string, AiCostAmounts>>();
   for (const tracker of trackers) {
     const byPeriod = byPath.get(tracker.path) ?? new Map<string, AiCostAmounts>();
@@ -261,13 +251,30 @@ function allocationNode(
     byPeriod.set(tracker.period, amounts);
     amounts[FIELD_OF_METER.get(tracker.meter)!] += tracker.quantity;
   }
-  const amountsAt = (path: string, period: string) => byPath.get(path)?.get(period) ?? noAiCost();
-  const { rankedBy, limit } = input.children;
-  const children = [...byPath.keys()]
-    .filter((path) => path !== node.path)
+  return byPath;
+}
+
+/**
+ * A node's cost in its periods, and its children's in theirs, from tracker rows, which hold
+ * everything under them: the costliest children over `rankChildrenBy`, and the rest summed. Every
+ * child is read and ranked, but only those returned are built.
+ */
+function allocationNode(
+  input: BillingAllocationBranchInput,
+  rankChildrenBy: readonly string[],
+  node: { path: string },
+  nodeTrackers: readonly AllocationTrackerAmount[],
+  childTrackers: readonly AllocationTrackerAmount[],
+): BillingAllocationBranch {
+  const nodeAmounts = amountsByPath(nodeTrackers).get(node.path);
+  const nodeAt = (period: string) => nodeAmounts?.get(period) ?? noAiCost();
+  const byChild = amountsByPath(childTrackers);
+  const childAt = (path: string, period: string) => byChild.get(path)?.get(period) ?? noAiCost();
+  const { periods: childPeriods, limit } = input.children;
+  const children = [...byChild.keys()]
     .map((path) => ({
       path,
-      ranking: rankedBy.reduce((sum, period) => sum + amountsAt(path, period).total, 0n),
+      ranking: rankChildrenBy.reduce((sum, period) => sum + childAt(path, period).total, 0n),
     }))
     .sort((left, right) =>
       left.ranking === right.ranking
@@ -281,30 +288,28 @@ function allocationNode(
   const sumAt = (paths: readonly { path: string }[], period: string) => {
     const sum = noAiCost();
     for (const { path } of paths) {
-      addAiCost(sum, amountsAt(path, period));
+      addAiCost(sum, childAt(path, period));
     }
     return sum;
   };
   return {
-    periods: input.periods.map((period) => {
-      const cost = amountsAt(node.path, period);
+    periods: input.periods.map((period) => ({ period, cost: aiCost(nodeAt(period)) })),
+    own: childPeriods.map((period) => {
+      const cost = nodeAt(period);
       const inChildren = sumAt(children, period);
       const own = noAiCost();
       for (const field of AI_COST_FIELDS) {
         own[field] = cost[field] - inChildren[field];
       }
-      return { period, cost: aiCost(cost), own: aiCost(own) };
+      return { period, cost: aiCost(own) };
     }),
     children: shown.map(({ path }) => ({
       segment: lastAllocationSegment(path),
-      periods: input.periods.map((period) => ({
-        period,
-        cost: aiCost(amountsAt(path, period)),
-      })),
+      periods: childPeriods.map((period) => ({ period, cost: aiCost(childAt(path, period)) })),
     })),
     otherChildren: {
       count: others.length,
-      periods: input.periods.map((period) => ({ period, cost: aiCost(sumAt(others, period)) })),
+      periods: childPeriods.map((period) => ({ period, cost: aiCost(sumAt(others, period)) })),
     },
   };
 }
@@ -619,11 +624,6 @@ export const billingFragmentDefinition = defineFragment("billing")
       },
 
       /**
-       * What AI cost at a node of an app's tree on one axis, and at each of its children: the
-       * node's rows and its children's, one range of the index, one row per period, node, and
-       * cost meter. Grandchildren and deeper are in the range but not read.
-       */
-      /**
        * The root of every owner's axis that was allocated anything in `period`, by owner and axis:
        * the period's rows at depth 0, one per root and cost meter.
        */
@@ -640,22 +640,48 @@ export const billingFragmentDefinition = defineFragment("billing")
           .build();
       },
 
-      getAllocationNode: function (input: BillingAllocationNodeInput) {
+      /**
+       * What AI cost at a node of an owner's tree on one axis, and at each of its children: the
+       * node's rows in its periods, and its children's in theirs, one range of the index one
+       * deeper, one row per period, node, and cost meter. Grandchildren and deeper are in the
+       * range but not read. Children rank by what they cost in `rankChildrenBy`, of the periods
+       * they are read in: all of them, but for `billing.allocations.node`'s older reads.
+       */
+      getAllocationBranch: function (
+        input: BillingAllocationBranchInput,
+        rankChildrenBy: readonly string[],
+      ) {
         const node = allocationNodeRange(input);
         return this.serviceTx(billingFragmentSchema)
           .retrieve((uow) =>
-            uow.find("billing_allocation_tracker", (b) =>
-              b.whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
-                eb.and(
-                  eb("period", "in", input.periods),
-                  eb("depth", "in", [node.depth, node.depth + 1]),
-                  eb("path", ">=", node.path),
-                  eb("path", "<", node.end),
-                ),
+            uow
+              .find("billing_allocation_tracker", (b) =>
+                b
+                  .whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                    eb.and(
+                      eb("period", "in", input.periods),
+                      eb("depth", "=", node.depth),
+                      eb("path", "=", node.path),
+                    ),
+                  )
+                  .select(ALLOCATION_TRACKER_AMOUNT_COLUMNS),
+              )
+              .find("billing_allocation_tracker", (b) =>
+                b
+                  .whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                    eb.and(
+                      eb("period", "in", input.children.periods),
+                      eb("depth", "=", node.depth + 1),
+                      eb("path", ">", node.path),
+                      eb("path", "<", node.end),
+                    ),
+                  )
+                  .select(ALLOCATION_TRACKER_AMOUNT_COLUMNS),
               ),
-            ),
           )
-          .transformRetrieve(([trackers]) => allocationNode(input, node, trackers))
+          .transformRetrieve(([nodeTrackers, childTrackers]) =>
+            allocationNode(input, rankChildrenBy, node, nodeTrackers, childTrackers),
+          )
           .build();
       },
 
@@ -674,7 +700,7 @@ export const billingFragmentDefinition = defineFragment("billing")
         const workflows = {
           ...workflowsAllocationNode(scope),
           periods: [period],
-          children: { rankedBy: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
+          children: { periods: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
         };
         const node = allocationNodeRange(workflows);
         return this.serviceTx(billingFragmentSchema)
@@ -688,18 +714,37 @@ export const billingFragmentDefinition = defineFragment("billing")
                   .orderByIndex(BILLING_TRACKER_INDEX_NAME, "asc"),
               )
               .find("billing_allocation_tracker", (b) =>
-                b.whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
-                  eb.and(
-                    eb("period", "=", period),
-                    eb("depth", "in", [node.depth, node.depth + 1]),
-                    eb("path", ">=", node.path),
-                    eb("path", "<", node.end),
-                  ),
-                ),
+                b
+                  .whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                    eb.and(
+                      eb("period", "=", period),
+                      eb("depth", "=", node.depth),
+                      eb("path", "=", node.path),
+                    ),
+                  )
+                  .select(ALLOCATION_TRACKER_AMOUNT_COLUMNS),
+              )
+              .find("billing_allocation_tracker", (b) =>
+                b
+                  .whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                    eb.and(
+                      eb("period", "=", period),
+                      eb("depth", "=", node.depth + 1),
+                      eb("path", ">", node.path),
+                      eb("path", "<", node.end),
+                    ),
+                  )
+                  .select(ALLOCATION_TRACKER_AMOUNT_COLUMNS),
               ),
           )
-          .transformRetrieve(([trackers, allocations]): BillingScopeUsage => {
-            const files = allocationNode(workflows, node, allocations);
+          .transformRetrieve(([trackers, nodeTrackers, fileTrackers]): BillingScopeUsage => {
+            const files = allocationNode(
+              workflows,
+              workflows.children.periods,
+              node,
+              nodeTrackers,
+              fileTrackers,
+            );
             return {
               period,
               meters: trackers.map(normalizeTracker).map((tracker) => ({

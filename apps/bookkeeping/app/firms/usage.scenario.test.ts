@@ -161,7 +161,7 @@ test("a firm sees what its agent cost for each client, and the client what its o
     });
 
     // While Backoffice is away, the page says it cannot tell, and shows what it can again after.
-    scenario.backoffice.failNextResponse("billing.allocations.node");
+    scenario.backoffice.failNextResponse("billing.allocations.branch");
     const away = await ada.navigate(`${firmUsage}?month=${month}`);
     expect((away.loaderData["firms/usage"] as { usage: UsageView }).usage).toEqual({
       status: "unavailable",

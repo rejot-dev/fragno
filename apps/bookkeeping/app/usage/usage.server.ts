@@ -64,25 +64,24 @@ export async function readUsageLevel(
     if (!backoffice) {
       return { status: "unavailable" };
     }
-    const node = await backoffice.call(scope, "billing.allocations.node", {
+    // The node's history, but its children in the month shown only: a level lists those.
+    const node = await backoffice.call(scope, "billing.allocations.branch", {
       axis: CLIENT_AXIS,
       path,
       periods: monthsUntil(month, HISTORY_MONTHS),
-      children: { rankedBy: [month], limit },
+      children: { periods: [month], limit },
     });
-    const inMonth = (periods: readonly { period: string; cost: BillingAiCost }[]) =>
-      periods.find(({ period }) => period === month)!.cost;
-    const own = node.periods.find(({ period }) => period === month)!.own;
+    const [{ cost: own }] = node.own;
     return {
       status: "read",
       segments: [
-        ...node.children.map(({ segment, periods }) => ({ segment, ...inMonth(periods) })),
+        ...node.children.map(({ segment, periods: [{ cost }] }) => ({ segment, ...cost })),
         { segment: null, ...own },
       ].filter(({ total }) => total !== "0"),
       rest:
         node.otherChildren.count === 0
           ? null
-          : { count: node.otherChildren.count, ...inMonth(node.otherChildren.periods) },
+          : { count: node.otherChildren.count, ...node.otherChildren.periods[0].cost },
       months: node.periods.map(({ period, cost }) => ({ month: period, ...cost })),
     };
   } catch (error) {

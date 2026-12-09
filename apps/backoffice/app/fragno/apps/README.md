@@ -666,7 +666,7 @@ or with `client.allocate({ paths }).call(...)`: a path per axis it groups usage 
 customer, their project, and the task, `{ client: [customerId, projectId, taskId] }`. Everything
 that work starts inherits the allocation, and the usage it records stays on the payer's ledger,
 labelled. With `billing.readAllocations` (formerly `billing.read`, which still grants it), the
-installation reads its own allocations back with `billing.allocations.node`, one node of its tree
+installation reads its own allocations back with `billing.allocations.branch`, one node of its tree
 and its children at a time. See [allocation](../billing/README.md#allocation).
 
 ### Members' personal workspaces

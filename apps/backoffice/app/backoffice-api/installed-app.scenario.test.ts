@@ -773,11 +773,11 @@ describe("installed-app event delivery SQLite scenarios", () => {
           await ctx.runtime.drain();
           const period = new Date(ctx.runtime.now()).toISOString().slice(0, 7);
           const node = async (axis: string, path: string[], limit = 10) =>
-            await asInstallation.call(scope, "billing.allocations.node", {
+            await asInstallation.call(scope, "billing.allocations.branch", {
               axis,
               path,
               periods: [period],
-              children: { rankedBy: [period], limit },
+              children: { periods: [period], limit },
             });
           // Each classification is the same, and costs the same.
           const invoice = await node("client", ["globex", "invoice-3"]);
@@ -792,13 +792,14 @@ describe("installed-app event delivery SQLite scenarios", () => {
             webSearch: "0",
             uncategorized: "0",
           });
+          // A cost in classifications.
+          const times = (cost: { total: string }) => Number(BigInt(cost.total) / each);
           // A node in classifications: its cost, its own, and each child's.
           async function classifications(axis: string, path: string[]) {
-            const { periods, children } = await node(axis, path);
-            const times = (cost: { total: string }) => Number(BigInt(cost.total) / each);
+            const { periods, own, children } = await node(axis, path);
             return {
               cost: times(periods[0].cost),
-              own: times(periods[0].own),
+              own: times(own[0].cost),
               children: children.map(({ segment, periods: [{ cost }] }) => [segment, times(cost)]),
             };
           }
@@ -841,11 +842,48 @@ describe("installed-app event delivery SQLite scenarios", () => {
           });
           // A period ranks children once, as it counts once in their cost.
           await expectApiError(
-            asInstallation.call(scope, "billing.allocations.node", {
+            asInstallation.call(scope, "billing.allocations.branch", {
               axis: "client",
               path: [],
               periods: [period],
-              children: { rankedBy: [period, period], limit: 1 },
+              children: { periods: [period, period], limit: 1 },
+            }),
+            "invalid_request",
+          );
+
+          // A node's history, with its children in its latest month only, as a usage page lists
+          // them.
+          const [year, month] = period.split("-").map(Number);
+          const before = new Date(Date.UTC(year, month - 2)).toISOString().slice(0, 7);
+          const history = await asInstallation.call(scope, "billing.allocations.branch", {
+            axis: "client",
+            path: [],
+            periods: [before, period],
+            children: { periods: [period], limit: 10 },
+          });
+          expect(history.periods.map(({ period, cost }) => [period, times(cost)])).toEqual([
+            [before, 0],
+            [period, 5],
+          ]);
+          expect(history.own.map(({ period, cost }) => [period, times(cost)])).toEqual([
+            [period, 0],
+          ]);
+          expect(
+            history.children.map(({ segment, periods }) => [
+              segment,
+              periods.map(({ period, cost }) => [period, times(cost)]),
+            ]),
+          ).toEqual([
+            ["acme", [[period, 4]]],
+            ["globex", [[period, 1]]],
+          ]);
+          // Children are read only in months their node is.
+          await expectApiError(
+            asInstallation.call(scope, "billing.allocations.branch", {
+              axis: "client",
+              path: [],
+              periods: [period],
+              children: { periods: [before], limit: 10 },
             }),
             "invalid_request",
           );
@@ -861,11 +899,11 @@ describe("installed-app event delivery SQLite scenarios", () => {
             apiClient(
               ctx,
               await exchangeCredential(ctx, await requestClientCredentialsToken(ctx), projectScope),
-            ).call(projectScope, "billing.allocations.node", {
+            ).call(projectScope, "billing.allocations.branch", {
               axis: "client",
               path: [],
               periods: [period],
-              children: { rankedBy: [period], limit: 10 },
+              children: { periods: [period], limit: 10 },
             }),
             "not_found",
           );
@@ -893,14 +931,107 @@ describe("installed-app event delivery SQLite scenarios", () => {
           // Members are denied billing.readAllocations, so Bookkeeping acting for one cannot read it
           // either.
           await expectApiError(
-            asMember.call(scope, "billing.allocations.node", {
+            asMember.call(scope, "billing.allocations.branch", {
               axis: "client",
               path: [],
               periods: ["2026-01"],
-              children: { rankedBy: ["2026-01"], limit: 10 },
+              children: { periods: ["2026-01"], limit: 10 },
             }),
             "forbidden",
           );
+        },
+      ),
+      then(
+        "a month later, children read over both months rank by what they cost in both",
+        async (ctx) => {
+          const scope = orgScope(ctx.vars.orgId);
+          const first = new Date(ctx.runtime.now()).toISOString().slice(0, 7);
+          ctx.runtime.advanceTime(32 * 24 * 60 * 60 * 1000);
+          const second = new Date(ctx.runtime.now()).toISOString().slice(0, 7);
+          const asInstallation = apiClient(
+            ctx,
+            await exchangeCredential(ctx, await requestClientCredentialsToken(ctx), scope),
+          );
+          for (const invoice of ["invoice-4", "invoice-5", "invoice-6", "invoice-7"]) {
+            await asInstallation
+              .allocate({ paths: { client: ["globex", invoice] } })
+              .call(scope, "models.classify", classification);
+          }
+          await ctx.runtime.drain();
+          const read = async (periods: string[]) =>
+            await asInstallation.call(scope, "billing.allocations.branch", {
+              axis: "client",
+              path: [],
+              periods,
+              children: { periods, limit: 1 },
+            });
+          const each = BigInt((await read([second])).periods[0].cost.total) / 4n;
+          const times = (cost: { total: string }) => Number(BigInt(cost.total) / each);
+          const inMonths = (periods: { period: string; cost: { total: string } }[]) =>
+            periods.map(({ period, cost }) => [period, times(cost)]);
+
+          // Acme cost the most last month, but Globex over both.
+          expect((await read([first])).children.map(({ segment }) => segment)).toEqual(["acme"]);
+          const both = await read([first, second]);
+          expect(inMonths(both.periods)).toEqual([
+            [first, 5],
+            [second, 4],
+          ]);
+          expect(both.children.map(({ segment, periods }) => [segment, inMonths(periods)])).toEqual(
+            [
+              [
+                "globex",
+                [
+                  [first, 1],
+                  [second, 4],
+                ],
+              ],
+            ],
+          );
+          expect({
+            count: both.otherChildren.count,
+            periods: inMonths(both.otherChildren.periods),
+          }).toEqual({
+            count: 1,
+            periods: [
+              [first, 4],
+              [second, 0],
+            ],
+          });
+          expect(inMonths(both.own)).toEqual([
+            [first, 0],
+            [second, 0],
+          ]);
+
+          // An app still reading nodes as before branches reads its children in every month,
+          // ranked by the months it names, and the node's own cost in each.
+          const node = await asInstallation.call(scope, "billing.allocations.node", {
+            axis: "client",
+            path: [],
+            periods: [first, second],
+            children: { rankedBy: [first], limit: 1 },
+          });
+          expect(
+            node.periods.map(({ period, cost, own }) => [period, times(cost), times(own)]),
+          ).toEqual([
+            [first, 5, 0],
+            [second, 4, 0],
+          ]);
+          expect(node.children.map(({ segment, periods }) => [segment, inMonths(periods)])).toEqual(
+            [
+              [
+                "acme",
+                [
+                  [first, 4],
+                  [second, 0],
+                ],
+              ],
+            ],
+          );
+          expect(inMonths(node.otherChildren.periods)).toEqual([
+            [first, 1],
+            [second, 4],
+          ]);
         },
       ),
     ]);

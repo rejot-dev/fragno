@@ -983,15 +983,15 @@ export class FakeBackoffice {
     });
   }
 
-  /** `billing.allocations.node` in the organization's ledger. */
+  /** `billing.allocations.branch` in the organization's ledger. */
   #readUsage(organizationId: string, operationId: string, body: unknown): Response {
-    if (operationId !== "billing.allocations.node") {
+    if (operationId !== "billing.allocations.branch") {
       throw new ApiError("not_found", `Operation '${operationId}' is not available here.`);
     }
     return respond(
-      "billing.allocations.node",
+      "billing.allocations.branch",
       body,
-      ({ axis, path, periods, children: ranking }) => {
+      ({ axis, path, periods, children: { periods: childPeriods, limit } }) => {
         // The usage under the node, with the segment of the child it is in; null for its own.
         const under = this.#usage.flatMap((usage) => {
           const allocated = usage.allocation.paths[axis];
@@ -1020,12 +1020,12 @@ export class FakeBackoffice {
           under
             .filter((usage) => usage.child === child && usage.period === period)
             .reduce((sum, usage) => sum + usage.nanoUsd, 0n);
-        // Costliest over the ranking periods first, as Backoffice ranks them.
+        // Costliest over the periods they are read in first, as Backoffice ranks them.
         const children = [...new Set(under.flatMap(({ child }) => child ?? []))]
-          .filter((child) => periods.some((period) => spent(child, period) > 0n))
+          .filter((child) => childPeriods.some((period) => spent(child, period) > 0n))
           .sort((left, right) => {
             const [leftCost, rightCost] = [left, right].map((child) =>
-              ranking.rankedBy.reduce((sum, period) => sum + spent(child, period), 0n),
+              childPeriods.reduce((sum, period) => sum + spent(child, period), 0n),
             );
             return leftCost === rightCost
               ? left.localeCompare(right)
@@ -1033,19 +1033,19 @@ export class FakeBackoffice {
                 ? -1
                 : 1;
           });
-        const others = new Set(children.slice(ranking.limit));
+        const others = new Set(children.slice(limit));
         return {
-          periods: periods.map((period) => ({
+          periods: periods.map((period) => ({ period, cost: cost(under, period) })),
+          own: childPeriods.map((period) => ({
             period,
-            cost: cost(under, period),
-            own: cost(
+            cost: cost(
               under.filter(({ child }) => child === null),
               period,
             ),
           })),
           otherChildren: {
             count: others.size,
-            periods: periods.map((period) => ({
+            periods: childPeriods.map((period) => ({
               period,
               cost: cost(
                 under.filter((usage) => usage.child !== null && others.has(usage.child)),
@@ -1053,9 +1053,9 @@ export class FakeBackoffice {
               ),
             })),
           },
-          children: children.slice(0, ranking.limit).map((child) => ({
+          children: children.slice(0, limit).map((child) => ({
             segment: child,
-            periods: periods.map((period) => ({
+            periods: childPeriods.map((period) => ({
               period,
               cost: cost(
                 under.filter((usage) => usage.child === child),

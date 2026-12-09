@@ -11,6 +11,8 @@ import {
 } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type {
+  BillingAllocationBranch,
+  BillingAllocationBranchInput,
   BillingAllocationNode,
   BillingAllocationNodeInput,
   BillingAllocationRoot,
@@ -137,9 +139,37 @@ export class BillingObject extends RpcTarget implements BillingCommands {
     return await fragment.callServices(() => fragment.services.getAllocationRoots(period));
   }
 
+  async getAllocationBranch(input: BillingAllocationBranchInput): Promise<BillingAllocationBranch> {
+    const fragment = this.#getFragment();
+    return await fragment.callServices(() =>
+      fragment.services.getAllocationBranch(input, input.children.periods),
+    );
+  }
+
+  /**
+   * `billing.allocations.node`'s read, for apps not yet reading branches, and for a web Worker of the
+   * release before while this object's is rolled out first: the node's children in every period it
+   * is read in, ranked by those asked for, and its own cost in each.
+   */
   async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {
     const fragment = this.#getFragment();
-    return await fragment.callServices(() => fragment.services.getAllocationNode(input));
+    const { children, ...node } = input;
+    const branch = await fragment.callServices(() =>
+      fragment.services.getAllocationBranch(
+        { ...node, children: { periods: node.periods, limit: children.limit } },
+        children.rankedBy,
+      ),
+    );
+    return {
+      // The children are read in every period, so the node's own cost is known in each, in order.
+      periods: branch.periods.map(({ period, cost }, index) => ({
+        period,
+        cost,
+        own: branch.own[index].cost,
+      })),
+      children: branch.children,
+      otherChildren: branch.otherChildren,
+    };
   }
 
   async getScopeUsage(input: {

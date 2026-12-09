@@ -1,5 +1,7 @@
 import type {
   billingAiCostSchema,
+  billingAllocationBranchInputSchema as billingAllocationBranchApiInputSchema,
+  billingAllocationBranchOutputSchema,
   billingAllocationNodeInputSchema as billingAllocationNodeApiInputSchema,
   billingAllocationNodeOutputSchema,
 } from "@fragno-dev/backoffice-api/v0/billing";
@@ -115,10 +117,21 @@ export type BillingStatement = {
 };
 
 /** A node of an owner's tree on one axis. Validated where it arrives, by the API. */
+export type BillingAllocationBranchInput = { owner: BackofficeAllocationOwner } & z.output<
+  typeof billingAllocationBranchApiInputSchema
+>;
+
+export type BillingAllocationBranch = z.output<typeof billingAllocationBranchOutputSchema>;
+
+/**
+ * A node of an owner's tree as `billing.allocations.node` reads it, its children in every period it
+ * is read in. Deprecated for `BillingAllocationBranchInput`; validated where it arrives, by the API.
+ */
 export type BillingAllocationNodeInput = { owner: BackofficeAllocationOwner } & z.output<
   typeof billingAllocationNodeApiInputSchema
 >;
 
+/** What `billing.allocations.node` answers: each period with the node's own cost in it. */
 export type BillingAllocationNode = z.output<typeof billingAllocationNodeOutputSchema>;
 
 /** The root of one owner's axis, and what was allocated on it in a period. */

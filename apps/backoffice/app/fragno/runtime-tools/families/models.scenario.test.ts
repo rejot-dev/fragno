@@ -214,12 +214,12 @@ test("a customer's event starts a workflow whose model calls are billed to that 
             expect(fakes.classifier?.calls).toHaveLength(2);
             const billing = runtime.objects.billing.for(scope).commands;
             const node = async (path: string[]) =>
-              await billing.getAllocationNode({
+              await billing.getAllocationBranch({
                 owner: "app:helpdesk",
                 axis: "customer",
                 path,
                 periods: [period],
-                children: { rankedBy: [period], limit: 10 },
+                children: { periods: [period], limit: 10 },
               });
             // The ticket's classification is the customer's whole cost, as a model call.
             const ticket = await node(["acme", "ticket-1"]);
@@ -228,7 +228,8 @@ test("a customer's event starts a workflow whose model calls are billed to that 
             expect(cost).toMatchObject({ total: cost.models, agents: "0", uncategorized: "0" });
             expect(ticket.children).toEqual([]);
             expect(await node([])).toEqual({
-              periods: [{ period, cost, own: expect.objectContaining({ total: "0" }) }],
+              periods: [{ period, cost }],
+              own: [{ period, cost: expect.objectContaining({ total: "0" }) }],
               children: [{ segment: "acme", periods: [{ period, cost }] }],
               otherChildren: {
                 count: 0,
@@ -241,10 +242,10 @@ test("a customer's event starts a workflow whose model calls are billed to that 
 
             // Both runs are the workflow's, whoever they were for, and their step's.
             const read = async (address: ReturnType<typeof workflowsAllocationNode>) =>
-              await billing.getAllocationNode({
+              await billing.getAllocationBranch({
                 ...address,
                 periods: [period],
-                children: { rankedBy: [period], limit: 10 },
+                children: { periods: [period], limit: 10 },
               });
             const bothRuns = expect.objectContaining({ total: String(2n * BigInt(cost.total)) });
             const file = "/workspace/automations/ticket-triage.workflow.js";
@@ -252,7 +253,8 @@ test("a customer's event starts a workflow whose model calls are billed to that 
               { segment: file, periods: [{ period, cost: bothRuns }] },
             ]);
             expect(await read(workflowStepsAllocationNode(scope, file))).toMatchObject({
-              periods: [{ cost: bothRuns, own: expect.objectContaining({ total: "0" }) }],
+              periods: [{ cost: bothRuns }],
+              own: [{ cost: expect.objectContaining({ total: "0" }) }],
               children: [{ segment: "classify ticket", periods: [{ cost: bothRuns }] }],
             });
             const run = workflowRunAllocationNode({

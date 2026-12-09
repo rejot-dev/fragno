@@ -4,6 +4,8 @@ import { DurableObject } from "cloudflare:workers";
 
 import type { BillingCommands, BackofficeRpcContext } from "@/backoffice-runtime/object-registry";
 import type {
+  BillingAllocationBranch,
+  BillingAllocationBranchInput,
   BillingAllocationNode,
   BillingAllocationNodeInput,
   BillingAllocationRoot,
@@ -68,6 +70,10 @@ export class Billing extends DurableObject<CloudflareEnv> implements BillingComm
 
   async getAllocationRoots(period: string): Promise<BillingAllocationRoot[]> {
     return await this.#object.getAllocationRoots(period);
+  }
+
+  async getAllocationBranch(input: BillingAllocationBranchInput): Promise<BillingAllocationBranch> {
+    return await this.#object.getAllocationBranch(input);
   }
 
   async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {
