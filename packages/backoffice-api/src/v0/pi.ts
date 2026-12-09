@@ -398,14 +398,23 @@ export const PI_AGENT_WATCH_REFUSED = 4000;
 /** How many subagents one `pi.agent.watch` socket follows at most; it declines the rest. */
 export const PI_AGENT_WATCH_SUBAGENT_LIMIT = 16;
 
+// Pi refuses to store a request ID with NUL or a lone UTF-16 surrogate, both of which JSON carries.
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** A request ID that names a prompt, as Pi can store it. */
+export const piRequestIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((requestId) => !requestId.includes("\0") && !LONE_SURROGATE.test(requestId), {
+    message: "A request ID cannot contain NUL or a lone UTF-16 surrogate.",
+  });
+
 const agentInputSchema = z.lazy(() => z.strictObject({ agentName: piAgentNameSchema }));
 
 /** Names one of the agent's subagents, by the request ID that started it; null names the agent. */
 function subagentInputSchema(read: "conversation" | "work") {
-  return z
-    .string()
-    .trim()
-    .min(1)
+  return piRequestIdSchema
     .nullable()
     .default(null)
     .describe(
@@ -416,7 +425,7 @@ function subagentInputSchema(read: "conversation" | "work") {
 const promptSubmitInputSchema = z.lazy(() =>
   agentInputSchema._zod.innerType.extend({
     content: z.string().trim().min(1),
-    requestId: z.string().trim().min(1).optional(),
+    requestId: piRequestIdSchema.optional(),
     whenBusy: piPromptWhenBusySchema.optional(),
     whenPaused: piPromptWhenPausedSchema
       .optional()
@@ -781,9 +790,7 @@ export const piOperations = {
     description:
       "Where a prompt submitted with a request ID stands: queued, running, completed with the answer's text, or failed with the reason it will not be answered. Null when the agent never received the request. A subagent's prompt is found by its request ID too.",
     permissions: [BACKOFFICE_PERMISSION.pi.read],
-    input: z.lazy(() =>
-      agentInputSchema._zod.innerType.extend({ requestId: z.string().trim().min(1) }),
-    ),
+    input: z.lazy(() => agentInputSchema._zod.innerType.extend({ requestId: piRequestIdSchema })),
     output: z.lazy(() => piPromptStatusSchema.nullable()),
   },
   "pi.agent.stop": {

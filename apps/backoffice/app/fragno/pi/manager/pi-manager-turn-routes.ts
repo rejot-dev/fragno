@@ -5,6 +5,7 @@ import {
   piPromptStatusSchema,
   piPromptWhenBusySchema,
   piPromptWhenPausedSchema,
+  piRequestIdSchema,
 } from "@fragno-dev/backoffice-api/v0/pi";
 import { piAgentNotificationSchema } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
 import { backofficeContextScopesEqual } from "@fragno-dev/backoffice-api/v0/shared/scope";
@@ -38,10 +39,7 @@ export const turnProvenanceSchema = piAgentTurnSchema.pick({
 });
 // A person's message resumes a stopped agent's queue; automations wait until someone does.
 export const promptRequestSchema = z.object({
-  requestId: z
-    .string()
-    .trim()
-    .min(1)
+  requestId: piRequestIdSchema
     .max(256)
     .refine((requestId) => !isPiInternalRequestId(requestId), {
       message: `Request IDs starting with ${Object.values(PI_INTERNAL_REQUEST_ID_PREFIX).join(", ")} are reserved for Backoffice's own work.`,
@@ -408,6 +406,10 @@ export const piManagerTurnRoutes = defineRoutes(piManagerDefinition).create(
         errorCodes: ["AGENT_NOT_STARTED", "PROMPT_NOT_FOUND"],
         handler: async function ({ pathParams }, { json, error }) {
           const { requestId } = pathParams;
+          // Pi refuses to read a request ID it could never have stored.
+          if (!piRequestIdSchema.safeParse(requestId).success) {
+            return error({ code: "PROMPT_NOT_FOUND", message: "Pi prompt was not found." }, 404);
+          }
           const { agent, record } = await findSubmission(() => this.handlerTx(), pathParams);
           if (!agent) {
             return error({ code: "AGENT_NOT_STARTED", message: "Pi agent has no turns yet." }, 404);
