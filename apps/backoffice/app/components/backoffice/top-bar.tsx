@@ -16,7 +16,7 @@ import { AGENT_DRAWER_ID, preloadAgentDrawer } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
 import { BackofficePresenceIndicator } from "./presence-indicator";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
-import { BackofficeScopeMenu } from "./scope-menu";
+import { BackofficePersonalQuickSwitch, BackofficeScopeMenu } from "./scope-menu";
 import { type ScopeProbe, StreamedScopeProbe } from "./scope-probe";
 
 type BackofficeTopBarProps = {
@@ -80,6 +80,9 @@ export function BackofficeTopBar({
             administeredMember={administeredMember}
             sidebarCollapsed={sidebarCollapsed}
           />
+          {sidebarCollapsed ? null : (
+            <BackofficePersonalQuickSwitch me={me} currentScope={resolvedScope} />
+          )}
         </div>
 
         {resolvedScope && projectOwner ? (

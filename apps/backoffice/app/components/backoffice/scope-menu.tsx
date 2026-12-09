@@ -7,6 +7,7 @@ import {
   SelectorMenuNote,
   SelectorMenuOption,
   SelectorMenuPopup,
+  SelectorMenuQuickSwitch,
   SelectorMenuTrigger,
   type SelectorMenuTile,
 } from "@fragno-private/design-system/controls/selector-menu";
@@ -263,6 +264,38 @@ export function BackofficeScopeMenu({
         </SelectorMenuGroup>
       </SelectorMenuPopup>
     </SelectorMenu>
+  );
+}
+
+/** The user's own workspace one click from any other, beside the scope menu, which already shows it
+ * while it is selected. Like the menu, switching keeps the current section. */
+export function BackofficePersonalQuickSwitch({
+  me,
+  currentScope,
+}: {
+  me: BackofficeMeData | null;
+  currentScope: BackofficeResolvedScope<Organization> | null;
+}) {
+  const location = useLocation();
+  if (!me?.user || !currentScope) {
+    return null;
+  }
+  const personalScope = backofficePersonalScope(me);
+  const personalId = scopeOptionId(personalScope);
+  if (scopeOptionId(currentScope) === personalId) {
+    return null;
+  }
+  return (
+    <SelectorMenuQuickSwitch
+      to={scopeSwitchPath(
+        location.pathname,
+        backofficeRouteScopeFromResolvedScope(personalScope),
+        me.user.id,
+      )}
+      tile={{ mark: scopeMark(personalScope), color: scopeColor(personalScope, me, personalId) }}
+      label="Switch to your personal workspace"
+      workspace={me.user.email ?? me.user.id}
+    />
   );
 }
 

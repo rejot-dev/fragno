@@ -267,6 +267,44 @@ describe("scope navigation scenarios", () => {
     },
   );
 
+  test("the top bar switches to the personal workspace, which leads the scope menu", async () => {
+    const router = await renderNavigation("/backoffice/files/org/agency", "top-bar");
+    const personalLink = () =>
+      screen.queryByRole("link", { name: "Switch to your personal workspace" });
+
+    const personalProject = backofficeRouteScopePath(personalScopes("ada")[2]!);
+    for (const scopePath of ["org/agency", personalProject]) {
+      await act(() => router.navigate(`/backoffice/files/${scopePath}`));
+      await screen.findByRole("link", { name: "Connect" });
+      const link = personalLink();
+      assert(link);
+      await act(async () => {
+        fireEvent.click(link);
+      });
+      await waitFor(() => {
+        assert.equal(router.state.location.pathname, "/backoffice/files/user/ada");
+      });
+      // The scope menu shows the personal workspace once it is selected.
+      await screen.findByRole("button", { name: /Current context: ada@example\.com/ });
+      assert(personalLink() === null);
+    }
+
+    await act(() => router.navigate("/backoffice/files/org/agency"));
+    const trigger = await screen.findByRole("button", { name: /Switch scope/ });
+    await act(async () => {
+      trigger.focus();
+      fireEvent.keyDown(trigger, { key: "ArrowDown" });
+      fireEvent.keyUp(trigger, { key: "ArrowDown" });
+    });
+    await screen.findByRole("menuitem", { name: /ada@example\.com/ });
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      expect.stringContaining("ada@example.com"),
+      expect.stringMatching(/Agency$/),
+      expect.stringContaining("Agency members"),
+      "Sign out",
+    ]);
+  });
+
   test("the top bar's Connect opens the wizard of whichever scope is selected", async () => {
     const router = await renderNavigation("/backoffice/dashboard/user/ada", "top-bar");
     await screen.findByRole("link", { name: "Connect" });

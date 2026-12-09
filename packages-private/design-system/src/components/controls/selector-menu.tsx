@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
+import { Tooltip } from "@base-ui/react/tooltip";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -164,6 +165,52 @@ export function SelectorMenuTrigger({
         )}
       />
     </Menu.Trigger>
+  );
+}
+
+// A one-click switch to a workspace, set beside the trigger: the workspace's tile with a swap
+// badge, so it reads as "switch to" rather than as a second current workspace. Hovering or focusing
+// it names the action and the workspace, since the tile alone does neither.
+export function SelectorMenuQuickSwitch({
+  to,
+  tile,
+  label,
+  workspace,
+}: {
+  to: string;
+  tile: SelectorMenuTile;
+  /** The action; also its accessible name. */
+  label: string;
+  /** The workspace it switches to, shown under the label. */
+  workspace: string;
+}) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        delay={300}
+        render={<Link to={to} />}
+        aria-label={label}
+        className="group flex w-12 shrink-0 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset"
+      >
+        <span className="relative transition-[scale] duration-150 ease-out group-active:scale-95">
+          <WorkspaceTile mark={tile.mark} color={tile.color} size="trigger" className="" />
+          <span className="absolute -right-2 -bottom-2 flex size-5 items-center justify-center rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] text-[var(--bo-muted)] shadow-sm transition-colors duration-150 ease-out group-hover:text-[var(--bo-fg)]">
+            <Icon name="repeat" className="size-3" strokeWidth={2.25} />
+          </span>
+        </span>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner side="bottom" sideOffset={6} style={{ zIndex: POPUP_Z_INDEX }}>
+          <Tooltip.Popup
+            data-backoffice-root
+            className="bo-popover-surface flex max-w-72 flex-col gap-space-025 rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
+          >
+            <span className="font-semibold text-[var(--bo-fg)]">{label}</span>
+            <span className="truncate text-[var(--bo-muted)]">{workspace}</span>
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
