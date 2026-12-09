@@ -84,7 +84,7 @@ function agentAskingForTheKey(requests: string[]): LocalBackofficeObjects {
         dependencies: {
           ...createScriptedPiAgentDependencies(models),
           extensions: (_config, agent) => [
-            defineExtension({ name: "scenario", tools: [createCodemodeTool(agent)] }),
+            defineExtension({ name: "scenario", tools: [createCodemodeTool(agent, null)] }),
           ],
         },
         openStorage: openPiSessionStore,

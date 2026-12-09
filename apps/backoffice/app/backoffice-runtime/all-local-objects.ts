@@ -221,7 +221,7 @@ export const allLocalObjects = {
   PI: (input) =>
     new PiObject({
       ...input,
-      dependencies: createPiAgentDependencies(input.env),
+      dependencies: createPiAgentDependencies(input.env, null),
       openStorage: input.openPiSessionStore,
       idFromConfig: input.piAgentIdFromConfig,
     }),
