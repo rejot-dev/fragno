@@ -696,13 +696,41 @@ describe("installed-app event delivery SQLite scenarios", () => {
             emit,
             BACKOFFICE_PERMISSION.events.read,
             BACKOFFICE_PERMISSION.models.classify,
-            BACKOFFICE_PERMISSION.billing.read,
+          ];
+          // Bookkeeping registered asking for billing.readAllocations by its deprecated name, and
+          // its owner approved that name, which still lets it read its allocations.
+          const withDeprecatedBillingRead = [
+            ...permissions,
+            { namespace: "billing", permission: "read" } as const,
           ];
           await execAsAdministrator(
             ctx,
-            `admin.apps.update-permissions --app-id ${ctx.vars.appId} --requested-permissions-json '${JSON.stringify(permissions)}' --requested-member-reach-json '{"kind":"none"}'`,
+            `admin.apps.update-permissions --app-id ${ctx.vars.appId} --requested-permissions-json '${JSON.stringify(withDeprecatedBillingRead)}' --requested-member-reach-json '{"kind":"none"}'`,
           );
-          await updateGrants(ctx, permissions);
+          await updateGrants(ctx, withDeprecatedBillingRead);
+          // Registering and installing again, as Bookkeeping's setup does, changes nothing.
+          expect(
+            await ctx.runtime.objects.apps.singleton().commands.registerApp({
+              requestedMemberReach: { kind: "none" },
+              actions: { kind: "none" },
+              trust: { kind: "third-party" },
+              slug: "accounting",
+              oauthClientId: ctx.vars.clientId,
+              requestedPermissions: withDeprecatedBillingRead,
+            }),
+          ).toMatchObject({ ok: true, value: { appId: ctx.vars.appId } });
+          expect(
+            await ctx.runtime.objects.appInstallations
+              .for({ kind: "org", orgId: ctx.vars.orgId, jurisdiction: null })
+              .commands.installApp({
+                memberReach: { kind: "none" },
+                actionsRevision: 1,
+                appId: ctx.vars.appId,
+                grantedPermissions: withDeprecatedBillingRead,
+                installedByUserId: ctx.vars.ownerId,
+                resourceScope: wholeOrganization,
+              }),
+          ).toMatchObject({ ok: true });
         },
       ),
       then(
@@ -862,7 +890,8 @@ describe("installed-app event delivery SQLite scenarios", () => {
               .call(scope, "models.classify", classification),
             "invalid_request",
           );
-          // Members are denied billing.read, so Bookkeeping acting for one cannot read it either.
+          // Members are denied billing.readAllocations, so Bookkeeping acting for one cannot read it
+          // either.
           await expectApiError(
             asMember.call(scope, "billing.allocations.node", {
               axis: "client",

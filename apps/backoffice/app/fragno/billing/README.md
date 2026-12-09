@@ -138,15 +138,15 @@ Unallocated usage has no allocation rows, so an axis's root reconciles to the ow
 cost, not to the ledger's total.
 
 Installed apps read their own allocations, in the ledger of the scope's root owner, with
-`billing.allocations.node`, which needs `billing.read`: for up to twelve months, what a node cost,
-what of that is its own, allocated to its path and none of its children, and what its costliest
-children cost, at most 200 ranked by one of the months, with the others counted and summed; each by
-kind, with what was charged before kinds as `uncategorized`. Billing reads and ranks every child of
-the node, one row per child, month, and cost meter, but builds only those it returns. An app walks
-its tree by reading a child's path. Only the installation's credential reads it, and only in the
-owner's own scope, under no narrower ceiling: the ledger holds the owner's usage across its
-projects. Every role but system administrators is denied `billing.read`, so an app acting for a
-member cannot.
+`billing.allocations.node`, which needs `billing.readAllocations`: for up to twelve months, what a
+node cost, what of that is its own, allocated to its path and none of its children, and what its
+costliest children cost, at most 200 ranked by one of the months, with the others counted and
+summed; each by kind, with what was charged before kinds as `uncategorized`. Billing reads and ranks
+every child of the node, one row per child, month, and cost meter, but builds only those it returns.
+An app walks its tree by reading a child's path. Only the installation's credential reads it, and
+only in the owner's own scope, under no narrower ceiling: the ledger holds the owner's usage across
+its projects. Every role but system administrators is denied `billing.readAllocations`, so an app
+acting for a member cannot.
 
 ## Usage limits
 

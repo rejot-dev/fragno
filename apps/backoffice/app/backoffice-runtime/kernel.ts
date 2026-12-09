@@ -2,7 +2,9 @@ import { automationEntityRefsEqual } from "@fragno-dev/backoffice-api/v0/automat
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
+  backofficePermissionSatisfies,
   type BackofficePermissionRequirement,
+  isDeprecatedBackofficePermission,
   isPrincipalOnlyPermission,
 } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
@@ -220,16 +222,17 @@ function approvesPermission(resource: unknown): boolean {
 }
 
 /**
- * Whether a grant covers a requirement. Execute on named connections covers a call naming one of
- * them, but never approving execute for something else, which would hold it on every connection.
- * Any other requirement naming no connection is a source's own check of a call that named its
- * connection where it entered: runtime tools that require `integrations.execute` name one.
+ * Whether a grant covers a requirement, by its permission or a deprecated name for it. Execute on
+ * named connections covers a call naming one of them, but never approving execute for something
+ * else, which would hold it on every connection. Any other requirement naming no connection is a
+ * source's own check of a call that named its connection where it entered: runtime tools that
+ * require `integrations.execute` name one.
  */
 function grantCovers(
   grant: BackofficeGrant,
   requirement: BackofficeKernelAuthorizationRequirement,
 ): boolean {
-  if (!backofficePermissionsEqual(grant, requirement.operation)) {
+  if (!backofficePermissionSatisfies(grant, requirement.operation)) {
     return false;
   }
   const resource = requirement.resource;
@@ -292,9 +295,13 @@ function ceilingAdmits(
   return requirements !== null && requirements.length > 0 && memberReachUse(execution) !== null;
 }
 
-/** What a principal or delegate holds when it narrows nothing a person may do. */
+/**
+ * What a principal or delegate holds when it narrows nothing a person may do. A deprecated name
+ * grants nothing its current one does not, so the current one is required, by either name.
+ */
 const UNNARROWED_PERMISSIONS = allBackofficePermissionRequirements.filter(
-  (operation) => !isPrincipalOnlyPermission(operation),
+  (operation) =>
+    !isPrincipalOnlyPermission(operation) && !isDeprecatedBackofficePermission(operation),
 );
 
 function delegatedActorLabel(
@@ -439,7 +446,7 @@ export class BackofficeKernel {
       const missing = UNNARROWED_PERMISSIONS.find(
         (operation) =>
           !result.value.some(
-            (grant) => backofficePermissionsEqual(grant, operation) && !("connections" in grant),
+            (grant) => backofficePermissionSatisfies(grant, operation) && !("connections" in grant),
           ),
       );
       if (missing) {

@@ -26,7 +26,13 @@ export const BACKOFFICE_PERMISSION = {
     manage: { namespace: "apps", permission: "manage" },
   },
   billing: {
+    /**
+     * @deprecated Name `billing.readAllocations`. Backoffice reads an app's request or grant of
+     * this permission as one of `billing.readAllocations`.
+     */
     read: { namespace: "billing", permission: "read" },
+    /** An installed app reads the cost of the work it allocated, and no one else's. */
+    readAllocations: { namespace: "billing", permission: "readAllocations" },
   },
   cloudflare: {
     browserRun: { namespace: "cloudflare", permission: "browserRun" },
@@ -142,6 +148,51 @@ const backofficePermissionNamespaces = Object.values(BACKOFFICE_PERMISSION) as r
 export const allBackofficePermissionRequirements = backofficePermissionNamespaces.flatMap(
   (namespacePermissions) => Object.values(namespacePermissions),
 );
+
+/**
+ * Deprecated permissions, each with the current permission a grant of it still satisfies. Records
+ * keep the name they were written with; only authorization reads the old name as the new one.
+ */
+const DEPRECATED_BACKOFFICE_PERMISSIONS: readonly {
+  deprecated: BackofficePermissionRequirement;
+  current: BackofficePermissionRequirement;
+}[] = [
+  // Named literally: the catalog marks it deprecated for everyone who would grant or require it.
+  {
+    deprecated: { namespace: "billing", permission: "read" },
+    current: BACKOFFICE_PERMISSION.billing.readAllocations,
+  },
+];
+
+function samePermission(
+  left: BackofficePermissionRequirement,
+  right: BackofficePermissionRequirement,
+): boolean {
+  return left.namespace === right.namespace && left.permission === right.permission;
+}
+
+/** Whether a grant of `grant` satisfies a requirement of `requirement`, under its current name too. */
+export function backofficePermissionSatisfies(
+  grant: BackofficePermissionRequirement,
+  requirement: BackofficePermissionRequirement,
+): boolean {
+  return (
+    samePermission(grant, requirement) ||
+    DEPRECATED_BACKOFFICE_PERMISSIONS.some(
+      ({ deprecated, current }) =>
+        samePermission(grant, deprecated) && samePermission(requirement, current),
+    )
+  );
+}
+
+/** Whether a permission is only an older name for another. */
+export function isDeprecatedBackofficePermission(
+  permission: BackofficePermissionRequirement,
+): boolean {
+  return DEPRECATED_BACKOFFICE_PERMISSIONS.some(({ deprecated }) =>
+    samePermission(permission, deprecated),
+  );
+}
 
 /** Human control-plane changes are never performed under delegated capability grants. */
 const PRINCIPAL_ONLY_PERMISSION_KEYS: ReadonlySet<string> = new Set(

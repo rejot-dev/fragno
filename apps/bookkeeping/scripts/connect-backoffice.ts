@@ -77,7 +77,7 @@ const REQUESTED_PERMISSIONS = [
   { namespace: "events", permission: "emit" },
   { namespace: "events", permission: "read" },
   // The usage pages read what Bookkeeping's allocated work cost.
-  { namespace: "billing", permission: "read" },
+  { namespace: "billing", permission: "readAllocations" },
 ];
 
 // The company-details agent looks details up in the connections of the person it acts for, in their

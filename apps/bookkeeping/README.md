@@ -150,8 +150,8 @@ The script signs in through the Leyway CLI, creates Bookkeeping's OAuth client (
 in `.dev.vars`: callback URL, scopes, and client credentials), registers the app with `org.read`;
 `upload.read` and `upload.modify` (for [documents](#documents)); `packages.install`,
 `packages.read`, `pi.modify`, `pi.read`, `models.extract`, `integrations.read`, and
-`integrations.execute` (for the [agents](#agent-packages)); `billing.read` (for [usage](#usage));
-and the actions declared in `workers/backoffice/actions.ts`; publishes the
+`integrations.execute` (for the [agents](#agent-packages)); `billing.readAllocations` (for
+[usage](#usage)); and the actions declared in `workers/backoffice/actions.ts`; publishes the
 [agents' packages](#agent-packages) in Bookkeeping's Marketplace; and writes the client ID, secret,
 and both origins to `.dev.vars`. It then finds or creates the operator organization (slug
 `bookkeeping-operators`; pass `--operators-slug` to choose another) with the signed-in administrator
