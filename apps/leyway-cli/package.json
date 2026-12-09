@@ -1,7 +1,7 @@
 {
-  "name": "@rejot-dev/leyway-cli",
-  "version": "0.1.0",
-  "private": true,
+  "name": "leyway",
+  "version": "0.0.0",
+  "description": "The command-line client for Leyway.",
   "homepage": "https://leyway.com",
   "license": "MIT",
   "repository": {
@@ -12,6 +12,11 @@
   "bin": {
     "leyway": "./bin/run.js"
   },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
   "type": "module",
   "main": "./dist/cli.js",
   "module": "./dist/cli.js",
@@ -36,7 +41,7 @@
   },
   "dependencies": {
     "@fragno-dev/db": "workspace:*",
-    "@rejot-dev/backoffice-local": "workspace:*"
+    "@leyway/client": "workspace:*"
   },
   "devDependencies": {
     "@fragno-private/typescript-config": "workspace:*",

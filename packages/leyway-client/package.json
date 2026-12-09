@@ -1,15 +1,26 @@
 {
-  "name": "@rejot-dev/backoffice-local",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@leyway/client",
+  "version": "0.0.0",
+  "description": "Sign in to a Leyway server and call its scoped APIs from Node.js.",
+  "homepage": "https://leyway.com",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rejot-dev/fragno.git",
+    "directory": "packages/leyway-client"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "type": "module",
-  "main": "./dist/backoffice-local.js",
-  "module": "./dist/backoffice-local.js",
-  "types": "./dist/backoffice-local.d.ts",
+  "main": "./dist/backoffice-client.js",
+  "module": "./dist/backoffice-client.js",
+  "types": "./dist/backoffice-client.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/backoffice-local.d.ts",
-      "default": "./dist/backoffice-local.js"
+      "types": "./dist/backoffice-client.d.ts",
+      "default": "./dist/backoffice-client.js"
     },
     "./error-message": {
       "types": "./dist/backoffice-error-message.d.ts",

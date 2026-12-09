@@ -2,7 +2,14 @@
 
 The officially supported command-line client for a Leyway server.
 
-From the repository root:
+```bash
+npm install --global leyway
+LEYWAY_URL=https://leyway.com leyway login --open
+```
+
+Or run it without installing: `npx leyway --help`.
+
+In this repository, run it from source at the repository root:
 
 ```bash
 pnpm leyway --help

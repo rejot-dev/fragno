@@ -40,7 +40,7 @@ Callers cannot supply a user ID, client ID, or execution policy. Auth validates 
 input as well as the route validating the HTTP body.
 
 The canonical Auth command is `exchangeBackofficeExecutionToken`. The old CLI-specific route and
-command have been removed, and `@rejot-dev/backoffice-local` uses the shared route.
+command have been removed, and `@leyway/client` uses the shared route.
 
 ## Execution policies
 

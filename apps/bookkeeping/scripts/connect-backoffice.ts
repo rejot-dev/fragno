@@ -235,7 +235,7 @@ console.log(`Backoffice:  ${backofficeUrl}\nBookkeeping: ${bookkeepingUrl}\n`);
 console.log("1/6 Building the Leyway CLI");
 const build = spawnSync(
   "pnpm",
-  ["exec", "turbo", "run", "build", "--filter=@rejot-dev/leyway-cli", "--output-logs=errors-only"],
+  ["exec", "turbo", "run", "build", "--filter=leyway", "--output-logs=errors-only"],
   { cwd: repositoryRoot, stdio: "inherit" },
 );
 if (build.status !== 0) {

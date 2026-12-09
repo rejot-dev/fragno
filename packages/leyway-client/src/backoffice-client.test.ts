@@ -6,7 +6,7 @@ import {
   parseBackofficeScope,
   resolveDefaultBackofficeScope,
   uploadBackofficeWorkspaceFile,
-} from "./backoffice-local.js";
+} from "./backoffice-client.js";
 
 describe("parseBackofficeScope", () => {
   it("parses encoded organization slugs and project identifiers", () => {

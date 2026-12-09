@@ -25,7 +25,7 @@ import {
   openBackofficeAutomationsStream,
   parseBackofficeScope,
   type LeywayCliScope,
-} from "@rejot-dev/backoffice-local";
+} from "@leyway/client";
 
 import {
   UNIVERSE_REPLAY_MANIFEST_FILE,

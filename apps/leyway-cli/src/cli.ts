@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
-import { backofficeErrorMessage } from "@rejot-dev/backoffice-local/error-message";
+import { backofficeErrorMessage } from "@leyway/client/error-message";
 
 import {
   downloadBackofficeFile,
@@ -22,7 +22,7 @@ import {
   startBackofficeLogin,
   uploadBackofficeWorkspaceFile,
   waitForBackofficeLogin,
-} from "@rejot-dev/backoffice-local";
+} from "@leyway/client";
 
 import { consumeAutomationOutboxStream } from "./automation-outbox-stream.js";
 import { writeBackofficeSystemPrompt } from "./system-prompt-output.js";
