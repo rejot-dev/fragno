@@ -662,14 +662,14 @@ test.each([
           retryAtEpochMs: 0,
           ...checkpoint,
         }),
-        JSON.stringify("backoffice.pi.billing-delivery"),
+        "backoffice.pi.billing-delivery",
       );
       await snapshot.run(
         `UPDATE document_revisions SET version = ?,
           content = json_remove(content, '$.rounding', '$.outbox'${documentVersion === 1 ? ", '$.conversations'" : ""})
         WHERE document_id IN (SELECT id FROM documents WHERE kind = ?)`,
         documentVersion,
-        JSON.stringify("backoffice.pi.billing"),
+        "backoffice.pi.billing",
       );
       await snapshot.close();
 
