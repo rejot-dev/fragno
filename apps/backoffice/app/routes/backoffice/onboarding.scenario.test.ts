@@ -22,6 +22,7 @@ import { AuthObject } from "../../../workers/auth-object";
 import { AutomationsObject } from "../../../workers/automations-object";
 import { OtpObject } from "../../../workers/otp-object";
 import { UploadObject } from "../../../workers/upload-object";
+import { loader as meLoader } from "../api/backoffice-me";
 import { loader as installLoader } from "./app-install";
 import { action as onboardingAction, loader as onboardingLoader } from "./onboarding";
 import { buildBackofficeOnboardingPath } from "./onboarding-path";
@@ -234,8 +235,18 @@ test("someone using Backoffice on their own chooses where their workspace is kep
             jurisdiction: "eu",
           });
           const me = await authUser(ctx, ctx.vars.cookie);
-          expect(me.user).toMatchObject({ jurisdiction: "eu", onboardedAt: expect.any(Date) });
+          expect(me.user).toMatchObject({
+            personalScope: { kind: "user", userId: ctx.vars.userId, jurisdiction: "eu" },
+            onboardedAt: expect.any(Date),
+          });
           expect(me.organizations).toEqual([]);
+          // The CLI reads where the workspace is kept from the account it signs in to.
+          const response = await meLoader(
+            routeRequest(ctx, ctx.vars.cookie, "/api/backoffice/me", {}) as never,
+          );
+          expect(await response.json()).toMatchObject({
+            user: { id: ctx.vars.userId, jurisdiction: "eu" },
+          });
           expect(await redirection(openOnboarding(ctx, ctx.vars.cookie, ONBOARDING))).toMatchObject(
             {
               location: "/backoffice",
@@ -281,7 +292,10 @@ test("someone using Backoffice on their own chooses where their workspace is kep
               name: "Turing Labs",
             });
             const me = await authUser(ctx, cookie);
-            expect(me.user).toMatchObject({ jurisdiction: "us", onboardedAt: expect.any(Date) });
+            expect(me.user).toMatchObject({
+              personalScope: { kind: "user", jurisdiction: "us" },
+              onboardedAt: expect.any(Date),
+            });
             expect(
               me.organizations.map(({ organization, roles }) => ({
                 slug: organization.slug,
@@ -555,7 +569,10 @@ test("someone invited to an organization learns who acts in their workspace, the
             location: "/backoffice/dashboard/org/acme",
           });
           const me = await authUser(ctx, cookie);
-          expect(me.user).toMatchObject({ jurisdiction: null, onboardedAt: expect.any(Date) });
+          expect(me.user).toMatchObject({
+            personalScope: { kind: "user", jurisdiction: null },
+            onboardedAt: expect.any(Date),
+          });
           expect(me.organizations.map(({ organization }) => organization.slug)).toEqual(["acme"]);
         }),
       ],

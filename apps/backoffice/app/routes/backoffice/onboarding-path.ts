@@ -13,11 +13,3 @@ export function buildBackofficeOnboardingPath(returnTo: string): string {
 export function onboardingReturnTo(url: URL): string | null {
   return sanitizeBackofficeReturnTo(url.searchParams.get(RETURN_TO_PARAM));
 }
-
-/**
- * Pages a person opens before onboarding: an invitation they accept first makes them a member, so
- * onboarding does not ask what they use Backoffice for.
- */
-export function opensBeforeOnboarding(pathname: string): boolean {
-  return pathname.startsWith("/backoffice/invitations/");
-}

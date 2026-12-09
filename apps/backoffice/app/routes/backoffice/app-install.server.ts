@@ -17,10 +17,7 @@ import { z } from "zod";
 
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";
 import { isBackofficeForbiddenError } from "@/backoffice-runtime/kernel";
-import {
-  backofficeOrganizationContextScope,
-  backofficePersonalScope,
-} from "@/backoffice-runtime/resolved-scope";
+import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolved-scope";
 import type { AppInstallationOwner } from "@/fragno/app-installations/contracts";
 import { BackofficeAppDomainError, requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
@@ -174,7 +171,7 @@ function listAppInstallOwners(me: BackofficeMeData): AppInstallOwnerChoice[] {
       label: organization.name,
       owner: backofficeOrganizationContextScope(organization),
     }));
-  const personalScope = backofficePersonalScope(me.user);
+  const personalScope = me.user.personalScope;
   // Listed first, an organization is the default: most apps are installed for one.
   const personal = personalScope ? [{ label: "Personal", owner: personalScope }] : [];
   return [...organizations, ...personal].map((choice) => ({

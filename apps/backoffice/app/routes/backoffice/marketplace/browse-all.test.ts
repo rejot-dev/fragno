@@ -18,7 +18,11 @@ const { listPublishedListingsMock, marketplaceForMock } = vi.hoisted(() => ({
 import { loader } from "./browse-all";
 
 const authenticatedUser = {
-  user: { id: "user-1", email: "ada@example.com" },
+  user: {
+    id: "user-1",
+    personalScope: { kind: "user", userId: "user-1", jurisdiction: null },
+    email: "ada@example.com",
+  },
   organizations: [{ organization: { id: "org-1", slug: "ada-labs", name: "Ada Labs" } }],
   activeOrganization: {
     organization: { id: "org-1", slug: "ada-labs", name: "Ada Labs" },

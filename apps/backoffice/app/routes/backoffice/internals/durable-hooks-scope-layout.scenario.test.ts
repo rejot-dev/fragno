@@ -26,7 +26,12 @@ const scenarioObjects = {
 const origin = "https://backoffice.example";
 const pagePath = "/backoffice/internals/system/system/durable-hooks/automations";
 const administrator = {
-  user: { id: "admin-1", email: "admin@example.test", role: "admin", jurisdiction: null },
+  user: {
+    id: "admin-1",
+    personalScope: { kind: "user", userId: "admin-1", jurisdiction: null },
+    email: "admin@example.test",
+    role: "admin",
+  },
 } as unknown as BackofficeMeData;
 
 function routeArgs(ctx: BackofficeScenarioContext, request: Request) {

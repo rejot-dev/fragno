@@ -1,9 +1,6 @@
 import type { RouterContextProvider } from "react-router";
 
-import {
-  backofficePersonalScope,
-  type BackofficeScopeSelection,
-} from "@/backoffice-runtime/resolved-scope";
+import { type BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";
 import { loadAutomationProjectList } from "@/fragno/automation/project-list.server";
 import { runtimeToolWorkflowCatalog } from "@/fragno/runtime-tools/workflow-catalog.server";
@@ -92,7 +89,7 @@ async function loadUniverseViewer(
   context: Readonly<RouterContextProvider>,
 ): Promise<{ scope: OrchestrationUniverseScopes["viewer"]; problems: string[] }> {
   const { user } = getBackofficeShellRequest(context).me;
-  const personalScope = backofficePersonalScope(user);
+  const personalScope = user.personalScope;
   if (personalScope === null) {
     return { scope: null, problems: [] };
   }

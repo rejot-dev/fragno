@@ -10,7 +10,6 @@ import {
 import { oauthConsentPageSchema } from "@leyway/api/v0/account";
 import { Form, data, redirect, useNavigation } from "react-router";
 
-import { backofficePersonalScope } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { appMemberReachPath } from "@/fragno/app-installations/contracts";
 import { requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
@@ -53,7 +52,7 @@ async function loadMemberReachConsents(
   const me = await runtime.objects.auth
     .singleton()
     .commands.getBackofficeMe({ userId, activeOrganizationId: null });
-  const personal = me && backofficePersonalScope(me.user);
+  const personal = me?.user.personalScope;
   if (!personal) {
     return { consents: [], nextCursor: null };
   }

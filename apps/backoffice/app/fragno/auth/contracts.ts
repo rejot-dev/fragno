@@ -4,6 +4,7 @@ import {
   backofficeJurisdictionSchema,
   type BackofficeOrganizationContextScope,
   type BackofficeUserContextScope,
+  backofficeUserScopeSchema,
 } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
@@ -38,12 +39,13 @@ export type AuthUser = {
   emailVerified: boolean;
   role: Role;
   banned: boolean;
-  /** Where the user's personal scope keeps its objects. */
-  jurisdiction: BackofficeJurisdiction | null;
   /** When the user finished onboarding; Backoffice opens only onboarding until then. */
   onboardedAt: Date | null;
-  /** When the jurisdiction was fixed, which creates the personal scope; null until then. */
-  jurisdictionFixedAt: Date | null;
+  /**
+   * The user's own workspace, which carries where its objects are kept. Null until that is fixed,
+   * which creates it, so nothing can open it before then: build no personal scope by hand.
+   */
+  personalScope: BackofficeUserContextScope | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -134,9 +136,8 @@ const authUserSchema = z.object({
   emailVerified: z.boolean(),
   role: z.enum(["user", "admin"]),
   banned: z.boolean(),
-  jurisdiction: backofficeJurisdictionSchema.nullable(),
   onboardedAt: z.coerce.date().nullable(),
-  jurisdictionFixedAt: z.coerce.date().nullable(),
+  personalScope: backofficeUserScopeSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 }) satisfies z.ZodType<AuthUser>;

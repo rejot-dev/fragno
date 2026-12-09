@@ -68,11 +68,11 @@ export function provideBackofficeShellRequest(
   },
 ): void {
   const { me, routeScope } = input;
-  const defaultScope: BackofficeResolvedScope<Organization, BackofficeNamedProject> = {
-    kind: "user",
-    userId: me.user.id,
-    jurisdiction: me.user.jurisdiction,
-  };
+  const personalScope = me.user.personalScope;
+  if (!personalScope) {
+    throw new Error("The Backoffice shell opens only for users whose workspace is set up.");
+  }
+  const defaultScope: BackofficeResolvedScope<Organization, BackofficeNamedProject> = personalScope;
   const accessTokenExpiresAt = new Date(Date.now() + 60_000);
   context.set(BackofficeShellRequestContext, {
     me,
@@ -80,6 +80,7 @@ export function provideBackofficeShellRequest(
       user: me.user,
       auth: { scopeRestriction: null, transport: "cookie", expiresAt: accessTokenExpiresAt },
     } as unknown as BackofficeAuthPrincipal,
+    personalScope,
     resolvedScope: routeScope ?? defaultScope,
     administeredMember: null,
     route: routeScope

@@ -24,5 +24,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     return authenticationFailureResponse(result.reason);
   }
 
-  return Response.json(result.me, { headers: { "cache-control": "no-store" } });
+  const { me } = result;
+  return Response.json(
+    {
+      ...me,
+      // Installed Leyway CLIs read where the person's workspace is kept from here, and reject a
+      // response without it.
+      user: { ...me.user, jurisdiction: me.user.personalScope?.jurisdiction ?? null },
+    },
+    { headers: { "cache-control": "no-store" } },
+  );
 }

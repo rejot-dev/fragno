@@ -392,9 +392,8 @@ const toAuthUser = (user: StoreUser): AuthUser => ({
   emailVerified: normalizeBoolean(user.emailVerified),
   role: normalizeRole(user.role),
   banned: normalizeBoolean(user.banned),
-  jurisdiction: user.jurisdiction,
   onboardedAt: user.onboardedAt === null ? null : toDate(user.onboardedAt),
-  jurisdictionFixedAt: user.jurisdictionFixedAt === null ? null : toDate(user.jurisdictionFixedAt),
+  personalScope: backofficePersonalScope(user),
   createdAt: toDate(user.createdAt),
   updatedAt: toDate(user.updatedAt),
 });
