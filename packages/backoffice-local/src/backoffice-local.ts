@@ -18,6 +18,8 @@ import {
 } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { FRAGNO_OUTBOX_PAGE_SIZE } from "@fragno-dev/db/outbox";
 
+import { backofficeDevServerPorts } from "@fragno-private/dev-server-port";
+
 import {
   clearPendingDeviceAuthorization,
   type OAuthCredential,
@@ -30,7 +32,6 @@ import {
   storePendingDeviceAuthorization,
   type StoredAuthState,
 } from "./auth-store.js";
-import { backofficeDevServerPorts } from "./backoffice-dev-server-port.js";
 import { backofficeErrorMessage } from "./backoffice-error-message.js";
 import {
   fetchBackofficeWithoutRedirect,

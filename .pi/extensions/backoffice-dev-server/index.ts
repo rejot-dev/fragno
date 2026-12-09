@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { basename } from "node:path";
 
-import { backofficeDevServerPort } from "@rejot-dev/backoffice-local/dev-server-port";
-
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { backofficeDevServerPort } from "@fragno-private/dev-server-port";
 
 const BACKOFFICE_DEV_SERVER_SECTION = "backoffice-dev-server";
 const TMUX_SECTION = "tmux";

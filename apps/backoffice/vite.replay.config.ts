@@ -8,9 +8,9 @@
 // replay middleware standing in for the recorded scopes' Automations backends.
 import path from "node:path";
 
-import { backofficeDevServerPort } from "@rejot-dev/backoffice-local/dev-server-port";
 import { defineConfig } from "vite";
 
+import { backofficeDevServerPort } from "@fragno-private/dev-server-port";
 import tailwindcss from "@tailwindcss/vite";
 
 import { universeReplayPlugin } from "./scripts/universe-replay/vite-plugin";

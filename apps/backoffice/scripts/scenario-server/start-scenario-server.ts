@@ -7,8 +7,9 @@
 // The scenario module's default export takes a `ScenarioModuleInput` and returns the scenario.
 import path from "node:path";
 
-import { backofficeDevServerPort } from "@rejot-dev/backoffice-local/dev-server-port";
 import { createServer } from "vite";
+
+import { backofficeDevServerPort } from "@fragno-private/dev-server-port";
 
 import type { BackofficeScenarioDefinition } from "../../app/fragno/automation/scenario";
 import type { ScenarioModuleInput, serveScenario } from "./scenario-server";

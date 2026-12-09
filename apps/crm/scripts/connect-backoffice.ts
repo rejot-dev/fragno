@@ -14,8 +14,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { isLoopbackUrl } from "@fragno-dev/backoffice-api/v0/apps";
-import { backofficeDevServerPort } from "@rejot-dev/backoffice-local/dev-server-port";
 import { z } from "zod";
+
+import { backofficeDevServerPort } from "@fragno-private/dev-server-port";
 
 import { BACKOFFICE_ACTIONS_PATH, CRM_BACKOFFICE_ACTIONS } from "../workers/backoffice/actions";
 import {

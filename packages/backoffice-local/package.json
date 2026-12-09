@@ -11,10 +11,6 @@
       "types": "./dist/backoffice-local.d.ts",
       "default": "./dist/backoffice-local.js"
     },
-    "./dev-server-port": {
-      "types": "./dist/backoffice-dev-server-port.d.ts",
-      "default": "./dist/backoffice-dev-server-port.js"
-    },
     "./error-message": {
       "types": "./dist/backoffice-error-message.d.ts",
       "default": "./dist/backoffice-error-message.js"
@@ -37,6 +33,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@fragno-private/dev-server-port": "workspace:*",
     "@fragno-private/typescript-config": "workspace:*",
     "@fragno-private/vitest-config": "workspace:*",
     "@types/node": "^22.19.7",

@@ -11,7 +11,7 @@
     "lint:fix:package": "node ../../../scripts/run-package-quality.mjs lint:fix"
   },
   "dependencies": {
-    "@rejot-dev/backoffice-local": "workspace:*"
+    "@fragno-private/dev-server-port": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "catalog:",

@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
-import { backofficeDevServerPort } from "@rejot-dev/backoffice-local/dev-server-port";
+import { backofficeDevServerPort } from "@fragno-private/dev-server-port";
 
 const USAGE =
   "Usage: pnpm --filter @fragno-apps/backoffice-rr dev-account:create " +

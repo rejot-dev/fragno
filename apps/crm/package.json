@@ -30,11 +30,11 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "catalog:",
+    "@fragno-private/dev-server-port": "workspace:*",
     "@fragno-private/fake-cloudflare": "workspace:*",
     "@fragno-private/fake-leyway": "workspace:*",
     "@fragno-private/vitest-config": "workspace:*",
     "@react-router/dev": "^8.2.0",
-    "@rejot-dev/backoffice-local": "workspace:*",
     "@tailwindcss/vite": "^4.2.1",
     "@types/node": "^24.10.9",
     "@types/react": "catalog:",

@@ -5,15 +5,12 @@ import path from "node:path";
 import { parseEnv } from "node:util";
 
 import { reactRouter } from "@react-router/dev/vite";
-import {
-  backofficeDevServerPort,
-  backofficeInspectorPort,
-} from "@rejot-dev/backoffice-local/dev-server-port";
 import { defineConfig } from "vite";
 import type { EnvironmentOptions, Plugin, PreviewServer, ViteDevServer } from "vite";
 import devtoolsJson from "vite-plugin-devtools-json";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { backofficeDevServerPort, backofficeInspectorPort } from "@fragno-private/dev-server-port";
 import tailwindcss from "@tailwindcss/vite";
 
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";

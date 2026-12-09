@@ -1,0 +1,22 @@
+{
+  "name": "@fragno-private/dev-server-port",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The ports of a worktree's Backoffice dev server and Worker inspector.",
+  "type": "module",
+  "exports": {
+    ".": "./src/dev-server-port.ts"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
+  },
+  "devDependencies": {
+    "@fragno-private/typescript-config": "workspace:*",
+    "@types/node": "^22.19.7",
+    "typescript": "catalog:"
+  }
+}

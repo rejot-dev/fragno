@@ -5,8 +5,9 @@ import { stat, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 import process from "node:process";
 
-import { backofficeInspectorPort } from "@rejot-dev/backoffice-local/dev-server-port";
 import WebSocket from "ws";
+
+import { backofficeInspectorPort } from "@fragno-private/dev-server-port";
 
 const DEFAULT_INSPECTOR_URL = `http://localhost:${backofficeInspectorPort(process.cwd())}`;
 const DEFAULT_ORIGIN = "http://localhost";

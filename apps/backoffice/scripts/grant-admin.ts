@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs, parseEnv } from "node:util";
 
-import { backofficeDevServerPort } from "@rejot-dev/backoffice-local/dev-server-port";
+import { backofficeDevServerPort } from "@fragno-private/dev-server-port";
 
 // Mirrors `GrantBackofficeAdminResult`; importing it would pull the app into the Node project.
 type GrantAdminResponse =
