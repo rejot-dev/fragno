@@ -171,6 +171,23 @@ test("a firm sees what its agent cost for each client, and the client what its o
       total: "0",
     });
 
+    // Installed again since, Backoffice rejects the credential Bookkeeping holds, which it renews.
+    scenario.backoffice.admin.uninstall(FIRM);
+    scenario.backoffice.admin.reinstall(FIRM);
+    expect(await usage(ada, `${firmUsage}?month=${month}`, "firms/usage")).toMatchObject({
+      total: "12345000",
+    });
+    // Uninstalled, the page says it cannot tell, as when Bookkeeping knew before reading.
+    scenario.backoffice.admin.uninstall(FIRM);
+    for (const attempt of ["held", "forgotten"]) {
+      const uninstalled = await ada.navigate(`${firmUsage}?month=${month}`);
+      expect(
+        (uninstalled.loaderData["firms/usage"] as { usage: UsageView }).usage,
+        attempt,
+      ).toEqual({ status: "unavailable" });
+    }
+    scenario.backoffice.admin.reinstall(FIRM);
+
     // Once the firm no longer manages the client, its books, which name what the agent's work was
     // about, are not the firm's to read, though the cost stays in its ledger.
     scenario.backoffice.admin.setManager(CLIENT, null);

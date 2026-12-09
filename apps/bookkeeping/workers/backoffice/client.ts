@@ -1,10 +1,15 @@
 import {
+  BackofficeApiRequestError,
   createBackofficeApiClient,
   createBackofficeProvisioningClient,
   type BackofficeApiClient,
   type BackofficeProvisioningClient,
 } from "@fragno-dev/backoffice-api/v0/client";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeAllocationRequest } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { z } from "zod";
 
 type BackofficeEnv = Pick<
@@ -24,6 +29,20 @@ export class BackofficeUnavailableError extends Error {
 /** Whether an error, possibly one that crossed Durable Object RPC, is Backoffice being down. */
 export function isBackofficeUnavailable(error: unknown): error is Error {
   return error instanceof Error && error.name === "BackofficeUnavailableError";
+}
+
+/** Backoffice issues Bookkeeping no credential where it is not installed, or no longer is. */
+export class BookkeepingNotInstalledError extends Error {
+  override readonly name = "BookkeepingNotInstalledError";
+
+  constructor(readonly scope: BackofficeContextScope) {
+    super(`Bookkeeping is not installed in ${backofficeScopePathSegment(scope)}.`);
+  }
+}
+
+/** Whether an error, possibly one that crossed Durable Object RPC, is Bookkeeping not installed. */
+export function isBookkeepingNotInstalled(error: unknown): error is Error {
+  return error instanceof Error && error.name === "BookkeepingNotInstalledError";
 }
 
 export function backofficeOrigin(env: BackofficeEnv): string {
@@ -133,10 +152,17 @@ export type ScopeCredential =
   | { status: "refused" }
   | { status: "unauthorized" };
 
-export async function exchangeForScope(
+/** A credential for one scope, and when Bookkeeping asks for another rather than send it. */
+type HeldCredential = { accessToken: string; renewAt: number };
+
+async function requestScopeCredential(
   env: BackofficeEnv,
   input: { oauthAccessToken: string; scope: BackofficeContextScope },
-): Promise<ScopeCredential> {
+): Promise<
+  | { status: "issued"; credential: HeldCredential }
+  | { status: "refused" }
+  | { status: "unauthorized" }
+> {
   const response = await post(`${backofficeOrigin(env)}/api/backoffice/execution-token`, {
     headers: {
       authorization: `Bearer ${input.oauthAccessToken}`,
@@ -153,37 +179,140 @@ export async function exchangeForScope(
   if (!response.ok) {
     throw new Error(`Backoffice credential exchange failed with HTTP ${response.status}.`);
   }
-  const { accessToken } = z.object({ accessToken: z.string().min(1) }).parse(await response.json());
+  const { accessToken, expiresAt } = z
+    .object({ accessToken: z.string().min(1), expiresAt: z.iso.datetime() })
+    .parse(await response.json());
   return {
     status: "issued",
-    client: createBackofficeApiClient({ origin: backofficeOrigin(env), accessToken, fetch }),
+    credential: { accessToken, renewAt: Date.parse(expiresAt) - CREDENTIAL_RENEWAL_MS },
   };
+}
+
+export async function exchangeForScope(
+  env: BackofficeEnv,
+  input: { oauthAccessToken: string; scope: BackofficeContextScope },
+): Promise<ScopeCredential> {
+  const requested = await requestScopeCredential(env, input);
+  return requested.status === "issued"
+    ? {
+        status: "issued",
+        client: createBackofficeApiClient({
+          origin: backofficeOrigin(env),
+          accessToken: requested.credential.accessToken,
+          fetch,
+        }),
+      }
+    : requested;
+}
+
+/**
+ * Bookkeeping's installation credentials while they last, by OAuth client and scope, one per
+ * isolate, so a page reading Backoffice waits for one request rather than two. Backoffice checks
+ * the installation on every call and rejects a credential from an earlier one before running
+ * anything, so a credential held past an uninstall or reinstall is not trusted: Bookkeeping asks
+ * for another and sends the call again, once.
+ */
+const installationCredentials = new Map<string, HeldCredential>();
+
+/** How long before a credential expires Bookkeeping asks for another, so none expires on the way. */
+const CREDENTIAL_RENEWAL_MS = 60_000;
+
+function installationCredentialKey(env: BackofficeEnv, scope: BackofficeContextScope): string {
+  return JSON.stringify([appTokenKey(env), backofficeScopePathSegment(scope)]);
+}
+
+/**
+ * A new credential for Bookkeeping's installation in `scope`, held for what follows; null, and none
+ * held, when Bookkeeping is not installed there.
+ */
+async function issueInstallationCredential(
+  env: BackofficeEnv,
+  scope: BackofficeContextScope,
+): Promise<HeldCredential | null> {
+  let requested = await requestScopeCredential(env, {
+    oauthAccessToken: await requestAppToken(env),
+    scope,
+  });
+  if (requested.status === "unauthorized") {
+    // Backoffice no longer accepts the token it issued, as when it was revoked: ask for another.
+    forgetAppToken(env);
+    requested = await requestScopeCredential(env, {
+      oauthAccessToken: await requestAppToken(env),
+      scope,
+    });
+    if (requested.status === "unauthorized") {
+      throw new Error("Backoffice refused Bookkeeping's own token. Check its OAuth client.");
+    }
+  }
+  const key = installationCredentialKey(env, scope);
+  if (requested.status === "refused") {
+    installationCredentials.delete(key);
+    return null;
+  }
+  // Scopes not visited again would otherwise stay held for the isolate's life.
+  const now = Date.now();
+  for (const [heldKey, held] of installationCredentials) {
+    if (held.renewAt <= now) {
+      installationCredentials.delete(heldKey);
+    }
+  }
+  installationCredentials.set(key, requested.credential);
+  return requested.credential;
 }
 
 /**
  * Backoffice's API as Bookkeeping's installation, in one scope, so what it starts, such as an
- * agent's turn, acts as Bookkeeping and not as a person; null when Bookkeeping is not installed
- * there. Throws `BackofficeUnavailableError` when Backoffice cannot be reached.
+ * agent's turn, acts as Bookkeeping and not as a person. Throws `BookkeepingNotInstalledError`
+ * when Bookkeeping is not installed there, and `BackofficeUnavailableError` when Backoffice cannot
+ * be reached.
+ *
+ * A held credential is used without asking Backoffice whether Bookkeeping is still installed: a
+ * call that finds it uninstalled since throws `BookkeepingNotInstalledError` too.
  */
 export async function connectAsInstallation(
   env: BackofficeEnv,
   scope: BackofficeContextScope,
-): Promise<BackofficeApiClient | null> {
-  const credential = await exchangeForScope(env, {
-    oauthAccessToken: await requestAppToken(env),
-    scope,
-  });
-  if (credential.status !== "unauthorized") {
-    return credential.status === "issued" ? credential.client : null;
+): Promise<BackofficeApiClient> {
+  const held = installationCredentials.get(installationCredentialKey(env, scope));
+  const connected =
+    held && held.renewAt > Date.now() ? held : await issueInstallationCredential(env, scope);
+  if (!connected) {
+    throw new BookkeepingNotInstalledError(scope);
   }
-  // Backoffice no longer accepts the token it issued, as when it was revoked: ask for another.
-  forgetAppToken(env);
-  const retried = await exchangeForScope(env, {
-    oauthAccessToken: await requestAppToken(env),
-    scope,
-  });
-  if (retried.status === "unauthorized") {
-    throw new Error("Backoffice refused Bookkeeping's own token. Check its OAuth client.");
-  }
-  return retried.status === "issued" ? retried.client : null;
+  // Shared by the clients allocated from this one, so a renewal serves their later calls too.
+  let credential = connected;
+  const origin = backofficeOrigin(env);
+  const client = (allocation: BackofficeAllocationRequest | null): BackofficeApiClient => {
+    const sendWith = (accessToken: string) => {
+      const sender = createBackofficeApiClient({ origin, accessToken, fetch });
+      return allocation === null ? sender : sender.allocate(allocation);
+    };
+    return {
+      allocate: (next) => client(next),
+      call: async (callScope, operationId, ...input) => {
+        const sent = credential;
+        try {
+          return await sendWith(sent.accessToken).call(callScope, operationId, ...input);
+        } catch (error) {
+          // Backoffice answers `authentication_failed` before running the operation, and only
+          // then, so sending it again with another credential cannot run it twice. Renewing here,
+          // outside the client's transport, lets its failures surface as they are. Only the held
+          // credential is renewed: one renewed since and rejected too is passed on as it is.
+          if (
+            !(error instanceof BackofficeApiRequestError && error.code === "authentication_failed")
+          ) {
+            throw error;
+          }
+          const renewed =
+            credential === sent ? await issueInstallationCredential(env, scope) : credential;
+          if (!renewed) {
+            throw new BookkeepingNotInstalledError(scope);
+          }
+          credential = renewed;
+          return await sendWith(renewed.accessToken).call(callScope, operationId, ...input);
+        }
+      },
+    };
+  };
+  return client(null);
 }

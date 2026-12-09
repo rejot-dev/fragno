@@ -235,10 +235,36 @@ test("a client secret Backoffice no longer accepts fails the alarm instead of be
     await scenario.runDueAlarms();
 
     scenario.backoffice.admin.rotateClientSecret();
+    // The credentials Bookkeeping holds work until they expire; then it asks for new ones.
+    scenario.advanceTime(15 * 60_000);
     scenario.deploy({ books: { ...AGENT_PACKAGES.books, version: "2.0.0" } });
     await expect(scenario.runDueAlarms()).rejects.toThrow(
       "Bookkeeping could not authenticate to Backoffice (HTTP 401).",
     );
+    expect(scenario.backoffice.installedPackages(CLIENT, "Engines")).toEqual([
+      { listingId: "app:bookkeeping#books-agent", version: SHIPPED },
+    ]);
+  });
+});
+
+test("a client that uninstalled Bookkeeping since Bookkeeping last reached it fails its own upgrade, not the others'", async () => {
+  await runBookkeepingScenario(async (scenario) => {
+    const { ada, clientPath, firmPath } = await scenario.practice();
+    await ada.navigate(firmPath);
+    await scenario.openAdministration(ada, clientPath, "Engines");
+    // Bookkeeping sees its installs finish, and holds a credential for each project meanwhile.
+    scenario.advanceTime(5_000);
+    await scenario.runDueAlarms();
+
+    scenario.backoffice.admin.uninstall(CLIENT);
+    scenario.deploy({
+      books: { ...AGENT_PACKAGES.books, version: "2.0.0" },
+      bookkeeper: { ...AGENT_PACKAGES.bookkeeper, version: "2.0.0" },
+    });
+    await scenario.runDueAlarms();
+    expect(scenario.backoffice.installedPackages(FIRM, FIRM_AGENT)).toEqual([
+      { listingId: "app:bookkeeping#bookkeeper-agent", version: "2.0.0" },
+    ]);
     expect(scenario.backoffice.installedPackages(CLIENT, "Engines")).toEqual([
       { listingId: "app:bookkeeping#books-agent", version: SHIPPED },
     ]);

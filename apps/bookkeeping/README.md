@@ -702,7 +702,7 @@ tree, one read of what the node cost in the six months up to the month shown, an
 children cost in that month, by kind of work (agents' turns, model calls, Workers AI, web search,
 and what was charged before Backoffice recorded kinds). Pages name up to 200 clients or
 administrations and 50 pieces of work; the rest are summed in one row. A ledger Backoffice cannot be
-reached for shows as unavailable; any other failure, such as a credential Backoffice refuses, fails
+reached for, or in which Bookkeeping is not installed, shows as unavailable; any other failure fails
 the page. A client's and an administration's usage opens only while Backoffice confirms the firm
 still manages the client, as its books do.
 
