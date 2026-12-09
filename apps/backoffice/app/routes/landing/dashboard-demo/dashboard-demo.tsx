@@ -318,7 +318,7 @@ function TopBar({ state, drawerOpen }: { state: DashboardDemoState; drawerOpen: 
       {/* The workspace tile takes the primary color; the demo's organization tile is black. */}
       {/* As wide as the collapsed sidebar below it, as the app's top bar is. */}
       <div className="flex w-16 items-stretch border-r border-[color:var(--bo-border)]">
-        <SelectorMenu>
+        <SelectorMenu onOpenChange={null}>
           <SelectorMenuTrigger
             label="Organization"
             value={state.scopeLabel}
@@ -333,7 +333,7 @@ function TopBar({ state, drawerOpen }: { state: DashboardDemoState; drawerOpen: 
         </SelectorMenu>
       </div>
       <div className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]">
-        <SelectorMenu>
+        <SelectorMenu onOpenChange={null}>
           <SelectorMenuTrigger
             label="Project"
             value={null}
@@ -344,7 +344,7 @@ function TopBar({ state, drawerOpen }: { state: DashboardDemoState; drawerOpen: 
       </div>
       <div className="ml-auto flex shrink-0 items-stretch">
         <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)]">
-          <SelectorMenu>
+          <SelectorMenu onOpenChange={null}>
             <SelectorMenuTrigger
               label="Appearance"
               value={null}

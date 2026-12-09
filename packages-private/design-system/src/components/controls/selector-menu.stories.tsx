@@ -14,7 +14,7 @@ export default { title: "Controls/Selector menu" };
 export function Options() {
   return (
     <div className="flex h-16 w-72 items-stretch border border-[color:var(--bo-border)]">
-      <SelectorMenu>
+      <SelectorMenu onOpenChange={null}>
         <SelectorMenuTrigger
           label="Organization"
           value="Acme Inc."
@@ -56,7 +56,7 @@ export function Options() {
 export function Workspace() {
   return (
     <div className="flex h-16 w-72 items-stretch border border-[color:var(--bo-border)]">
-      <SelectorMenu>
+      <SelectorMenu onOpenChange={null}>
         <SelectorMenuTrigger
           label="Personal"
           value="niklas@rejot.dev"
@@ -91,7 +91,7 @@ export function Workspace() {
 export function Collapsed() {
   return (
     <div className="flex h-16 w-16 items-stretch border border-[color:var(--bo-border)]">
-      <SelectorMenu>
+      <SelectorMenu onOpenChange={null}>
         <SelectorMenuTrigger
           label="Organization"
           value="Acme Inc."
@@ -123,7 +123,7 @@ export function Collapsed() {
 export function Empty() {
   return (
     <div className="flex h-16 w-72 items-stretch border border-[color:var(--bo-border)]">
-      <SelectorMenu>
+      <SelectorMenu onOpenChange={null}>
         <SelectorMenuTrigger
           label="Project"
           value={null}
@@ -150,7 +150,7 @@ export function Empty() {
 export function Actions() {
   return (
     <div className="flex h-16 justify-end border border-[color:var(--bo-border)]">
-      <SelectorMenu>
+      <SelectorMenu onOpenChange={null}>
         <SelectorMenuTrigger
           label="Account"
           value="Ada Lovelace"

@@ -27,7 +27,11 @@ import { AGENT_DRAWER_ID, preloadAgentDrawer } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
 import { BackofficeNavigationProgress } from "./navigation-progress";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
-import { BackofficeScopeSheetSections, currentScopeLabel } from "./scope-menu";
+import {
+  BackofficeScopeSheetSections,
+  currentScopeLabel,
+  warmScopeSheetOptions,
+} from "./scope-menu";
 import { type ScopeProbe, StreamedScopeProbe } from "./scope-probe";
 import type { BackofficeSections } from "./sidebar-nav";
 
@@ -101,6 +105,9 @@ export function BackofficePhoneHeader({
               aria-label={`Switch workspace. Current context: ${workspaceLabel}`}
               onClick={() => {
                 setWorkspaceOpen(true);
+                if (me?.user && resolvedScope) {
+                  warmScopeSheetOptions(me, resolvedScope, administeredMember);
+                }
               }}
               className="flex min-h-10 max-w-[65%] min-w-0 cursor-pointer items-center gap-space-050 rounded-full bg-[var(--bo-selected-bg)] px-space-150 text-xs font-semibold text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] transition-[scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96]"
             >

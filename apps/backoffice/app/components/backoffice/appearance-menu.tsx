@@ -52,7 +52,7 @@ export function BackofficeAppearanceMenu({
   }
 
   return (
-    <SelectorMenu>
+    <SelectorMenu onOpenChange={null}>
       <SelectorMenuTrigger
         label="Appearance"
         value={trigger === "row" ? THEME_LABELS[appearance.theme] : null}

@@ -123,7 +123,7 @@ export function BackofficeProjectMenu({
   });
 
   return (
-    <SelectorMenu>
+    <SelectorMenu onOpenChange={null}>
       <SelectorMenuTrigger
         label="Project"
         value={currentProject?.label ?? null}
