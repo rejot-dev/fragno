@@ -5,7 +5,7 @@ import {
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import type { Administration } from "../directory/directory";
-import { connectAsInstallation } from "./client";
+import { connectAsInstallation, isBookkeepingNotInstalled } from "./client";
 
 /**
  * A document's file reaches the bookkeeping agent of the firm keeping its books as a share of the
@@ -128,8 +128,14 @@ async function connectToFirmAgent(
     owner: { kind: "org" as const, orgId: agent.firmId, jurisdiction: null },
     projectId: agent.projectId,
   };
-  const backoffice = await connectAsInstallation(env, scope);
-  return backoffice && { scope, backoffice };
+  try {
+    return { scope, backoffice: await connectAsInstallation(env, scope) };
+  } catch (error) {
+    if (isBookkeepingNotInstalled(error)) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -172,8 +178,9 @@ export async function shareForRequest(
 /**
  * Revokes the document's shares as Bookkeeping's installation in its administration's project, so
  * the firm's agent no longer reads its file. A document whose file is shared with no one is left
- * alone, without asking Backoffice. Someone may ask about the document again meanwhile, and that
- * request may reuse a share this revokes, so the file is shared again while a request awaits.
+ * alone, without asking Backoffice, as is one where Bookkeeping is not installed. Someone may ask
+ * about the document again meanwhile, and that request may reuse a share this revokes, so the file
+ * is shared again while a request awaits.
  */
 export async function releaseDocument(
   env: CloudflareEnv,
@@ -190,22 +197,25 @@ export async function releaseDocument(
     owner: { kind: "org" as const, orgId: administration.clientId, jurisdiction: null },
     projectId: administration.id,
   };
-  const backoffice = await connectAsInstallation(env, scope);
-  if (!backoffice) {
-    return;
-  }
-  await revokeShares({ scope, backoffice }, document);
-  const revoked = await books.recordSharesRevoked({ documentId });
-  if (!revoked.ok || revoked.value === null) {
-    return;
-  }
-  const agent = await connectToFirmAgent(env, administration);
-  if (agent) {
-    await shareForRequest(env, {
-      administration,
-      projects: { administration: { scope, backoffice }, agent },
-      document,
-      requestId: revoked.value,
-    });
+  try {
+    const backoffice = await connectAsInstallation(env, scope);
+    await revokeShares({ scope, backoffice }, document);
+    const revoked = await books.recordSharesRevoked({ documentId });
+    if (!revoked.ok || revoked.value === null) {
+      return;
+    }
+    const agent = await connectToFirmAgent(env, administration);
+    if (agent) {
+      await shareForRequest(env, {
+        administration,
+        projects: { administration: { scope, backoffice }, agent },
+        document,
+        requestId: revoked.value,
+      });
+    }
+  } catch (error) {
+    if (!isBookkeepingNotInstalled(error)) {
+      throw error;
+    }
   }
 }

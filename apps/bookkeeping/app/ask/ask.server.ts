@@ -8,7 +8,11 @@ import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared
 import { env } from "cloudflare:workers";
 
 import { AGENT_PACKAGES } from "../../workers/backoffice/agents";
-import { backofficeOrigin, connectAsInstallation } from "../../workers/backoffice/client";
+import {
+  backofficeOrigin,
+  connectAsInstallation,
+  isBookkeepingNotInstalled,
+} from "../../workers/backoffice/client";
 import type { InstalledProject } from "../../workers/backoffice/document-shares";
 import { administrationAllocation } from "../../workers/backoffice/usage";
 import type { requireBooks } from "../books/books.server";
@@ -42,14 +46,14 @@ const BOOKS_AGENT_NAME = AGENT_PACKAGES.books.agentName;
  * Backoffice's API as Bookkeeping's installation in the administration's project, which prompts its
  * agent.
  */
-async function connectToAdministration(
-  context: BooksContext,
-): Promise<{ ok: true; project: InstalledProject } | { ok: false; error: string }> {
+async function connectToAdministration(context: BooksContext): Promise<InstalledProject> {
   const scope = administrationScope(context);
-  const backoffice = await connectAsInstallation(env, scope);
-  return backoffice
-    ? { ok: true, project: { scope, backoffice } }
-    : { ok: false, error: NOT_INSTALLED };
+  return { scope, backoffice: await connectAsInstallation(env, scope) };
+}
+
+/** Why Backoffice did not do what was asked, for the person, as `backofficeProblem` says. */
+function askProblem(error: unknown): string {
+  return isBookkeepingNotInstalled(error) ? NOT_INSTALLED : backofficeProblem(error);
 }
 
 /**
@@ -62,11 +66,7 @@ export async function setUpBooksAgent(
   context: BooksContext,
 ): Promise<{ ok: true; provisioned: boolean } | { ok: false; error: string }> {
   try {
-    const connected = await connectToAdministration(context);
-    if (!connected.ok) {
-      return connected;
-    }
-    const { scope, backoffice } = connected.project;
+    const { scope, backoffice } = await connectToAdministration(context);
     const readAgent = async () => {
       try {
         return await backoffice.call(scope, "pi.agent.get", { agentName: BOOKS_AGENT_NAME });
@@ -86,7 +86,7 @@ export async function setUpBooksAgent(
       ? { ok: false, error: AGENT_INSTALLING }
       : { ok: true, provisioned: agent.provisioned };
   } catch (error) {
-    return { ok: false, error: backofficeProblem(error) };
+    return { ok: false, error: askProblem(error) };
   }
 }
 
@@ -132,11 +132,7 @@ export async function runBooksAgentRequest(
   request: BooksAgentRequest,
 ): Promise<string | null> {
   try {
-    const connected = await connectToAdministration(context);
-    if (!connected.ok) {
-      return connected.error;
-    }
-    const { scope, backoffice } = connected.project;
+    const { scope, backoffice } = await connectToAdministration(context);
     const agentName = BOOKS_AGENT_NAME;
     switch (request.intent) {
       case "ask": {
@@ -164,7 +160,7 @@ export async function runBooksAgentRequest(
         return null;
     }
   } catch (error) {
-    return backofficeProblem(error);
+    return askProblem(error);
   }
   throw new Error("Unsupported request of the books agent.");
 }
@@ -226,9 +222,6 @@ export async function deliverFirmAnswer(answered: {
   const scope = projectScope(answered.administration);
   try {
     const backoffice = await connectAsInstallation(env, scope);
-    if (!backoffice) {
-      return NOT_INSTALLED;
-    }
     await backoffice
       .allocate(administrationAllocation(answered.administration, null))
       .call(scope, "pi.prompt.submit", {
@@ -239,6 +232,6 @@ export async function deliverFirmAnswer(answered: {
       });
     return null;
   } catch (error) {
-    return backofficeProblem(error);
+    return askProblem(error);
   }
 }

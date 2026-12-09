@@ -9,7 +9,11 @@ import {
   type AgentPackageName,
 } from "./agent-package-releases";
 import { AGENT_PACKAGES } from "./agents";
-import { connectAsInstallation, isBackofficeUnavailable } from "./client";
+import {
+  connectAsInstallation,
+  isBackofficeUnavailable,
+  isBookkeepingNotInstalled,
+} from "./client";
 
 /**
  * An install Bookkeeping asked for and has not seen finish: the version, and Backoffice's run, null
@@ -71,14 +75,19 @@ export async function advanceAgentPackages(
 }
 
 /**
- * Whether a step failed for a reason that may pass: Backoffice could not be reached or was busy, or
- * refused for something about the project or the Marketplace that may change, as when the project's
- * owners have not granted Bookkeeping `packages.install` yet or the shipped version is not published
- * yet. A request Backoffice rejects as invalid, or a credential it does not accept, is Bookkeeping's
- * mistake, which retrying does not fix.
+ * Whether a step failed for a reason that may pass: Backoffice could not be reached or was busy,
+ * Bookkeeping is not installed there, or Backoffice refused for something about the project or the
+ * Marketplace that may change, as when the project's owners have not granted Bookkeeping
+ * `packages.install` yet or the shipped version is not published yet. A request Backoffice rejects
+ * as invalid, or a credential it does not accept, is Bookkeeping's mistake, which retrying does not
+ * fix.
  */
 function mayPass(error: unknown): boolean {
-  if (error instanceof BackofficeApiUnreachableError || isBackofficeUnavailable(error)) {
+  if (
+    error instanceof BackofficeApiUnreachableError ||
+    isBackofficeUnavailable(error) ||
+    isBookkeepingNotInstalled(error)
+  ) {
     return true;
   }
   return (
@@ -107,9 +116,6 @@ async function advanceAgentPackage(
     projectId: placement.projectId,
   };
   const backoffice = await connectAsInstallation(env, scope);
-  if (!backoffice) {
-    return { kind: "failed" };
-  }
   // Backoffice runs one install of a version in a project at a time: asking for it again while it
   // runs answers with that run.
   const install = async (version: string): Promise<AgentPackageStep> => {

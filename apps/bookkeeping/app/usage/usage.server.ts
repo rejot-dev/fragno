@@ -8,7 +8,11 @@ import {
 } from "@fragno-dev/backoffice-api/v0/client";
 import { env } from "cloudflare:workers";
 
-import { connectAsInstallation, isBackofficeUnavailable } from "../../workers/backoffice/client";
+import {
+  connectAsInstallation,
+  isBackofficeUnavailable,
+  isBookkeepingNotInstalled,
+} from "../../workers/backoffice/client";
 import { CLIENT_AXIS } from "../../workers/backoffice/usage";
 import { monthsUntil } from "./month";
 
@@ -49,8 +53,8 @@ function isUnavailable(error: unknown): boolean {
 /**
  * Reads the node at `path` on Bookkeeping's client axis in the ledger of `organizationId`, the
  * organization that paid, with its `limit` costliest children in `month`: one read of `month` and
- * the months before it, as Bookkeeping itself. Unavailable also where Bookkeeping is not installed;
- * any other failure, such as a credential Backoffice refuses, is thrown.
+ * the months before it, as Bookkeeping itself. Unavailable also where Bookkeeping is not installed,
+ * whether known before reading or found by the read; any other failure is thrown.
  */
 export async function readUsageLevel(
   organizationId: string,
@@ -61,9 +65,6 @@ export async function readUsageLevel(
   const scope = { kind: "org" as const, orgId: organizationId, jurisdiction: null };
   try {
     const backoffice = await connectAsInstallation(env, scope);
-    if (!backoffice) {
-      return { status: "unavailable" };
-    }
     // The node's history, but its children in the month shown only: a level lists those.
     const node = await backoffice.call(scope, "billing.allocations.branch", {
       axis: CLIENT_AXIS,
@@ -85,6 +86,9 @@ export async function readUsageLevel(
       months: node.periods.map(({ period, cost }) => ({ month: period, ...cost })),
     };
   } catch (error) {
+    if (isBookkeepingNotInstalled(error)) {
+      return { status: "unavailable" };
+    }
     if (!isUnavailable(error)) {
       throw error;
     }

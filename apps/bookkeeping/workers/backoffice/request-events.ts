@@ -66,9 +66,6 @@ export function createFirmTeller(env: CloudflareEnv): (change: RequestChange) =>
       projectId,
     };
     const backoffice = await connectAsInstallation(env, scope);
-    if (!backoffice) {
-      throw new Error(`Bookkeeping is not installed for the bookkeeping agent of firm ${firmId}.`);
-    }
     // The agent's package routes the events to runs asking the agent, so without the agent, as once
     // the firm removed the package, nobody would answer them: it is installed again, and the next
     // attempt tells.

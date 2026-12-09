@@ -3,7 +3,11 @@ import type { PiPromptStatus } from "@fragno-dev/backoffice-api/v0/pi";
 import { env } from "cloudflare:workers";
 
 import { AGENT_PACKAGES } from "../../workers/backoffice/agents";
-import { connectAsInstallation, createProvisioningClient } from "../../workers/backoffice/client";
+import {
+  BookkeepingNotInstalledError,
+  connectAsInstallation,
+  createProvisioningClient,
+} from "../../workers/backoffice/client";
 import {
   releaseDocument,
   shareForRequest,
@@ -29,6 +33,8 @@ import type { requireBooks } from "./books.server";
 type BooksContext = Awaited<ReturnType<typeof requireBooks>>;
 
 const NOT_INSTALLED = "Bookkeeping is not installed for this administration's project.";
+
+const NOT_INSTALLED_FOR_AGENT = "Bookkeeping is not installed for the firm's bookkeeping agent.";
 
 const NO_FIRM = "No firm keeps these books, so there is no bookkeeping agent to ask.";
 
@@ -70,6 +76,20 @@ export async function setUpFirmAgent(context: OrganizationContext): Promise<void
 }
 
 /**
+ * Why Backoffice did not do what was asked, for the person: which of the administration's and the
+ * agent's project Bookkeeping is not installed in, or as `backofficeProblem` says.
+ */
+function bookkeeperProblem(context: BooksContext, error: unknown): string {
+  if (!(error instanceof BookkeepingNotInstalledError)) {
+    return backofficeProblem(error);
+  }
+  const { scope } = error;
+  return scope.kind === "project" && scope.projectId === context.administration.id
+    ? NOT_INSTALLED
+    : NOT_INSTALLED_FOR_AGENT;
+}
+
+/**
  * Bookkeeping's installation in the administration's project, which shares documents, and in the
  * agent project of the firm keeping its books, which holds the agent. `firmId` is the firm the
  * request was recorded with, read once, so the request never reaches a firm it was not recorded
@@ -101,12 +121,6 @@ async function connectToAgent(
     connectAsInstallation(env, administrationScope),
     connectAsInstallation(env, agentScope),
   ]);
-  if (!clientBackoffice) {
-    return { ok: false, error: NOT_INSTALLED };
-  }
-  if (!firmBackoffice) {
-    return { ok: false, error: "Bookkeeping is not installed for the firm's bookkeeping agent." };
-  }
   return {
     ok: true,
     administration: { scope: administrationScope, backoffice: clientBackoffice },
@@ -287,7 +301,10 @@ async function askAboutDocument(
   } catch (error) {
     return {
       ok: false,
-      error: `Backoffice did not share the document with the agent: ${backofficeProblem(error)}`,
+      error:
+        error instanceof BookkeepingNotInstalledError
+          ? bookkeeperProblem(context, error)
+          : `Backoffice did not share the document with the agent: ${backofficeProblem(error)}`,
     };
   }
   const announced = await context.books.announceDocumentRequest({
@@ -350,7 +367,7 @@ async function readBookkeeperProgress(
     );
     return { ...progress, steps };
   } catch (error) {
-    const message = backofficeProblem(error);
+    const message = bookkeeperProblem(context, error);
     return (await undelivered(context, requestId)) ?? { status: "unknown", message };
   }
 }
