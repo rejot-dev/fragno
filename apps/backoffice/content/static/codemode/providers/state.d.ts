@@ -125,7 +125,7 @@ type StateCodemodeProvider = {
    */
   createUploadLink(input: StateCreateUploadLinkInput): Promise<StateCreateUploadLinkOutput>;
   /**
-   * Look at a PNG, JPEG, or WebP image in state yourself: it follows the program's output in your tool result. Only agents can view images, each at most 2000×2000 pixels; one program views at most 8 images of 1125000 bytes together.
+   * Look at a PNG, JPEG, or WebP image in state yourself: it follows the program's output in your tool result. Only agents can view images. One larger than 2000×2000 pixels, or than the bytes the program's earlier views left, is scaled down, and `resizedFrom` gives its size before, to map coordinates back. One program views at most 8 images.
    * Requires `upload.read`.
    */
   viewImage(input: StateViewImageInput): Promise<StateViewImageOutput>;
@@ -444,4 +444,8 @@ type StateViewImageOutput = {
   mimeType: "image/png" | "image/jpeg" | "image/webp";
   width: number;
   height: number;
+  resizedFrom: {
+    width: number;
+    height: number;
+  } | null;
 };

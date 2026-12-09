@@ -4,6 +4,7 @@ import "../../../../../workers/vitest-env";
 import { afterAll, describe, expect, test, assert, vi } from "vitest";
 
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { createCloudflarePiImages } from "@earendil-works/pi-durable/images/pi-images/cloudflare";
 import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { createWorkflowsTestHarness } from "@fragno-dev/workflows/test";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
@@ -35,9 +36,10 @@ import type {
   AutomationWorkflowRuntime,
   InternalAutomationWorkflowRuntime,
 } from "@/fragno/runtime-tools/families/automations-workflow";
+import { createImageQueue } from "@/fragno/runtime-tools/families/image-viewer";
 import { createTrustedSystemBackofficeToolContext } from "@/fragno/runtime-tools/runtime-tools";
 import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
-import { bytesToBase64 } from "@/lib/base64";
+import { base64ToBytes, bytesToBase64 } from "@/lib/base64";
 
 import {
   createCodemodeTool as createPiCodemodeTool,
@@ -200,7 +202,7 @@ describe("Pi codemode tool", () => {
     await expect(stateBackend.readFile("/workspace/output.txt")).resolves.toBe("hello from pi");
   });
 
-  test("shows the model the workspace images its program views", async () => {
+  test("shows the model the workspace images its program views, fitted into one tool result", async () => {
     const screenshot = await encodePng(1280, 800);
     // Noise does not compress: each fits on its own, but not beside the other in one tool result.
     const largeScreenshot = await encodePng(448, 448, "noise");
@@ -210,6 +212,8 @@ describe("Pi codemode tool", () => {
         "shots/dashboard.png": largeScreenshot,
         "shots/settings.png": await encodePng(448, 449, "noise"),
         "shots/full-page.png": await encodePng(1000, 2400),
+        // What a decompression bomb shows before it decodes: a huge image in a few bytes.
+        "shots/bomb.png": assemblePng(20_000, 20_000, new Uint8Array()),
         // An upload that stopped early: the header is intact, the pixels are missing.
         "shots/cut-off.png": screenshot.subarray(0, 40),
         "notes.txt": "not an image",
@@ -231,8 +235,9 @@ describe("Pi codemode tool", () => {
           return {
             page: await state.viewImage({ path: "/workspace/shots/page.png" }),
             dashboard: await state.viewImage({ path: "/workspace/shots/dashboard.png" }),
-            settings: await refused("/workspace/shots/settings.png"),
-            fullPage: await refused("/workspace/shots/full-page.png"),
+            settings: await state.viewImage({ path: "/workspace/shots/settings.png" }),
+            fullPage: await state.viewImage({ path: "/workspace/shots/full-page.png" }),
+            bomb: await refused("/workspace/shots/bomb.png"),
             cutOff: await refused("/workspace/shots/cut-off.png"),
             notes: await refused("/workspace/notes.txt"),
           };
@@ -245,21 +250,28 @@ describe("Pi codemode tool", () => {
     assert(!result.isError);
     expect(result.details).toMatchObject({
       result: {
-        page: { mimeType: "image/png", width: 1280, height: 800 },
-        dashboard: { mimeType: "image/png", width: 448, height: 448 },
-        settings: expect.stringContaining("view the rest in another program"),
-        fullPage: expect.stringContaining(
-          "is 1000×2400 pixels; the most you can view is 2000×2000",
-        ),
+        // Images the model takes as they are reach it as they are.
+        page: { mimeType: "image/png", width: 1280, height: 800, resizedFrom: null },
+        dashboard: { mimeType: "image/png", width: 448, height: 448, resizedFrom: null },
+        // One that no longer fits beside the others is encoded smaller.
+        settings: { mimeType: "image/jpeg" },
+        // One beyond the model's size is scaled down, with its size before to map coordinates.
+        fullPage: { width: 833, height: 2000, resizedFrom: { width: 1000, height: 2400 } },
+        bomb: expect.stringMatching(/^STATE_VIEW_IMAGE_TOO_LARGE: .* is 20000×20000 pixels/),
         cutOff: expect.stringContaining("is not a complete image/png image"),
         notes: expect.stringContaining("must contain a PNG, JPEG, or WebP image"),
       },
     });
-    // Only the images the program could view follow its text.
-    expect(result.output.slice(1)).toEqual([
+    const images = result.output.slice(1);
+    expect(images.slice(0, 2)).toEqual([
       { type: "image", mimeType: "image/png", data: bytesToBase64(screenshot) },
       { type: "image", mimeType: "image/png", data: bytesToBase64(largeScreenshot) },
     ]);
+    expect(images).toHaveLength(4);
+    // Together they fit in the Durable Object row the tool result is stored in.
+    expect(
+      images.reduce((bytes, image) => bytes + (image.type === "image" ? image.data.length : 0), 0),
+    ).toBeLessThanOrEqual(1_500_000);
 
     // A program viewing a dozen screenshots at once reads only the eight it can show. A real read
     // waits on the upload object, so the program's calls overlap; the in-memory one would not.
@@ -292,6 +304,33 @@ describe("Pi codemode tool", () => {
     );
     expect(parallel.output).toHaveLength(9);
     expect(reads).toHaveBeenCalledTimes(8);
+  });
+
+  test("reports the size of a viewed photo as it stands, turned by its EXIF orientation", async () => {
+    // A landscape JPEG from a camera held upright: the model sees it as a portrait.
+    const landscape = await createCloudflarePiImages().prepare(
+      await encodePng(240, 120, "noise"),
+      "image/png",
+      { maxWidth: 2000, maxHeight: 2000, maxBytes: 60_000 },
+    );
+    assert(landscape?.mimeType === "image/jpeg" && landscape.resized === undefined);
+    const stateBackend = createTestStateBackend({
+      upload: new MemoryUploadObject({
+        "photo.jpg": withExifOrientation(base64ToBytes(landscape.data), 6),
+      }),
+    });
+    const tool = await createCodemodeTool({ stateBackend });
+
+    const result = await tool.execute(
+      { code: `async () => await state.viewImage({ path: "/workspace/photo.jpg" })` },
+      toolApi("tool-call-view-photo"),
+      BACKGROUND_CONTEXT,
+    );
+
+    assert(!result.isError);
+    expect(result.details).toMatchObject({
+      result: { mimeType: "image/jpeg", width: 120, height: 240, resizedFrom: null },
+    });
   });
 
   test("preserves an immediate generated UI result in details.result", async () => {
@@ -953,6 +992,11 @@ async function encodePng(width: number, height: number, fill: "gray" | "noise" =
       new Blob([scanlines]).stream().pipeThrough(new CompressionStream("deflate")),
     ).arrayBuffer(),
   );
+  return assemblePng(width, height, pixels);
+}
+
+/** A PNG of `width`×`height` 8-bit RGB pixels whose IDAT holds `pixels`, deflated scanlines. */
+function assemblePng(width: number, height: number, pixels: Uint8Array) {
   const header = new Uint8Array(13);
   new DataView(header.buffer).setUint32(0, width);
   new DataView(header.buffer).setUint32(4, height);
@@ -967,6 +1011,18 @@ async function encodePng(width: number, height: number, fill: "gray" | "noise" =
   const png = new Uint8Array(chunks.reduce((length, chunk) => length + chunk.length, 0));
   chunks.reduce((offset, chunk) => (png.set(chunk, offset), offset + chunk.length), 0);
   return png;
+}
+
+/** `jpeg` with an EXIF segment saying how its camera was turned (1 to 8; 6 is a quarter turn). */
+function withExifOrientation(jpeg: Uint8Array, orientation: number) {
+  const identifier = [0x45, 0x78, 0x69, 0x66, 0, 0]; // "Exif" and padding
+  const tiffHeader = [0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8]; // big-endian, first IFD at offset 8
+  const orientationEntry = [0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0]; // one SHORT
+  // One entry, then no next IFD.
+  const exif = [...identifier, ...tiffHeader, 0, 1, ...orientationEntry, 0, 0, 0, 0];
+  const segment = [0xff, 0xe1, 0, exif.length + 2, ...exif];
+  // The segment follows the start-of-image marker.
+  return new Uint8Array([...jpeg.subarray(0, 2), ...segment, ...jpeg.subarray(2)]);
 }
 
 function pngChunk(type: string, data: Uint8Array) {
@@ -1014,12 +1070,15 @@ const createCodemodeTool = async ({
     reloadSkills: async () => ({ skills: [], problems: [] }),
     toolContext: () => runtimeToolContext,
   };
-  const tool = createPiCodemodeTool({
-    agentName: "assistant",
-    scope: { kind: "system" },
-    activeTurn: async () => turn,
-    turn: () => turn,
-  });
+  const tool = createPiCodemodeTool(
+    {
+      agentName: "assistant",
+      scope: { kind: "system" },
+      activeTurn: async () => turn,
+      turn: () => turn,
+    },
+    createImageQueue(createCloudflarePiImages()),
+  );
   return {
     ...tool,
     async execute(

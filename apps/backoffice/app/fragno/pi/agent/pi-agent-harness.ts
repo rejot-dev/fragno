@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
+import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
 import type { PiAgentConfig, PiAgentSkillReload } from "@fragno-dev/backoffice-api/v0/pi";
 import {
   isBackofficeRoutableScope,
@@ -33,6 +34,7 @@ import {
   createPiBilling,
   type PiBilling,
 } from "@/fragno/pi/extensions/billing/billing-extension";
+import { createImageQueue } from "@/fragno/runtime-tools/families/image-viewer";
 
 import { createAuthorizedPiModels } from "./authorized-models";
 import {
@@ -61,6 +63,8 @@ export type PiAgentDependencies = {
   /** Records Pi's content-free task and model-request spans in the runtime's tracing. */
   telemetry: TelemetryContext;
   report: (error: unknown, config: PiAgentConfig | null) => void;
+  /** Fits the images the agent views for its model; null where the runtime cannot. */
+  images: ImageProcessor | null;
 };
 
 export type OpenPiAgent = {
@@ -85,9 +89,11 @@ export type OpenPiAgent = {
 /** Production agents use credential-backed providers and Pi's default run policy. */
 export function createPiAgentDependencies(
   env: Pick<BackofficeRuntimeEnv, "OPENAI_API_KEY" | "ANTHROPIC_API_KEY" | "GEMINI_API_KEY">,
+  images: ImageProcessor | null,
 ): PiAgentDependencies {
   return {
     models: createPiModels(env),
+    images,
     extensions: () => [],
     settings: {},
     telemetry: NOOP_TELEMETRY_CONTEXT,
@@ -264,7 +270,11 @@ export async function openPiAgentHarness(input: {
   const registry = createRegistry();
   for (const extension of [
     ...dependencies.extensions(config, agent),
-    createBackofficeExtension(agent, awaitSubagentsTool),
+    createBackofficeExtension(
+      agent,
+      awaitSubagentsTool,
+      dependencies.images === null ? null : createImageQueue(dependencies.images),
+    ),
     billing.extension,
   ]) {
     registry.install(extension);

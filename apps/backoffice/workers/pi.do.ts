@@ -37,7 +37,9 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
     env: CloudflareEnv,
     loadDependencies: () => Promise<PiAgentDependencies> = async () => {
       const { createPiAgentDependencies } = await import("@/fragno/pi/agent/pi-agent-harness");
-      return createPiAgentDependencies(env);
+      const { createCloudflarePiImages } =
+        await import("@earendil-works/pi-durable/images/pi-images/cloudflare");
+      return createPiAgentDependencies(env, createCloudflarePiImages());
     },
   ) {
     super(state, env);

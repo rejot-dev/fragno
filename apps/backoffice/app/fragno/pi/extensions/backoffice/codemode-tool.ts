@@ -27,7 +27,11 @@ import type {
   WorkflowCreateInstanceResult,
   WorkflowRunPresenter,
 } from "@/fragno/runtime-tools/families/automations-workflow";
-import { createViewedImages, type ImageViewer } from "@/fragno/runtime-tools/families/image-viewer";
+import {
+  createViewedImages,
+  type ImageQueue,
+  type ImageViewer,
+} from "@/fragno/runtime-tools/families/image-viewer";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 import {
   runtimeToolFamilies,
@@ -162,7 +166,8 @@ function serializeWorkflowScheduleError(cause: unknown): WorkflowScheduleErrorDe
   };
 }
 
-export function createCodemodeTool(agent: BackofficeAgentContext) {
+/** The `codemode` tool, whose programs' viewed images `images` fits, or null where it cannot. */
+export function createCodemodeTool(agent: BackofficeAgentContext, images: ImageQueue | null) {
   return defineTool({
     name: "codemode",
     description:
@@ -189,7 +194,7 @@ export function createCodemodeTool(agent: BackofficeAgentContext) {
         workflowRuntime && "createInternalInstance" in workflowRuntime
           ? (workflowRuntime as Pick<InternalAutomationWorkflowRuntime, "createInternalInstance">)
           : undefined;
-      const viewedImages = createViewedImages();
+      const viewedImages = createViewedImages(images);
       const shownRuns = createShownWorkflowRuns();
       const toolContext = withImageViewer(
         withWorkflowRunPresenter(
