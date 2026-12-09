@@ -9,13 +9,13 @@
 /// <reference path="/static/codemode/providers/state.d.ts" />
 // Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.
 /// <reference path="/static/codemode/providers/blobs.d.ts" />
-// Usage an installed app allocated to its customers and tasks, as recorded in the ledger that paid for it. Read when acting for an installed app that reports its usage.
+// Usage and cost: what a scope and its workflows used, and what an installed app allocated to its customers and tasks. Read when asked what something used or cost.
 /// <reference path="/static/codemode/providers/billing.d.ts" />
 // Read-only shares of /workspace folders and blobs with other scopes, read at /shared/<name>/. Read to give another scope access to files without copying them.
 /// <reference path="/static/codemode/providers/shares.d.ts" />
 // Your own account: profile, organizations, invitations, authorized apps. Read when the user asks about themselves.
 /// <reference path="/static/codemode/providers/account.d.ts" />
-// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features. Read in System scope.
+// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage. Read in System scope.
 /// <reference path="/static/codemode/providers/admin.d.ts" />
 // Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.
 /// <reference path="/static/codemode/providers/org.d.ts" />

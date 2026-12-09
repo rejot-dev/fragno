@@ -1,12 +1,17 @@
 import {
   BACKOFFICE_AI_COST_METERS,
+  BILLING_ALLOCATION_NODE_MAX_CHILDREN,
   type BillingAiCost,
+  type BillingScopeUsage,
 } from "@fragno-dev/backoffice-api/v0/billing";
 import {
   backofficeAllocationsEqual,
   storedBackofficeAllocationSchema,
 } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@fragno-dev/backoffice-api/v0/shared/scope";
 
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";
@@ -50,6 +55,7 @@ import {
   type UsageLimitedMeter,
   type UsageLimits,
 } from "./usage-limits";
+import { workflowsAllocationNode } from "./workflow-allocation";
 
 /** A recorded event, with the limits it used up in its period for its owner's monitoring. */
 type RecordedBillingEvent = BillingRecordEventResult & {
@@ -650,6 +656,72 @@ export const billingFragmentDefinition = defineFragment("billing")
             ),
           )
           .transformRetrieve(([trackers]) => allocationNode(input, node, trackers))
+          .build();
+      },
+
+      /**
+       * What `scope` used in `period`, in one read: its own meters, which exclude its projects' and
+       * apps', each a scope of its own, and its costliest workflow files.
+       */
+      getScopeUsage: function ({
+        scope,
+        period,
+      }: {
+        scope: BackofficeContextScope;
+        period: string;
+      }) {
+        const scopeKey = backofficeScopePathSegment(scope);
+        const workflows = {
+          ...workflowsAllocationNode(scope),
+          periods: [period],
+          children: { rankedBy: [period], limit: BILLING_ALLOCATION_NODE_MAX_CHILDREN },
+        };
+        const node = allocationNodeRange(workflows);
+        return this.serviceTx(billingFragmentSchema)
+          .retrieve((uow) =>
+            uow
+              .find("billing_tracker", (b) =>
+                b
+                  .whereIndex(BILLING_TRACKER_INDEX_NAME, (eb) =>
+                    eb.and(eb("scopeKey", "=", scopeKey), eb("period", "=", period)),
+                  )
+                  .orderByIndex(BILLING_TRACKER_INDEX_NAME, "asc"),
+              )
+              .find("billing_allocation_tracker", (b) =>
+                b.whereIndex(BILLING_ALLOCATION_TRACKER_INDEX_NAME, (eb) =>
+                  eb.and(
+                    eb("period", "=", period),
+                    eb("depth", "in", [node.depth, node.depth + 1]),
+                    eb("path", ">=", node.path),
+                    eb("path", "<", node.end),
+                  ),
+                ),
+              ),
+          )
+          .transformRetrieve(([trackers, allocations]): BillingScopeUsage => {
+            const files = allocationNode(workflows, node, allocations);
+            return {
+              period,
+              meters: trackers.map(normalizeTracker).map((tracker) => ({
+                meter: tracker.meter,
+                unit: tracker.unit,
+                quantity: tracker.quantity,
+                eventCount: tracker.eventCount,
+                firstOccurredAt: tracker.firstOccurredAt,
+                lastOccurredAt: tracker.lastOccurredAt,
+              })),
+              workflows: {
+                files: files.children.map(({ segment, periods: [{ cost }] }) => ({
+                  path: segment,
+                  cost,
+                })),
+                otherFiles: {
+                  count: files.otherChildren.count,
+                  cost: files.otherChildren.periods[0].cost,
+                },
+              },
+            };
+          })
           .build();
       },
 

@@ -8,6 +8,7 @@ import {
   type BackofficeUserContextScope,
   backofficePublicScopeCodec,
   backofficeScopePathSegment,
+  backofficeScopeRootOwner,
   formatBackofficeScopeSegment,
 } from "@fragno-dev/backoffice-api/v0/shared/scope";
 
@@ -101,7 +102,7 @@ type AdminRuntimeDependencies = {
   billingFor:
     | ((
         owner: BackofficeRootOwner<BackofficeScopeIdNames>,
-      ) => Pick<BillingCommands, "getUsageLimits" | "setUsageLimit">)
+      ) => Pick<BillingCommands, "getUsageLimits" | "setUsageLimit" | "getScopeUsage">)
     | null;
   /** Gives a person a new inbound address; null without the inbound email domain. */
   replaceInboundEmailAddress:
@@ -211,10 +212,26 @@ export function createAdminRuntime({
     return { otp, publicBaseUrl };
   }
 
-  async function requireBillingFor(owner: AdminUsageLimitOwner) {
+  function requireBilling() {
     if (!billingFor) {
-      throw new Error("Admin usage limits require the BILLING binding.");
+      throw new Error("Admin usage commands require the BILLING binding.");
     }
+    return billingFor;
+  }
+
+  /** The ledger of the organization or person that owns `scope`, which pays for its work. */
+  async function requireLedgerOf(scope: BackofficePublicScope) {
+    const billing = requireBilling();
+    const runtimeScope = await requireAdminScope(scope);
+    const owner = backofficeScopeRootOwner(runtimeScope);
+    if (owner === null) {
+      throw new Error("System work is paid by no one, so it has no usage ledger.");
+    }
+    return { ledger: billing(owner), scope: runtimeScope };
+  }
+
+  async function requireBillingFor(owner: AdminUsageLimitOwner) {
+    const billingFor = requireBilling();
     const ownerScope =
       owner.kind === "org"
         ? backofficeOrganizationContextScope(
@@ -384,6 +401,10 @@ export function createAdminRuntime({
         organizationId: await requireAdminOrganizationId(auth, organizationSlug),
       }),
     getUsageLimits: async ({ owner }) => await (await requireBillingFor(owner)).getUsageLimits(),
+    getScopeUsage: async ({ scope, period }) => {
+      const ledger = await requireLedgerOf(scope);
+      return await ledger.ledger.getScopeUsage({ scope: ledger.scope, period });
+    },
     listOverrides: async ({ kind, scope }) => {
       const runtimeScope = await requireAdminScope(scope);
       return (await overrides.list(kind, runtimeScope)).map((status) =>

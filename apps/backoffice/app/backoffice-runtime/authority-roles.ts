@@ -83,9 +83,10 @@ const PERSONAL_WORKSPACE_PERMISSION_DECISIONS = {
     usersManage: "deny",
   },
   apps: { read: "deny", manage: "deny" },
-  // Allocated usage is read by the installed app that allocated it.
+  // Allocated usage is read by the installed app that allocated it. A person reads what their
+  // workspace used, and an organization's administrator what a member's did.
   // oxlint-disable-next-line typescript/no-deprecated -- Every permission has a decision, deprecated ones too.
-  billing: { read: "deny", readAllocations: "deny" },
+  billing: { read: "deny", readAllocations: "deny", readUsage: "grant" },
   cloudflare: { browserRun: "grant" },
   connections: { manage: "grant", read: "grant" },
   // Replies from the person's own address; routes that read their mail get it only when granted.
@@ -143,7 +144,7 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
     },
     apps: { read: "grant", manage: "grant" },
     // oxlint-disable-next-line typescript/no-deprecated -- Every permission has a decision, deprecated ones too.
-    billing: { read: "grant", readAllocations: "grant" },
+    billing: { read: "grant", readAllocations: "grant", readUsage: "grant" },
     cloudflare: { browserRun: "grant" },
     connections: { manage: "grant", read: "grant" },
     email: { send: "grant" },
@@ -184,9 +185,10 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
     },
     // Resolved from live organization roles, never from the Backoffice user role.
     apps: { read: "deny", manage: "deny" },
-    // Allocated usage is read by the installed app that allocated it.
+    // Allocated usage is read by the installed app that allocated it. Every member reads what the
+    // organization used, as its usage page shows them.
     // oxlint-disable-next-line typescript/no-deprecated -- Every permission has a decision, deprecated ones too.
-    billing: { read: "deny", readAllocations: "deny" },
+    billing: { read: "deny", readAllocations: "deny", readUsage: "grant" },
     cloudflare: { browserRun: "grant" },
     connections: { manage: "grant", read: "grant" },
     email: { send: "grant" },
@@ -227,8 +229,9 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
       usersManage: "deny",
     },
     apps: { read: "deny", manage: "deny" },
+    // What the app's work cost its installer, whose people see the installer's usage too.
     // oxlint-disable-next-line typescript/no-deprecated -- Every permission has a decision, deprecated ones too.
-    billing: { read: "deny", readAllocations: "deny" },
+    billing: { read: "deny", readAllocations: "deny", readUsage: "grant" },
     cloudflare: { browserRun: "deny" },
     // Integrations are not available in a workspace, so there is nothing of them to read.
     connections: { manage: "deny", read: "deny" },

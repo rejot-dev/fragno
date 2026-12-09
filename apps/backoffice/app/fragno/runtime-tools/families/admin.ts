@@ -1,3 +1,4 @@
+import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
 import {
   organizationRoleSchema,
   type OrganizationRole,
@@ -68,6 +69,7 @@ import { adminAppsRuntimeTools } from "./admin-apps";
 import { adminInboundEmailRuntimeTools } from "./admin-inbound-email";
 import { adminOAuthClientsRuntimeTools } from "./admin-oauth-clients";
 import { adminOverrideRuntimeTools, type AdminOverride } from "./admin-overrides";
+import { adminUsageRuntimeTools } from "./admin-usage";
 import { adminUsageLimitsRuntimeTools, type AdminUsageLimitOwner } from "./admin-usage-limits";
 import {
   formatOrganizationMemberPageText,
@@ -160,6 +162,10 @@ export type AdminRuntime = {
     input: { organizationSlug: string } & EventDeletionPass,
   ): Promise<{ scanned: number; deleted: number; cursor: string | null }>;
   getUsageLimits(input: { owner: AdminUsageLimitOwner }): Promise<UsageLimits>;
+  getScopeUsage(input: {
+    scope: BackofficePublicScope;
+    period: string;
+  }): Promise<BillingScopeUsage>;
   listOverrides(input: {
     kind: OverrideKind;
     scope: BackofficePublicScope;
@@ -762,6 +768,7 @@ export const adminRuntimeTools = [
   ...adminAppsRuntimeTools,
   ...adminOAuthClientsRuntimeTools,
   ...adminUsageLimitsRuntimeTools,
+  ...adminUsageRuntimeTools,
   ...adminOverrideRuntimeTools,
   ...adminInboundEmailRuntimeTools,
 ] as const;

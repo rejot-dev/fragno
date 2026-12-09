@@ -126,6 +126,38 @@
     ]
   },
   {
+    "command": "billing.usage.scope",
+    "summary": "Read what the current scope used in a UTC month, and its workflows' cost.",
+    "options": [
+      {
+        "name": "period",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "YYYY-MM",
+        "description": "The UTC month."
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "account.me",
     "summary": "account.me prints your own account profile.",
     "options": [
@@ -1367,6 +1399,45 @@
         "valueRequired": true,
         "valueName": "amount",
         "description": "An amount in the meter's unit (USD or emails), unlimited, or default"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
+    "command": "admin.usage.scope",
+    "summary": "Read what any scope used in a UTC month, and its workflows' cost.",
+    "options": [
+      {
+        "name": "scope",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "scope",
+        "description": "org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId>, such as project:app:user:<userId>:<appId>:<projectId>"
+      },
+      {
+        "name": "period",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "YYYY-MM",
+        "description": "The UTC month."
       },
       {
         "name": "help",
