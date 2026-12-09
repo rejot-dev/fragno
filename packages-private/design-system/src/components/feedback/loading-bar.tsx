@@ -19,3 +19,24 @@ export function LoadingBar({ label }: { label: string }) {
     </div>
   );
 }
+
+/**
+ * The loading bar's segment as a hairline in the logo's colors without a track, for laying along an
+ * edge such as the bottom border of a header, which then carries it. It fills its container's width;
+ * the container places it.
+ */
+export function LoadingLine({ label }: { label: string }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-busy="true"
+      className="relative h-[2px] w-full overflow-hidden"
+    >
+      <span
+        aria-hidden="true"
+        className="bo-loading-bar-segment bo-loading-line-segment absolute inset-y-0 left-[35%] w-[30%]"
+      />
+    </div>
+  );
+}

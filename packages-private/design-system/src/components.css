@@ -446,6 +446,13 @@
   animation: bo-loading-bar 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* Loading line: the bar's segment in the logo's colors, the agent face's, with the yellow darkened
+   as the ring's words darken it (bo-ring-ink), since the face's own yellow vanishes on a light
+   header. */
+.bo-loading-line-segment {
+  background: linear-gradient(90deg, #ff2d87, #e0a400, #7a3cff);
+}
+
 /* Chat: a sheen passes over text that is still being worked on. */
 @keyframes bo-shimmer {
   from {

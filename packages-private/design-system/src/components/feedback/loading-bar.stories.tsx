@@ -1,4 +1,4 @@
-import { LoadingBar } from "./loading-bar";
+import { LoadingBar, LoadingLine } from "./loading-bar";
 
 export default { title: "Feedback/Loading bar" };
 
@@ -25,5 +25,16 @@ export function InPanel() {
         <LoadingBar label="Connecting Slack" />
       </div>
     </div>
+  );
+}
+
+export function LineAlongAHeader() {
+  return (
+    <header className="relative flex h-16 w-[40rem] items-center border-b border-[color:var(--bo-border)] bg-[var(--bo-bg)] px-space-200 text-sm font-semibold">
+      Dashboard
+      <div className="absolute inset-x-0 bottom-0">
+        <LoadingLine label="Loading page" />
+      </div>
+    </header>
   );
 }
