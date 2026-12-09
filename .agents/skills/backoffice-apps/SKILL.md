@@ -115,6 +115,16 @@ one fails, so no app manages installations or membership through the scoped API.
 app uses the `installed-app` execution policy; `first-party-user` is reserved for Backoffice's
 deployment Codemode client.
 
+### Credential cache
+
+Hold each installation credential for its lifetime, and exchange again shortly before it expires. An
+exchange is a round trip before the call it authorizes, so exchanging per call doubles every read,
+and a page reading several scopes pays it for each. Key it by the app's OAuth client and the scope,
+and a third-party app also by the installation the tenant claimed. When a call answers
+`authentication_failed`, which Backoffice answers before running anything, exchange once and resend;
+every other error passes through. Read [credential cache](references/credential-cache.md) for the
+key, the renewal, and what callers see after an uninstall.
+
 ### Scope and failure handling
 
 - Construct scopes with `@fragno-dev/backoffice-api/v0/shared/scope`. The typed client serializes
