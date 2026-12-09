@@ -33,6 +33,8 @@ export const BACKOFFICE_PERMISSION = {
     read: { namespace: "billing", permission: "read" },
     /** An installed app reads the cost of the work it allocated, and no one else's. */
     readAllocations: { namespace: "billing", permission: "readAllocations" },
+    /** Reads what a scope, and the organization or person that owns it, used. */
+    readUsage: { namespace: "billing", permission: "readUsage" },
   },
   cloudflare: {
     browserRun: { namespace: "cloudflare", permission: "browserRun" },

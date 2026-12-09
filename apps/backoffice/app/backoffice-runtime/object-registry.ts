@@ -17,6 +17,7 @@ import type {
   AutomationForwardAcceptCreateInput,
   AutomationForwardAcceptUpdateInput,
 } from "@fragno-dev/backoffice-api/v0/automation";
+import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
 import type {
   AutomationEvent,
   AutomationEventDefinition,
@@ -765,6 +766,11 @@ export type BillingCommands = WarmableCommands & {
   /** What AI cost at a node of an app's tree on one axis, and at each of its children. */
   getAllocationRoots(period: string): Promise<BillingAllocationRoot[]>;
   getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode>;
+  /** What a scope used in a period: its own meters and its costliest workflow files, in one read. */
+  getScopeUsage(input: {
+    scope: BackofficeContextScope;
+    period: string;
+  }): Promise<BillingScopeUsage>;
 };
 
 /**

@@ -185,6 +185,30 @@ Future invoicing may combine an organization's ledger with eligible users' ledge
 primary-organization policy. Do not move or duplicate events to implement that policy. Which
 relationship applies to a billing period is deliberately undecided.
 
+## Reading usage
+
+Agents and API callers read ledgers with `billing.readUsage`. It is not `billing.readAllocations`,
+which reads only an app's own labels: an app holding that one must not see everything else its owner
+spends. `billing.read` is that permission's deprecated name. Records keep whichever name they were
+written with; only the kernel reads a grant of `billing.read` as one of `billing.readAllocations`
+(`backofficePermissionSatisfies`), so registering, installing, and routes compare permissions as
+written. People hold `billing.readUsage` in every scope they have a role in: every member of an
+organization, as its usage page shows them, in the organization's apps' workspaces, a person in
+their own workspace, and an organization's administrator in a member's. Apps hold it only if they
+request it.
+
+`billing.usage.scope` (`billing.scopeUsage`) reads what the current scope used in a month, in one
+read of the ledger (`getScopeUsage`): its own meters, which exclude its projects' and apps', as each
+is a scope of its own, and its costliest workflow files. A ledger keeps each scope's trackers, so
+this reads only the scope's, and works under a credential restricted to it. It is the only read.
+Another scope is read through its scoped context, `context.project(id).billing.scopeUsage(...)`,
+which the kernel admits only where the caller may act. Summing the scopes a caller reads totals only
+those: deleted projects, which no one can list, are in none of them, so the usage page's statement
+stays the owner's total.
+
+System administrators reach no foreign organization through scoped contexts, so they read any scope
+but System from System with `admin.usage.scope --scope <scope>`, which returns the same shape.
+
 ## Upgrade
 
 The Pi directory and Codemode schemas append migrations dropping the obsolete organization-payer

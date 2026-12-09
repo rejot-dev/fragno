@@ -55,7 +55,7 @@ type BackofficePermissionRequirement =
     }
   | {
       namespace: "billing";
-      permission: "read" | "readAllocations";
+      permission: "read" | "readAllocations" | "readUsage";
     }
   | {
       namespace: "cloudflare";

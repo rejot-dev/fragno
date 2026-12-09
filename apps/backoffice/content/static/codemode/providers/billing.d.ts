@@ -1,10 +1,15 @@
-// Usage an installed app allocated to its customers and tasks, as recorded in the ledger that paid for it. Read when acting for an installed app that reports its usage.
+// Usage and cost: what a scope and its workflows used, and what an installed app allocated to its customers and tasks. Read when asked what something used or cost.
 type BillingCodemodeProvider = {
   /**
    * Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children over the periods that rank them, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.
    * Requires `billing.readAllocations`.
    */
   allocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNodeOutput>;
+  /**
+   * Read what the current scope used in a UTC month, from the ledger of the organization or person that owns it and pays for it: each meter's usage for work in this scope itself, not in its projects or apps, and what AI cost its costliest workflow files. Costs are in nano-USD. Read another scope's usage through its scoped context. Summing the scopes a caller reads totals only those: usage in scopes it cannot read or list, such as deleted projects, is in none of them.
+   * Requires `billing.readUsage`.
+   */
+  scopeUsage(input: BillingScopeUsageInput): Promise<BillingScopeUsageOutput>;
 };
 declare const billing: BillingCodemodeProvider;
 
@@ -86,5 +91,58 @@ type BillingAllocationNodeOutput = {
         uncategorized: string;
       };
     }[];
+  };
+};
+type BillingScopeUsageInput = {
+  /** The UTC month, YYYY-MM. */
+  period: string;
+};
+type BillingScopeUsageOutput = {
+  period: string;
+  /** Usage recorded for work in this scope itself, not in its projects or apps. */
+  meters: {
+    /** Such as ai.cost.total, codemode.executions, or email.sent. */
+    meter: string;
+    /** Such as nano-usd for costs, ms, second, or email. */
+    unit: string;
+    /** An integer in the unit, which can outgrow JavaScript numbers. */
+    quantity: string;
+    /** How many usage events recorded it. */
+    eventCount: string;
+    firstOccurredAt: string;
+    lastOccurredAt: string;
+  }[];
+  /** What AI cost each workflow file in the scope, as recorded since Backoffice labelled workflow usage. */
+  workflows: {
+    /** The costliest workflow files, costliest first. */
+    files: {
+      path: string;
+      cost: {
+        total: string;
+        /** Agents' turns, such as a Pi agent answering a prompt. */
+        agents: string;
+        /** Model calls: classification, extraction, image generation. */
+        models: string;
+        workersAi: string;
+        webSearch: string;
+        /** Charged before Backoffice recorded kinds. */
+        uncategorized: string;
+      };
+    }[];
+    /** The other workflow files that cost anything: how many, and their cost. */
+    otherFiles: {
+      count: number;
+      cost: {
+        total: string;
+        /** Agents' turns, such as a Pi agent answering a prompt. */
+        agents: string;
+        /** Model calls: classification, extraction, image generation. */
+        models: string;
+        workersAi: string;
+        webSearch: string;
+        /** Charged before Backoffice recorded kinds. */
+        uncategorized: string;
+      };
+    };
   };
 };

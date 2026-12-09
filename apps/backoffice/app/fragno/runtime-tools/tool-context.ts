@@ -11,6 +11,7 @@ export const createBackofficeToolContext = (
     shares: context.shares?.runtime,
     blobs: context.blobs?.runtime,
     billing: context.billing?.runtime,
+    billingScopeUsage: context.billingScopeUsage?.runtime,
     account: context.account?.runtime,
     admin: context.admin?.runtime,
     org: context.org?.runtime,

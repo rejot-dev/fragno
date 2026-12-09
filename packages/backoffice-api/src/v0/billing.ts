@@ -117,6 +117,45 @@ export const billingAllocationNodeOutputSchema = z.lazy(() =>
   }),
 );
 
+const billingUsageInputSchema = z.lazy(() =>
+  z.object({ period: billingPeriodSchema.describe("The UTC month, YYYY-MM.") }),
+);
+
+/** What a ledger recorded on one meter in a period. */
+const billingMeterUsageSchema = z.lazy(() =>
+  z.object({
+    meter: z.string().describe("Such as ai.cost.total, codemode.executions, or email.sent."),
+    unit: z.string().describe("Such as nano-usd for costs, ms, second, or email."),
+    quantity: z.string().describe("An integer in the unit, which can outgrow JavaScript numbers."),
+    eventCount: z.string().describe("How many usage events recorded it."),
+    firstOccurredAt: z.string(),
+    lastOccurredAt: z.string(),
+  }),
+);
+
+const billingScopeUsageOutputSchema = z.lazy(() =>
+  z.object({
+    period: z.string(),
+    meters: z
+      .array(billingMeterUsageSchema)
+      .describe("Usage recorded for work in this scope itself, not in its projects or apps."),
+    workflows: z
+      .object({
+        files: z
+          .array(z.object({ path: z.string(), cost: billingAiCostSchema }))
+          .describe("The costliest workflow files, costliest first."),
+        otherFiles: z
+          .object({ count: z.number().int().nonnegative(), cost: billingAiCostSchema })
+          .describe("The other workflow files that cost anything: how many, and their cost."),
+      })
+      .describe(
+        "What AI cost each workflow file in the scope, as recorded since Backoffice labelled workflow usage.",
+      ),
+  }),
+);
+
+export type BillingScopeUsage = z.output<typeof billingScopeUsageOutputSchema>;
+
 export const billingOperations = {
   "billing.allocations.node": {
     description:
@@ -124,5 +163,12 @@ export const billingOperations = {
     permissions: [BACKOFFICE_PERMISSION.billing.readAllocations],
     input: billingAllocationNodeInputSchema,
     output: billingAllocationNodeOutputSchema,
+  },
+  "billing.usage.scope": {
+    description:
+      "Read what the current scope used in a UTC month, from the ledger of the organization or person that owns it and pays for it: each meter's usage for work in this scope itself, not in its projects or apps, and what AI cost its costliest workflow files. Costs are in nano-USD. Read another scope's usage through its scoped context. Summing the scopes a caller reads totals only those: usage in scopes it cannot read or list, such as deleted projects, is in none of them.",
+    permissions: [BACKOFFICE_PERMISSION.billing.readUsage],
+    input: billingUsageInputSchema,
+    output: billingScopeUsageOutputSchema,
   },
 } as const satisfies Record<string, BackofficeApiOperation>;

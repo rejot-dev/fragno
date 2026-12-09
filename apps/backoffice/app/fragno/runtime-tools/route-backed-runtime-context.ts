@@ -6,6 +6,7 @@ import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/perm
 import {
   backofficeContextScopesEqual,
   backofficeScopeContains,
+  backofficeScopeRootOwner,
   isBackofficeRoutableScope,
   backofficeWorkspaceOrganization,
   type BackofficeRoutableScope,
@@ -288,6 +289,10 @@ const createRuntimeContext = ({
     (executionCeiling === null || backofficeContextScopesEqual(executionCeiling, installationOwner))
       ? installationOwner
       : null;
+  // Every scope but System has an owner whose ledger pays for its work.
+  const ledgerOwner = runtime.config.bindings.billing
+    ? backofficeScopeRootOwner(execution.scope)
+    : null;
   const stateBackend =
     execution.scope.kind === "system" || runtime.config.bindings.upload
       ? createRuntimeStateBackend({ runtime, kernel, execution })
@@ -377,6 +382,16 @@ const createRuntimeContext = ({
             }),
           }
         : null,
+    billingScopeUsage: ledgerOwner
+      ? {
+          runtime: {
+            readScopeUsage: async (period) =>
+              await runtime.objects.billing
+                .for(ledgerOwner)
+                .commands.getScopeUsage({ scope: execution.scope, period }),
+          },
+        }
+      : null,
     account:
       runtime.config.bindings.auth && userId
         ? {

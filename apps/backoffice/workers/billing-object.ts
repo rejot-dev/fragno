@@ -1,3 +1,4 @@
+import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
 import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import { RpcTarget } from "cloudflare:workers";
@@ -139,6 +140,14 @@ export class BillingObject extends RpcTarget implements BillingCommands {
   async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {
     const fragment = this.#getFragment();
     return await fragment.callServices(() => fragment.services.getAllocationNode(input));
+  }
+
+  async getScopeUsage(input: {
+    scope: BackofficeContextScope;
+    period: string;
+  }): Promise<BillingScopeUsage> {
+    const fragment = this.#getFragment();
+    return await fragment.callServices(() => fragment.services.getScopeUsage(input));
   }
 
   /** Producers record usage by the clock they share with this object, so limits read the same month. */

@@ -1,3 +1,5 @@
+import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
+import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { DurableObject } from "cloudflare:workers";
 
 import type { BillingCommands, BackofficeRpcContext } from "@/backoffice-runtime/object-registry";
@@ -70,6 +72,13 @@ export class Billing extends DurableObject<CloudflareEnv> implements BillingComm
 
   async getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode> {
     return await this.#object.getAllocationNode(input);
+  }
+
+  async getScopeUsage(input: {
+    scope: BackofficeContextScope;
+    period: string;
+  }): Promise<BillingScopeUsage> {
+    return await this.#object.getScopeUsage(input);
   }
 
   async alarm(): Promise<void> {

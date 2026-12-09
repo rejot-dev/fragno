@@ -1,4 +1,4 @@
-// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features. Read in System scope.
+// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage. Read in System scope.
 type AdminCodemodeProvider = {
   /**
    * Create an organization and assign its owner.
@@ -141,6 +141,11 @@ type AdminCodemodeProvider = {
    */
   usageLimitsSet(input: AdminUsageLimitsSetInput): Promise<AdminUsageLimitsSetOutput>;
   /**
+   * Read what any scope used in a UTC month, from its owner's ledger: each meter's usage for work in the scope itself, not in its projects or apps, and what AI cost its costliest workflow files. Costs are in nano-USD.
+   * Requires `admin.organizations.manage` and `admin.users.manage`.
+   */
+  usageScope(input: AdminUsageScopeInput): Promise<AdminUsageScopeOutput>;
+  /**
    * Get one feature flag's value in a scope, its default, and the overrides that decide it.
    * Requires `admin.organizations.manage` and `admin.users.manage`.
    */
@@ -282,7 +287,7 @@ type BackofficePermissionRequirement =
     }
   | {
       namespace: "billing";
-      permission: "read" | "readAllocations";
+      permission: "read" | "readAllocations" | "readUsage";
     }
   | {
       namespace: "cloudflare";
@@ -768,6 +773,61 @@ type AdminUsageLimitsSetOutput = {
         };
     used: string;
   }[];
+};
+type AdminUsageScopeInput = {
+  /** org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId>, such as project:app:user:<userId>:<appId>:<projectId> */
+  scope: string;
+  /** The UTC month, YYYY-MM. */
+  period: string;
+};
+type AdminUsageScopeOutput = {
+  period: string;
+  /** Usage recorded for work in this scope itself, not in its projects or apps. */
+  meters: {
+    /** Such as ai.cost.total, codemode.executions, or email.sent. */
+    meter: string;
+    /** Such as nano-usd for costs, ms, second, or email. */
+    unit: string;
+    /** An integer in the unit, which can outgrow JavaScript numbers. */
+    quantity: string;
+    /** How many usage events recorded it. */
+    eventCount: string;
+    firstOccurredAt: string;
+    lastOccurredAt: string;
+  }[];
+  /** What AI cost each workflow file in the scope, as recorded since Backoffice labelled workflow usage. */
+  workflows: {
+    /** The costliest workflow files, costliest first. */
+    files: {
+      path: string;
+      cost: {
+        total: string;
+        /** Agents' turns, such as a Pi agent answering a prompt. */
+        agents: string;
+        /** Model calls: classification, extraction, image generation. */
+        models: string;
+        workersAi: string;
+        webSearch: string;
+        /** Charged before Backoffice recorded kinds. */
+        uncategorized: string;
+      };
+    }[];
+    /** The other workflow files that cost anything: how many, and their cost. */
+    otherFiles: {
+      count: number;
+      cost: {
+        total: string;
+        /** Agents' turns, such as a Pi agent answering a prompt. */
+        agents: string;
+        /** Model calls: classification, extraction, image generation. */
+        models: string;
+        workersAi: string;
+        webSearch: string;
+        /** Charged before Backoffice recorded kinds. */
+        uncategorized: string;
+      };
+    };
+  };
 };
 type AdminFeatureFlagsGetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */

@@ -44,13 +44,13 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
   blobs:
     "Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.",
   billing:
-    "Usage an installed app allocated to its customers and tasks, as recorded in the ledger that paid for it. Read when acting for an installed app that reports its usage.",
+    "Usage and cost: what a scope and its workflows used, and what an installed app allocated to its customers and tasks. Read when asked what something used or cost.",
   shares:
     "Read-only shares of /workspace folders and blobs with other scopes, read at /shared/<name>/. Read to give another scope access to files without copying them.",
   account:
     "Your own account: profile, organizations, invitations, authorized apps. Read when the user asks about themselves.",
   admin:
-    "System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features. Read in System scope.",
+    "System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage. Read in System scope.",
   org: "Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.",
   apps: "Installed apps: review, install, grants, action approval, uninstall. Read to install or manage an app.",
   hooks: "Durable hook queues. Read to debug stuck or retrying background delivery.",

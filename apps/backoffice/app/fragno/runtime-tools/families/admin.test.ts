@@ -68,6 +68,9 @@ describe("admin runtime tools", () => {
       getUsageLimits: async () => {
         throw new Error("unexpected usage limit read");
       },
+      getScopeUsage: async () => {
+        throw new Error("unexpected scope usage read");
+      },
       listOverrides: async () => {
         throw new Error("unexpected override listing");
       },

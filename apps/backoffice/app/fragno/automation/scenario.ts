@@ -66,6 +66,7 @@ import {
 import { STATIC_FILE_CONTENT } from "@/files/content/static";
 import { SYSTEM_FILE_CONTENT } from "@/files/content/system";
 import { issueBackofficeTokenResultSchema, type UserAuthorityFacts } from "@/fragno/auth/contracts";
+import type { BillingEventInput } from "@/fragno/billing/contracts";
 import type { CodemodeRunToolCall } from "@/fragno/codemode/codemode-fragment";
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
 import {
@@ -900,6 +901,10 @@ export type BackofficeScenarioStepBuilders<TVars extends ScenarioVars = Scenario
     };
     /** Overrides a flag on exactly this scope, as an administrator would. */
     featureFlag(input: FeatureFlagInput): BackofficeScenarioStep;
+    billing: {
+      /** Records usage in the ledger of the scope's root owner, as a producer would. */
+      usage(input: BillingEventInput): BackofficeScenarioStep;
+    };
     marketplace: {
       entries(entries: readonly MarketplaceStaticEntry[]): BackofficeScenarioStep;
     };
@@ -2815,6 +2820,26 @@ const buildStepBuilders = <
           });
         },
       ),
+    billing: {
+      usage: (input) =>
+        createStep(
+          "given",
+          "billing.usage",
+          `${input.id} used ${input.measurements.map(({ meter }) => meter).join(", ")} in ${backofficeScopePathSegment(input.scope)}`,
+          async (ctx) => {
+            const owner = backofficeScopeRootOwner(input.scope);
+            if (owner === null) {
+              throw new Error("System work has no billing ledger.");
+            }
+            const recorded = await ctx.runtime.objects.billing
+              .for(owner)
+              .commands.recordEvent(input);
+            if (!recorded.accepted) {
+              throw new Error(`Billing did not accept usage event ${input.id}.`);
+            }
+          },
+        ),
+    },
     telegram: {
       configured: (input) =>
         createStep(
