@@ -2,8 +2,8 @@ import {
   appActionsDeclarationSchema,
   appMemberReachSchema,
   appTrustSchema,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/apps";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import {
   backofficeAppActionsUpdateInputSchema,

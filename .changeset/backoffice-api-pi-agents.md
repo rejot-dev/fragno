@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: replace Pi sessions with defined agents. `pi.session.*` operations become `pi.agent.list`,

@@ -1,9 +1,6 @@
-import type {
-  AppInstallationExternalAccount,
-  AppMemberReach,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+import type { AppInstallationExternalAccount, AppMemberReach } from "@leyway/api/v0/apps";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 import type { AppApprovedActions, BackofficeAppInstallationStatus } from "./contracts";
 

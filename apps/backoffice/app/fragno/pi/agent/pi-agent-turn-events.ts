@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import type { PiAgentConfig } from "@leyway/api/v0/pi";
 
 import {
   ROOT_CONVERSATION_ID,

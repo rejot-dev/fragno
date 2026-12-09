@@ -1,4 +1,4 @@
-import type { PiAgentSkill } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentSkill } from "@leyway/api/v0/pi";
 
 import { STATIC_FILE_CONTENT } from "@/files/content/static";
 import { renderCodemodeSystemPrompt } from "@/fragno/codemode/codemode-dts";

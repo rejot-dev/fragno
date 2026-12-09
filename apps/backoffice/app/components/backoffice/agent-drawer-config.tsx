@@ -1,4 +1,3 @@
-import type { PiAgentDefinition } from "@fragno-dev/backoffice-api/v0/pi";
 import { useMarkdownText } from "@fragno-private/backoffice-ui/markdown-text";
 import { AgentProfile } from "@fragno-private/design-system/agents/agent-profile";
 import { AgentSkillList } from "@fragno-private/design-system/agents/agent-skill-list";
@@ -8,6 +7,7 @@ import {
   ChatViewport,
 } from "@fragno-private/design-system/agents/chat-thread";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+import type { PiAgentDefinition } from "@leyway/api/v0/pi";
 import { useEffect, useState } from "react";
 
 import { piDefinedAgentModel } from "@/fragno/pi/agent/agent-definitions";

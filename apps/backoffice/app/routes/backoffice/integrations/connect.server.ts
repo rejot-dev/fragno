@@ -1,4 +1,4 @@
-import type { IntegrationConnection } from "@fragno-dev/backoffice-api/v0/integrations";
+import type { IntegrationConnection } from "@leyway/api/v0/integrations";
 import type { RouterContextProvider } from "react-router";
 
 import { encodeApiConnectionId } from "@/fragno/runtime-tools/families/integrations/api-integration";

@@ -1,6 +1,6 @@
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
 import { withBackofficeUiBuilder } from "@fragno-private/backoffice-ui/builder";
 import { parsePageDefinition, type PageLoad } from "@fragno-private/backoffice-ui/pages/definition";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
 
 import {
   artifactBuildKey,

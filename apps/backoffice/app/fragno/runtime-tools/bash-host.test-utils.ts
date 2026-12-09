@@ -1,4 +1,4 @@
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import { unrestrictedBackofficeAuthorityResolver } from "@/backoffice-runtime/authority-resolver";
 import { BackofficeKernel, noopBackofficeKernelObserver } from "@/backoffice-runtime/kernel";

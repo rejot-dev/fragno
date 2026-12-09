@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `v0/pi-conversation/*`, the formats Backoffice writes into agents' conversations: prompts'

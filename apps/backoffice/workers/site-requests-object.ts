@@ -1,3 +1,4 @@
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import {
   ARTIFACT_SITE_REQUEST_TIMEOUT_MS,
   type ArtifactSiteLogEntry,
@@ -5,12 +6,11 @@ import {
   type ArtifactSiteResponse,
   type ArtifactSiteVisitedLogEntry,
   type ArtifactSiteVisitEvent,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
+} from "@leyway/api/v0/artifacts";
 import {
   backofficeContextScopesEqual,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   fetchSiteWorker,

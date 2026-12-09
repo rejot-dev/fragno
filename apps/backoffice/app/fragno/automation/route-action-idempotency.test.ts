@@ -1,10 +1,10 @@
 import { assert, describe, expect, test } from "vitest";
 
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import { getDurableHooksService } from "@fragno-dev/db/durable-hooks";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import { defaultFragnoRuntime } from "@fragno-dev/core";
 import { InMemoryAdapter } from "@fragno-dev/db";

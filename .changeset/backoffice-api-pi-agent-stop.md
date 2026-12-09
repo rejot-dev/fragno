@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: rename the `pi.agent.abort` operation to `pi.agent.stop`, which returns `{ stopped: true }`;

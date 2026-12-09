@@ -1,10 +1,10 @@
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import {
   SHARED_MOUNT_POINT,
   type AcceptedShare,
   type Share,
   type SharedContents,
-} from "@fragno-dev/backoffice-api/v0/shares";
+} from "@leyway/api/v0/shares";
 
 import type { DatabaseServiceContext } from "@fragno-dev/db";
 

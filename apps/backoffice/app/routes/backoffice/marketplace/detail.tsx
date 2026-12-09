@@ -1,18 +1,18 @@
-import {
-  marketplaceInstallationRootSchema,
-  type MarketplaceIngestionTargetScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import {
-  backofficeScopeRootOwner,
-  type BackofficeContextScope,
-  type BackofficeOrganizationContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { ClientOnly } from "@fragno-private/design-system/client-only";
 import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
 import { Input } from "@fragno-private/design-system/controls/input";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
 import { Icon } from "@fragno-private/design-system/icon";
 import { PackageSetup } from "@fragno-private/design-system/marketplace/package-setup";
+import {
+  marketplaceInstallationRootSchema,
+  type MarketplaceIngestionTargetScope,
+} from "@leyway/api/v0/marketplace";
+import {
+  backofficeScopeRootOwner,
+  type BackofficeContextScope,
+  type BackofficeOrganizationContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { usePostHog } from "@posthog/react/slim";
 import { Suspense, useState } from "react";
 import {

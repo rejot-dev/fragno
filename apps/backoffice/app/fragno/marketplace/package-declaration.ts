@@ -1,9 +1,9 @@
-import type { AutomationRouteCreateInput } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
 import {
   marketplacePackageDeclarationSchema,
   type MarketplacePackageDeclaration,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/marketplace";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import { normalizeMarketplacePackagePath } from "./package-files";

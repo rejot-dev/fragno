@@ -1,10 +1,6 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { JsonValue } from "@earendil-works/chord/json";
-import type {
-  PiOlderSubagents,
-  PiSubagentAsk,
-  PiSubagentSummary,
-} from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiOlderSubagents, PiSubagentAsk, PiSubagentSummary } from "@leyway/api/v0/pi";
 
 import {
   defineDoc,

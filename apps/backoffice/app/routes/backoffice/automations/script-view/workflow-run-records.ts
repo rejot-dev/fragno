@@ -1,7 +1,7 @@
 import {
   backofficeContextScopeSchema,
   backofficeContextScopesEqual,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { AutomationWorkflowRun } from "./workflow-run-presentation";

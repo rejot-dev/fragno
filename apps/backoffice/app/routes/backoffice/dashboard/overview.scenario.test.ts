@@ -4,16 +4,6 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import type {
-  AutomationAuthorityMode,
-  AutomationGrantedConnection,
-  AutomationRouteCreateInput,
-  AutomationRouteGrant,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 import {
@@ -24,6 +14,16 @@ import {
 import { pageRows, pageValue, type PageData } from "@fragno-private/backoffice-ui/pages/rows";
 import { BackofficeUiStoreRenderer } from "@fragno-private/backoffice-ui/renderer";
 import { layoutUniverse } from "@fragno-private/design-system/orchestration/orchestration-universe-model";
+import type {
+  AutomationAuthorityMode,
+  AutomationGrantedConnection,
+  AutomationRouteCreateInput,
+  AutomationRouteGrant,
+} from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import Database from "better-sqlite3";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

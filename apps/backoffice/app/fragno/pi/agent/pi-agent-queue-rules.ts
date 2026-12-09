@@ -1,7 +1,7 @@
 import {
   backofficeAllocationsEqual,
   storedBackofficeAllocationSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 
 import { admitPiAgentTurn, type PiAgentAdmissionDefinition } from "./agent-definitions";
 import type { PiAgentModelChoice, PiAgentTurn, PiAvailableModel } from "./pi-agent-contract";

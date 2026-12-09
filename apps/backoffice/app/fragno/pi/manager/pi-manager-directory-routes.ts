@@ -6,7 +6,7 @@ import {
   piAgentSkillSchema,
   piManagerAgentDirectorySchema,
   piManagerAgentSchema,
-} from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/pi";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";

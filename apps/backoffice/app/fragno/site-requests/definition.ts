@@ -2,7 +2,7 @@ import type {
   ArtifactSiteLogEntry,
   ArtifactSiteVisitedLogEntry,
   ArtifactSiteVisitEvent,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
+} from "@leyway/api/v0/artifacts";
 
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";

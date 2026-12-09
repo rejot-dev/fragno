@@ -1,9 +1,9 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
   backofficeContextScopesEqual,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { decodeCursor, type Cursor, type HookContext } from "@fragno-dev/db";

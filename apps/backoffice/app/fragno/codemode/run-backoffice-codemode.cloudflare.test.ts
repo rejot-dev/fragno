@@ -2,17 +2,17 @@ import "../../../workers/vitest-env";
 
 import { afterAll, describe, expect, test, assert } from "vitest";
 
-// The Workers test pool loads the main module on first Durable Object access; load it untimed.
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import {
-  type BackofficeContextScope,
-  backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import {
   codemodeExecutionService,
   createCodemodeInProcessExecutor,
   createCodemodeServiceExecutor,
 } from "@fragno-dev/codemode/remote/codemode-service-executor";
+// The Workers test pool loads the main module on first Durable Object access; load it untimed.
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import {
+  type BackofficeContextScope,
+  backofficeScopePathSegment,
+} from "@leyway/api/v0/shared/scope";
 import { env } from "cloudflare:workers";
 
 import { createInMemorySiteEventLimiter } from "@/artifacts/sites/site-event-limiter";

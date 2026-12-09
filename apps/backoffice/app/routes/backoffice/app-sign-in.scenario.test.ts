@@ -2,7 +2,7 @@ import { assert, expect, test } from "vitest";
 
 import { createHash, randomBytes } from "node:crypto";
 
-import type { AppBranding } from "@fragno-dev/backoffice-api/v0/apps";
+import type { AppBranding } from "@leyway/api/v0/apps";
 import { z } from "zod";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

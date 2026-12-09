@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 import type { BackofficeAuthorityResolver } from "@/backoffice-runtime/authority-resolver";
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

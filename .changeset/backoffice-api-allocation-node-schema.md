@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `backofficeAllocationNodeSchema` validates a node of any owner's allocation tree: its owner,

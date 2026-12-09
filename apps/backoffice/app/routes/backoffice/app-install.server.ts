@@ -1,17 +1,17 @@
-import { backofficeApiOperationSummary } from "@fragno-dev/backoffice-api/api";
-import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import { backofficeApiOperationSummary } from "@leyway/api/api";
+import { backofficeApiV0 } from "@leyway/api/v0";
 import type {
   AppActionsDeclaration,
   AppInstallationResourceScope,
   AppMemberReach,
   AppTrust,
   BackofficeAppInstallation,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/permissions";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import { redirect, type RouterContextProvider } from "react-router";
 import { z } from "zod";
 

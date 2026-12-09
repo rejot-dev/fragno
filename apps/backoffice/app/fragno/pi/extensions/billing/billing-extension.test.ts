@@ -11,7 +11,7 @@ import {
   openNodeSqliteDatabase,
   openNodeSqliteStorage,
 } from "@earendil-works/pi-durable/storage/sqlite/node";
-import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentConfig } from "@leyway/api/v0/pi";
 
 import {
   createRegistry,

@@ -4,16 +4,13 @@ import {
   backofficeExecutionTokenInstallationSchema,
   type BackofficeAppInstallationClaimError,
   type BackofficeAppInstallationClaimResult,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import {
-  createBackofficeApiClient,
-  type BackofficeApiClient,
-} from "@fragno-dev/backoffice-api/v0/client";
+} from "@leyway/api/v0/apps";
+import { createBackofficeApiClient, type BackofficeApiClient } from "@leyway/api/v0/client";
 import {
   backofficeContextScopeSchema,
   backofficeScopePathSegment,
   backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { CRM_TENANT, INSTALLED_PATH, type Installation } from "./connection";

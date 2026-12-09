@@ -1,11 +1,11 @@
-import {
-  PI_AGENT_MAX_ATTACHMENTS,
-  type PiAgentAttachment,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
 import type {
   ChatComposerAttachmentItem,
   ChatMessageAttachmentItem,
 } from "@fragno-private/design-system/agents/chat-attachment";
+import {
+  PI_AGENT_MAX_ATTACHMENTS,
+  type PiAgentAttachment,
+} from "@leyway/api/v0/pi-conversation/prompt-attachments";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 

@@ -1,8 +1,8 @@
 import { afterEach, assert, expect, test, vi } from "vitest";
 
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import type { CausalFlameNode } from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import {
   createBackofficeRequestExecution,

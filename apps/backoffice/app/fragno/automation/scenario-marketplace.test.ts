@@ -1,14 +1,14 @@
 import { assert, describe, expect, test } from "vitest";
 
-import { automationActorsSchema } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { automationActorsSchema } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeScopeOrganization,
   type BackofficeOrganizationContextScope,
   type BackofficeRoutableScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {

@@ -1,8 +1,10 @@
+import type { WebSearchResult } from "@fragno-dev/cloudflare-fragment/workers-ai";
+import type { CodemodeHost } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import type {
   AccountInvitationRecord,
   AccountProfile,
   OAuthConsentPage,
-} from "@fragno-dev/backoffice-api/v0/account";
+} from "@leyway/api/v0/account";
 import type {
   ArtifactSiteDataStatus,
   ArtifactSiteLogEntry,
@@ -10,37 +12,37 @@ import type {
   ArtifactSiteVisitEvent,
   ArtifactSiteRequestInput,
   ArtifactSiteResponse,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
+} from "@leyway/api/v0/artifacts";
 import type {
   AutomationActors,
   AutomationForwardAccept,
   AutomationForwardAcceptCreateInput,
   AutomationForwardAcceptUpdateInput,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
+} from "@leyway/api/v0/automation";
+import type { BillingScopeUsage } from "@leyway/api/v0/billing";
 import type {
   AutomationEvent,
   AutomationEventDefinition,
   AutomationEventDefinitionUpdateInput,
   AutomationEventRecord,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 import type {
   MarketplaceIngestionRequestInput,
   MarketplaceIngestionRestartResult,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import type {
   MarketplacePublishResult,
   PackageInstallation,
   PackageInstallStatus,
   PackagesImportLegacyInput,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import type {
   MarketplaceFeatureEntry,
   MarketplaceFeaturedResult,
   MarketplaceListingDetail,
   MarketplaceListingPageInput,
   MarketplacePublishedListingInput,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import type {
   OrganizationRole,
   OrganizationInvitationRecord,
@@ -48,12 +50,12 @@ import type {
   OrganizationAccessRecord,
   OrganizationMembershipRecord,
   OrganizationRecord,
-} from "@fragno-dev/backoffice-api/v0/organization";
-import type { PiAgentWatchTicket } from "@fragno-dev/backoffice-api/v0/pi";
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/organization";
+import type { PiAgentWatchTicket } from "@leyway/api/v0/pi";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
+import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
   type BackofficeJurisdiction,
@@ -63,10 +65,8 @@ import {
   type BackofficeUserContextScope,
   backofficeScopePathSegment,
   parseBackofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { AcceptedShare, Share, SharedContents } from "@fragno-dev/backoffice-api/v0/shares";
-import type { WebSearchResult } from "@fragno-dev/cloudflare-fragment/workers-ai";
-import type { CodemodeHost } from "@fragno-dev/codemode/execution/codemode-activation-contract";
+} from "@leyway/api/v0/shared/scope";
+import type { AcceptedShare, Share, SharedContents } from "@leyway/api/v0/shares";
 import type { GitHubWebhookRouter } from "workers/github-webhook-router.do";
 import type { GitHub } from "workers/github.do";
 import type { SqlQuery, SqlQueryCheck } from "workers/lib/backoffice-object-implementation";

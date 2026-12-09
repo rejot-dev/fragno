@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `shares.create`, `shares.accept`, `shares.list`, and `shares.revoke` share a `/workspace`

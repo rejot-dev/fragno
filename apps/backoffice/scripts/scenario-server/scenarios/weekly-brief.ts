@@ -2,7 +2,7 @@
 // she used to apply by hand each Friday, and a page that shows its brief. A new week's export runs
 // through the same check, and Grace, who leads Harbor, opens the result in the company workspace.
 // It follows the demo script and worked example of Leyway's positioning.
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { allLocalObjects } from "../../../app/backoffice-runtime/all-local-objects";
 import {

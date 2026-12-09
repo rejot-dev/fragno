@@ -1,7 +1,7 @@
 import {
   type BackofficeJurisdiction,
   backofficeScopeJurisdiction,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { piAgentObjectName, type PiAgentAddress } from "@/fragno/pi/agent/pi-agent-contract";
 

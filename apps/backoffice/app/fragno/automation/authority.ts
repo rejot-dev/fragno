@@ -1,7 +1,4 @@
-import type {
-  AutomationAuthorityMode,
-  AutomationRouteGrant,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationAuthorityMode, AutomationRouteGrant } from "@leyway/api/v0/automation";
 import {
   automationActorsSchema,
   automationEntityRefsEqual,
@@ -10,18 +7,18 @@ import {
   type AutomationActor,
   type AutomationActors,
   type AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
   backofficeScopePathSegment,
   parseBackofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type {
   BackofficeAuthorityResolver,

@@ -1,8 +1,8 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActors } from "@leyway/api/v0/automation";
 import {
   type BackofficeContextScope,
   backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 /**
  * The delegate that narrows every turn of one agent to its definition's permissions. Agents of

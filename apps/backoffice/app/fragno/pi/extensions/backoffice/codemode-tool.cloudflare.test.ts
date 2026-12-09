@@ -4,10 +4,10 @@ import "../../../../../workers/vitest-env";
 import { afterAll, describe, expect, test, assert, vi } from "vitest";
 
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { createWorkflowsTestHarness } from "@fragno-dev/workflows/test";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import Ajv from "ajv";
 import { env } from "cloudflare:workers";
 

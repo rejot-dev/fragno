@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { createWorkflowsTestHarness } from "@fragno-dev/workflows/test";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { env } from "cloudflare:workers";
 
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";

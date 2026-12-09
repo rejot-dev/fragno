@@ -4,8 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";

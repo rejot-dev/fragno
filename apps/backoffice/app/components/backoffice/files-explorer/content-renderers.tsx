@@ -1,8 +1,4 @@
 import { Tabs } from "@base-ui/react/tabs";
-import type {
-  AutomationEventMatcher,
-  AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
 import { ButtonLink } from "@fragno-private/design-system/controls/button";
 import { SourceView } from "@fragno-private/design-system/data/source-view";
 import { Spinner } from "@fragno-private/design-system/feedback/spinner";
@@ -11,6 +7,7 @@ import {
   UnderlineTab,
   UnderlineTabList,
 } from "@fragno-private/design-system/navigation/underline-tabs";
+import type { AutomationEventMatcher, AutomationRouteDefinition } from "@leyway/api/v0/automation";
 import { useState, type ReactNode } from "react";
 import { Streamdown } from "streamdown";
 

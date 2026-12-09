@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { STATE_FILE_MAX_BYTES } from "@fragno-dev/backoffice-api/v0/state";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
+import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automation/scenario";

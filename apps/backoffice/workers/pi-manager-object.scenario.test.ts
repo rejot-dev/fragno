@@ -14,19 +14,15 @@ import {
   type FauxResponseStep,
 } from "@earendil-works/pi-ai/providers/faux";
 import { getCurrentSystemPrompt } from "@earendil-works/pi-ai/utils/transcript";
-import type { AutomationRouteCreateInput } from "@fragno-dev/backoffice-api/v0/automation";
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
-import type {
-  PiManagerAgent,
-  PiManagerAgentDirectory,
-  PiSubagentSummary,
-} from "@fragno-dev/backoffice-api/v0/pi";
+import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
+import type { PiManagerAgent, PiManagerAgentDirectory, PiSubagentSummary } from "@leyway/api/v0/pi";
 import {
   PI_NOTIFICATION_ENTRY_KIND,
   renderPiNotificationRequest,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/pi-conversation/notification-entry";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { type BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import {
   defineExtension,

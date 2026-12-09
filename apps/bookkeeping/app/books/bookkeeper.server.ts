@@ -1,5 +1,5 @@
-import { BackofficeApiRequestError } from "@fragno-dev/backoffice-api/v0/client";
-import type { PiPromptStatus } from "@fragno-dev/backoffice-api/v0/pi";
+import { BackofficeApiRequestError } from "@leyway/api/v0/client";
+import type { PiPromptStatus } from "@leyway/api/v0/pi";
 import { env } from "cloudflare:workers";
 
 import { AGENT_PACKAGES } from "../../workers/backoffice/agents";

@@ -1,9 +1,5 @@
-import type {
-  ProjectCreateInput,
-  ProjectCreateResult,
-  ProjectPage,
-} from "@fragno-dev/backoffice-api/v0/projects";
-import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
+import type { ProjectCreateInput, ProjectCreateResult, ProjectPage } from "@leyway/api/v0/projects";
+import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type {

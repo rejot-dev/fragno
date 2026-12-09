@@ -1,3 +1,4 @@
+import type { PageLoad } from "@fragno-private/backoffice-ui/pages/definition";
 import type {
   ArtifactSiteDataStatus,
   ArtifactSiteLink,
@@ -10,8 +11,7 @@ import type {
   artifactSiteLinkInputSchema,
   artifactSiteLogsInputSchema,
   artifactSiteRequestInputSchema,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
-import type { PageLoad } from "@fragno-private/backoffice-ui/pages/definition";
+} from "@leyway/api/v0/artifacts";
 import type { z } from "zod";
 
 import type { SiteBuildResult } from "@/artifacts/sites/build.server";

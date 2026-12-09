@@ -1,4 +1,4 @@
-import type { BackofficeAppLookupInput, BackofficeApp } from "@fragno-dev/backoffice-api/v0/apps";
+import type { BackofficeAppLookupInput, BackofficeApp } from "@leyway/api/v0/apps";
 import { DurableObject } from "cloudflare:workers";
 
 import type {

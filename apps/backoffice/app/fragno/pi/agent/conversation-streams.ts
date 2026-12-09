@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentConfig } from "@leyway/api/v0/pi";
 
 import type { Conversation, Cursor } from "@earendil-works/pi-durable";
 

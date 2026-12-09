@@ -1,4 +1,4 @@
-import type { BackofficeJurisdiction } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 import { type BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { deleteSessionCookie } from "better-auth/cookies";

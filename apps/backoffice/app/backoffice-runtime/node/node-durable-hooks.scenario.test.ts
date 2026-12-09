@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import {
   createInMemoryBackofficeRuntime,

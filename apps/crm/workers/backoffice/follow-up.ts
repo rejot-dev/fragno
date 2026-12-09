@@ -1,7 +1,4 @@
-import {
-  BackofficeApiRequestError,
-  BackofficeApiUnreachableError,
-} from "@fragno-dev/backoffice-api/v0/client";
+import { BackofficeApiRequestError, BackofficeApiUnreachableError } from "@leyway/api/v0/client";
 
 import type { SessionUser } from "../auth/auth";
 import type { Contact } from "../crm/crm";

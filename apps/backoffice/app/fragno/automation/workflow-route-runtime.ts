@@ -1,7 +1,7 @@
 import {
   backofficePermissionRequirementSchema,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

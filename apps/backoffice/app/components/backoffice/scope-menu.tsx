@@ -1,4 +1,3 @@
-import { backofficeScopeOrganization } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import {
   SelectorMenu,
   SelectorMenuButton,
@@ -13,6 +12,7 @@ import {
 } from "@fragno-private/design-system/controls/selector-menu";
 import type { IconName } from "@fragno-private/design-system/icon";
 import { SheetOption, SheetSection } from "@fragno-private/design-system/overlays/sheet";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { useLocation } from "react-router";
 
 import {

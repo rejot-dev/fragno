@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `blobs.*` operations for large files kept outside the workspace. `blobs.createUpload`

@@ -1,11 +1,11 @@
-import {
-  type BackofficeContextScope,
-  backofficeScopeProjectOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { CodemodeWireError } from "@fragno-dev/codemode/execution/codemode-error-contract";
 import { codemodeScopedCallSchema } from "@fragno-dev/codemode/host/codemode-host-capabilities";
 import { resolveProvider, type ExecuteResult } from "@fragno-dev/codemode/runtime-api";
 import { withBackofficeUiBuilder } from "@fragno-private/backoffice-ui/builder";
+import {
+  type BackofficeContextScope,
+  backofficeScopeProjectOwner,
+} from "@leyway/api/v0/shared/scope";
 import type { z } from "zod";
 
 import type { NpmDependencyMap } from "@/backoffice-runtime/dynamic-workers/npm-dependencies";

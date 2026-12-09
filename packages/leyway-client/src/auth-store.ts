@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { backofficeErrorMessage } from "./backoffice-error-message.js";

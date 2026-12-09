@@ -1,8 +1,8 @@
-import { piAgentDefinitionSchema, type PiAgentDefinition } from "@fragno-dev/backoffice-api/v0/pi";
+import { piAgentDefinitionSchema, type PiAgentDefinition } from "@leyway/api/v0/pi";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";

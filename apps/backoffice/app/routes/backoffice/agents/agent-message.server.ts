@@ -1,6 +1,6 @@
-import type { PiPromptReceipt } from "@fragno-dev/backoffice-api/v0/pi";
-import { renderPiAgentPrompt } from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { PiPromptReceipt } from "@leyway/api/v0/pi";
+import { renderPiAgentPrompt } from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";

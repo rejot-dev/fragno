@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";

@@ -1,7 +1,4 @@
-import type {
-  AppActionRequest,
-  AppActionTokenClaims,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
+import type { AppActionRequest, AppActionTokenClaims } from "@leyway/api/v0/app-actions";
 import {
   type AppActionsDeclaration,
   type AppInstallationResourceScope,
@@ -16,18 +13,15 @@ import {
   type BackofficeAppInstallationPageInput,
   appInstallationAccessSchema,
   appInstallationExternalAccountSchema,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import {
-  backofficeAppLookupInputSchema,
-  type BackofficeAppLookupInput,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/apps";
+import { backofficeAppLookupInputSchema, type BackofficeAppLookupInput } from "@leyway/api/v0/apps";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import type {
   BackofficeContextScope,
   BackofficeRootOwner,
   BackofficeScopeIdNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeAppOperationResult } from "@/fragno/apps/errors";

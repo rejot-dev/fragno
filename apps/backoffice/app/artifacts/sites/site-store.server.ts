@@ -3,7 +3,7 @@ import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
   type BackofficeJurisdiction,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { AwsClient } from "aws4fetch";
 import { z } from "zod";
 

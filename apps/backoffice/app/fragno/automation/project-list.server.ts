@@ -1,4 +1,4 @@
-import { projectPageSchema } from "@fragno-dev/backoffice-api/v0/projects";
+import { projectPageSchema } from "@leyway/api/v0/projects";
 
 import {
   backofficeRuntimeScopeFromResolvedScope,

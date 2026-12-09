@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `events.list` returns each event's `routing`, as `events.get` does. `events.routes.list` lists

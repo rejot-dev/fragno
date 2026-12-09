@@ -1,8 +1,8 @@
-import type { AutomationActor } from "@fragno-dev/backoffice-api/v0/automation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { CodemodeToolResult } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import type { SqliteValue } from "@fragno-dev/lofi/sqlite";
 import { PAGE_LIMITS } from "@fragno-private/backoffice-ui/pages/definition";
+import type { AutomationActor } from "@leyway/api/v0/automation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { SiteEvent, SiteFireResult } from "./site-events";
 

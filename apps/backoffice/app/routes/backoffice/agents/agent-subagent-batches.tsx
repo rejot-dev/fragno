@@ -1,13 +1,3 @@
-import type {
-  PiOlderSubagents,
-  PiSubagentAsker,
-  PiSubagentSummary,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import {
-  backofficeContextScopeSchema,
-  backofficeContextScopesEqual,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { liveThoughtHeadline } from "@fragno-private/backoffice-chat/messages/agent-turn";
 import { AssistantMessage } from "@fragno-private/backoffice-chat/messages/messages";
 import type {
@@ -31,6 +21,12 @@ import {
 } from "@fragno-private/design-system/agents/chat-subagent-group";
 import { ChatHistoryControls } from "@fragno-private/design-system/agents/chat-thread";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+import type { PiOlderSubagents, PiSubagentAsker, PiSubagentSummary } from "@leyway/api/v0/pi";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
+import {
+  backofficeContextScopeSchema,
+  backofficeContextScopesEqual,
+} from "@leyway/api/v0/shared/scope";
 import {
   createContext,
   useCallback,

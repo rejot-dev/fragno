@@ -1,17 +1,14 @@
 import type {
   AutomationForwardAcceptCreateInput,
   AutomationForwardAcceptUpdateInput,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type {
-  AutomationEvent,
-  AutomationEventDefinitionUpdateInput,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/automation";
+import type { AutomationEvent, AutomationEventDefinitionUpdateInput } from "@leyway/api/v0/events";
 import type {
   MarketplaceIngestionRequestInput,
   PackagesImportLegacyInput,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { SharedContents } from "@fragno-dev/backoffice-api/v0/shares";
+} from "@leyway/api/v0/marketplace";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { SharedContents } from "@leyway/api/v0/shares";
 import { DurableObject } from "cloudflare:workers";
 
 import type {

@@ -2,7 +2,7 @@ import type {
   BackofficeAllocation,
   BackofficeAllocationOwner,
   BackofficeAllocationPaths,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 
 /**
  * Joins a tracked path's parts: its owner, an axis, and its segments. No part holds it, nor any

@@ -1,5 +1,5 @@
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import type { UploadFragment } from "@/fragno/upload-server";

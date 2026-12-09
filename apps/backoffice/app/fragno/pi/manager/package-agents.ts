@@ -1,6 +1,6 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
-import type { PiAgentDefinitionCreate } from "@fragno-dev/backoffice-api/v0/pi";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import type { AutomationActors } from "@leyway/api/v0/automation";
+import type { PiAgentDefinitionCreate } from "@leyway/api/v0/pi";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import type { PackageInstallationOutcome } from "@/fragno/automation/package-installations";
 import { AutomationStewardError } from "@/fragno/automation/stewards";

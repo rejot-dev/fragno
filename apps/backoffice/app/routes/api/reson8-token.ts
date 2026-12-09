@@ -1,5 +1,5 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { parseBackofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import { parseBackofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import { isBackofficeForbiddenError } from "@/backoffice-runtime/kernel";
 import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";

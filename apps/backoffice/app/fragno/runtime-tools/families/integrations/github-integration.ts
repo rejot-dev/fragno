@@ -1,14 +1,14 @@
+import { createRouteCaller } from "@fragno-dev/core/api";
 import type {
   IntegrationConnection,
   IntegrationInspection,
   IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { jsonValueSchema } from "@fragno-dev/backoffice-api/v0/shared/json";
+} from "@leyway/api/v0/integrations";
+import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { createRouteCaller } from "@fragno-dev/core/api";
+} from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import type { GitHubRepositoryAccess } from "@fragno-dev/github-app-fragment";

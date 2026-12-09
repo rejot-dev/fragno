@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: agent definitions take a `category` (null for an assistant) and `disabledSkills`, built-in

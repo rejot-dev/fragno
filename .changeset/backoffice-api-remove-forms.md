@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: remove the `forms` permissions and the `forms.list`, `forms.create`, `forms.update`, and

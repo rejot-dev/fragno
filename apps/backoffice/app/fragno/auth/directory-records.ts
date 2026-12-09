@@ -1,7 +1,7 @@
 import {
   organizationInvitationRecordSchema,
   organizationRecordSchema,
-} from "@fragno-dev/backoffice-api/v0/organization";
+} from "@leyway/api/v0/organization";
 import { z } from "zod";
 
 export const organizationPageSchema = z

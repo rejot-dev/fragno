@@ -1,4 +1,4 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { DurableObject } from "cloudflare:workers";
 
 import type { OverrideAddress, OverridesCommands } from "@/fragno/overrides/definition";

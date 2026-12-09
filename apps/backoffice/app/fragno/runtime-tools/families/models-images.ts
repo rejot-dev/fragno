@@ -2,7 +2,7 @@ import {
   MODELS_CLASSIFY_IMAGE_LIMITS,
   MODELS_GENERATE_IMAGE_REFERENCE_LIMITS,
   type ModelsFile,
-} from "@fragno-dev/backoffice-api/v0/models";
+} from "@leyway/api/v0/models";
 
 import type { ImageContent } from "@earendil-works/pi-ai";
 

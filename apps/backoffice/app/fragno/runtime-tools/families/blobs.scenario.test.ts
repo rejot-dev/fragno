@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
 
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import {

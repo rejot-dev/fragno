@@ -1,5 +1,5 @@
-import { marketplaceFeatureEntrySchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { marketplaceFeatureEntrySchema } from "@leyway/api/v0/marketplace";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import {

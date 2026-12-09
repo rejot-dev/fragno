@@ -1,5 +1,5 @@
-import { marketplaceInstallationRootSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import { marketplaceVersionSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceInstallationRootSchema } from "@leyway/api/v0/marketplace";
+import { marketplaceVersionSchema } from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import { buildMarketplacePackageTabPath } from "./package-tabs";

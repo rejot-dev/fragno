@@ -6,7 +6,7 @@ import type {
   AutomationRouteSteward,
   AutomationRouteTrigger,
   AutomationStartWorkflowAction,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 
 import { knownBackofficePermissions } from "@/backoffice-runtime/stored-permissions";
 

@@ -4,7 +4,7 @@ import {
   type BackofficeScopeNames,
   backofficeScopePathSegment,
   backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type { OverrideDefinition, OverrideKind, StoredOverride } from "./definition";
 

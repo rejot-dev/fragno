@@ -1,7 +1,3 @@
-import type {
-  javascriptOperations,
-  JavaScriptRunsListInput,
-} from "@fragno-dev/backoffice-api/v0/javascript";
 import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
 import type {
   TypeCheckDiagnostic,
@@ -9,6 +5,7 @@ import type {
 } from "@fragno-dev/codemode/compiler/compile-worker";
 import type { WorkerBundle } from "@fragno-dev/codemode/compiler/worker-bundle";
 import type { CodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
+import type { javascriptOperations, JavaScriptRunsListInput } from "@leyway/api/v0/javascript";
 import type { z } from "zod";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";

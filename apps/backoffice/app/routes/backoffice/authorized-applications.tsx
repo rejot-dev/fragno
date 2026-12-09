@@ -1,4 +1,3 @@
-import { oauthConsentPageSchema } from "@fragno-dev/backoffice-api/v0/account";
 import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
 import { DetailList } from "@fragno-private/design-system/data/detail-list";
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
@@ -8,6 +7,7 @@ import {
   SurfacePanelBody,
   SurfacePanelFooter,
 } from "@fragno-private/design-system/layout/surface-panel";
+import { oauthConsentPageSchema } from "@leyway/api/v0/account";
 import { Form, data, redirect, useNavigation } from "react-router";
 
 import { backofficePersonalScope } from "@/backoffice-runtime/resolved-scope";

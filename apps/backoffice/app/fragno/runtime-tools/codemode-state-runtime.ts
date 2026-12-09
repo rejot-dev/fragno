@@ -1,6 +1,6 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { pathInputSchema, type FileLinkInput } from "@fragno-dev/backoffice-api/v0/state";
 import type { ToolProvider } from "@fragno-dev/codemode/runtime-api";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import { pathInputSchema, type FileLinkInput } from "@leyway/api/v0/state";
 import { z } from "zod";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";

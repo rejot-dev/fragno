@@ -1,11 +1,6 @@
-import type {
-  Blob,
-  BlobDownloadUrl,
-  BlobPage,
-  BlobUpload,
-} from "@fragno-dev/backoffice-api/v0/blobs";
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { SHARED_MOUNT_POINT } from "@fragno-dev/backoffice-api/v0/shares";
+import type { Blob, BlobDownloadUrl, BlobPage, BlobUpload } from "@leyway/api/v0/blobs";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import { SHARED_MOUNT_POINT } from "@leyway/api/v0/shares";
 
 import type { FetchCommands } from "@/backoffice-runtime/object-registry";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";

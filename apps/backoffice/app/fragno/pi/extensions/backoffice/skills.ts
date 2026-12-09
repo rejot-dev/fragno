@@ -1,8 +1,4 @@
-import type {
-  PiAgentDefinition,
-  PiAgentSkillListing,
-  PiAgentSkillReload,
-} from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentDefinition, PiAgentSkillListing, PiAgentSkillReload } from "@leyway/api/v0/pi";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import { parseFrontmatter } from "@/lib/frontmatter";

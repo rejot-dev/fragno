@@ -1,4 +1,4 @@
-import { webExtractInputSchema } from "@fragno-dev/backoffice-api/v0/web";
+import { webExtractInputSchema } from "@leyway/api/v0/web";
 import type { z } from "zod";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";

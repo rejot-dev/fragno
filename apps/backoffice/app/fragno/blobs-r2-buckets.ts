@@ -1,4 +1,4 @@
-import type { BackofficeJurisdiction } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 import { AwsClient } from "aws4fetch";
 
 import type { S3Signer } from "@fragno-dev/blobs";

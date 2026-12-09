@@ -1,4 +1,4 @@
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";

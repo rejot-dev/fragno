@@ -9,14 +9,11 @@ import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { googleProvider } from "@earendil-works/pi-ai/providers/google";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import {
-  MODELS_EXTRACT_MODELS,
-  type ModelsExtractModel,
-} from "@fragno-dev/backoffice-api/v0/models";
-import {
   createWorkersAi,
   type WorkersAi,
   type WorkersAiBinding,
 } from "@fragno-dev/cloudflare-fragment/workers-ai";
+import { MODELS_EXTRACT_MODELS, type ModelsExtractModel } from "@leyway/api/v0/models";
 
 import type {
   AssistantImages,

@@ -2,7 +2,7 @@ import {
   type BackofficeApp,
   type BackofficeAppLookupInput,
   backofficeAppSchema,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 import {
   appActionsDeclarationSchema,
   appMemberReachSchema,
@@ -10,8 +10,8 @@ import {
   appSlugSchema,
   appTrustSchema,
   backofficeAppLookupInputSchema,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import { isPrincipalOnlyPermission } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/apps";
+import { isPrincipalOnlyPermission } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import type { BackofficeAppOperationResult } from "./errors";

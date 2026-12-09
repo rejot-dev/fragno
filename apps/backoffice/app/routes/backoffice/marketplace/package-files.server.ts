@@ -1,4 +1,4 @@
-import { marketplaceVersionSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceVersionSchema } from "@leyway/api/v0/marketplace";
 
 import type {
   BackofficeObjectHandle,

@@ -1,4 +1,4 @@
-import { PI_AGENT_MAX_ATTACHMENTS } from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
+import { PI_AGENT_MAX_ATTACHMENTS } from "@leyway/api/v0/pi-conversation/prompt-attachments";
 import { z } from "zod";
 
 import { requireBooks, requireBooksSubmission } from "../books/books.server";

@@ -1,4 +1,4 @@
-import { isBackofficeScopeParseError } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { isBackofficeScopeParseError } from "@leyway/api/v0/shared/scope";
 
 import {
   type BackofficeOrganizationIdentity,

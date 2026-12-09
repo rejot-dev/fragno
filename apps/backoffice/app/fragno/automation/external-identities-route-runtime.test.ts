@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 

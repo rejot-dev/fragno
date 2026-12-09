@@ -1,6 +1,6 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import { BackofficeForbiddenError, type BackofficeKernel } from "@/backoffice-runtime/kernel";

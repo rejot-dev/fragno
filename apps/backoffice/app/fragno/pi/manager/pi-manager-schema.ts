@@ -1,12 +1,12 @@
-import type { AutomationSteward } from "@fragno-dev/backoffice-api/v0/automation";
+import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+import type { AutomationSteward } from "@leyway/api/v0/automation";
 import type {
   PiAgentConfig,
   PiAgentDefinition,
   PiAgentSkill,
   PiThinkingLevel,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+} from "@leyway/api/v0/pi";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
 
 import type { PiAgentModelChoice, PiAgentTurn } from "@/fragno/pi/agent/pi-agent-contract";
 

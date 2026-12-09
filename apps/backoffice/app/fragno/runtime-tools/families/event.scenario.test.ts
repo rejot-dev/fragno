@@ -5,9 +5,9 @@ import {
   automationEventListResultSchema,
   type AutomationEventRouting,
   automationEventRoutesListResultSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

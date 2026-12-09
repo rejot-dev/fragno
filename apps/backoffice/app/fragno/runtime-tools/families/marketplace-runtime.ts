@@ -1,23 +1,23 @@
 import {
   marketplaceSearchInputSchema,
   marketplaceSearchResultSchema,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import {
   marketplacePublishInputSchema,
   type MarketplacePublishResult,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import {
   marketplaceViewInputSchema,
   type MarketplaceScope,
   type MarketplaceViewResult,
   type MarketplaceSourceVisibility,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import {
   marketplaceFeaturedResultSchema,
   type MarketplaceFeatureEntry,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { backofficeScopeOrganization } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/marketplace";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

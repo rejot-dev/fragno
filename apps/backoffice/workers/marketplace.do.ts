@@ -5,7 +5,7 @@ import type {
   MarketplaceListingDetail,
   MarketplaceFeaturedResult,
   MarketplaceFeatureEntry,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import { DurableObject } from "cloudflare:workers";
 
 import type {

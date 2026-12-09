@@ -1,5 +1,5 @@
-import type { CodemodeCallSubject } from "@fragno-dev/backoffice-api/v0/pi";
 import type { CodemodeToolCall } from "@fragno-dev/codemode/host/codemode-host-capabilities";
+import type { CodemodeCallSubject } from "@leyway/api/v0/pi";
 import { z } from "zod";
 
 import type {

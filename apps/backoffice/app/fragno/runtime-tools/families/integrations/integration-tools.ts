@@ -14,8 +14,8 @@ import {
   integrationRequestInputSchema,
   integrationSetupInputSchema,
   integrationSetupProgressSchema,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
+} from "@leyway/api/v0/integrations";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { z } from "zod";
 
 import { AUTOMATION_STATIC_ROOT } from "@/fragno/automation/automation-source";

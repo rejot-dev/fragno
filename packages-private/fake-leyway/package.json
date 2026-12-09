@@ -20,7 +20,7 @@
     "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
   },
   "dependencies": {
-    "@fragno-dev/backoffice-api": "workspace:*",
+    "@leyway/api": "workspace:*",
     "jose": "^6.2.3",
     "zod": "^4.5.4"
   },

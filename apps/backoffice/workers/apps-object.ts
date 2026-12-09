@@ -1,9 +1,9 @@
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import {
   backofficeAppLookupInputSchema,
   type BackofficeApp,
   type BackofficeAppLookupInput,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/apps";
 import { RpcTarget } from "cloudflare:workers";
 
 import { requireBackofficeContextScopeFromDurableObjectId } from "@/backoffice-runtime/object-registry";

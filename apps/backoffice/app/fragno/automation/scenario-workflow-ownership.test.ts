@@ -1,7 +1,7 @@
 import { assert, describe, expect, test } from "vitest";
 
-import { automationActorsSchema } from "@fragno-dev/backoffice-api/v0/automation";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { automationActorsSchema } from "@leyway/api/v0/automation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";

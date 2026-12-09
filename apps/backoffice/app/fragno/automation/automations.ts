@@ -1,20 +1,20 @@
 import {
-  automationEntityRefsEqual,
-  automationRouteActionAuthority,
-  type AutomationRouteAction,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import {
-  BACKOFFICE_PERMISSION,
-  type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import {
   createDurableHooksProcessor,
   type DurableHooksDispatcherDurableObjectHandler,
 } from "@fragno-dev/db/dispatchers/cloudflare-do";
 import type { DurableHooksInstrumentation } from "@fragno-dev/db/hooks";
 import type { WorkflowTerminalHookPayload } from "@fragno-dev/workflows/workflow";
+import {
+  automationEntityRefsEqual,
+  automationRouteActionAuthority,
+  type AutomationRouteAction,
+} from "@leyway/api/v0/automation";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
+import {
+  BACKOFFICE_PERMISSION,
+  type BackofficePermissionRequirement,
+} from "@leyway/api/v0/shared/permissions";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import { defaultFragnoRuntime } from "@fragno-dev/core";
 import { createWorkflowsFragment } from "@fragno-dev/workflows";

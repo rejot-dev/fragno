@@ -1,5 +1,5 @@
-import type { BackofficeApp, BackofficeAppInstallation } from "@fragno-dev/backoffice-api/v0/apps";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeApp, BackofficeAppInstallation } from "@leyway/api/v0/apps";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";
 

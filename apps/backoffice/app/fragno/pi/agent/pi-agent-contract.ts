@@ -1,6 +1,6 @@
 import type { Op } from "@earendil-works/chord/delta";
-import { automationActorsSchema } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import { automationActorsSchema } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 import type {
   PiAgentActivity,
   PiAgentConfig,
@@ -12,15 +12,15 @@ import type {
   PiOlderSubagents,
   PiSubagentAsk,
   PiSubagentSummary,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import { piAgentSkillSchema, piThinkingLevelSchema } from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/pi";
+import { piAgentSkillSchema, piThinkingLevelSchema } from "@leyway/api/v0/pi";
 import {
   piAgentNotificationSchema,
   type PiAgentNotification,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { backofficePermissionRequirementSchema } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { backofficeContextScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/pi-conversation/notification-entry";
+import { storedBackofficeAllocationSchema } from "@leyway/api/v0/shared/allocation";
+import { backofficePermissionRequirementSchema } from "@leyway/api/v0/shared/permissions";
+import { backofficeContextScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { ConversationView, EntryRecord, SubmissionRecord } from "@earendil-works/pi-durable";

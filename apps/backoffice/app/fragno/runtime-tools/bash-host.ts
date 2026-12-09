@@ -1,4 +1,4 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { Bash, BashOptions, Command } from "just-bash";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

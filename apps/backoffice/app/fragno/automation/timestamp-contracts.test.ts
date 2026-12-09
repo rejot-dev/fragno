@@ -1,8 +1,8 @@
 import { describe, expect, test, assert } from "vitest";
 
-import { automationRouteSchema } from "@fragno-dev/backoffice-api/v0/automation";
-import { automationEventDefinitionSchema } from "@fragno-dev/backoffice-api/v0/events";
-import { automationStoreEntrySchema } from "@fragno-dev/backoffice-api/v0/store";
+import { automationRouteSchema } from "@leyway/api/v0/automation";
+import { automationEventDefinitionSchema } from "@leyway/api/v0/events";
+import { automationStoreEntrySchema } from "@leyway/api/v0/store";
 
 import { normalizeAutomationEventRecord } from "./events";
 

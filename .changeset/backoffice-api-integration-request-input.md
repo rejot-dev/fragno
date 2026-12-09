@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: integrations.requestInput asks the user for a connection's secrets in a form card, then

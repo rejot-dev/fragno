@@ -1,10 +1,7 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type {
-  BackofficeRootOwner,
-  BackofficeScopeIdNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeRootOwner, BackofficeScopeIdNames } from "@leyway/api/v0/shared/scope";
 
 import {
   createGitHubAppFragment,

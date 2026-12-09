@@ -1,12 +1,9 @@
 import { describe, expect, test, assert, vi } from "vitest";
 
-import {
-  automationActorsSchema,
-  type AutomationRouteGrant,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { automationActorsSchema, type AutomationRouteGrant } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import {
   createBackofficeSystemExecution,

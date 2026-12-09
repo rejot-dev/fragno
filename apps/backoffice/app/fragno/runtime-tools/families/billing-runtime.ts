@@ -1,4 +1,4 @@
-import { backofficeAppAllocationOwner } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { backofficeAppAllocationOwner } from "@leyway/api/v0/shared/allocation";
 
 import type { BillingCommands } from "@/backoffice-runtime/object-registry";
 

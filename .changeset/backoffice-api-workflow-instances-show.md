@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `workflow.instances.show` operation, which shows a durable workflow instance to the

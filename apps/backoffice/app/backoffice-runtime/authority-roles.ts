@@ -1,11 +1,11 @@
-import type { AutomationEntityRef } from "@fragno-dev/backoffice-api/v0/automation";
-import type { OrganizationRole } from "@fragno-dev/backoffice-api/v0/organization";
+import type { AutomationEntityRef } from "@leyway/api/v0/automation";
+import type { OrganizationRole } from "@leyway/api/v0/organization";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
   type BackofficePermissionNamespace,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
   backofficeContextScopesEqual,
@@ -14,7 +14,7 @@ import {
   type BackofficeScopeNames,
   backofficeScopeRootOwner,
   type BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type { Role } from "@/fragno/auth/contracts";
 

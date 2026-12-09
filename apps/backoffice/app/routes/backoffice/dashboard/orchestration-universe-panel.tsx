@@ -1,9 +1,9 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
 import { OrchestrationUniverseGraph } from "@fragno-private/design-system/orchestration/orchestration-universe";
 import type { OrchestrationUniverseScopeStatus } from "@fragno-private/design-system/orchestration/orchestration-universe-model";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {

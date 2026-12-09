@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { PiAgentEntryRange } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentEntryRange } from "@leyway/api/v0/pi";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {

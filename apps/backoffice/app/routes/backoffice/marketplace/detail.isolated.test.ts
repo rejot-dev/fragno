@@ -5,7 +5,7 @@ import {
   backofficeScopeOrganization,
   backofficeScopePathSegment,
   mapBackofficeScopeNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMemoryRouter, Outlet, RouterProvider, RouterContextProvider } from "react-router";

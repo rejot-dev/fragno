@@ -5,8 +5,8 @@
 import {
   integrationAuthMethodSchema,
   integrationConnectionIdSchema,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { piAgentDefinitionSchema, type PiAgentDefinition } from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/integrations";
+import { piAgentDefinitionSchema, type PiAgentDefinition } from "@leyway/api/v0/pi";
 import { z } from "zod";
 
 /** The fields of a stored automation event the readers interpret. */

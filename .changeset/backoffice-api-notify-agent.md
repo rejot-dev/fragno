@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `notify_agent` route action and `automationRouteActionAuthority`; scheduled agent

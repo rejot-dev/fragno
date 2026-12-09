@@ -1,6 +1,6 @@
-import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import type { BillingScopeUsage } from "@leyway/api/v0/billing";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 
 import type { BackofficeHostTelemetry } from "@/backoffice-runtime/backoffice-telemetry";

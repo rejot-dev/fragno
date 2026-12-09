@@ -1,9 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import {
-  automationActorsSchema,
-  type AutomationActors,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import { automationActorsSchema, type AutomationActors } from "@leyway/api/v0/automation";
 
 const telegramInitiator = {
   scope: "external",

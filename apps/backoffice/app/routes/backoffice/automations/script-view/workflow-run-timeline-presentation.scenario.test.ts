@@ -1,12 +1,12 @@
 import { assert, describe, test } from "vitest";
 
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   layoutWorkflowRun,
   reachedWorkflowEndIds,
   type WorkflowRunNode,
 } from "@fragno-private/design-system/workflow-runs/workflow-run-timeline-model";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import { visualizeWorkflowSource } from "@fragno-dev/workflow-visualizer-tokens";
 

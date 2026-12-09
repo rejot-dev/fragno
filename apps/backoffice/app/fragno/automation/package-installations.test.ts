@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import type { AutomationRouteCreateInput } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEventDefinitionCreateInput } from "@fragno-dev/backoffice-api/v0/events";
-import type { PackageInstallation } from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
+import type { AutomationEventDefinitionCreateInput } from "@leyway/api/v0/events";
+import type { PackageInstallation } from "@leyway/api/v0/marketplace";
 
 import { InMemoryAdapter } from "@fragno-dev/db";
 

@@ -1,7 +1,7 @@
 import {
   allBackofficePermissionRequirements,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 function isBackofficePermissionRequirement(input: {
   namespace: string;

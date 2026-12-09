@@ -2,7 +2,7 @@ import {
   backofficeScopePathSegment,
   isBackofficeScopeParseError,
   parseBackofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";

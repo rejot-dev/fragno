@@ -2,7 +2,7 @@
 
 import { afterEach, assert, expect, test } from "vitest";
 
-import type { PiAgentEntryRange } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentEntryRange } from "@leyway/api/v0/pi";
 
 import type { ConversationView, EntryRecord } from "@earendil-works/pi-durable";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";

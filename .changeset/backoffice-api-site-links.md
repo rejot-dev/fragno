@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `artifacts.sites.link`, a temporary URL that opens a built site in browsers outside

@@ -1,7 +1,4 @@
-import {
-  type AutomationActors,
-  automationActorsSchema,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import { type AutomationActors, automationActorsSchema } from "@leyway/api/v0/automation";
 import { z } from "zod";
 
 export const BACKOFFICE_WORKFLOW_ACTORS_METADATA_KEY = "__backofficeActors";

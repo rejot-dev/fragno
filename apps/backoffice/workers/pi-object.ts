@@ -10,18 +10,18 @@ import {
   type PiAgentEntryRange,
   type PiSubagentAsk,
   type PiSubagentSummary,
-} from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/pi";
 import {
   piAgentNotificationSchema,
   type PiAgentNotification,
   PI_NOTIFICATION_ENTRY_KIND,
   renderPiNotification,
   renderPiNotificationRequest,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+} from "@leyway/api/v0/pi-conversation/notification-entry";
 import {
   backofficeContextScopeSchema,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 import { z } from "zod";
 

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { Bash, InMemoryFs } from "just-bash";
 import { z } from "zod";
 

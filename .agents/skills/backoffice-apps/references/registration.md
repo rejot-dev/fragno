@@ -4,7 +4,7 @@
 
 - [Setup script](../../../../apps/bookkeeping/scripts/connect-backoffice.ts): administrator login,
   client repair, registration updates, credential persistence.
-- [App contract](../../../../packages/backoffice-api/src/v0/apps.ts) and
+- [App contract](../../../../packages/leyway-api/src/v0/apps.ts) and
   [registration tools](../../../../apps/backoffice/app/fragno/apps/README.md): canonical declaration
   and current administration commands.
 
@@ -18,7 +18,7 @@ it creates there is permanent.
 
 Inside this repository, run the CLI as the [Leyway CLI skill](../../leyway-cli/SKILL.md) describes.
 An app in another repository takes the CLI's path, a checkout's `apps/leyway-cli/bin/run.js`, from a
-flag or `LEYWAY_CLI`, and depends on the published `@fragno-dev/backoffice-api` canary.
+flag or `LEYWAY_CLI`, and depends on the published `@leyway/api` canary.
 
 Provision a dedicated confidential client with `client_secret_basic` and client credentials, which
 claim installations, act as them, and provision for first-party apps. Its scopes depend on whether

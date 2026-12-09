@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi, assert } from "vitest";
 
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 const {
   migrateMock,

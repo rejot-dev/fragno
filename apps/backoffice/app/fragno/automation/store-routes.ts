@@ -5,7 +5,7 @@ import {
   automationStoreListInputSchema,
   automationStoreSetInputSchema,
   automationStoreSetResultSchema,
-} from "@fragno-dev/backoffice-api/v0/store";
+} from "@leyway/api/v0/store";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";

@@ -1,7 +1,7 @@
 import type {
   ListExternalIdentitiesInput,
   ListExternalIdentitiesOutput,
-} from "@fragno-dev/backoffice-api/v0/identity";
+} from "@leyway/api/v0/identity";
 
 import type { ResolveExternalIdentityResult } from "@/fragno/automation/external-identities";
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";

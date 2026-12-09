@@ -5,9 +5,9 @@ import {
   type MarketplacePublishResult,
   type MarketplaceScope,
   type MarketplaceVisibility,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/marketplace";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {

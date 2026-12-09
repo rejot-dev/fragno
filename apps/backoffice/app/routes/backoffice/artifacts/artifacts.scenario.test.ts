@@ -1,6 +1,6 @@
 import { assert, test } from "vitest";
 
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { runtimeSiteHosts } from "@/artifacts/sites/site-hosts.server";
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";

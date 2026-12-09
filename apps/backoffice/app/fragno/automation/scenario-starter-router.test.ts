@@ -1,13 +1,13 @@
 import { assert, describe, expect, test } from "vitest";
 
+import type { CausalFlameNode } from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
 import {
   type AutomationEvent,
   automationEventListResultSchema,
   automationEventRoutesListResultSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { CausalFlameNode } from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
+} from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { createBackofficeServiceExecution } from "@/backoffice-runtime/context";

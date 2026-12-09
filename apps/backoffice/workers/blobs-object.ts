@@ -1,5 +1,5 @@
-import { backofficeScopeJurisdiction } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import { backofficeScopeJurisdiction } from "@leyway/api/v0/shared/scope";
 
 import {
   assertBackofficeObjectAddressAllowed,

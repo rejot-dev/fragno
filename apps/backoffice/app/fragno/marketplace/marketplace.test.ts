@@ -1,9 +1,6 @@
 import { afterAll, assert, describe, expect, test } from "vitest";
 
-import type {
-  MarketplaceListingMetadata,
-  MarketplaceOwner,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceListingMetadata, MarketplaceOwner } from "@leyway/api/v0/marketplace";
 
 import { instantiate } from "@fragno-dev/core";
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";

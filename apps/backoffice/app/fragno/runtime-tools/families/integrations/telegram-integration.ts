@@ -1,9 +1,6 @@
-import type {
-  IntegrationInspection,
-  IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { jsonValueSchema, type JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { jsonValueSchema, type JsonValue } from "@leyway/api/v0/shared/json";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import { BackofficeUnavailableError } from "@/backoffice-runtime/kernel";

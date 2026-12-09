@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { defineWorkflow, NonRetryableError } from "@fragno-dev/workflows/workflow";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";

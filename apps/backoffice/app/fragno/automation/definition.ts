@@ -1,3 +1,4 @@
+import type { InstanceStatus } from "@fragno-dev/workflows/workflow";
 import {
   automationActorsSchema,
   automationEntityRefsEqual,
@@ -9,14 +10,14 @@ import {
   type AutomationRouteDefinition,
   type AutomationSendWorkflowEventAction,
   type AutomationStartWorkflowAction,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 import {
   type AutomationEvent,
   type AutomationEventDefinition,
   automationEventParentOf,
   automationEventRootId,
   type AutomationRouteDispatchOutcome,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 import {
   type BackofficeContextScope,
   type BackofficeRootOwner,
@@ -24,8 +25,7 @@ import {
   backofficeScopeContains,
   backofficeScopePathSegment,
   backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { InstanceStatus } from "@fragno-dev/workflows/workflow";
+} from "@leyway/api/v0/shared/scope";
 
 import { defineFragment } from "@fragno-dev/core";
 import {

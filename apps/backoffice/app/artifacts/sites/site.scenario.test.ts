@@ -5,13 +5,13 @@ import {
   type ArtifactSiteDataStatus,
   type ArtifactSiteLogEntry,
   type ArtifactSiteResponse,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
+} from "@leyway/api/v0/artifacts";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/permissions";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";

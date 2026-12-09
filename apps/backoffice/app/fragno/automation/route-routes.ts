@@ -3,7 +3,7 @@ import {
   automationRouteCreateInputSchema,
   automationRouteSchema,
   automationRouteUpdatePayloadSchema,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";

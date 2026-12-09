@@ -1,8 +1,8 @@
+import type { WorkflowInstanceStatus } from "@fragno-dev/workflows/workflow";
 import type {
   AutomationRouteDefinition,
   AutomationScheduleCadence,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { WorkflowInstanceStatus } from "@fragno-dev/workflows/workflow";
+} from "@leyway/api/v0/automation";
 
 import type { WorkflowWaitRecord } from "@/fragno/automation/workflow-waits";
 import type { IntegrationConnectionRecord } from "@/fragno/runtime-tools/families/integrations/integration-connections";

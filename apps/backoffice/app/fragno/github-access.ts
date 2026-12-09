@@ -1,8 +1,8 @@
+import type { createRouteCaller } from "@fragno-dev/core/api";
 import {
   backofficeContextScopesEqual,
   backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { createRouteCaller } from "@fragno-dev/core/api";
+} from "@leyway/api/v0/shared/scope";
 import type {
   GitHubRepositoryInstallRequest,
   GitHubSignInPurpose,

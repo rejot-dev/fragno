@@ -1,6 +1,6 @@
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { WorkflowsFragment } from "@fragno-dev/workflows";
 

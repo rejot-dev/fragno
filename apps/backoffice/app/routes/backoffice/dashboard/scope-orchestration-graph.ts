@@ -1,6 +1,6 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import type { OrchestrationGraph } from "@fragno-private/design-system/orchestration/orchestration-graph-model";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { useMemo } from "react";
 
 import { useAutomationRead, type AutomationReadData } from "@/fragno/automation/lofi/replica";

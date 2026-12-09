@@ -1,10 +1,10 @@
-import type { ProjectPage } from "@fragno-dev/backoffice-api/v0/projects";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import {
   FRAGNO_OUTBOX_PAGE_SIZE,
   type OutboxEntry,
   type OutboxOperation,
 } from "@fragno-dev/db/outbox";
+import type { ProjectPage } from "@leyway/api/v0/projects";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { BackofficeKernel } from "../../app/backoffice-runtime/kernel";
 import { backofficeContextScopeRoutePath } from "../../app/backoffice-runtime/scope-codec";

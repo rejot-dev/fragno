@@ -1,4 +1,4 @@
-import type { MarketplaceFeatureState } from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceFeatureState } from "@leyway/api/v0/marketplace";
 
 import type { MarketplaceListingStatus } from "./contracts";
 

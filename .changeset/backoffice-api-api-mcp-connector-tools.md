@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: remove the `api.*` connection, auth, and request operations and the `mcp.*` and `connector.*`

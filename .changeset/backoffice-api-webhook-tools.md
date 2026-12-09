@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: remove the `api.webhooks.*` operations; inbound webhooks are set up as `webhook#<endpointId>`

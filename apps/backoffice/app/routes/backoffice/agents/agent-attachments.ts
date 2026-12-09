@@ -1,18 +1,18 @@
-import { BLOB_MAX_SIZE_BYTES } from "@fragno-dev/backoffice-api/v0/blobs";
-import { piAgentPermissionGrantRequirements } from "@fragno-dev/backoffice-api/v0/pi";
-import {
-  PI_AGENT_MAX_ATTACHMENTS,
-  piAgentAttachmentsKeyPrefix,
-  type PiAgentAttachment,
-  type PiAgentAttachmentLocation,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { STATE_FILE_MAX_BYTES } from "@fragno-dev/backoffice-api/v0/state";
 import type {
   ChatComposerAttachmentItem,
   ChatMessageAttachmentItem,
 } from "@fragno-private/design-system/agents/chat-attachment";
 import { formatBytes } from "@fragno-private/design-system/forms/units";
+import { BLOB_MAX_SIZE_BYTES } from "@leyway/api/v0/blobs";
+import { piAgentPermissionGrantRequirements } from "@leyway/api/v0/pi";
+import {
+  PI_AGENT_MAX_ATTACHMENTS,
+  piAgentAttachmentsKeyPrefix,
+  type PiAgentAttachment,
+  type PiAgentAttachmentLocation,
+} from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {

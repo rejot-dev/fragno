@@ -181,8 +181,7 @@ for large files. See [Release](apps/backoffice/README.md#release) in the applica
   [Bookkeeping](apps/bookkeeping) is the first-party reference app, [CRM](apps/crm) the third-party
   one, and the [`backoffice-apps` skill](.agents/skills/backoffice-apps/SKILL.md) explains the
   integration.
-- **The HTTP API** is defined in [`@fragno-dev/backoffice-api`](packages/backoffice-api), with an
-  OpenAPI document.
+- **The HTTP API** is defined in [`@leyway/api`](packages/leyway-api), with an OpenAPI document.
 - **The CLI** in [`apps/leyway-cli`](apps/leyway-cli) signs in through the device flow, runs code in
   a workspace, and moves files.
 - **Marketplace packages** bundle workflows, routes, and agents. See the

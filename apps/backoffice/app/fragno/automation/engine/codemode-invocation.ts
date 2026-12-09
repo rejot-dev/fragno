@@ -1,28 +1,28 @@
+import { normalizeCode } from "@fragno-dev/codemode/runtime-api";
 import {
   automationActorsSchema,
   automationDelegatedActorSchema,
   automationEntityRefsEqual,
   type AutomationActors,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 import {
   type AutomationEvent,
   type AutomationEventPayload,
   automationEventSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 import {
   type BackofficeAllocation,
   storedBackofficeAllocationSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
+} from "@leyway/api/v0/shared/allocation";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
+import { piAgentNameSchema } from "@leyway/api/v0/shared/pi-agent-name";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
   backofficeContextScopesEqual,
   backofficeScopePathSegment,
   parseBackofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { normalizeCode } from "@fragno-dev/codemode/runtime-api";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { backofficeExecutionScopeRestriction } from "@/backoffice-runtime/context";

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: make `BackofficeScope` generic over how a scope names its organization and project, and share

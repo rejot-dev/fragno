@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: report integration sources that fail to list in `integrations.list` as `unavailableSources`

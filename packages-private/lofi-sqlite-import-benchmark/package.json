@@ -13,11 +13,11 @@
     "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
   },
   "dependencies": {
-    "@fragno-dev/backoffice-api": "workspace:*",
     "@fragno-dev/db": "workspace:*",
     "@fragno-dev/lofi": "workspace:*",
     "@fragno-dev/lofi-zql": "workspace:*",
     "@journeyapps/wa-sqlite": "^2.0.8",
+    "@leyway/api": "workspace:*",
     "zod": "^4.5.4"
   },
   "devDependencies": {

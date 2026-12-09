@@ -7,7 +7,7 @@ import { join } from "node:path";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";

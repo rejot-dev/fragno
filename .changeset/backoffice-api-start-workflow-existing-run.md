@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `existingRun` to `start_workflow` route actions. Omitted, or `"keep"`, a run with the

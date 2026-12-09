@@ -3,13 +3,13 @@ import {
   type AutomationActors,
   type AutomationRouteCreateInput,
   type AutomationSteward,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEventDefinitionCreateInput } from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/automation";
+import type { AutomationEventDefinitionCreateInput } from "@leyway/api/v0/events";
 import type {
   MarketplaceScope,
   PackageInstallation,
   PackageUninstallation,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import { z, ZodError } from "zod";
 
 import { marketplaceScopesEqual } from "@/fragno/marketplace/owner";

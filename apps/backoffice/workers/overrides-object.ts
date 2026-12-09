@@ -4,7 +4,7 @@ import {
   backofficeContextScopeSchema,
   backofficeContextScopesEqual,
   backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 import { z } from "zod";
 

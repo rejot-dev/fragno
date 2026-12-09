@@ -1,4 +1,4 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { createContext, type RouterContext, type RouterContextProvider } from "react-router";
 
 import type {

@@ -1,5 +1,5 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 export type AutomationCommandFormat = "text" | "json";
 

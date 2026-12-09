@@ -1,8 +1,8 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import type {
   BackofficeOrganizationContextScope,
   BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 import { z } from "zod";
 

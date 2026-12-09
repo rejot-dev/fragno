@@ -1,8 +1,8 @@
 import type {
   AutomationEventDefinition,
   AutomationEventDefinitionCreateInput,
-} from "@fragno-dev/backoffice-api/v0/events";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 
 import { Validator, type Schema } from "@cfworker/json-schema";
 

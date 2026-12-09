@@ -1,4 +1,4 @@
-import type { PiAgentSteward } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentSteward } from "@leyway/api/v0/pi";
 
 import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
 

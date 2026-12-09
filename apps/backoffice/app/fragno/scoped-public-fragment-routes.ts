@@ -1,5 +1,5 @@
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 export const API_PUBLIC_PREFIX = "/api/http";
 export const API_INTERNAL_PREFIX = "/api/api";

@@ -11,13 +11,13 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { parseOutboxStreamFrame, type OutboxStreamFrame } from "@fragno-dev/db/outbox-stream";
 import {
   backofficeScopeIdCodec,
   formatBackofficeScopeRoutePath,
   type BackofficeContextScope,
   type BackofficeJurisdiction,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { parseOutboxStreamFrame, type OutboxStreamFrame } from "@fragno-dev/db/outbox-stream";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   executeBackofficeCodemode,

@@ -1,4 +1,4 @@
-import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
+import type { BillingScopeUsage } from "@leyway/api/v0/billing";
 
 import { formatScopeUsageOutput } from "@/fragno/billing/usage-text";
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";

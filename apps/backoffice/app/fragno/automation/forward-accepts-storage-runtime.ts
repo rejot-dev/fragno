@@ -6,8 +6,8 @@ import {
   type AutomationForwardAcceptUpdateInput,
   automationForwardAcceptUpdateInputSchema,
   type AutomationForwardSenders,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/automation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { DatabaseServiceContext } from "@fragno-dev/db";
 

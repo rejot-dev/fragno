@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import type { AutomationForwardAccept } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationForwardAccept } from "@leyway/api/v0/automation";
 
 import { projectOrchestrationGraph } from "./orchestration-graph";
 

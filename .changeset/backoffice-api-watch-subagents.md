@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.agent.watch` sends an agent's subagents and follows their conversations on the agent's own

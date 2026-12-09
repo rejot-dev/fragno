@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `billing.allocations.node` ranks children by their cost summed over `children.rankedBy`, which

@@ -1,16 +1,13 @@
-import type {
-  MarketplacePublishResult,
-  MarketplaceScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import type { MarketplacePublishResult, MarketplaceScope } from "@leyway/api/v0/marketplace";
 import type {
   MarketplaceFeatureEntry,
   MarketplaceFeaturedResult,
   MarketplaceListingDetail,
   MarketplaceListingPageInput,
   MarketplacePublishedListingInput,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/marketplace";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { RpcTarget } from "cloudflare:workers";
 
 import { defaultFragnoRuntime } from "@fragno-dev/core";

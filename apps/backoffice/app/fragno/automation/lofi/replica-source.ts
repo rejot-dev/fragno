@@ -1,4 +1,4 @@
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import {
   backofficeRuntimeScopeFromResolvedScope,

@@ -1,4 +1,4 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActors } from "@leyway/api/v0/automation";
 import {
   type AutomationEvent,
   type AutomationEventCausation,
@@ -10,8 +10,8 @@ import {
   automationEventStateGetResultSchema,
   automationEventStateListResultSchema,
   automationEventParentOf,
-} from "@fragno-dev/backoffice-api/v0/events";
-import { backofficeContextScopesEqual } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/events";
+import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 
 import { isSiteEventSource } from "@/artifacts/sites/site-events";
 import {

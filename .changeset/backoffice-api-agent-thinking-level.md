@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: Pi agent definitions have a `thinkingLevel`, the reasoning effort their turns run at, which

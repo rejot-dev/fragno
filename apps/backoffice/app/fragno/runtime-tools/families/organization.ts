@@ -6,8 +6,8 @@ import type {
   OrganizationAccessRecord,
   OrganizationRecord,
   OrganizationRole,
-} from "@fragno-dev/backoffice-api/v0/organization";
-import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
+} from "@leyway/api/v0/organization";
+import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
 
 import type { OrganizationPage } from "@/fragno/auth/directory-records";
 import { defineCliArgsParser, defineNoInputArgsParser } from "@/fragno/runtime-tools/bash-cli";

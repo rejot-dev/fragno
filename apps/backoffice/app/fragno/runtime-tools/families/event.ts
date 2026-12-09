@@ -1,4 +1,4 @@
-import type { EventListInput } from "@fragno-dev/backoffice-api/v0/events";
+import type { EventListInput } from "@leyway/api/v0/events";
 import {
   type AutomationEventDetail,
   type AutomationEventRoutesListInput,
@@ -12,8 +12,8 @@ import {
   type AutomationEventStateListResult,
   automationEventListResultSchema,
   type AutomationEventRouteDispatch,
-} from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/events";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { EventEmitArgs } from "@/fragno/runtime-tools/automation-types";

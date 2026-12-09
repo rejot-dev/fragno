@@ -1,9 +1,3 @@
-import {
-  type BackofficeContextScope,
-  backofficeContextScopeSchema,
-  backofficeContextScopesEqual,
-  parseBackofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { DurableHooksLostAlarm } from "@fragno-dev/db/dispatchers/cloudflare-do";
 import {
   createFragmentDurableObjectHost,
@@ -16,6 +10,12 @@ import {
 } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import type { AnyFragnoInstantiatedDatabaseFragment } from "@fragno-dev/db/durable-hooks";
 import type { DurableHooksInstrumentation } from "@fragno-dev/db/hooks";
+import {
+  type BackofficeContextScope,
+  backofficeContextScopeSchema,
+  backofficeContextScopesEqual,
+  parseBackofficeScopePathSegment,
+} from "@leyway/api/v0/shared/scope";
 
 import type { FragnoRequestLifecycleContext } from "@fragno-dev/core";
 

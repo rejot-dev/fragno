@@ -1,7 +1,7 @@
 import type {
   BackofficeContextScope,
   BackofficeOrganizationContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { z } from "zod";
 
 import type {

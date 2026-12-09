@@ -1,4 +1,4 @@
-import type { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import type { backofficeApiV0 } from "@leyway/api/v0";
 
 import { base64ToBytes, bytesToBase64 } from "@/lib/base64";
 

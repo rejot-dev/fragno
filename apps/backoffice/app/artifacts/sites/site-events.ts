@@ -1,4 +1,4 @@
-import type { AutomationActor } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActor } from "@leyway/api/v0/automation";
 
 /**
  * What a site's Worker may fire. Each viewer's limit is the `SITE_EVENTS` rate limit of the

@@ -2,12 +2,9 @@ import {
   AppActionRequestError,
   createAppActionVerifier,
   type AppActionTokenClaims,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
-import type { AppAction } from "@fragno-dev/backoffice-api/v0/apps";
-import {
-  backofficeScopePathSegment,
-  backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/app-actions";
+import type { AppAction } from "@leyway/api/v0/apps";
+import { backofficeScopePathSegment, backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { CRM_TENANT } from "./connection";

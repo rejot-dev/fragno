@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: remove the `telegram.*` and `resend.*` operations and the `telegram`, `resend`, and `reson8`

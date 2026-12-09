@@ -20,18 +20,15 @@ import {
   openNodeSqliteDatabase,
   openNodeSqliteStorage,
 } from "@earendil-works/pi-durable/storage/sqlite/node";
-import {
-  createAppActionVerifier,
-  type VerifiedAppActionRequest,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
-import type { PiAgentConfig, PiManagerAgentDirectory } from "@fragno-dev/backoffice-api/v0/pi";
-import { PI_NOTIFICATION_ENTRY_KIND } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { createAppActionVerifier, type VerifiedAppActionRequest } from "@leyway/api/v0/app-actions";
+import type { PiAgentConfig, PiManagerAgentDirectory } from "@leyway/api/v0/pi";
+import { PI_NOTIFICATION_ENTRY_KIND } from "@leyway/api/v0/pi-conversation/notification-entry";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { PostHog } from "posthog-node";
 
 import type { Context, Message } from "@earendil-works/pi-ai";

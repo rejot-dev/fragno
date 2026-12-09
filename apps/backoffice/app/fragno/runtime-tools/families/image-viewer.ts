@@ -1,6 +1,6 @@
 import { DEFAULT_IMAGE_LIMITS } from "@earendil-works/pi-durable/tools";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { pathInputSchema } from "@fragno-dev/backoffice-api/v0/state";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import { pathInputSchema } from "@leyway/api/v0/state";
 import { z } from "zod";
 
 import type { ImageContent } from "@earendil-works/pi-ai";

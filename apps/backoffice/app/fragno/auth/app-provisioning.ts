@@ -1,8 +1,8 @@
-import type { BackofficeApiErrorCode } from "@fragno-dev/backoffice-api/errors";
+import type { BackofficeApiErrorCode } from "@leyway/api/errors";
 import type {
   OrganizationInvitationRecord,
   OrganizationMembershipRecord,
-} from "@fragno-dev/backoffice-api/v0/organization";
+} from "@leyway/api/v0/organization";
 import type {
   AcceptInvitationInput,
   CreateInvitationInput,
@@ -14,7 +14,7 @@ import type {
   ProvisionOrganizationForInviteeResult,
   ProvisionOrganizationInput,
   ProvisionOrganizationResult,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
+} from "@leyway/api/v0/provisioning";
 
 import type { OrganizationAccess } from "./contracts";
 

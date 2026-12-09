@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `resolveAutomationGrantedConnectionScope`, which resolves the scope a route grants a

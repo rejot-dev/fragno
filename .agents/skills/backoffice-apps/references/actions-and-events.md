@@ -4,8 +4,8 @@
 
 Read [CRM's endpoint](../../../../apps/crm/workers/backoffice/actions.ts) (or
 [Bookkeeping's](../../../../apps/bookkeeping/workers/backoffice/actions.ts)), the
-[action verifier](../../../../packages/backoffice-api/src/v0/app-actions.ts), and the
-[action registration contract](../../../../packages/backoffice-api/src/v0/apps.ts).
+[action verifier](../../../../packages/leyway-api/src/v0/app-actions.ts), and the
+[action registration contract](../../../../packages/leyway-api/src/v0/apps.ts).
 
 Backoffice exposes the app's actions through `app#<slug>`, to members, their agents, and the agents
 and routes of the app's own [package](app-packages.md). `integrations.verify` sends a ping;
@@ -35,10 +35,10 @@ Declare the operations agents actually need, nothing broader:
 
 At the app endpoint:
 
-1. Call `createAppActionVerifier` from `@fragno-dev/backoffice-api/v0/app-actions`, configured with
-   the trusted Backoffice origin, the exact registered endpoint URL, and `fetch`. Reuse it to cache
-   JWKS. It verifies signature, issuer, endpoint audience, expiry/lifetime, and the hash of the
-   exact request body; give it the unread request.
+1. Call `createAppActionVerifier` from `@leyway/api/v0/app-actions`, configured with the trusted
+   Backoffice origin, the exact registered endpoint URL, and `fetch`. Reuse it to cache JWKS. It
+   verifies signature, issuer, endpoint audience, expiry/lifetime, and the hash of the exact request
+   body; give it the unread request.
 2. Resolve the tenant from verified `claims.scopeRestriction` and installation claims. Restrict
    project-specific actions to that verified project; a tenant ID in action input cannot widen the
    signed scope. Reject unsupported owner kinds and missing local mappings.
@@ -62,7 +62,7 @@ another tenant's data.
 ## Backoffice tells the app: event notifications
 
 Read the `notify_app` route action in
-[automation operations](../../../../packages/backoffice-api/src/v0/automation.ts), its dispatch in
+[automation operations](../../../../packages/leyway-api/src/v0/automation.ts), its dispatch in
 [automations](../../../../apps/backoffice/app/fragno/automation/definition.ts), and its scenario in
 [scenario-notify-app.test.ts](../../../../apps/backoffice/app/fragno/automation/scenario-notify-app.test.ts).
 
@@ -92,7 +92,7 @@ reads it in the signed scope, and a repeated notification does not repeat its ef
 
 ## The app calls Backoffice: events and automation
 
-Read [event operations](../../../../packages/backoffice-api/src/v0/events.ts) and
+Read [event operations](../../../../packages/leyway-api/src/v0/events.ts) and
 [installed-app execution](../../../../apps/backoffice/app/fragno/auth/README.md#installed-apps).
 Obtain a scoped execution credential using the actor appropriate to the work, then call
 `events.fire` through `createBackofficeApiClient`. Request the `events.emit` permission when using

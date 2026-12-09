@@ -1,5 +1,5 @@
-import { backofficeExecutionTokenInstallationSchema } from "@fragno-dev/backoffice-api/v0/apps";
-import { backofficeContextScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeExecutionTokenInstallationSchema } from "@leyway/api/v0/apps";
+import { backofficeContextScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 /** OAuth execution token requests choose a scope, never a client policy or principal. */

@@ -1,5 +1,5 @@
-import { projectCreateInputSchema } from "@fragno-dev/backoffice-api/v0/projects";
-import { directoryPageInputSchema } from "@fragno-dev/backoffice-api/v0/shared/pagination";
+import { projectCreateInputSchema } from "@leyway/api/v0/projects";
+import { directoryPageInputSchema } from "@leyway/api/v0/shared/pagination";
 import type { z } from "zod";
 
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";

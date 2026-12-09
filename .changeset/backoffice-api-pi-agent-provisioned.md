@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.agent.get` says whether the agent's conversation is `provisioned`, which `pi.agent.watch`

@@ -1,5 +1,3 @@
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { fetchFragnoInternalDescription, resolveFragnoInternalUrls } from "@fragno-dev/db/outbox";
 import type {
   LofiSqliteClient,
@@ -15,6 +13,8 @@ import {
   type LofiSqliteProjectionTables,
 } from "@fragno-dev/lofi/sqlite/testing";
 import type { LofiSqliteViewEngine } from "@fragno-dev/lofi/sqlite/worker";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 export type ScenarioReplicaScope = {
   readonly replica: LofiSqliteClient;

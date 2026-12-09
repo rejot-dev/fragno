@@ -1,6 +1,6 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { backofficeScopeOrganization } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";
 import type { BackofficeDeferredExecution } from "@/backoffice-runtime/context";

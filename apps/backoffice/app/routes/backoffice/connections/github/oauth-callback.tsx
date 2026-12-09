@@ -1,6 +1,6 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
 import { FormContainer } from "@fragno-private/design-system/forms/form-container";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { useEffect } from "react";
 import {
   Form,

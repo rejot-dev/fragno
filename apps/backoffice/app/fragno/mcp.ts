@@ -1,5 +1,5 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { McpFragmentConfig } from "@fragno-dev/mcp-fragment/definition";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { createMcpFragment } from "@fragno-dev/mcp-fragment";
 

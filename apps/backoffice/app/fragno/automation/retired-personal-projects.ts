@@ -1,7 +1,7 @@
 import type {
   BackofficeContextScope,
   BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 /**
  * Personal workspaces owned projects until projects became an organization's alone. Events and

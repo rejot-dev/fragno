@@ -1,8 +1,8 @@
-import type { AppBranding, BackofficeApp } from "@fragno-dev/backoffice-api/v0/apps";
+import type { AppBranding, BackofficeApp } from "@leyway/api/v0/apps";
 import type {
   OrganizationInvitationRecord,
   OrganizationMembershipRecord,
-} from "@fragno-dev/backoffice-api/v0/organization";
+} from "@leyway/api/v0/organization";
 import {
   type AcceptInvitationInput,
   backofficeProvisioningOperations,
@@ -20,9 +20,9 @@ import {
   type ProvisionProjectResult,
   type SendInvitationInput,
   type SendInvitationResult,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/provisioning";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 

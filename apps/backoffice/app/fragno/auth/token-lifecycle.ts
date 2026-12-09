@@ -2,8 +2,8 @@ import {
   APP_ACTION_TOKEN_LIFETIME_SECONDS,
   BACKOFFICE_TOKEN_ISSUER,
   type AppActionTokenClaims,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
-import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
+} from "@leyway/api/v0/app-actions";
+import { piAgentNameSchema } from "@leyway/api/v0/shared/pi-agent-name";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
@@ -14,7 +14,7 @@ import {
   backofficeProjectScopeSchema,
   backofficeRootOwnerSchema,
   backofficeUserScopeSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { signJWT } from "better-auth/plugins/jwt";
 import { createLocalJWKSet, errors, jwtVerify, type JSONWebKeySet } from "jose";
 import { z } from "zod";

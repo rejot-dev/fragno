@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `pi.agent.resume`, which resumes an agent `pi.agent.stop` stopped, and `whenPaused` on

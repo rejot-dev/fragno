@@ -7,12 +7,12 @@ import type {
   AppTrust,
   BackofficeApp,
   BackofficeAppLookupInput,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 import {
   backofficeProvisioningPermissionSchema,
   type BackofficeProvisioningPermission,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/provisioning";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 import { defineFragment } from "@fragno-dev/core";
 import { decodeCursor, withDatabase } from "@fragno-dev/db";

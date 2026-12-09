@@ -3,8 +3,8 @@ import {
   backofficeContextScopesEqual,
   backofficeScopeRootOwner,
   mapBackofficeScopeNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { AcceptedShare, Share, SharedContents } from "@fragno-dev/backoffice-api/v0/shares";
+} from "@leyway/api/v0/shared/scope";
+import type { AcceptedShare, Share, SharedContents } from "@leyway/api/v0/shares";
 
 import type { AutomationsCommands } from "@/backoffice-runtime/object-registry";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";

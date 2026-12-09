@@ -1,5 +1,5 @@
-import type { AppActionsDeclaration } from "@fragno-dev/backoffice-api/v0/apps";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AppActionsDeclaration } from "@leyway/api/v0/apps";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import {
   type BackofficeContextScope,
   type BackofficePublicScope,
@@ -10,7 +10,7 @@ import {
   backofficeScopePathSegment,
   backofficeScopeRootOwner,
   formatBackofficeScopeSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type {
   AuthCommands,

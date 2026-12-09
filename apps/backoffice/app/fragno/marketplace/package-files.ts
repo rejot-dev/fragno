@@ -2,7 +2,7 @@ import {
   marketplaceListingIdSchema,
   marketplaceVersionSchema,
   type MarketplaceScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 
 import type { UploadFileTreeRecord } from "@/file-collection/create-upload-file-tree";
 import { bytesToHex } from "@/lib/crypto";

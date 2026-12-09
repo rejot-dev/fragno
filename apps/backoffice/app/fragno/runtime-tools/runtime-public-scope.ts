@@ -1,7 +1,7 @@
 import {
   type BackofficeContextScope,
   backofficeScopeOrganization,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import { backofficePublicScopeFromRuntimeScope } from "@/backoffice-runtime/resolved-scope";

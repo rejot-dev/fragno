@@ -5,8 +5,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
 
 import { authorizedBackofficeObjectHttp } from "@/backoffice-runtime/authorized-object-http";
 import {

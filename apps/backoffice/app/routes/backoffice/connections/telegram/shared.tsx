@@ -1,5 +1,5 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { BackofficePageHeader } from "@fragno-private/design-system/layout/page-header";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { Dispatch, SetStateAction } from "react";
 import { isRouteErrorResponse } from "react-router";
 

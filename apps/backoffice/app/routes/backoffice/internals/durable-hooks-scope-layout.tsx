@@ -1,4 +1,3 @@
-import { backofficeScopeOrganization } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
@@ -12,6 +11,7 @@ import {
   type SurfaceTableColumn,
 } from "@fragno-private/design-system/layout/surface-panel";
 import { OverflowTabRow } from "@fragno-private/design-system/navigation/overflow-tab-row";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { useEffect } from "react";
 import {
   Form,

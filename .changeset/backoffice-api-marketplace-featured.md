@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add marketplace.featured for listing a Marketplace's feature entries, report `featured` on

@@ -1,9 +1,6 @@
-import {
-  AppActionRequestError,
-  createAppActionVerifier,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
-import type { AppAction } from "@fragno-dev/backoffice-api/v0/apps";
-import { backofficeScopeRootOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { AppActionRequestError, createAppActionVerifier } from "@leyway/api/v0/app-actions";
+import type { AppAction } from "@leyway/api/v0/apps";
+import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 
 import { BOOKS_ACTIONS, isBooksAction, runBooksAction } from "./books-actions";
 

@@ -1,5 +1,5 @@
-import type { PiThinkingLevel } from "@fragno-dev/backoffice-api/v0/pi";
 import { ChatComposerModelMenu } from "@fragno-private/design-system/agents/chat-composer";
+import type { PiThinkingLevel } from "@leyway/api/v0/pi";
 
 import {
   piAgentModelRef,

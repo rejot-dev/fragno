@@ -2,8 +2,8 @@
 
 First-party apps only: each operation needs the provisioning permission of the same name in the
 app's first-party trust. Read the
-[provisioning contract](../../../../packages/backoffice-api/src/v0/provisioning.ts) for exact inputs
-and results, and the
+[provisioning contract](../../../../packages/leyway-api/src/v0/provisioning.ts) for exact inputs and
+results, and the
 [Backoffice provisioning router](../../../../apps/backoffice/app/backoffice-api/provisioning-router.ts)
 for cross-service behavior. `createBackofficeProvisioningClient` calls
 `POST /api/v0/provisioning/<operationId>` with the app's client-credentials OAuth token, not an

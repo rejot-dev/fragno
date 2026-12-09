@@ -1,8 +1,5 @@
-import type {
-  MarketplaceOwner,
-  MarketplaceVisibility,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { MarketplaceOwner, MarketplaceVisibility } from "@leyway/api/v0/marketplace";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";

@@ -1,13 +1,9 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import type {
-  PiAgentConfig,
-  PiAgentDefinition,
-  PiAgentSkill,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { PiAgentQueueEntry } from "@fragno-dev/backoffice-api/v0/pi";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragnoId } from "@fragno-dev/db/schema";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import type { PiAgentConfig, PiAgentDefinition, PiAgentSkill } from "@leyway/api/v0/pi";
+import type { PiAgentQueueEntry } from "@leyway/api/v0/pi";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { DatabaseServiceContext, HookFn, TypedUnitOfWork } from "@fragno-dev/db";
 

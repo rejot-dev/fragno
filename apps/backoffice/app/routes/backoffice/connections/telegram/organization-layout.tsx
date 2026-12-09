@@ -1,4 +1,4 @@
-import { backofficeScopeOrganization } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { useEffect, useState } from "react";
 import { Outlet } from "react-router";
 

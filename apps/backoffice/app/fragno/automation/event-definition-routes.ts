@@ -2,7 +2,7 @@ import {
   automationEventDefinitionCreateInputSchema,
   automationEventDefinitionSchema,
   automationEventDefinitionUpdatePayloadSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";

@@ -1,4 +1,4 @@
-import type { IntegrationAction } from "@fragno-dev/backoffice-api/v0/integrations";
+import type { IntegrationAction } from "@leyway/api/v0/integrations";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";

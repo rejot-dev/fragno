@@ -9,17 +9,14 @@ import {
   type WebhookRejectionCode,
 } from "@fragno-dev/api-fragment/types";
 import { webhookVerificationConfigSchema } from "@fragno-dev/api-fragment/webhooks/verification";
-import type {
-  IntegrationAuthMethod,
-  IntegrationInspection,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { jsonValueSchema } from "@fragno-dev/backoffice-api/v0/shared/json";
+import { createRouteCaller } from "@fragno-dev/core/api";
+import type { IntegrationAuthMethod, IntegrationInspection } from "@leyway/api/v0/integrations";
+import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { createRouteCaller } from "@fragno-dev/core/api";
+} from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { authorizedBackofficeObjectHttp } from "@/backoffice-runtime/authorized-object-http";

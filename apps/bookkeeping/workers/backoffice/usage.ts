@@ -1,4 +1,4 @@
-import type { BackofficeAllocationRequest } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import type { BackofficeAllocationRequest } from "@leyway/api/v0/shared/allocation";
 
 /** The axis Bookkeeping allocates its work on: client, then administration, then task. */
 export const CLIENT_AXIS = "client";

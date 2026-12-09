@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 
-import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@fragno-dev/backoffice-api/v0/artifacts";
+import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@leyway/api/v0/artifacts";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 import { AUTOMATION_PAGE_RELATIONS } from "@/fragno/automation/lofi/page-relations";
 

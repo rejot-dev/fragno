@@ -3,8 +3,8 @@ import type {
   AutomationRouteAction,
   AutomationRouteSteward,
   AutomationSteward,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { PiAgentSteward } from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/automation";
+import type { PiAgentSteward } from "@leyway/api/v0/pi";
 
 import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
 

@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
 
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {

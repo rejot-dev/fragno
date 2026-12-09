@@ -1,7 +1,7 @@
-import { marketplaceSearchInputSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import { marketplacePublishInputSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import { marketplaceViewInputSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import { type MarketplaceFeatureEntry } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceSearchInputSchema } from "@leyway/api/v0/marketplace";
+import { marketplacePublishInputSchema } from "@leyway/api/v0/marketplace";
+import { marketplaceViewInputSchema } from "@leyway/api/v0/marketplace";
+import { type MarketplaceFeatureEntry } from "@leyway/api/v0/marketplace";
 import type { z } from "zod";
 
 import { formatPackagePermissions } from "@/fragno/marketplace/package-declaration";

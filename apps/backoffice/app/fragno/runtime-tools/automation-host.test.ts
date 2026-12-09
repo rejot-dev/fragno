@@ -1,6 +1,6 @@
 import { describe, expect, it, assert } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import { InMemoryFs } from "just-bash";
 
 import { createTestStateBackend } from "@/fragno/codemode/state-backend.test-utils";

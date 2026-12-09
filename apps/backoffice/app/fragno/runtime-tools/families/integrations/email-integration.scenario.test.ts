@@ -3,8 +3,8 @@ import { assert, expect, test } from "vitest";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeUserContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/permissions";
+import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { Resend } from "resend";
 
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";

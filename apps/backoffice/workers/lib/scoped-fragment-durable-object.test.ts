@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
 
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import {
   backofficeRoutableScopeSchema,
   backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/shared/scope";
 
 import type { BackofficeObjectState } from "./backoffice-fragment-durable-object";
 import { createScopedFragmentDurableObjectRuntime } from "./scoped-fragment-durable-object";

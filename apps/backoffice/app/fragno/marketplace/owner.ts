@@ -1,11 +1,11 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActors } from "@leyway/api/v0/automation";
 import {
   marketplaceScopeSchema,
   type MarketplaceOwnerScope,
   type MarketplaceScope,
   type MarketplaceSourceVisibility,
   type MarketplaceVisibility,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import {
   type BackofficeContextScope,
   type BackofficeOrganizationContextScope,
@@ -13,7 +13,7 @@ import {
   backofficeScopeReferenceCodec,
   formatBackofficeScopeSegment,
   mapBackofficeScopeNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type {
   BackofficeObjectHandle,

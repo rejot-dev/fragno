@@ -1,14 +1,14 @@
-import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@fragno-dev/backoffice-api/v0/artifacts";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@leyway/api/v0/artifacts";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 import {
   backofficeContextScopesEqual,
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   createBackofficeRequestExecution,

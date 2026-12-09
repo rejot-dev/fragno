@@ -1,21 +1,21 @@
-# @fragno-dev/backoffice-api
+# @leyway/api
 
-The contract for the Backoffice HTTP API: its operations, their zod input and output schemas, and an
-OpenAPI description generated from them. Backoffice implements this contract; other applications
-import it to call Backoffice with checked types.
+The contract for the Leyway HTTP API: its operations, their zod input and output schemas, and an
+OpenAPI description generated from them. Leyway implements this contract; other applications import
+it to call Leyway with checked types.
 
 ## Versions
 
-Each version is a separate module (`@fragno-dev/backoffice-api/v0`) served under `/api/<version>`.
-`v0` is unstable: its operations and schemas may change without a new version.
+Each version is a separate module (`@leyway/api/v0`) served under `/api/<version>`. `v0` is
+unstable: its operations and schemas may change without a new version.
 
 Everything a version's requests and responses contain lives inside that version's directory, so a
 new version starts as a copy and the old one stays frozen:
 
-- `v0/<family>` (`@fragno-dev/backoffice-api/v0/organization`, …): one family's operations and the
-  records they use.
-- `v0/shared/<module>` (`@fragno-dev/backoffice-api/v0/shared/scope`, …): schemas used across
-  families, such as scopes, permissions, timestamps, and page inputs.
+- `v0/<family>` (`@leyway/api/v0/organization`, …): one family's operations and the records they
+  use.
+- `v0/shared/<module>` (`@leyway/api/v0/shared/scope`, …): schemas used across families, such as
+  scopes, permissions, timestamps, and page inputs.
 
 `api`, `errors`, and `openapi` are version-independent: how any version is defined, how errors are
 reported, and how a version is described as OpenAPI.
@@ -23,7 +23,7 @@ reported, and how a version is described as OpenAPI.
 ## Lazy schemas
 
 Every module-level schema except an operation's `z.void()` is a `z.lazy(() => …)`, so importing the
-contract builds no schemas until they are used. Backoffice imports it on every Durable Object
+contract builds no schemas until they are used. Leyway imports it on every Durable Object
 activation, and a request uses only a few of its schemas. Parse, infer, describe, and convert them
 like any schema. For object- or enum-specific members such as `.extend`, `.shape`, `.pick`, or
 `.options`, use the built schema, `schema._zod.innerType`, which is built once and shared;
@@ -48,7 +48,7 @@ of the operation's `bearer` security requirement. A credential lacking one answe
 Successful calls return `200` with the operation's output, or `204` when the output is `z.void()`.
 Bytes travel as standard base64 strings (`v0/shared/bytes`). This is temporary: dedicated file
 transfer APIs will replace it for large files. Errors return `{ error: { code, message } }`
-(`@fragno-dev/backoffice-api/errors`), where the code determines the status: `invalid_request` 400,
+(`@leyway/api/errors`), where the code determines the status: `invalid_request` 400,
 `authentication_failed` 401, `forbidden` 403, `not_found` 404, `conflict` 409, and
 `operation_failed` 422. `not_found` also covers things the request names, such as an unknown id, and
 `operation_failed` is reserved for failures no other code describes. `authentication_failed` is
@@ -65,7 +65,7 @@ upgrade, and a bearer token. It needs `pi.read` in the scope. A server connects 
 ```ts
 import { applyImmutable, type Op } from "@earendil-works/chord/delta";
 import type { ConversationView } from "@earendil-works/pi-durable";
-import { PI_AGENT_WATCH_REFUSED, type PiAgentWatchFrame } from "@fragno-dev/backoffice-api/v0/pi";
+import { PI_AGENT_WATCH_REFUSED, type PiAgentWatchFrame } from "@leyway/api/v0/pi";
 
 const socket = new WebSocket(
   `${origin}/api/v0/scopes/org:${orgId}/pi.agent.watch?agentName=assistant`,
@@ -111,8 +111,8 @@ cannot be sent is answered with an `unsubscribed` frame, and the socket goes on;
 once a `subagent` frame shows it running. A socket follows at most 16 subagents at once. After
 reconnecting, subscribe again.
 
-What Backoffice writes into a conversation, beside Pi Durable's own entries, reads with
-`@fragno-dev/backoffice-api/v0/pi-conversation/*`, the same modules Backoffice writes it with:
+What Leyway writes into a conversation, beside Pi Durable's own entries, reads with
+`@leyway/api/v0/pi-conversation/*`, the same modules Leyway writes it with:
 
 - `prompt-attachments`: a prompt's files, as a `<backoffice-attachments>` block after its text.
   `renderPiAgentPrompt` writes one for `pi.prompt.submit`, so the agent reads the files by workspace
@@ -152,7 +152,7 @@ send no origin, such as servers. A ticket that has expired or is not one answers
 ## Client
 
 ```ts
-import { createBackofficeApiClient } from "@fragno-dev/backoffice-api/v0/client";
+import { createBackofficeApiClient } from "@leyway/api/v0/client";
 
 const backoffice = createBackofficeApiClient({
   origin: "https://backoffice.example",
@@ -225,15 +225,15 @@ scope, which project-restricted credentials cannot do.
 
 ## Provisioning
 
-`v0/provisioning` is a separate contract for apps Backoffice operates. Its operations are
+`v0/provisioning` is a separate contract for apps Leyway operates. Its operations are
 `POST /api/<version>/provisioning/<operationId>` with the app's OAuth client-credentials token, not
 a scope: they create the organizations and projects that scopes then name, and bring the app's users
 into them. Users are those who authorized the app with OAuth. Each operation requires the
-provisioning permission of the same name, which only a Backoffice administrator grants, and is
+provisioning permission of the same name, which only a Leyway administrator grants, and is
 idempotent, so a call whose outcome is unknown can be repeated.
 
 ```ts
-import { createBackofficeProvisioningClient } from "@fragno-dev/backoffice-api/v0/client";
+import { createBackofficeProvisioningClient } from "@leyway/api/v0/client";
 
 const provisioning = createBackofficeProvisioningClient({ origin, accessToken, fetch });
 const { organizationId } = await provisioning.call("organizations.provision", {
@@ -244,8 +244,8 @@ const { organizationId } = await provisioning.call("organizations.provision", {
 });
 ```
 
-`organizations.provisionForInvitee` creates one for an owner who need not have a Backoffice account
-yet: the organization has no members and a pending owner invitation, which the app sends with
+`organizations.provisionForInvitee` creates one for an owner who need not have a Leyway account yet:
+the organization has no members and a pending owner invitation, which the app sends with
 `invitations.send` and accepts with `invitations.accept` once the owner signs in.
 
 `organizations.provisionManaged` creates one managed by another organization where the app is
@@ -261,8 +261,8 @@ Errors reject like `createBackofficeApiClient`'s.
 ## OpenAPI
 
 ```ts
-import { createOpenApiDocument } from "@fragno-dev/backoffice-api/openapi";
-import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import { createOpenApiDocument } from "@leyway/api/openapi";
+import { backofficeApiV0 } from "@leyway/api/v0";
 
 const document = createOpenApiDocument(backofficeApiV0, {
   serverUrl: "https://backoffice.example",

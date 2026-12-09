@@ -1,6 +1,6 @@
-import type { PiAgentSkillListing } from "@fragno-dev/backoffice-api/v0/pi";
-import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { PiAgentSkillListing } from "@leyway/api/v0/pi";
+import { piAgentNameSchema } from "@leyway/api/v0/shared/pi-agent-name";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { isBackofficeForbiddenError } from "@/backoffice-runtime/kernel";

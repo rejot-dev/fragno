@@ -1,7 +1,7 @@
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { BackofficeForbiddenError, isBackofficeForbiddenError } from "@/backoffice-runtime/kernel";
 import {

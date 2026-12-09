@@ -1,10 +1,10 @@
-import { BackofficeApiRequestError } from "@fragno-dev/backoffice-api/v0/client";
-import type { PiAgentEntryRange, PiAgentHistoryPage } from "@fragno-dev/backoffice-api/v0/pi";
+import { BackofficeApiRequestError } from "@leyway/api/v0/client";
+import type { PiAgentEntryRange, PiAgentHistoryPage } from "@leyway/api/v0/pi";
 import {
   renderPiAgentPrompt,
   type PiAgentAttachment,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import { env } from "cloudflare:workers";
 
 import { AGENT_PACKAGES } from "../../workers/backoffice/agents";

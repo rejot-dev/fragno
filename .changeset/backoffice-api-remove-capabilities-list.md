@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: remove the `capabilities.list` operation, the `capabilities.read` permission, and the

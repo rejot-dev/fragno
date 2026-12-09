@@ -4,12 +4,12 @@ import {
   createBackofficeProvisioningClient,
   type BackofficeApiClient,
   type BackofficeProvisioningClient,
-} from "@fragno-dev/backoffice-api/v0/client";
-import type { BackofficeAllocationRequest } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/client";
+import type { BackofficeAllocationRequest } from "@leyway/api/v0/shared/allocation";
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 type BackofficeEnv = Pick<

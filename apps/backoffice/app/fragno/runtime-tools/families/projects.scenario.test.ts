@@ -1,7 +1,7 @@
 import { assert, describe, expect, test } from "vitest";
 
-import type { ProjectPage } from "@fragno-dev/backoffice-api/v0/projects";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { ProjectPage } from "@leyway/api/v0/projects";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { Cursor } from "@fragno-dev/db";
 

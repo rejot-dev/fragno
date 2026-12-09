@@ -1,5 +1,5 @@
-import { projectPageSchema, projectSlugSchema } from "@fragno-dev/backoffice-api/v0/projects";
-import { directoryPageInputSchema } from "@fragno-dev/backoffice-api/v0/shared/pagination";
+import { projectPageSchema, projectSlugSchema } from "@leyway/api/v0/projects";
+import { directoryPageInputSchema } from "@leyway/api/v0/shared/pagination";
 
 import { defineRoutes } from "@fragno-dev/core";
 import { decodeCursor, isUniqueConstraintError, type Cursor } from "@fragno-dev/db";

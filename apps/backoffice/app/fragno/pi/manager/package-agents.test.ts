@@ -1,8 +1,8 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 
-import type { PiAgentDefinitionCreate } from "@fragno-dev/backoffice-api/v0/pi";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { PiAgentDefinitionCreate } from "@leyway/api/v0/pi";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { instantiate } from "@fragno-dev/core";
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";

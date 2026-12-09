@@ -1,7 +1,7 @@
 import {
   allBackofficePermissionRequirements,
   isPrincipalOnlyPermission,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 import type { BackofficeAuthorityResolver } from "./authority-resolver";
 import {

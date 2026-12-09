@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `billing.allocations.node` now requires `billing.readAllocations`. `billing.read` is its

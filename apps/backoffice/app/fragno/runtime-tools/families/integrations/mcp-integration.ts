@@ -1,13 +1,3 @@
-import type {
-  IntegrationInspection,
-  IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { jsonValueSchema } from "@fragno-dev/backoffice-api/v0/shared/json";
-import {
-  BACKOFFICE_PERMISSION,
-  type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createRouteCaller } from "@fragno-dev/core/api";
 import {
   MCP_OAUTH_REDIRECT_URI_QUERY_PARAMETER,
@@ -19,6 +9,13 @@ import {
   type McpAuthStatus,
   type McpTool,
 } from "@fragno-dev/mcp-fragment/types";
+import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { jsonValueSchema } from "@leyway/api/v0/shared/json";
+import {
+  BACKOFFICE_PERMISSION,
+  type BackofficePermissionRequirement,
+} from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { Validator } from "@cfworker/json-schema";

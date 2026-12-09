@@ -1,4 +1,4 @@
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
 import {
   type AutomationEvent,
   automationEventParentOf,
@@ -6,7 +6,7 @@ import {
   automationEventRootId,
   type AutomationRouteDispatchOutcome,
   type AutomationRouteDispatchState,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 
 import type { Cursor, DatabaseServiceContext, TxResult } from "@fragno-dev/db";
 

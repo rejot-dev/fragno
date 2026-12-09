@@ -1,8 +1,8 @@
-import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { ToolProvider } from "@fragno-dev/codemode/runtime-api";
+import { backofficeApiV0 } from "@leyway/api/v0";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { Command } from "just-bash";
 import { z } from "zod";
 

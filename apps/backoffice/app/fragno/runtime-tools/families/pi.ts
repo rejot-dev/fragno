@@ -3,7 +3,7 @@ import {
   type PiAgentDefinitionCreate,
   type PiManagerAgent,
   type PiAgentMessagePage,
-} from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/pi";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import type {

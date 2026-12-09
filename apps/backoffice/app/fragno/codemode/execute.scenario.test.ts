@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, assert, expect, test } from "vitest";
 
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { allBackofficePermissionRequirements } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
+import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { allBackofficePermissionRequirements } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
-import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
+} from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {

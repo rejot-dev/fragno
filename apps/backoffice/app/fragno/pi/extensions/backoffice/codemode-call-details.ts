@@ -1,4 +1,4 @@
-import type { CodemodeCalls } from "@fragno-dev/backoffice-api/v0/pi";
+import type { CodemodeCalls } from "@leyway/api/v0/pi";
 
 import type { CodemodeLoggedToolCall } from "@/fragno/codemode/codemode-tool-call-observer";
 

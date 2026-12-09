@@ -1,6 +1,6 @@
 import { describe, expect, it, assert } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import {
   IDENTITY_LINK_TYPE,

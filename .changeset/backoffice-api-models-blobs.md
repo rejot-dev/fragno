@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: let `models.classify` and `models.extract` read blobs. Their `images` and `files` now name

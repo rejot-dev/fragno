@@ -1,7 +1,4 @@
-import type {
-  ArtifactSiteLink,
-  ArtifactSiteLinkInput,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
+import type { ArtifactSiteLink, ArtifactSiteLinkInput } from "@leyway/api/v0/artifacts";
 
 import {
   deferBackofficeExecution,

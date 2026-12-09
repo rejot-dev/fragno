@@ -1,4 +1,3 @@
-import type { BillingAiCost } from "@fragno-dev/backoffice-api/v0/billing";
 import {
   SurfacePanelBody,
   SurfaceSection,
@@ -7,6 +6,7 @@ import {
   SurfaceTableTotalRow,
   type SurfaceTableColumn,
 } from "@fragno-private/design-system/layout/surface-panel";
+import type { BillingAiCost } from "@leyway/api/v0/billing";
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 

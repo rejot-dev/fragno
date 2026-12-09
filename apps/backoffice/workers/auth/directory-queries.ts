@@ -1,15 +1,12 @@
-import type {
-  AccountInvitationRecord,
-  AccountProfile,
-} from "@fragno-dev/backoffice-api/v0/account";
+import type { AccountInvitationRecord, AccountProfile } from "@leyway/api/v0/account";
 import type {
   OrganizationMemberPage,
   OrganizationMembershipRecord,
   OrganizationRecord,
-} from "@fragno-dev/backoffice-api/v0/organization";
-import type { ManagedOrganizationPage } from "@fragno-dev/backoffice-api/v0/provisioning";
-import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
-import type { BackofficeJurisdiction } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/organization";
+import type { ManagedOrganizationPage } from "@leyway/api/v0/provisioning";
+import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
+import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 import type { AuthContext } from "better-auth";
 
 import { Cursor, decodeCursor } from "@fragno-dev/db";

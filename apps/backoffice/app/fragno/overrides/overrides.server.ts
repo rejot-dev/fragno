@@ -1,7 +1,4 @@
-import {
-  type BackofficeContextScope,
-  backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { type BackofficeContextScope, backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";

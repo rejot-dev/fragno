@@ -1,12 +1,3 @@
-import type {
-  IntegrationInspection,
-  IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { jsonValueSchema } from "@fragno-dev/backoffice-api/v0/shared/json";
-import {
-  BACKOFFICE_PERMISSION,
-  type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { createRouteCaller } from "@fragno-dev/core/api";
 import {
   projectConnectorNamedConnectionSchema,
@@ -14,6 +5,12 @@ import {
   type projectConnectorAccountSchema,
   type projectConnectorConnectionSchema,
 } from "@fragno-dev/project-connector-fragment/contracts";
+import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { jsonValueSchema } from "@leyway/api/v0/shared/json";
+import {
+  BACKOFFICE_PERMISSION,
+  type BackofficePermissionRequirement,
+} from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import { authorizedBackofficeObjectHttp } from "@/backoffice-runtime/authorized-object-http";

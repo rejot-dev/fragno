@@ -1,9 +1,8 @@
 # Backoffice conversation
 
 A Backoffice agent's conversation as a chat reads it, without the components that show it. What
-Backoffice writes into a conversation is public, in
-`@fragno-dev/backoffice-api/v0/pi-conversation/*`; these modules build a chat's state from it, with
-React and assistant-ui.
+Backoffice writes into a conversation is public, in `@leyway/api/v0/pi-conversation/*`; these
+modules build a chat's state from it, with React and assistant-ui.
 
 - `projection/`: the conversation as chat messages. `assistant-runtime` turns Pi's
   `ConversationView` into assistant-ui messages: turns with their tool calls, notifications,

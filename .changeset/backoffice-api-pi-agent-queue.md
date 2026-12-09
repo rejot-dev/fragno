@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: a prompt receipt says whether the prompt steered the running turn or waits in the agent's

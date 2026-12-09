@@ -1,8 +1,3 @@
-import {
-  MARKETPLACE_CATEGORIES,
-  marketplaceListingMetadataSchema,
-  marketplaceVisibilitySchema,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
 import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
 import { Field } from "@fragno-private/design-system/controls/field";
 import { Input } from "@fragno-private/design-system/controls/input";
@@ -10,6 +5,11 @@ import { Select } from "@fragno-private/design-system/controls/select";
 import { TextArea } from "@fragno-private/design-system/controls/text-area";
 import { FormContainer } from "@fragno-private/design-system/forms/form-container";
 import { BackofficePageHeader } from "@fragno-private/design-system/layout/page-header";
+import {
+  MARKETPLACE_CATEGORIES,
+  marketplaceListingMetadataSchema,
+  marketplaceVisibilitySchema,
+} from "@leyway/api/v0/marketplace";
 import { Form, redirect, useActionData, useLocation, useNavigation } from "react-router";
 
 import {

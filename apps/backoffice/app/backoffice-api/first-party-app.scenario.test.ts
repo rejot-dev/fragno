@@ -5,18 +5,15 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import type { BackofficeApiErrorCode } from "@fragno-dev/backoffice-api/errors";
+import type { BackofficeApiErrorCode } from "@leyway/api/errors";
 import {
   createBackofficeApiClient,
   createBackofficeProvisioningClient,
-} from "@fragno-dev/backoffice-api/v0/client";
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
-import type {
-  CreateInvitationInput,
-  ManagedOrganizationPage,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/client";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
+import type { CreateInvitationInput, ManagedOrganizationPage } from "@leyway/api/v0/provisioning";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";

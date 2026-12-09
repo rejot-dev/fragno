@@ -7,7 +7,7 @@ import {
   type PiAgentWatchMessage,
   type PiOlderSubagents,
   type PiSubagentSummary,
-} from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/pi";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import type { ConversationView } from "@earendil-works/pi-durable";

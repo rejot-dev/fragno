@@ -1,7 +1,7 @@
-import type { reson8Operations } from "@fragno-dev/backoffice-api/v0/reson8";
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import type { reson8Operations } from "@leyway/api/v0/reson8";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import {

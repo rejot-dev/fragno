@@ -2,8 +2,8 @@ import {
   BackofficeApiRequestError,
   BackofficeApiUnreachableError,
   type BackofficeApiClient,
-} from "@fragno-dev/backoffice-api/v0/client";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/client";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 
 import {
   AGENT_PACKAGE_LISTING_ID,

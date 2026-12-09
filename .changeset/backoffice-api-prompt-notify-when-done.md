@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.prompt.submit` accepts `notifyWhenDone`, which notifies the calling agent, also in another

@@ -1,7 +1,7 @@
 import {
   type BackofficeContextScope,
   backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type { AuthCommands, FetchCommands } from "@/backoffice-runtime/object-registry";
 import {

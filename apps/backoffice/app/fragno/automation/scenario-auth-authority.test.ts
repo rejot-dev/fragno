@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 

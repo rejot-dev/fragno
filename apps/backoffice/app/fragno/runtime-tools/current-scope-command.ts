@@ -1,7 +1,7 @@
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { Command } from "just-bash";
 
 import type { AutomationCommandHelp } from "./automation-types";

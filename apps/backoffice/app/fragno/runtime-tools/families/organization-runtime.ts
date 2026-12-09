@@ -1,4 +1,4 @@
-import type { OrganizationInvitationRecord } from "@fragno-dev/backoffice-api/v0/organization";
+import type { OrganizationInvitationRecord } from "@leyway/api/v0/organization";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";

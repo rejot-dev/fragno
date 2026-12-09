@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `pi.agent.watchTicket`, a one-minute ticket that opens `pi.agent.watch` from an app's

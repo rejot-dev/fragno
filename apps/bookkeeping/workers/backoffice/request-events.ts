@@ -1,8 +1,5 @@
-import {
-  BackofficeApiRequestError,
-  type BackofficeApiClient,
-} from "@fragno-dev/backoffice-api/v0/client";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { BackofficeApiRequestError, type BackofficeApiClient } from "@leyway/api/v0/client";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { RequestChange } from "../books/proposals/schema";
 import { agentPackageListingId } from "./agent-package-releases";

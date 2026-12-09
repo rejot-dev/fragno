@@ -1,5 +1,5 @@
-import { integrationConnectionIdSchema } from "@fragno-dev/backoffice-api/v0/integrations";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
+import { integrationConnectionIdSchema } from "@leyway/api/v0/integrations";
 import { isRouteErrorResponse, useNavigation, useOutletContext } from "react-router";
 
 import {

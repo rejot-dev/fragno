@@ -1,15 +1,15 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
-import { BACKOFFICE_AI_COST_METERS } from "@fragno-dev/backoffice-api/v0/billing";
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { WorkersAi } from "@fragno-dev/cloudflare-fragment/workers-ai";
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import type { AutomationActors } from "@leyway/api/v0/automation";
+import { BACKOFFICE_AI_COST_METERS } from "@leyway/api/v0/billing";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
   backofficeContextScopesEqual,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { WorkersAi } from "@fragno-dev/cloudflare-fragment/workers-ai";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 
 import type { Usage } from "@earendil-works/pi-ai";

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, test, assert } from "vitest";
 
-import type { AutomationRouteCreateInput } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { getDurableHooksService } from "@fragno-dev/db/durable-hooks";
+import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { InMemoryAdapter } from "@fragno-dev/db";
 import { drainDurableHooks } from "@fragno-dev/test";

@@ -1,4 +1,4 @@
-import { automationStoreVerificationSchema } from "@fragno-dev/backoffice-api/v0/store";
+import { automationStoreVerificationSchema } from "@leyway/api/v0/store";
 import { z } from "zod";
 
 import { Validator, type Schema } from "@cfworker/json-schema";

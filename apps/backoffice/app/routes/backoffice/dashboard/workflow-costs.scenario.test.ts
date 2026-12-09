@@ -1,8 +1,8 @@
 import { assert, expect, test } from "vitest";
 
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

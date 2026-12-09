@@ -2,8 +2,8 @@ import type {
   OrganizationMembershipRecord,
   OrganizationInvitationRecord,
   OrganizationRole,
-} from "@fragno-dev/backoffice-api/v0/organization";
-import type { PiAgentWatchTicket } from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/organization";
+import type { PiAgentWatchTicket } from "@leyway/api/v0/pi";
 import type {
   ProvisionOrganizationInput,
   ProvisionOrganizationResult,
@@ -14,9 +14,9 @@ import type {
   ListManagedOrganizationsInput,
   ProvisionManagedOrganizationInput,
   ProvisionManagedOrganizationResult,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
-import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
-import type { BackofficeJurisdiction } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/provisioning";
+import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
+import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 import { DurableObject } from "cloudflare:workers";
 
 import type { AuthCommands, ScenarioAuthFixture } from "@/backoffice-runtime/object-registry";

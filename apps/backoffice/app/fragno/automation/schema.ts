@@ -1,21 +1,21 @@
+import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
 import type {
   AutomationEventMatcher,
   AutomationForwardSenders,
   AutomationRouteAction,
   AutomationRouteTrigger,
   AutomationSteward,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 import type {
   AutomationEvent,
   AutomationEventDefinition,
   AutomationRouteDispatchOutcome,
-} from "@fragno-dev/backoffice-api/v0/events";
-import type { IntegrationConnection } from "@fragno-dev/backoffice-api/v0/integrations";
-import type { MarketplaceScope } from "@fragno-dev/backoffice-api/v0/marketplace";
-import type { PiAgentDefinition } from "@fragno-dev/backoffice-api/v0/pi";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+} from "@leyway/api/v0/events";
+import type { IntegrationConnection } from "@leyway/api/v0/integrations";
+import type { MarketplaceScope } from "@leyway/api/v0/marketplace";
+import type { PiAgentDefinition } from "@leyway/api/v0/pi";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 
 import type { AutomationEventSource } from "./event-sources";
 import type { StoredAutomationRouteMetadata } from "./route-records";

@@ -1,11 +1,11 @@
-import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { backofficeApiV0 } from "@leyway/api/v0";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficePublicScopeCodec,
   formatBackofficeScopeSegment,
   isBackofficeScopeParseError,
   type BackofficePublicScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { backofficePublicScopeFromPathSegment } from "@/backoffice-runtime/route-scope";

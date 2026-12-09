@@ -1,7 +1,7 @@
-import type { BillingAiCost } from "@fragno-dev/backoffice-api/v0/billing";
 import { parseStepKey } from "@fragno-dev/workflows/step-identity";
 import { SurfacePanel } from "@fragno-private/design-system/layout/surface-panel";
 import type { WorkflowHealthStepCosts } from "@fragno-private/design-system/workflow-runs/workflow-health";
+import type { BillingAiCost } from "@leyway/api/v0/billing";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { AiCostTable, type AiCostRow } from "@/components/backoffice/ai-cost-table";

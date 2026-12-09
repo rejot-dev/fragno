@@ -24,8 +24,7 @@ export class SandboxManager extends DurableObject<CloudflareEnv> implements Sand
         await import("@/backoffice-runtime/cloudflare-durable-object-factory");
       const { requireBackofficeContextScopeFromDurableObjectId } =
         await import("@/backoffice-runtime/object-registry");
-      const { backofficeScopeJurisdiction } =
-        await import("@fragno-dev/backoffice-api/v0/shared/scope");
+      const { backofficeScopeJurisdiction } = await import("@leyway/api/v0/shared/scope");
       const managerId = state.id.toString();
       // Wrangler cannot type a binding to another Worker's class. Sandboxes are kept where their
       // manager's scope keeps its objects.

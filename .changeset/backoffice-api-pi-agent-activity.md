@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.agent.activity` reads the tools an agent's conversation, or one of its subagents', ran,

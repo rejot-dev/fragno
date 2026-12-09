@@ -1,9 +1,3 @@
-import {
-  getCodemodeResultDetails,
-  isCodemodeTool,
-  type CodemodeResultDetails,
-  getCodemodeCallsDetail,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/codemode-result";
 import type { PiToolCallArtifact } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
 import {
   parseBackofficeUiResult,
@@ -20,6 +14,12 @@ import { Button } from "@fragno-private/design-system/controls/button";
 import { ScrollablePre } from "@fragno-private/design-system/data/scrollable-pre";
 import type { IconName } from "@fragno-private/design-system/icon";
 import { LabeledSection } from "@fragno-private/design-system/layout/labeled-section";
+import {
+  getCodemodeResultDetails,
+  isCodemodeTool,
+  type CodemodeResultDetails,
+  getCodemodeCallsDetail,
+} from "@leyway/api/v0/pi-conversation/codemode-result";
 import { useState } from "react";
 
 import type { ChatToolCall } from "../extensions";

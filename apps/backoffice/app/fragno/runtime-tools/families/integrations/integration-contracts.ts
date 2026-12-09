@@ -1,7 +1,7 @@
 import {
   integrationSetupCheckSchema,
   integrationSetupSubmissionSchema,
-} from "@fragno-dev/backoffice-api/v0/integrations";
+} from "@leyway/api/v0/integrations";
 import { z } from "zod";
 
 const integrationSetupOperationSchema = z.discriminatedUnion("kind", [

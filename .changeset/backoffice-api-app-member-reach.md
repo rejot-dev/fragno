@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: apps request `requestedMemberReach` and installations carry `memberReach`, `{ kind: "none" }`

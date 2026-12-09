@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test, vi, assert } from "vitest";
 
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 import {
   codemodeExecutionService,
   createCodemodeServiceExecutor,
 } from "@fragno-dev/codemode/remote/codemode-service-executor";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import { env } from "cloudflare:workers";
 
 import { unavailableBackofficeAuthorityResolver } from "@/backoffice-runtime/authority-resolver";

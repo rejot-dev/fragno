@@ -1,8 +1,5 @@
-import {
-  automationEntityRefsEqual,
-  type AutomationActors,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { automationEntityRefsEqual, type AutomationActors } from "@leyway/api/v0/automation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeContextScopesEqual,
   backofficeScopeContains,
@@ -10,7 +7,7 @@ import {
   isBackofficeRoutableScope,
   backofficeWorkspaceOrganization,
   type BackofficeRoutableScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { sitePathProblem } from "@/artifacts/sites/site-path";
 import {

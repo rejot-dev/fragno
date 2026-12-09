@@ -4,8 +4,8 @@ import {
   type PiAgentDefinition,
   type PiAgentSkill,
   type PiThinkingLevel,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/pi";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 import type { PiAgentModelChoice, PiAgentTurn, PiAvailableModel } from "./pi-agent-contract";
 import { MAIN_PI_AGENT_NAME } from "./pi-agent-name";

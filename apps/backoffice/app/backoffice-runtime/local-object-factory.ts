@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
 import type { FragmentDurableObjectHostOperations } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import type { PiAgentConfig } from "@leyway/api/v0/pi";
 
 import type { Storage } from "@earendil-works/pi-durable";
 

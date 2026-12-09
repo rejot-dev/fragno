@@ -1,7 +1,7 @@
 import { assert, describe, expect, test } from "vitest";
 
-import { packagesInstallResultSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { packagesInstallResultSchema } from "@leyway/api/v0/marketplace";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {

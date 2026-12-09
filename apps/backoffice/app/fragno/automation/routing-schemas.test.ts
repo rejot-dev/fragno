@@ -4,11 +4,11 @@ import {
   automationRouteActionSchema,
   automationRouteCreateInputSchema,
   automationRouteSchema,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 import { zodSchemaToTypeScriptRender } from "@/lib/zod/zod-formatter";
 

@@ -1,4 +1,4 @@
-import { commandResultSchema, execInputSchema } from "@fragno-dev/backoffice-api/v0/sandbox";
+import { commandResultSchema, execInputSchema } from "@leyway/api/v0/sandbox";
 
 import {
   defineCliArgsParser,

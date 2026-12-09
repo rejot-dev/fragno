@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `models.extract`, which reads workspace PDFs and images into an answer that matches a JSON

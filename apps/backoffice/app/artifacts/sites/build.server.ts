@@ -1,6 +1,6 @@
-import type { AutomationActor } from "@fragno-dev/backoffice-api/v0/automation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { CODEMODE_WORKER_RUNTIME } from "@fragno-dev/codemode/execution/codemode-worker-bundle";
+import type { AutomationActor } from "@leyway/api/v0/automation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { inferFileContentType } from "@/file-collection/file-content-type";

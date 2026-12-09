@@ -1,19 +1,19 @@
 import type {
   AppInstallationExternalAccount,
   BackofficeAppInstallation,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { AutomationActor, AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/apps";
+import type { AutomationActor, AutomationActors } from "@leyway/api/v0/automation";
 import {
   backofficeAppAllocationOwner,
   type BackofficeAllocationRequest,
   UNALLOCATED,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 import {
   backofficeScopeContains,
   backofficeScopeRootOwner,
   type BackofficeContextScope,
   type BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type {
   BackofficeAuthorityResolver,

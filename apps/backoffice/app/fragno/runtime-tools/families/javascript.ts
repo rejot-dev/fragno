@@ -1,9 +1,9 @@
+import { formatCodemodeLogLine, type CodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import {
   javaScriptBuildInputSchema,
   javaScriptRunsGetInputSchema,
   type JavaScriptRunsListInput,
-} from "@fragno-dev/backoffice-api/v0/javascript";
-import { formatCodemodeLogLine, type CodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
+} from "@leyway/api/v0/javascript";
 
 import {
   defineCliArgsParser,

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: event definitions take a `keyPath`, such as `$.entityId`, naming where their events hold the

@@ -1,4 +1,4 @@
-import { automationEntityRefsEqual } from "@fragno-dev/backoffice-api/v0/automation";
+import { automationEntityRefsEqual } from "@leyway/api/v0/automation";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
@@ -6,7 +6,7 @@ import {
   type BackofficePermissionRequirement,
   isDeprecatedBackofficePermission,
   isPrincipalOnlyPermission,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
   backofficeContextScopesEqual,
@@ -15,7 +15,7 @@ import {
   backofficeScopeReferenceCodec,
   backofficeScopeRootOwner,
   formatBackofficeScopeSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { mayReachMemberWorkspace, memberReachUse } from "@/fragno/app-installations/authority";
 import { appMemberReachPath } from "@/fragno/app-installations/contracts";

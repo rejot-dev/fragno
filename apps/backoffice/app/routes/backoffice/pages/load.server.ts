@@ -1,5 +1,5 @@
-import { isBackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { PageLoad } from "@fragno-private/backoffice-ui/pages/definition";
+import { isBackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { artifactBuildPath } from "@/artifacts/build-cache.server";

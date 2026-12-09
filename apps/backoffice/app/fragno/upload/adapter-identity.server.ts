@@ -1,5 +1,5 @@
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { fetchFragnoInternalDescription, resolveFragnoInternalUrls } from "@fragno-dev/db/outbox";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";

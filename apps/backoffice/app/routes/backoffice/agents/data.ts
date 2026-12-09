@@ -1,10 +1,6 @@
-import type {
-  PiManagerAgent,
-  PiPromptReceipt,
-  piPromptWhenBusySchema,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import type { PiManagerAgent, PiPromptReceipt, piPromptWhenBusySchema } from "@leyway/api/v0/pi";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 import type { z } from "zod";
 

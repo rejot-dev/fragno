@@ -1,4 +1,4 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 /** A member's latest Backoffice activity, as the other members of their room see it. */
 export type PresenceMember = {

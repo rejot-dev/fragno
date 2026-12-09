@@ -1,4 +1,4 @@
-import type { BackofficeUserContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { DurableObject } from "cloudflare:workers";
 
 import type { ResendSendEmailInput } from "@fragno-dev/resend-fragment";

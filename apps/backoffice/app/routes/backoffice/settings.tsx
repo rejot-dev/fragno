@@ -1,4 +1,3 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
 import { Icon } from "@fragno-private/design-system/icon";
@@ -7,6 +6,7 @@ import {
   SurfacePanel,
   SurfacePanelBody,
 } from "@fragno-private/design-system/layout/surface-panel";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { useOutletContext } from "react-router";
 
 import {

@@ -1,18 +1,15 @@
-import {
-  automationActorsSchema,
-  type AutomationActors,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import { automationActorsSchema, type AutomationActors } from "@leyway/api/v0/automation";
 import {
   type BackofficeAllocation,
   storedBackofficeAllocationSchema,
   UNALLOCATED,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
   backofficeOrganizationScopeSchema,
   backofficeUserScopeSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";

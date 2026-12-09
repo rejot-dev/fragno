@@ -1,11 +1,11 @@
-import { AUTOMATION_EVENT_KEY_MAX_LENGTH } from "@fragno-dev/backoffice-api/v0/automation";
+import type { FragnoId } from "@fragno-dev/db/schema";
+import { AUTOMATION_EVENT_KEY_MAX_LENGTH } from "@leyway/api/v0/automation";
 import type {
   AutomationEventState,
   AutomationEventStateDeleteResult,
   AutomationEventStateGetResult,
-} from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FragnoId } from "@fragno-dev/db/schema";
+} from "@leyway/api/v0/events";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { Cursor, DatabaseHandlerTx, DatabaseServiceContext } from "@fragno-dev/db";
 

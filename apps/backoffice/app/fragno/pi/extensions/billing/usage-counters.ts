@@ -1,6 +1,6 @@
-import { BACKOFFICE_AI_COST_METERS } from "@fragno-dev/backoffice-api/v0/billing";
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { BACKOFFICE_AI_COST_METERS } from "@leyway/api/v0/billing";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { BillingEventInput, BillingMeasurementInput } from "@/fragno/billing/contracts";
 

@@ -1,43 +1,40 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import {
-  BACKOFFICE_API_ERROR_STATUS,
-  type BackofficeApiErrorCode,
-} from "@fragno-dev/backoffice-api/errors";
-import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import { BACKOFFICE_API_ERROR_STATUS, type BackofficeApiErrorCode } from "@leyway/api/errors";
+import { backofficeApiV0 } from "@leyway/api/v0";
 import {
   APP_ACTION_TOKEN_LIFETIME_SECONDS,
   appActionBodySha256,
   BACKOFFICE_TOKEN_ISSUER,
   type AppActionTokenClaims,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
+} from "@leyway/api/v0/app-actions";
 import {
   backofficeAppInstallationClaimErrorSchema,
   backofficeAppInstallationClaimRequestSchema,
   backofficeAppInstallationClaimResultSchema,
   type BackofficeAppInstallationClaimError,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 import {
   marketplacePackageDeclarationSchema,
   type MarketplacePackageDeclaration,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import type {
   OrganizationAccessRecord,
   OrganizationMembershipRecord,
-} from "@fragno-dev/backoffice-api/v0/organization";
+} from "@leyway/api/v0/organization";
 import type {
   PiAgentActivity,
   PiAgentDefinition,
   PiAgentDefinitionCreate,
   PiPromptStatus,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import { backofficeProvisioningOperations } from "@fragno-dev/backoffice-api/v0/provisioning";
+} from "@leyway/api/v0/pi";
+import { backofficeProvisioningOperations } from "@leyway/api/v0/provisioning";
 import {
   BACKOFFICE_ALLOCATION_HEADER,
   backofficeAllocationRequestSchema,
   type BackofficeAllocationRequest,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 import {
   backofficeContextScopeSchema,
   backofficeScopeRootOwner,
@@ -46,7 +43,7 @@ import {
   parseBackofficeScopePathSegment,
   type BackofficeContextScope,
   type BackofficeRoutableScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { z } from "zod";
 
@@ -230,7 +227,7 @@ const MANAGING_ROLES = new Set<Role>(["owner", "admin"]);
 /**
  * Backoffice as one app sees it over HTTP: OAuth sign-in and consent, the install page and claims,
  * the credential exchange, the v0 operations the app calls, and a first-party app's provisioning.
- * Inputs and outputs go through `@fragno-dev/backoffice-api`'s schemas, so the fake cannot drift
+ * Inputs and outputs go through `@leyway/api`'s schemas, so the fake cannot drift
  * from the published contract. Scenarios change what only Backoffice's own UI could, such as
  * removing a member.
  */

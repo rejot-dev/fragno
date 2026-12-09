@@ -1,6 +1,6 @@
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { readBrowserMsUsed } from "@fragno-dev/cloudflare-fragment/browser-run";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { usageBillingForScope } from "@/fragno/billing/usage-billing";

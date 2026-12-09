@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: provisioning adds `organizations.provisionManaged` and `organizations.listManaged`, and

@@ -1,4 +1,4 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 
 import {
   AUTOMATION_SOURCES,

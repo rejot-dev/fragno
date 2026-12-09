@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: declare app actions with revisions, require `actionsRevision` for `apps.install`, add

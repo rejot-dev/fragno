@@ -1,5 +1,5 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import type { ProjectConnectorFragmentConfig } from "@fragno-dev/project-connector-fragment/definition";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { createProjectConnectorFragment } from "@fragno-dev/project-connector-fragment";
 

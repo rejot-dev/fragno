@@ -2,7 +2,7 @@ import {
   BACKOFFICE_API_ERROR_STATUS,
   type BackofficeApiError,
   type BackofficeApiErrorCode,
-} from "@fragno-dev/backoffice-api/errors";
+} from "@leyway/api/errors";
 
 /** An error response in the API's envelope; the code decides the status. */
 export function apiError(

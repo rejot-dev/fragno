@@ -1,4 +1,4 @@
-import { backofficeScopeRootOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 
 import {
   backofficeRouteScopePath,

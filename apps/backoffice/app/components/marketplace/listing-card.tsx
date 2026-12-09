@@ -1,4 +1,4 @@
-import type { MarketplaceListing } from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceListing } from "@leyway/api/v0/marketplace";
 import { Link } from "react-router";
 
 const publishedAtFormatter = new Intl.DateTimeFormat("en-US", {

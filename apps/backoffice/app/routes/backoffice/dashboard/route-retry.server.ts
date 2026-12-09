@@ -1,4 +1,4 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import type { RouterContextProvider } from "react-router";
 
 import { BackofficeForbiddenError } from "@/backoffice-runtime/kernel";

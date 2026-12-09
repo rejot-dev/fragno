@@ -1,10 +1,10 @@
-import type { BillingAiCost } from "@fragno-dev/backoffice-api/v0/billing";
 import {
   SurfaceTable,
   SurfaceTableRow,
   SurfaceTableTotalRow,
   type SurfaceTableColumn,
 } from "@fragno-private/design-system/layout/surface-panel";
+import type { BillingAiCost } from "@leyway/api/v0/billing";
 import type { ReactNode } from "react";
 
 import { formatNanoUsd } from "@/fragno/billing/nano-usd";

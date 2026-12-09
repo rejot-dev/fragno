@@ -29,7 +29,7 @@
     "@earendil-works/chord": "1.6.1",
     "@earendil-works/pi-ai": "1.6.1",
     "@earendil-works/pi-durable": "1.6.1",
-    "@fragno-dev/backoffice-api": "workspace:*"
+    "@leyway/api": "workspace:*"
   },
   "devDependencies": {
     "@fragno-private/typescript-config": "workspace:*",

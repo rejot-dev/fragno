@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `artifacts.pages.build` operation, which builds a workspace page as Backoffice does

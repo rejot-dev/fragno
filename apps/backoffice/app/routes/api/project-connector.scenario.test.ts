@@ -1,7 +1,7 @@
 import { assert, expect, test } from "vitest";
 
-import { integrationSetupProgressSchema } from "@fragno-dev/backoffice-api/v0/integrations";
 import { projectConnectorConnectionSchema } from "@fragno-dev/project-connector-fragment/contracts";
+import { integrationSetupProgressSchema } from "@leyway/api/v0/integrations";
 import { z } from "zod";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

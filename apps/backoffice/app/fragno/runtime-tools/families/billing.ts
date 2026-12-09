@@ -1,4 +1,4 @@
-import type { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import type { backofficeApiV0 } from "@leyway/api/v0";
 import type { z } from "zod";
 
 import {

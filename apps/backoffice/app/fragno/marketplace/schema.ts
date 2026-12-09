@@ -1,9 +1,9 @@
+import { column, idColumn, referenceColumn, schema, type Column } from "@fragno-dev/db/schema";
 import type {
   MarketplaceCategory,
   MarketplaceListingContent,
   MarketplaceOwnerScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import { column, idColumn, referenceColumn, schema, type Column } from "@fragno-dev/db/schema";
+} from "@leyway/api/v0/marketplace";
 
 import type { MarketplaceListingStatus, MarketplaceVersionStatus } from "./contracts";
 import type { MarketplaceVersionPublishState } from "./package-publishing";

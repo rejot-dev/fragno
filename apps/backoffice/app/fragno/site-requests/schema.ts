@@ -1,5 +1,5 @@
-import type { ArtifactSiteLogEntry } from "@fragno-dev/backoffice-api/v0/artifacts";
 import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+import type { ArtifactSiteLogEntry } from "@leyway/api/v0/artifacts";
 
 import type { SiteEvent } from "@/artifacts/sites/site-events";
 

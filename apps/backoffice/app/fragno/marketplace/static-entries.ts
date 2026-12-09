@@ -3,7 +3,7 @@ import {
   marketplaceOwnerSchema,
   marketplaceSlugSchema,
   marketplaceVersionSchema,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import type {

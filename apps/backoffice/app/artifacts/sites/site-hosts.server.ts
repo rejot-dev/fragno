@@ -3,7 +3,7 @@ import {
   backofficeScopePathSegment,
   parseBackofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";

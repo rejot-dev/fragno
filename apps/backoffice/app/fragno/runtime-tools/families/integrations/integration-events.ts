@@ -3,9 +3,9 @@ import {
   integrationConnectionIdSchema,
   type IntegrationConnection,
   type IntegrationInspection,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/integrations";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { type BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type {

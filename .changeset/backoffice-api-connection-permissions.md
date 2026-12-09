@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: remove the `api`, `mcp`, and `connector` permissions; `api.webhooks.*` requires

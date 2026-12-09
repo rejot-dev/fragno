@@ -13,7 +13,7 @@ import {
   backofficeScopePathSegment,
   backofficeScopeRootOwner,
   mapBackofficeScopeNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type { AuthCommands } from "./object-registry";
 import type { BackofficeRouteScope } from "./route-scope";

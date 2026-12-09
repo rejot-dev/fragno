@@ -1,7 +1,4 @@
-import type {
-  AutomationActor,
-  AutomationAuthorityMode,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActor, AutomationAuthorityMode } from "@leyway/api/v0/automation";
 import {
   type AutomationActorIdentityMatcher,
   type AutomationActorMatcher,
@@ -13,15 +10,15 @@ import {
   type AutomationRouteTrigger,
   type AutomationSendWorkflowEventAction,
   isAutomationActorProvenancePath,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 import type {
   BackofficeContextScope,
   BackofficeOrganizationContextScope,
   BackofficeProjectOwner,
   BackofficeRootOwner,
   BackofficeScopeIdNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type {

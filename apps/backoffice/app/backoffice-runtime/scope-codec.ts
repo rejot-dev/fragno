@@ -4,7 +4,7 @@ import {
   BackofficeScopeParseError,
   formatBackofficeScopeRoutePath,
   parseBackofficeScopeRouteParams,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 /** Encodes an ID-backed scope as the `<kind>/<id>` path of Backoffice runtime API routes. */
 export function backofficeContextScopeRoutePath(scope: BackofficeContextScope): string {

@@ -1,7 +1,4 @@
-import type {
-  AutomationAuthorityMode,
-  AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationAuthorityMode, AutomationRouteDefinition } from "@leyway/api/v0/automation";
 
 import { automationRouteWorkflowName } from "./route-workflow";
 

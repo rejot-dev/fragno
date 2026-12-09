@@ -764,8 +764,8 @@ Scenario tests (`*.scenario.test.ts`) run Bookkeeping's pages and Durable Object
 - `cloudflare:workers` resolves to that package's `cloudflare-workers.ts`, whose `env` holds the
   running scenario's bindings.
 - `FakeBackoffice` ([`@fragno-private/fake-leyway`](../../packages-private/fake-leyway)) serves the
-  Backoffice HTTP calls Bookkeeping makes, parsed with `@fragno-dev/backoffice-api`'s schemas;
-  requests to any other origin fail.
+  Backoffice HTTP calls Bookkeeping makes, parsed with `@leyway/api`'s schemas; requests to any
+  other origin fail.
 - Browsers keep cookies and run Bookkeeping's routes through React Router's static handler, so
   layout loaders, actions, and redirects behave as in production.
 - `practice()` sets up an operator, a firm whose owner accepted the invitation, and its first

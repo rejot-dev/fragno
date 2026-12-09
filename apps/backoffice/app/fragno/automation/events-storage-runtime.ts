@@ -1,4 +1,4 @@
-import { automationEventListInputSchema } from "@fragno-dev/backoffice-api/v0/events";
+import { automationEventListInputSchema } from "@leyway/api/v0/events";
 
 import { decodeCursor, type Cursor, type DatabaseServiceContext } from "@fragno-dev/db";
 

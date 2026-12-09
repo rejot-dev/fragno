@@ -1,8 +1,8 @@
 import {
   type BackofficeRoutableScope,
   isBackofficeRoutableScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { AcceptedShare } from "@fragno-dev/backoffice-api/v0/shares";
+} from "@leyway/api/v0/shared/scope";
+import type { AcceptedShare } from "@leyway/api/v0/shares";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";

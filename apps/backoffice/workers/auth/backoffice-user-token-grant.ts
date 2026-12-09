@@ -1,7 +1,7 @@
 import type {
   BackofficeContextScope,
   BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { betterAuth } from "better-auth";
 
 import type { BackofficeTokenOrganization, Role } from "@/fragno/auth/contracts";

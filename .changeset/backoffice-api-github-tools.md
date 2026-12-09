@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: remove `github.repositories.list`, `github.repositories.create-access-token`, and the

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `events.routes.retry` runs a route that failed for good on a stored event again, with a fresh

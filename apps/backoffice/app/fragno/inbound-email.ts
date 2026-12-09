@@ -1,9 +1,9 @@
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import {
   backofficeScopePathSegment,
   parseBackofficeScopePathSegment,
   type BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { z } from "zod";
 
 import {

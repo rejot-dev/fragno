@@ -1,6 +1,6 @@
 import type { ApiFragmentConfig } from "@fragno-dev/api-fragment/definition";
 import { createApiFragment } from "@fragno-dev/api-fragment/server";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import {
   authorizeBackofficeFragmentRequest,

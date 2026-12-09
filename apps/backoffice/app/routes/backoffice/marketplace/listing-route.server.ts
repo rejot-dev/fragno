@@ -1,4 +1,4 @@
-import { marketplaceListingIdSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceListingIdSchema } from "@leyway/api/v0/marketplace";
 
 import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import { marketplaceListingId } from "@/fragno/marketplace/owner";

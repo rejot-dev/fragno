@@ -1,5 +1,5 @@
-import { backofficeContextScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { codemodeWireErrorSchema } from "@fragno-dev/codemode/execution/codemode-error-contract";
+import { backofficeContextScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";

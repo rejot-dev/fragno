@@ -1,8 +1,5 @@
-import type {
-  AutomationForwardAccept,
-  AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AutomationForwardAccept, AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { IntegrationConnectionRecord } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 

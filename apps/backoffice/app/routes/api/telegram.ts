@@ -1,4 +1,4 @@
-import { parseBackofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { parseBackofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import { removeBackofficeInternalContextHeader } from "@/backoffice-runtime/internal-object-request";
 import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";

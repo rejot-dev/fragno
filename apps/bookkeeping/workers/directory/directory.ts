@@ -1,4 +1,4 @@
-import type { OrganizationRole } from "@fragno-dev/backoffice-api/v0/organization";
+import type { OrganizationRole } from "@leyway/api/v0/organization";
 import { DurableObject } from "cloudflare:workers";
 
 import {

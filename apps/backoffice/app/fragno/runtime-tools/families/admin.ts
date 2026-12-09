@@ -1,17 +1,17 @@
-import type { BillingScopeUsage } from "@fragno-dev/backoffice-api/v0/billing";
+import type { BillingScopeUsage } from "@leyway/api/v0/billing";
 import {
   organizationRoleSchema,
   type OrganizationRole,
   organizationMemberPageSchema,
   organizationRecordSchema,
   type OrganizationMemberPage,
-} from "@fragno-dev/backoffice-api/v0/organization";
+} from "@leyway/api/v0/organization";
 import {
   directoryPageInputSchema,
   type DirectoryPageInput,
-} from "@fragno-dev/backoffice-api/v0/shared/pagination";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficePublicScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/pagination";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficePublicScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type {

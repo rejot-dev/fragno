@@ -1,15 +1,15 @@
-import {
-  resolveAutomationGrantedConnectionScope,
-  type AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { BackofficePermissionNamespace } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type {
   OrchestrationExternal,
   OrchestrationExternalCall,
   OrchestrationInheritingWorkflow,
   OrchestrationUniverse,
 } from "@fragno-private/design-system/orchestration/orchestration-universe-model";
+import {
+  resolveAutomationGrantedConnectionScope,
+  type AutomationRouteDefinition,
+} from "@leyway/api/v0/automation";
+import type { BackofficePermissionNamespace } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { scopeIdentity } from "@/fragno/automation/forward-accepts";
 import type { IntegrationConnectionRecord } from "@/fragno/runtime-tools/families/integrations/integration-connections";

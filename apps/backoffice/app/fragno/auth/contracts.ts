@@ -4,7 +4,7 @@ import {
   backofficeJurisdictionSchema,
   type BackofficeOrganizationContextScope,
   type BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";

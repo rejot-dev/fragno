@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { oauthConsentPageSchema } from "@fragno-dev/backoffice-api/v0/account";
+import { oauthConsentPageSchema } from "@leyway/api/v0/account";
 import { decodeJwt } from "jose";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";

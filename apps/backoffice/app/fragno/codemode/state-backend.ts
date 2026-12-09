@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import { SHARED_MOUNT_POINT } from "@fragno-dev/backoffice-api/v0/shares";
 import {
   findTextLineIndex,
   getStaticGlobPrefix,
@@ -11,6 +9,8 @@ import {
   searchTextContent,
   type StateSearchOptions as UploadStateSearchOptions,
 } from "@fragno-dev/upload/text-index";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
+import { SHARED_MOUNT_POINT } from "@leyway/api/v0/shares";
 
 import type { AppliedFileEdit, FileEditOperation, FileEditSearchOptions } from "@fragno-dev/upload";
 

@@ -1,8 +1,8 @@
 import { assert, expect, test } from "vitest";
 
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { BackofficeUiRenderer } from "@fragno-private/backoffice-ui/renderer";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 

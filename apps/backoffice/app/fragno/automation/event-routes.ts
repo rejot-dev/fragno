@@ -1,3 +1,4 @@
+import { getFragmentDurableHooks } from "@fragno-dev/db/durable-hooks";
 import {
   type AutomationEvent,
   type AutomationEventSubject,
@@ -14,9 +15,8 @@ import {
   automationEventStateGetResultSchema,
   automationEventStateListInputSchema,
   automationEventStateListResultSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
-import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { getFragmentDurableHooks } from "@fragno-dev/db/durable-hooks";
+} from "@leyway/api/v0/events";
+import { storedBackofficeAllocationSchema } from "@leyway/api/v0/shared/allocation";
 
 import { defineRoutes } from "@fragno-dev/core";
 import { decodeCursor } from "@fragno-dev/db";

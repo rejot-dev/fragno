@@ -1,5 +1,3 @@
-import type { ArtifactSiteDataStatus } from "@fragno-dev/backoffice-api/v0/artifacts";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { fetchFragnoInternalDescription, resolveFragnoInternalUrls } from "@fragno-dev/db/outbox";
 import {
   LOFI_SQLITE_LAYOUT_VERSION,
@@ -9,6 +7,8 @@ import {
   type LofiSqliteDatabase,
   type SqliteValue,
 } from "@fragno-dev/lofi/sqlite";
+import type { ArtifactSiteDataStatus } from "@leyway/api/v0/artifacts";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { LofiClient } from "@fragno-dev/lofi";
 

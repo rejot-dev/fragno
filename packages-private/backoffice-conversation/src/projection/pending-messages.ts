@@ -1,5 +1,5 @@
-import type { PiAgentQueueEntry } from "@fragno-dev/backoffice-api/v0/pi";
-import { parsePiAgentPrompt } from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
+import type { PiAgentQueueEntry } from "@leyway/api/v0/pi";
+import { parsePiAgentPrompt } from "@leyway/api/v0/pi-conversation/prompt-attachments";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ConversationView, InboxState } from "@earendil-works/pi-durable";

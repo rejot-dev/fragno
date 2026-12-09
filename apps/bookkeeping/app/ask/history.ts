@@ -1,4 +1,4 @@
-import { piAgentEntryRangeSchema } from "@fragno-dev/backoffice-api/v0/pi";
+import { piAgentEntryRangeSchema } from "@leyway/api/v0/pi";
 
 import { requireBooks } from "../books/books.server";
 import type { Route } from "./+types/history";

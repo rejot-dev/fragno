@@ -1,4 +1,4 @@
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 

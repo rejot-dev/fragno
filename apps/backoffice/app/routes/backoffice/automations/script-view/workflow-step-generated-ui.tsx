@@ -1,4 +1,3 @@
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import {
   resolveGeneratedUiUploadScope,
   type GeneratedUiUploadScope,
@@ -8,6 +7,7 @@ import {
   type BackofficeUiResultV1,
 } from "@fragno-private/backoffice-ui/result";
 import { Button } from "@fragno-private/design-system/controls/button";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import { useEffect, useState } from "react";
 
 import { setByPath } from "@json-render/core";

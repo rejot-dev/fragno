@@ -1,8 +1,8 @@
 import type {
   AppInstallationResourceScope,
   BackofficeAppInstallationClaimResult,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/apps";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 /** The app's permanent name in Leyway, as `backoffice:connect` registers it. */
 export const CRM_APP_SLUG = "crm";

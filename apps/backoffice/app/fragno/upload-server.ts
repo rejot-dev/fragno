@@ -1,5 +1,5 @@
-import { STATE_FILE_MAX_BYTES } from "@fragno-dev/backoffice-api/v0/state";
 import { createRouteCaller, type RouteCallerForFragment } from "@fragno-dev/core/api";
+import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 
 import { createUploadFragment } from "@fragno-dev/upload";
 

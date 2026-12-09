@@ -1,15 +1,15 @@
 import { afterAll, assert, beforeAll, expect, test } from "vitest";
 
+import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
+import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 import {
   AppActionRequestError,
   createAppActionVerifier,
   type VerifiedAppActionRequest,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
-import type { AppActionsDeclaration } from "@fragno-dev/backoffice-api/v0/apps";
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
-import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
+} from "@leyway/api/v0/app-actions";
+import type { AppActionsDeclaration } from "@leyway/api/v0/apps";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";

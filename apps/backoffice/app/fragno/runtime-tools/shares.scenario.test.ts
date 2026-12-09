@@ -1,7 +1,7 @@
 import { assert, expect, test } from "vitest";
 
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { AcceptedShare, Share } from "@fragno-dev/backoffice-api/v0/shares";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { AcceptedShare, Share } from "@leyway/api/v0/shares";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";

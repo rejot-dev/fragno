@@ -1,9 +1,9 @@
-import { STATE_FILE_MAX_BYTES } from "@fragno-dev/backoffice-api/v0/state";
 import type {
   BrowserRunExtractInput,
   BrowserRunExtractResult,
 } from "@fragno-dev/cloudflare-fragment/browser-run";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 
 import type { FetchCommands, PiManagerCommands } from "@/backoffice-runtime/object-registry";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";

@@ -4,8 +4,8 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import type { AutomationRouteGrant } from "@fragno-dev/backoffice-api/v0/automation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { AutomationRouteGrant } from "@leyway/api/v0/automation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import Database from "better-sqlite3";
 
 import {

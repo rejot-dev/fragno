@@ -222,15 +222,15 @@ customer and ending it.
 
 ## Versioned HTTP API
 
-`/api/v0/…` (`app/backoffice-api/backoffice-api-router.ts`) serves the `@fragno-dev/backoffice-api`
-contract. It accepts bearer credentials only, never the session cookie: user credentials act with
-the user's live permissions in the requested scope, and installed-app credentials act through their
-installation, inside the scope they were issued for. Both verify against the same JWKS in one pass,
-distinguished by audience. Each operation runs the runtime tool of the same id, so the kernel
-authorizes it exactly as it does in Bash and Codemode; installed apps can emit events only under
-their own `app:<appId>` source. `admin` and `internal` tools are never exposed; `cloudflare` tools
-wait for real Browser Run result schemas in their fragment. Byte-oriented operations exchange base64
-through v0 adapters (`app/backoffice-api/v0-adapters.ts`) until dedicated file transfer APIs exist.
+`/api/v0/…` (`app/backoffice-api/backoffice-api-router.ts`) serves the `@leyway/api` contract. It
+accepts bearer credentials only, never the session cookie: user credentials act with the user's live
+permissions in the requested scope, and installed-app credentials act through their installation,
+inside the scope they were issued for. Both verify against the same JWKS in one pass, distinguished
+by audience. Each operation runs the runtime tool of the same id, so the kernel authorizes it
+exactly as it does in Bash and Codemode; installed apps can emit events only under their own
+`app:<appId>` source. `admin` and `internal` tools are never exposed; `cloudflare` tools wait for
+real Browser Run result schemas in their fragment. Byte-oriented operations exchange base64 through
+v0 adapters (`app/backoffice-api/v0-adapters.ts`) until dedicated file transfer APIs exist.
 
 ## Remote MCP
 

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.prompt.submit` accepts `subagent`, which runs the prompt in a new conversation of the

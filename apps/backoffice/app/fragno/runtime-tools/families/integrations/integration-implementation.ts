@@ -1,4 +1,5 @@
 import type { ApiAuthStatus, ApiConnection, WebhookEndpoint } from "@fragno-dev/api-fragment/types";
+import type { McpAuthStatus, McpTool } from "@fragno-dev/mcp-fragment/types";
 import type {
   IntegrationAuthMethod,
   IntegrationAction,
@@ -9,9 +10,8 @@ import type {
   IntegrationInspection,
   IntegrationOverview,
   IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import type { McpAuthStatus, McpTool } from "@fragno-dev/mcp-fragment/types";
+} from "@leyway/api/v0/integrations";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

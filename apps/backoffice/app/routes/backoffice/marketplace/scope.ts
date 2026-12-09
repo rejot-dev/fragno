@@ -1,8 +1,8 @@
-import type { MarketplaceVisibility } from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceVisibility } from "@leyway/api/v0/marketplace";
 import {
   type BackofficeContextScope,
   backofficeScopeOrganization,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   backofficeRouteScopeFromResolvedScope,

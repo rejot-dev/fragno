@@ -2,7 +2,7 @@ import {
   marketplaceCategorySchema,
   marketplaceListingDetailSchema,
   marketplacePublishedListingInputSchema,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";

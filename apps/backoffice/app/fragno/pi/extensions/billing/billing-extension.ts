@@ -1,10 +1,10 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentConfig } from "@leyway/api/v0/pi";
 import {
   type BackofficeAllocation,
   backofficeAllocationsEqual,
   storedBackofficeAllocationSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 
 import {
   defineDoc,

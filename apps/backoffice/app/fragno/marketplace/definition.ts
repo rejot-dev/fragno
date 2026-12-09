@@ -11,7 +11,7 @@ import {
   type MarketplaceOwner,
   type MarketplacePublishedListingInput,
   type MarketplaceScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";

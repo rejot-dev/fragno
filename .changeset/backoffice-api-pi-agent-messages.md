@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `pi.agent.messages`, which reads an agent's latest messages without tool calls, and

@@ -1,11 +1,8 @@
 import "@fragno-private/design-system/components.css";
 
-import type {
-  AppActionsDeclaration,
-  AppInstallationResourceScope,
-} from "@fragno-dev/backoffice-api/v0/apps";
 import { Button } from "@fragno-private/design-system/controls/button";
 import { AuthorizationScreen } from "@fragno-private/design-system/layout/authorization-screen";
+import type { AppActionsDeclaration, AppInstallationResourceScope } from "@leyway/api/v0/apps";
 import { useState } from "react";
 import {
   Form,

@@ -2,18 +2,12 @@ import { afterAll, assert, beforeAll, expect, test, vi } from "vitest";
 
 import { fileURLToPath } from "node:url";
 
-import {
-  automationEventListResultSchema,
-  type AutomationEvent,
-} from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type {
-  BackofficeRootOwner,
-  BackofficeScopeIdNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { CodemodeExecutor } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
+import { automationEventListResultSchema, type AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeRootOwner, BackofficeScopeIdNames } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import {

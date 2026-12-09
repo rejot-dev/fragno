@@ -1,4 +1,4 @@
-import type { AutomationExternalEntityRef } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationExternalEntityRef } from "@leyway/api/v0/automation";
 import { z } from "zod";
 
 export type ExternalIdentity = AutomationExternalEntityRef;

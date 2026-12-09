@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { homedir } from "node:os";
 import { posix, resolve } from "node:path";
 
+import { FRAGNO_OUTBOX_PAGE_SIZE } from "@fragno-dev/db/outbox";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
@@ -15,8 +16,7 @@ import {
   formatBackofficeScopeSegment,
   mapBackofficeScopeNames,
   parseBackofficeScopeSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { FRAGNO_OUTBOX_PAGE_SIZE } from "@fragno-dev/db/outbox";
+} from "@leyway/api/v0/shared/scope";
 
 import { backofficeDevServerPorts } from "@fragno-private/dev-server-port";
 

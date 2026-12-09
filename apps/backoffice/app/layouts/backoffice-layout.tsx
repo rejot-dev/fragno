@@ -3,7 +3,7 @@ import "@fragno-private/design-system/components.css";
 import {
   backofficeScopeOrganization,
   backofficeScopeProjectOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   type BackofficeNamedProject,

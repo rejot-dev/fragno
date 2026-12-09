@@ -1,7 +1,7 @@
 import {
   backofficeScopeOrganization,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { redirectDocument, type RouterContextProvider } from "react-router";
 
 import {

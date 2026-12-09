@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `events.get` returns the event's `routing`: `matching` until its routes are recorded, then

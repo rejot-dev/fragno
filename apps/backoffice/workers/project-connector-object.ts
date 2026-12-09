@@ -1,9 +1,6 @@
-import {
-  backofficeRootOwnerSchema,
-  backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
 import type { ProjectConnectorFragmentConfig } from "@fragno-dev/project-connector-fragment/definition";
+import { backofficeRootOwnerSchema, backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 
 import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";

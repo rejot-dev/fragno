@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `v0/provisioning` contract and `createBackofficeProvisioningClient` for first-party

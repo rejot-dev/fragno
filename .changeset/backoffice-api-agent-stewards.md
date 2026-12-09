@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: Pi agent definitions report their `steward` (`members`, `package`, or `backoffice` for

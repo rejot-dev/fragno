@@ -1,8 +1,8 @@
-import type { HookScopesListOutput } from "@fragno-dev/backoffice-api/v0/hooks";
+import type { HookScopesListOutput } from "@leyway/api/v0/hooks";
 import {
   type BackofficeContextScope,
   backofficeWorkspaceOrganization,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   backofficeObjectScopePolicy,

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 perf!: build contract schemas on first use. Module-level schemas are now `z.ZodLazy`; use

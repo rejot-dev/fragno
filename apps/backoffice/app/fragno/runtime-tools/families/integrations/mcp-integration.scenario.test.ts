@@ -4,14 +4,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
-import { integrationSetupProgressSchema } from "@fragno-dev/backoffice-api/v0/integrations";
+import { createTestMcpServer, type TestMcpServer } from "@fragno-dev/mcp-fragment/testing";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
+import { integrationSetupProgressSchema } from "@leyway/api/v0/integrations";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { createTestMcpServer, type TestMcpServer } from "@fragno-dev/mcp-fragment/testing";
+} from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";
 import {

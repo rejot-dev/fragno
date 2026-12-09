@@ -1,13 +1,13 @@
 {
-  "name": "@fragno-dev/backoffice-api",
+  "name": "@leyway/api",
   "version": "0.0.0",
-  "description": "Versioned contract for the Backoffice HTTP API: operations, zod schemas, and OpenAPI.",
-  "homepage": "https://fragno.dev",
+  "description": "Versioned contract for the Leyway HTTP API: operations, zod schemas, and OpenAPI.",
+  "homepage": "https://leyway.com",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/rejot-dev/fragno.git",
-    "directory": "packages/backoffice-api"
+    "directory": "packages/leyway-api"
   },
   "files": [
     "dist",

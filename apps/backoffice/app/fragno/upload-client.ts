@@ -1,7 +1,7 @@
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { FragnoPublicClientConfig } from "@fragno-dev/core/client";
 import { createUploadHelpers } from "@fragno-dev/upload/helpers";
 import { createUploadFragmentClient } from "@fragno-dev/upload/react";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 
 import type { UploadHelpers } from "@fragno-dev/upload";
 

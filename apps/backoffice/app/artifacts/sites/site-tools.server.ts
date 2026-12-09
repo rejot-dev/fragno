@@ -1,11 +1,11 @@
-import type { AutomationActor } from "@fragno-dev/backoffice-api/v0/automation";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { CodemodeToolResult } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import { encodeCodemodeError } from "@fragno-dev/codemode/execution/codemode-errors";
 import { createCodemodeDispatchers } from "@fragno-dev/codemode/host/codemode-tool-dispatcher";
 import { resolveProvider } from "@fragno-dev/codemode/runtime-api";
+import type { AutomationActor } from "@leyway/api/v0/automation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import {
   createBackofficeSystemExecution,

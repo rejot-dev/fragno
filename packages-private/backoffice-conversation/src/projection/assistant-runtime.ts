@@ -1,15 +1,15 @@
-import type { PiAgentQueueEntry } from "@fragno-dev/backoffice-api/v0/pi";
-import { piCompactionSummary } from "@fragno-dev/backoffice-api/v0/pi-conversation/compaction-summary";
+import type { PiAgentQueueEntry } from "@leyway/api/v0/pi";
+import { piCompactionSummary } from "@leyway/api/v0/pi-conversation/compaction-summary";
 import {
   type PiAgentNotification,
   parsePiNotificationRequest,
   PI_NOTIFICATION_ENTRY_KIND,
   type PiNotificationReference,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+} from "@leyway/api/v0/pi-conversation/notification-entry";
 import {
   parsePiAgentPrompt,
   type PiAgentAttachment,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
+} from "@leyway/api/v0/pi-conversation/prompt-attachments";
 
 import type { AppendMessage, QueueItemState, ThreadMessageLike } from "@assistant-ui/react";
 import type { Message as PiDurableMessage } from "@earendil-works/pi-ai";

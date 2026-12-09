@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `workflow_instance_exists` route skip reason, for a `start_workflow` route whose

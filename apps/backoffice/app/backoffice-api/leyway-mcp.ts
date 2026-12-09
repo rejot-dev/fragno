@@ -1,5 +1,5 @@
-import { codemodeCallsSchema } from "@fragno-dev/backoffice-api/v0/pi";
 import { codemodeLogLineSchema } from "@fragno-dev/codemode/runtime-api";
+import { codemodeCallsSchema } from "@leyway/api/v0/pi";
 import { z } from "zod";
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";

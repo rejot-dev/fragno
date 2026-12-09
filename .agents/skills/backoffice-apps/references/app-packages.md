@@ -35,9 +35,9 @@ marketplace/<package slug>/
 ```
 
 - Read the folder in one pure module, validated with `marketplacePackageDeclarationSchema` and
-  `marketplaceListingMetadataSchema` from `@fragno-dev/backoffice-api/v0/marketplace`. The worker
-  bundles the files with an exhaustive `import.meta.glob` (`.marketplace/` is hidden); the setup
-  script reads them from disk, since `tsx` has no glob.
+  `marketplaceListingMetadataSchema` from `@leyway/api/v0/marketplace`. The worker bundles the files
+  with an exhaustive `import.meta.glob` (`.marketplace/` is hidden); the setup script reads them
+  from disk, since `tsx` has no glob.
 - Write the app's event source as `{{eventSource}}` and replace it with `app:<appId>` when
   publishing: each Backoffice assigns its own app ID.
 - Bump `version` with every change under `package/`. Published versions are immutable: publishing a

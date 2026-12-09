@@ -1,5 +1,5 @@
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { FragnoPublicConfigWithDatabase } from "@fragno-dev/db";

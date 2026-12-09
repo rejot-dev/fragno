@@ -12,7 +12,7 @@ import {
   formatBackofficeScopeSegment,
   parseBackofficeScopeRouteParams,
   parseBackofficeScopeSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 type BackofficeRouteScopeNames = {
   organization: { orgSlug: string };

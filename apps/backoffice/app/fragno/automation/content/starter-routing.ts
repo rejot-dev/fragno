@@ -1,7 +1,7 @@
 import type {
   AutomationForwardEventAction,
   AutomationRouteCreateInput,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 
 const forwardToSubjectOrgAction = (): AutomationForwardEventAction => ({
   kind: "forward_event",

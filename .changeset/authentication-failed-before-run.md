@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 fix: document that `authentication_failed` is answered before an operation runs, including for a

@@ -1,6 +1,6 @@
 import type { Context } from "@earendil-works/chord/context";
 import { copyJson } from "@earendil-works/chord/json";
-import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { storedBackofficeAllocationSchema } from "@leyway/api/v0/shared/allocation";
 
 import {
   defineDoc,

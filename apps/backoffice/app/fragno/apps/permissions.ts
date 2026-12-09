@@ -1,4 +1,4 @@
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 /** App permission equality is independent of declaration or approval order. */
 export function appPermissionsEqual(

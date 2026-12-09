@@ -1,4 +1,4 @@
-import { backofficeAppInstallationClaimRequestSchema } from "@fragno-dev/backoffice-api/v0/apps";
+import { backofficeAppInstallationClaimRequestSchema } from "@leyway/api/v0/apps";
 
 import { verifyAppInstallationCode } from "@/fragno/auth/token-lifecycle";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";

@@ -1,4 +1,4 @@
-import { parseBackofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { parseBackofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 
 import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { scopedPublicFragmentPathSuffix } from "@/fragno/scoped-public-fragment-routes";

@@ -1,9 +1,9 @@
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import {
   type BackofficeRoutableScope,
   backofficeRoutableScopeSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 
 import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";

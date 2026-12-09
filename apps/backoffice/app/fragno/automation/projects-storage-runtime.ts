@@ -1,11 +1,11 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { projectSlugSchema } from "@fragno-dev/backoffice-api/v0/projects";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { projectSlugSchema } from "@leyway/api/v0/projects";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import {
   type BackofficeContextScope,
   type BackofficeProjectOwner,
   type BackofficeScopeIdNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import type { Cursor, DatabaseServiceContext } from "@fragno-dev/db";
 

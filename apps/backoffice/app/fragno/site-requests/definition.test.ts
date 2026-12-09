@@ -1,6 +1,6 @@
 import { afterAll, assert, describe, test } from "vitest";
 
-import type { ArtifactSiteLogEntry } from "@fragno-dev/backoffice-api/v0/artifacts";
+import type { ArtifactSiteLogEntry } from "@leyway/api/v0/artifacts";
 
 import { instantiate } from "@fragno-dev/core";
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";

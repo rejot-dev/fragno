@@ -32,7 +32,7 @@ mapping, state the assumption up front, naming the Leyway organization if given,
 For the shared connection, treat the platform itself as the tenant in the install-and-claim flow;
 its own roles still govern which users can use the integration.
 
-Read the [public API contract](../../../packages/backoffice-api/README.md) and
+Read the [public API contract](../../../packages/leyway-api/README.md) and
 [apps and installations](../../../apps/backoffice/app/fragno/apps/README.md). Choose the app's
 trust, recorded in its registration as `trust.kind`:
 
@@ -97,9 +97,9 @@ paths distinct:
 | Claim an installation                       | App OAuth `client_credentials` token        | `POST /api/backoffice/app-installations/claim`                        |
 | First-party only: provision tenants, invite | App OAuth `client_credentials` token        | Directly call `createBackofficeProvisioningClient`                    |
 
-Import the clients from `@fragno-dev/backoffice-api/v0/client`. Their operation schemas and types
-live in the versioned family modules; import those definitions instead of inventing response types
-or calling Backoffice's private fragment routes. Supply the server's `fetch` at the transport edge.
+Import the clients from `@leyway/api/v0/client`. Their operation schemas and types live in the
+versioned family modules; import those definitions instead of inventing response types or calling
+Backoffice's private fragment routes. Supply the server's `fetch` at the transport edge.
 
 The exchange is `POST /api/backoffice/execution-token`, with an OAuth bearer and
 `{ scope: { kind: "org", orgId } }` (or another explicit scope inside the installation). Its
@@ -127,8 +127,8 @@ key, the renewal, and what callers see after an uninstall.
 
 ### Scope and failure handling
 
-- Construct scopes with `@fragno-dev/backoffice-api/v0/shared/scope`. The typed client serializes
-  them. An owner's scope does not reach its installed apps' private workspaces.
+- Construct scopes with `@leyway/api/v0/shared/scope`. The typed client serializes them. An owner's
+  scope does not reach its installed apps' private workspaces.
 - Request only the operation permissions the product uses. OAuth scopes, requested API permissions,
   and first-party provisioning permissions are three different declarations.
 - Distinguish reauthorization, forbidden access, outages, and programming/configuration failures. At
@@ -186,8 +186,8 @@ production Durable Object code on
 configured with the app's trust; it checks the public schemas, but does not prove the real provider
 or kernel. Extend it where the app calls what it does not serve yet. An app in another repository
 cannot import these private packages: give its server client an injected `fetch`, and back it in
-tests with a fake that parses requests and answers with the published `@fragno-dev/backoffice-api`
-schemas. For changes to Backoffice itself, extend the scenarios the branch names.
+tests with a fake that parses requests and answers with the published `@leyway/api` schemas. For
+changes to Backoffice itself, extend the scenarios the branch names.
 
 Cover each implemented boundary with a user flow and final-state assertions, plus the branch's
 cases:

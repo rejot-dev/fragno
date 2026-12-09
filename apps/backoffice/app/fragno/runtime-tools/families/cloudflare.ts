@@ -1,4 +1,3 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import {
   browserRunCaptureInputSchema,
   browserRunCrawlActionInputSchema,
@@ -6,6 +5,7 @@ import {
   type BrowserRunCaptureInput,
   type BrowserRunCrawlActionInput,
 } from "@fragno-dev/cloudflare-fragment/browser-run";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import {

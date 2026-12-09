@@ -11,8 +11,8 @@ import type {
   BackofficeAppInstallationMutationResult,
   BackofficeAppInstallationPage,
   BackofficeAppInstallationPageInput,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/apps";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 import { defineFragment } from "@fragno-dev/core";
 import { decodeCursor, withDatabase, type HookContext, type HookFn } from "@fragno-dev/db";

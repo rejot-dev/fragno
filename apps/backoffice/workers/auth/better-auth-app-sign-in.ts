@@ -1,5 +1,5 @@
 import { defineRequestState } from "@better-auth/core/context";
-import type { AppBranding } from "@fragno-dev/backoffice-api/v0/apps";
+import type { AppBranding } from "@leyway/api/v0/apps";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";

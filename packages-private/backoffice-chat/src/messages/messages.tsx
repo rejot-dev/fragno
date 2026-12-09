@@ -1,8 +1,3 @@
-import type { CodemodeRun } from "@fragno-dev/backoffice-api/v0/pi-conversation/codemode-result";
-import type {
-  PiAgentNotification,
-  PiNotificationReference,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
 import {
   notificationRequestLabel,
   type PiAssistantMessageMetadata,
@@ -32,6 +27,11 @@ import {
 import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import { WorkingIndicator } from "@fragno-private/design-system/feedback/working-indicator";
+import type { CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
+import type {
+  PiAgentNotification,
+  PiNotificationReference,
+} from "@leyway/api/v0/pi-conversation/notification-entry";
 import { Fragment } from "react";
 
 import { MessagePrimitive, useAuiState } from "@assistant-ui/react";

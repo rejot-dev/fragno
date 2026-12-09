@@ -1,7 +1,4 @@
-import type {
-  OrganizationAccessRecord,
-  OrganizationRole,
-} from "@fragno-dev/backoffice-api/v0/organization";
+import type { OrganizationAccessRecord, OrganizationRole } from "@leyway/api/v0/organization";
 
 import type { MembershipThrough } from "./directory";
 

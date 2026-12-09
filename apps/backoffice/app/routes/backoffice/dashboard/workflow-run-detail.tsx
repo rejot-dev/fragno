@@ -1,7 +1,7 @@
-import type { BillingAiCost } from "@fragno-dev/backoffice-api/v0/billing";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { WorkflowRunTimeline } from "@fragno-private/design-system/workflow-runs/workflow-run-timeline";
+import type { BillingAiCost } from "@leyway/api/v0/billing";
 import { useMemo, type ReactNode } from "react";
 
 import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";

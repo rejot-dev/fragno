@@ -5,7 +5,7 @@ import {
   type PackageInstallation,
   type PackagesImportLegacyInput,
   type PackagesImportLegacyResult,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import type { createAutomationFragment } from "./index";

@@ -1,7 +1,7 @@
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { type BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { type BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { DatabaseHandlerTx } from "@fragno-dev/db";
 

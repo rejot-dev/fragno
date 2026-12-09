@@ -2,7 +2,7 @@
 
 import { afterEach, assert, describe, expect, test } from "vitest";
 
-import { backofficeScopeProjectOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
 import { useState } from "react";
 import {
   createMemoryRouter,

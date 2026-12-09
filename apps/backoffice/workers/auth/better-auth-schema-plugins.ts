@@ -1,4 +1,4 @@
-import { backofficeJurisdictionSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeJurisdictionSchema } from "@leyway/api/v0/shared/scope";
 import type { BetterAuthPlugin } from "better-auth";
 import { admin } from "better-auth/plugins/admin";
 import { jwt } from "better-auth/plugins/jwt";

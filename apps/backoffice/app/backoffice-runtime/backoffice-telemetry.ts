@@ -1,8 +1,3 @@
-import {
-  backofficeScopeOrganization,
-  backofficeScopePathSegment,
-  type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { CodemodeWireError } from "@fragno-dev/codemode/execution/codemode-error-contract";
 import type { DurableHooksLostAlarm } from "@fragno-dev/db/dispatchers/cloudflare-do";
 import type {
@@ -11,6 +6,11 @@ import type {
   StuckHookProcessingInfo,
 } from "@fragno-dev/db/hooks";
 import type { WorkflowTerminalHookPayload } from "@fragno-dev/workflows/workflow";
+import {
+  backofficeScopeOrganization,
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 
 import type { HookContext } from "@fragno-dev/db";
 

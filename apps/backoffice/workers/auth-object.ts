@@ -1,4 +1,5 @@
-import type { AccountProfile, OAuthConsentPage } from "@fragno-dev/backoffice-api/v0/account";
+import { DurableObjectDialect } from "@fragno-dev/db/dialects/durable-object";
+import type { AccountProfile, OAuthConsentPage } from "@leyway/api/v0/account";
 import {
   type OrganizationAccessRecord,
   type OrganizationRole,
@@ -7,8 +8,8 @@ import {
   type OrganizationMemberPage,
   type OrganizationMembershipRecord,
   type OrganizationRecord,
-} from "@fragno-dev/backoffice-api/v0/organization";
-import type { PiAgentWatchTicket } from "@fragno-dev/backoffice-api/v0/pi";
+} from "@leyway/api/v0/organization";
+import type { PiAgentWatchTicket } from "@leyway/api/v0/pi";
 import {
   acceptInvitationInputSchema,
   createInvitationInputSchema,
@@ -25,9 +26,9 @@ import {
   type ProvisionOrganizationForInviteeResult,
   type ProvisionOrganizationInput,
   type ProvisionOrganizationResult,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { DirectoryPageInput } from "@fragno-dev/backoffice-api/v0/shared/pagination";
+} from "@leyway/api/v0/provisioning";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
 import {
   type BackofficeContextScope,
   backofficeContextScopesEqual,
@@ -37,8 +38,7 @@ import {
   type BackofficeScopeIdNames,
   backofficeScopeOrganization,
   backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { DurableObjectDialect } from "@fragno-dev/db/dialects/durable-object";
+} from "@leyway/api/v0/shared/scope";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Kysely } from "kysely";

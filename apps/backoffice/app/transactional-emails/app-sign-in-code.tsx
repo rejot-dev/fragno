@@ -1,9 +1,9 @@
-import type { AppBranding } from "@fragno-dev/backoffice-api/v0/apps";
 import {
   EmailCode,
   EmailParagraph,
   TransactionalEmail,
 } from "@fragno-private/design-system/brand/transactional-email";
+import type { AppBranding } from "@leyway/api/v0/apps";
 
 import type { ResendSendEmailInput } from "@fragno-dev/resend-fragment";
 

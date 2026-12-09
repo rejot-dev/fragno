@@ -3,8 +3,8 @@ import {
   marketplacePackageDeclarationSchema,
   marketplaceVersionSchema,
   type MarketplaceListingMetadata,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/marketplace";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import { BOOKKEEPER_AGENT_NAME, BOOKKEEPING_APP_SLUG } from "./connection";

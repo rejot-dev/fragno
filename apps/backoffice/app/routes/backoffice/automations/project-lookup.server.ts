@@ -1,7 +1,4 @@
-import type {
-  BackofficeProjectOwner,
-  BackofficeScopeIdNames,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeProjectOwner, BackofficeScopeIdNames } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { createAutomationsRouteCaller } from "@/fragno/automation/route-callers";

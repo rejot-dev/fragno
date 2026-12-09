@@ -1,14 +1,11 @@
-import type {
-  AutomationForwardAccept,
-  AutomationForwardSenders,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import type { AutomationForwardAccept, AutomationForwardSenders } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 import {
   type BackofficeContextScope,
   backofficeScopeReferenceCodec,
   backofficeScopeRootOwner,
   formatBackofficeScopeSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { evaluateAutomationEventMatcher } from "./routing";
 

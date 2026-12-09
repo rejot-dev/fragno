@@ -1,4 +1,4 @@
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { redirect, type RouterContextProvider } from "react-router";
 
 import { siteHostOrigin, siteUrl } from "@/artifacts/sites/site-host-names";

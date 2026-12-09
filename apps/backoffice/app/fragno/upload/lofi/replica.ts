@@ -1,12 +1,12 @@
 import {
-  type BackofficeRoutableScope,
-  backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import {
   lofiSqliteReadViews,
   type LofiSqliteClient,
   type LofiSqliteViewResult,
 } from "@fragno-dev/lofi/sqlite";
+import {
+  type BackofficeRoutableScope,
+  backofficeScopePathSegment,
+} from "@leyway/api/v0/shared/scope";
 import { useMemo } from "react";
 
 import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-codec";

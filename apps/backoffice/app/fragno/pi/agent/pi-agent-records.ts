@@ -1,4 +1,4 @@
-import type { PiAgentDefinition } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentDefinition } from "@leyway/api/v0/pi";
 
 import { compareEventOrder } from "@/fragno/automation/event-order";
 import {

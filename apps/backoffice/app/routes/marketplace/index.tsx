@@ -1,10 +1,5 @@
 import "@fragno-private/design-system/components.css";
 
-import {
-  MARKETPLACE_MAX_PAGE_SIZE,
-  marketplaceSearchInputSchema,
-  type MarketplaceListing,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
 import { ButtonLink } from "@fragno-private/design-system/controls/button";
 import {
   PillArrow,
@@ -22,6 +17,11 @@ import {
   LandingHeader,
 } from "@fragno-private/design-system/layout/landing-header";
 import { useScrolled } from "@fragno-private/design-system/layout/use-scrolled";
+import {
+  MARKETPLACE_MAX_PAGE_SIZE,
+  marketplaceSearchInputSchema,
+  type MarketplaceListing,
+} from "@leyway/api/v0/marketplace";
 import { Form, Link } from "react-router";
 
 import { MarketplaceListingCard } from "@/components/marketplace/listing-card";

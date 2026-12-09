@@ -1,7 +1,7 @@
 import { afterEach, assert, describe, expect, test } from "vitest";
 
-import { backofficeContextScopesEqual } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { createWorkflowsTestHarness, createWorkflowsTestRuntime } from "@fragno-dev/workflows/test";
+import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";
 

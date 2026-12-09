@@ -1,4 +1,4 @@
-import { MODELS_EXTRACT_FILE_LIMITS, type ModelsFile } from "@fragno-dev/backoffice-api/v0/models";
+import { MODELS_EXTRACT_FILE_LIMITS, type ModelsFile } from "@leyway/api/v0/models";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { PiExtractionFile } from "@/fragno/pi/agent/openai-extraction";

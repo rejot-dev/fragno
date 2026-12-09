@@ -1,4 +1,4 @@
-import type { MarketplaceScope } from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceScope } from "@leyway/api/v0/marketplace";
 
 import type { BackofficeFragmentRuntimeOptions } from "@/backoffice-runtime/fragment-runtime";
 

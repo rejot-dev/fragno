@@ -2,8 +2,8 @@ import { assert, expect, test } from "vitest";
 
 import { createHmac } from "node:crypto";
 
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { Resend } from "resend";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

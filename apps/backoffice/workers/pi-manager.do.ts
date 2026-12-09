@@ -1,4 +1,4 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActors } from "@leyway/api/v0/automation";
 import { DurableObject } from "cloudflare:workers";
 
 import type { PiManagerCommands } from "@/backoffice-runtime/object-registry";

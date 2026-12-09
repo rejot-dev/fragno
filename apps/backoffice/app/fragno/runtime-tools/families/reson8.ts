@@ -1,4 +1,4 @@
-import { reson8TranscribeInputSchema } from "@fragno-dev/backoffice-api/v0/reson8";
+import { reson8TranscribeInputSchema } from "@leyway/api/v0/reson8";
 import type { z } from "zod";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";

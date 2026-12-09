@@ -2,11 +2,11 @@ import {
   marketplaceListingIdSchema,
   marketplaceVersionSchema,
   type MarketplaceScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import {
   type BackofficeRoutableScope,
   backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { marketplaceScopeKey } from "@/fragno/marketplace/owner";
 import { sha256Hex } from "@/lib/crypto";

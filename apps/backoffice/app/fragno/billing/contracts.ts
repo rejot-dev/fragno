@@ -4,15 +4,15 @@ import type {
   billingAllocationBranchOutputSchema,
   billingAllocationNodeInputSchema as billingAllocationNodeApiInputSchema,
   billingAllocationNodeOutputSchema,
-} from "@fragno-dev/backoffice-api/v0/billing";
+} from "@leyway/api/v0/billing";
 import {
   type BackofficeAllocationOwner,
   storedBackofficeAllocationSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 export const billingMeterSchema = z.string().trim().min(1).max(100);

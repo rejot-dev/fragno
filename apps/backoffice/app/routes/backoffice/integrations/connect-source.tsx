@@ -1,9 +1,6 @@
-import type {
-  IntegrationOverview,
-  IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
 import { ActionItem, ActionItemLink } from "@fragno-private/design-system/controls/action-item";
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
+import type { IntegrationOverview, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
 import { useEffect } from "react";
 import {
   Form,

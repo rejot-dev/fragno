@@ -4,8 +4,8 @@ import type {
   ArtifactSiteResponse,
   ArtifactSiteVisitedLogEntry,
   ArtifactSiteVisitEvent,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/artifacts";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { DurableObject } from "cloudflare:workers";
 
 import type { SiteEvent, SiteProbeEvent } from "@/artifacts/sites/site-events";

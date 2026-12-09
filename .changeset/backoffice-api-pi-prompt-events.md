@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: remove `pi.prompt.run` and `pi.submission.get`, and drop the conversation `view` from

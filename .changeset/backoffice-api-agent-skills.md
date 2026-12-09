@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: Pi agent definitions name `skills` folders, such as a share's, whose skills the agent is

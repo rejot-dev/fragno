@@ -1,6 +1,6 @@
 import { assert, describe, it } from "vitest";
 
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
 
 import { automationRouteScriptLink } from "./route-links";
 

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.prompt.get` tells where a prompt submitted with a request ID stands: queued, running,

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 fix: `packages.importLegacy` keeps a `marketplace-lock.json` that changes while importing, reporting

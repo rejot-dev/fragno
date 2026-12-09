@@ -2,11 +2,11 @@ import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resourc
 import type {
   AppInstallationExternalAccount,
   AppInstallationResourceScope,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 import {
   backofficeScopeRootOwner,
   type BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import type { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { z } from "zod";

@@ -3,7 +3,7 @@ import { assert, describe, expect, test } from "vitest";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 
 import {
   BACKOFFICE_AUTHORITY_ROLE_GRANTS,

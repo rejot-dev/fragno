@@ -1,4 +1,4 @@
-import type { BackofficeJurisdiction } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 /*
  * Pi terminal action handler — the server side of the terminal. Given a posted
  * form (a `run-command` or `autocomplete-path` intent) and the active org, it

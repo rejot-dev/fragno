@@ -7,7 +7,7 @@ import type {
   BackofficeAppInstallationAccessInput,
   BackofficeAppInstallationActionsApprovalInput,
   BackofficeAppInstallationClaimResult,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 import { DurableObject } from "cloudflare:workers";
 
 import type {

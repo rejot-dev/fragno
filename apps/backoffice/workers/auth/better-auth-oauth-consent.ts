@@ -1,6 +1,6 @@
 import { defineRequestState } from "@better-auth/core/context";
 import { decodeBasicCredentials } from "@better-auth/core/oauth2";
-import type { OAuthConsentPage } from "@fragno-dev/backoffice-api/v0/account";
+import type { OAuthConsentPage } from "@leyway/api/v0/account";
 import type { AuthContext, BetterAuthPlugin } from "better-auth";
 import {
   APIError,

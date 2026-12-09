@@ -1,10 +1,7 @@
-import type { AppActionTokenClaims } from "@fragno-dev/backoffice-api/v0/app-actions";
-import type { BackofficeApp } from "@fragno-dev/backoffice-api/v0/apps";
-import type {
-  IntegrationConnection,
-  IntegrationInspection,
-} from "@fragno-dev/backoffice-api/v0/integrations";
-import { backofficeScopeRootOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AppActionTokenClaims } from "@leyway/api/v0/app-actions";
+import type { BackofficeApp } from "@leyway/api/v0/apps";
+import type { IntegrationConnection, IntegrationInspection } from "@leyway/api/v0/integrations";
+import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 
 import { isBackofficeUnavailableError } from "@/backoffice-runtime/kernel";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";

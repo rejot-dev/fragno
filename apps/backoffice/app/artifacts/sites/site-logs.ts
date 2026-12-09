@@ -1,5 +1,5 @@
-import type { ArtifactSiteLogEntry } from "@fragno-dev/backoffice-api/v0/artifacts";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { ArtifactSiteLogEntry } from "@leyway/api/v0/artifacts";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { SiteProbe } from "./site-data";
 

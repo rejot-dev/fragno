@@ -1,8 +1,5 @@
-import {
-  automationPrincipalActorSchema,
-  type AutomationActor,
-} from "@fragno-dev/backoffice-api/v0/automation";
 import type { WorkerBundle } from "@fragno-dev/codemode/compiler/worker-bundle";
+import { automationPrincipalActorSchema, type AutomationActor } from "@leyway/api/v0/automation";
 import { z } from "zod";
 
 import { builtJavaScriptModuleSchema } from "@/fragno/codemode/built-javascript-module";

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `BackofficeAllocation` holds each owner's labels under its own key: `app:<appId>` for an

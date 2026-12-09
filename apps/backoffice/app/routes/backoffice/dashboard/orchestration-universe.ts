@@ -1,8 +1,3 @@
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
-import {
-  backofficeScopePathSegment,
-  type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type {
   OrchestrationEvent,
   OrchestrationGraph,
@@ -14,6 +9,11 @@ import type {
   OrchestrationUniverse,
   OrchestrationUniverseScopeStatus,
 } from "@fragno-private/design-system/orchestration/orchestration-universe-model";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 
 import { scopeIdentity } from "@/fragno/automation/forward-accepts";
 import type { ProjectWiring } from "@/fragno/automation/project-wiring";

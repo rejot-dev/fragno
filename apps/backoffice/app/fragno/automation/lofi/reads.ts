@@ -1,16 +1,13 @@
-import type {
-  AutomationForwardAccept,
-  AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import type { AnyTable } from "@fragno-dev/db/schema";
+import { lofiSqliteTableName, type LofiSqliteReader } from "@fragno-dev/lofi/sqlite";
+import { workflowsSchema } from "@fragno-dev/workflows/schema";
+import type { AutomationForwardAccept, AutomationRouteDefinition } from "@leyway/api/v0/automation";
 import type {
   AutomationEvent,
   AutomationEventCausation,
   AutomationRouteDispatchOutcome,
-} from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { AnyTable } from "@fragno-dev/db/schema";
-import { lofiSqliteTableName, type LofiSqliteReader } from "@fragno-dev/lofi/sqlite";
-import { workflowsSchema } from "@fragno-dev/workflows/schema";
+} from "@leyway/api/v0/events";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import {
   PI_AUTOMATION_SOURCE,

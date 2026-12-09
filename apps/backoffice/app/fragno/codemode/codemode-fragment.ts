@@ -1,9 +1,3 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
-import {
-  type BackofficeAllocation,
-  storedBackofficeAllocationSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type {
   CodemodeActivation,
   CodemodeCompletion,
@@ -17,6 +11,12 @@ import {
 import type { CodemodeToolCall } from "@fragno-dev/codemode/host/codemode-host-capabilities";
 import type { CodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import { column, idColumn, schema, type Column, type FragnoId } from "@fragno-dev/db/schema";
+import type { AutomationActors } from "@leyway/api/v0/automation";
+import {
+  type BackofficeAllocation,
+  storedBackofficeAllocationSchema,
+} from "@leyway/api/v0/shared/allocation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { defineFragment, instantiate } from "@fragno-dev/core";
 import {

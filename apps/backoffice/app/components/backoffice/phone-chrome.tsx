@@ -1,4 +1,3 @@
-import { backofficeScopeProjectOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
 import { Button } from "@fragno-private/design-system/controls/button";
 import { Icon } from "@fragno-private/design-system/icon";
@@ -10,6 +9,7 @@ import {
   type NavigationItem,
 } from "@fragno-private/design-system/navigation/navigation-item";
 import { Sheet, SheetSection } from "@fragno-private/design-system/overlays/sheet";
+import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
 import { useState } from "react";
 import { useLocation } from "react-router";
 

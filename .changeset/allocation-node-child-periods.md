@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `billing.allocations.branch`, which reads a node's children in `children.periods`, which

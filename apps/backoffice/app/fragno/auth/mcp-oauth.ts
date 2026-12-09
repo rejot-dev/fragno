@@ -1,4 +1,4 @@
-import type { BackofficeUserContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 export const LEYWAY_MCP_PATH = "/api/v0/mcp";

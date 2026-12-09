@@ -1,9 +1,9 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 // Ada Labs triages its support requests with a workflow: each request it receives is filed with a
 // priority. `pnpm scenario-server` serves Backoffice from this scenario, and its view follows Ada
 // through the app as the requests come in.
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { allLocalObjects } from "../../../app/backoffice-runtime/all-local-objects";
 import {

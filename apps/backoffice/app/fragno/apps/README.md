@@ -382,10 +382,9 @@ the `actor` (the Backoffice user behind the call, or `installation` for automate
 usable as an idempotency key, and the SHA-256 of the exact body. A 2xx JSON answer must match the
 output schema; any other status fails the call with the answer's `message`.
 
-Apps verify requests with `createAppActionVerifier` from
-`@fragno-dev/backoffice-api/v0/app-actions`, which checks the signature against Backoffice's JWKS,
-the audience, expiry, and body hash, and parses the body. Bookkeeping's
-`workers/backoffice/actions.ts` is a complete endpoint.
+Apps verify requests with `createAppActionVerifier` from `@leyway/api/v0/app-actions`, which checks
+the signature against Backoffice's JWKS, the audience, expiry, and body hash, and parses the body.
+Bookkeeping's `workers/backoffice/actions.ts` is a complete endpoint.
 
 ## App packages
 
@@ -465,8 +464,8 @@ Backoffice organization for a new Bookkeeping workspace, and brings its users in
 operation is `POST /api/v0/provisioning/<operationId>` with the app's client-credentials token,
 needs the provisioning permission of the same name in the app's trust, and is idempotent: repeating
 a call returns what the first one made, with `created: false` where it creates. Calls whose outcome
-is unknown can therefore be retried. The contract and a client live in
-`@fragno-dev/backoffice-api/v0/provisioning` and `createBackofficeProvisioningClient`.
+is unknown can therefore be retried. The contract and a client live in `@leyway/api/v0/provisioning`
+and `createBackofficeProvisioningClient`.
 
 | Operation                           | Does                                                                                                                                                                                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -650,7 +649,7 @@ installation:
    approved project, or its own workspace (below), receiving a 15-minute app-bound credential. A
    personal installation acts for its owner only: no one else can authorize it for that scope.
 5. It calls the versioned API (`POST /api/v0/scopes/:scope/<operationId>`) with that credential,
-   e.g. with `createBackofficeApiClient` from `@fragno-dev/backoffice-api/v0/client`.
+   e.g. with `createBackofficeApiClient` from `@leyway/api/v0/client`.
 
 Every protected operation resolves the installation live. Acting for a member requires the member's
 current permissions **and** the installation's grants; acting as the installation requires its

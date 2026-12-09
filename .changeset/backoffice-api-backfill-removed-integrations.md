@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `integrations.backfillConnectionEvents` records `disconnected` for connections whose

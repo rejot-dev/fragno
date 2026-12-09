@@ -1,18 +1,18 @@
-import type { BackofficeApi, BackofficeApiImplementation } from "@fragno-dev/backoffice-api/api";
-import { createOpenApiDocument } from "@fragno-dev/backoffice-api/openapi";
-import { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
+import type { BackofficeApi, BackofficeApiImplementation } from "@leyway/api/api";
+import { createOpenApiDocument } from "@leyway/api/openapi";
+import { backofficeApiV0 } from "@leyway/api/v0";
 import {
   BACKOFFICE_ALLOCATION_HEADER,
   type BackofficeAllocationRequest,
   backofficeAllocationRequestSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
+} from "@leyway/api/v0/shared/allocation";
+import { piAgentNameSchema } from "@leyway/api/v0/shared/pi-agent-name";
 import {
   type BackofficeContextScope,
   backofficeContextScopesEqual,
   backofficeScopeContains,
   parseBackofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 

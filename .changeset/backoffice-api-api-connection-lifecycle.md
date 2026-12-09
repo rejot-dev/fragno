@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: page `api.connections.list` with a cursor, report mode-specific API auth status, and validate

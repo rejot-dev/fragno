@@ -1,5 +1,5 @@
-import { parseBackofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { absoluteFilePathSchema } from "@fragno-private/backoffice-ui/absolute-file-path";
+import { parseBackofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import type { Element, Root as HastRoot } from "hast";
 import type { Link, PhrasingContent, Root as MdastRoot, Text } from "mdast";
 import { defaultRehypePlugins, defaultRemarkPlugins, type StreamdownProps } from "streamdown";

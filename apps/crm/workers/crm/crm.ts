@@ -2,7 +2,7 @@ import {
   BackofficeApiRequestError,
   BackofficeApiUnreachableError,
   type BackofficeApiClient,
-} from "@fragno-dev/backoffice-api/v0/client";
+} from "@leyway/api/v0/client";
 import { DurableObject } from "cloudflare:workers";
 
 import { installAgentPackage, installsAgent } from "../backoffice/agent-package";

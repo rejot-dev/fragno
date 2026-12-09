@@ -1,9 +1,6 @@
 import { assert, describe, expect, test } from "vitest";
 
-import type {
-  MarketplaceCategory,
-  MarketplaceOwner,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceCategory, MarketplaceOwner } from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

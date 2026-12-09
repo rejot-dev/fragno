@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `pi.agent.create` returns `resolvedModel`, the model the created agent runs, which names the

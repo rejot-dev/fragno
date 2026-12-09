@@ -1,4 +1,4 @@
-import type { AppBranding } from "@fragno-dev/backoffice-api/v0/apps";
+import type { AppBranding } from "@leyway/api/v0/apps";
 import { redirect, type RouterContextProvider } from "react-router";
 import { z } from "zod";
 

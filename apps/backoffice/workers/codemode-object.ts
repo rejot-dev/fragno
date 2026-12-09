@@ -1,9 +1,3 @@
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
-import { storedBackofficeAllocationSchema } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import {
-  backofficeContextScopesEqual,
-  type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type {
   CodemodeCompletion,
   CodemodeExecutor,
@@ -16,6 +10,12 @@ import {
 import { observeCodemodeToolCalls } from "@fragno-dev/codemode/host/codemode-host-capabilities";
 import type { CodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import type { AutomationEvent } from "@leyway/api/v0/events";
+import { storedBackofficeAllocationSchema } from "@leyway/api/v0/shared/allocation";
+import {
+  backofficeContextScopesEqual,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 import { z } from "zod";
 

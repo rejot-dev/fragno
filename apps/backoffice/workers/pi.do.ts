@@ -1,6 +1,6 @@
 import { boundOutput } from "@earendil-works/chord/output";
-import type { PiAgentConfig, PiAgentEntryRange } from "@fragno-dev/backoffice-api/v0/pi";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
+import type { PiAgentConfig, PiAgentEntryRange } from "@leyway/api/v0/pi";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
 import { DurableObject } from "cloudflare:workers";
 import type { PostHog } from "posthog-node";
 import type { z } from "zod";
@@ -184,7 +184,7 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
     }
     const [{ piAgentConfigSchema }, { verifyAuthorizedBackofficeObjectRequest }] =
       await Promise.all([
-        import("@fragno-dev/backoffice-api/v0/pi"),
+        import("@leyway/api/v0/pi"),
         import("@/backoffice-runtime/internal-object-request"),
       ]);
     let viewing: PiAgentViewing;

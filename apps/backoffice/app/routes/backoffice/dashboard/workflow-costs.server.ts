@@ -1,11 +1,5 @@
-import {
-  BILLING_ALLOCATION_NODE_MAX_CHILDREN,
-  type BillingAiCost,
-} from "@fragno-dev/backoffice-api/v0/billing";
-import {
-  backofficeScopeRootOwner,
-  type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { BILLING_ALLOCATION_NODE_MAX_CHILDREN, type BillingAiCost } from "@leyway/api/v0/billing";
+import { backofficeScopeRootOwner, type BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import type { BillingAllocationBranch } from "@/fragno/billing";

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `workflow.instances.create` accepts `notifyWhenDone`, which notifies the calling agent, also

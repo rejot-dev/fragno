@@ -1,8 +1,8 @@
 import {
   backofficeProvisioningOperations,
   type BackofficeProvisioningOperationId,
-} from "@fragno-dev/backoffice-api/v0/provisioning";
-import { backofficeOrganizationScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/provisioning";
+import { backofficeOrganizationScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";

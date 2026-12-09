@@ -1,5 +1,5 @@
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
-import type { AutomationEvent } from "@fragno-dev/backoffice-api/v0/events";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import type { AutomationEvent } from "@leyway/api/v0/events";
 
 import type { HookFn, TypedUnitOfWork } from "@fragno-dev/db";
 

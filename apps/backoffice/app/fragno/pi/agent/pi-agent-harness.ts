@@ -1,10 +1,10 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
-import type { PiAgentConfig, PiAgentSkillReload } from "@fragno-dev/backoffice-api/v0/pi";
+import type { PiAgentConfig, PiAgentSkillReload } from "@leyway/api/v0/pi";
 import {
   isBackofficeRoutableScope,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import {
   createRegistry,

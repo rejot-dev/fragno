@@ -40,14 +40,14 @@ measurement gaps, not exceptions allowing customer usage with a missing billing 
 ## Allocation
 
 Every event also carries an allocation (`BackofficeAllocation` in
-`@fragno-dev/backoffice-api/v0/shared/allocation`): whom, inside the ledger that pays, the usage is
-for. Allocation never changes who pays; it labels usage so its owners can report what it was for: an
-installed app, what each of its customers and tasks cost, and Backoffice, what each workflow cost.
-An allocation holds each owner's labels under its own key, `app:<appId>` or `backoffice`, and is
-`{}` when unallocated. An owner's labels are paths, one per axis it names, each placing the work in
-a tree it defines, coarsest first, such as `{ client: [clientId, administrationId, taskId] }`. Work
-keeps every owner's labels, so an app's request that starts a workflow is labelled by both.
-Allocations stored before Backoffice labelled usage, as `{ kind: "app", appId, paths }` or
+`@leyway/api/v0/shared/allocation`): whom, inside the ledger that pays, the usage is for. Allocation
+never changes who pays; it labels usage so its owners can report what it was for: an installed app,
+what each of its customers and tasks cost, and Backoffice, what each workflow cost. An allocation
+holds each owner's labels under its own key, `app:<appId>` or `backoffice`, and is `{}` when
+unallocated. An owner's labels are paths, one per axis it names, each placing the work in a tree it
+defines, coarsest first, such as `{ client: [clientId, administrationId, taskId] }`. Work keeps
+every owner's labels, so an app's request that starts a workflow is labelled by both. Allocations
+stored before Backoffice labelled usage, as `{ kind: "app", appId, paths }` or
 `{ kind: "unallocated" }`, read as today's (`storedBackofficeAllocationSchema`); Billing reads every
 event's that way. A path is a hierarchy, not a set of dimensions: each segment only splits the one
 before it, so usage reads along a path's prefixes. Axes are independent ways of grouping the same

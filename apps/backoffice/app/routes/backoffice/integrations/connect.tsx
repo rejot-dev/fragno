@@ -1,7 +1,3 @@
-import type {
-  IntegrationConnection,
-  IntegrationOverview,
-} from "@fragno-dev/backoffice-api/v0/integrations";
 import { IconButton } from "@fragno-private/design-system/controls/button";
 import {
   SourceCatalog,
@@ -10,6 +6,7 @@ import {
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
+import type { IntegrationConnection, IntegrationOverview } from "@leyway/api/v0/integrations";
 import { Suspense, useEffect, useRef } from "react";
 import {
   Await,

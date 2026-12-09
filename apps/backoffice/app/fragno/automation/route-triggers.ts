@@ -1,4 +1,4 @@
-import type { AutomationScheduleCadence } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationScheduleCadence } from "@leyway/api/v0/automation";
 import { Cron } from "croner";
 
 export const AUTOMATION_SCHEDULE_SOURCE = "scheduler" as const;

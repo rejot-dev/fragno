@@ -1,4 +1,4 @@
-import type { BillingAiCost } from "@fragno-dev/backoffice-api/v0/billing";
+import type { BillingAiCost } from "@leyway/api/v0/billing";
 import { env } from "cloudflare:workers";
 
 import { taskProposalSubject } from "../../workers/backoffice/proposal-requests";

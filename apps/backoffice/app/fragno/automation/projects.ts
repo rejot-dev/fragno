@@ -1,4 +1,4 @@
-import { projectSlugSchema } from "@fragno-dev/backoffice-api/v0/projects";
+import { projectSlugSchema } from "@leyway/api/v0/projects";
 import { z } from "zod";
 
 const projectDateSchema = z.preprocess((value) => {

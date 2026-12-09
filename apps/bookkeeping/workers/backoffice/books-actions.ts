@@ -1,11 +1,8 @@
-import type { AppActionTokenClaims } from "@fragno-dev/backoffice-api/v0/app-actions";
-import type { AppAction } from "@fragno-dev/backoffice-api/v0/apps";
-import {
-  BackofficeApiRequestError,
-  BackofficeApiUnreachableError,
-} from "@fragno-dev/backoffice-api/v0/client";
-import { organizationRoleSchema } from "@fragno-dev/backoffice-api/v0/organization";
 import { accountTypes, dimensionRequirements, partyRoles, sides } from "@fragno-dev/ledger/schema";
+import type { AppActionTokenClaims } from "@leyway/api/v0/app-actions";
+import type { AppAction } from "@leyway/api/v0/apps";
+import { BackofficeApiRequestError, BackofficeApiUnreachableError } from "@leyway/api/v0/client";
+import { organizationRoleSchema } from "@leyway/api/v0/organization";
 import { z } from "zod";
 
 import type { DescribedTransaction } from "../books/banking/banking";

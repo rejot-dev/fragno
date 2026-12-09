@@ -1,4 +1,4 @@
-import { BackofficeApiRequestError } from "@fragno-dev/backoffice-api/v0/client";
+import { BackofficeApiRequestError } from "@leyway/api/v0/client";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 

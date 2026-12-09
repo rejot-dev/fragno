@@ -3,7 +3,7 @@ import { assert, expect, test } from "vitest";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 
-import type { CodemodeCalls, CodemodeCallSubject } from "@fragno-dev/backoffice-api/v0/pi";
+import type { CodemodeCalls, CodemodeCallSubject } from "@leyway/api/v0/pi";
 
 import { workflowInstanceId } from "@fragno-private/fake-leyway";
 

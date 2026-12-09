@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import type { AutomationRouteDefinition } from "@fragno-dev/backoffice-api/v0/automation";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { OrchestrationGraph } from "@fragno-private/design-system/orchestration/orchestration-graph-model";
+import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { OrchestrationForward } from "./orchestration-graph";
 import { projectOrchestrationUniverse } from "./orchestration-universe";

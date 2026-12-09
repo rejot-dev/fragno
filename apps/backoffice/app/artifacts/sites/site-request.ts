@@ -2,7 +2,7 @@ import {
   ARTIFACT_SITE_RESPONSE_MAX_TEXT_BYTES,
   type ArtifactSiteRequestInput,
   type ArtifactSiteResponse,
-} from "@fragno-dev/backoffice-api/v0/artifacts";
+} from "@leyway/api/v0/artifacts";
 
 /** Where a request an agent sends appears to come from; a site's Worker sees only its path. */
 const SITE_PROBE_ORIGIN = "https://backoffice.invalid";

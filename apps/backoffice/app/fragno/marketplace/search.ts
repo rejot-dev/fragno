@@ -1,7 +1,4 @@
-import type {
-  MarketplaceCategory,
-  MarketplaceListing,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import type { MarketplaceCategory, MarketplaceListing } from "@leyway/api/v0/marketplace";
 
 import type { MarketplaceCommands } from "@/backoffice-runtime/object-registry";
 

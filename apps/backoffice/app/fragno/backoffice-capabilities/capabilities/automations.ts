@@ -1,5 +1,5 @@
-import { automationScheduleCadenceSchema } from "@fragno-dev/backoffice-api/v0/automation";
-import { backofficeProjectScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { automationScheduleCadenceSchema } from "@leyway/api/v0/automation";
+import { backofficeProjectScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type {

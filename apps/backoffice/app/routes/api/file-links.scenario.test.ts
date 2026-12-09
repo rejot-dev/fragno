@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
 
-import type { FileLink } from "@fragno-dev/backoffice-api/v0/state";
+import type { FileLink } from "@leyway/api/v0/state";
 import { packTar, unpackTar, type TarEntry } from "modern-tar";
 import { matchPath } from "react-router";
 

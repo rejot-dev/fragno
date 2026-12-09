@@ -1,5 +1,5 @@
-import type { PiAgentDefinition } from "@fragno-dev/backoffice-api/v0/pi";
 import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+import type { PiAgentDefinition } from "@leyway/api/v0/pi";
 
 import {
   defineLocalProjection,

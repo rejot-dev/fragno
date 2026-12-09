@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add `router.accepts.list`, `router.accepts.create`, `router.accepts.update`, and

@@ -2,10 +2,10 @@ import {
   marketplacePublishInputSchema,
   marketplaceScopeSchema,
   type MarketplaceOwner,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { backofficeWorkspaceOrganization } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/marketplace";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
+import { backofficeWorkspaceOrganization } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import {

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: remove the `upload.*` operations. Uploads are ordinary workspace files: read them with the

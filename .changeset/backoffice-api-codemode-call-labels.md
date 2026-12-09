@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: codemode call subjects have a `tool` kind, which records the tool's `label` and the input

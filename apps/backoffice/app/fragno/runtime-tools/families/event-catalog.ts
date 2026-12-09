@@ -2,7 +2,7 @@ import type {
   AutomationEventCatalogEntry,
   AutomationEventCatalogGetInput,
   AutomationEventsCatalogListOutput,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 import {
   type AutomationEventDefinition,
   type AutomationEventDefinitionCreateInput,
@@ -10,7 +10,7 @@ import {
   automationEventDefinitionSchema,
   type AutomationEventDefinitionUpdateInput,
   automationEventDefinitionUpdateInputSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
+} from "@leyway/api/v0/events";
 import type { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: organization and user scopes name the jurisdiction their objects are kept in (`"eu"`, `"us"`,

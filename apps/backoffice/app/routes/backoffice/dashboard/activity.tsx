@@ -1,5 +1,3 @@
-import type { AutomationEventCausation } from "@fragno-dev/backoffice-api/v0/events";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { cn } from "@fragno-private/design-system/cn";
 import { Button } from "@fragno-private/design-system/controls/button";
@@ -17,6 +15,8 @@ import {
   type CausalFlameNode,
   type CausalFlameStatus,
 } from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
+import type { AutomationEventCausation } from "@leyway/api/v0/events";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useFetcher, useSearchParams } from "react-router";
 

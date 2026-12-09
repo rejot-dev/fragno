@@ -1,4 +1,4 @@
-import type { BackofficeApiErrorCode } from "@fragno-dev/backoffice-api/errors";
+import type { BackofficeApiErrorCode } from "@leyway/api/errors";
 
 /**
  * How a caller should treat a failed operation. The HTTP API reports it as the error code of the

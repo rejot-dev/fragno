@@ -1,11 +1,5 @@
-import {
-  BILLING_ALLOCATION_NODE_MAX_CHILDREN,
-  type BillingAiCost,
-} from "@fragno-dev/backoffice-api/v0/billing";
-import {
-  BackofficeApiRequestError,
-  BackofficeApiUnreachableError,
-} from "@fragno-dev/backoffice-api/v0/client";
+import { BILLING_ALLOCATION_NODE_MAX_CHILDREN, type BillingAiCost } from "@leyway/api/v0/billing";
+import { BackofficeApiRequestError, BackofficeApiUnreachableError } from "@leyway/api/v0/client";
 import { env } from "cloudflare:workers";
 
 import {

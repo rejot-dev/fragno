@@ -1,14 +1,11 @@
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationActors } from "@leyway/api/v0/automation";
 import {
   marketplaceIngestionRequestInputSchema,
   marketplaceVersionSchema,
   type MarketplaceIngestionTargetScope,
   type MarketplaceScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
-import {
-  backofficeScopeOrganization,
-  backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/marketplace";
+import { backofficeScopeOrganization, backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { installedAppIdOfActors } from "@/fragno/app-installations/authority";

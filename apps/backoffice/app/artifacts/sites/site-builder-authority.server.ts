@@ -1,4 +1,4 @@
-import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@fragno-dev/backoffice-api/v0/artifacts";
+import { ARTIFACT_SITE_DATA_PERMISSIONS } from "@leyway/api/v0/artifacts";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import {

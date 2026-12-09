@@ -1,12 +1,9 @@
-import {
-  type AutomationActors,
-  automationEntityRefsEqual,
-} from "@fragno-dev/backoffice-api/v0/automation";
+import { type AutomationActors, automationEntityRefsEqual } from "@leyway/api/v0/automation";
 import {
   type BackofficePermissionRequirement,
   isPrincipalOnlyPermission,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { BackofficeAuthorityResolver } from "@/backoffice-runtime/authority-resolver";
 

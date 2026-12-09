@@ -5,13 +5,13 @@ import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
 
-import { createBackofficeApiClient } from "@fragno-dev/backoffice-api/v0/client";
-import { piAgentWatchTicketSchema } from "@fragno-dev/backoffice-api/v0/pi";
+import type { McpTool } from "@fragno-dev/mcp-fragment/types";
+import { createBackofficeApiClient } from "@leyway/api/v0/client";
+import { piAgentWatchTicketSchema } from "@leyway/api/v0/pi";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { McpTool } from "@fragno-dev/mcp-fragment/types";
+} from "@leyway/api/v0/shared/permissions";
 import * as ts from "typescript";
 import { z } from "zod";
 

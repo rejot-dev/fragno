@@ -1,16 +1,16 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { CodemodeCallSubject, PiAgentConfig } from "@fragno-dev/backoffice-api/v0/pi";
+import type { CodemodeCallSubject, PiAgentConfig } from "@leyway/api/v0/pi";
 import {
   getCodemodeCallsDetail,
   isCodemodeTool,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/codemode-result";
+} from "@leyway/api/v0/pi-conversation/codemode-result";
 import {
   parsePiNotificationRequest,
   PI_NOTIFICATION_ENTRY_KIND,
   type PiAgentNotification,
-} from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { STATE_FILE_MAX_BYTES } from "@fragno-dev/backoffice-api/v0/state";
+} from "@leyway/api/v0/pi-conversation/notification-entry";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 import { stringify as stringifyYaml } from "yaml";
 
 import type { Message } from "@earendil-works/pi-ai";

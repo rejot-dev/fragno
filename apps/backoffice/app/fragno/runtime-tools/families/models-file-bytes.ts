@@ -1,6 +1,6 @@
-import type { ModelsFile } from "@fragno-dev/backoffice-api/v0/models";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
 import { BLOBS_MAX_RANGE_BYTES } from "@fragno-dev/blobs/routes";
+import type { ModelsFile } from "@leyway/api/v0/models";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import {

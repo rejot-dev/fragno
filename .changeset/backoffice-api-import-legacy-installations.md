@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: `packages.importLegacy` imports installations from the legacy `marketplace-lock.json` and

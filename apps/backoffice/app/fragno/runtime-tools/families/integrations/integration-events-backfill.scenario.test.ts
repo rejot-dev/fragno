@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
 
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";

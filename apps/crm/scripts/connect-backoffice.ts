@@ -13,7 +13,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { isLoopbackUrl } from "@fragno-dev/backoffice-api/v0/apps";
+import { isLoopbackUrl } from "@leyway/api/v0/apps";
 import { z } from "zod";
 
 import { backofficeDevServerPort } from "@fragno-private/dev-server-port";

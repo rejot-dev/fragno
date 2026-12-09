@@ -69,10 +69,10 @@ Routes:
 Scenario tests (`*.scenario.test.ts`) run the CRM's pages, Durable Objects, and action endpoint in
 Node with `scenario/crm-scenario.ts`, against a third-party
 [`FakeBackoffice`](../../packages-private/fake-leyway): Leyway's consent and install pages, claims,
-credential exchanges, events, and signed action requests, checked against
-`@fragno-dev/backoffice-api`'s schemas. It installs the agent package and runs its route's workflow,
-but runs no model: scenarios play the agent's turn by calling the CRM's actions. Durable Objects run
-on [`@fragno-private/fake-cloudflare`](../../packages-private/fake-cloudflare).
+credential exchanges, events, and signed action requests, checked against `@leyway/api`'s schemas.
+It installs the agent package and runs its route's workflow, but runs no model: scenarios play the
+agent's turn by calling the CRM's actions. Durable Objects run on
+[`@fragno-private/fake-cloudflare`](../../packages-private/fake-cloudflare).
 
 ```sh
 pnpm test

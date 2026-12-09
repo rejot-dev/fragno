@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 fix: give forward accept senders a separate input type, so `acceptsCreate` and `acceptsUpdate` take

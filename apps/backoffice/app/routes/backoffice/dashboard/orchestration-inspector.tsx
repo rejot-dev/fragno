@@ -1,8 +1,3 @@
-import type {
-  AutomationForwardAccept,
-  AutomationRouteDefinition,
-} from "@fragno-dev/backoffice-api/v0/automation";
-import { backofficeScopePathSegment } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { IconButton } from "@fragno-private/design-system/controls/button";
 import { Icon } from "@fragno-private/design-system/icon";
@@ -11,6 +6,8 @@ import {
   type OrchestrationInlet,
   type OrchestrationTarget,
 } from "@fragno-private/design-system/orchestration/orchestration-graph-model";
+import type { AutomationForwardAccept, AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import { useMemo, type ReactNode } from "react";
 
 import {

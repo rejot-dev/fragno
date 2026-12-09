@@ -7,13 +7,13 @@ import {
   type PackagesImportLegacyInput,
   type PackagesImportLegacyResult,
   type PackageUninstallation,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import {
   backofficeContextScopesEqual,
   type BackofficeOrganizationContextScope,
   backofficeScopeRootOwner,
   isBackofficeRoutableScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";

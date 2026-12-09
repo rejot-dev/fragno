@@ -5,15 +5,11 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText } from "@earendil-works/pi-ai/providers/faux";
-import type { AutomationActors } from "@fragno-dev/backoffice-api/v0/automation";
-import {
-  piAgentConfigSchema,
-  type PiAgentConfig,
-  type PiManagerAgent,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
-import { allBackofficePermissionRequirements } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import type { AutomationActors } from "@leyway/api/v0/automation";
+import { piAgentConfigSchema, type PiAgentConfig, type PiManagerAgent } from "@leyway/api/v0/pi";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { allBackofficePermissionRequirements } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { env } from "cloudflare:workers";
 
 import {

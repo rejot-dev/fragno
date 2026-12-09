@@ -1,5 +1,5 @@
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { GeneratedUiUploadedFile } from "@fragno-private/backoffice-ui/generated-ui-upload";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 
 import type { UploadProgress } from "@fragno-dev/upload";
 

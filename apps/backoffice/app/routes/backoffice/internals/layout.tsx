@@ -1,5 +1,5 @@
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
 import {

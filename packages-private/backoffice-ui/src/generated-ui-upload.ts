@@ -2,7 +2,7 @@ import {
   type BackofficeRoutableScope,
   backofficeRoutableScopeSchema,
   backofficeScopeOrganization,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 export const generatedUiUploadScopeSchema = z.union([

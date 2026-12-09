@@ -1,7 +1,4 @@
-import {
-  marketplaceSlugSchema,
-  type MarketplaceVisibility,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceSlugSchema, type MarketplaceVisibility } from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";

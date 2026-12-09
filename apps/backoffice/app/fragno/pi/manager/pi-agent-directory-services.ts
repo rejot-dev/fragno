@@ -1,13 +1,13 @@
 import { isDeepStrictEqual } from "node:util";
 
-import type { AutomationSteward } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationSteward } from "@leyway/api/v0/automation";
 import {
   type PiAgentConfig,
   type PiAgentDefinition,
   type PiAgentDefinitionCreate,
   type PiAgentSkill,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/pi";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { DatabaseServiceContext } from "@fragno-dev/db";
 

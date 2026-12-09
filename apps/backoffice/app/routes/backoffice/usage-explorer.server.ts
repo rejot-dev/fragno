@@ -1,7 +1,7 @@
 import {
   backofficeAllocationNodeSchema,
   type BackofficeAllocationOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 
 import type { BillingCommands } from "@/backoffice-runtime/object-registry";
 import type { BillingAllocationBranch, BillingAllocationRoot } from "@/fragno/billing";

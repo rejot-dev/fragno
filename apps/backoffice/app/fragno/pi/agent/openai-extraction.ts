@@ -1,9 +1,6 @@
 import { calculateCost } from "@earendil-works/pi-ai/models";
-import type {
-  ModelsExtractModel,
-  ModelsExtractThinkingLevel,
-} from "@fragno-dev/backoffice-api/v0/models";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
+import type { ModelsExtractModel, ModelsExtractThinkingLevel } from "@leyway/api/v0/models";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { z } from "zod";
 
 import type { FetchFunction, Model, Usage } from "@earendil-works/pi-ai";

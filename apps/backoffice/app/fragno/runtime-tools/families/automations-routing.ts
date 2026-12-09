@@ -5,7 +5,7 @@ import type {
   AutomationRouteDefinition,
   AutomationRouteCreateInput,
   AutomationRouteUpdateInput,
-} from "@fragno-dev/backoffice-api/v0/automation";
+} from "@leyway/api/v0/automation";
 
 import {
   defineCliArgsParser,

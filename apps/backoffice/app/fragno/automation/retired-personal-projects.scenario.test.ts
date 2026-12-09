@@ -7,8 +7,8 @@ import path from "node:path";
 import {
   automationEventDetailSchema,
   automationEventListResultSchema,
-} from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import Database from "better-sqlite3";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";

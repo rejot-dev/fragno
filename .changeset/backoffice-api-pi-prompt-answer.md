@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: a completed `pi.prompt.get` status carries the prompt's `answer`, readable however the agent's

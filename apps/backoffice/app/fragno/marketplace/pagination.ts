@@ -1,7 +1,4 @@
-import {
-  MARKETPLACE_MAX_PAGE_SIZE,
-  type MarketplaceOwnerScope,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import { MARKETPLACE_MAX_PAGE_SIZE, type MarketplaceOwnerScope } from "@leyway/api/v0/marketplace";
 
 import { decodeCursor, type Cursor } from "@fragno-dev/db";
 

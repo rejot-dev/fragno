@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": minor
+"@leyway/api": minor
 ---
 
 feat!: attribute agent usage to its scope's root owner. Remove `billingOrganizationId` from Pi

@@ -1,6 +1,6 @@
 import { assert } from "vitest";
 
-import { mapBackofficeScopeNames } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { mapBackofficeScopeNames } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 import { z } from "zod";
 

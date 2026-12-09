@@ -8,7 +8,7 @@ import type {
   BackofficeAppInstallationPageInput,
   BackofficeApp,
   BackofficeAppLookupInput,
-} from "@fragno-dev/backoffice-api/v0/apps";
+} from "@leyway/api/v0/apps";
 
 import type { BackofficeAppInstallationsCommands } from "@/fragno/app-installations/contracts";
 import type { BackofficeAppsCommands } from "@/fragno/apps/contracts";

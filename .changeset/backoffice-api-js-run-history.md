@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: replace `js.logs` with `js.runs.list` and `js.runs.get`. `js.runs.get` returns one run with

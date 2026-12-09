@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat: add the `reson8.transcribe` permission and the `reson8.prerecorded.transcribe` operation,

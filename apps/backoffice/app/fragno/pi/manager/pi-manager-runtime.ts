@@ -16,11 +16,11 @@ import {
   type PiPromptStatus,
   type piPromptWhenBusySchema,
   type piPromptWhenPausedSchema,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { piAgentNameSchema } from "@fragno-dev/backoffice-api/v0/shared/pi-agent-name";
-import { backofficeContextScopesEqual } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/pi";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import { piAgentNameSchema } from "@leyway/api/v0/shared/pi-agent-name";
+import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import type { z } from "zod";
 
 import {

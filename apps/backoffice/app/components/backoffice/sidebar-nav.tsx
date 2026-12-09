@@ -1,7 +1,7 @@
-import { backofficeScopeRootOwner } from "@fragno-dev/backoffice-api/v0/shared/scope";
 import type { IconName } from "@fragno-private/design-system/icon";
 import { SidebarNavigation } from "@fragno-private/design-system/navigation/navigation";
 import type { NavigationItem } from "@fragno-private/design-system/navigation/navigation-item";
+import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 import { useState } from "react";
 import { useLocation } from "react-router";
 

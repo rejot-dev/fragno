@@ -3,15 +3,15 @@ import {
   BILLING_ALLOCATION_NODE_MAX_CHILDREN,
   type BillingAiCost,
   type BillingScopeUsage,
-} from "@fragno-dev/backoffice-api/v0/billing";
+} from "@leyway/api/v0/billing";
 import {
   backofficeAllocationsEqual,
   storedBackofficeAllocationSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/allocation";
+} from "@leyway/api/v0/shared/allocation";
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";

@@ -1,12 +1,12 @@
+import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
 import type {
   AppActionsDeclaration,
   AppBranding,
   AppMemberReach,
   AppTrust,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import type { BackofficeProvisioningPermission } from "@fragno-dev/backoffice-api/v0/provisioning";
-import type { BackofficePermissionRequirement } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import { column, idColumn, schema, type Column } from "@fragno-dev/db/schema";
+} from "@leyway/api/v0/apps";
+import type { BackofficeProvisioningPermission } from "@leyway/api/v0/provisioning";
+import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 /** The singleton registry owns registrations only; organization grants live in separate objects. */
 export const appsFragmentSchema = schema("apps", (s) =>

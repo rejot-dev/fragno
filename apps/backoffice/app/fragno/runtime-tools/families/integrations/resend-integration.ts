@@ -1,13 +1,10 @@
-import type {
-  IntegrationInspection,
-  IntegrationSetupProgress,
-} from "@fragno-dev/backoffice-api/v0/integrations";
+import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
 import {
   isoDateTimeOutputSchema,
   nullableIsoDateTimeOutputSchema,
-} from "@fragno-dev/backoffice-api/v0/shared/datetime";
-import type { JsonValue } from "@fragno-dev/backoffice-api/v0/shared/json";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/datetime";
+import type { JsonValue } from "@leyway/api/v0/shared/json";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import { authorizedBackofficeObjectHttp } from "@/backoffice-runtime/authorized-object-http";

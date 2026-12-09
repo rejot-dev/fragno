@@ -2,12 +2,9 @@ import {
   BackofficeApiRequestError,
   BackofficeApiUnreachableError,
   type BackofficeApiClient,
-} from "@fragno-dev/backoffice-api/v0/client";
-import {
-  organizationRoleSchema,
-  type OrganizationRole,
-} from "@fragno-dev/backoffice-api/v0/organization";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/client";
+import { organizationRoleSchema, type OrganizationRole } from "@leyway/api/v0/organization";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { env } from "cloudflare:workers";
 import { redirect } from "react-router";
 

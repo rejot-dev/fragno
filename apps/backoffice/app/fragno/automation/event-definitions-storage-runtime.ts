@@ -1,12 +1,12 @@
-import type { AutomationSteward } from "@fragno-dev/backoffice-api/v0/automation";
+import type { AutomationSteward } from "@leyway/api/v0/automation";
 import {
   automationEventDefinitionCreateInputSchema,
   automationEventDefinitionUpdateInputSchema,
   type AutomationEventDefinition,
   type AutomationEventDefinitionCreateInput,
   type AutomationEventDefinitionUpdateInput,
-} from "@fragno-dev/backoffice-api/v0/events";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/events";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { DatabaseServiceContext } from "@fragno-dev/db";
 

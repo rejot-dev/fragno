@@ -1,8 +1,8 @@
 import { assert, describe, expect, test } from "vitest";
 
-import { createBackofficeApiClient } from "@fragno-dev/backoffice-api/v0/client";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeOrganizationContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { createBackofficeApiClient } from "@leyway/api/v0/client";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";

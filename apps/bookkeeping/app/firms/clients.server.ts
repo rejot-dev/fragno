@@ -1,5 +1,5 @@
-import { BackofficeApiRequestError } from "@fragno-dev/backoffice-api/v0/client";
-import type { ManagedOrganizationPage } from "@fragno-dev/backoffice-api/v0/provisioning";
+import { BackofficeApiRequestError } from "@leyway/api/v0/client";
+import type { ManagedOrganizationPage } from "@leyway/api/v0/provisioning";
 import { env } from "cloudflare:workers";
 
 import { createProvisioningClient } from "../../workers/backoffice/client";

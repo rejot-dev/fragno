@@ -2,7 +2,7 @@ import {
   integrationConnectionIdSchema,
   type IntegrationConnectionPage,
   type IntegrationSetupInput,
-} from "@fragno-dev/backoffice-api/v0/integrations";
+} from "@leyway/api/v0/integrations";
 import { z } from "zod";
 
 import { BackofficeUnavailableError } from "@/backoffice-runtime/kernel";

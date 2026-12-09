@@ -1,4 +1,4 @@
-import { backofficeContextScopeSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeContextScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";

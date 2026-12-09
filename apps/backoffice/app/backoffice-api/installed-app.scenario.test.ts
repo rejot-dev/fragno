@@ -4,19 +4,19 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import type { BackofficeApiErrorCode } from "@fragno-dev/backoffice-api/errors";
-import type { backofficeApiV0 } from "@fragno-dev/backoffice-api/v0";
-import { createBackofficeApiClient } from "@fragno-dev/backoffice-api/v0/client";
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
-import { UNALLOCATED } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import type { BackofficeApiErrorCode } from "@leyway/api/errors";
+import type { backofficeApiV0 } from "@leyway/api/v0";
+import { createBackofficeApiClient } from "@leyway/api/v0/client";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/shared/permissions";
 import type {
   BackofficeOrganizationContextScope,
   BackofficeUserContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";

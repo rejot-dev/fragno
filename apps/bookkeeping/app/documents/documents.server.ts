@@ -1,11 +1,8 @@
 import { Buffer } from "node:buffer";
 
-import {
-  BackofficeApiRequestError,
-  type BackofficeApiClient,
-} from "@fragno-dev/backoffice-api/v0/client";
-import { MODELS_EXTRACT_FILE_LIMITS } from "@fragno-dev/backoffice-api/v0/models";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { BackofficeApiRequestError, type BackofficeApiClient } from "@leyway/api/v0/client";
+import { MODELS_EXTRACT_FILE_LIMITS } from "@leyway/api/v0/models";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { DocumentView } from "../../workers/books/documents/documents";
 import type { DocumentMediaType } from "../../workers/books/documents/schema";

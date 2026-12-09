@@ -1,7 +1,4 @@
-import {
-  organizationRoleSchema,
-  type OrganizationRole,
-} from "@fragno-dev/backoffice-api/v0/organization";
+import { organizationRoleSchema, type OrganizationRole } from "@leyway/api/v0/organization";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 

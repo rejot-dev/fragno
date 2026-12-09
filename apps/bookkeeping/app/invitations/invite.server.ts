@@ -1,5 +1,5 @@
-import { BackofficeApiRequestError } from "@fragno-dev/backoffice-api/v0/client";
-import type { OrganizationRole } from "@fragno-dev/backoffice-api/v0/organization";
+import { BackofficeApiRequestError } from "@leyway/api/v0/client";
+import type { OrganizationRole } from "@leyway/api/v0/organization";
 import { env } from "cloudflare:workers";
 
 import type { SessionUser } from "../../workers/auth/auth";

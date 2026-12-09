@@ -1,7 +1,5 @@
-import {
-  appActionBodySha256,
-  appActionRequestSchema,
-} from "@fragno-dev/backoffice-api/v0/app-actions";
+import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+import { appActionBodySha256, appActionRequestSchema } from "@leyway/api/v0/app-actions";
 import {
   backofficeAppInstallationAccessInputSchema,
   backofficeAppInstallationActionsApprovalInputSchema,
@@ -17,14 +15,13 @@ import {
   type BackofficeAppInstallationPageInput,
   backofficeAppLookupInputSchema,
   type BackofficeAppLookupInput,
-} from "@fragno-dev/backoffice-api/v0/apps";
-import { jsonValueSchema } from "@fragno-dev/backoffice-api/v0/shared/json";
-import { BACKOFFICE_PERMISSION } from "@fragno-dev/backoffice-api/v0/shared/permissions";
+} from "@leyway/api/v0/apps";
+import { jsonValueSchema } from "@leyway/api/v0/shared/json";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeContextScopesEqual,
   backofficeScopeRootOwner,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do/fragment-durable-object";
+} from "@leyway/api/v0/shared/scope";
 import { RpcTarget } from "cloudflare:workers";
 
 import type { HookContext } from "@fragno-dev/db";

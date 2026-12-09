@@ -1,7 +1,4 @@
-import {
-  backofficeScopeRootOwner,
-  backofficeScopePathSegment,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeScopeRootOwner, backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { backofficeContextScopeLabel } from "@/backoffice-runtime/context";

@@ -1,7 +1,7 @@
 import { assert, describe, expect, test } from "vitest";
 
-import { marketplaceSearchResultSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
-import { marketplaceListingDetailSchema } from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceSearchResultSchema } from "@leyway/api/v0/marketplace";
+import { marketplaceListingDetailSchema } from "@leyway/api/v0/marketplace";
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";

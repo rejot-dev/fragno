@@ -2,7 +2,7 @@ import { assert, expect, test } from "vitest";
 
 import { Buffer } from "node:buffer";
 
-import { integrationSetupProgressSchema } from "@fragno-dev/backoffice-api/v0/integrations";
+import { integrationSetupProgressSchema } from "@leyway/api/v0/integrations";
 import type { z } from "zod";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";

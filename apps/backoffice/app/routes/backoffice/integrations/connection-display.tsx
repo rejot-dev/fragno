@@ -1,8 +1,8 @@
 import type { ApiAuthStatus } from "@fragno-dev/api-fragment/types";
-import type { IntegrationAuthMethod } from "@fragno-dev/backoffice-api/v0/integrations";
 import type { McpAuthStatus } from "@fragno-dev/mcp-fragment/types";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
 import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
+import type { IntegrationAuthMethod } from "@leyway/api/v0/integrations";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 

@@ -1,10 +1,10 @@
-import {
-  backofficeContextScopesEqual,
-  type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
 import { ClientOnly } from "@fragno-private/design-system/client-only";
 import { sidebarNavigationWidth } from "@fragno-private/design-system/navigation/sidebar-navigation-width";
 import { onScreenKeyboardCoversPage } from "@fragno-private/design-system/overlays/on-screen-keyboard";
+import {
+  backofficeContextScopesEqual,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import {
   lazy,
   Suspense,

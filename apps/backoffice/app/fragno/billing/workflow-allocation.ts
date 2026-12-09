@@ -1,9 +1,9 @@
-import type { BackofficeAllocation } from "@fragno-dev/backoffice-api/v0/shared/allocation";
+import { buildStepKey, parseStepKey } from "@fragno-dev/workflows/step-identity";
+import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
-} from "@fragno-dev/backoffice-api/v0/shared/scope";
-import { buildStepKey, parseStepKey } from "@fragno-dev/workflows/step-identity";
+} from "@leyway/api/v0/shared/scope";
 
 import type { BillingAllocationBranchInput } from "./contracts";
 

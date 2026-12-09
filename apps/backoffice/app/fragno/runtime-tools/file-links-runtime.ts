@@ -1,6 +1,6 @@
-import type { BackofficeRoutableScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
-import type { FileLink, FileLinkInput } from "@fragno-dev/backoffice-api/v0/state";
 import { getStaticGlobPrefix } from "@fragno-dev/upload/text-index";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { FileLink, FileLinkInput } from "@leyway/api/v0/state";
 import { z } from "zod";
 
 import type { FetchCommands } from "@/backoffice-runtime/object-registry";

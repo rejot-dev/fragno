@@ -5,13 +5,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { API_OAUTH_REDIRECT_URI_QUERY_PARAMETER } from "@fragno-dev/api-fragment/types";
-import { automationEventListResultSchema } from "@fragno-dev/backoffice-api/v0/events";
-import { integrationSetupProgressSchema } from "@fragno-dev/backoffice-api/v0/integrations";
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
+import { integrationSetupProgressSchema } from "@leyway/api/v0/integrations";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
-} from "@fragno-dev/backoffice-api/v0/shared/permissions";
-import type { BackofficeContextScope } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import { withBackofficeActorCapabilityGrants } from "@/backoffice-runtime/authority-resolver";
 import {

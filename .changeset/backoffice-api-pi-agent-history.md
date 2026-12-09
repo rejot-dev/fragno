@@ -1,5 +1,5 @@
 ---
-"@fragno-dev/backoffice-api": patch
+"@leyway/api": patch
 ---
 
 feat!: `pi.agent.messages` reads from an agent's newest compaction or clear on, as the chat does,

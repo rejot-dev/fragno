@@ -1,7 +1,4 @@
-import {
-  marketplaceScopeSchema,
-  type PackageInstallation,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+import { marketplaceScopeSchema, type PackageInstallation } from "@leyway/api/v0/marketplace";
 
 import type { DatabaseServiceContext } from "@fragno-dev/db";
 

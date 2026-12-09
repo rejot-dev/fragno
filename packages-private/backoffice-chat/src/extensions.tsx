@@ -1,9 +1,9 @@
-import type { CodemodeRun } from "@fragno-dev/backoffice-api/v0/pi-conversation/codemode-result";
-import type { PiAgentNotification } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import type { PiAgentAttachment } from "@fragno-dev/backoffice-api/v0/pi-conversation/prompt-attachments";
 import type { StepState } from "@fragno-private/design-system/agents/chat-activity";
 import type { ChatCodemodeCalls } from "@fragno-private/design-system/agents/chat-codemode-step";
 import { ChatEventDisclosure } from "@fragno-private/design-system/agents/chat-divider";
+import type { CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
+import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
+import type { PiAgentAttachment } from "@leyway/api/v0/pi-conversation/prompt-attachments";
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
 /** One of the agent's subagents reporting how it ended, as the thread names it. */

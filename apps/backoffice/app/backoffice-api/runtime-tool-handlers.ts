@@ -2,7 +2,7 @@ import type {
   BackofficeApi,
   BackofficeApiImplementation,
   BackofficeApiPermission,
-} from "@fragno-dev/backoffice-api/api";
+} from "@leyway/api/api";
 import type { z } from "zod";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";

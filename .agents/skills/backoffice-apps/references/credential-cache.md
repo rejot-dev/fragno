@@ -18,9 +18,8 @@ credential therefore never extends the app's authority; at worst Backoffice reje
 
 - **Key** by everything the credential was checked against when it was exchanged:
   - the app's OAuth client;
-  - the scope, as `backofficeScopePathSegment(scope)` from
-    `@fragno-dev/backoffice-api/v0/shared/scope`, since a credential works only in the scope it was
-    exchanged for;
+  - the scope, as `backofficeScopePathSegment(scope)` from `@leyway/api/v0/shared/scope`, since a
+    credential works only in the scope it was exchanged for;
   - for a third-party app, the installation the tenant claimed: its `activation` and
     `externalAccount.id`. Backoffice issues a credential for whatever installation is active in the
     scope, so an app checks the exchange's `installation` against the tenant's claim, as

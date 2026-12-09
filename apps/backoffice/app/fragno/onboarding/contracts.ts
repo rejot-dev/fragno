@@ -1,4 +1,4 @@
-import { backofficeJurisdictionSchema } from "@fragno-dev/backoffice-api/v0/shared/scope";
+import { backofficeJurisdictionSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 /** The workflow that onboards a person; each person's instance is named by their user ID. */

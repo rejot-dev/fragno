@@ -1,13 +1,13 @@
-import { automationEntityRefsEqual } from "@fragno-dev/backoffice-api/v0/automation";
+import { automationEntityRefsEqual } from "@leyway/api/v0/automation";
 import {
   piAgentConfigSchema,
   piPromptReceiptOutputSchema,
   piPromptStatusSchema,
   piPromptWhenBusySchema,
   piPromptWhenPausedSchema,
-} from "@fragno-dev/backoffice-api/v0/pi";
-import { piAgentNotificationSchema } from "@fragno-dev/backoffice-api/v0/pi-conversation/notification-entry";
-import { backofficeContextScopesEqual } from "@fragno-dev/backoffice-api/v0/shared/scope";
+} from "@leyway/api/v0/pi";
+import { piAgentNotificationSchema } from "@leyway/api/v0/pi-conversation/notification-entry";
+import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";

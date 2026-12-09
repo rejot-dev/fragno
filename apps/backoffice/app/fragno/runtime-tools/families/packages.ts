@@ -5,7 +5,7 @@ import {
   packagesStatusInputSchema,
   type MarketplaceScope,
   type MarketplaceSourceVisibility,
-} from "@fragno-dev/backoffice-api/v0/marketplace";
+} from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";
