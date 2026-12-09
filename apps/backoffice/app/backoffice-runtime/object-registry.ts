@@ -183,6 +183,8 @@ import type { PackageInstallationRecord } from "@/fragno/automation/package-inst
 import type { ProjectWiringTelling } from "@/fragno/automation/project-wiring";
 import type { AcceptShareOutcome } from "@/fragno/automation/shares-storage-runtime";
 import type {
+  BillingAllocationBranch,
+  BillingAllocationBranchInput,
   BillingAllocationNode,
   BillingAllocationNodeInput,
   BillingAllocationRoot,
@@ -763,8 +765,10 @@ export type BillingCommands = WarmableCommands & {
     meter: UsageLimitedMeter;
     setting: UsageLimitSetting;
   }): Promise<UsageLimits>;
-  /** What AI cost at a node of an app's tree on one axis, and at each of its children. */
   getAllocationRoots(period: string): Promise<BillingAllocationRoot[]>;
+  /** What AI cost at a node of an owner's tree on one axis, and at each of its children. */
+  getAllocationBranch(input: BillingAllocationBranchInput): Promise<BillingAllocationBranch>;
+  /** Deprecated for `getAllocationBranch`: the node's children in every period it is read in. */
   getAllocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNode>;
   /** What a scope used in a period: its own meters and its costliest workflow files, in one read. */
   getScopeUsage(input: {

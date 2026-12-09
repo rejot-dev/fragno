@@ -4,7 +4,7 @@ import {
 } from "@fragno-dev/backoffice-api/v0/shared/allocation";
 
 import type { BillingCommands } from "@/backoffice-runtime/object-registry";
-import type { BillingAllocationNode, BillingAllocationRoot } from "@/fragno/billing";
+import type { BillingAllocationBranch, BillingAllocationRoot } from "@/fragno/billing";
 import { ranksWorkflowRuns } from "@/fragno/billing/workflow-allocation";
 
 /**
@@ -19,7 +19,7 @@ export type UsageExplorerView =
       owner: BackofficeAllocationOwner;
       axis: string;
       path: string[];
-      node: BillingAllocationNode;
+      node: BillingAllocationBranch;
     };
 
 /** How many children of a node the explorer names; the rest are summed. */
@@ -49,10 +49,10 @@ export async function readUsageExplorer(
       status: 400,
     });
   }
-  const node = await billing.getAllocationNode({
+  const node = await billing.getAllocationBranch({
     ...place.data,
     periods: [period],
-    children: { rankedBy: [period], limit: CHILDREN_SHOWN },
+    children: { periods: [period], limit: CHILDREN_SHOWN },
   });
   return { kind: "node", ...place.data, node };
 }

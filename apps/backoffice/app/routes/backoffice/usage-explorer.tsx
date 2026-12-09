@@ -64,7 +64,8 @@ function ExplorerBody({ period, view }: { period: string; view: UsageExplorerVie
     );
   }
   const { owner, axis, path, node } = view;
-  const [{ cost, own }] = node.periods;
+  const [{ cost }] = node.periods;
+  const [{ cost: own }] = node.own;
   if (cost.total === "0") {
     return <Note>Nothing was allocated here this month.</Note>;
   }

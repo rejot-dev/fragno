@@ -15,8 +15,9 @@ export function createBillingRuntime({
   billing: () => BillingCommands;
   appId: string;
 }): BillingRuntime {
+  const owner = backofficeAppAllocationOwner(appId);
   return {
-    allocationNode: async (input) =>
-      await billing().getAllocationNode({ ...input, owner: backofficeAppAllocationOwner(appId) }),
+    allocationBranch: async (input) => await billing().getAllocationBranch({ ...input, owner }),
+    allocationNode: async (input) => await billing().getAllocationNode({ ...input, owner }),
   };
 }

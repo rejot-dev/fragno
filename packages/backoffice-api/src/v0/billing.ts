@@ -27,6 +27,12 @@ const billingPeriodSchema = z
   .string()
   .regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u, "A period is a UTC month: YYYY-MM.");
 
+const billingPeriodsSchema = z
+  .array(billingPeriodSchema)
+  .min(1)
+  .max(12)
+  .refine((periods) => new Set(periods).size === periods.length, "Periods are distinct.");
+
 /** A nano-USD amount: an integer that can outgrow JavaScript numbers. */
 const nanoUsdSchema = z.string().regex(/^\d+$/u);
 
@@ -50,6 +56,74 @@ export type BillingAiCost = z.output<typeof billingAiCostSchema>;
 /** The most children one read of a node returns. */
 export const BILLING_ALLOCATION_NODE_MAX_CHILDREN = 200;
 
+export const billingAllocationBranchInputSchema = z.lazy(() =>
+  z
+    .object({
+      axis: backofficeAllocationAxisSchema.describe("The axis whose tree to read, such as client."),
+      path: z
+        .array(backofficeAllocationSegmentSchema)
+        .max(BACKOFFICE_ALLOCATION_MAX_SEGMENTS)
+        .describe("The node's path on the axis, coarsest segment first; [] is the axis's root."),
+      periods: billingPeriodsSchema.describe(
+        "The UTC months, YYYY-MM, to read the node's cost in.",
+      ),
+      children: z
+        .object({
+          periods: billingPeriodsSchema.describe(
+            "The UTC months, YYYY-MM, to read the children in, of those the node is read in; their cost in them, summed, ranks them.",
+          ),
+          limit: z.number().int().min(1).max(BILLING_ALLOCATION_NODE_MAX_CHILDREN),
+        })
+        .describe(
+          "Which children to return: the costliest over their `periods`, at most `limit`; the rest are summed.",
+        ),
+    })
+    .refine(
+      (input) => input.children.periods.every((period) => input.periods.includes(period)),
+      "Children are read in periods the node is read in.",
+    ),
+);
+
+export const billingAllocationBranchOutputSchema = z.lazy(() =>
+  z.object({
+    periods: z
+      .array(
+        z.object({
+          period: z.string(),
+          cost: billingAiCostSchema.describe("The node's cost, everything under it included."),
+        }),
+      )
+      .describe("Each period the node is read in, in order."),
+    own: z
+      .array(z.object({ period: z.string(), cost: billingAiCostSchema }))
+      .describe(
+        "The cost allocated to the node's path itself, in none of its children, in each period the children are read in, in order.",
+      ),
+    children: z
+      .array(
+        z.object({
+          segment: z.string(),
+          periods: z.array(z.object({ period: z.string(), cost: billingAiCostSchema })),
+        }),
+      )
+      .describe(
+        "The node's costliest children over the periods they are read in, costliest first, each with each of those periods.",
+      ),
+    otherChildren: z
+      .object({
+        count: z.number().int().nonnegative(),
+        periods: z.array(z.object({ period: z.string(), cost: billingAiCostSchema })),
+      })
+      .describe(
+        "The node's other children that cost anything in the periods they are read in: how many, and what they cost together in each.",
+      ),
+  }),
+);
+
+/**
+ * `billing.allocations.node`'s input, deprecated for `billing.allocations.branch`'s: its children are
+ * read in every period the node is, whichever rank them.
+ */
 export const billingAllocationNodeInputSchema = z.lazy(() =>
   z
     .object({
@@ -58,12 +132,7 @@ export const billingAllocationNodeInputSchema = z.lazy(() =>
         .array(backofficeAllocationSegmentSchema)
         .max(BACKOFFICE_ALLOCATION_MAX_SEGMENTS)
         .describe("The node's path on the axis, coarsest segment first; [] is the axis's root."),
-      periods: z
-        .array(billingPeriodSchema)
-        .min(1)
-        .max(12)
-        .refine((periods) => new Set(periods).size === periods.length, "Periods are distinct.")
-        .describe("The UTC months, YYYY-MM."),
+      periods: billingPeriodsSchema.describe("The UTC months, YYYY-MM."),
       children: z
         .object({
           rankedBy: z
@@ -157,9 +226,16 @@ const billingScopeUsageOutputSchema = z.lazy(() =>
 export type BillingScopeUsage = z.output<typeof billingScopeUsageOutputSchema>;
 
 export const billingOperations = {
+  "billing.allocations.branch": {
+    description:
+      "Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: the node's cost in each period it is read in; and in each period its children are read in, which may be fewer, such as only the latest of a history, what of it is allocated to the node itself and what its costliest children over those periods cost, the rest summed; all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.",
+    permissions: [BACKOFFICE_PERMISSION.billing.readAllocations],
+    input: billingAllocationBranchInputSchema,
+    output: billingAllocationBranchOutputSchema,
+  },
   "billing.allocations.node": {
     description:
-      "Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children over the periods that rank them, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.",
+      "Deprecated: use billing.allocations.branch, which reads a node's children in fewer periods than the node. Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children over the periods that rank them, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.",
     permissions: [BACKOFFICE_PERMISSION.billing.readAllocations],
     input: billingAllocationNodeInputSchema,
     output: billingAllocationNodeOutputSchema,

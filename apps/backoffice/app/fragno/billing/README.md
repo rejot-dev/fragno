@@ -138,15 +138,24 @@ Unallocated usage has no allocation rows, so an axis's root reconciles to the ow
 cost, not to the ledger's total.
 
 Installed apps read their own allocations, in the ledger of the scope's root owner, with
-`billing.allocations.node`, which needs `billing.readAllocations`: for up to twelve months, what a
-node cost, what of that is its own, allocated to its path and none of its children, and what its
-costliest children cost, at most 200 ranked by one of the months, with the others counted and
-summed; each by kind, with what was charged before kinds as `uncategorized`. Billing reads and ranks
-every child of the node, one row per child, month, and cost meter, but builds only those it returns.
-An app walks its tree by reading a child's path. Only the installation's credential reads it, and
-only in the owner's own scope, under no narrower ceiling: the ledger holds the owner's usage across
-its projects. Every role but system administrators is denied `billing.readAllocations`, so an app
-acting for a member cannot.
+`billing.allocations.branch`, which needs `billing.readAllocations`: what a node cost in up to
+twelve months; and in those of them its children are read in, which may be fewer, such as only the
+latest of a history, what of that is its own, allocated to its path and none of its children, and
+what its costliest children cost, at most 200 ranked by their cost over those months, with the
+others counted and summed; each by kind, with what was charged before kinds as `uncategorized`.
+Billing reads the node's rows in its months, and ranks every child that cost anything in the
+children's months, one row per child, month, and cost meter, but builds only those it returns. A
+caller showing a node's history reads its children in the month it lists them for only. An app walks
+its tree by reading a child's path. Only the installation's credential reads it, and only in the
+owner's own scope, under no narrower ceiling: the ledger holds the owner's usage across its
+projects. Every role but system administrators is denied `billing.readAllocations`, so an app acting
+for a member cannot.
+
+`billing.allocations.node` is the read it replaces, deprecated until the apps calling it read
+branches: its children are read in every month the node is, ranked by the months it names, and the
+node's own cost is in each month. Billing answers it with the branch's read, its children read in
+every month. The billing object serves both, so the web Worker of the release before, which reads
+nodes, keeps working while a release activates the object host first (`getAllocationNode`).
 
 ## Usage limits
 

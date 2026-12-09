@@ -12,6 +12,10 @@ type Operations = typeof backofficeApiV0.operations;
 
 /** What an installed app's allocated work cost, in the ledger of the scope's root owner. */
 export type BillingRuntime = {
+  allocationBranch(
+    input: z.output<Operations["billing.allocations.branch"]["input"]>,
+  ): Promise<z.output<Operations["billing.allocations.branch"]["output"]>>;
+  /** Deprecated for `allocationBranch`. */
   allocationNode(
     input: z.output<Operations["billing.allocations.node"]["input"]>,
   ): Promise<z.output<Operations["billing.allocations.node"]["output"]>>;
@@ -32,6 +36,17 @@ function getBillingRuntime(context: BillingToolContext): BillingRuntime {
 export const billingToolFamily = defineBackofficeRuntimeToolFamily({
   namespace: "billing",
   tools: [
+    defineBackofficeRuntimeTool({
+      ...backofficeApiOperationToolFields("billing.allocations.branch"),
+      namespace: "billing",
+      name: "allocationBranch",
+      activity: {
+        label: "Read allocated cost",
+        target: (input) => [input.axis, ...input.path].join(" / "),
+      },
+      execute: async (input, context: BillingToolContext) =>
+        await getBillingRuntime(context).allocationBranch(input),
+    }),
     defineBackofficeRuntimeTool({
       ...backofficeApiOperationToolFields("billing.allocations.node"),
       namespace: "billing",

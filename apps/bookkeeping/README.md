@@ -696,15 +696,15 @@ request about it, or the lookup; the chat is no task of its own, so its path end
 administration. Backoffice bills that work to whoever pays for it, the firm for its agent and the
 client for its administrations' agents, and labels each charge with the path.
 
-Bookkeeping reads it back as its installation with `billing.allocations.node`. Each organization
+Bookkeeping reads it back as its installation with `billing.allocations.branch`. Each organization
 pays from its own ledger, so usage pages follow the ledgers: each page is one node of one ledger's
-tree, one read of what the node and its costliest children cost, by kind of work (agents' turns,
-model calls, Workers AI, web search, and what was charged before Backoffice recorded kinds), in the
-six months up to the month shown. Pages name up to 200 clients or administrations and 50 pieces of
-work; the rest are summed in one row. A ledger Backoffice cannot be reached for shows as
-unavailable; any other failure, such as a credential Backoffice refuses, fails the page. A client's
-and an administration's usage opens only while Backoffice confirms the firm still manages the
-client, as its books do.
+tree, one read of what the node cost in the six months up to the month shown, and what its costliest
+children cost in that month, by kind of work (agents' turns, model calls, Workers AI, web search,
+and what was charged before Backoffice recorded kinds). Pages name up to 200 clients or
+administrations and 50 pieces of work; the rest are summed in one row. A ledger Backoffice cannot be
+reached for shows as unavailable; any other failure, such as a credential Backoffice refuses, fails
+the page. A client's and an administration's usage opens only while Backoffice confirms the firm
+still manages the client, as its books do.
 
 - In a firm, **Usage** (`/f/:slug/usage`) shows what its bookkeeping agent cost it, from the firm's
   ledger, by client; each client opens its administrations, and each administration the documents
