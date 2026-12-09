@@ -17,7 +17,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { type BackofficeExecutionContext } from "@/backoffice-runtime/context";
-import { isBackofficeForbiddenError, type BackofficeKernel } from "@/backoffice-runtime/kernel";
+import {
+  BackofficeKernel,
+  isBackofficeForbiddenError,
+  type BackofficeKernelAction,
+} from "@/backoffice-runtime/kernel";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import {
@@ -51,6 +55,44 @@ import { apiError } from "./api-error";
 import { backofficeProvisioningRouter } from "./provisioning-router";
 import { createRuntimeToolHandlers } from "./runtime-tool-handlers";
 import { backofficeApiV0Adapters } from "./v0-adapters";
+
+/**
+ * The kernel of one operation, which notes when any of its checks first passes. An operation runs
+ * nothing before its first check passes: its tool is checked before it executes, and what it does
+ * after is checked again, through this kernel or in the objects it calls.
+ */
+class OperationKernel extends BackofficeKernel {
+  passed = false;
+
+  override async assertAuthorized(action: BackofficeKernelAction): Promise<void> {
+    await super.assertAuthorized(action);
+    this.passed = true;
+  }
+
+  override async assertAuthorizedAll(
+    input: Parameters<BackofficeKernel["assertAuthorizedAll"]>[0],
+  ): Promise<void> {
+    await super.assertAuthorizedAll(input);
+    this.passed = true;
+  }
+
+  override async assertUnnarrowed(execution: BackofficeExecutionContext): Promise<void> {
+    await super.assertUnnarrowed(execution);
+    this.passed = true;
+  }
+
+  override async invoke<T>(
+    action: BackofficeKernelAction & { execute: () => Promise<T> },
+  ): Promise<T> {
+    return await super.invoke({
+      ...action,
+      execute: async () => {
+        this.passed = true;
+        return await action.execute();
+      },
+    });
+  }
+}
 
 /** Per-request services; both hosts create them before dispatching here. */
 type BackofficeApiBindings = { runtime: BackofficeRuntimeServices; kernel: BackofficeKernel };
@@ -303,7 +345,7 @@ function createVersionRouter<TApi extends BackofficeApi>(
     if (scope instanceof Response) {
       return scope;
     }
-    const { runtime, kernel } = c.env;
+    const { runtime } = c.env;
     const authorization = await authorizeApiRequest(c.req.raw, scope, runtime);
     if (!authorization.ok) {
       return authorization.response;
@@ -327,6 +369,7 @@ function createVersionRouter<TApi extends BackofficeApi>(
       input: unknown,
       context: BackofficeToolContext,
     ) => Promise<unknown>;
+    const kernel = new OperationKernel(runtime);
     let output: unknown;
     try {
       output = await handle(
@@ -344,7 +387,13 @@ function createVersionRouter<TApi extends BackofficeApi>(
     } catch (error) {
       // Kernel denials can cross object RPC, which keeps their name but not their class.
       if (isBackofficeForbiddenError(error)) {
-        return apiError("forbidden", error.message);
+        // An installed app's credential from an installation no longer active, denied before any
+        // check passed, ran nothing: answered as a rejected credential, so the app renews it and
+        // sends the call again. Denied after one passed, as when the app was installed again
+        // midway, part of the operation may have run, and sending it again could repeat that.
+        return error.reason === "installation-inactive" && !kernel.passed
+          ? apiError("authentication_failed", error.message)
+          : apiError("forbidden", error.message);
       }
       if (error instanceof BackofficeOperationError) {
         return apiError(error.kind, error.message);

@@ -51,7 +51,10 @@ transfer APIs will replace it for large files. Errors return `{ error: { code, m
 (`@fragno-dev/backoffice-api/errors`), where the code determines the status: `invalid_request` 400,
 `authentication_failed` 401, `forbidden` 403, `not_found` 404, `conflict` 409, and
 `operation_failed` 422. `not_found` also covers things the request names, such as an unknown id, and
-`operation_failed` is reserved for failures no other code describes.
+`operation_failed` is reserved for failures no other code describes. `authentication_failed` is
+answered before the operation runs: for a credential that is missing, invalid, or expired, or whose
+app installation was uninstalled or installed again since it was issued. A client may renew the
+credential and send the call again; a `403` may come after part of the operation ran.
 
 ## Watching an agent
 

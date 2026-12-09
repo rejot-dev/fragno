@@ -1011,8 +1011,8 @@ describe("Backoffice API v0 SQLite scenarios", () => {
             path: orgOperation(ctx.vars.orgId, "org.get"),
             credential: ctx.vars.delegatedCredential,
           }),
-          403,
-          "forbidden",
+          401,
+          "authentication_failed",
         );
       }),
     ]);

@@ -47,13 +47,17 @@ const AUTHORITY_RETRY_DELAY_MS = 200;
  * Deferred work resolves its authority from the Auth object over RPC, which fails now and then for
  * a moment, as when the object restarts. Nothing has run yet, so a failure Cloudflare marks
  * retryable is tried again. An overloaded Auth is not asked again, and any other failure is denied
- * at once. Each failure is logged, because the denial says only that authority was unavailable.
+ * at once. Each failure is logged, because the denial says only that authority was unavailable. A
+ * resolver denying outright, with its own reason, is no failure: it is passed on as it is.
  */
 async function resolveAuthority<T>(resolve: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await resolve();
     } catch (error) {
+      if (isBackofficeForbiddenError(error)) {
+        throw error;
+      }
       const fields = authorityErrorFields(error);
       const retrying = attempt < AUTHORITY_ATTEMPTS && fields.retryable && !fields.overloaded;
       (retrying ? console.warn : console.error)("backoffice.authority.resolution.failed", {
@@ -123,6 +127,8 @@ export const BACKOFFICE_AUTHORIZATION_DENIAL_REASONS = [
   "actor-capability-denied",
   "context-access-denied",
   "policy-denied",
+  // The app installation whose actor the work names is uninstalled, or was installed again since.
+  "installation-inactive",
 ] as const;
 
 export type BackofficeAuthorizationDenialReason =
@@ -173,6 +179,16 @@ export type BackofficeForbiddenErrorDetails = Readonly<{
   message: string;
   reason: BackofficeAuthorizationDenialReason;
 }>;
+
+/** Why resolving authority failed: the resolver's own denial, or authority being unavailable. */
+function authorityDenial(reason: unknown): BackofficeForbiddenError {
+  return isBackofficeForbiddenError(reason)
+    ? new BackofficeForbiddenError(reason.message, reason.reason)
+    : new BackofficeForbiddenError(
+        "Backoffice authority resolution is unavailable.",
+        "authority-unavailable",
+      );
+}
 
 /** Recognizes authorization denials after constructor identity has been lost across a boundary. */
 export function isBackofficeForbiddenError(
@@ -438,10 +454,7 @@ export class BackofficeKernel {
     ];
     for (const { result, label } of labelled) {
       if (result.status === "rejected") {
-        throw new BackofficeForbiddenError(
-          "Backoffice authority resolution is unavailable.",
-          "authority-unavailable",
-        );
+        throw authorityDenial(result.reason);
       }
       const missing = UNNARROWED_PERMISSIONS.find(
         (operation) =>
@@ -570,7 +583,7 @@ export class BackofficeKernel {
 
     const resolvePrincipalAuthorityResult = resolvePrincipalAuthority.then(
       (value) => ({ status: "fulfilled" as const, value }),
-      () => ({ status: "rejected" as const }),
+      (reason: unknown) => ({ status: "rejected" as const, reason }),
     );
     const [principalAuthorityResult, delegatedActorResults] = await Promise.all([
       resolvePrincipalAuthorityResult,
@@ -579,10 +592,7 @@ export class BackofficeKernel {
 
     for (const requirement of requirements) {
       if (principalAuthorityResult.status === "rejected") {
-        throw new BackofficeForbiddenError(
-          "Backoffice authority resolution is unavailable.",
-          "authority-unavailable",
-        );
+        throw authorityDenial(principalAuthorityResult.reason);
       }
 
       const resolvedPrincipalAuthority = principalAuthorityResult.value;
@@ -613,10 +623,7 @@ export class BackofficeKernel {
 
       for (const [index, actorResult] of delegatedActorResults.entries()) {
         if (actorResult.status === "rejected") {
-          throw new BackofficeForbiddenError(
-            "Backoffice authority resolution is unavailable.",
-            "authority-unavailable",
-          );
+          throw authorityDenial(actorResult.reason);
         }
         if (!actorResult.value.some((grant) => grantCovers(grant, requirement))) {
           throw new BackofficeForbiddenError(

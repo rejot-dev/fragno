@@ -24,6 +24,7 @@ import {
   type BackofficeDeferredExecution,
   type BackofficeExecutionContext,
 } from "@/backoffice-runtime/context";
+import { BackofficeForbiddenError } from "@/backoffice-runtime/kernel";
 
 import {
   appInstallationReaches,
@@ -250,6 +251,12 @@ export function createAppInstallationAuthorityResolver({
     hasAccess(input: { orgId: string; userId: string }): Promise<boolean>;
   };
 }): BackofficeAuthorityResolver {
+  /**
+   * The installation of `activation`, while it reaches `target`; none where the app was never
+   * installed. Denies outright when the activation is no longer the active one, as once the app was
+   * uninstalled or installed again: what it issued acts no more, whatever it would do, which an app
+   * tells from lacking a permission.
+   */
   async function activeInstallationReaching(
     activation: InstalledAppActivation,
     target: AppInstallationTargetScope,
@@ -258,11 +265,16 @@ export function createAppInstallationAuthorityResolver({
       owner: backofficeScopeRootOwner(target),
       appId: activation.appId,
     });
-    return installation?.status === "active" &&
-      installation.activation === activation.activation &&
-      appInstallationReaches(installation, target)
-      ? installation
-      : null;
+    if (!installation) {
+      return null;
+    }
+    if (installation.status !== "active" || installation.activation !== activation.activation) {
+      throw new BackofficeForbiddenError(
+        "The app installation this work acts for is no longer active.",
+        "installation-inactive",
+      );
+    }
+    return appInstallationReaches(installation, target) ? installation : null;
   }
 
   async function resolveInstallationGrants(
