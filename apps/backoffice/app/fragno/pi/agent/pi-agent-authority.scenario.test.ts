@@ -64,16 +64,25 @@ async function terminal(ctx: BackofficeScenarioContext, execution: BackofficeExe
   ).bash;
 }
 
-/** The member's own work, through the helper agent: what the helper's turn leaves behind. */
-async function helperTerminal(ctx: BackofficeScenarioContext) {
+/** The member's own work, through an agent: what the agent's turn leaves behind. */
+async function helperTerminal(ctx: BackofficeScenarioContext, agentName = "helper") {
   return await terminal(
     ctx,
     appendAutomationDelegate({
       execution: { ...member, kind: "deferred" },
-      delegate: piAgentActor(personal, "helper"),
+      delegate: piAgentActor(personal, agentName),
     }),
   );
 }
+
+/** Every permission, with billing.readAllocations granted by its deprecated name, billing.read. */
+const everyPermissionByDeprecatedName = [
+  ...Object.keys(BACKOFFICE_PERMISSION)
+    .filter((namespace) => namespace !== "billing")
+    .map((namespace) => `${namespace}.*`),
+  "billing.read",
+  "billing.readUsage",
+];
 
 function storeRoute(id: string, grants: unknown) {
   return JSON.stringify({
@@ -134,8 +143,29 @@ test("an agent's definition narrows the work its turns leave behind", async () =
             category: null,
           })`,
         }),
+        given.codemode.run({
+          scope: personal,
+          code: `async () => await pi.createAgent({
+            agentName: "veteran",
+            description: "Defined before billing.read was renamed.",
+            model: null,
+            permissions: ${JSON.stringify(everyPermissionByDeprecatedName)},
+            instructions: "",
+            category: null,
+          })`,
+        }),
       ],
       steps: ({ then }) => [
+        then.assert(
+          "an agent granted a permission by its deprecated name narrows nothing",
+          async (ctx) => {
+            const veteran = await helperTerminal(ctx, "veteran");
+            const inherited = await veteran.exec(
+              `router.create --json '${storeRoute("veteran", "inherit")}'`,
+            );
+            expect(inherited.exitCode, inherited.stderr).toBe(0);
+          },
+        ),
         then.assert("the helper cannot save a route that may do more than it", async (ctx) => {
           const helper = await helperTerminal(ctx);
           const inherited = await helper.exec(

@@ -2,7 +2,7 @@
 type BillingCodemodeProvider = {
   /**
    * Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children over the periods that rank them, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.
-   * Requires `billing.read`.
+   * Requires `billing.readAllocations`.
    */
   allocationNode(input: BillingAllocationNodeInput): Promise<BillingAllocationNodeOutput>;
 };
