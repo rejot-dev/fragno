@@ -16,6 +16,7 @@ import {
   type BackofficeAgentContext,
 } from "@/fragno/pi/agent/backoffice-agent-context";
 import { PI_SUBAGENT_TASKS } from "@/fragno/pi/agent/pi-agent-subagents";
+import type { ImageQueue } from "@/fragno/runtime-tools/families/image-viewer";
 
 import { createCodemodeTool } from "./codemode-tool";
 import { isUploadNotConfiguredError } from "./skills";
@@ -33,10 +34,12 @@ type PromptParts = {
 /**
  * Backoffice guidance, the agent's own instructions, the tools every agent runs with, among them
  * `awaitSubagentsTool`, which subagents run without, and the tasks that own its subagents.
+ * `images` fits the images codemode programs view, or is null where the runtime cannot.
  */
 export function createBackofficeExtension(
   agent: BackofficeAgentContext,
   awaitSubagentsTool: ToolRegistration,
+  images: ImageQueue | null,
 ): Extension {
   // Pi renders sections one after another but hands each the same `input` per request
   // preparation, so the sections share one turn read, one authorization, and concurrent reads.
@@ -53,7 +56,7 @@ export function createBackofficeExtension(
   return defineExtension({
     name: "backoffice",
     // Discovery runs inside codemode through `state`, so it shares a turn with other reads.
-    tools: [createCodemodeTool(agent), awaitSubagentsTool],
+    tools: [createCodemodeTool(agent, images), awaitSubagentsTool],
     tasks: [...PI_SUBAGENT_TASKS],
     sections: [
       section("system-md", (input) => partsFor(input).systemMd, { tag: false }),

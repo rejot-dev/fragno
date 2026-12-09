@@ -74,6 +74,7 @@ async function asAssistant(
         },
       }),
     }),
+    null,
   );
   const { isError, details } = await tool.execute(
     { code },

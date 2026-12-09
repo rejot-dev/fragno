@@ -24,6 +24,8 @@ export function createScriptedPiAgentDependencies(models: Models): PiAgentDepend
     report: (error) => {
       console.error(error);
     },
+    // Scripted agents run in Node and in workerd; tests that view images build their own tool.
+    images: null,
   };
 }
 
