@@ -254,6 +254,22 @@ const documentsFragmentDefinition = defineFragment("documents")
           .build();
       },
 
+      /** The filenames of the documents of `ids` that exist, in no particular order. */
+      getDocumentFilenames: function (ids: string[]) {
+        return this.serviceTx(documentsSchema)
+          .retrieve((uow) =>
+            uow.find("document", (b) =>
+              b
+                .whereIndex("primary", (eb) => eb("id", "in", ids))
+                .select(["id", "filename"] as const),
+            ),
+          )
+          .transformRetrieve(([documents]) =>
+            documents.map(({ id, filename }) => ({ id: id.valueOf(), filename })),
+          )
+          .build();
+      },
+
       /**
        * Posts an entry recording the document: its first, which creates its source document, or
        * one after every earlier entry was reversed. A dismissed document is not booked.
