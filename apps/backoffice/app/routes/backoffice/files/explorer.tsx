@@ -4,6 +4,7 @@ import { Suspense, use, useMemo } from "react";
 import { useLoaderData, useOutletContext } from "react-router";
 
 import {
+  backofficeResolvedScopeId,
   backofficeRuntimeScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
@@ -47,7 +48,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export default function BackofficeFilesExplorer() {
   const loaderData = useLoaderData<typeof loader>();
   const { selectedScope } = useOutletContext<FilesLayoutContext>();
-  const { automationReplicaSource } = useCurrentBackofficeContext();
+  const { resolvedScope, automationReplicaSource } = useCurrentBackofficeContext();
   // The server's snapshot shows until this tab's replica opens.
   const initialView = (
     <FilesExplorerRouteView
@@ -60,7 +61,9 @@ export default function BackofficeFilesExplorer() {
   return (
     <div className={`${backofficePageBodyClassName} flex min-h-0 flex-1 flex-col`}>
       <ClientOnly fallback={initialView}>
-        <Suspense fallback={initialView}>
+        {/* A navigation keeps a boundary that shows content until its new data arrives, so
+            without the key, switching scopes would wait for the new scope's replicas. */}
+        <Suspense key={backofficeResolvedScopeId(resolvedScope)} fallback={initialView}>
           <LocalFirstFilesExplorer
             {...loaderData}
             selectedScope={selectedScope}
@@ -76,20 +79,19 @@ function LocalFirstFilesExplorer({
   automationReplicaSource,
   ...props
 }: FilesExplorerLocalDataProps & {
-  automationReplicaSource: AutomationReplicaSourceState;
+  automationReplicaSource: Promise<AutomationReplicaSourceState>;
 }) {
-  if (automationReplicaSource.status === "unavailable") {
+  const replicaSource = use(automationReplicaSource);
+  if (replicaSource.status === "unavailable") {
     return (
       <FilesExplorerWithLocalData
         {...props}
-        workflowRouting={{ status: "error", message: automationReplicaSource.message }}
+        workflowRouting={{ status: "error", message: replicaSource.message }}
       />
     );
   }
 
-  return (
-    <SynchronizedAutomationRoutesFilesExplorer {...props} source={automationReplicaSource.source} />
-  );
+  return <SynchronizedAutomationRoutesFilesExplorer {...props} source={replicaSource.source} />;
 }
 
 /** Which routes start each workflow file, from the scope's Automations replica. */

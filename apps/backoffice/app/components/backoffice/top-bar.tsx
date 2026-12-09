@@ -5,6 +5,7 @@ import { useLocation } from "react-router";
 
 import {
   type BackofficeNamedProject,
+  backofficeResolvedScopeId,
   backofficeRouteScopeFromResolvedScope,
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
@@ -103,7 +104,13 @@ export function BackofficeTopBar({
         ) : null}
 
         <div className="ml-auto flex shrink-0 items-stretch">
-          <StreamedScopeProbe scopeProbe={scopeProbe} presentation="bar" />
+          <StreamedScopeProbe
+            // A navigation keeps a boundary that shows content until its new data arrives, so
+            // without the key, switching scopes would wait for the new scope's flags.
+            key={resolvedScope && backofficeResolvedScopeId(resolvedScope)}
+            scopeProbe={scopeProbe}
+            presentation="bar"
+          />
           {resolvedScope ? <ConnectButton scope={resolvedScope} /> : null}
           {me?.activeOrganizationId ? (
             // Keyed so switching organizations drops the previous organization's members.

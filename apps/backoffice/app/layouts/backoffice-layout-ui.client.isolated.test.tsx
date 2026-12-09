@@ -46,11 +46,11 @@ describe("Backoffice layout organization preference", () => {
       organization: { id: "org-current", slug: "current-org", name: "Current Org" },
       projectId: "project-1",
     };
-    const automationReplicaSource = {
+    const automationReplicaSource = Promise.resolve({
       status: "unavailable" as const,
       resolvedScope,
       message: "Workflow synchronization is unavailable.",
-    };
+    });
 
     render(
       <BackofficeLayout

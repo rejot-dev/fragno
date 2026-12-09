@@ -258,7 +258,9 @@ export function StreamedBackofficeProjectMenu({
     return menu({ kind: "failed", message: "Projects are unavailable here." });
   }
   return (
-    <Suspense fallback={menu(null)}>
+    // A navigation keeps a boundary that shows content until its new data arrives, so without the
+    // key, switching owners would wait for their projects.
+    <Suspense key={backofficeRouteScopePath(owner)} fallback={menu(null)}>
       <ListedProjects projectList={projectList}>{menu}</ListedProjects>
     </Suspense>
   );

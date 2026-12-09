@@ -6,7 +6,9 @@ import {
 } from "@fragno-dev/lofi/sqlite";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { backofficeResolvedScopeId } from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
+import type { AutomationReplicaSourceState } from "@/components/backoffice/current-context-state";
 import { getWorkerReplica, retainWorkerReplica } from "@/fragno/lofi/browser-replica";
 import { useLofiView } from "@/fragno/lofi/use-lofi-view";
 
@@ -70,12 +72,51 @@ const noStatus = () => null;
  * suspending, such as the agent drawer and pages rendered on the server.
  */
 export function useCurrentAutomationReplica(): CurrentAutomationReplica {
-  const { automationReplicaSource } = useCurrentBackofficeContext();
+  const automationReplicaSource = useSettledReplicaSource();
   return useOpenedReplica(
-    automationReplicaSource.status === "ready" ? automationReplicaSource.source : null,
-    automationReplicaSource.status === "unavailable" ? automationReplicaSource.message : null,
+    automationReplicaSource?.status === "ready" ? automationReplicaSource.source : null,
+    automationReplicaSource?.status === "unavailable" ? automationReplicaSource.message : null,
     keepAutomationReplica,
   );
+}
+
+/** The current scope's replica source once the server has described it, without suspending. */
+function useSettledReplicaSource(): AutomationReplicaSourceState | null {
+  const { resolvedScope, automationReplicaSource } = useCurrentBackofficeContext();
+  const [settled, setSettled] = useState<AutomationReplicaSourceState | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    // The server reports a backend it cannot describe as unavailable; the promise itself rejects
+    // only when its stream breaks or times out, which leaves the scope unavailable just as well.
+    void automationReplicaSource.then(
+      (state) => {
+        if (!cancelled) {
+          setSettled(state);
+        }
+      },
+      (error: unknown) => {
+        if (!cancelled) {
+          setSettled({
+            status: "unavailable",
+            resolvedScope,
+            message:
+              error instanceof Error ? error.message : "Workflow synchronization is unavailable.",
+          });
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [automationReplicaSource, resolvedScope]);
+  // Every revalidation describes the scope again; its last description holds until the new one
+  // arrives, so the replica stays open. Another scope's is not this one's.
+  const settledScope =
+    settled?.status === "ready" ? settled.source.resolvedScope : settled?.resolvedScope;
+  return settledScope &&
+    backofficeResolvedScopeId(settledScope) === backofficeResolvedScopeId(resolvedScope)
+    ? settled
+    : null;
 }
 
 /**

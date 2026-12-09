@@ -4,6 +4,7 @@ import { BackofficeDownloadState } from "@fragno-private/design-system/feedback/
 import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
 import { Fragment, Suspense, use, type ReactNode } from "react";
 
+import { backofficeResolvedScopeId } from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { getAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { describeAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source";
@@ -20,11 +21,14 @@ export function DashboardReplica({
 }: {
   children: (replica: LofiSqliteClient) => ReactNode;
 }) {
+  const { resolvedScope } = useCurrentBackofficeContext();
   // The replica's database opens before its download reports progress.
   const loading = <BackofficeDownloadState title={DOWNLOAD_TITLE} fraction={null} error={null} />;
   return (
     <ClientOnly fallback={loading}>
-      <Suspense fallback={loading}>
+      {/* A navigation keeps a boundary that shows content until its new data arrives, so without
+          the key, switching scopes would wait for the new scope's replica. */}
+      <Suspense key={backofficeResolvedScopeId(resolvedScope)} fallback={loading}>
         <DashboardReplicaClient>{children}</DashboardReplicaClient>
       </Suspense>
     </ClientOnly>
@@ -36,7 +40,7 @@ function DashboardReplicaClient({
 }: {
   children: (replica: LofiSqliteClient) => ReactNode;
 }) {
-  const { automationReplicaSource } = useCurrentBackofficeContext();
+  const automationReplicaSource = use(useCurrentBackofficeContext().automationReplicaSource);
   if (automationReplicaSource.status === "unavailable") {
     return (
       <BackofficeSystemState
