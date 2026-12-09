@@ -375,6 +375,10 @@ export class Books extends DurableObject<CloudflareEnv> {
     return this.documents.callServices(() => this.documents.services.getDocument(id));
   }
 
+  getDocumentFilenames(ids: string[]) {
+    return this.documents.callServices(() => this.documents.services.getDocumentFilenames(ids));
+  }
+
   bookDocument(input: Parameters<Documents["services"]["bookDocument"]>[0]) {
     return attempt(this.documents.callServices(() => this.documents.services.bookDocument(input)));
   }

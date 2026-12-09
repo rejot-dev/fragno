@@ -143,13 +143,11 @@ export async function workRows(
   const documentIds = subjects.filter(({ kind }) => kind === "document").map(({ id }) => id);
   const transactionIds = subjects.filter(({ kind }) => kind === "transaction").map(({ id }) => id);
   const [documents, transactions, parties] = await Promise.all([
-    Promise.all(documentIds.map(async (id) => [id, await books.getDocument(id)] as const)),
+    documentIds.length === 0 ? [] : books.getDocumentFilenames(documentIds),
     transactionIds.length === 0 ? [] : books.getTransactions(transactionIds),
     partyIds.length === 0 ? [] : books.getParties(partyIds),
   ]);
-  const filenames = new Map(
-    documents.map(([id, document]) => [id, document?.filename ?? "A removed document"]),
-  );
+  const filenames = new Map(documents.map((document) => [document.id, document.filename]));
   const transactionLabels = new Map(
     transactions.map((transaction) => [
       transaction.id,
@@ -167,7 +165,7 @@ export async function workRows(
     if (subject?.kind === "document") {
       return {
         kind: "Document",
-        label: filenames.get(subject.id)!,
+        label: filenames.get(subject.id) ?? "A removed document",
         path: `${booksPath}/documents/${subject.id}`,
       };
     }
