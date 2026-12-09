@@ -15,6 +15,7 @@ import { useLocation } from "react-router";
 
 import {
   type BackofficeNamedProject,
+  backofficeResolvedScopeId,
   backofficeRouteScopeFromResolvedScope,
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
@@ -83,7 +84,13 @@ export function BackofficePhoneHeader({
           <p className="min-w-0 flex-1 truncate text-base font-semibold">
             {currentSection?.label ?? "Leyway"}
           </p>
-          <StreamedScopeProbe scopeProbe={scopeProbe} presentation="phone" />
+          <StreamedScopeProbe
+            // A navigation keeps a boundary that shows content until its new data arrives, so
+            // without the key, switching scopes would wait for the new scope's flags.
+            key={resolvedScope && backofficeResolvedScopeId(resolvedScope)}
+            scopeProbe={scopeProbe}
+            presentation="phone"
+          />
           {workspaceLabel === null ? (
             <BackofficeAppearanceMenu me={me} isLoading={isLoading} trigger="icon" />
           ) : (

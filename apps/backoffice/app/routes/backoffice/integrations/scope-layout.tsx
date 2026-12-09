@@ -5,7 +5,10 @@ import { Icon } from "@fragno-private/design-system/icon";
 import { Suspense, use, type ReactNode } from "react";
 import { Link, Outlet, redirect } from "react-router";
 
-import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
+import {
+  backofficeResolvedScopeId,
+  type BackofficeScopeSelection,
+} from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { getAutomationReplica } from "@/fragno/automation/lofi/replica";
@@ -40,6 +43,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function BackofficeIntegrationsScopeLayout({ loaderData }: Route.ComponentProps) {
   const { selectedScope } = loaderData;
+  const { resolvedScope } = useCurrentBackofficeContext();
   const loading = (
     <IntegrationsPage selectedScope={selectedScope}>
       <PaneSpinner label="Synchronizing connection events" />
@@ -50,7 +54,9 @@ export default function BackofficeIntegrationsScopeLayout({ loaderData }: Route.
     <div data-integrations-workspace className="flex flex-col">
       <h1 className="sr-only">Integrations in {selectedScope.label}</h1>
       <ClientOnly fallback={loading}>
-        <Suspense fallback={loading}>
+        {/* A navigation keeps a boundary that shows content until its new data arrives, so
+            without the key, switching scopes would wait for the new scope's replica. */}
+        <Suspense key={backofficeResolvedScopeId(resolvedScope)} fallback={loading}>
           <IntegrationsClient selectedScope={selectedScope} />
         </Suspense>
       </ClientOnly>
@@ -88,7 +94,7 @@ type WorkspaceProps = {
 };
 
 function IntegrationsClient({ selectedScope }: WorkspaceProps) {
-  const { automationReplicaSource } = useCurrentBackofficeContext();
+  const automationReplicaSource = use(useCurrentBackofficeContext().automationReplicaSource);
   if (automationReplicaSource.status === "unavailable") {
     return (
       <IntegrationsPage selectedScope={selectedScope}>

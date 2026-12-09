@@ -12,7 +12,7 @@ import {
   backofficeRuntimeScopeFromResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
 import { backofficePublicScopePathSegment } from "@/backoffice-runtime/route-scope";
-import type { CurrentBackofficeContext } from "@/components/backoffice/current-context-state";
+import type { AutomationReplicaSourceState } from "@/components/backoffice/current-context-state";
 import type { ScopeProbe } from "@/components/backoffice/scope-probe";
 import type { Organization } from "@/fragno/auth/contracts";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";
@@ -57,16 +57,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     : null;
   // Streamed like the project menu, so checking the flag never holds up the page.
   const scopeProbe = loadScopeProbe(getBackofficeRequestState(context), resolvedScope);
-  const automationReplicaSource = await fetchAutomationReplicaSource(
+  // Streamed too: the scope's Automations object may have to start first, and only the views that
+  // read its replica wait for it, so switching scopes does not.
+  const automationReplicaSource = fetchAutomationReplicaSource(
     request,
     context,
     resolvedScope,
   ).then(
-    (source): CurrentBackofficeContext["automationReplicaSource"] => ({
+    (source): AutomationReplicaSourceState<Organization> => ({
       status: "ready",
       source,
     }),
-    (error: unknown): CurrentBackofficeContext["automationReplicaSource"] => ({
+    (error: unknown): AutomationReplicaSourceState<Organization> => ({
       status: "unavailable",
       resolvedScope,
       message: error instanceof Error ? error.message : "Workflow synchronization is unavailable.",

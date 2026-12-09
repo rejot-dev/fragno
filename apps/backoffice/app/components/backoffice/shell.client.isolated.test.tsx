@@ -78,11 +78,11 @@ describe("BackofficeShell resolved scope", () => {
         resolvedScope={resolvedScope}
         administeredMember={null}
         accessTokenExpiresAt={null}
-        automationReplicaSource={{
+        automationReplicaSource={Promise.resolve({
           status: "unavailable",
           resolvedScope,
           message: "Workflow synchronization is unavailable.",
-        }}
+        })}
         projectList={null}
         scopeProbe={null}
         sitesDomain={null}
