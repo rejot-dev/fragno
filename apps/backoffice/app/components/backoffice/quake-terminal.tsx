@@ -30,9 +30,9 @@ const EMPTY_TERMINAL_COMMAND_SPECS: readonly DashboardCommandSpec[] = [];
 
 const SCOPE_MENU_GROUPS: readonly TerminalScope["group"][] = [
   "This page",
+  "Personal",
   "System",
   "Organizations",
-  "Personal",
 ];
 
 function isEditableKeyboardTarget(target: EventTarget | null) {

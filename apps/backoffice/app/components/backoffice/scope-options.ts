@@ -7,17 +7,20 @@ export type BackofficeScopeOption = {
   scope: BackofficeResolvedScope<Organization>;
 };
 
-/** The system scope for administrators, each of the user's organizations, then their own. */
+/** The signed-in user's own workspace. */
+export function backofficePersonalScope(me: BackofficeMeData) {
+  return { kind: "user" as const, userId: me.user.id, jurisdiction: me.user.jurisdiction };
+}
+
+/** The user's own scope first, so it is always in the same place, then the system scope for
+ * administrators and each of the user's organizations. */
 export function backofficeScopeOptions(me: BackofficeMeData): BackofficeScopeOption[] {
   return [
+    { label: me.user.email ?? me.user.id, scope: backofficePersonalScope(me) },
     ...(me.user.role === "admin" ? [{ label: "System", scope: { kind: "system" as const } }] : []),
     ...me.organizations.map(({ organization }) => ({
       label: organization.name,
       scope: { kind: "org" as const, organization },
     })),
-    {
-      label: me.user.email ?? me.user.id,
-      scope: { kind: "user" as const, userId: me.user.id, jurisdiction: me.user.jurisdiction },
-    },
   ];
 }

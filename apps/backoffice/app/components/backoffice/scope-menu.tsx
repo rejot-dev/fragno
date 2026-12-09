@@ -28,6 +28,7 @@ import {
 import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
 
 import { administeredMemberName } from "./administered-member-name";
+import { backofficePersonalScope } from "./scope-options";
 import { scopeSwitchPath } from "./scope-switch-path";
 
 type ScopeMenuOption = {
@@ -316,10 +317,10 @@ export function BackofficeScopeSheetSections({
 }
 
 /**
- * The scopes to switch to, grouped by why the user may act in them: System for administrators, the
- * organizations they belong to, the clients of each of those, and their own workspace. Last come
- * members' workspaces: the one the user is in, and each organization whose members they administer,
- * whose members page lists them, paginated.
+ * The scopes to switch to, grouped by why the user may act in them: their own workspace, always
+ * first so it is never hunted for, System for administrators, the organizations they belong to, and
+ * the clients of each of those. Last come members' workspaces: the one the user is in, and each
+ * organization whose members they administer, whose members page lists them, paginated.
  */
 function scopeMenuGroups(
   me: BackofficeMeData,
@@ -347,7 +348,23 @@ function scopeMenuGroups(
     clientsByManager.set(manager.id, group);
   }
 
-  const groups: ScopeMenuGroup[] = [];
+  const personalScope = backofficePersonalScope(me);
+  const groups: ScopeMenuGroup[] = [
+    {
+      key: "personal",
+      label: "Personal",
+      options: [
+        {
+          id: scopeOptionId(personalScope),
+          label: me.user.email ?? me.user.id,
+          description: null,
+          scope: personalScope,
+        },
+      ],
+      shortcuts: [],
+      more: null,
+    },
+  ];
   if (me.user.role === "admin") {
     const scope = { kind: "system" as const };
     groups.push({
@@ -390,25 +407,6 @@ function scopeMenuGroups(
           : null,
     });
   }
-  const personalScope = {
-    kind: "user" as const,
-    userId: me.user.id,
-    jurisdiction: me.user.jurisdiction,
-  };
-  groups.push({
-    key: "personal",
-    label: "Personal",
-    options: [
-      {
-        id: scopeOptionId(personalScope),
-        label: me.user.email ?? me.user.id,
-        description: null,
-        scope: personalScope,
-      },
-    ],
-    shortcuts: [],
-    more: null,
-  });
   const memberScope = administeredMember
     ? {
         kind: "user" as const,
