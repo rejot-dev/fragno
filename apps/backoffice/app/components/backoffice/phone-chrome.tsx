@@ -24,6 +24,7 @@ import type { AutomationProjectList } from "@/fragno/automation/project-list";
 
 import { AGENT_DRAWER_ID, preloadAgentDrawer } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
+import { BackofficeNavigationProgress } from "./navigation-progress";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
 import { BackofficeScopeSheetSections, currentScopeLabel } from "./scope-menu";
 import { type ScopeProbe, StreamedScopeProbe } from "./scope-probe";
@@ -101,6 +102,7 @@ export function BackofficePhoneHeader({
             </button>
           )}
         </div>
+        <BackofficeNavigationProgress />
       </header>
 
       {me?.user && resolvedScope ? (

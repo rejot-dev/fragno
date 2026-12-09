@@ -14,6 +14,7 @@ import { integrationsConnectPath } from "@/routes/backoffice/integrations/connec
 
 import { AGENT_DRAWER_ID, preloadAgentDrawer } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
+import { BackofficeNavigationProgress } from "./navigation-progress";
 import { BackofficePresenceIndicator } from "./presence-indicator";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
 import { BackofficePersonalQuickSwitch, BackofficeScopeMenu } from "./scope-menu";
@@ -130,6 +131,7 @@ export function BackofficeTopBar({
           </button>
         ) : null}
       </div>
+      <BackofficeNavigationProgress />
     </header>
   );
 }
