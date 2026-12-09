@@ -51,6 +51,10 @@ export type BackofficeGrant =
  * token authority exists. Event actor provenance is never proof of permission. Throwing means
  * authority could not be established and causes the kernel to deny as `authority-unavailable`.
  */
+/**
+ * Either method may instead reject with a `BackofficeForbiddenError` to deny with its own reason,
+ * which the kernel passes on as it is; any other rejection denies as authority being unavailable.
+ */
 export type BackofficeAuthorityResolver = {
   /**
    * Returns the permissions recognized for the human or service principal on this execution scope.

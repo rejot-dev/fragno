@@ -644,7 +644,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
           assert(uninstalled.ok);
           await expect(
             kernel.assertAuthorized({ execution: resumed, operation: emit }),
-          ).rejects.toMatchObject({ reason: "actor-capability-denied" });
+          ).rejects.toMatchObject({ reason: "installation-inactive" });
         },
       ),
     ]);
@@ -1191,7 +1191,11 @@ describe("installed-app event delivery SQLite scenarios", () => {
             jurisdiction: null,
           }).commands;
           assert((await installations.uninstallApp({ appId: ctx.vars.appId })).ok);
-          await expectApiError(sendEvent(ctx, { credential: ctx.vars.credential }), "forbidden");
+          // Rejected as a credential, before the operation runs, so an app knows to renew it.
+          await expectApiError(
+            sendEvent(ctx, { credential: ctx.vars.credential }),
+            "authentication_failed",
+          );
           await expectDenied(
             await exchange(ctx, ctx.vars.oauthAccessToken, orgScope(ctx.vars.orgId)),
             403,
@@ -1210,10 +1214,75 @@ describe("installed-app event delivery SQLite scenarios", () => {
             status: "active",
             activation: 2,
           });
-          await expectApiError(sendEvent(ctx, { credential: ctx.vars.credential }), "forbidden");
+          await expectApiError(
+            sendEvent(ctx, { credential: ctx.vars.credential }),
+            "authentication_failed",
+          );
           expect(await sendEvent(ctx, { credential: await issueCredential(ctx) })).toMatchObject({
             accepted: true,
           });
+        },
+      ),
+      then(
+        "installed again midway through an operation, the credential is refused, not rejected, as part of the operation may have run",
+        async (ctx) => {
+          const permissions = [
+            emit,
+            BACKOFFICE_PERMISSION.upload.read,
+            BACKOFFICE_PERMISSION.upload.modify,
+          ];
+          await execAsAdministrator(
+            ctx,
+            `admin.apps.update-permissions --app-id ${ctx.vars.appId} --requested-permissions-json '${JSON.stringify(permissions)}' --requested-member-reach-json '{"kind":"none"}'`,
+          );
+          await updateGrants(ctx, permissions);
+          const scope = orgScope(ctx.vars.orgId);
+          const credential = await exchangeCredential(
+            ctx,
+            await requestClientCredentialsToken(ctx),
+            scope,
+          );
+          const installations = ctx.runtime.objects.appInstallations.for(scope).commands;
+          // Once the operation's first check passes, the owner uninstalls the app and installs it
+          // again, before its second.
+          let replaced = false;
+          const runtime = {
+            ...ctx.runtime.services,
+            kernelObserver: {
+              ...ctx.runtime.services.kernelObserver,
+              async observeAuthorization() {
+                if (replaced) {
+                  return;
+                }
+                replaced = true;
+                assert((await installations.uninstallApp({ appId: ctx.vars.appId })).ok);
+                const reinstalled = await installations.installApp({
+                  memberReach: { kind: "none" },
+                  actionsRevision: 1,
+                  appId: ctx.vars.appId,
+                  grantedPermissions: permissions,
+                  installedByUserId: ctx.vars.ownerId,
+                  resourceScope: wholeOrganization,
+                });
+                assert(reinstalled.ok);
+              },
+            },
+          };
+          const client = createBackofficeApiClient({
+            origin,
+            accessToken: credential,
+            fetch: async (url, init) =>
+              await backofficeApiRouter.fetch(new Request(url, init), {
+                runtime,
+                kernel: new BackofficeKernel(runtime),
+              }),
+          });
+          // Copying checks reading, then changing, the workspace's files.
+          await expectApiError(
+            client.call(scope, "state.cp", { src: "/a.txt", dest: "/b.txt" }),
+            "forbidden",
+          );
+          assert(replaced);
         },
       ),
       then("revoking OAuth consent prevents further credential exchanges", async (ctx) => {

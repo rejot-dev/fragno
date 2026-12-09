@@ -87,6 +87,7 @@ const AUTOMATIONS_AUTHORIZATION_STATUS_BY_REASON = {
   "actor-capability-denied": 403,
   "context-access-denied": 403,
   "policy-denied": 403,
+  "installation-inactive": 403,
 } as const satisfies Record<BackofficeAuthorizationDenialReason, 403 | 503>;
 
 export type AutomationsRuntime = {

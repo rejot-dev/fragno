@@ -38,7 +38,8 @@ export const BACKOFFICE_API_ERROR_STATUS = {
 export const BACKOFFICE_API_ERROR_DESCRIPTIONS = {
   invalid_request:
     "The scope or the request body is invalid, including values a domain rule rejects.",
-  authentication_failed: "The bearer credential is missing, invalid, or expired.",
+  authentication_failed:
+    "The bearer credential is missing, invalid, or expired, or the app installation that issued it is no longer active. Answered before the operation runs.",
   forbidden: "The credential may not perform this operation in this scope.",
   not_found:
     "The operation or something the request names does not exist, or is not available to the credential in this scope.",

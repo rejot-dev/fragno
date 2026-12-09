@@ -88,7 +88,14 @@ grant snapshot. Each protected operation resolves the installation live: the gra
 resources, and the activation must all still hold. Narrowing grants or resources, removing the
 member, banning the user, or uninstalling therefore affects already-issued credentials immediately.
 Each reinstallation increments the activation, so credentials and deferred work from an earlier
-activation stay invalid. Installation management (`apps.*`) is never available to an app.
+activation stay invalid. The kernel denies work of an activation no longer active with its own
+reason, `installation-inactive`. An operation runs nothing before its first check passes, so the
+versioned HTTP API answers that denial with `401 authentication_failed` when no check of the
+operation passed before it: an app renews the credential and sends the call again knowing nothing
+ran, with no lookup beyond the kernel's own. Denied after a check passed, as when the app was
+installed again midway, the operation answers `403`, since part of it may have run. Narrowed grants
+or resources are refused by each operation, with `403`, possibly after part of it ran. Installation
+management (`apps.*`) is never available to an app.
 
 Installed-app credentials are accepted only by the [versioned HTTP API](#versioned-http-api), in
 organization or project scopes inside the credential's scope:
