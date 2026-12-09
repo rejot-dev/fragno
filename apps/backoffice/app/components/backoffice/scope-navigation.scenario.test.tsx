@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { afterEach, assert, describe, expect, test } from "vitest";
+import { afterEach, assert, describe, expect, test, vi } from "vitest";
 
 import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
 import { useState } from "react";
@@ -59,6 +59,7 @@ const projects = [
 const routers: ReturnType<typeof createMemoryRouter>[] = [];
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   await act(async () => {
     cleanup();
     for (const router of routers.splice(0)) {
@@ -267,6 +268,8 @@ describe("scope navigation scenarios", () => {
   );
 
   test("the top bar switches to the personal workspace, which leads the scope menu", async () => {
+    const warm = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", warm);
     const router = await renderNavigation("/backoffice/files/org/agency", "top-bar");
     const personalLink = () =>
       screen.queryByRole("link", { name: "Switch to your personal workspace" });
@@ -296,6 +299,8 @@ describe("scope navigation scenarios", () => {
       fireEvent.keyUp(trigger, { key: "ArrowDown" });
     });
     await screen.findByRole("menuitem", { name: /ada@example\.com/ });
+    // Opening the menu warms the personal workspace it offers, not the organization already open.
+    expect(warm.mock.calls).toEqual([["/backoffice/warm/user/ada", { method: "POST" }]]);
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       expect.stringContaining("ada@example.com"),
       expect.stringMatching(/Agency$/),

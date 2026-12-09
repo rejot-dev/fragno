@@ -1,24 +1,14 @@
-import {
-  backofficeScopeOrganization,
-  backofficeScopeRootOwner,
-  type BackofficeContextScope,
-} from "@leyway/api/v0/shared/scope";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
-import {
-  type BackofficeObjectBindingName,
-  type BackofficeObjectHandle,
-  isBackofficeObjectAvailableInContext,
-  type WarmableCommands,
-} from "@/backoffice-runtime/object-registry";
 import {
   backofficeOrganizationContextScope,
   backofficeRuntimeScopeFromResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
-import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import { getBackofficeShellRequest } from "./backoffice-shell-request.server";
+import { warmScopeObjects } from "./scope-warmth.server";
 
 /**
  * Records the request as its user's presence and, when they enter a scope, warms that scope's
@@ -46,6 +36,7 @@ export async function recordBackofficePresence(
         scope,
       })
       .then(async ({ enteredScope }) => {
+        // The layout itself already reaches Automations.
         if (enteredScope) {
           await warmScopeObjects(runtime, scope);
         }
@@ -55,31 +46,4 @@ export async function recordBackofficePresence(
       }),
   );
   return await next();
-}
-
-async function warmScopeObjects(
-  { objects, config }: BackofficeRuntimeServices,
-  scope: BackofficeContextScope,
-) {
-  // The objects behind the section pages. The layout itself already reaches Automations.
-  const warmable: Array<
-    [
-      BackofficeObjectBindingName,
-      { for(scope: BackofficeContextScope): BackofficeObjectHandle<WarmableCommands> },
-    ]
-  > = [
-    ["API", objects.api],
-    ["CODEMODE", objects.codemode],
-    ["PI_MANAGER", objects.piManager],
-    ["SANDBOX_MANAGER", objects.sandboxManager],
-    ["UPLOAD", objects.upload],
-  ];
-  // Prompts and model calls check usage limits on the owner's ledger before they start.
-  const owner = backofficeScopeRootOwner(scope);
-  await Promise.all([
-    ...warmable
-      .filter(([binding]) => isBackofficeObjectAvailableInContext(binding, scope))
-      .map(([, scoped]) => scoped.for(scope).commands.warm()),
-    ...(owner && config.bindings.billing ? [objects.billing.for(owner).commands.warm()] : []),
-  ]);
 }

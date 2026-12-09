@@ -20,6 +20,7 @@ import {
   backofficeRouteScopeFromResolvedScope,
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
+import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
 import {
   type AdministeredMember,
   administersMembers,
@@ -30,6 +31,7 @@ import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
 
 import { administeredMemberName } from "./administered-member-name";
 import { scopeSwitchPath } from "./scope-switch-path";
+import { warmScope, warmScopesOnOpen } from "./scope-warmth";
 
 type ScopeMenuOption = {
   id: string;
@@ -189,7 +191,13 @@ export function BackofficeScopeMenu({
   const groups = scopeMenuGroups(me, administeredMember, selectedId);
 
   return (
-    <SelectorMenu>
+    <SelectorMenu
+      onOpenChange={(open) => {
+        if (open) {
+          warmScopesOnOpen(warmableScopes(groups, me, selectedId));
+        }
+      }}
+    >
       <SelectorMenuTrigger
         label={triggerKindLabelFor(currentScope, me, administeredMember)}
         value={triggerLabel}
@@ -214,24 +222,34 @@ export function BackofficeScopeMenu({
       >
         {groups.map((group) => (
           <SelectorMenuGroup key={group.key} label={group.label}>
-            {group.options.map((option) => (
-              <SelectorMenuOption
-                key={option.id}
-                to={scopeSwitchPath(
-                  location.pathname,
-                  backofficeRouteScopeFromResolvedScope(option.scope),
-                  me.user.id,
-                )}
-                tile={{
-                  mark: scopeMark(option.scope),
-                  color: scopeColor(option.scope, me, option.id),
-                }}
-                label={option.label}
-                description={option.description}
-                badge={null}
-                current={option.id === selectedId}
-              />
-            ))}
+            {group.options.map((option) => {
+              const warmable = warmableScope(option, me, selectedId);
+              const warm = () => {
+                if (warmable) {
+                  warmScope(warmable);
+                }
+              };
+              return (
+                // Pointing at or moving to an option warms it, beyond the ones opening warmed.
+                <span key={option.id} className="contents" onPointerEnter={warm} onFocus={warm}>
+                  <SelectorMenuOption
+                    to={scopeSwitchPath(
+                      location.pathname,
+                      backofficeRouteScopeFromResolvedScope(option.scope),
+                      me.user.id,
+                    )}
+                    tile={{
+                      mark: scopeMark(option.scope),
+                      color: scopeColor(option.scope, me, option.id),
+                    }}
+                    label={option.label}
+                    description={option.description}
+                    badge={null}
+                    current={option.id === selectedId}
+                  />
+                </span>
+              );
+            })}
             {group.shortcuts.map((shortcut) => (
               <SelectorMenuOption
                 key={shortcut.key}
@@ -284,17 +302,20 @@ export function BackofficePersonalQuickSwitch({
   if (scopeOptionId(currentScope) === personalId) {
     return null;
   }
+  const personalRouteScope = backofficeRouteScopeFromResolvedScope(personalScope);
+  const warmPersonalScope = () => {
+    warmScope(personalRouteScope);
+  };
   return (
-    <SelectorMenuQuickSwitch
-      to={scopeSwitchPath(
-        location.pathname,
-        backofficeRouteScopeFromResolvedScope(personalScope),
-        me.user.id,
-      )}
-      tile={{ mark: scopeMark(personalScope), color: scopeColor(personalScope, me, personalId) }}
-      label="Switch to your personal workspace"
-      workspace={me.user.email ?? me.user.id}
-    />
+    // Pointing at or focusing the switch starts the workspace's objects before it is clicked.
+    <span className="contents" onPointerEnter={warmPersonalScope} onFocus={warmPersonalScope}>
+      <SelectorMenuQuickSwitch
+        to={scopeSwitchPath(location.pathname, personalRouteScope, me.user.id)}
+        tile={{ mark: scopeMark(personalScope), color: scopeColor(personalScope, me, personalId) }}
+        label="Switch to your personal workspace"
+        workspace={me.user.email ?? me.user.id}
+      />
+    </span>
   );
 }
 
@@ -346,6 +367,41 @@ export function BackofficeScopeSheetSections({
       ) : null}
     </SheetSection>
   ));
+}
+
+/** Warms the scopes the workspace sheet offers, as it opens. */
+export function warmScopeSheetOptions(
+  me: BackofficeMeData,
+  currentScope: BackofficeResolvedScope<Organization>,
+  administeredMember: AdministeredMember | null,
+): void {
+  const selectedId = scopeOptionId(currentScope);
+  warmScopesOnOpen(
+    warmableScopes(scopeMenuGroups(me, administeredMember, selectedId), me, selectedId),
+  );
+}
+
+/** The scopes worth warming while the menu is open, in the order it lists them. */
+function warmableScopes(
+  groups: ScopeMenuGroup[],
+  me: BackofficeMeData,
+  selectedId: string,
+): BackofficeRouteScope[] {
+  return groups
+    .flatMap((group) => group.options)
+    .flatMap((option) => warmableScope(option, me, selectedId) ?? []);
+}
+
+/** An option's scope, when it is worth warming: another one the user may enter themselves. */
+function warmableScope(
+  { id, scope }: ScopeMenuOption,
+  me: BackofficeMeData,
+  selectedId: string,
+): BackofficeRouteScope | null {
+  return id !== selectedId &&
+    (scope.kind === "org" || (scope.kind === "user" && scope.userId === me.user.id))
+    ? backofficeRouteScopeFromResolvedScope(scope)
+    : null;
 }
 
 /**

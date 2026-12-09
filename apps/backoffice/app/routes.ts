@@ -28,6 +28,7 @@ export default [
   // scope is kept, and the shell opens that scope.
   route("backoffice/invitations/:invitationId", "routes/backoffice/invitation-accept.tsx"),
   route("backoffice/presence", "routes/backoffice/presence.ts"),
+  route("backoffice/warm/:scopeKind/:scopeId", "routes/backoffice/scope-warm.ts"),
   layout("layouts/backoffice-layout.tsx", { id: BACKOFFICE_LAYOUT_ROUTE_ID }, [
     ...prefix("backoffice", [
       index("routes/backoffice/index.tsx"),

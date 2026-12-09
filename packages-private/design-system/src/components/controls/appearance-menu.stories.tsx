@@ -11,7 +11,7 @@ export function Default() {
 
   return (
     <div className="flex h-16 w-72 items-stretch border border-[color:var(--bo-border)]">
-      <SelectorMenu>
+      <SelectorMenu onOpenChange={null}>
         <SelectorMenuTrigger
           label="Account"
           value="Ada Lovelace"

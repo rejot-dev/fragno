@@ -179,7 +179,7 @@ function SiblingMenu({
   siblings: readonly BreadcrumbBarSibling[];
 }) {
   return (
-    <SelectorMenu>
+    <SelectorMenu onOpenChange={null}>
       <Menu.Trigger
         aria-current="page"
         aria-label={`${label}. Switch to another page beside it`}

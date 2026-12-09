@@ -12,8 +12,18 @@ import { seededLogoColor } from "../seeded-color";
 // value; the popup is composed from options, actions, notes, and groups below.
 
 // Non-modal so the page behind stays scrollable and other chrome stays reachable while it is open.
-export function SelectorMenu({ children }: { children: ReactNode }) {
-  return <Menu.Root modal={false}>{children}</Menu.Root>;
+export function SelectorMenu({
+  onOpenChange,
+  children,
+}: {
+  onOpenChange: ((open: boolean) => void) | null;
+  children: ReactNode;
+}) {
+  return (
+    <Menu.Root modal={false} onOpenChange={onOpenChange ?? undefined}>
+      {children}
+    </Menu.Root>
+  );
 }
 
 // How the trigger occupies its slot in the top bar:
