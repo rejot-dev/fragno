@@ -18,7 +18,11 @@ function runLoader(me: unknown) {
 describe("Marketplace root scope selection", () => {
   test("redirects organization members to their active organization", async () => {
     const response = await runLoader({
-      user: { id: "user-1", email: "ada@example.com" },
+      user: {
+        id: "user-1",
+        personalScope: { kind: "user", userId: "user-1", jurisdiction: null },
+        email: "ada@example.com",
+      },
       organizations: [{ organization: { id: "org-1", slug: "ada-labs", name: "Ada Labs" } }],
       activeOrganization: { organization: { id: "org-1", slug: "ada-labs", name: "Ada Labs" } },
     });
@@ -29,7 +33,11 @@ describe("Marketplace root scope selection", () => {
 
   test("redirects organization-less users to their personal Marketplace", async () => {
     const response = await runLoader({
-      user: { id: "user-1", email: "ada@example.com" },
+      user: {
+        id: "user-1",
+        personalScope: { kind: "user", userId: "user-1", jurisdiction: null },
+        email: "ada@example.com",
+      },
       organizations: [],
       activeOrganization: null,
     });

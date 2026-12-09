@@ -29,7 +29,6 @@ import {
 import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
 
 import { administeredMemberName } from "./administered-member-name";
-import { backofficePersonalScope } from "./scope-options";
 import { scopeSwitchPath } from "./scope-switch-path";
 
 type ScopeMenuOption = {
@@ -277,10 +276,10 @@ export function BackofficePersonalQuickSwitch({
   currentScope: BackofficeResolvedScope<Organization> | null;
 }) {
   const location = useLocation();
-  if (!me?.user || !currentScope) {
+  const personalScope = me?.user.personalScope ?? null;
+  if (!me || !personalScope || !currentScope) {
     return null;
   }
-  const personalScope = backofficePersonalScope(me);
   const personalId = scopeOptionId(personalScope);
   if (scopeOptionId(currentScope) === personalId) {
     return null;
@@ -381,23 +380,26 @@ function scopeMenuGroups(
     clientsByManager.set(manager.id, group);
   }
 
-  const personalScope = backofficePersonalScope(me);
-  const groups: ScopeMenuGroup[] = [
-    {
-      key: "personal",
-      label: "Personal",
-      options: [
+  const personalScope = me.user.personalScope;
+  // A user who has not finished onboarding has no workspace of their own yet.
+  const groups: ScopeMenuGroup[] = personalScope
+    ? [
         {
-          id: scopeOptionId(personalScope),
-          label: me.user.email ?? me.user.id,
-          description: null,
-          scope: personalScope,
+          key: "personal",
+          label: "Personal",
+          options: [
+            {
+              id: scopeOptionId(personalScope),
+              label: me.user.email ?? me.user.id,
+              description: null,
+              scope: personalScope,
+            },
+          ],
+          shortcuts: [],
+          more: null,
         },
-      ],
-      shortcuts: [],
-      more: null,
-    },
-  ];
+      ]
+    : [];
   if (me.user.role === "admin") {
     const scope = { kind: "system" as const };
     groups.push({

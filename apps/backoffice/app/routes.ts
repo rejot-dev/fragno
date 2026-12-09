@@ -24,6 +24,9 @@ export default [
   // Outside the Backoffice shell, which opens the person's own scope before they choose where it is
   // kept.
   route("backoffice/onboarding", "routes/backoffice/onboarding.tsx"),
+  // Outside the shell too, as people accept invitations before onboarding fixes where their own
+  // scope is kept, and the shell opens that scope.
+  route("backoffice/invitations/:invitationId", "routes/backoffice/invitation-accept.tsx"),
   route("backoffice/presence", "routes/backoffice/presence.ts"),
   layout("layouts/backoffice-layout.tsx", { id: BACKOFFICE_LAYOUT_ROUTE_ID }, [
     ...prefix("backoffice", [
@@ -42,7 +45,6 @@ export default [
       route("dashboard/:scopeKind/:scopeId/pages/*", "routes/backoffice/pages/page.tsx"),
       route("sites/open", "routes/backoffice/sites/open.ts"),
       route("sites/:scopeKind/:scopeId/*", "routes/backoffice/sites/site.ts"),
-      route("invitations/:invitationId", "routes/backoffice/invitation-accept.tsx"),
       route("organizations/:orgSlug", "routes/backoffice/organization-layout.tsx", [
         index("routes/backoffice/organization-overview.tsx"),
         route("members", "routes/backoffice/organization-members.tsx"),

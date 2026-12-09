@@ -7,10 +7,14 @@ import { useLoaderData } from "react-router";
 
 import { authClient } from "@/fragno/auth/auth-client";
 import { callBetterAuth } from "@/fragno/auth/auth-server";
+import { establishBackofficeAuthenticatedRequest } from "@/layouts/backoffice-authenticated-request.server";
+import { BackofficeStandaloneLayout } from "@/layouts/backoffice-standalone-layout";
 
 import type { Route } from "./+types/invitation-accept";
 import { Notice } from "./organization-shared";
 import { type ActionNotice, getErrorMessage } from "./organization-utils";
+
+export const middleware: Route.MiddlewareFunction[] = [establishBackofficeAuthenticatedRequest];
 
 export function meta() {
   return [{ title: "Accept Invitation" }];
@@ -62,41 +66,43 @@ export default function BackofficeInvitationAccept() {
   }
 
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Organizations", to: "/backoffice/organizations" },
-          { label: "Accept invitation" },
-        ]}
-        eyebrow="Invitations"
-        title="Accept invitation"
-        description={`Join ${organization.name} with your signed-in account.`}
-      />
-      <FormContainer
-        eyebrow="Invitation"
-        title="Invite status"
-        description="Opening this link does not change your membership. Confirm below to join."
-      >
-        <Notice notice={notice} />
-        {accepted ? (
-          <div className="flex flex-wrap gap-space-100">
-            <ButtonLink
-              variant="accent"
-              to={`/backoffice/organizations/${encodeURIComponent(organization.slug)}`}
-            >
-              Open organization
-            </ButtonLink>
-            <ButtonLink variant="secondary" to="/backoffice/organizations">
-              Back to organizations
-            </ButtonLink>
-          </div>
-        ) : (
-          <Button variant="accent" disabled={loading} onClick={() => void acceptInvitation()}>
-            {loading ? "Accepting invitation..." : "Accept invitation"}
-          </Button>
-        )}
-      </FormContainer>
-    </div>
+    <BackofficeStandaloneLayout headerEnd={null}>
+      <div className="mx-auto w-full max-w-xl space-y-space-150 px-space-200 py-space-400">
+        <BackofficePageHeader
+          breadcrumbs={[
+            { label: "Leyway", to: "/backoffice" },
+            { label: "Organizations", to: "/backoffice/organizations" },
+            { label: "Accept invitation" },
+          ]}
+          eyebrow="Invitations"
+          title="Accept invitation"
+          description={`Join ${organization.name} with your signed-in account.`}
+        />
+        <FormContainer
+          eyebrow="Invitation"
+          title="Invite status"
+          description="Opening this link does not change your membership. Confirm below to join."
+        >
+          <Notice notice={notice} />
+          {accepted ? (
+            <div className="flex flex-wrap gap-space-100">
+              <ButtonLink
+                variant="accent"
+                to={`/backoffice/organizations/${encodeURIComponent(organization.slug)}`}
+              >
+                Open organization
+              </ButtonLink>
+              <ButtonLink variant="secondary" to="/backoffice/organizations">
+                Back to organizations
+              </ButtonLink>
+            </div>
+          ) : (
+            <Button variant="accent" disabled={loading} onClick={() => void acceptInvitation()}>
+              {loading ? "Accepting invitation..." : "Accept invitation"}
+            </Button>
+          )}
+        </FormContainer>
+      </div>
+    </BackofficeStandaloneLayout>
   );
 }

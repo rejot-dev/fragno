@@ -82,7 +82,7 @@ export async function loader(args: Route.LoaderArgs) {
     memberOf: me.organizations.map(({ organization }) => organization.name),
     // Before onboarding fixes it, a fixed jurisdiction means an organization created the account
     // and its workspace.
-    workspaceSetUp: me.user.jurisdictionFixedAt !== null,
+    workspaceSetUp: me.user.personalScope !== null,
     // Read as the question is shown, so it names who may act in the workspace now.
     administrations:
       state.status === "asking" && state.prompt.question === "administration"

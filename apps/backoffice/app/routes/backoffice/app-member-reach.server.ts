@@ -7,7 +7,6 @@ import type { RouterContextProvider } from "react-router";
 import { z } from "zod";
 
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";
-import { backofficePersonalScope } from "@/backoffice-runtime/resolved-scope";
 import type { AppMemberReachConsent } from "@/fragno/app-installations/contracts";
 import { BackofficeAppDomainError, requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
@@ -45,7 +44,7 @@ export type AppMemberReachPage = {
 
 /** The person's own scope; only onboarded people have one, which the caller has established. */
 function personalScopeOf(me: BackofficeMeData): BackofficeUserContextScope {
-  const personal = backofficePersonalScope(me.user);
+  const personal = me.user.personalScope;
   if (!personal) {
     throw new Error("An onboarded person has a personal scope.");
   }

@@ -1,6 +1,7 @@
 import {
   backofficeContextScopesEqual,
   backofficeScopeOrganization,
+  type BackofficeUserContextScope,
   mapBackofficeScopeNames,
 } from "@leyway/api/v0/shared/scope";
 import {
@@ -16,7 +17,6 @@ import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import { isBackofficeForbiddenError } from "@/backoffice-runtime/kernel";
 import {
   backofficeOrganizationIdentity,
-  backofficePersonalScope,
   backofficeProjectIdentity,
   type BackofficeNamedProject,
   backofficeRuntimeScopeFromResolvedScope,
@@ -39,10 +39,7 @@ import { requireBackofficePrincipal } from "@/fragno/auth/request-auth.server";
 import { recordBackofficeRequestScope } from "@/posthog.server";
 import { toExternalId } from "@/routes/backoffice/automations/data";
 import { lookupAutomationProject } from "@/routes/backoffice/automations/project-lookup.server";
-import {
-  BACKOFFICE_ONBOARDING_PATH,
-  opensBeforeOnboarding,
-} from "@/routes/backoffice/onboarding-path";
+import { BACKOFFICE_ONBOARDING_PATH } from "@/routes/backoffice/onboarding-path";
 import {
   isBackofficeSystemAdministrator,
   projectScopeLabel,
@@ -74,6 +71,8 @@ type BackofficeRouteScope =
 export type BackofficeShellRequest = {
   me: BackofficeMeData;
   principal: BackofficeAuthPrincipal;
+  /** The user's own workspace, which the shell guarantees: it opens only once that is fixed. */
+  personalScope: BackofficeUserContextScope;
   /** The scope the shell renders: the route's own, or the default when the route's does not resolve. */
   resolvedScope: BackofficePageResolvedScope;
   /** Whose personal workspace the shell renders, when it is a member's the user administers. */
@@ -105,22 +104,21 @@ export async function establishBackofficeShellRequest(
   args: BackofficeShellMiddlewareArgs,
   next: () => Promise<Response>,
 ): Promise<Response> {
-  const { request, context, params, url } = args;
+  const { request, context, params } = args;
   const authenticatedRequest = getBackofficeAuthenticatedRequest(context);
   const { me } = authenticatedRequest;
-  // Backoffice opens nothing but onboarding until the person finishes it, though an organization
-  // that created their account may have fixed where their personal scope is kept already.
-  if (me.user.onboardedAt === null && !opensBeforeOnboarding(url.pathname)) {
+  // Backoffice opens nothing but onboarding until the person finishes it, which fixes where their
+  // personal scope is kept: the shell opens that scope, so it must not before then.
+  const { personalScope } = me.user;
+  if (me.user.onboardedAt === null || personalScope === null) {
     throw redirect(BACKOFFICE_ONBOARDING_PATH);
   }
-  const personalScope = backofficePersonalScope(me.user);
   const principal = await requireBackofficePrincipal(request, context);
   const issuedPersonalScope = principal.user.personalScope;
   // The token names the personal scope as it was when issued, before its jurisdiction was fixed.
   if (
-    issuedPersonalScope === null || personalScope === null
-      ? issuedPersonalScope !== personalScope
-      : !backofficeContextScopesEqual(issuedPersonalScope, personalScope)
+    issuedPersonalScope === null ||
+    !backofficeContextScopesEqual(issuedPersonalScope, personalScope)
   ) {
     throw await reopenWithBackofficeCredential(args, { selection: "preferred" });
   }
@@ -134,11 +132,7 @@ export async function establishBackofficeShellRequest(
   }
 
   // Every user has a personal scope, so it is the default even while an organization is active.
-  const defaultScope: BackofficePageResolvedScope = {
-    kind: "user",
-    userId: me.user.id,
-    jurisdiction: me.user.jurisdiction,
-  };
+  const defaultScope: BackofficePageResolvedScope = personalScope;
   const administeredMembers = administeredMemberLookup(context);
   // A user enters their own personal scope and those of the members they administer.
   const findAdministeredMember = async (userId: string) =>
@@ -153,7 +147,7 @@ export async function establishBackofficeShellRequest(
     organizations: me.organizations.map(({ organization }) => organization),
     findUser: async (userId) => {
       if (userId === me.user.id) {
-        return { userId, jurisdiction: me.user.jurisdiction };
+        return personalScope;
       }
       const member = await findAdministeredMember(userId);
       return member && { userId, jurisdiction: member.jurisdiction };
@@ -254,6 +248,7 @@ export async function establishBackofficeShellRequest(
   context.set(BackofficeShellRequestContext, {
     me,
     principal,
+    personalScope,
     resolvedScope,
     administeredMember,
     route,

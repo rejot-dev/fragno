@@ -28,13 +28,11 @@ export async function recordBackofficePresence(
   { url, context }: { url: URL; context: Readonly<RouterContextProvider> },
   next: () => Promise<Response>,
 ): Promise<Response> {
-  const { me, resolvedScope } = getBackofficeShellRequest(context);
+  const { me, personalScope, resolvedScope } = getBackofficeShellRequest(context);
   const { runtime, ctx } = context.get(BackofficeWorkerContext);
   const organization = me.activeOrganization?.organization ?? null;
   const room = runtime.objects.presence.for(
-    organization
-      ? backofficeOrganizationContextScope(organization)
-      : { kind: "user", userId: me.user.id, jurisdiction: me.user.jurisdiction },
+    organization ? backofficeOrganizationContextScope(organization) : personalScope,
   );
   const pageOrganizationId = backofficeScopeOrganization(resolvedScope)?.organization.id ?? null;
   const scope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);

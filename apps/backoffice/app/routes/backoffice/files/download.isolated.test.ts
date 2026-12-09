@@ -109,7 +109,12 @@ function toResponse(result: Awaited<ReturnType<typeof loader>>): Response {
 }
 
 const createAuthMe = () => ({
-  user: { id: "user_123", email: "dev@fragno.test", role: "admin" },
+  user: {
+    id: "user_123",
+    personalScope: { kind: "user", userId: "user_123", jurisdiction: null },
+    email: "dev@fragno.test",
+    role: "admin",
+  },
   organizations: [
     {
       organization: { id: "org_123", slug: "fragno", name: "Fragno" },

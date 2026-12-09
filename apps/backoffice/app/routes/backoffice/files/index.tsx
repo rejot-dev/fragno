@@ -6,10 +6,7 @@ import type { Route } from "./+types/index";
 import { filesScopeBasePath } from "./scope";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const { me } = getBackofficeShellRequest(context);
-  return redirect(
-    filesScopeBasePath({ kind: "user", userId: me.user.id, jurisdiction: me.user.jurisdiction }),
-  );
+  return redirect(filesScopeBasePath(getBackofficeShellRequest(context).personalScope));
 }
 
 export default function BackofficeFilesIndex() {

@@ -7,12 +7,9 @@ import { getBackofficeShellRequest } from "@/layouts/backoffice-shell-request.se
 import type { Route } from "./+types/index";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const { me } = getBackofficeShellRequest(context);
-  const scope = backofficeRouteScopeFromResolvedScope({
-    kind: "user",
-    userId: me.user.id,
-    jurisdiction: me.user.jurisdiction,
-  });
+  const scope = backofficeRouteScopeFromResolvedScope(
+    getBackofficeShellRequest(context).personalScope,
+  );
   return redirect(`/backoffice/artifacts/${backofficeRouteScopePath(scope)}`);
 }
 

@@ -19,7 +19,10 @@ import { action } from "./manage";
 import { marketplaceListingManagePath } from "./navigation";
 
 const authenticatedUser = {
-  user: { id: "user-1" },
+  user: {
+    id: "user-1",
+    personalScope: { kind: "user", userId: "user-1", jurisdiction: null },
+  },
   organizations: [{ organization: { id: "org-1", slug: "acme", name: "Acme" } }],
   activeOrganization: { organization: { id: "org-1", slug: "acme", name: "Acme" } },
 };

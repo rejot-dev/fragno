@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, assert, describe, expect, test, vi } from "vitest";
 
+import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -10,6 +11,10 @@ vi.mock("@/fragno/auth/auth-client", () => ({
   authClient: {
     useRespondOrganizationInvitation: () => ({ mutate: respondInvitation, loading: false }),
   },
+}));
+// The page's frame is the landing page's, which the test environment cannot lay out.
+vi.mock("@/layouts/backoffice-standalone-layout", () => ({
+  BackofficeStandaloneLayout: ({ children }: { children: ReactNode }) => children,
 }));
 import BackofficeInvitationAccept from "./invitation-accept";
 

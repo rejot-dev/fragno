@@ -72,7 +72,7 @@ const formatTimestamp = (value: string) => BILLING_TIMESTAMP_FORMATTER.format(ne
 const billingPagePath = (period: string) => `?${new URLSearchParams({ period }).toString()}`;
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  const { me } = getBackofficeShellRequest(context);
+  const { me, personalScope } = getBackofficeShellRequest(context);
 
   const organization = me.organizations.find(
     (entry) => entry.organization.slug === params.orgSlug,
@@ -94,9 +94,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const billing = context
     .get(BackofficeWorkerContext)
     .runtime.objects.billing.for(
-      organization
-        ? backofficeOrganizationContextScope(organization)
-        : { kind: "user", userId: me.user.id, jurisdiction: me.user.jurisdiction },
+      organization ? backofficeOrganizationContextScope(organization) : personalScope,
     ).commands;
   const [statement, limits, explorer] = await Promise.all([
     billing.getStatement({ period }),

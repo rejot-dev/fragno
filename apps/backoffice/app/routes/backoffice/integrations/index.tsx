@@ -6,14 +6,7 @@ import type { Route } from "./+types/index";
 import { integrationsConnectPath } from "./connection-paths";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const { me } = getBackofficeShellRequest(context);
-  return redirect(
-    integrationsConnectPath({
-      kind: "user",
-      userId: me.user.id,
-      jurisdiction: me.user.jurisdiction,
-    }),
-  );
+  return redirect(integrationsConnectPath(getBackofficeShellRequest(context).personalScope));
 }
 
 export default function BackofficeIntegrationsIndex() {
