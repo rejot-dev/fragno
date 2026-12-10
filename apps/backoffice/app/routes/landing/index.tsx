@@ -43,9 +43,9 @@ export function links() {
 }
 
 export function meta() {
-  const title = "Leyway — AI that shows its work";
+  const title = "Leyway — Accelerated automation, without the risk";
   const description =
-    "Describe how your business runs, and Leyway writes it as workflows you can read. They run the same way every time, ask before they act, and record every step.";
+    "Leyway is an automation workspace that evolves with your business. We provide the secure and reliable building blocks your agents work with.";
   const ogImage = "https://leyway.com/og-image.png";
 
   return [

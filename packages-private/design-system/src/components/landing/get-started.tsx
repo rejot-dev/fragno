@@ -42,13 +42,13 @@ export function LandingGetStarted() {
     >
       <LandingColumn>
         <h2 id="landing-get-started" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-          Start today, your way
+          The time to start is now.
         </h2>
         {/* The gap is the separator: the grid's background shows through it. */}
         <div className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-px bg-[var(--bo-border)] md:grid-cols-[repeat(2,minmax(0,1fr))]">
           <GetStartedPath
-            title="Start in one click"
-            body="It's free to get started. Open the app, connect the tools you already use, and describe how a process runs; your first workflow runs in minutes."
+            title="Start in the app."
+            body="Open the app, connect the tools your teams already use, and describe how a process runs. Your first workflow runs in minutes."
             action={
               // The page's call to action again, as the hero's filled pill.
               <PillButtonLink to="/backoffice" variant="filled" size="default" ring={false}>
@@ -58,8 +58,8 @@ export function LandingGetStarted() {
             }
           />
           <GetStartedPath
-            title="Get help from our agency"
-            body="Velocity, our dedicated agency partner, maps how your business runs, connects your tools, and builds your first automations with you."
+            title="Start with our agency partner."
+            body="Velocity, our dedicated agency partner, maps how your business runs, connects your tools, and builds your first workflows with you."
             action={
               // Outlined beside the filled one, so the call to action leads. It leaves the site, so
               // it is a plain link drawn as a pill rather than a router link.

@@ -1,6 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { Link } from "react-router";
 
+import { cn } from "../../cn";
 import calendlyUrl from "../../connection-icons/calendly.svg?url";
 import gmailUrl from "../../connection-icons/gmail.svg?url";
 import googleDriveUrl from "../../connection-icons/google-drive.svg?url";
@@ -10,12 +11,17 @@ import stripeUrl from "../../connection-icons/stripe.svg?url";
 import { LeywayMark } from "../brand/leyway-mark";
 import { Icon, type IconName } from "../icon";
 import { BrowserTab, BrowserTabList } from "../navigation/browser-tabs";
+import { LANDING_FRAME_CLASS_NAME, LandingColumn } from "./landing-section";
 import {
-  LANDING_FRAME_CLASS_NAME,
-  LANDING_SECTION_TITLE_CLASS_NAME,
-  LandingColumn,
-} from "./landing-section";
-import { ai, AiCount, ask, code, PanelLabel, type Step, StepRow } from "./workflow-steps";
+  ai,
+  ask,
+  code,
+  PanelLabel,
+  type Step,
+  StepRow,
+  stepProgress,
+  useRunPlayback,
+} from "./workflow-steps";
 
 type CaseWorkflow = {
   name: string;
@@ -57,58 +63,17 @@ const TOOLS = {
 // Example businesses, not customers: none is named and none claims a measured result, so the cases
 // show how Leyway fits a kind of business without standing in for a reference.
 export const LANDING_CASES = {
-  "accounting-firm": {
-    industry: "Accounting",
-    icon: "file-text",
-    // https://unsplash.com/photos/sW02MHv37yk
-    image: "https://images.unsplash.com/photo-1762427907123-c7ab022a5de7",
-    headline: "Receipts that book themselves",
-    summary:
-      "An accounting firm stops forwarding receipts by hand and only looks at the ones that don’t match.",
-    business: "A small accounting firm doing the books for a few hundred freelancers and shops.",
-    before:
-      "Clients sent receipts by email, WhatsApp, and the occasional shoebox. Someone matched each one to a bank transaction, booked it, and chased the clients whose month was still incomplete. Every quarter ended with a week of reminders.",
-    workflows: [
-      {
-        name: "book-receipt",
-        purpose: "Every receipt a client emails is matched and booked, or put in front of you.",
-        trigger: { icon: "mail", text: "A client emails a receipt" },
-        steps: [
-          ai("Which client, amount, and cost category?"),
-          code("Match it to a bank transaction"),
-          ask("An accountant checks receipts without a match"),
-          code("Book it in the ledger"),
-        ],
-      },
-      {
-        name: "chase-statements",
-        purpose: "Clients with an incomplete month get one reminder, listing what is missing.",
-        trigger: { icon: "clock", text: "On the 5th of every month" },
-        steps: [
-          code("List transactions without a receipt, per client"),
-          code("Fill in the reminder"),
-          code("Email each client their list"),
-        ],
-      },
-    ],
-    outcomes: [
-      "The team reviews exceptions instead of every receipt.",
-      "Clients hear exactly which receipts are missing, once a month.",
-      "Each booking links to the run that made it, for the auditor.",
-    ],
-    tools: [TOOLS.gmail, TOOLS.bank, TOOLS.googleDrive, TOOLS.slack],
-  },
   "online-shop": {
     industry: "E-commerce",
     icon: "shopping-bag",
-    // https://unsplash.com/photos/mwa_nzFpnJw
-    image: "https://images.unsplash.com/photo-1603400521630-9f2de124b33b",
+    // https://unsplash.com/photos/DUG-pc65Yj0
+    image: "https://images.unsplash.com/photo-1790891526007-fb2aa1af1df0",
     headline: "Returns handled before the morning coffee",
     summary:
-      "An online shop refunds the routine returns on its own and asks a person about the expensive ones.",
-    business: "An online clothing shop shipping a few hundred orders a week.",
+      "An online retailer refunds the routine returns on its own and asks a person about the expensive ones.",
+    business: "An online clothing retailer shipping thousands of orders a day.",
     before:
-      "Every return request landed in a shared inbox. Someone read it, found the order, decided whether it qualified, made the refund, and emailed a label. On Mondays the inbox took the whole morning.",
+      "Every return request landed in a shared inbox. Someone read it, found the order, decided whether it qualified, made the refund, and emailed a label. On Mondays the returns team spent the whole morning in it.",
     workflows: [
       {
         name: "handle-return",
@@ -143,11 +108,52 @@ export const LANDING_CASES = {
     ],
     tools: [TOOLS.stripe, TOOLS.gmail, TOOLS.slack],
   },
+  "accounting-firm": {
+    industry: "Accounting",
+    icon: "file-text",
+    // https://unsplash.com/photos/5rAJrrjs9io
+    image: "https://images.unsplash.com/photo-1761735485907-c59db6a69ccf",
+    headline: "Receipts that book themselves",
+    summary:
+      "An accounting firm stops forwarding receipts by hand and only looks at the ones that don’t match.",
+    business: "An accounting firm doing the books for thousands of businesses.",
+    before:
+      "Clients sent receipts by email, WhatsApp, and the occasional shoebox. Someone matched each one to a bank transaction, booked it, and chased the clients whose month was still incomplete. Every quarter ended with a week of reminders.",
+    workflows: [
+      {
+        name: "book-receipt",
+        purpose: "Every receipt a client emails is matched and booked, or put in front of you.",
+        trigger: { icon: "mail", text: "A client emails a receipt" },
+        steps: [
+          ai("Which client, amount, and cost category?"),
+          code("Match it to a bank transaction"),
+          ask("An accountant checks receipts without a match"),
+          code("Book it in the ledger"),
+        ],
+      },
+      {
+        name: "chase-statements",
+        purpose: "Clients with an incomplete month get one reminder, listing what is missing.",
+        trigger: { icon: "clock", text: "On the 5th of every month" },
+        steps: [
+          code("List transactions without a receipt, per client"),
+          code("Fill in the reminder"),
+          code("Email each client their list"),
+        ],
+      },
+    ],
+    outcomes: [
+      "The team reviews exceptions instead of every receipt.",
+      "Clients hear exactly which receipts are missing, once a month.",
+      "Each booking links to the run that made it, for the auditor.",
+    ],
+    tools: [TOOLS.gmail, TOOLS.bank, TOOLS.googleDrive, TOOLS.slack],
+  },
   "recruitment-agency": {
     industry: "Recruitment",
     icon: "users",
-    // https://unsplash.com/photos/jEpZNyFSQwQ
-    image: "https://images.unsplash.com/photo-1758518730384-be3d205838e8",
+    // https://unsplash.com/photos/Ugnm0F4e00U
+    image: "https://images.unsplash.com/photo-1631193816258-28b44b21e78b",
     headline: "Every applicant gets an answer",
     summary:
       "A recruitment agency turns a pile of CVs into a shortlist, and recruiters choose who to call.",
@@ -188,12 +194,12 @@ export const LANDING_CASES = {
   "property-management": {
     industry: "Property management",
     icon: "home",
-    // https://unsplash.com/photos/90kZ3TlPhho
-    image: "https://images.unsplash.com/photo-1763441344610-9c0946421fb2",
+    // https://unsplash.com/photos/5q1KnUjtjaM
+    image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00",
     headline: "Leaks reported, plumbers booked",
     summary:
       "A property manager routes repair requests to the right contractor and keeps tenants posted.",
-    business: "A property manager looking after a few dozen apartment buildings.",
+    business: "A property manager looking after thousands of apartments.",
     before:
       "Tenants called, emailed, and texted about repairs. Office staff worked out the building, the kind of job, and which contractor to call, then forgot to tell the tenant when someone was coming.",
     workflows: [
@@ -239,12 +245,10 @@ const CASE_SLUGS = Object.keys(LANDING_CASES) as CaseSlug[];
  */
 export function LandingCases() {
   return (
-    <section id="cases" aria-labelledby="landing-cases" className="scroll-mt-24">
+    // No visible heading: the tabs open the section, so it is named for assistive technology instead.
+    <section id="cases" aria-label="How businesses run on Leyway" className="scroll-mt-24">
       <LandingColumn>
-        <h2 id="landing-cases" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-          How businesses run on Leyway
-        </h2>
-        <Tabs.Root defaultValue={CASE_SLUGS[0]} className="mt-space-600">
+        <Tabs.Root defaultValue={CASE_SLUGS[0]}>
           {/* The app's own tabs, as on the dashboard. */}
           <BrowserTabList
             aria-label="Example businesses"
@@ -261,7 +265,7 @@ export function LandingCases() {
             })}
           </BrowserTabList>
           {CASE_SLUGS.map((slug) => (
-            <Tabs.Panel key={slug} value={slug} className="pt-space-600 outline-none">
+            <Tabs.Panel key={slug} value={slug} className="pt-heading outline-none">
               <CasePanel story={LANDING_CASES[slug]} />
             </Tabs.Panel>
           ))}
@@ -276,18 +280,17 @@ function CasePanel({ story }: { story: Case }) {
   // Only its main workflow; the case's own page lists the others.
   const [workflow] = story.workflows;
   return (
-    <div className="grid gap-space-600 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-space-800">
+    <div className="grid gap-heading lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-space-800">
       <div>
-        <h3 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.1] font-medium tracking-[-0.02em] text-balance">
+        {/* At the size it had under the section's own heading, with a little more air between its
+            lines and looser tracking, so a two-line headline reads as a sentence. */}
+        <h3 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.2] font-medium tracking-[-0.01em] text-balance">
           {story.headline}
         </h3>
-        <p className="mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
-          {story.summary}
-        </p>
         {/* Before and after as two stops on one line: the old way, marked by the clock it cost,
             and the new one, by Leyway's own mark. */}
-        <ol className="mt-space-400 border-t border-[color:var(--bo-border)] pt-space-400">
-          <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-space-150 pb-space-400">
+        <ol className="mt-heading">
+          <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-space-150 pb-space-500">
             <span
               aria-hidden="true"
               className="absolute top-8 bottom-1 left-[0.875rem] border-l border-dashed border-[color:var(--bo-border-strong)]"
@@ -298,7 +301,7 @@ function CasePanel({ story }: { story: Case }) {
             <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em] text-[var(--bo-muted)]">
               Before
             </h4>
-            <p className="col-start-2 mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+            <p className="col-start-2 mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
               {story.before}
             </p>
           </li>
@@ -309,21 +312,20 @@ function CasePanel({ story }: { story: Case }) {
             <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em]">
               With Leyway
             </h4>
-            <ul className="col-start-2 mt-space-100 space-y-space-100">
+            <ul className="col-start-2 mt-space-150 space-y-space-100">
               {story.outcomes.map((outcome) => (
-                <li key={outcome} className="flex gap-space-100 text-sm leading-6">
-                  <Icon
-                    name="check"
-                    className="mt-space-050 size-4 shrink-0 text-[var(--bo-live)]"
-                    strokeWidth={2.5}
-                  />
+                <li key={outcome} className="flex gap-space-100 text-base leading-7">
+                  {/* As tall as a line of the text, so the check centers on the first line. */}
+                  <span className="flex h-7 shrink-0 items-center">
+                    <Icon name="check" className="size-4 text-[var(--bo-live)]" strokeWidth={2.5} />
+                  </span>
                   {outcome}
                 </li>
               ))}
             </ul>
           </li>
         </ol>
-        <ul aria-label="Connected apps" className="mt-space-400 flex flex-wrap gap-space-100">
+        <ul aria-label="Connected apps" className="mt-heading flex flex-wrap gap-space-100">
           {story.tools.map((tool) => (
             <li
               key={tool.name}
@@ -346,7 +348,7 @@ function CasePanel({ story }: { story: Case }) {
           decoding="async"
           className="aspect-[3/2] w-full rounded-[14px] bg-[var(--bo-border)] object-cover"
         />
-        <div className="relative -mt-[22%] px-space-200 sm:px-space-500">
+        <div className="relative -mt-[22%] px-space-100 sm:px-space-500">
           <WorkflowCard workflow={workflow} />
         </div>
       </div>
@@ -557,7 +559,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                 <span className="block font-heading text-2xl leading-[1.15] font-medium tracking-[-0.02em] text-balance">
                   {story.headline}
                 </span>
-                <span className="mt-space-100 block text-sm leading-6 text-pretty text-white/85">
+                <span className="mt-space-100 block text-base leading-7 text-pretty text-white/85">
                   {story.summary}
                 </span>
                 {/* The apps the case's workflows connect, frosted over the photo. */}
@@ -592,30 +594,36 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
   );
 }
 
+/** The case's main workflow, running over and over: its trigger fires, then each step in turn. */
 function WorkflowCard({ workflow }: { workflow: CaseWorkflow }) {
+  const run = useRunPlayback(workflow.steps);
   return (
-    <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-space-150 sm:p-space-200`}>
-      <div className="flex items-baseline justify-between gap-space-100">
-        <PanelLabel>What runs every time</PanelLabel>
-        <span className="truncate font-mono text-[11px] text-[var(--bo-muted-2)]">
-          {workflow.name}.workflow.js
-        </span>
-      </div>
-      <p className="mt-space-100 text-sm leading-6 text-pretty">{workflow.purpose}</p>
+    <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-space-200 sm:p-card`}>
+      <PanelLabel>What runs every time</PanelLabel>
+      <p className="mt-space-150 text-sm leading-6 text-pretty">{workflow.purpose}</p>
 
-      <div className="mt-space-200 flex items-center gap-space-100 rounded-t-[10px] border border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm">
+      <div
+        className={cn(
+          "mt-space-200 flex items-center gap-space-100 rounded-t-[10px] border border-l-2 border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm transition-colors duration-200",
+          run.at.kind === "trigger"
+            ? "border-l-[var(--bo-accent)] bg-[var(--bo-panel-2)]"
+            : "border-l-[color:var(--bo-border)]",
+        )}
+      >
         <Icon name={workflow.trigger.icon} className="size-4 shrink-0 text-[var(--bo-fg)]" />
         {workflow.trigger.text}
       </div>
       <ol className="overflow-hidden rounded-b-[10px] border-x border-b border-[color:var(--bo-border)]">
         {workflow.steps.map((step, index) => (
-          <StepRow key={step.text} step={step} number={index + 1} added={false} />
+          <StepRow
+            key={step.text}
+            step={step}
+            number={index + 1}
+            progress={stepProgress(run.at, index)}
+            added={false}
+          />
         ))}
       </ol>
-
-      <p className="mt-space-150 text-xs leading-5 text-[var(--bo-muted)]">
-        <AiCount steps={workflow.steps} />
-      </p>
     </div>
   );
 }

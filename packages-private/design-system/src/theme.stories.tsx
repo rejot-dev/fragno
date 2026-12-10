@@ -46,6 +46,8 @@ const GROUPS: { title: string; tokens: string[] }[] = [
       "--bo-stone",
       "--bo-stone-button",
       "--bo-stone-button-hover",
+      "--bo-violet",
+      "--bo-violet-bg",
     ],
   },
   {
