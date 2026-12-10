@@ -15,7 +15,8 @@ const HERO_RIDGES = [
 // in from a near foothill, back over the middle ridge to the high peaks of the far one, and forward
 // again to a near foothill, so the line travels through the range's depth rather than along one
 // ridge. Between two summits it lies at the nearer one's depth, and runs over any top of that ridge
-// in its way (overTheTops).
+// in its way (overTheTops). Every nearer ridge stands below that one (inFrontOf), so none ever hides
+// the line.
 const HERO_SUMMITS = [
   { x: 383, y: 408, depth: 2 },
   { x: 657, y: 324, depth: 1 },
@@ -289,7 +290,9 @@ function useRandomFlashes(flashesRef: RefObject<SVGPolylineElement[]>) {
     scheduleRun(-FLASH, 600);
     return () => {
       clearTimeout(timer);
-      runs.forEach((run) => run.cancel());
+      runs.forEach((run) => {
+        run.cancel();
+      });
     };
   }, [flashesRef]);
 }
@@ -297,8 +300,7 @@ function useRandomFlashes(flashesRef: RefObject<SVGPolylineElement[]>) {
 /**
  * Faint mountains behind the hero's copy: each ridge a thin white outline over a barely lighter fill,
  * nearer ridges a little stronger, so the range reads as depth rather than a picture. A fainter line
- * runs from summit to summit, from ridge to ridge through the range's depth and hidden where a
- * nearer ridge stands in front of it, a survey marker on each summit, with a flash of light
+ * runs from summit to summit, from ridge to ridge through the range's depth, a survey marker on each summit, with a flash of light
  * travelling along it. The range drifts slowly left without end (components.css). It is drawn at its
  * own size, one unit a pixel, in a band 480px high at the hero's foot, so on an ultrawide screen it
  * stays along the foot rather than growing to fill the hero. Its positioned parent clips it.
@@ -334,8 +336,7 @@ export function LandingHeroRange() {
                 <rect key={leg.from} x={leg.from} y="0" width={leg.to - leg.from} height="480" />
               ))}
             </clipPath>
-            {/* Hides what a nearer ridge stands in front of: the ridge itself, and the line where it
-              lies at this depth. */}
+            {/* Hides what a nearer ridge stands in front of. */}
             <mask
               id={`landing-hero-behind-${depth}`}
               maskUnits="userSpaceOnUse"
@@ -399,7 +400,6 @@ export function LandingHeroRange() {
           <g
             key={depth}
             clipPath={`url(#landing-hero-legs-${depth})`}
-            mask={`url(#landing-hero-behind-${depth})`}
             strokeOpacity={nearness(depth) - 0.1}
           >
             <polyline
