@@ -37,11 +37,15 @@ const ASK_APPROVE_MS = 1500;
 const FINISHED_MS = 1800;
 
 /**
- * Plays runs of a workflow over and over. The page renders a finished run, so the server and a
- * visitor who prefers less motion see every step done; `finishedRuns` counts the runs played since,
- * and `startNextRun` ends the current run early, as when the workflow it follows changes.
+ * Plays runs of a workflow over and over while `playing`. The page renders a finished run, so the
+ * server, a visitor who prefers less motion, and one who paused it see every step done;
+ * `finishedRuns` counts the runs played since, and `startNextRun` ends the current run early, as
+ * when the workflow it follows changes.
  */
-export function useRunPlayback(steps: readonly Step[]): {
+export function useRunPlayback(
+  steps: readonly Step[],
+  playing: boolean,
+): {
   at: RunAt;
   finishedRuns: number;
   startNextRun: () => void;
@@ -57,7 +61,7 @@ export function useRunPlayback(steps: readonly Step[]): {
         ? STEP_MS[steps[run.at.index].kind]
         : FINISHED_MS;
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return undefined;
     }
     const timeout = window.setTimeout(() => {
@@ -69,11 +73,15 @@ export function useRunPlayback(steps: readonly Step[]): {
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [run, dwell, steps.length]);
+  }, [run, dwell, steps.length, playing]);
   function startNextRun() {
     setRun((current) => ({ at: { kind: "trigger" }, finishedRuns: current.finishedRuns + 1 }));
   }
-  return { at: run.at, finishedRuns: run.finishedRuns, startNextRun };
+  return {
+    at: playing ? run.at : { kind: "finished" },
+    finishedRuns: run.finishedRuns,
+    startNextRun,
+  };
 }
 
 function nextRunAt(at: RunAt, stepCount: number): RunAt {

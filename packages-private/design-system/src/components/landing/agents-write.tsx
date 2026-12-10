@@ -203,7 +203,7 @@ function ProcessPanel({ process }: { process: Process }) {
       ]
     : process.steps;
 
-  const run = useRunPlayback(steps);
+  const run = useRunPlayback(steps, true);
 
   return (
     // From xl, the agent's side is cut from the workflow's along a slant at the wordmark's angle.

@@ -1,4 +1,5 @@
 import { Tabs } from "@base-ui/react/tabs";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
@@ -244,6 +245,8 @@ const CASE_SLUGS = Object.keys(LANDING_CASES) as CaseSlug[];
  * and what changed, beside the workflow that does the work, laid over a photo of the business.
  */
 export function LandingCases() {
+  // One switch for every tab, so a visitor who paused the runs finds them paused on the next tab.
+  const [playing, setPlaying] = useState(true);
   return (
     // No visible heading: the tabs open the section, so it is named for assistive technology instead.
     <section id="cases" aria-label="How businesses run on Leyway" className="scroll-mt-24">
@@ -266,7 +269,11 @@ export function LandingCases() {
           </BrowserTabList>
           {CASE_SLUGS.map((slug) => (
             <Tabs.Panel key={slug} value={slug} className="pt-heading outline-none">
-              <CasePanel story={LANDING_CASES[slug]} />
+              <CasePanel
+                story={LANDING_CASES[slug]}
+                playing={playing}
+                onPlayingChange={setPlaying}
+              />
             </Tabs.Panel>
           ))}
         </Tabs.Root>
@@ -276,7 +283,15 @@ export function LandingCases() {
 }
 
 /** One case on the homepage: its story on the left, its main workflow over its photo on the right. */
-function CasePanel({ story }: { story: Case }) {
+function CasePanel({
+  story,
+  playing,
+  onPlayingChange,
+}: {
+  story: Case;
+  playing: boolean;
+  onPlayingChange: (playing: boolean) => void;
+}) {
   // Only its main workflow; the case's own page lists the others.
   const [workflow] = story.workflows;
   return (
@@ -349,7 +364,7 @@ function CasePanel({ story }: { story: Case }) {
           className="aspect-[3/2] w-full rounded-[14px] bg-[var(--bo-border)] object-cover"
         />
         <div className="relative -mt-[22%] px-space-100 sm:px-space-500">
-          <WorkflowCard workflow={workflow} />
+          <WorkflowCard workflow={workflow} playing={playing} onPlayingChange={onPlayingChange} />
         </div>
       </div>
     </div>
@@ -361,6 +376,8 @@ function CasePanel({ story }: { story: Case }) {
  * changed. Ends on the other cases.
  */
 export function LandingCase({ slug }: { slug: CaseSlug }) {
+  // One switch for all of the case's workflows, as on the homepage's tabs.
+  const [playing, setPlaying] = useState(true);
   const story: Case = LANDING_CASES[slug];
 
   return (
@@ -427,7 +444,12 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
         </p>
         <div className="mt-space-400 grid gap-space-200 lg:grid-cols-2">
           {story.workflows.map((workflow) => (
-            <WorkflowCard key={workflow.name} workflow={workflow} />
+            <WorkflowCard
+              key={workflow.name}
+              workflow={workflow}
+              playing={playing}
+              onPlayingChange={setPlaying}
+            />
           ))}
         </div>
         <p className="mt-space-300 flex flex-wrap items-center gap-space-100 text-sm text-[var(--bo-muted)]">
@@ -595,11 +617,33 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
 }
 
 /** The case's main workflow, running over and over: its trigger fires, then each step in turn. */
-function WorkflowCard({ workflow }: { workflow: CaseWorkflow }) {
-  const run = useRunPlayback(workflow.steps);
+function WorkflowCard({
+  workflow,
+  playing,
+  onPlayingChange,
+}: {
+  workflow: CaseWorkflow;
+  playing: boolean;
+  onPlayingChange: (playing: boolean) => void;
+}) {
+  const run = useRunPlayback(workflow.steps, playing);
   return (
     <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-space-200 sm:p-card`}>
-      <PanelLabel>What runs every time</PanelLabel>
+      <div className="flex items-center justify-between gap-space-100">
+        <PanelLabel>What runs every time</PanelLabel>
+        {/* The runs play on their own, so visitors can stop them while they read (WCAG 2.2.2). A
+            visitor who prefers less motion sees them still anyway, so the switch is left out. */}
+        <button
+          type="button"
+          aria-label={playing ? "Pause the workflow runs" : "Play the workflow runs"}
+          className="-my-space-050 flex size-6 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:outline-2 focus-visible:outline-[var(--bo-fg)] motion-reduce:hidden"
+          onClick={() => {
+            onPlayingChange(!playing);
+          }}
+        >
+          <Icon name={playing ? "pause" : "play"} className="size-3.5" />
+        </button>
+      </div>
       <p className="mt-space-150 text-sm leading-6 text-pretty">{workflow.purpose}</p>
 
       <div
