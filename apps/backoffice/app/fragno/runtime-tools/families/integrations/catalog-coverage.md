@@ -10,15 +10,16 @@ providers left out and the limitations of the API integration that keep them out
 In December 2026 a sweep sent the agent the Connect screen's own prompt for every catalog provider
 (1,663) and asked for a verdict. Each verdict was checked against the live setup check, whether the
 base and docs URLs answered, and which secret fields setup accepted. The 25 providers that several
-keys and empty Basic passwords unblocked were swept again once those shipped.
+keys and empty Basic passwords unblocked were swept again once those shipped. Ten providers the
+sweep called connectable were taken out afterwards because their credentials expire.
 
 | Verdict                                                    | Providers |
 | ---------------------------------------------------------- | --------- |
-| Connects once the person supplies a key, token, or sign-in | 1,593     |
+| Connects once the person supplies a key, token, or sign-in | 1,583     |
 | Connects without credentials                               | 19        |
-| Cannot connect with the current API integration            | 51        |
+| Cannot connect with the current API integration            | 61        |
 
-The 1,612 that connect form the allowlist. A provider whose base URL depends on the customer's own
+The 1,602 that connect form the allowlist. A provider whose base URL depends on the customer's own
 subdomain (self-hosted or per-account) counts as connectable: the agent asks for the URL.
 
 When the API integration gains a capability below, add the providers it unblocks to the allowlist
@@ -43,6 +44,10 @@ rules out:
 5. **A key in a form-encoded body.** Only JSON bodies can carry keys.
 6. **HTTP Digest authentication.**
 7. **Non-HTTP protocols.** IMAP, MQTT, or a local SDK.
+8. **Credentials that expire.** A stored token or key is sent until someone replaces it. The OAuth
+   types refresh their own tokens, but nothing renews a JWT signed with the person's private key,
+   exchanges an API key for a short-lived token, or renews a session. Such a provider connects and
+   then fails once the credential expires.
 
 Signing (1) is most of what remains.
 
@@ -81,6 +86,21 @@ Signing (1) is most of what remains.
 | Wangdian ERP                | `wangdian`            | MD5 plus form-encoded parameters                 |
 | Xiaohongshu Store           | `xiaohongshu_store`   | MD5 plus merchant authorization                  |
 | Yunbiao                     | `iyunbiao`            | Timestamped MD5 plus session; per-deployment URL |
+
+### Credentials that expire (10)
+
+| Provider             | Service               | Why                                                     |
+| -------------------- | --------------------- | ------------------------------------------------------- |
+| App Store Connect    | `app_store_connect`   | JWT signed with a private key, valid 20 minutes at most |
+| App Store Server API | `app_store_server`    | JWT signed with a private key, valid an hour at most    |
+| Apple Notary         | `apple_notary`        | JWT signed with a private key, valid 20 minutes at most |
+| Bluesky              | `bluesky`             | Session `accessJwt` expires; needs a refresh            |
+| Diffy                | `diffy`               | API key exchanged for a JWT                             |
+| Formaloo             | `formaloo`            | Protected endpoints need a JWT made from the API secret |
+| Garmin Connect       | `garmin_connect`      | API key exchanged for a short-lived bearer token        |
+| Kenjo                | `kenjo`               | API key exchanged for an expiring bearer token          |
+| Pi-hole              | `pi_hole`             | Session ID (SID) expires                                |
+| Walmart Marketplace  | `walmart_marketplace` | Access token expires after 15 minutes                   |
 
 ### Other unsupported auth (9)
 
