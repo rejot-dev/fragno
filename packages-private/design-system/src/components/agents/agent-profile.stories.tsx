@@ -93,17 +93,14 @@ const frontDeskSkills: AgentSkill[] = [
 ];
 
 function Page({ children }: { children: ReactNode }) {
-  return <div className="p-space-200 sm:p-space-400">{children}</div>;
+  return <div className="w-80 p-space-200">{children}</div>;
 }
 
 export function Assistant() {
   return (
     <Page>
       <AgentProfile
-        displayName="Front Desk"
         description="Answers the team's questions about bookings, invoices, and customers, and drafts replies to customers for a person to send. It never sends email itself and asks before changing a booking."
-        category={null}
-        maintainer="Defined in this workspace"
         model="GPT-6.1 Sol (preferred)"
         reasoning="Low"
         permissions={["*"]}
@@ -135,10 +132,7 @@ export function AgentWithACategory() {
   return (
     <Page>
       <AgentProfile
-        displayName="Bookkeeper"
         description="Reconciles the bank feed against open invoices every night, books what matches, and leaves the rest for a person with the reason it could not match."
-        category="Finance"
-        maintainer="Installed by package bookkeeping"
         model="Claude Sonnet 5.5"
         reasoning="Medium"
         permissions={["store.*", "integrations.execute", "upload.read"]}

@@ -1,0 +1,236 @@
+import { AgentDetailHeader } from "@fragno-private/design-system/agents/agent-detail-header";
+import { AgentMonogram } from "@fragno-private/design-system/agents/agent-monogram";
+import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
+import { Button } from "@fragno-private/design-system/controls/button";
+import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+import { Icon } from "@fragno-private/design-system/icon";
+import { BackofficeBreadcrumbBar } from "@fragno-private/design-system/navigation/breadcrumb-bar";
+import { backofficePageColumnClassName } from "@fragno-private/design-system/navigation/tab-header";
+import { useState } from "react";
+
+import {
+  backofficeRouteScopeFromResolvedScope,
+  type BackofficeScopeSelection,
+} from "@/backoffice-runtime/resolved-scope";
+import { AgentChat, useAgentChatData } from "@/components/backoffice/agent-chat";
+import { AgentProfilePanel } from "@/components/backoffice/agent-profile-panel";
+import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
+import {
+  requireRouteScope,
+  requireScopeSelection,
+} from "@/layouts/backoffice-shell-request.server";
+
+import { shouldRevalidateWithinScope } from "../scope-revalidation";
+import type { Route } from "./+types/agent";
+import { describePiAgentActivity } from "./agent-activity";
+import type { PiAgentActionData } from "./agent-conversation";
+import { usePiAgentDirectory } from "./agent-directory";
+import { describePiAgentSteward } from "./agent-labels";
+import { sendPiAgentMessage } from "./agent-message.server";
+import { piAgentStatusLights } from "./agent-status";
+import { resumePiManagerAgent, resetPiManagerAgent, stopPiManagerAgent } from "./data";
+import { piAgentPath, piAgentsPath } from "./path";
+
+export function loader({ context }: Route.LoaderArgs) {
+  return { selectedScope: requireScopeSelection(context) };
+}
+
+/** The page reads the agent itself, so navigating within the scope reads nothing. */
+export const shouldRevalidate = shouldRevalidateWithinScope;
+
+export function meta({ loaderData, params }: Route.MetaArgs) {
+  const scope = loaderData?.selectedScope.label ?? "scope";
+  return [{ title: `${formatPiAgentName(params.agentName)} · Agents · ${scope}` }];
+}
+
+/** Stops, resumes, resets, or starts the agent, from its conversation here or in the drawer. */
+export async function action(args: Route.ActionArgs): Promise<PiAgentActionData> {
+  const { request, params, context } = args;
+  const agentName = params.agentName;
+  const { scope } = requireRouteScope(context).execution;
+  const formData = await request.formData();
+  const intent = formData.get("intent");
+
+  if (intent === "stop") {
+    const error = await stopPiManagerAgent(request, context, scope, agentName);
+    return error ? { ok: false, intent, error } : { ok: true, intent };
+  }
+  if (intent === "resume") {
+    const error = await resumePiManagerAgent(request, context, scope, agentName);
+    return error ? { ok: false, intent, error } : { ok: true, intent };
+  }
+  if (intent === "reset") {
+    const error = await resetPiManagerAgent(request, context, scope, agentName);
+    return error ? { ok: false, intent, error } : { ok: true, intent };
+  }
+  // Starting is sending the first turn; the separate intent reloads the agent, which it provisions.
+  // A provisioned agent's conversation sends through `messages`.
+  if (intent !== "start") {
+    return { ok: false, intent: "start", error: "Unsupported agent action." };
+  }
+  const result = await sendPiAgentMessage({
+    request,
+    context,
+    scope,
+    agentName,
+    requestId: crypto.randomUUID(),
+    formData,
+  });
+  return result.ok
+    ? { ok: true, intent, receipt: result.receipt }
+    : { ok: false, intent, error: result.error };
+}
+
+/**
+ * An agent's page: its conversation, with its profile beside it, or on narrow screens under its
+ * header at a tap. People write only to the assistant, so every other agent's conversation here is
+ * read-only.
+ */
+export default function BackofficePiAgent({ loaderData, params }: Route.ComponentProps) {
+  const agentPath = piAgentPath(
+    backofficeRouteScopeFromResolvedScope(loaderData.selectedScope),
+    params.agentName,
+  );
+  return (
+    // Another agent starts over, on its own conversation with its profile closed.
+    <PiAgentPage
+      key={agentPath}
+      selectedScope={loaderData.selectedScope}
+      agentName={params.agentName}
+      agentPath={agentPath}
+    />
+  );
+}
+
+function PiAgentPage({
+  selectedScope,
+  agentName,
+  agentPath,
+}: {
+  selectedScope: BackofficeScopeSelection;
+  agentName: string;
+  agentPath: string;
+}) {
+  const directory = usePiAgentDirectory();
+  // The synchronized directory names and describes the agent as it changes; until it is read,
+  // the page names the agent by its address.
+  const listing =
+    directory.status === "ready"
+      ? (directory.agents.find((agent) => agent.agentName === agentName) ?? null)
+      : null;
+  const { state, reload } = useAgentChatData(agentPath, true, listing?.latestAt?.getTime() ?? null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const displayName = listing?.displayName ?? formatPiAgentName(agentName);
+  const assistant = isPiAssistant({ agentName });
+  const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
+  const agentsPath = piAgentsPath(routeScope);
+
+  return (
+    <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
+      <BackofficeBreadcrumbBar
+        trail={[{ label: "Agents", to: agentsPath }]}
+        current={{
+          label: displayName,
+          // The menu switches between the agents the assistant hands work to; the assistant is
+          // written to in the drawer, so its own page has none.
+          siblings:
+            directory.status === "ready" && !assistant
+              ? directory.agents
+                  .filter((agent) => !isPiAssistant(agent))
+                  .map((agent) => ({
+                    id: agent.agentName,
+                    label: agent.displayName,
+                    to: piAgentPath(routeScope, agent.agentName),
+                    // Seeded like the agent's monogram, so each agent keeps its colour.
+                    tile: {
+                      mark: { kind: "letter", letter: agent.displayName.slice(0, 1) },
+                      color: { kind: "seeded", seed: agent.agentName },
+                    },
+                    description: null,
+                    current: agent.agentName === agentName,
+                  }))
+              : null,
+        }}
+        trailing={null}
+      />
+      <AgentDetailHeader
+        mark={
+          assistant ? (
+            <AgentFace size="peel" motion="lively" />
+          ) : (
+            <AgentMonogram agentName={agentName} displayName={displayName} size="header" />
+          )
+        }
+        displayName={displayName}
+        listing={
+          listing === null
+            ? null
+            : {
+                group: assistant ? "Assistant" : (listing.definition.category ?? "Agent"),
+                maintainer: describePiAgentSteward(listing.definition.steward),
+              }
+        }
+        status={
+          listing === null || directory.status !== "ready"
+            ? null
+            : (piAgentStatusLights(listing) ?? (
+                <span className="text-[var(--bo-muted)]">
+                  {describePiAgentActivity(listing, directory.now)}
+                </span>
+              ))
+        }
+        actions={
+          <Button
+            variant="ghost"
+            aria-expanded={profileOpen}
+            aria-controls="agent-profile"
+            onClick={() => {
+              setProfileOpen((open) => !open);
+            }}
+            className="shrink-0 px-space-100 text-[var(--bo-muted)] lg:hidden"
+          >
+            <Icon name="sidebar" className="size-4" />
+            Profile
+          </Button>
+        }
+      />
+      {/* In the page's standard column, as every page's content is. */}
+      <div className={`${backofficePageColumnClassName} flex min-h-0 flex-1 flex-col lg:flex-row`}>
+        <aside
+          id="agent-profile"
+          aria-label={`${displayName}'s profile`}
+          className={`backoffice-scroll max-h-[50%] shrink-0 overflow-y-auto border-b border-[color:var(--bo-border)] px-space-150 py-space-200 sm:px-space-200 lg:order-last lg:block lg:max-h-none lg:w-96 lg:border-b-0 lg:border-l lg:px-space-200 ${profileOpen ? "block" : "hidden"}`}
+        >
+          {listing !== null ? (
+            <AgentProfilePanel
+              agent={listing.definition}
+              agentPath={agentPath}
+              availableModelOptions={
+                state.status === "ready" ? state.data.availableModelOptions : null
+              }
+            />
+          ) : directory.status === "loading" ? (
+            <PaneSpinner label="Synchronizing agents" />
+          ) : (
+            <PaneMessage tone="failed">
+              {directory.status === "unavailable"
+                ? directory.message
+                : `${displayName} is not an agent in this scope.`}
+            </PaneMessage>
+          )}
+        </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <AgentChat
+            state={state}
+            reload={reload}
+            header={null}
+            agentPath={agentPath}
+            resolvedScope={selectedScope}
+            draft={null}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

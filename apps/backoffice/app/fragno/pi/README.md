@@ -624,20 +624,21 @@ parts. Upload refuses a part below a file or in place of a directory, as it does
 ## Backoffice agents UI
 
 The agent route loaders and actions call the scoped manager through `http.fetchAuthorized` and the
-Fragno route contract. The agent drawer's agent picker and the dashboard's Agents panel read the
-scope's agents from its synchronized `pi` events (see Agent change events), with whether each is
-answering or stopped, how much work is queued or steering and whether a stop holds it, its latest
-event, and its turns over the last day; the agent drawer loads its agent from the manager, which
-says whether it has started. The UI shows where each agent comes from, starts an agent's
-conversation with its first message (no organization is required for personal agents), steers the
-sender's own running turn and queues messages otherwise, shows what waits in the composer (the input
-Pi holds in `pi.inbox` as steering or up next, then the agent's queue as queued prompts and
-notifications), estimates the active context against the conversation's model, runs and monitors
-manual compaction, paginates inactive transcript history, downloads streaming JSONL exports of the
-whole history, and stops active work. Messages resume a stopped agent's queue, and while it is
-paused with items waiting, the composer's empty send button resumes it. A scoped resource route
-upgrades the browser to the agent's view socket, which reconnects with backoff until the agent
-refuses it.
+Fragno route contract. The agent drawer always shows the assistant, the only agent people write to;
+every other agent's conversation is read-only on its own page, which the Agents page and the
+dashboard's Agents panel link to. Both read the scope's agents from its synchronized `pi` events
+(see Agent change events), with whether each is answering or stopped, how much work is queued or
+steering and whether a stop holds it, its latest event, and its turns over the last day; the drawer
+and the agent's page load their agent from the manager, which says whether it has started. The UI
+shows where each agent comes from, starts an agent's conversation with its first message (no
+organization is required for personal agents), steers the sender's own running turn and queues
+messages otherwise, shows what waits in the composer (the input Pi holds in `pi.inbox` as steering
+or up next, then the agent's queue as queued prompts and notifications), estimates the active
+context against the conversation's model, runs and monitors manual compaction, paginates inactive
+transcript history, downloads streaming JSONL exports of the whole history, and stops active work.
+Messages resume a stopped agent's queue, and while it is paused with items waiting, the composer's
+empty send button resumes it. A scoped resource route upgrades the browser to the agent's view
+socket, which reconnects with backoff until the agent refuses it.
 
 ## Recovery
 

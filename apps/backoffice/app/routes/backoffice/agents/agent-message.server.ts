@@ -6,13 +6,13 @@ import type { RouterContextProvider } from "react-router";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 
 import { readPiAgentAttachments } from "./agent-attachments.server";
-import { describePiAgentWithCategory } from "./agent-labels";
+import { describeUnwritablePiAgent } from "./agent-labels";
 import { agentModelChoiceFromFormData } from "./agent-model-menu";
 import { fetchPiManagerAgent, submitPiManagerPrompt } from "./data";
 
 /**
- * Submits the reader's message from a composer's form: its text, files, and model. Only assistants
- * take messages from people.
+ * Submits the reader's message from a composer's form: its text, files, and model. Only the
+ * assistant takes messages from people.
  */
 export async function sendPiAgentMessage({
   request,
@@ -34,7 +34,7 @@ export async function sendPiAgentMessage({
     return { ok: false, error: lookup.message };
   }
   if (!isPiAssistant(lookup.agent)) {
-    return { ok: false, error: describePiAgentWithCategory(agentName) };
+    return { ok: false, error: describeUnwritablePiAgent(agentName) };
   }
   const content = formData.get("content");
   const text = typeof content === "string" ? content.trim() : "";

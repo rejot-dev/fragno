@@ -11,6 +11,7 @@ const projectScope = {
 describe("scopeSwitchPath", () => {
   test.each([
     ["/backoffice/dashboard", "/backoffice/dashboard/project/org:org-a:proj-1"],
+    ["/backoffice/agents", "/backoffice/agents/project/org:org-a:proj-1/agents"],
     ["/backoffice/computers", "/backoffice/computers/project/org:org-a:proj-1/sandboxes"],
     ["/backoffice/files", "/backoffice/files/project/org:org-a:proj-1"],
     ["/backoffice/marketplace", "/backoffice/marketplace/project/org:org-a:proj-1/marketplace"],

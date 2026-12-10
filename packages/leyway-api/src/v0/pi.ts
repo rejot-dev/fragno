@@ -132,10 +132,13 @@ const piAgentCategorySchema = z.lazy(() =>
     .trim()
     .min(1)
     .max(48)
-    .refine((category) => category.toLowerCase() !== "assistant", "Use null for an assistant.")
+    .refine(
+      (category) => category.toLowerCase() !== "assistant",
+      "The built-in assistant is the only assistant; choose another category.",
+    )
     .nullable()
     .describe(
-      "The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`.",
+      "The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`.",
     ),
 );
 

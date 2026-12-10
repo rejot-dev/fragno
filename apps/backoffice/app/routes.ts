@@ -103,11 +103,10 @@ export default [
           route(":sandboxId", "routes/backoffice/computers/sandbox-detail.tsx"),
         ]),
       ]),
-      // The agent drawer's resource routes; agents have no pages of their own.
-      route(
-        "agents/:scopeKind/:scopeId/agents/:agentName",
-        "routes/backoffice/agents/agent-actions.ts",
-      ),
+      route("agents", "routes/backoffice/agents/index.tsx"),
+      route("agents/:scopeKind/:scopeId/agents", "routes/backoffice/agents/agents.tsx"),
+      route("agents/:scopeKind/:scopeId/agents/:agentName", "routes/backoffice/agents/agent.tsx"),
+      // The resource routes the agent's page and the assistant's drawer read.
       ...prefix("agents/:scopeKind/:scopeId/agents/:agentName", [
         route("view-socket", "routes/backoffice/agents/agent-view-socket.ts"),
         route("drawer", "routes/backoffice/agents/agent-drawer-data.ts"),

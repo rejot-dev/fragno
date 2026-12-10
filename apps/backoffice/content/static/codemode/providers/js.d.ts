@@ -138,7 +138,41 @@ type JsRunsGetOutput =
                   userId: string;
                 }
               | {
+                  kind: "app";
+                  owner:
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "user";
+                        userId: string;
+                      };
+                  appId: string;
+                }
+              | {
                   kind: "project";
+                  owner:
+                    | {
+                        kind: "current";
+                      }
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "app";
+                        owner:
+                          | {
+                              kind: "org";
+                              orgId: string;
+                            }
+                          | {
+                              kind: "user";
+                              userId: string;
+                            };
+                        appId: string;
+                      };
                   projectId: string;
                 };
             provider: string;
@@ -161,7 +195,41 @@ type JsRunsGetOutput =
                   userId: string;
                 }
               | {
+                  kind: "app";
+                  owner:
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "user";
+                        userId: string;
+                      };
+                  appId: string;
+                }
+              | {
                   kind: "project";
+                  owner:
+                    | {
+                        kind: "current";
+                      }
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "app";
+                        owner:
+                          | {
+                              kind: "org";
+                              orgId: string;
+                            }
+                          | {
+                              kind: "user";
+                              userId: string;
+                            };
+                        appId: string;
+                      };
                   projectId: string;
                 };
             provider: string;
@@ -210,7 +278,41 @@ type JsRunsGetOutput =
                   userId: string;
                 }
               | {
+                  kind: "app";
+                  owner:
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "user";
+                        userId: string;
+                      };
+                  appId: string;
+                }
+              | {
                   kind: "project";
+                  owner:
+                    | {
+                        kind: "current";
+                      }
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "app";
+                        owner:
+                          | {
+                              kind: "org";
+                              orgId: string;
+                            }
+                          | {
+                              kind: "user";
+                              userId: string;
+                            };
+                        appId: string;
+                      };
                   projectId: string;
                 };
             provider: string;
@@ -233,7 +335,41 @@ type JsRunsGetOutput =
                   userId: string;
                 }
               | {
+                  kind: "app";
+                  owner:
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "user";
+                        userId: string;
+                      };
+                  appId: string;
+                }
+              | {
                   kind: "project";
+                  owner:
+                    | {
+                        kind: "current";
+                      }
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "app";
+                        owner:
+                          | {
+                              kind: "org";
+                              orgId: string;
+                            }
+                          | {
+                              kind: "user";
+                              userId: string;
+                            };
+                        appId: string;
+                      };
                   projectId: string;
                 };
             provider: string;
@@ -287,7 +423,41 @@ type JsRunsGetOutput =
                   userId: string;
                 }
               | {
+                  kind: "app";
+                  owner:
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "user";
+                        userId: string;
+                      };
+                  appId: string;
+                }
+              | {
                   kind: "project";
+                  owner:
+                    | {
+                        kind: "current";
+                      }
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "app";
+                        owner:
+                          | {
+                              kind: "org";
+                              orgId: string;
+                            }
+                          | {
+                              kind: "user";
+                              userId: string;
+                            };
+                        appId: string;
+                      };
                   projectId: string;
                 };
             provider: string;
@@ -310,7 +480,41 @@ type JsRunsGetOutput =
                   userId: string;
                 }
               | {
+                  kind: "app";
+                  owner:
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "user";
+                        userId: string;
+                      };
+                  appId: string;
+                }
+              | {
                   kind: "project";
+                  owner:
+                    | {
+                        kind: "current";
+                      }
+                    | {
+                        kind: "org";
+                        orgId: string;
+                      }
+                    | {
+                        kind: "app";
+                        owner:
+                          | {
+                              kind: "org";
+                              orgId: string;
+                            }
+                          | {
+                              kind: "user";
+                              userId: string;
+                            };
+                        appId: string;
+                      };
                   projectId: string;
                 };
             provider: string;

@@ -39,7 +39,7 @@ import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-c
 import { BlobsObject } from "../../../../workers/blobs-object";
 import { createScriptedPiAgentDependencies } from "../../../../workers/pi-durable-scenario.test-support";
 import { PiObject } from "../../../../workers/pi-object";
-import { action as agentAction } from "./agent-actions";
+import { action as agentAction } from "./agent";
 import type { PiAgentActionData } from "./agent-conversation";
 
 const ORG_ID = "org-books";

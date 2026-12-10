@@ -30,12 +30,8 @@ import type { AutomationProjectList } from "@/fragno/automation/project-list";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
 import { AgentDrawer } from "./agent-drawer";
-import {
-  AGENT_BESIDE_PHONE_QUERY,
-  AskAgentContext,
-  type AgentDraft,
-  type AgentRequest,
-} from "./ask-agent";
+import { agentDrawerFitsBesidePage, type AgentDrawerScreen } from "./agent-drawer-sizes";
+import { AGENT_BESIDE_PHONE_QUERY, AskAgentContext, type AgentDraft } from "./ask-agent";
 import { BackofficeClsDebugger } from "./cls-debugger";
 import { CurrentBackofficeProvider } from "./current-context";
 import type { CurrentBackofficeContext } from "./current-context-state";
@@ -177,22 +173,35 @@ const SIDEBAR_RAIL_QUERY = "(width < 960px)";
 const DESKTOP_QUERY =
   "((width >= 40rem) and (not (pointer: coarse))), ((width >= 720px) and (min-device-width: 744px) and (min-device-height: 744px))";
 
-// Such phones open the agent until it is closed there; desktops start with it closed.
-const PHONE_AGENT_CLOSED_STORAGE_KEY = "backoffice:phone-agent-closed";
+/**
+ * Where each screen keeps whether the reader left the assistant open or closed, as it was left.
+ * Until the reader chooses, desktops and phones open it when it fits beside the page, so it never
+ * covers the page unasked. Narrower phones, where it always covers the page, start with it closed
+ * and keep nothing.
+ */
+const AGENT_BESIDE_PHONE_CLOSED_STORAGE_KEY = "backoffice:phone-agent-closed";
 
-function readStoredPhoneAgentClosed(): boolean {
+const AGENT_DRAWER_CLOSED_STORAGE_KEYS: Record<AgentDrawerScreen, string | null> = {
+  desktop: "backoffice:agent-drawer-closed",
+  phone: AGENT_BESIDE_PHONE_CLOSED_STORAGE_KEY,
+  "narrow-phone": null,
+};
+
+/** Whether the reader left the assistant closed; null until they chose, or without storage. */
+function readStoredAgentDrawerClosed(key: string): boolean | null {
   try {
-    return window.localStorage.getItem(PHONE_AGENT_CLOSED_STORAGE_KEY) === "true";
+    const stored = window.localStorage.getItem(key);
+    return stored === null ? null : stored === "true";
   } catch {
-    return false;
+    return null;
   }
 }
 
-function storePhoneAgentClosed(closed: boolean) {
+function storeAgentDrawerClosed(key: string, closed: boolean) {
   try {
-    window.localStorage.setItem(PHONE_AGENT_CLOSED_STORAGE_KEY, String(closed));
+    window.localStorage.setItem(key, String(closed));
   } catch {
-    // Remembering the agent is optional when storage is unavailable.
+    // Remembering the assistant is optional when storage is unavailable.
   }
 }
 
@@ -262,44 +271,52 @@ function BackofficeShellFrame({
   isLoading,
 }: BackofficeShellProps) {
   const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
-  const [agentRequest, setAgentRequest] = useState<AgentRequest | null>(null);
   const [agentDraft, setAgentDraft] = useState<AgentDraft | null>(null);
+  const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const agentDrawerScreen: AgentDrawerScreen = agentBesidePhone
+    ? "phone"
+    : desktop
+      ? "desktop"
+      : "narrow-phone";
+  const agentDrawerClosedKey = AGENT_DRAWER_CLOSED_STORAGE_KEYS[agentDrawerScreen];
+  // Every way of opening or closing the assistant goes through here, so the screen keeps it.
+  const changeAgentDrawerOpen = useCallback(
+    (open: boolean) => {
+      setAgentDrawerOpen(open);
+      if (agentDrawerClosedKey !== null) {
+        storeAgentDrawerClosed(agentDrawerClosedKey, !open);
+      }
+    },
+    [agentDrawerClosedKey],
+  );
   const agentsPath = resolvedScope
     ? piAgentsPath(backofficeRouteScopeFromResolvedScope(resolvedScope))
     : null;
-  const showAgent = useCallback(
-    (agentName: string) => {
-      if (agentsPath === null) {
-        return;
-      }
-      setAgentRequest((current) => ({ id: (current?.id ?? 0) + 1, agentsPath, agentName }));
-      setAgentDrawerOpen(true);
-    },
-    [agentsPath],
-  );
+  const showAgent = useCallback(() => {
+    if (agentsPath === null) {
+      return;
+    }
+    changeAgentDrawerOpen(true);
+  }, [agentsPath, changeAgentDrawerOpen]);
   const askAgent = useCallback(
-    ({ agentName, text }: { agentName: string; text: string }) => {
+    (text: string) => {
       if (agentsPath === null) {
         return;
       }
-      showAgent(agentName);
-      setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, agentsPath, agentName, text }));
+      showAgent();
+      setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, agentsPath, text }));
     },
     [agentsPath, showAgent],
   );
   const sections = useBackofficeSections(resolvedScope, me);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY);
-  const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY);
-  const desktop = useMediaQuery(DESKTOP_QUERY);
   // What the drawer covers at its full width is inert meanwhile: the page and the top bar, and on
   // phones, which have no sidebar beside it, their chrome too.
   const [agentCoversPage, setAgentCoversPage] = useState(false);
   const toggleAgentDrawer = () => {
-    if (agentBesidePhone) {
-      storePhoneAgentClosed(agentDrawerOpen);
-    }
-    setAgentDrawerOpen(!agentDrawerOpen);
+    changeAgentDrawerOpen(!agentDrawerOpen);
   };
   const sidebarShownCollapsed = sidebarCollapsed || sidebarRail;
   const sidebarRestoredRef = useRef(false);
@@ -333,12 +350,25 @@ function BackofficeShellFrame({
       // Remembering the sidebar is optional when storage is unavailable.
     }
   }, [sidebarCollapsed]);
-  // Phones with room for the agent open it on load until it is closed there.
+  // The assistant opens as the screen last left it, once the screen is known after mount, so the
+  // server and the first client render agree; the shell keeps transitions off until it has
+  // painted, so it opens in place rather than sliding in on every load.
   useEffect(() => {
-    if (agentBesidePhone && !readStoredPhoneAgentClosed()) {
-      setAgentDrawerOpen(true);
+    if (agentDrawerClosedKey === null) {
+      return;
     }
-  }, [agentBesidePhone]);
+    const closed = readStoredAgentDrawerClosed(agentDrawerClosedKey);
+    setAgentDrawerOpen(
+      closed === null
+        ? agentDrawerFitsBesidePage(
+            agentDrawerScreen,
+            desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px",
+          )
+        : !closed,
+    );
+    // Restored when the screen changes, not as the sidebar collapses on it.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [agentDrawerClosedKey]);
   // A phone that unfolds, or turns, to make the room opens the agent over half the screen, whether
   // or not it was closed, beside the page in the other half: on a foldable, either side of the fold.
   // Only a change of the screen counts, so a page load keeps the width the reader left.
@@ -349,7 +379,7 @@ function BackofficeShellFrame({
       if (!event.matches) {
         return;
       }
-      storePhoneAgentClosed(false);
+      storeAgentDrawerClosed(AGENT_BESIDE_PHONE_CLOSED_STORAGE_KEY, false);
       setAgentDrawerOpen(true);
       setAgentHalfScreenRequest((current) => (current ?? 0) + 1);
     };
@@ -388,7 +418,7 @@ function BackofficeShellFrame({
     key: "i",
     modifiers: { primary: true },
     handler() {
-      setAgentDrawerOpen((open) => !open);
+      changeAgentDrawerOpen(!agentDrawerOpen);
     },
   });
 
@@ -458,8 +488,7 @@ function BackofficeShellFrame({
       </div>
       <AgentDrawer
         open={agentDrawerOpen}
-        screen={agentBesidePhone ? "phone" : desktop ? "desktop" : "narrow-phone"}
-        request={agentRequest}
+        screen={agentDrawerScreen}
         draft={agentDraft}
         halfScreenRequest={agentHalfScreenRequest}
         fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
@@ -467,10 +496,7 @@ function BackofficeShellFrame({
         // Agents read their directory from the scope's Automations replica.
         resolvedScope={automationReplicaSource ? resolvedScope : null}
         onClose={() => {
-          if (agentBesidePhone) {
-            storePhoneAgentClosed(true);
-          }
-          setAgentDrawerOpen(false);
+          changeAgentDrawerOpen(false);
         }}
       />
       {terminalScope ? (

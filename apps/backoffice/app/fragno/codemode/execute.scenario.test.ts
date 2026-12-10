@@ -404,6 +404,82 @@ test("Codemode execution retains unavailable-tool diagnostics without granting c
             });
           },
         ),
+        then.assert(
+          "a user's personal turn reaches their organization's projects by naming the organization",
+          async (ctx) => {
+            const personal: BackofficeContextScope = {
+              kind: "user",
+              userId: "owner",
+              jurisdiction: null,
+            };
+            const project: BackofficeContextScope = {
+              kind: "project",
+              owner,
+              projectId: ctx.vars.projectId,
+            };
+            const fromPersonal = executionTool(
+              ctx,
+              createBackofficeUserExecution({ scope: personal, userId: "owner" }),
+            );
+            const written = await fromPersonal.execute(
+              {
+                code: `async () => await context.org("acme").project(${JSON.stringify(ctx.vars.projectId)}).state.writeFile({ path: "/workspace/from-personal.md", content: "Written from my personal assistant." })`,
+              },
+              toolApi("personal-to-project"),
+              BACKGROUND_CONTEXT,
+            );
+            expect(written).toMatchObject({ isError: false });
+
+            const inProject = await executionTool(
+              ctx,
+              createBackofficeUserExecution({ scope: project, userId: "owner" }),
+            ).execute(
+              { code: 'async () => await state.readFile({ path: "/workspace/from-personal.md" })' },
+              toolApi("read-in-project"),
+              BACKGROUND_CONTEXT,
+            );
+            expect(inProject).toMatchObject({
+              isError: false,
+              details: { result: "Written from my personal assistant." },
+            });
+
+            // App workspaces nest the same way, under the organization that installed the app.
+            // Members read an app's workspace but do not write it, so the app writes the file.
+            await ctx.runCodemode({
+              scope: { kind: "app", owner, appId: "bookkeeping" },
+              code: 'async () => await state.writeFile({ path: "/workspace/ledger.md", content: "Kept by Bookkeeping." })',
+            });
+            const fromApp = await fromPersonal.execute(
+              {
+                code: 'async () => await context.org("acme").app("bookkeeping").state.readFile({ path: "/workspace/ledger.md" })',
+              },
+              toolApi("personal-reads-app"),
+              BACKGROUND_CONTEXT,
+            );
+            expect(fromApp).toMatchObject({
+              isError: false,
+              details: { result: "Kept by Bookkeeping." },
+            });
+
+            // A personal scope owns no projects, so a project named without its owner is refused
+            // with how to name it.
+            const unowned = await fromPersonal.execute(
+              {
+                code: `async () => await context.project(${JSON.stringify(ctx.vars.projectId)}).state.readFile({ path: "/workspace/from-personal.md" })`,
+              },
+              toolApi("personal-unowned-project"),
+              BACKGROUND_CONTEXT,
+            );
+            expect(unowned).toMatchObject({
+              isError: true,
+              details: {
+                errorDetails: {
+                  message: expect.stringContaining("context.org(orgId).project(projectId)"),
+                },
+              },
+            });
+          },
+        ),
         then.assert("credential restrictions still reject switching to the owner", async (ctx) => {
           const scope: BackofficeContextScope = {
             kind: "project",

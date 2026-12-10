@@ -1,25 +1,19 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /**
- * Who an agent is and what it may use, in one column: its whole description, the facts that shape
- * its turns, its instructions, and the skills it finds.
+ * What an agent is for and what it may use, in one narrow column beside its conversation: its
+ * whole description, the facts that shape its turns, its instructions, and the skills it finds.
+ * The page around it names the agent.
  */
 export function AgentProfile({
-  displayName,
   description,
-  category,
-  maintainer,
   model,
   reasoning,
   permissions,
   instructions,
   skills,
 }: {
-  displayName: string;
   description: string;
-  /** Null for an assistant. */
-  category: string | null;
-  maintainer: string;
   /** The model it runs, such as "GPT-6.1 Sol", or how it picks one. */
   model: string;
   reasoning: string;
@@ -30,24 +24,9 @@ export function AgentProfile({
 }) {
   return (
     <article>
-      <header>
-        <h2 className="text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)]">
-          {displayName}
-        </h2>
-        <p className="mt-space-025 text-sm text-[var(--bo-muted-2)]">
-          {category ?? "Assistant"}
-          <span aria-hidden="true" className="mx-space-100 text-[var(--bo-border-strong)]">
-            /
-          </span>
-          {maintainer}
-        </p>
-      </header>
+      <p className="text-sm leading-6 text-pretty text-[var(--bo-fg)]">{description}</p>
 
-      <p className="mt-space-200 text-[15px] leading-7 text-pretty text-[var(--bo-fg)]">
-        {description}
-      </p>
-
-      <dl className="mt-space-200 flex flex-wrap gap-x-space-300 gap-y-space-100 border-y border-[color:var(--bo-border)] py-space-100 text-sm">
+      <dl className="mt-space-200 divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)] text-sm">
         <Fact label="Model">{model}</Fact>
         <Fact label="Reasoning">{reasoning}</Fact>
         <Fact label="Permissions">
@@ -92,7 +71,7 @@ export function AgentProfile({
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 py-space-100">
       <dt className="text-xs text-[var(--bo-muted-2)]">{label}</dt>
       <dd className="mt-space-025 text-[var(--bo-fg)]">{children}</dd>
     </div>

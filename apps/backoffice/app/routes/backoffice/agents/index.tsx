@@ -1,0 +1,15 @@
+import { redirect } from "react-router";
+
+import { getBackofficeShellRequest } from "@/layouts/backoffice-shell-request.server";
+
+import type { Route } from "./+types/index";
+import { piAgentsPath } from "./path";
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const { me } = getBackofficeShellRequest(context);
+  return redirect(piAgentsPath({ kind: "user", userId: me.user.id }));
+}
+
+export default function BackofficeAgentsIndex() {
+  return null;
+}

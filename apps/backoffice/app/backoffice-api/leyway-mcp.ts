@@ -37,7 +37,7 @@ const codemodeOutputSchema = z.object({
 const codemodeToolDescription = [
   "Run a JavaScript Codemode program, `async () => { ... }`, in your personal Leyway workspace.",
   renderCodemodeGlobalsSummary(runtimeToolFamilies),
-  "Use context.org(organizationId) to call tools in another workspace you can access.",
+  "Use context handles to call tools in another workspace you can access: context.org(organizationId), context.user(userId), and nested in them context.org(organizationId).project(projectId) and .app(appId).",
   "From a script, pass `code` as a String.raw template literal so its backslashes reach the program as written.",
 ].join(" ");
 

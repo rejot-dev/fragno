@@ -6,6 +6,7 @@ import {
 import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
+import { BackofficeBreadcrumbBar } from "@fragno-private/design-system/navigation/breadcrumb-bar";
 import type { IntegrationConnection, IntegrationOverview } from "@leyway/api/v0/integrations";
 import { Suspense, useEffect, useRef } from "react";
 import {
@@ -497,31 +498,33 @@ export default function BackofficeIntegrationsConnect({
 }: Route.ComponentProps) {
   const { selectedScope, catalog } = loaderData;
   return (
-    <div className={`${backofficePageBodyClassName} flex flex-col gap-space-200`}>
-      <header className="flex flex-col gap-space-100">
-        <h1 className="text-xl font-semibold text-[var(--bo-fg)]">Connect a source</h1>
-        <p className="text-sm text-[var(--bo-muted)]">
-          Connected apps become available to your agents, and can run workflows of their own.
-        </p>
-      </header>
-      <ProviderReturnNotice />
-      {/* Actions post to the page itself, which closes the source that sent them, so a refusal is
+    <>
+      <BackofficeBreadcrumbBar
+        trail={[]}
+        current={{ label: "Integrations", siblings: null }}
+        trailing={null}
+      />
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-200`}>
+        <h1 className="sr-only">Connect a source in {selectedScope.label}</h1>
+        <ProviderReturnNotice />
+        {/* Actions post to the page itself, which closes the source that sent them, so a refusal is
           shown here rather than inside it. */}
-      {actionData?.error ? <InlineAlert>{actionData.error}</InlineAlert> : null}
-      <NativeServices selectedScope={selectedScope} />
-      <Suspense fallback={<PaneSpinner label="Loading sources" />}>
-        <Await
-          resolve={catalog}
-          errorElement={
-            <PaneMessage tone="failed">
-              Sources could not be loaded. Reload the page to try again.
-            </PaneMessage>
-          }
-        >
-          {(resolved) => <ConnectCatalog catalog={resolved} selectedScope={selectedScope} />}
-        </Await>
-      </Suspense>
-    </div>
+        {actionData?.error ? <InlineAlert>{actionData.error}</InlineAlert> : null}
+        <NativeServices selectedScope={selectedScope} />
+        <Suspense fallback={<PaneSpinner label="Loading sources" />}>
+          <Await
+            resolve={catalog}
+            errorElement={
+              <PaneMessage tone="failed">
+                Sources could not be loaded. Reload the page to try again.
+              </PaneMessage>
+            }
+          >
+            {(resolved) => <ConnectCatalog catalog={resolved} selectedScope={selectedScope} />}
+          </Await>
+        </Suspense>
+      </div>
+    </>
   );
 }
 

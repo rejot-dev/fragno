@@ -7,3 +7,8 @@ import {
 export function piAgentsPath(scope: BackofficeRouteScope): string {
   return `/backoffice/agents/${backofficeRouteScopePath(scope)}/agents`;
 }
+
+/** The agent's page: its conversation, which only the assistant's is writable in, and its config. */
+export function piAgentPath(scope: BackofficeRouteScope, agentName: string): string {
+  return `${piAgentsPath(scope)}/${encodeURIComponent(agentName)}`;
+}

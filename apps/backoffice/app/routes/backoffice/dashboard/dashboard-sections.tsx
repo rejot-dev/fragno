@@ -1,4 +1,4 @@
-import { Button, IconButton } from "@fragno-private/design-system/controls/button";
+import { Button, ButtonLink, IconButton } from "@fragno-private/design-system/controls/button";
 import { ListRow, ListRowIcon, RowList } from "@fragno-private/design-system/data/list-row";
 import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
 import { SparkBars } from "@fragno-private/design-system/data/spark-bars";
@@ -14,13 +14,14 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import { useAskAgent } from "@/components/backoffice/ask-agent";
 import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
-import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
+import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 
 import {
   describePiAgentActivity,
   piAgentQueueStatus,
   type PiAgentListing,
 } from "../agents/agent-activity";
+import { piAgentPath } from "../agents/path";
 import { WorkflowRunCard } from "../agents/session-detail/session-workflow";
 import type { AutomationWorkflowRun } from "../automations/script-view/workflow-run-presentation";
 import { integrationConnectionPath } from "../integrations/connection-paths";
@@ -69,7 +70,9 @@ export function DashboardSections({
       <AttentionPanel attention={dashboard.attention} now={now} selectedScope={selectedScope} />
       <div className="grid items-start gap-x-space-500 gap-y-space-400 lg:grid-cols-2">
         <ComingUpPanel dashboard={dashboard} now={now} selectedScope={selectedScope} />
-        {loaderData.hasAgents ? <AgentsPanel agents={agents} now={now} /> : null}
+        {loaderData.hasAgents ? (
+          <AgentsPanel agents={agents} now={now} selectedScope={selectedScope} />
+        ) : null}
       </div>
       <RecentActivityPanel entries={recentActivity} now={now} selectedScope={selectedScope} />
     </>
@@ -148,7 +151,7 @@ function AttentionRow({
           <WorkflowRunCard
             run={item.run}
             nameTo={dashboardRunPath(selectedScope, item.run)}
-            actions={<ConversationButton run={item.run} />}
+            actions={<ConversationButton run={item.run} selectedScope={selectedScope} />}
           />
         </li>
       );
@@ -195,24 +198,41 @@ function AttentionRow({
   throw new Error("Unsupported dashboard attention item.");
 }
 
-/** Opens the conversation whose agent started a run waiting for input, when an agent did. */
-function ConversationButton({ run }: { run: AutomationWorkflowRun }) {
+/**
+ * Opens the conversation whose agent started a run waiting for input, when an agent did: the
+ * assistant's in the drawer, another agent's on its page.
+ */
+function ConversationButton({
+  run,
+  selectedScope,
+}: {
+  run: AutomationWorkflowRun;
+  selectedScope: BackofficeScopeSelection;
+}) {
   const openAgentDrawer = useOpenAgentDrawer();
   const agentName = run.codemode?.agentName ?? null;
   if (agentName === null) {
     return null;
   }
-  return (
-    <Button
-      variant="ghost"
-      onClick={() => {
-        openAgentDrawer(agentName);
-      }}
-      className="min-h-8 px-space-100 text-xs text-[var(--bo-muted)]"
-    >
+  const className = "min-h-8 px-space-100 text-xs text-[var(--bo-muted)]";
+  const label = (
+    <>
       <Icon name="message-square" className="size-3.5" />
       Conversation
+    </>
+  );
+  return isPiAssistant({ agentName }) ? (
+    <Button variant="ghost" onClick={openAgentDrawer} className={className}>
+      {label}
     </Button>
+  ) : (
+    <ButtonLink
+      variant="ghost"
+      to={piAgentPath(backofficeRouteScopeFromResolvedScope(selectedScope), agentName)}
+      className={className}
+    >
+      {label}
+    </ButtonLink>
   );
 }
 
@@ -248,7 +268,7 @@ function InvestigateButton({ request }: { request: string }) {
     <Button
       variant="ghost"
       onClick={() => {
-        askAgent({ agentName: MAIN_PI_AGENT_NAME, text: request });
+        askAgent(request);
       }}
       // The agent drawer only opens from the sm breakpoint up.
       className="hidden min-h-8 px-space-100 text-xs text-[var(--bo-muted)] sm:inline-flex"
@@ -384,8 +404,18 @@ function RowTime({ time }: { time: string }) {
   return <span className="text-[var(--bo-muted-2)] tabular-nums">{time}</span>;
 }
 
-function AgentsPanel({ agents, now }: { agents: readonly PiAgentListing[]; now: number }) {
+/** The assistant opens in the drawer; every other agent on its page. */
+function AgentsPanel({
+  agents,
+  now,
+  selectedScope,
+}: {
+  agents: readonly PiAgentListing[];
+  now: number;
+  selectedScope: BackofficeScopeSelection;
+}) {
   const openAgentDrawer = useOpenAgentDrawer();
+  const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   return (
     <Panel title="Agents" leading={null} footer={null}>
       <RowList empty={null}>
@@ -395,7 +425,7 @@ function AgentsPanel({ agents, now }: { agents: readonly PiAgentListing[]; now: 
           return (
             <ListRow
               key={agent.agentName}
-              to={null}
+              to={isPiAssistant(agent) ? null : piAgentPath(routeScope, agent.agentName)}
               leading={<ListRowIcon name="message-square" tone={null} />}
               title={agent.displayName}
               detail={
@@ -424,14 +454,11 @@ function AgentsPanel({ agents, now }: { agents: readonly PiAgentListing[]; now: 
                 </>
               }
               actions={
-                <IconButton
-                  label={`Open ${agent.displayName}`}
-                  onClick={() => {
-                    openAgentDrawer(agent.agentName);
-                  }}
-                >
-                  <Icon name="message-square" className="size-4" />
-                </IconButton>
+                isPiAssistant(agent) ? (
+                  <IconButton label={`Open ${agent.displayName}`} onClick={openAgentDrawer}>
+                    <Icon name="message-square" className="size-4" />
+                  </IconButton>
+                ) : null
               }
               expansion={null}
             />

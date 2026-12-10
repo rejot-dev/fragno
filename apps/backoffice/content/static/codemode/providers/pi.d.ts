@@ -113,7 +113,7 @@ type PiListAgentsOutput = {
     skills: string[];
     /** Locations of /static/skills SKILL.md files the agent is not offered, such as /static/skills/<name>/SKILL.md, from its next turn. It can still read them. */
     disabledSkills: string[];
-    /** The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`. */
+    /** The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`. */
     category: string | null;
     agentName: string;
     steward: PiAgentSteward;
@@ -132,7 +132,7 @@ type PiGetAgentOutput = {
   skills: string[];
   /** Locations of /static/skills SKILL.md files the agent is not offered, such as /static/skills/<name>/SKILL.md, from its next turn. It can still read them. */
   disabledSkills: string[];
-  /** The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`. */
+  /** The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`. */
   category: string | null;
   agentName: string;
   steward: PiAgentSteward;
@@ -367,7 +367,7 @@ type PiCreateAgentInput = {
   skills?: string[];
   /** Locations of /static/skills SKILL.md files the agent is not offered, such as /static/skills/<name>/SKILL.md, from its next turn. It can still read them. */
   disabledSkills?: string[];
-  /** The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`. */
+  /** The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`. */
   category?: string | null;
   agentName: string;
 };
@@ -381,7 +381,7 @@ type PiCreateAgentOutput = {
   skills: string[];
   /** Locations of /static/skills SKILL.md files the agent is not offered, such as /static/skills/<name>/SKILL.md, from its next turn. It can still read them. */
   disabledSkills: string[];
-  /** The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`. */
+  /** The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`. */
   category: string | null;
   agentName: string;
   steward: PiAgentSteward;
@@ -398,7 +398,7 @@ type PiUpdateAgentInput = {
   skills?: string[];
   /** Locations of /static/skills SKILL.md files the agent is not offered, such as /static/skills/<name>/SKILL.md, from its next turn. It can still read them. */
   disabledSkills?: string[];
-  /** The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`. */
+  /** The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`. */
   category?: string | null;
   agentName: string;
 };
@@ -412,7 +412,7 @@ type PiUpdateAgentOutput = {
   skills: string[];
   /** Locations of /static/skills SKILL.md files the agent is not offered, such as /static/skills/<name>/SKILL.md, from its next turn. It can still read them. */
   disabledSkills: string[];
-  /** The group the agent is listed under, such as Finance. Null makes it an assistant, which people write to in Leyway; people reach an agent of any other category only through agents and workflows, with `pi.submitPrompt`. */
+  /** The group the agent is listed under, such as Finance; null lists it without one. People write only to the built-in `assistant` in Leyway; they reach every other agent through agents and workflows, with `pi.submitPrompt`. */
   category: string | null;
   agentName: string;
   steward: PiAgentSteward;

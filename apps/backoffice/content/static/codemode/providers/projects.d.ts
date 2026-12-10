@@ -1,12 +1,12 @@
 // Projects in an organization. Read to create or list projects.
 type ProjectsCodemodeProvider = {
   /**
-   * Create a project in the selected organization as the current user. Select the organization scope, not a project, personal scope, app workspace, or System; personal scopes have no projects. Omit slug to derive it from the name; slugs must be unique within the owner.
+   * Create a project in an organization as the current user. Call it on the organization: in its own scope, or from any other, such as a personal scope, as `context.org(orgId).projects.create(...)`; a project, personal scope, app workspace, or System owns no projects. Reach the new project as `context.org(orgId).project(projectId)`. Omit slug to derive it from the name; slugs must be unique within the owner.
    * Requires `projects.create`.
    */
   create(input: ProjectsCreateInput): Promise<ProjectsCreateOutput>;
   /**
-   * List projects in the selected organization, ordered by slug, including archived projects. Select the organization scope, not a project, personal scope, app workspace, or System; personal scopes have no projects. Resume with nextCursor and the same pageSize.
+   * List an organization's projects, ordered by slug, including archived projects. Call it on the organization: in its own scope, or from any other, such as a personal scope, as `context.org(orgId).projects.list(...)`; a project, personal scope, app workspace, or System has no projects to list. Resume with nextCursor and the same pageSize.
    * Requires `projects.read`.
    */
   list(input: ProjectsListInput): Promise<ProjectsListOutput>;

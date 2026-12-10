@@ -60,7 +60,7 @@ export type RecordedPiAgentDefinition = {
  */
 type PiAgentStatePayload =
   // States stored before definitions named skill folders, disabled skills, or a category lack
-  // them; their agents named none, disabled none, and were assistants.
+  // them; their agents named none, disabled none, and had no category.
   | {
       agentName: string;
       definition: Omit<PiAgentDefinition, "skills" | "disabledSkills" | "category"> & {

@@ -51,10 +51,10 @@ async function sendMessage(ctx: BackofficeScenarioContext, agentName: string, co
   )({ request, context, params: {} });
 }
 
-test("people write to assistants, and agents with a category take work only from agents and workflows", async () => {
+test("people write only to the assistant, and other agents take work from agents and workflows", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
-      name: "agent categories",
+      name: "writing to agents",
       objects: {
         ...allLocalObjects,
         PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
@@ -90,7 +90,7 @@ test("people write to assistants, and agents with a category take work only from
           ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session as string);
           ctx.vars.cookie = await withBackofficeAccessToken(ctx, ctx.vars.session as string, null);
         }),
-        then.assert("the assistant defines a bookkeeper listed under Finance", async (ctx) => {
+        then.assert("the assistant defines a bookkeeper without a category", async (ctx) => {
           const { result } = await ctx.runCodemode({
             scope: personalScope(ctx.vars.userId as string),
             code: `async () => await pi.createAgent({
@@ -99,10 +99,10 @@ test("people write to assistants, and agents with a category take work only from
               model: null,
               permissions: ["*"],
               instructions: "",
-              category: "Finance",
+              category: null,
             })`,
           });
-          expect(result).toMatchObject({ agentName: "bookkeeper", category: "Finance" });
+          expect(result).toMatchObject({ agentName: "bookkeeper", category: null });
         }),
         then.assert("Grace's message to the bookkeeper is refused", async (ctx) => {
           await expect(sendMessage(ctx, "bookkeeper", "Reconcile March.")).resolves.toEqual({
