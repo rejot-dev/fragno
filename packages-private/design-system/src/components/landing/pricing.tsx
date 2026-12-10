@@ -9,7 +9,7 @@ import {
   LandingColumn,
 } from "./landing-section";
 
-const CONTACT_HREF = "mailto:founders@rejot.dev";
+const CONTACT_HREF = "mailto:founders@leyway.com";
 const SEAT_PRICE_EUR = 100;
 
 // What every plan gets without a limit: the product is the same on every plan, and the plans differ
@@ -101,7 +101,7 @@ export function LandingPricing() {
                 </span>
                 <div>
                   <p className="text-base leading-6 font-medium">{item.title}</p>
-                  <p className="mt-space-050 text-sm leading-6 text-pretty text-(--bo-muted)">
+                  <p className="mt-space-050 text-base leading-7 text-pretty text-(--bo-muted)">
                     {item.body}
                   </p>
                 </div>
@@ -154,7 +154,7 @@ function PricingTier({
     >
       <div>
         <h3 className="font-heading text-2xl leading-8 font-medium tracking-[-0.02em]">{name}</h3>
-        <p className="mt-space-100 text-sm leading-6 text-pretty text-(--bo-muted)">{summary}</p>
+        <p className="mt-space-100 text-base leading-7 text-pretty text-(--bo-muted)">{summary}</p>
       </div>
       <p className="mt-space-400 flex flex-wrap items-baseline gap-x-space-100">
         <span className="font-heading text-[clamp(2.25rem,3.6vw,3rem)] leading-none font-medium tracking-[-0.03em]">

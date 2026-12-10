@@ -29,7 +29,7 @@ export function LandingFooter() {
               <LeywayLockup className="text-[length:calc(var(--spacing)*8)]" />
             </Link>
             <p className="max-w-xs text-sm leading-6 text-pretty text-[var(--bo-muted)]">
-              AI that shows its work.
+              Accelerated automation, without the risk.
             </p>
           </div>
 

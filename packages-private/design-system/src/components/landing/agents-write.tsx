@@ -1,12 +1,22 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { cn } from "../../cn";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
 import { Icon, type IconName } from "../icon";
 import { BrowserTab, BrowserTabList } from "../navigation/browser-tabs";
 import { LandingSection } from "./landing-section";
-import { ai, AiCount, ask, code, PanelLabel, type Step, StepTag } from "./workflow-steps";
+import {
+  ai,
+  AiCount,
+  ask,
+  code,
+  PanelLabel,
+  type Step,
+  StepRow,
+  stepProgress,
+  useRunPlayback,
+} from "./workflow-steps";
 
 type Change = { request: string; reply: string; at: number; step: Step };
 
@@ -139,17 +149,7 @@ const PROCESSES: readonly Process[] = [
   },
 ];
 
-// How long the demo's run dwells on each part of a workflow, so the steps that hand off to a model
-// or a person visibly take longer than plain code.
-const TRIGGER_MS = 700;
-const STEP_MS = { code: 550, ai: 1300, ask: 2000 } satisfies Record<Step["kind"], number>;
-const FINISHED_MS = 1800;
-
 const runsFormatter = new Intl.NumberFormat("en-US");
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 /**
  * Shows the split the product rests on: the team's agent writes a workflow from a sentence, and
@@ -193,19 +193,8 @@ export function LandingAgentsWrite() {
   );
 }
 
-/**
- * Where the demo's run is: at its trigger, at a step, or finished. Each run starts at the trigger
- * and walks the steps; a finished run waits a moment before the next one starts.
- */
-type Run = {
-  count: number;
-  at: { kind: "trigger" } | { kind: "step"; index: number } | { kind: "finished" };
-};
-
 function ProcessPanel({ process }: { process: Process }) {
   const [changed, setChanged] = useState(false);
-  // The page renders a finished run, so the server and a still visitor see every step done.
-  const [run, setRun] = useState<Run>({ count: process.runs, at: { kind: "finished" } });
   const steps = changed
     ? [
         ...process.steps.slice(0, process.change.at),
@@ -214,23 +203,7 @@ function ProcessPanel({ process }: { process: Process }) {
       ]
     : process.steps;
 
-  const dwell =
-    run.at.kind === "trigger"
-      ? TRIGGER_MS
-      : run.at.kind === "step"
-        ? STEP_MS[steps[run.at.index].kind]
-        : FINISHED_MS;
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      return undefined;
-    }
-    const timeout = window.setTimeout(() => {
-      setRun(nextRun(run, steps.length));
-    }, dwell);
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, [run, dwell, steps.length]);
+  const run = useRunPlayback(steps, true);
 
   return (
     // From xl, the agent's side is cut from the workflow's along a slant at the wordmark's angle.
@@ -285,7 +258,7 @@ function ProcessPanel({ process }: { process: Process }) {
               onClick={() => {
                 setChanged(true);
                 // The next run already follows the changed workflow.
-                setRun((current) => ({ count: current.count + 1, at: { kind: "trigger" } }));
+                run.startNextRun();
               }}
             >
               <span className="[text-box:trim-both_cap_alphabetic]">
@@ -305,7 +278,7 @@ function ProcessPanel({ process }: { process: Process }) {
           <PanelLabel>Workflows run it</PanelLabel>
           <div className="mt-space-200">
             <p className="font-heading text-[clamp(2.25rem,3.6vw,3.25rem)] leading-none font-medium tracking-[-0.025em] tabular-nums">
-              {runsFormatter.format(run.count)}
+              {runsFormatter.format(process.runs + run.finishedRuns)}
             </p>
             <p className="mt-space-100 text-xs text-[var(--bo-muted)]">
               runs, every one the same steps
@@ -333,11 +306,11 @@ function ProcessPanel({ process }: { process: Process }) {
           </div>
           <ol className="border-x border-b border-[color:var(--bo-border)]">
             {steps.map((step, index) => (
-              <LiveStepRow
+              <StepRow
                 key={step.text}
                 step={step}
                 number={index + 1}
-                progress={stepProgress(run, index)}
+                progress={stepProgress(run.at, index)}
                 added={changed && step === process.change.step}
               />
             ))}
@@ -348,85 +321,5 @@ function ProcessPanel({ process }: { process: Process }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function nextRun(run: Run, stepCount: number): Run {
-  switch (run.at.kind) {
-    case "trigger":
-      return { count: run.count, at: { kind: "step", index: 0 } };
-    case "step":
-      return {
-        count: run.count,
-        at:
-          run.at.index + 1 < stepCount
-            ? { kind: "step", index: run.at.index + 1 }
-            : { kind: "finished" },
-      };
-    case "finished":
-      return { count: run.count + 1, at: { kind: "trigger" } };
-    default:
-      throw new Error("Unsupported run position.", { cause: run.at satisfies never });
-  }
-}
-
-type StepProgress = "done" | "running" | "pending";
-
-function stepProgress(run: Run, index: number): StepProgress {
-  switch (run.at.kind) {
-    case "trigger":
-      return "pending";
-    case "step":
-      return index < run.at.index ? "done" : index === run.at.index ? "running" : "pending";
-    case "finished":
-      return "done";
-    default:
-      throw new Error("Unsupported run position.", { cause: run.at satisfies never });
-  }
-}
-
-function LiveStepRow({
-  step,
-  number,
-  progress,
-  added,
-}: {
-  step: Step;
-  number: number;
-  progress: StepProgress;
-  added: boolean;
-}) {
-  return (
-    <li
-      className={cn(
-        "flex items-center gap-space-100 border-t border-l-2 border-t-[color:var(--bo-border)] px-space-150 py-space-100 text-sm transition-colors duration-200",
-        progress === "running"
-          ? "border-l-[var(--bo-accent)] bg-[var(--bo-panel-2)]"
-          : added
-            ? "border-l-[var(--bo-live)] bg-[var(--bo-live-bg)]"
-            : "border-l-transparent",
-        progress === "pending" ? "text-[var(--bo-muted)]" : null,
-      )}
-    >
-      <span className="flex w-4 shrink-0 justify-center font-mono text-[11px] text-[var(--bo-muted-2)] tabular-nums">
-        {progress === "done" ? (
-          <Icon name="check" className="size-3.5 text-[var(--bo-live)]" strokeWidth={2.5} />
-        ) : progress === "running" ? (
-          <span className="size-2 animate-pulse rounded-full bg-[var(--bo-accent)]" />
-        ) : (
-          number
-        )}
-      </span>
-      <span className="min-w-0 flex-1">{step.text}</span>
-      {added ? <StepTag className="text-[var(--bo-live)]">Added</StepTag> : null}
-      {step.kind === "ai" ? (
-        <StepTag className="bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]">AI</StepTag>
-      ) : null}
-      {step.kind === "ask" ? (
-        <StepTag className="bg-[var(--bo-waiting-bg)] text-[var(--bo-waiting)]">
-          Waits for you
-        </StepTag>
-      ) : null}
-    </li>
   );
 }

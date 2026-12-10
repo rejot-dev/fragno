@@ -8,7 +8,7 @@ import stripeUrl from "../../connection-icons/stripe.svg?url";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
 import { Icon } from "../icon";
 import { LandingColumn } from "./landing-section";
-import { ai, AiCount, ask, code, StepRow, type Step } from "./workflow-steps";
+import { ai, ask, code, StepRow, type Step } from "./workflow-steps";
 
 const TOOLS: readonly { name: string; logo: string }[] = [
   { name: "Stripe", logo: stripeUrl },
@@ -48,7 +48,6 @@ const ROW_CLASS_NAME =
   "flex items-center gap-space-100 border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm first:border-t-0";
 const LIST_CLASS_NAME =
   "overflow-hidden rounded-lg border border-[color:var(--bo-border)] bg-[var(--bo-panel)]";
-const CAPTION_CLASS_NAME = "mt-space-150 text-xs leading-5 text-[var(--bo-muted)]";
 
 /**
  * What Leyway believes, in four panels that follow one process: agents act through real tools,
@@ -64,26 +63,26 @@ export function LandingHowItWorks() {
       <LandingColumn>
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-px bg-[var(--bo-border)] md:grid-cols-[repeat(2,minmax(0,1fr))]">
           <HowItWorksStep
-            title="Agents work through real tools"
-            body="Connect the apps your business already runs on. Agents act through them, within the access you approve."
+            title="Agents use secure building blocks."
+            body="Connect the apps your business already runs on. Agents act only through tools we build, secure, and curate, within the access you approve."
           >
             <ConnectVisual />
           </HowItWorksStep>
           <HowItWorksStep
-            title="You say what should happen"
-            body="Describe the process in your own words. The agent turns it into a workflow."
+            title="Agents capture your processes."
+            body="Describe the process in your own words. The agent captures it as a deterministic workflow."
           >
             <DescribeVisual />
           </HowItWorksStep>
           <HowItWorksStep
-            title="Workflows are deterministic"
+            title="Workflows leave nothing to chance."
             body="Plain steps you can read. AI only answers what code can't, so every run takes the same path."
           >
             <WorkflowVisual />
           </HowItWorksStep>
           <HowItWorksStep
-            title="Every step is observable"
-            body="Each run records what happened, when, and who approved it. Nothing happens out of sight."
+            title="Every step is auditable."
+            body="Each run records what happened, when, and who approved it. Agents watch the runs and evolve the workflow as your business changes."
           >
             <RunVisual />
           </HowItWorksStep>
@@ -112,7 +111,7 @@ function HowItWorksStep({
       <h2 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.1] font-medium tracking-[-0.02em] text-balance">
         {title}
       </h2>
-      <p className="mt-space-150 max-w-md text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+      <p className="mt-space-150 max-w-md text-base leading-7 text-pretty text-[var(--bo-muted)]">
         {body}
       </p>
       {/* The visuals are illustrations of the app, so they stay out of the reading order. */}
@@ -139,9 +138,6 @@ function ConnectVisual() {
           </li>
         ))}
       </ul>
-      <p className={CAPTION_CLASS_NAME}>
-        Agents act only through these, with the access you approved.
-      </p>
     </div>
   );
 }
@@ -174,12 +170,9 @@ function WorkflowVisual() {
       </div>
       <ol className="overflow-hidden rounded-b-lg border-x border-b border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
         {STEPS.map((step, index) => (
-          <StepRow key={step.text} step={step} number={index + 1} added={false} />
+          <StepRow key={step.text} step={step} number={index + 1} progress="still" added={false} />
         ))}
       </ol>
-      <p className={CAPTION_CLASS_NAME}>
-        <AiCount steps={STEPS} />
-      </p>
     </div>
   );
 }
@@ -202,9 +195,6 @@ function RunVisual() {
           </li>
         ))}
       </ol>
-      <p className={CAPTION_CLASS_NAME}>
-        Finished in 2m 28s. Every step, answer, and approval is kept.
-      </p>
     </div>
   );
 }

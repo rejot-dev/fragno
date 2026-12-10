@@ -18,6 +18,16 @@
       "persistent": true,
       "cache": false
     },
+    "preview:ai": {
+      "dependsOn": ["build"],
+      "persistent": true,
+      "cache": false
+    },
+    "preview:containers": {
+      "dependsOn": ["build"],
+      "persistent": true,
+      "cache": false
+    },
     "static:check": {
       "dependsOn": ["^build"],
       "outputs": []
