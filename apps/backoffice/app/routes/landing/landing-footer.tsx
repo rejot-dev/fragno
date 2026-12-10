@@ -1,5 +1,4 @@
-import { LeywayMark } from "@fragno-private/design-system/brand/leyway-mark";
-import { LeywayWordmark } from "@fragno-private/design-system/brand/leyway-wordmark";
+import { LeywayLockup } from "@fragno-private/design-system/brand/leyway-lockup";
 import discordUrl from "@fragno-private/design-system/connection-icons/discord.svg?url";
 import githubUrl from "@fragno-private/design-system/connection-icons/github.svg?url";
 import xUrl from "@fragno-private/design-system/connection-icons/x.svg?url";
@@ -27,8 +26,7 @@ export function LandingFooter() {
               className="inline-flex min-h-11 items-center gap-space-100 text-[var(--bo-fg)] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--bo-accent)]"
               aria-label="Leyway home"
             >
-              <LeywayMark className="h-[calc(var(--spacing)*9*480/920)] w-auto" />
-              <LeywayWordmark className="h-9" />
+              <LeywayLockup className="text-[length:calc(var(--spacing)*8)]" />
             </Link>
             <p className="max-w-xs text-sm leading-6 text-pretty text-[var(--bo-muted)]">
               AI that shows its work.
