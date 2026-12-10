@@ -81,11 +81,7 @@ export function TransactionalEmail({
       >
         <Preview>{preview}</Preview>
         <Container style={{ maxWidth: "560px" }}>
-          {brand.kind === "backoffice" ? (
-            <EmailHeader homeUrl={brand.homeUrl} />
-          ) : (
-            <AppEmailHeader brand={brand} />
-          )}
+          {brand.kind === "backoffice" ? <EmailHeader /> : <AppEmailHeader brand={brand} />}
           <Section
             style={{
               border: `1px solid ${PALETTE.border}`,
@@ -128,28 +124,27 @@ export function TransactionalEmail({
 // email-logo.png is LeywayMark and LeywayWordmark rasterized (apps/backoffice/public/email-logo.svg).
 // Clients that block images show its alt text instead. Always fetched from production, not from
 // `homeUrl`: inboxes cannot reach a local or preview host, so only the public site serves it to
-// every recipient.
+// every recipient. Not a link: the plain-text rendering would open on the home page's URL, ahead of
+// the message's own link; the footer links home instead.
 const LOGO_URL = "https://leyway.com/email-logo.png";
 
-function EmailHeader({ homeUrl }: { homeUrl: string }) {
+function EmailHeader() {
   return (
     <Section style={{ paddingBottom: "24px" }}>
-      <Link href={homeUrl} style={{ display: "inline-block" }}>
-        <Img
-          src={LOGO_URL}
-          width={140}
-          height={32}
-          alt="Leyway"
-          style={{
-            display: "block",
-            border: 0,
-            fontFamily: FONT_HEADING,
-            fontSize: "24px",
-            fontWeight: 500,
-            color: PALETTE.ink,
-          }}
-        />
-      </Link>
+      <Img
+        src={LOGO_URL}
+        width={140}
+        height={32}
+        alt="Leyway"
+        style={{
+          display: "block",
+          border: 0,
+          fontFamily: FONT_HEADING,
+          fontSize: "24px",
+          fontWeight: 500,
+          color: PALETTE.ink,
+        }}
+      />
     </Section>
   );
 }
