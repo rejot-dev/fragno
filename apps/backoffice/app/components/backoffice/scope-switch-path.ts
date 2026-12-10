@@ -62,6 +62,8 @@ export const scopeSwitchPath = (
       return scope.kind === "system"
         ? `/backoffice/computers/${scopePath}`
         : `/backoffice/computers/${scopePath}/sandboxes`;
+    case "agents":
+      return `/backoffice/agents/${scopePath}/agents`;
     case "artifacts":
       return `/backoffice/artifacts/${scopePath}`;
     case "files":

@@ -12,9 +12,9 @@ An agent is a definition in its scope: its instructions are extra system guidanc
 permissions narrow what its turns may do. Each agent keeps one ongoing conversation per scope,
 compacted automatically, and runs one turn at a time. `assistant` is built in everywhere.
 
-An agent without a category is an assistant: people write to it in Leyway. An agent with a category,
-such as `Finance`, is listed under it and takes work only from agents and workflows, through
-`pi.submitPrompt`; people read its conversation but cannot write to it.
+`assistant` is the only assistant: people write to it in Leyway. Every other agent takes work only
+from agents and workflows, through `pi.submitPrompt`; people read its conversation but cannot write
+to it. A category, such as `Finance`, lists the agent under it.
 
 ## Define an agent
 
@@ -50,9 +50,8 @@ await pi.createAgent({
   Skills below.
 - `disabledSkills` lists built-in skills the agent is not offered, by their `SKILL.md` location,
   such as `/static/skills/<name>/SKILL.md`; omitted is none.
-- `category` groups the agent, up to 48 characters; null or omitted makes it an assistant, which
-  people write to. Agents with a category take work only from agents and workflows. `assistant` is
-  not a category: use null.
+- `category` groups the agent, up to 48 characters; null or omitted lists it without one.
+  `assistant` is not a category.
 - An agent's `steward` says who may change it: `members` for agents defined this way, a `package`
   for agents a Marketplace package declares, as `/static/skills/marketplace-publishing/SKILL.md`
   shows, and `backoffice` for built-in agents.
@@ -78,7 +77,7 @@ Every agent is offered `/static/skills`, except those its definition's `disabled
 over `/static`'s. `pi.listAgentSkills({ agentName })` lists every skill an agent finds, where it
 found it, and whether it is offered, disabled, hidden, or replaced. A disabled skill is only left
 out of the skills the agent is offered: it can still read the file. The built-in `assistant` cannot
-disable skills; define an assistant of your own (no category) that does. For a procedure only this
+disable skills; define an agent of your own that does, and prompt it. For a procedure only this
 agent follows, write a skill with `disable-model-invocation: true` in its frontmatter, which no
 agent is offered, and name its path in the instructions.
 

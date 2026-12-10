@@ -334,6 +334,81 @@
   }
 }
 
+/* A subpage's crumb slides out from behind the first place of its trail as the page opens, set
+   back while the trail covers it, and comes forward as it reaches its place (breadcrumb-bar.tsx).
+   Two single-segment animations, so each eases in one continuous curve: the rise starts while the
+   slide is under way and the two settle together. Set back by its own width, the crumb starts
+   wholly behind the trail, which covers it, or past the bar's start, which clips it, whatever the
+   lengths of the labels. */
+.bo-breadcrumb-enter {
+  transform-origin: bottom center;
+  /* Backwards, not both: once settled the crumb keeps no transform, which would hold it on a layer
+     of its own where its bottom edge can land between pixels and let the divider show under it. */
+  animation:
+    bo-breadcrumb-slide 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    bo-breadcrumb-rise 380ms 180ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+@keyframes bo-breadcrumb-slide {
+  from {
+    translate: -100% 0;
+    opacity: 0.6;
+  }
+}
+
+@keyframes bo-breadcrumb-rise {
+  from {
+    scale: 0.94;
+  }
+}
+
+/* Coming back up from a subpage plays its opening in reverse (breadcrumb-bar.tsx): this page's
+   crumb turns from a link back into the selected tab, and then the subpage's crumb slides back
+   behind it and goes, set back and fading as it goes. The leaving crumb's end state holds until
+   the bar removes it. */
+.bo-breadcrumb-activate {
+  animation: bo-breadcrumb-activate 220ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+@keyframes bo-breadcrumb-activate {
+  from {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--bo-muted);
+  }
+}
+
+.bo-breadcrumb-leave {
+  transform-origin: bottom center;
+  animation: bo-breadcrumb-leave 420ms 160ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes bo-breadcrumb-leave {
+  to {
+    translate: -100% 0;
+    scale: 0.94;
+    opacity: 0;
+  }
+}
+
+/* The place a subpage opened from is the selected tab the reader just left (breadcrumb-bar.tsx):
+   it stays selected while the subpage's crumb slides out from behind it, and only then lets go of
+   the tab's surface and becomes a link. Its from state matches browserTabClassName("selected"). */
+.bo-breadcrumb-parent {
+  animation: bo-breadcrumb-parent 260ms 440ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+@keyframes bo-breadcrumb-parent {
+  from {
+    border-color: var(--bo-border);
+    border-bottom-color: transparent;
+    background-color: var(--bo-bg);
+    box-shadow: var(--bo-selected-shadow);
+    color: var(--bo-fg);
+  }
+}
+
 @keyframes bo-orchestration-inspector-enter {
   from {
     opacity: 0;

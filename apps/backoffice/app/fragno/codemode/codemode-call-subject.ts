@@ -29,13 +29,29 @@ function scopeLabel(scope: CodemodeToolCall["scope"]) {
     case "current":
       return null;
     case "org":
-      return `org:${scope.orgId}`;
     case "user":
-      return `user:${scope.userId}`;
+    case "app":
+      return ownerLabel(scope);
     case "project":
-      return `project:${scope.projectId}`;
+      return scope.owner.kind === "current"
+        ? `project:${scope.projectId}`
+        : `project:${ownerLabel(scope.owner)}:${scope.projectId}`;
   }
   throw new Error("Unsupported codemode call scope.", { cause: scope satisfies never });
+}
+
+function ownerLabel(
+  owner: Extract<CodemodeToolCall["scope"], { kind: "org" | "user" | "app" }>,
+): string {
+  switch (owner.kind) {
+    case "org":
+      return `org:${owner.orgId}`;
+    case "user":
+      return `user:${owner.userId}`;
+    case "app":
+      return `app:${ownerLabel(owner.owner)}:${owner.appId}`;
+  }
+  throw new Error("Unsupported codemode call owner.", { cause: owner satisfies never });
 }
 
 /** A skill is the directory its SKILL.md sits in. */

@@ -139,12 +139,33 @@ export const javaScriptRunsGetInputSchema = z.lazy(() =>
   }),
 );
 
-/** `current` is the run's own scope; a `context` handle names another. */
+const javaScriptAppScopeSchema = z.object({
+  kind: z.literal("app"),
+  owner: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("org"), orgId: z.string() }),
+    z.object({ kind: z.literal("user"), userId: z.string() }),
+  ]),
+  appId: z.string(),
+});
+
+/**
+ * `current` is the run's own scope; a `context` handle names another, nesting as scopes do: a
+ * project by the organization or app workspace that owns it, or by `current` for one of its own.
+ */
 const javaScriptToolCallScopeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("current") }),
   z.object({ kind: z.literal("org"), orgId: z.string() }),
   z.object({ kind: z.literal("user"), userId: z.string() }),
-  z.object({ kind: z.literal("project"), projectId: z.string() }),
+  javaScriptAppScopeSchema,
+  z.object({
+    kind: z.literal("project"),
+    owner: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("current") }),
+      z.object({ kind: z.literal("org"), orgId: z.string() }),
+      javaScriptAppScopeSchema,
+    ]),
+    projectId: z.string(),
+  }),
 ]);
 
 const javaScriptToolCallShape = {

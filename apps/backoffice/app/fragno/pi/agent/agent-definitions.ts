@@ -28,11 +28,11 @@ export const BUILT_IN_PI_AGENT_DEFINITIONS: readonly PiAgentDefinition[] = [
 ];
 
 /**
- * Whether people write to the agent in Leyway: an agent without a category is an assistant. People
- * reach an agent of any category only through agents and workflows, which call `pi.submitPrompt`.
+ * Whether the agent is the scope's one assistant, the only agent people write to in Leyway. People
+ * reach every other agent through agents and workflows, which call `pi.submitPrompt`.
  */
-export function isPiAssistant(definition: Pick<PiAgentDefinition, "category">): boolean {
-  return definition.category === null;
+export function isPiAssistant(agent: Pick<PiAgentDefinition, "agentName">): boolean {
+  return agent.agentName === MAIN_PI_AGENT_NAME;
 }
 
 export function builtInPiAgentDefinition(agentName: string): PiAgentDefinition | null {

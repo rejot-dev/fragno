@@ -20,6 +20,8 @@ type PrimaryNavigationItem = {
   isActive: (pathname: string) => boolean;
   /** Which phones give it a tab of its own; the others list it in the phone menu. */
   phoneTab: PhoneTab;
+  /** Whether its link returns to where the section was left, rather than to its start. */
+  resumes: boolean;
 };
 
 /** Phones wide enough to keep the agent beside the page have room for more tabs. */
@@ -32,6 +34,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "grid",
     isActive: (pathname) => pathname.startsWith("/backoffice/dashboard"),
     phoneTab: "every-phone",
+    resumes: true,
   },
   {
     label: "Integrations",
@@ -39,6 +42,17 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "link",
     isActive: (pathname) => pathname.startsWith("/backoffice/integrations"),
     phoneTab: "wide-phones",
+    resumes: true,
+  },
+  {
+    label: "Agents",
+    to: "/backoffice/agents",
+    icon: "message-square",
+    isActive: (pathname) => pathname.startsWith("/backoffice/agents"),
+    phoneTab: "none",
+    // An agent's page is a look at one agent, not a place to come back to: Agents opens the
+    // overview of them all.
+    resumes: false,
   },
   {
     label: "Artifacts",
@@ -46,6 +60,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "layers",
     isActive: (pathname) => pathname.startsWith("/backoffice/artifacts"),
     phoneTab: "wide-phones",
+    resumes: true,
   },
   {
     label: "Files",
@@ -53,6 +68,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "folder",
     isActive: (pathname) => pathname.startsWith("/backoffice/files"),
     phoneTab: "every-phone",
+    resumes: true,
   },
   {
     label: "Computers",
@@ -60,6 +76,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "monitor",
     isActive: (pathname) => pathname.startsWith("/backoffice/computers"),
     phoneTab: "none",
+    resumes: true,
   },
   {
     label: "Marketplace",
@@ -67,12 +84,13 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "shopping-bag",
     isActive: (pathname) => pathname.startsWith("/backoffice/marketplace"),
     phoneTab: "none",
+    resumes: true,
   },
 ];
 
 type SidebarScope = BackofficeResolvedScope<Organization>;
 
-type PrimarySection = { link: NavigationItem; phoneTab: PhoneTab };
+type PrimarySection = { link: NavigationItem; phoneTab: PhoneTab; resumes: boolean };
 
 // Section links carry the current scope so switching sections keeps the
 // selected organization/project instead of falling back to the default scope.
@@ -83,6 +101,7 @@ function resolvePrimarySections(scope: SidebarScope | null, pathname: string): P
     return {
       link: { label: item.label, to: start, icon: item.icon, active: item.isActive(pathname) },
       phoneTab: item.phoneTab,
+      resumes: item.resumes,
     };
   });
 }
@@ -205,7 +224,7 @@ export function useBackofficeSections(
   const resumedContext = context.map((item) => resume(item, item.to));
   const resumedPrimary = primary.map((section) => ({
     ...section,
-    link: resume(section.link, section.link.to),
+    link: section.resumes ? resume(section.link, section.link.to) : section.link,
   }));
   const links = resumedPrimary.map(({ link }) => link);
   return {

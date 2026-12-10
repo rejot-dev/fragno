@@ -12,7 +12,7 @@ export function describePiAgentSteward(steward: PiAgentSteward): string {
     : "Defined in this workspace";
 }
 
-/** Why people cannot write to an agent with a category, as one sentence. */
-export function describePiAgentWithCategory(agentName: string): string {
+/** Why people cannot write to an agent other than the assistant, as one sentence. */
+export function describeUnwritablePiAgent(agentName: string): string {
   return `${formatPiAgentName(agentName)} takes work from agents and workflows, not messages.`;
 }

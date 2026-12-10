@@ -213,7 +213,7 @@ const codemodeSchema = schema("codemode", (s) =>
         .addColumn("runId", column("string"))
         .addColumn(
           "scope",
-          column("json") as Column<"json", CodemodeToolCall["scope"], CodemodeToolCall["scope"]>,
+          column("json") as Column<"json", CodemodeToolCall["scope"], StoredCodemodeCallScope>,
         )
         .addColumn("provider", column("string"))
         .addColumn("tool", column("string"))
@@ -246,8 +246,22 @@ const codemodeSchema = schema("codemode", (s) =>
     ),
 );
 
+/**
+ * A call's scope as its row holds it. Calls recorded before handles named a project's owner name a
+ * project alone, which was always one of the run's own workspace.
+ */
+type StoredCodemodeCallScope =
+  | CodemodeToolCall["scope"]
+  | { kind: "project"; projectId: string; owner?: undefined };
+
+function codemodeCallScopeFromRecord(scope: StoredCodemodeCallScope): CodemodeToolCall["scope"] {
+  return scope.kind === "project" && scope.owner === undefined
+    ? { kind: "project", owner: { kind: "current" }, projectId: scope.projectId }
+    : scope;
+}
+
 function codemodeRunToolCallFromRecord(record: {
-  scope: CodemodeToolCall["scope"];
+  scope: StoredCodemodeCallScope;
   provider: string;
   tool: string;
   input: string;
@@ -257,7 +271,7 @@ function codemodeRunToolCallFromRecord(record: {
   settledAt: Date | null;
 }): CodemodeRunToolCall {
   const call = {
-    scope: record.scope,
+    scope: codemodeCallScopeFromRecord(record.scope),
     provider: record.provider,
     tool: record.tool,
     input: record.input,

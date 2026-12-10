@@ -26,6 +26,30 @@ body {
   padding-left: env(safe-area-inset-left);
 }
 
+/* At its full width the agent drawer covers the top bar's face, so the face slides in from the
+   drawer's left edge at the start of its toolbar (agent-drawer-header.tsx), as if the drawer had
+   carried it along. */
+.bo-agent-drawer-face {
+  animation: bo-agent-drawer-face-enter 300ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.bo-agent-drawer-face > * {
+  animation: bo-agent-drawer-face-slide 300ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes bo-agent-drawer-face-enter {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes bo-agent-drawer-face-slide {
+  from {
+    translate: -2rem 0;
+    opacity: 0;
+  }
+}
+
 /* The page fades under the agent drawer while the drawer covers it, while it widens to or returns
    from its full width, and while the reader resizes it (side-drawer.tsx), so the page never shows
    reflowing beside or under it. It fades as long as the drawer's width transition, so the two move

@@ -1,0 +1,160 @@
+import {
+  AgentRosterAssistant,
+  AgentRosterGroup,
+  type AgentRosterAgent,
+} from "@fragno-private/design-system/agents/agent-roster";
+import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { BackofficeBreadcrumbBar } from "@fragno-private/design-system/navigation/breadcrumb-bar";
+
+import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
+import {
+  backofficeRouteScopeFromResolvedScope,
+  backofficeRuntimeScopeFromResolvedScope,
+  type BackofficeScopeSelection,
+} from "@/backoffice-runtime/resolved-scope";
+import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
+import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
+
+import { shouldRevalidateWithinScope } from "../scope-revalidation";
+import type { Route } from "./+types/agents";
+import { describePiAgentActivity, type PiAgentListing } from "./agent-activity";
+import { usePiAgentDirectory } from "./agent-directory";
+import { describePiAgentSteward } from "./agent-labels";
+import { piAgentStatusLights } from "./agent-status";
+import { piAgentPath } from "./path";
+
+export function loader({ context }: Route.LoaderArgs) {
+  const selectedScope = requireScopeSelection(context);
+  return {
+    selectedScope,
+    // Some workspaces, such as an installed app's, have no agents.
+    hasAgents: isBackofficeObjectAvailableInContext(
+      "PI_MANAGER",
+      backofficeRuntimeScopeFromResolvedScope(selectedScope),
+    ),
+  };
+}
+
+/** The agents come from the replica, so navigating within the scope reads nothing. */
+export const shouldRevalidate = shouldRevalidateWithinScope;
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  return [{ title: `Agents · ${loaderData?.selectedScope.label ?? "scope"}` }];
+}
+
+export default function BackofficeAgents({ loaderData }: Route.ComponentProps) {
+  const { selectedScope, hasAgents } = loaderData;
+  return (
+    <>
+      <h1 className="sr-only">Agents for {selectedScope.label}</h1>
+      <BackofficeBreadcrumbBar
+        trail={[]}
+        current={{ label: "Agents", siblings: null }}
+        trailing={null}
+      />
+      <div className={backofficePageBodyClassName}>
+        {hasAgents ? (
+          <AgentDirectory selectedScope={selectedScope} />
+        ) : (
+          <BackofficeSystemState
+            tone="empty"
+            title="This workspace has no agents."
+            description="Switch to an organization, a project, or your own workspace to talk to its agents."
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+function AgentDirectory({ selectedScope }: { selectedScope: BackofficeScopeSelection }) {
+  const directory = usePiAgentDirectory();
+  if (directory.status === "loading") {
+    return <PaneSpinner label="Synchronizing agents" />;
+  }
+  if (directory.status === "unavailable") {
+    return (
+      <BackofficeSystemState
+        tone="error"
+        label="Unavailable"
+        title="Agents could not be synchronized."
+        description={directory.message}
+      />
+    );
+  }
+  return (
+    <AgentRoster agents={directory.agents} now={directory.now} selectedScope={selectedScope} />
+  );
+}
+
+/**
+ * The assistant first, which people write to; then the agents it hands work to, each category by
+ * name and the agents without one last.
+ */
+function AgentRoster({
+  agents,
+  now,
+  selectedScope,
+}: {
+  agents: readonly PiAgentListing[];
+  now: number;
+  selectedScope: BackofficeScopeSelection;
+}) {
+  const openAgentDrawer = useOpenAgentDrawer();
+  const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
+  const assistant = agents.find((agent) => isPiAssistant(agent)) ?? null;
+  const categories = new Map<string, (AgentRosterAgent & { to: string })[]>();
+  const uncategorized: (AgentRosterAgent & { to: string })[] = [];
+  for (const agent of agents) {
+    if (isPiAssistant(agent)) {
+      continue;
+    }
+    const card = { ...rosterAgent(agent, now), to: piAgentPath(routeScope, agent.agentName) };
+    const { category } = agent.definition;
+    if (category === null) {
+      uncategorized.push(card);
+    } else {
+      categories.set(category, [...(categories.get(category) ?? []), card]);
+    }
+  }
+  const groups = [...categories].sort(([left], [right]) => left.localeCompare(right));
+  if (uncategorized.length > 0) {
+    groups.push([groups.length === 0 ? "Agents" : "Other agents", uncategorized]);
+  }
+  return (
+    <div className="flex flex-col gap-space-500">
+      {assistant === null ? null : (
+        <AgentRosterAssistant agent={rosterAgent(assistant, now)} onOpen={openAgentDrawer} />
+      )}
+      <section aria-label="Agents" className="flex flex-col gap-space-300">
+        {groups.length === 0 ? (
+          <BackofficeSystemState
+            tone="empty"
+            title="No other agents yet."
+            description="Ask the assistant to define one, or install one with a Marketplace package."
+          />
+        ) : (
+          groups.map(([title, cards]) => (
+            <AgentRosterGroup key={title} title={title} agents={cards} />
+          ))
+        )}
+      </section>
+    </div>
+  );
+}
+
+function rosterAgent(agent: PiAgentListing, now: number): AgentRosterAgent {
+  const turns = agent.turnsPerBucket.reduce((total, count) => total + count, 0);
+  return {
+    agentName: agent.agentName,
+    displayName: agent.displayName,
+    description: agent.definition.description,
+    maintainer: describePiAgentSteward(agent.definition.steward),
+    status: piAgentStatusLights(agent),
+    activity: describePiAgentActivity(agent, now),
+    turns: turns === 0 ? null : { perBucket: agent.turnsPerBucket, total: turns },
+  };
+}

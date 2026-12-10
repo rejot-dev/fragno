@@ -50,7 +50,7 @@ import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
 import { agentAttachmentTarget, useAgentAttachments } from "./agent-attachments";
 import type { action as compactionsAction } from "./agent-compactions";
 import { useEntryPageReader } from "./agent-entry-pages";
-import { describePiAgentWithCategory } from "./agent-labels";
+import { describeUnwritablePiAgent } from "./agent-labels";
 import type { action as messagesAction } from "./agent-messages";
 import {
   AgentModelMenu,
@@ -606,7 +606,7 @@ function AgentConversationThread({
                 sending: attachments.sending,
               }
         }
-        disabledReason={isPiAssistant(agent) ? null : describePiAgentWithCategory(agent.agentName)}
+        disabledReason={isPiAssistant(agent) ? null : describeUnwritablePiAgent(agent.agentName)}
         error={attachments?.refusal ?? attachmentError ?? messageError ?? actionError}
         queueLabels={conversationQueue.labels}
         // Stopping and resuming the agent concern its subagents too.

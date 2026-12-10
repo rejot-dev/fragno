@@ -107,8 +107,8 @@ definitions, and agents Backoffice keeps in sync for each installation:
 - Event definitions use the `events.catalog.create` input, and can't redefine built-in events.
 - Agents use the `pi.createAgent` input. An agent's turns run with the prompter's permissions,
   narrowed by its own, so `["*"]` needs no declared permission. A routine that prompts the agent
-  still needs grants for what the agent should do. Give an agent that only routines and agents
-  prompt a `category`; one without is an assistant people write to.
+  still needs grants for what the agent should do. People cannot write to a package's agents: only
+  routines and agents prompt them. A `category` lists the agent under it.
 - Installing creates or updates the declared routes, event definitions, and agents, and deletes
   those an earlier version declared. Members can turn routes and event definitions on or off but not
   change them, and can't change the agents. Uninstalling deletes them all.

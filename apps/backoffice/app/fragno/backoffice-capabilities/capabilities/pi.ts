@@ -179,7 +179,7 @@ const agentDefinitionSchema = z.object({
     skills: piAgentDefinitionSchema._zod.innerType.shape.skills.default([]),
     // Events recorded before agents could disable skills lack them; their agents disabled none.
     disabledSkills: piAgentDefinitionSchema._zod.innerType.shape.disabledSkills.default([]),
-    // Events recorded before agents had categories lack one; their agents were assistants.
+    // Events recorded before agents had categories lack one; their agents had none.
     category: piAgentDefinitionSchema._zod.innerType.shape.category.default(null),
   }),
 });

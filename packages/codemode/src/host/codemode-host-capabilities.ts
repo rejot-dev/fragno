@@ -181,12 +181,40 @@ export function restrictCodemodeProvider(
 }
 
 // Names are bounded because longer ones name no tool or scope.
-/** The scope a guest's `context` handle names; `current` is the run's own scope. */
+const codemodeOrgScopeSchema = z.strictObject({
+  kind: z.literal("org"),
+  orgId: z.string().max(256),
+});
+const codemodeUserScopeSchema = z.strictObject({
+  kind: z.literal("user"),
+  userId: z.string().max(256),
+});
+/** An app workspace, named by its installation's owner, which every scope chain ends in. */
+const codemodeAppScopeSchema = z.strictObject({
+  kind: z.literal("app"),
+  owner: z.discriminatedUnion("kind", [codemodeOrgScopeSchema, codemodeUserScopeSchema]),
+  appId: z.string().max(256),
+});
+
+/**
+ * The scope a guest's `context` handle names; `current` is the run's own scope. Handles nest as
+ * scopes do, so a run in any scope names any other: a project by the organization or app workspace
+ * that owns it, or by `current` for one of its own workspace's.
+ */
 const codemodeToolCallScopeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("current") }),
-  z.strictObject({ kind: z.literal("org"), orgId: z.string().max(256) }),
-  z.strictObject({ kind: z.literal("user"), userId: z.string().max(256) }),
-  z.strictObject({ kind: z.literal("project"), projectId: z.string().max(256) }),
+  codemodeOrgScopeSchema,
+  codemodeUserScopeSchema,
+  codemodeAppScopeSchema,
+  z.strictObject({
+    kind: z.literal("project"),
+    owner: z.discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("current") }),
+      codemodeOrgScopeSchema,
+      codemodeAppScopeSchema,
+    ]),
+    projectId: z.string().max(256),
+  }),
 ]);
 
 /**

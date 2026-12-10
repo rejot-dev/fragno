@@ -1,86 +1,49 @@
 import { useMarkdownText } from "@fragno-private/backoffice-ui/markdown-text";
 import { AgentProfile } from "@fragno-private/design-system/agents/agent-profile";
 import { AgentSkillList } from "@fragno-private/design-system/agents/agent-skill-list";
-import {
-  ChatColumn,
-  ChatThread,
-  ChatViewport,
-} from "@fragno-private/design-system/agents/chat-thread";
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import type { PiAgentDefinition } from "@leyway/api/v0/pi";
 import { useEffect, useState } from "react";
 
 import { piDefinedAgentModel } from "@/fragno/pi/agent/agent-definitions";
 import type { PiAvailableModel } from "@/fragno/pi/agent/pi-agent-contract";
-import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
-import { describePiAgentSteward } from "@/routes/backoffice/agents/agent-labels";
 import type { PiAgentSkillsLookup } from "@/routes/backoffice/agents/agent-profile.server";
-import type { PiAgentDirectoryState } from "@/routes/backoffice/agents/agent-types";
 
 /**
- * The agent's config in the drawer, in place of its conversation. They follow its definition in
- * the synchronized directory, so a change the assistant makes shows as it lands; only its skills
- * are read from the server, which reads files.
+ * The agent's profile beside its conversation on its page. It follows the definition in the
+ * synchronized directory, so a change the assistant makes shows as it lands; only its skills are
+ * read from the server, which reads files.
  */
-export function AgentDrawerConfig({
-  directory,
-  agentName,
+export function AgentProfilePanel({
+  agent,
   agentPath,
   availableModelOptions,
 }: {
-  directory: PiAgentDirectoryState;
-  agentName: string;
+  agent: PiAgentDefinition;
   agentPath: string;
-  /** Null until the drawer has read them. */
+  /** Null until the page has read them. */
   availableModelOptions: readonly PiAvailableModel[] | null;
 }) {
   const MarkdownText = useMarkdownText();
-  const agent =
-    directory.status === "ready"
-      ? (directory.agents.find((listing) => listing.agentName === agentName)?.definition ?? null)
-      : null;
-
-  if (directory.status !== "ready" || agent === null) {
-    return directory.status === "loading" ? (
-      <PaneSpinner label="Synchronizing agents" />
-    ) : (
-      <PaneMessage tone="failed">
-        {directory.status === "unavailable"
-          ? directory.message
-          : `${formatPiAgentName(agentName)} is not an agent in this scope.`}
-      </PaneMessage>
-    );
-  }
   const builtIn = agent.steward.kind === "backoffice";
   return (
-    // In the chat's container, so switching between the two keeps the column in place.
-    <ChatThread>
-      <ChatViewport>
-        <ChatColumn>
-          <AgentProfile
-            displayName={formatPiAgentName(agent.agentName)}
-            description={agent.description}
-            category={agent.category}
-            maintainer={describePiAgentSteward(agent.steward)}
-            model={
-              builtIn || availableModelOptions === null
-                ? "Chosen with each message"
-                : piAgentModel(agent, availableModelOptions)
-            }
-            reasoning={
-              builtIn
-                ? "Chosen with each message"
-                : agent.thinkingLevel[0].toUpperCase() + agent.thinkingLevel.slice(1)
-            }
-            permissions={agent.permissions}
-            instructions={
-              agent.instructions.trim() === "" ? null : <MarkdownText text={agent.instructions} />
-            }
-            skills={<AgentSkills agentPath={agentPath} agent={agent} />}
-          />
-        </ChatColumn>
-      </ChatViewport>
-    </ChatThread>
+    <AgentProfile
+      description={agent.description}
+      model={
+        builtIn || availableModelOptions === null
+          ? "Chosen with each message"
+          : piAgentModel(agent, availableModelOptions)
+      }
+      reasoning={
+        builtIn
+          ? "Chosen with each message"
+          : agent.thinkingLevel[0].toUpperCase() + agent.thinkingLevel.slice(1)
+      }
+      permissions={agent.permissions}
+      instructions={
+        agent.instructions.trim() === "" ? null : <MarkdownText text={agent.instructions} />
+      }
+      skills={<AgentSkills agentPath={agentPath} agent={agent} />}
+    />
   );
 }
 

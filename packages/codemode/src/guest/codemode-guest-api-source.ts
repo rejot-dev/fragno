@@ -64,9 +64,11 @@ export const CODEMODE_INTERNAL_PROVIDER_NAMES: ReadonlySet<string> = new Set(["_
 
 function createScopedContextProxySource(): string {
   return String.raw`
-    const __createScopedContextHandle = (scope) => new Proxy({}, {
+    // A handle's own children name the scopes nested in its scope; every other name is a provider.
+    const __createScopedContextHandle = (scope, children = {}) => new Proxy({}, {
       get: (_, namespace) => {
         if (typeof namespace !== "string") return undefined;
+        if (Object.hasOwn(children, namespace)) return children[namespace];
         return new Proxy({}, {
           get: (_, toolName) => {
             if (typeof toolName !== "string") return undefined;
@@ -79,6 +81,18 @@ function createScopedContextProxySource(): string {
         });
       }
     });
+    const __createProjectHandle = (owner) => (projectId) =>
+      __createScopedContextHandle({ kind: "project", owner, projectId: String(projectId) });
+    const __createAppHandle = (owner) => (appId) => {
+      const app = { kind: "app", owner, appId: String(appId) };
+      return __createScopedContextHandle(app, { project: __createProjectHandle(app) });
+    };
+    // Organizations own app workspaces and projects; a person's own scope owns app workspaces only.
+    const __createOwnerHandle = (owner) =>
+      __createScopedContextHandle(owner, {
+        app: __createAppHandle(owner),
+        ...(owner.kind === "org" ? { project: __createProjectHandle(owner) } : {}),
+      });
     const context = {
       getCurrentScope: async () => {
         const data = await __dispatchers.__context.call("getCurrentScope", [], __currentStep());
@@ -86,9 +100,9 @@ function createScopedContextProxySource(): string {
         return data.value;
       },
       get current() { return __createScopedContextHandle({ kind: "current" }); },
-      org: (orgId) => __createScopedContextHandle({ kind: "org", orgId: String(orgId) }),
-      user: (userId) => __createScopedContextHandle({ kind: "user", userId: String(userId) }),
-      project: (projectId) => __createScopedContextHandle({ kind: "project", projectId: String(projectId) }),
+      org: (orgId) => __createOwnerHandle({ kind: "org", orgId: String(orgId) }),
+      user: (userId) => __createOwnerHandle({ kind: "user", userId: String(userId) }),
+      project: (projectId) => __createScopedContextHandle({ kind: "project", owner: { kind: "current" }, projectId: String(projectId) }),
     };`;
 }
 

@@ -18,7 +18,7 @@ import { onScreenKeyboardCoversPage } from "./on-screen-keyboard";
 export const SIDE_DRAWER_MIN_WIDTH = 360;
 const RESIZE_STEP = 24;
 // The least of the page the drawer leaves beside it; any wider, it takes its full width instead.
-const MIN_PAGE_WIDTH = 300;
+const MIN_PAGE_WIDTH = 500;
 // How far past the page's least width the reader drags the edge before the drawer takes its full
 // width; short of it, the edge holds there, so reaching the least width does not tip it over.
 const FULL_WIDTH_PUSH = 96;

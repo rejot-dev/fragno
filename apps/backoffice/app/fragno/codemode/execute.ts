@@ -96,38 +96,67 @@ const callScopedTool = async (
   return await executeBackofficeRuntimeTool(tool, input.args[0], scopedContext);
 };
 
+type RequestedCodemodeScope = ScopedCodemodeCallInput["scope"];
+
 async function codemodeCallScope(
-  requested: ScopedCodemodeCallInput["scope"],
+  requested: RequestedCodemodeScope,
   current: BackofficeContextScope,
   resolveRootOwner: BackofficeRootOwnerResolver,
 ): Promise<BackofficeContextScope> {
   switch (requested.kind) {
     case "current":
       return current;
-    // A project handle names only the project, beside the current workspace that owns it.
-    case "project": {
-      const owner = backofficeScopeProjectOwner(current);
-      if (!owner) {
-        throw new Error("Project scoped codemode handles require a workspace that owns projects.");
-      }
-      return { kind: "project", owner, projectId: requested.projectId };
-    }
-    // Guests name organizations and users by ID; Auth knows where their objects are kept.
     case "org":
-    case "user": {
-      const owner = await resolveRootOwner(requested);
-      if (!owner) {
+    case "user":
+      return await requireRootOwner(requested, resolveRootOwner);
+    case "app":
+      return await appScope(requested, resolveRootOwner);
+    // A project is named by the workspace that owns it: an organization, an app workspace, or the
+    // current workspace for one of its own.
+    case "project": {
+      const owner =
+        requested.owner.kind === "current"
+          ? backofficeScopeProjectOwner(current)
+          : requested.owner.kind === "org"
+            ? await requireRootOwner(requested.owner, resolveRootOwner)
+            : await appScope(requested.owner, resolveRootOwner);
+      if (!owner || owner.kind === "user") {
         throw new Error(
-          requested.kind === "org"
-            ? `Organization '${requested.orgId}' does not exist.`
-            : `User '${requested.userId}' does not exist.`,
+          "This workspace owns no projects: name the project's organization or app workspace, as context.org(orgId).project(projectId).",
         );
       }
-      return owner;
+      return { kind: "project", owner, projectId: requested.projectId };
     }
     default:
       throw new Error("Unsupported codemode scope kind.", { cause: requested satisfies never });
   }
+}
+
+/** Guests name organizations and users by ID; Auth knows where their objects are kept. */
+async function requireRootOwner(
+  requested: Extract<RequestedCodemodeScope, { kind: "org" | "user" }>,
+  resolveRootOwner: BackofficeRootOwnerResolver,
+) {
+  const owner = await resolveRootOwner(requested);
+  if (!owner) {
+    throw new Error(
+      requested.kind === "org"
+        ? `Organization '${requested.orgId}' does not exist.`
+        : `User '${requested.userId}' does not exist.`,
+    );
+  }
+  return owner;
+}
+
+async function appScope(
+  requested: Extract<RequestedCodemodeScope, { kind: "app" }>,
+  resolveRootOwner: BackofficeRootOwnerResolver,
+): Promise<BackofficeContextScope & { kind: "app" }> {
+  return {
+    kind: "app",
+    owner: await requireRootOwner(requested.owner, resolveRootOwner),
+    appId: requested.appId,
+  };
 }
 
 /**

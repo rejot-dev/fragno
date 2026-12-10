@@ -13,7 +13,6 @@ import {
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
-import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import {
   integrationConnectionKind,
   type IntegrationConnectionKind,
@@ -132,8 +131,7 @@ export default function BackofficeIntegrationsConnectSource({ loaderData }: Rout
     if (searchParams.get("agent") !== "opened") {
       return;
     }
-    // Connect hands every conversation to the main agent.
-    openAgentDrawer(MAIN_PI_AGENT_NAME);
+    openAgentDrawer();
     const next = new URLSearchParams(searchParams);
     next.delete("agent");
     setSearchParams(next, { replace: true, preventScrollReset: true });

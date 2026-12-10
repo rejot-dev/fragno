@@ -107,15 +107,32 @@ interface BackofficeCodemodeScopedProviders {
   marketplace: MarketplaceCodemodeProvider;
   packages: PackagesCodemodeProvider;
 }
+/** An app workspace's providers, and the projects it owns. */
+interface BackofficeCodemodeAppContext extends BackofficeCodemodeScopedProviders {
+  /** Providers bound to a project of this app workspace. */
+  project(projectId: string): BackofficeCodemodeScopedProviders;
+}
+/** A personal scope's providers, and the app workspaces installed in it. */
+interface BackofficeCodemodeUserContext extends BackofficeCodemodeScopedProviders {
+  /** Providers bound to an app workspace installed in this personal scope. */
+  app(appId: string): BackofficeCodemodeAppContext;
+}
+/** An organization's providers, and the projects and app workspaces it owns. */
+interface BackofficeCodemodeOrgContext extends BackofficeCodemodeScopedProviders {
+  /** Providers bound to a project of this organization. */
+  project(projectId: string): BackofficeCodemodeScopedProviders;
+  /** Providers bound to an app workspace installed in this organization. */
+  app(appId: string): BackofficeCodemodeAppContext;
+}
 declare const context: {
   /** Return the exact scope governing this codemode execution. */
   getCurrentScope(): Promise<BackofficeCodemodeScope>;
   /** Providers bound to the selected current context. */
   readonly current: BackofficeCodemodeScopedProviders;
-  /** Providers bound to an organization context. */
-  org(orgId: string): BackofficeCodemodeScopedProviders;
-  /** Providers bound to a user context. */
-  user(userId: string): BackofficeCodemodeScopedProviders;
+  /** Providers bound to an organization context, and its projects and app workspaces. */
+  org(orgId: string): BackofficeCodemodeOrgContext;
+  /** Providers bound to a user context, and its app workspaces. */
+  user(userId: string): BackofficeCodemodeUserContext;
   /** Providers bound to a project of the current organization or app workspace. */
   project(projectId: string): BackofficeCodemodeScopedProviders;
 };

@@ -135,7 +135,7 @@ export const piAgentDirectorySchema = schema("pi_manager", (s) =>
       t.addColumn("id", idColumn()).addColumn("skills", jsonColumn<PiAgentSkill[]>()),
     )
     // Built-in skills the agent is not offered; null for definitions written before agents could
-    // disable any. A null category makes the agent an assistant, as every agent was before.
+    // disable any. Definitions written before agents had categories have none.
     .alterTable("agent_definition", (t) =>
       t
         .addColumn("disabledSkills", jsonColumn<string[]>().nullable())
