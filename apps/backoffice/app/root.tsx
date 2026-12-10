@@ -31,18 +31,25 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-export function Layout({ children }: { children: React.ReactNode }) {
+// The defaults for routes that set no metadata of their own. As the root route's meta rather than
+// tags in the layout, a route that does set its own replaces them, so every page serves one title
+// and description, and link previews read the page's own.
+export const meta: Route.MetaFunction = () => {
   const description = "A programmable workspace for operations, automation, and files.";
+  return [
+    { name: "description", content: description },
+    { property: "og:title", content: "Leyway" },
+    { property: "og:description", content: description },
+    { property: "og:type", content: "website" },
+  ];
+};
 
+export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="antialiased" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="description" content={description} />
-        <meta property="og:title" content="Leyway" />
-        <meta property="og:description" content={description} />
-        <meta property="og:type" content="website" />
         <Meta />
         <Links />
       </head>
