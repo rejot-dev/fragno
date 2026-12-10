@@ -11,7 +11,7 @@ export type AppAuthBrand = {
 
 /**
  * A sign-in page in an app's name: its logo, name, and color, a single card, and a quiet "Secured by
- * ReJot" footer. People an app sends here may not know Backoffice, so nothing else names it. The
+ * Leyway" footer. People an app sends here may not know Backoffice, so nothing else names it. The
  * accent replaces the theme's call-to-action color, so `solid` buttons and links take it.
  */
 export function AppAuthLayout({
@@ -58,7 +58,7 @@ export function AppAuthLayout({
         >
           Need help?
         </a>
-        <span>Secured by ReJot</span>
+        <span>Secured by Leyway</span>
       </footer>
     </div>
   );

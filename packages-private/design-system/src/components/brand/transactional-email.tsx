@@ -38,7 +38,8 @@ const FONT_HEADING =
 
 /**
  * Whose message it is: Leyway's, or an app's that Leyway sends in its name. An app's email names
- * only the app, plus a small "Secured by ReJot" line, because its recipients may not know Leyway.
+ * only the app, plus a small "Secured by Leyway" line: its recipients may not know Leyway, so
+ * nothing else names it.
  */
 export type TransactionalEmailBrand =
   | { kind: "backoffice"; homeUrl: string }
@@ -231,7 +232,7 @@ function AppEmailFooter({
         </Link>
       </Text>
       <Text style={{ margin: 0, fontSize: "12px", lineHeight: "20px", color: PALETTE.muted2 }}>
-        Secured by ReJot
+        Secured by Leyway
       </Text>
     </Section>
   );

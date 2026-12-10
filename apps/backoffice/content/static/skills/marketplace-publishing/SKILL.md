@@ -194,5 +194,4 @@ acceptance and the workflow reference rather than completed publication.
 
 ## Version rules
 
-Published versions are immutable. Users who need a package replaced should contact ReJot Backoffice
-support.
+Published versions are immutable. Users who need a package replaced should contact Leyway support.

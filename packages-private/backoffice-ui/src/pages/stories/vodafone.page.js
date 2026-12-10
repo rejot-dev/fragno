@@ -81,7 +81,7 @@ export default page.define({ title: "Vodafone delivery" }, ({ sql, now }) => {
             ),
           ),
           ui.text({
-            text: "Delivery changes are sent to your linked Telegram chat via ReJot’s bot. Failed extractions retain the last known estimate.",
+            text: "Delivery changes are sent to your linked Telegram chat via Leyway’s bot. Failed extractions retain the last known estimate.",
             tone: "muted",
           }),
           ui.text({
