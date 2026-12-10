@@ -9,7 +9,7 @@ import {
   LandingColumn,
 } from "./landing-section";
 
-const CONTACT_HREF = "mailto:founders@rejot.dev";
+const CONTACT_HREF = "mailto:founders@leyway.com";
 const SEAT_PRICE_EUR = 100;
 
 // What every plan gets without a limit: the product is the same on every plan, and the plans differ

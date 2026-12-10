@@ -9,6 +9,7 @@ import {
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
 import { LoadingBar } from "@fragno-private/design-system/feedback/loading-bar";
+import { LandingHeroCopy } from "@fragno-private/design-system/landing/hero-copy";
 import {
   LandingHeroDawn,
   LandingHeroRange,
@@ -140,22 +141,10 @@ export default function LandingPage() {
           <div className="mx-auto flex w-full max-w-landing items-center px-page pt-[calc(3.625rem+var(--spacing-space-400))] pb-[calc(var(--spacing-section)+var(--spacing-space-300)*2+var(--spacing-space-400))] sm:min-h-[min(920px,calc(100svh-1rem))] sm:pt-[5.25rem] sm:pb-[calc(var(--spacing)*36+var(--spacing-section)+var(--spacing-space-300)*2)] lg:min-h-0 lg:pt-[11.375rem] lg:pb-[calc(var(--spacing)*44+var(--spacing-section)+var(--spacing-space-300)*2)]">
             <div className="landing-hero-fold relative min-w-0 flex-1">
               <div className="landing-hero-copy relative z-10 text-center lg:text-left">
-                {/* Set open rather than tight: near-natural spacing and a little air between the
-                  lines, in one white, so the heading reads calm over the photo. */}
-                {/* From lg up, where the copy sits left, the "A"'s ink starts 0.011em right of its
-                  origin in this font, weight and tracking; the margin pulls it back so the
-                  heading's ink lines up with the paragraph below. */}
-                <h1 className="mx-auto max-w-[1040px] font-heading text-[clamp(2.5rem,5.75vw,5rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance lg:mr-0 lg:-ml-[0.011em] lg:text-[76.5px]">
-                  Automate your
-                  <br />
-                  business with AI
-                </h1>
-                {/* A size between body and heading, with room between its lines, in a white a little
-                  softer than the heading's so the heading leads. */}
-                <p className="mx-auto mt-space-300 max-w-[36rem] text-[clamp(1.125rem,1.7vw,1.375rem)] leading-[1.65] text-pretty text-white/88 lg:mx-0">
-                  Turn business processes into workflows. Connect your tools and apps to Leyway and
-                  let AI build automations. Deterministic and auditable.
-                </p>
+                <LandingHeroCopy
+                  headline={["Accelerated automation,", "without the risk"]}
+                  lede="Turn business processes into workflows. Connect your tools and apps to Leyway and let AI build automations. Deterministic and auditable."
+                />
                 {/* From lg up, laid on the header's columns like its lines. The button starts on
                   the content column's edge, the header's whole outset in from the first line, so
                   it lines up with the copy above it, and fills its column to space-100 from the
