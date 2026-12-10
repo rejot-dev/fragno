@@ -87,7 +87,8 @@ export function TransactionalEmail({
               border: `1px solid ${PALETTE.border}`,
               borderRadius: "12px",
               backgroundColor: PALETTE.panel,
-              padding: "40px",
+              // Any wider and the sign-in code overflows a 320px reading pane.
+              padding: "32px",
             }}
           >
             {/* The landing page's section titles: Outfit Medium, set tight. */}

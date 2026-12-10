@@ -4,7 +4,9 @@ import { AgentFace } from "./agent-face";
 import { LeywayLockup } from "./leyway-lockup";
 
 /**
- * The two LinkedIn covers, at LinkedIn's sizes. The chat input stands level, centered in the space
+ * The two LinkedIn covers, laid out at LinkedIn's display sizes and exported at twice them (a device
+ * scale factor of 2): 2256 × 382 for the company page, above LinkedIn's 1512 × 256 minimum, and
+ * 3168 × 792 for the profile. The chat input stands level, centered in the space
  * right of what LinkedIn lays over the cover's bottom left, and the logo sits in the bottom right
  * corner.
  * - company: 1128 × 191. The page's logo covers about 34 to 214 across, so the input centers on
