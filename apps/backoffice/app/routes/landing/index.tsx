@@ -148,15 +148,17 @@ export default function LandingPage() {
                 {/* From lg up, laid on the header's columns like its lines. The button starts on
                   the content column's edge, the header's whole outset in from the first line, so
                   it lines up with the copy above it, and fills its column to space-100 from the
-                  next line. The marketplace button that sat past that line is off the site for
-                  now. The pill draws in the hero's white ink. */}
+                  next line. The column is the header's logo cell, measured in the browser, so it
+                  can be narrower than the label; the button then grows past the line rather than
+                  wrapping its label onto two lines. The marketplace button that sat past that line
+                  is off the site for now. The pill draws in the hero's white ink. */}
                 <div className="mt-space-400 flex flex-wrap justify-center gap-space-100 [--bo-bg:var(--bo-ink)] [--bo-fg:#ffffff] lg:-mx-space-150 lg:grid lg:grid-cols-[var(--landing-header-columns,auto_1fr)] lg:gap-0">
                   <PillButtonLink
                     to="/backoffice"
                     variant="filled"
                     size="default"
                     ring={false}
-                    className="justify-self-start lg:mr-space-100 lg:ml-space-150 lg:justify-self-stretch"
+                    className="justify-self-start whitespace-nowrap lg:mr-space-100 lg:ml-space-150 lg:min-w-max lg:justify-self-stretch"
                   >
                     <PillLabel>Open app</PillLabel>
                     <PillArrow />
