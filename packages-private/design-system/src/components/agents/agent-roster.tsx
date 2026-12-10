@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { AgentFace } from "../brand/agent-face";
-import { Button } from "../controls/button";
+import { Button, ButtonLink } from "../controls/button";
 import { SparkBars } from "../data/spark-bars";
 import { Icon } from "../icon";
 import { AgentMonogram } from "./agent-monogram";
@@ -30,10 +30,13 @@ export type AgentRosterAgent = {
 export function AgentRosterAssistant({
   agent,
   onOpen,
+  profileTo,
 }: {
   agent: AgentRosterAgent;
   /** Opens the conversation with the assistant. */
   onOpen: () => void;
+  /** The assistant's page, with its profile: model, permissions, instructions, and skills. */
+  profileTo: string;
 }) {
   return (
     <section
@@ -53,14 +56,20 @@ export function AgentRosterAssistant({
         </p>
         <AgentRosterPulse agent={agent} layout="inline" className="mt-space-150" />
       </div>
-      <Button
-        variant="secondary"
-        onClick={onOpen}
-        className="shrink-0 border border-[color:var(--bo-border)] px-space-200"
-      >
-        <Icon name="message-square" className="size-4" />
-        Write to the assistant
-      </Button>
+      <div className="flex shrink-0 flex-wrap items-center gap-space-100">
+        <ButtonLink variant="ghost" to={profileTo} className="px-space-150 text-[var(--bo-muted)]">
+          <Icon name="user" className="size-4" />
+          Profile
+        </ButtonLink>
+        <Button
+          variant="secondary"
+          onClick={onOpen}
+          className="border border-[color:var(--bo-border)] px-space-200"
+        >
+          <Icon name="message-square" className="size-4" />
+          Write to the assistant
+        </Button>
+      </div>
     </section>
   );
 }

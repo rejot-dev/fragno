@@ -29,7 +29,7 @@ import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contrac
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
-import { AgentDrawer, type AgentDrawerScreen } from "./agent-drawer";
+import { AgentDrawer, agentDrawerFitsBesidePage, type AgentDrawerScreen } from "./agent-drawer";
 import { AGENT_BESIDE_PHONE_QUERY, AskAgentContext, type AgentDraft } from "./ask-agent";
 import { BackofficeClsDebugger } from "./cls-debugger";
 import { CurrentBackofficeProvider } from "./current-context";
@@ -173,9 +173,10 @@ const DESKTOP_QUERY =
   "((width >= 40rem) and (not (pointer: coarse))), ((width >= 720px) and (min-device-width: 744px) and (min-device-height: 744px))";
 
 /**
- * Where each screen keeps whether the reader closed the assistant. Desktops and phones with room
- * for it beside the page open it until it is closed there, and keep it as it was left. Narrower
- * phones, where it covers the page, start with it closed and keep nothing.
+ * Where each screen keeps whether the reader left the assistant open or closed, as it was left.
+ * Until the reader chooses, desktops and phones open it when it fits beside the page, so it never
+ * covers the page unasked. Narrower phones, where it always covers the page, start with it closed
+ * and keep nothing.
  */
 const AGENT_BESIDE_PHONE_CLOSED_STORAGE_KEY = "backoffice:phone-agent-closed";
 
@@ -185,11 +186,13 @@ const AGENT_DRAWER_CLOSED_STORAGE_KEYS: Record<AgentDrawerScreen, string | null>
   "narrow-phone": null,
 };
 
-function readStoredAgentDrawerClosed(key: string): boolean {
+/** Whether the reader left the assistant closed; null until they chose, or without storage. */
+function readStoredAgentDrawerClosed(key: string): boolean | null {
   try {
-    return window.localStorage.getItem(key) === "true";
+    const stored = window.localStorage.getItem(key);
+    return stored === null ? null : stored === "true";
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -350,9 +353,20 @@ function BackofficeShellFrame({
   // server and the first client render agree; the shell keeps transitions off until it has
   // painted, so it opens in place rather than sliding in on every load.
   useEffect(() => {
-    if (agentDrawerClosedKey !== null) {
-      setAgentDrawerOpen(!readStoredAgentDrawerClosed(agentDrawerClosedKey));
+    if (agentDrawerClosedKey === null) {
+      return;
     }
+    const closed = readStoredAgentDrawerClosed(agentDrawerClosedKey);
+    setAgentDrawerOpen(
+      closed === null
+        ? agentDrawerFitsBesidePage(
+            agentDrawerScreen,
+            desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px",
+          )
+        : !closed,
+    );
+    // Restored when the screen changes, not as the sidebar collapses on it.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [agentDrawerClosedKey]);
   // A phone that unfolds, or turns, to make the room opens the agent over half the screen, whether
   // or not it was closed, beside the page in the other half: on a foldable, either side of the fold.

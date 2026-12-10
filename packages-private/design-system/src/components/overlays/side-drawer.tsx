@@ -243,6 +243,19 @@ export function SideDrawer({
   );
 }
 
+/**
+ * Whether a drawer `width` pixels wide leaves the page its least width beside it, with `inset` (any
+ * CSS length) left uncovered on the screen's left; otherwise the drawer would cover the page.
+ */
+export function sideDrawerFitsBesidePage(width: number, inset: string): boolean {
+  const probe = document.createElement("div");
+  probe.style.cssText = `position:absolute;visibility:hidden;width:${inset}`;
+  document.body.appendChild(probe);
+  const insetWidth = probe.offsetWidth;
+  probe.remove();
+  return window.innerWidth - insetWidth - width >= MIN_PAGE_WIDTH;
+}
+
 /** The width short of the full width, which always leaves the page its least width beside it. */
 function drawerWidthCss(width: number | "half", fullWidthInset: string): string {
   return `min(${width === "half" ? "50vw" : `${width}px`}, calc(100vw - ${fullWidthInset} - ${MIN_PAGE_WIDTH}px))`;

@@ -2,6 +2,7 @@ import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback
 import {
   SIDE_DRAWER_MIN_WIDTH,
   SideDrawer,
+  sideDrawerFitsBesidePage,
 } from "@fragno-private/design-system/overlays/side-drawer";
 import { lazy, Suspense, useState } from "react";
 
@@ -46,6 +47,15 @@ const AGENT_DRAWER_SIZES = {
     storageKey: "backoffice:narrow-phone-agent-drawer-width",
   },
 } as const;
+
+/**
+ * Whether the drawer, at its default width on `screen`, leaves the page room beside it. Narrow
+ * phones only ever give it the whole screen.
+ */
+export function agentDrawerFitsBesidePage(screen: AgentDrawerScreen, fullWidthInset: string) {
+  const { defaultWidth } = AGENT_DRAWER_SIZES[screen];
+  return typeof defaultWidth === "number" && sideDrawerFitsBesidePage(defaultWidth, fullWidthInset);
+}
 
 /** A conversation with the scope's assistant beside every page. */
 export function AgentDrawer({

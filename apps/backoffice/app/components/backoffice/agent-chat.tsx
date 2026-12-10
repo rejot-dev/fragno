@@ -34,7 +34,7 @@ export function AgentDrawerScope({
   onClose: () => void;
 }) {
   const agentPath = `${agentsPath}/${encodeURIComponent(MAIN_PI_AGENT_NAME)}`;
-  const { state, reload } = useAgentChatData(agentPath, open);
+  const { state, reload } = useAgentChatData(agentPath, open, null);
   return (
     <AgentChat
       state={state}
@@ -149,10 +149,30 @@ export type AgentChatDataState =
  * navigation interrupts is not retried until the router has discovered the route, which left the
  * drawer loading forever.
  */
-export function useAgentChatData(agentPath: string, open: boolean) {
+export function useAgentChatData(
+  agentPath: string,
+  open: boolean,
+  /**
+   * When the agent's latest work happened, as its synchronized events record it; null where nothing
+   * follows them. An agent that had not started reloads once work arrives, from an agent, a workflow,
+   * or elsewhere, so its conversation replaces the first-turn placeholder.
+   */
+  activityAt: number | null,
+) {
   const url = `${agentPath}/drawer`;
   const [state, setState] = useState<AgentChatDataState>({ status: "loading" });
   const [reloads, setReloads] = useState(0);
+  const [seenActivityAt, setSeenActivityAt] = useState(activityAt);
+  if (activityAt !== seenActivityAt) {
+    setSeenActivityAt(activityAt);
+    if (
+      state.status === "ready" &&
+      state.data.lookup.found &&
+      !state.data.lookup.agent.provisioned
+    ) {
+      setReloads((count) => count + 1);
+    }
+  }
   // The drawer stays mounted while closed, so an agent started meanwhile elsewhere, such as in
   // another tab, would still show the first-turn composer. A started agent is not reloaded, which keeps its stream.
   const [wasOpen, setWasOpen] = useState(open);

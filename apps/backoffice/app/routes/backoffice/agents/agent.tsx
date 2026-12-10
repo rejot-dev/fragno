@@ -113,14 +113,14 @@ function PiAgentPage({
   agentPath: string;
 }) {
   const directory = usePiAgentDirectory();
-  const { state, reload } = useAgentChatData(agentPath, true);
-  const [profileOpen, setProfileOpen] = useState(false);
   // The synchronized directory names and describes the agent as it changes; until it is read,
   // the page names the agent by its address.
   const listing =
     directory.status === "ready"
       ? (directory.agents.find((agent) => agent.agentName === agentName) ?? null)
       : null;
+  const { state, reload } = useAgentChatData(agentPath, true, listing?.latestAt?.getTime() ?? null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const displayName = listing?.displayName ?? formatPiAgentName(agentName);
   const assistant = isPiAssistant({ agentName });
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);

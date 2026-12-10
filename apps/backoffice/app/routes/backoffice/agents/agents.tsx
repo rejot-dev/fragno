@@ -127,7 +127,11 @@ function AgentRoster({
   return (
     <div className="flex flex-col gap-space-500">
       {assistant === null ? null : (
-        <AgentRosterAssistant agent={rosterAgent(assistant, now)} onOpen={openAgentDrawer} />
+        <AgentRosterAssistant
+          agent={rosterAgent(assistant, now)}
+          onOpen={openAgentDrawer}
+          profileTo={piAgentPath(routeScope, assistant.agentName)}
+        />
       )}
       <section aria-label="Agents" className="flex flex-col gap-space-300">
         {groups.length === 0 ? (
