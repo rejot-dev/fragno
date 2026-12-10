@@ -1,27 +1,34 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { Fragment, type RefObject, useEffect, useRef } from "react";
 
-// Three ridgelines, far to near, in a tile 4320 wide and 480 high, its floor at the bottom. Each
+// Three ridgelines, far to near, in a tile 4320 wide and 480 high, its floor at the bottom. The
+// nearer the ridge, the broader and fewer its hills, as distance shrinks them. Each
 // starts and ends at the same height, and so does the summit line, so tiles laid side by side join
 // into one endless range. The tile falls away into low foothills at its ends, around steep peaks in
 // its middle.
 const HERO_RIDGES = [
-  "0,310 125,279 255,313 364,304 475,333 617,273 754,323 861,275 993,336 1102,285 1212,345 1344,273 1440,300 1560,260 1660,290 1780,235 1880,265 1990,190 2080,240 2180,205 2290,175 2380,90 2440,160 2540,30 2610,140 2700,60 2790,175 2880,170 2992,284 3137,350 3279,273 3420,347 3550,273 3669,312 3809,278 3932,336 4046,304 4158,346 4320,310",
-  "0,360 140,356 288,365 399,348 540,380 657,341 768,377 918,332 1059,361 1203,336 1339,381 1440,360 1590,310 1700,345 1840,285 1920,320 2060,235 2140,290 2250,250 2350,295 2460,165 2530,240 2620,180 2700,120 2780,235 2880,240 3012,354 3137,374 3279,359 3413,371 3537,337 3692,365 3841,354 3961,362 4102,339 4240,375 4320,360",
-  "0,415 151,404 274,434 383,393 520,428 635,414 761,419 897,403 1004,436 1113,414 1253,433 1440,420 1620,375 1770,410 1930,345 2050,410 2200,325 2300,390 2400,290 2470,355 2560,310 2680,240 2760,335 2880,310 3005,400 3154,426 3297,405 3439,440 3573,392 3683,423 3818,412 3965,417 4073,413 4222,424 4320,415",
+  "0,230 125,211 255,232 364,226 475,244 617,208 754,238 861,209 993,246 1102,215 1212,251 1344,208 1440,224 1560,200 1660,218 1780,185 1880,203 1990,158 2080,188 2180,167 2290,149 2380,98 2440,140 2540,62 2610,128 2700,80 2790,149 2880,146 2992,214 3137,254 3279,208 3420,252 3550,208 3669,231 3809,211 3932,246 4046,226 4158,252 4320,230",
+  "0,335 140,333 288,338 399,328 540,347 657,324 768,345 918,318 1059,336 1203,321 1339,348 1440,335 1590,305 1700,326 1840,290 1920,311 2060,260 2140,293 2250,269 2350,296 2460,218 2530,263 2620,227 2700,191 2780,260 2880,263 3012,331 3137,343 3279,334 3413,342 3537,321 3692,338 3841,331 3961,336 4102,322 4240,344 4320,335",
+  "0,430 383,408 700,436 1050,404 1350,440 1700,350 2000,424 2350,322 2650,404 2950,332 3250,436 3550,418 3818,410 4100,436 4320,430",
 ];
 
-// The far ridge's summits the line is meant to run through: a few foothills on either side, and the
-// high peaks between them. The line also runs over any other top in its way (overTheTops).
+// The summits the line is meant to run through, with the ridge each stands on, far (0) to near (2):
+// in from a near foothill, back over the middle ridge to the high peaks of the far one, and forward
+// again to a near foothill, so the line travels through the range's depth rather than along one
+// ridge. Between two summits it lies at the nearer one's depth, and runs over any top of that ridge
+// in its way (overTheTops). Every nearer ridge stands below that one (inFrontOf), so none ever hides
+// the line.
 const HERO_SUMMITS = [
-  { x: 617, y: 273 },
-  { x: 1344, y: 273 },
-  { x: 1780, y: 235 },
-  { x: 1990, y: 190 },
-  { x: 2380, y: 90 },
-  { x: 2540, y: 30 },
-  { x: 2700, y: 60 },
-  { x: 3279, y: 273 },
-  { x: 3809, y: 278 },
+  { x: 383, y: 408, depth: 2 },
+  { x: 657, y: 324, depth: 1 },
+  { x: 1344, y: 208, depth: 0 },
+  { x: 1840, y: 290, depth: 1 },
+  { x: 1990, y: 158, depth: 0 },
+  { x: 2380, y: 98, depth: 0 },
+  { x: 2540, y: 62, depth: 0 },
+  { x: 2700, y: 80, depth: 0 },
+  { x: 3279, y: 208, depth: 0 },
+  { x: 3537, y: 321, depth: 1 },
+  { x: 3818, y: 410, depth: 2 },
 ];
 
 const TILE_WIDTH = 4320;
@@ -32,70 +39,147 @@ const TILE_WIDTH = 4320;
  */
 const TILES = [0, TILE_WIDTH];
 
-function shift(points: string, by: number) {
-  return points
-    .split(" ")
-    .map((point) => {
-      const [x, y] = point.split(",");
-      return `${Number(x) + by},${y}`;
-    })
-    .join(" ");
-}
-
-const RIDGES = HERO_RIDGES.map(
-  (ridge) => `${TILES.map((by) => shift(ridge, by)).join(" ")} ${TILE_WIDTH * 2},480 0,480`,
-);
-
 type Point = { x: number; y: number };
 
-// Every corner of every ridge, across both tiles: the tops the summit line must not cut through.
-const RIDGE_CORNERS: Point[] = TILES.flatMap((by) =>
-  HERO_RIDGES.flatMap((ridge) =>
-    ridge.split(" ").map((corner) => {
-      const [x, y] = corner.split(",").map(Number);
-      return { x: x + by, y };
-    }),
-  ),
+function corners(ridge: string): Point[] {
+  return ridge.split(" ").map((corner) => {
+    const [x, y] = corner.split(",").map(Number);
+    return { x, y };
+  });
+}
+
+/** How high `line` stands at `x`, on the straight between the corners either side. */
+function heightAt(line: Point[], x: number) {
+  const after = line.findIndex((corner) => corner.x >= x);
+  const right = line[after];
+  if (after === 0 || right.x === x) {
+    return right.y;
+  }
+  const left = line[after - 1];
+  return left.y + ((right.y - left.y) * (x - left.x)) / (right.x - left.x);
+}
+
+// How far below the ridge behind it a nearer ridge stays, at the least.
+const LAYER_GAP = 16;
+
+/**
+ * `line` kept LAYER_GAP below `behind` everywhere: where it would rise higher, it runs along
+ * `behind` instead, that much lower. Both are straight between their corners, so it takes the lower
+ * of the two at every corner of either and where they cross, and is straight again in between.
+ */
+function inFrontOf(line: Point[], behind: Point[]): Point[] {
+  // y grows downward: a positive clearance is a line standing below the lowered ridge behind.
+  const clearance = (x: number) => heightAt(line, x) - heightAt(behind, x) - LAYER_GAP;
+  const xs = [...new Set([...line, ...behind].map((corner) => corner.x))].sort((a, b) => a - b);
+  const crossings = xs.slice(1).flatMap((x, index) => {
+    const from = xs[index];
+    const before = clearance(from);
+    const after = clearance(x);
+    return before * after < 0 ? [from + ((x - from) * before) / (before - after)] : [];
+  });
+  return [...xs, ...crossings]
+    .sort((a, b) => a - b)
+    .map((x) => ({ x, y: Math.max(heightAt(line, x), heightAt(behind, x) + LAYER_GAP) }));
+}
+
+// The ridges as drawn, far to near, each kept below the one behind it, so a nearer ridge never rises
+// above a farther one.
+const RANGE = HERO_RIDGES.map(corners).reduce<Point[][]>(
+  (range, line) =>
+    range.length === 0 ? [line] : [...range, inFrontOf(line, range[range.length - 1])],
+  [],
+);
+
+const RIDGES = RANGE.map(
+  (line) =>
+    `${TILES.flatMap((by) => line.map((corner) => `${corner.x + by},${corner.y}`)).join(" ")} ${TILE_WIDTH * 2},480 0,480`,
+);
+
+// Every corner of each ridge, far to near, across both tiles: the tops the line must not cut through
+// where it lies at that ridge's depth.
+const RIDGE_CORNERS: Point[][] = RANGE.map((line) =>
+  TILES.flatMap((by) => line.map((corner) => ({ x: corner.x + by, y: corner.y }))),
 );
 
 /**
- * The line from `from` to `to`, without `from`, drawn taut over the ridges between them like a
- * string: where a top rises above the straight line, it runs over the highest such top instead, and
- * so on until nothing rises above it. The ridges are straight between their corners, so clearing every
- * corner clears every ridge.
+ * The line from `from` to `to`, without `from`, drawn taut over `corners` between them like a string:
+ * where a top rises above the straight line, it runs over the highest such top instead, and so on until
+ * nothing rises above it. The ridges are straight between their corners, so clearing every corner
+ * clears the ridge.
  */
-function overTheTops(from: Point, to: Point): Point[] {
-  const highest = RIDGE_CORNERS.filter((corner) => corner.x > from.x && corner.x < to.x).reduce<{
-    corner: Point | null;
-    rise: number;
-  }>(
-    (best, corner) => {
-      const lineY = from.y + ((to.y - from.y) * (corner.x - from.x)) / (to.x - from.x);
-      // y grows downward, so a top above the line has the smaller y. Half a pixel of slack lets the
-      // line graze a top it already runs through.
-      const rise = lineY - corner.y;
-      return rise > best.rise ? { corner, rise } : best;
-    },
-    { corner: null, rise: 0.5 },
-  ).corner;
-  return highest === null ? [to] : [...overTheTops(from, highest), ...overTheTops(highest, to)];
+function overTheTops(from: Point, to: Point, corners: Point[]): Point[] {
+  const highest = corners
+    .filter((corner) => corner.x > from.x && corner.x < to.x)
+    .reduce<{
+      corner: Point | null;
+      rise: number;
+    }>(
+      (best, corner) => {
+        const lineY = from.y + ((to.y - from.y) * (corner.x - from.x)) / (to.x - from.x);
+        // y grows downward, so a top above the line has the smaller y. Half a pixel of slack lets the
+        // line graze a top it already runs through.
+        const rise = lineY - corner.y;
+        return rise > best.rise ? { corner, rise } : best;
+      },
+      { corner: null, rise: 0.5 },
+    ).corner;
+  return highest === null
+    ? [to]
+    : [...overTheTops(from, highest, corners), ...overTheTops(highest, to, corners)];
 }
 
-// The line through the chosen summits of both tiles, run on to the range's ends, lifted over any top
-// that would rise above it. Every corner it turns on is a summit, with a marker.
-const LINE_POINTS = [
-  { x: 0, y: 300 },
-  ...TILES.flatMap((by) => HERO_SUMMITS.map((summit) => ({ x: summit.x + by, y: summit.y }))),
-  { x: TILE_WIDTH * 2, y: 300 },
-].reduce<Point[]>(
-  (line, point, index) =>
-    index === 0 ? [point] : [...line, ...overTheTops(line[line.length - 1], point)],
-  [],
-);
+const FIRST_SUMMIT = HERO_SUMMITS[0];
+const LAST_SUMMIT = HERO_SUMMITS[HERO_SUMMITS.length - 1];
+
+// Where the line crosses a tile's edge, on its way from one tile's last summit to the next tile's
+// first, so the line's two ends join into one when the tiles are laid side by side.
+const EDGE = {
+  y:
+    LAST_SUMMIT.y +
+    ((FIRST_SUMMIT.y - LAST_SUMMIT.y) * (TILE_WIDTH - LAST_SUMMIT.x)) /
+      (FIRST_SUMMIT.x + TILE_WIDTH - LAST_SUMMIT.x),
+  depth: Math.max(FIRST_SUMMIT.depth, LAST_SUMMIT.depth),
+};
+
+const STOPS = [
+  { x: 0, ...EDGE },
+  ...TILES.flatMap((by) => HERO_SUMMITS.map((summit) => ({ ...summit, x: summit.x + by }))),
+  { x: TILE_WIDTH * 2, ...EDGE },
+];
+
+// The line between each two stops, at the nearer one's depth, lifted over any top of that ridge that
+// would rise above it. Every corner it turns on is a summit, with a marker.
+const LEGS = STOPS.slice(1).map((to, index) => {
+  const from = STOPS[index];
+  const depth = Math.max(from.depth, to.depth);
+  // Each corner it turns on stands at the leg's depth, but for the stop it ends on, which has its own.
+  const points = overTheTops(from, to, RIDGE_CORNERS[depth]).map((point) => ({
+    x: point.x,
+    y: point.y,
+    depth: point === to ? to.depth : depth,
+  }));
+  return { from: from.x, to: to.x, depth, points };
+});
+
+const LINE_POINTS = [STOPS[0], ...LEGS.flatMap((leg) => leg.points)];
 
 const SUMMITS = LINE_POINTS.slice(1, -1);
 
 const LINE = LINE_POINTS.map((point) => `${point.x},${point.y}`).join(" ");
+
+const DEPTHS = RANGE.map((_, depth) => depth);
+
+/** How large a summit's marker is drawn, and how strong, by its depth: smaller and fainter far off. */
+function nearness(depth: number) {
+  return 0.7 + depth * 0.2;
+}
+
+// Where each ridge's haze runs, from its highest top to where the next ridge's foothills hide it,
+// or the floor for the nearest.
+const HAZE = RANGE.map((line, depth) => ({
+  top: Math.min(...line.map((corner) => corner.y)),
+  foot: depth + 1 < RANGE.length ? RANGE[depth + 1][0].y : 480,
+}));
 
 // How far along the line each summit lies, as a share of its length: the line's pathLength is 1, so
 // these are the dash offsets that bring the flash to a summit.
@@ -147,17 +231,23 @@ function pick<T>(items: T[]) {
  * Otherwise it runs off the line's end and the next run starts at its beginning. Off for reduced
  * motion, where the flash stays hidden (components.css).
  */
-function useRandomFlashes(flashRef: RefObject<SVGPolylineElement | null>) {
+function useRandomFlashes(flashesRef: RefObject<SVGPolylineElement[]>) {
   useEffect(() => {
-    const flash = flashRef.current;
-    if (!flash || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const flashes = flashesRef.current;
+    if (flashes.length === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return undefined;
     }
     let timer: ReturnType<typeof setTimeout>;
-    let run: Animation | null = null;
+    // The flash is drawn once for each depth the line lies at, each copy shown only where the line
+    // lies at that depth, so all copies run together as one.
+    let runs: Animation[] = [];
+    function animate(keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+      runs = flashes.map((flash) => flash.animate(keyframes, options));
+      return runs[0];
+    }
     // A dash offset of -at puts the flash's tail `at` along the line; it rests at FLASH, just before
     // the line starts, out of sight.
-    function scheduleRun(target: SVGPolylineElement, from: number, delay: number) {
+    function scheduleRun(from: number, delay: number) {
       timer = setTimeout(() => {
         const crossing = 14000 + Math.random() * 12000;
         const fadesIn = from > 0;
@@ -166,7 +256,7 @@ function useRandomFlashes(flashRef: RefObject<SVGPolylineElement | null>) {
         const stop = stops.length > 0 && Math.random() < 0.4 ? pick(stops) : null;
         const to = stop === null ? 1 : stop - FLASH;
         const duration = (to - from) * crossing;
-        run = target.animate(
+        const run = animate(
           [
             { strokeDashoffset: -from, opacity: fadesIn ? 0 : 0.5 },
             { opacity: 0.5, offset: Math.min(600 / duration, 1) },
@@ -176,11 +266,11 @@ function useRandomFlashes(flashRef: RefObject<SVGPolylineElement | null>) {
         );
         run.onfinish = () => {
           if (stop === null) {
-            scheduleRun(target, -FLASH, 0);
+            scheduleRun(-FLASH, 0);
             return;
           }
           // Rests on the summit, fades there, and the light picks up again further along.
-          run = target.animate(
+          const rest = animate(
             [
               { strokeDashoffset: -to, opacity: 0.5 },
               { strokeDashoffset: -to, opacity: 0.5, offset: 0.4 },
@@ -188,38 +278,36 @@ function useRandomFlashes(flashRef: RefObject<SVGPolylineElement | null>) {
             ],
             { duration: 1600 },
           );
-          run.onfinish = () => {
+          rest.onfinish = () => {
             const later = SUMMIT_STOPS.filter(
               (next) => next > stop + 0.03 && next < 1 - FLASH - 0.05,
             );
-            scheduleRun(
-              target,
-              later.length > 0 ? pick(later) : -FLASH,
-              800 + Math.random() * 2400,
-            );
+            scheduleRun(later.length > 0 ? pick(later) : -FLASH, 800 + Math.random() * 2400);
           };
         };
       }, delay);
     }
-    scheduleRun(flash, -FLASH, 600);
+    scheduleRun(-FLASH, 600);
     return () => {
       clearTimeout(timer);
-      run?.cancel();
+      runs.forEach((run) => {
+        run.cancel();
+      });
     };
-  }, [flashRef]);
+  }, [flashesRef]);
 }
 
 /**
  * Faint mountains behind the hero's copy: each ridge a thin white outline over a barely lighter fill,
  * nearer ridges a little stronger, so the range reads as depth rather than a picture. A fainter line
- * runs from summit to summit across the far ridge, a survey marker on each, with a flash of light
+ * runs from summit to summit, from ridge to ridge through the range's depth, a survey marker on each summit, with a flash of light
  * travelling along it. The range drifts slowly left without end (components.css). It is drawn at its
  * own size, one unit a pixel, in a band 480px high at the hero's foot, so on an ultrawide screen it
  * stays along the foot rather than growing to fill the hero. Its positioned parent clips it.
  */
 export function LandingHeroRange() {
-  const flashRef = useRef<SVGPolylineElement>(null);
-  useRandomFlashes(flashRef);
+  const flashesRef = useRef<SVGPolylineElement[]>([]);
+  useRandomFlashes(flashesRef);
   return (
     <svg
       viewBox={`0 0 ${TILE_WIDTH * 2} 480`}
@@ -228,6 +316,42 @@ export function LandingHeroRange() {
       className="landing-hero-ridges"
     >
       <defs>
+        {DEPTHS.map((depth) => (
+          <Fragment key={depth}>
+            {/* Haze settling at the ridge's foot, so the next ridge's crest stands out against it. */}
+            <linearGradient
+              id={`landing-hero-haze-${depth}`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1={HAZE[depth].top}
+              x2="0"
+              y2={HAZE[depth].foot}
+            >
+              <stop offset="0" stopColor="#ffffff" stopOpacity={0.01 + depth * 0.01} />
+              <stop offset="1" stopColor="#ffffff" stopOpacity={0.13 + depth * 0.03} />
+            </linearGradient>
+            {/* Where the line lies at this depth. */}
+            <clipPath id={`landing-hero-legs-${depth}`}>
+              {LEGS.filter((leg) => leg.depth === depth).map((leg) => (
+                <rect key={leg.from} x={leg.from} y="0" width={leg.to - leg.from} height="480" />
+              ))}
+            </clipPath>
+            {/* Hides what a nearer ridge stands in front of. */}
+            <mask
+              id={`landing-hero-behind-${depth}`}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width={TILE_WIDTH * 2}
+              height="480"
+            >
+              <rect width={TILE_WIDTH * 2} height="480" fill="#ffffff" />
+              {RIDGES.slice(depth + 1).map((ridge) => (
+                <polygon key={ridge} points={ridge} fill="#000000" />
+              ))}
+            </mask>
+          </Fragment>
+        ))}
         {/* Cuts the line around each summit, so it meets the marker's ring with a small gap. */}
         <mask
           id="landing-hero-summit-gaps"
@@ -239,7 +363,7 @@ export function LandingHeroRange() {
         >
           <rect width={TILE_WIDTH * 2} height="480" fill="#ffffff" />
           {SUMMITS.map((summit) => (
-            <Dot key={summit.x} point={summit} size={13} color="#000000" />
+            <Dot key={summit.x} point={summit} size={13 * nearness(summit.depth)} color="#000000" />
           ))}
         </mask>
         {/* Hollows each marker's disc into a 1px ring. */}
@@ -253,7 +377,7 @@ export function LandingHeroRange() {
         >
           <rect width={TILE_WIDTH * 2} height="480" fill="#ffffff" />
           {SUMMITS.map((summit) => (
-            <Dot key={summit.x} point={summit} size={7} color="#000000" />
+            <Dot key={summit.x} point={summit} size={7 * nearness(summit.depth)} color="#000000" />
           ))}
         </mask>
       </defs>
@@ -261,8 +385,8 @@ export function LandingHeroRange() {
         <polygon
           key={ridge}
           points={ridge}
-          fill="#ffffff"
-          fillOpacity={0.03 + depth * 0.015}
+          mask={`url(#landing-hero-behind-${depth})`}
+          fill={`url(#landing-hero-haze-${depth})`}
           stroke="#ffffff"
           strokeOpacity={0.12 + depth * 0.06}
           strokeWidth="1"
@@ -271,36 +395,53 @@ export function LandingHeroRange() {
         />
       ))}
       <g mask="url(#landing-hero-summit-gaps)" fill="none" stroke="#ffffff">
-        <polyline
-          points={LINE}
-          className="landing-ley-line"
-          strokeWidth="1"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        {/* A dash 0.025 of the line long, measured with pathLength, so the flash needs no length
-          of its own. */}
-        <polyline
-          points={LINE}
-          pathLength={1}
-          ref={flashRef}
-          className="landing-ley-flash"
-          strokeWidth="1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray="0.025 1"
-          strokeDashoffset="0.025"
-          vectorEffect="non-scaling-stroke"
-        />
+        {DEPTHS.map((depth) => (
+          // Farther stretches a little fainter, like the ridges they lie on.
+          <g
+            key={depth}
+            clipPath={`url(#landing-hero-legs-${depth})`}
+            strokeOpacity={nearness(depth) - 0.1}
+          >
+            <polyline
+              points={LINE}
+              className="landing-ley-line"
+              strokeWidth="1"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            {/* A dash 0.025 of the line long, measured with pathLength, so the flash needs no
+              length of its own. */}
+            <polyline
+              points={LINE}
+              pathLength={1}
+              ref={(flash) => {
+                if (flash) {
+                  flashesRef.current[depth] = flash;
+                }
+              }}
+              className="landing-ley-flash"
+              strokeWidth="1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="0.025 1"
+              strokeDashoffset="0.025"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        ))}
       </g>
       <g className="landing-ley-summit">
         <g mask="url(#landing-hero-summit-rings)" opacity="0.6">
           {SUMMITS.map((summit) => (
-            <Dot key={summit.x} point={summit} size={9} color="#ffffff" />
+            <g key={summit.x} opacity={nearness(summit.depth) - 0.1}>
+              <Dot point={summit} size={9 * nearness(summit.depth)} color="#ffffff" />
+            </g>
           ))}
         </g>
         {SUMMITS.map((summit) => (
-          <Dot key={summit.x} point={summit} size={3.2} color="#ffffff" />
+          <g key={summit.x} opacity={nearness(summit.depth) - 0.1}>
+            <Dot point={summit} size={3.2 * nearness(summit.depth)} color="#ffffff" />
+          </g>
         ))}
       </g>
     </svg>
