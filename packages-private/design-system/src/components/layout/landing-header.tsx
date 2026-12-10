@@ -2,8 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from "rea
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
-import { LeywayMark } from "../brand/leyway-mark";
-import { LeywayWordmark } from "../brand/leyway-wordmark";
+import { LeywayLockup } from "../brand/leyway-lockup";
 import { PillLabel, pillClassName } from "../controls/pill-button";
 import { Icon } from "../icon";
 import { useScrolled } from "./use-scrolled";
@@ -156,8 +155,7 @@ export function LandingHeader({
             className={`flex min-w-0 items-center gap-space-100 border-r pr-space-150 no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset max-[379px]:pr-space-100 md:border-l md:pl-space-150 ${cellSeparatorClassName}`}
             aria-label="Leyway home"
           >
-            <LeywayMark className="h-[calc(var(--spacing)*9*480/920)] w-auto max-[439px]:h-[calc(var(--spacing)*7*480/920)]" />
-            <LeywayWordmark className="h-9 text-[var(--landing-header-ink)] transition-[color] duration-400 ease-out max-[439px]:h-7" />
+            <LeywayLockup className="text-[length:calc(var(--spacing)*8)] text-[var(--landing-header-ink)] transition-[color] duration-400 ease-out max-[439px]:text-[length:calc(var(--spacing)*6)]" />
           </Link>
           {/* Phones fit the logo and both links only with a smaller logo, and the narrowest only
               with tighter cells and no arrow too. */}

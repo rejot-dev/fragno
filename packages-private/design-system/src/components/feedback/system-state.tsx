@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "../../cn";
-import { BackofficeFragmentMark } from "../brand/fragment-mark";
+import { LeywayMark } from "../brand/leyway-mark";
 
 // Loading shows a PaneSpinner instead: a pending pane has nothing yet to explain.
 type BackofficeSystemStateTone = "empty" | "error";
@@ -9,6 +9,15 @@ type BackofficeSystemStateTone = "empty" | "error";
 const DEFAULT_LABELS: Record<BackofficeSystemStateTone, string> = {
   empty: "No data",
   error: "Connection failed",
+};
+
+// The mark recolored per tone, three steps of one color, mixed with the tile behind it so the planes stay opaque where they overlap: nothing to show
+// fades it to the muted gray, a failure turns it the failure red.
+const MARK_CLASS_NAMES: Record<BackofficeSystemStateTone, string> = {
+  empty:
+    "[--leyway-mark-back:color-mix(in_srgb,var(--bo-muted-2)_35%,var(--bo-panel-2))] [--leyway-mark-front:color-mix(in_srgb,var(--bo-muted-2)_70%,var(--bo-panel-2))] [--leyway-mark-ground:var(--bo-muted-2)]",
+  error:
+    "[--leyway-mark-back:color-mix(in_srgb,var(--bo-failed)_45%,var(--bo-panel-2))] [--leyway-mark-front:var(--bo-failed)] [--leyway-mark-ground:color-mix(in_srgb,var(--bo-failed)_75%,var(--bo-panel-2))]",
 };
 
 export function BackofficeSystemState({
@@ -42,7 +51,7 @@ export function BackofficeSystemState({
     >
       <div className="flex items-start gap-space-100">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-[4px] bg-[var(--bo-panel-2)] shadow-[inset_0_0_0_1px_var(--bo-border)]">
-          <BackofficeFragmentMark size="md" />
+          <LeywayMark className={`h-[14px] w-auto ${MARK_CLASS_NAMES[tone]}`} />
         </div>
         <div className="min-w-0 flex-1">
           <p className="bo-system-state-label text-xs font-semibold text-[var(--bo-muted-2)]">

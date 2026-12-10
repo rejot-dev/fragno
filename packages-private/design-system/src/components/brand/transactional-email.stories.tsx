@@ -19,14 +19,14 @@ export function Invitation() {
     let current = true;
     void render(
       <TransactionalEmail
-        preview="Create your Backoffice account to get started."
+        preview="Create your Leyway account to get started."
         heading="You're invited"
-        brand={{ kind: "backoffice", homeUrl: "https://backoffice.example" }}
-        reason="You received this email because someone invited you to Backoffice. If you were not expecting it, you can ignore it."
+        brand={{ kind: "backoffice", homeUrl: "https://leyway.com" }}
+        reason="You received this email because someone invited you to Leyway. If you were not expecting it, you can ignore it."
       >
-        <EmailParagraph>Create your Backoffice account to get started.</EmailParagraph>
-        <EmailButton href="https://backoffice.example/sign-up">Create account</EmailButton>
-        <EmailFootnote href="https://backoffice.example/sign-up">
+        <EmailParagraph>Create your Leyway account to get started.</EmailParagraph>
+        <EmailButton href="https://leyway.com/backoffice/sign-up">Create account</EmailButton>
+        <EmailFootnote href="https://leyway.com/backoffice/sign-up">
           This invitation expires in 7 days and only works for new-user@example.com.
         </EmailFootnote>
       </TransactionalEmail>,

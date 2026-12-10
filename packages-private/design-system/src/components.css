@@ -103,109 +103,6 @@
   border-bottom: 1px solid var(--bo-border-strong);
 }
 
-.bo-fragment-mark {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  flex: none;
-  gap: 2px;
-}
-
-.bo-fragment-mark[data-size="sm"] {
-  width: 14px;
-  height: 14px;
-}
-
-.bo-fragment-mark[data-size="md"] {
-  width: 18px;
-  height: 18px;
-}
-
-/* Shape variants: shift which quadrant dominates the 2x2 grid. */
-.bo-fragment-mark[data-variant="2"] {
-  grid-template-columns: 5fr 3fr;
-  grid-template-rows: 5fr 3fr;
-}
-
-.bo-fragment-mark[data-variant="3"] {
-  grid-template-columns: 3fr 5fr;
-  grid-template-rows: 5fr 3fr;
-}
-
-.bo-fragment-mark[data-variant="4"] {
-  grid-template-columns: 3fr 5fr;
-  grid-template-rows: 3fr 5fr;
-}
-
-.bo-fragment-mark > span:nth-child(1) {
-  background: var(--bo-accent);
-}
-
-.bo-fragment-mark > span:nth-child(2) {
-  background: var(--bo-live);
-}
-
-.bo-fragment-mark > span:nth-child(3) {
-  background: var(--bo-accent);
-  opacity: 0.45;
-}
-
-.bo-fragment-mark > span:nth-child(4) {
-  background: var(--bo-waiting);
-}
-
-.bo-fragment-mark[data-palette="grey"] {
-  gap: 0;
-}
-
-.bo-fragment-mark[data-palette="grey"] > span:nth-child(1) {
-  background: var(--bo-muted);
-}
-
-.bo-fragment-mark[data-palette="grey"] > span:nth-child(2) {
-  background: var(--bo-muted-2);
-}
-
-.bo-fragment-mark[data-palette="grey"] > span:nth-child(3) {
-  background: var(--bo-muted);
-}
-
-.bo-fragment-mark[data-palette="grey"] > span:nth-child(4) {
-  background: var(--bo-muted-2);
-}
-
-.bo-fragment-mark[data-palette="blue"] > span:nth-child(1) {
-  background: var(--bo-blue-1);
-}
-
-.bo-fragment-mark[data-palette="blue"] > span:nth-child(2) {
-  background: var(--bo-blue-2);
-}
-
-.bo-fragment-mark[data-palette="blue"] > span:nth-child(3) {
-  background: var(--bo-blue-3);
-  opacity: 1;
-}
-
-.bo-fragment-mark[data-palette="blue"] > span:nth-child(4) {
-  background: var(--bo-blue-4);
-}
-
-.bo-fragment-mark[data-animated] > span {
-  animation: bo-fragment-pulse 1.2s ease-in-out infinite alternate;
-}
-
-.bo-fragment-mark[data-animated] > span:nth-child(2) {
-  animation-delay: 100ms;
-}
-
-.bo-fragment-mark[data-animated] > span:nth-child(3) {
-  animation-delay: 200ms;
-}
-
-.bo-fragment-mark[data-animated] > span:nth-child(4) {
-  animation-delay: 300ms;
-}
-
 .bo-product-code {
   display: inline-flex;
   min-height: 22px;
@@ -268,28 +165,8 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, currentcolor 15%, transparent);
 }
 
-.bo-system-state[data-tone="empty"] .bo-fragment-mark {
-  opacity: 0.55;
-}
-
 .bo-system-state[data-tone="error"] .bo-system-state-label {
   color: var(--bo-failed);
-}
-
-.bo-system-state[data-tone="error"] .bo-fragment-mark > span {
-  background: var(--bo-failed);
-}
-
-@keyframes bo-fragment-pulse {
-  from {
-    opacity: 0.3;
-    scale: 0.7;
-  }
-
-  to {
-    opacity: 1;
-    scale: 1;
-  }
 }
 
 /* Transitions get no duration at all, not the usual 0.01ms: transition-property defaults to all, so
@@ -1126,4 +1003,23 @@
   .landing-hero-ridges {
     animation: none;
   }
+}
+
+/* The hero held still, for a still image of it such as the LinkedIn banner: the sky keeps its
+   violet, the range stands where it starts, the flash stays hidden, and an agent face on it neither
+   swirls, blinks nor looks around. Here rather than as utilities on the image, because these rules
+   sit outside Tailwind's layers and would win over them. */
+[data-landing-still] .landing-hero-dawn,
+[data-landing-still] .landing-hero-ridges,
+[data-landing-still] .bo-agent-face::before,
+[data-landing-still] .bo-agent-face-eye {
+  animation: none;
+}
+
+[data-landing-still] .bo-agent-face {
+  --bo-agent-face-moves: 0;
+}
+
+[data-landing-still] .landing-ley-flash {
+  display: none;
 }
