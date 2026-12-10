@@ -101,6 +101,10 @@ preassigned name that exists before authorization. Every listed connection uses
 `integrationId: "api"`; no provider is inferred from a base URL hostname. An address whose
 connection does not exist still resolves, reporting missing configuration, so setup can create it.
 
+Connect offers only the catalog providers the agent can set up this way.
+[Catalog coverage](catalog-coverage.md) lists the providers left out and the auth the API
+integration cannot express yet.
+
 ### MCP addresses
 
 MCP owns the `mcp` namespace in organization, user, and project scopes, the same scopes as its

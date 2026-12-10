@@ -97,7 +97,8 @@ function agentAskingForTheKey(requests: string[]): LocalBackofficeObjects {
         ...options,
         fetch: async (input, init) => {
           const request = new Request(input, init);
-          requests.push(request.url);
+          const authorization = request.headers.get("authorization");
+          requests.push(authorization ? `${request.url} ${authorization}` : request.url);
           return Response.json({ data: [] });
         },
       }),
@@ -301,6 +302,91 @@ test("an agent collects a connection's key in a form card, and the key reaches o
                 output: { connectionId: "webhook#acme", status: "ready" },
               },
             });
+          },
+        ),
+        then.assert(
+          "the form fills each of several keys, and a Basic key sent as username with an empty password",
+          async (ctx) => {
+            const sources = [
+              {
+                connectionId: "api#demio",
+                input: {
+                  baseUrl: providerOrigin,
+                  type: "apiKeys",
+                  keys: [
+                    { location: "query", parameter: "api_key" },
+                    { location: "query", parameter: "api_secret" },
+                  ],
+                },
+                fields: ["keys.0.key", "keys.1.key"],
+                payload: { "keys.0.key": "demio-key", "keys.1.key": "demio-secret" },
+              },
+              {
+                connectionId: "api#close",
+                input: { baseUrl: providerOrigin, type: "basic", password: "" },
+                fields: ["username"],
+                payload: { username: "close-key" },
+              },
+            ];
+            for (const source of sources) {
+              const instanceId = `${source.connectionId.replace("api#", "")}-input`;
+              await ctx.runCodemode({
+                scope: alice,
+                code: `async () => await workflow.createInstance(${JSON.stringify({
+                  path: "/static/automations/integration-input.workflow.js",
+                  instanceId,
+                  payload: {
+                    connectionId: source.connectionId,
+                    operation: "setup",
+                    title: "Connect",
+                    input: source.input,
+                    secrets: source.fields.map((field) => ({
+                      field,
+                      label: field,
+                      description: "From the provider's dashboard.",
+                    })),
+                  },
+                })})`,
+              });
+              await ctx.runtime.drain();
+              const waiting = await ctx.runCodemode({
+                scope: alice,
+                code: `async () => await workflow.getInstance({ instanceId: ${JSON.stringify(instanceId)} })`,
+              });
+              const [waitingFor] = (waiting.result as { waitingFor: string[] }).waitingFor;
+              assert(waitingFor);
+              await ctx.runCodemode({
+                scope: alice,
+                code: `async () => await workflow.sendEvent(${JSON.stringify({
+                  instanceId,
+                  type: waitingFor,
+                  payload: source.payload,
+                })})`,
+              });
+              await ctx.runtime.drain();
+              const run = await ctx.runCodemode({
+                scope: alice,
+                code: `async () => ({
+                  instance: await workflow.getInstance({ instanceId: ${JSON.stringify(instanceId)} }),
+                  request: await integrations.execute({ connectionId: ${JSON.stringify(source.connectionId)}, actionId: "request", input: {
+                    method: "GET", path: "/v1/events", body: { type: "empty" },
+                  } }),
+                })`,
+              });
+              expect(run.result).toMatchObject({
+                instance: {
+                  details: {
+                    status: "complete",
+                    output: { connectionId: source.connectionId, status: "ready" },
+                  },
+                },
+                request: { ok: true },
+              });
+            }
+            expect(requests.slice(-2)).toEqual([
+              `${providerOrigin}/v1/events?api_key=demio-key&api_secret=demio-secret`,
+              `${providerOrigin}/v1/events Basic ${btoa("close-key:")}`,
+            ]);
           },
         ),
       ],

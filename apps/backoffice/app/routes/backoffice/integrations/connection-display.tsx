@@ -57,6 +57,7 @@ export function describeAuthStatus(status: ApiAuthStatus | McpAuthStatus | null)
     case "basic":
     case "client_credentials":
     case "apiKey":
+    case "apiKeys":
       return `${status.mode}, credentials ${status.credentials}`;
     default:
       throw new Error("Auth status mode is unsupported.", { cause: status satisfies never });

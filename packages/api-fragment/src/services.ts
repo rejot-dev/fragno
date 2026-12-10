@@ -28,18 +28,15 @@ export type SecretRecord = {
 };
 
 export const storedAuthPayloadSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("bearer"), token: z.string().min(1) }),
-  z.object({
-    type: z.literal("basic"),
-    username: z.string().min(1),
-    password: z.string().min(1),
-  }),
+  authConfigSchema.options[1],
+  authConfigSchema.options[2],
   authConfigSchema.options[3].extend({ tokens: oauthTokensSchema.optional() }),
   authConfigSchema.options[4].extend({
     tokens: oauthTokensSchema.optional(),
     redirectUri: z.url().optional(),
   }),
   authConfigSchema.options[5],
+  authConfigSchema.options[6],
 ]);
 
 type StoredAuthPayload = z.infer<typeof storedAuthPayloadSchema>;
@@ -98,6 +95,20 @@ export function projectApiAuthStatus(args: {
     }
     return { mode, credentials: "present", location: auth.location, parameter: auth.parameter };
   }
+  if (mode === "apiKeys") {
+    if (!args.authSecret) {
+      return { mode, credentials: "missing" };
+    }
+    const auth = storedAuthPayloadSchema.parse(JSON.parse(args.authSecret.payload));
+    if (auth.type !== "apiKeys") {
+      throw new Error("Stored API keys auth does not match the connection's auth mode.");
+    }
+    return {
+      mode,
+      credentials: "present",
+      keys: auth.keys.map(({ location, parameter }) => ({ location, parameter })),
+    };
+  }
   if (mode !== "oauth") {
     return { mode, credentials: args.authSecret ? "present" : "missing" };
   }
@@ -133,6 +144,7 @@ export function isApiAuthReady(
     case "basic":
     case "client_credentials":
     case "apiKey":
+    case "apiKeys":
       return status.credentials === "present";
     default:
       throw new Error("Unknown API auth mode.", { cause: status satisfies never });
@@ -243,10 +255,10 @@ async function resolveOAuthAuth(args: {
   authPayload: Extract<StoredAuthPayload, { type: "oauth" }>;
 }) {
   if (!args.authPayload.tokens?.accessToken) {
-    return {};
+    return { credentials: [] };
   }
   if (secretIsUnexpired(args.authSecret)) {
-    return { credential: authorizationHeader(`Bearer ${args.authPayload.tokens.accessToken}`) };
+    return { credentials: [authorizationHeader(`Bearer ${args.authPayload.tokens.accessToken}`)] };
   }
   if (!args.authPayload.tokens.refreshToken) {
     throw new Error("OAuth access token expired and no refresh token is available");
@@ -260,7 +272,7 @@ async function resolveOAuthAuth(args: {
     throw new Error("OAuth refresh did not return an access token");
   }
   return {
-    credential: authorizationHeader(`Bearer ${tokens.accessToken}`),
+    credentials: [authorizationHeader(`Bearer ${tokens.accessToken}`)],
     authChanges: {
       authPayload: JSON.stringify({ ...args.authPayload, tokens }),
       authExpiresAt: tokenExpiry(tokens),
@@ -274,7 +286,7 @@ async function resolveClientCredentialsAuth(args: {
   authPayload: Extract<StoredAuthPayload, { type: "client_credentials" }>;
 }) {
   if (args.authPayload.tokens?.accessToken && secretExpiresInFuture(args.authSecret)) {
-    return { credential: authorizationHeader(`Bearer ${args.authPayload.tokens.accessToken}`) };
+    return { credentials: [authorizationHeader(`Bearer ${args.authPayload.tokens.accessToken}`)] };
   }
   const tokens = await requestClientCredentialsToken({
     auth: args.authPayload,
@@ -284,7 +296,7 @@ async function resolveClientCredentialsAuth(args: {
     throw new Error("Client credentials flow did not return an access token");
   }
   return {
-    credential: authorizationHeader(`Bearer ${tokens.accessToken}`),
+    credentials: [authorizationHeader(`Bearer ${tokens.accessToken}`)],
     authChanges: {
       authPayload: JSON.stringify({ ...args.authPayload, tokens }),
       authExpiresAt: tokenExpiry(tokens),
@@ -303,32 +315,37 @@ function authorizationHeader(value: string): ApiRequestCredential {
   return { location: "header", name: "authorization", value };
 }
 
+function apiKeyCredential(key: {
+  location: ApiRequestCredential["location"];
+  parameter: string;
+  key: string;
+}): ApiRequestCredential {
+  return { location: key.location, name: key.parameter, value: key.key };
+}
+
 export async function resolveApiOperationAuth(args: {
   config: ApiFragmentConfig;
   secrets: SecretRecord[];
-}): Promise<{ credential?: ApiRequestCredential; authChanges?: AuthPersistenceChanges }> {
+}): Promise<{ credentials: ApiRequestCredential[]; authChanges?: AuthPersistenceChanges }> {
   const authSecret = secretByKind(args.secrets, "auth");
   const authPayload = authSecret
     ? storedAuthPayloadSchema.parse(JSON.parse(authSecret.payload))
     : undefined;
   if (!authPayload) {
-    return {};
+    return { credentials: [] };
   }
   if (authPayload.type === "bearer") {
-    return { credential: authorizationHeader(`Bearer ${authPayload.token}`) };
+    return { credentials: [authorizationHeader(`Bearer ${authPayload.token}`)] };
   }
   if (authPayload.type === "basic") {
-    const credentials = bytesToBase64(utf8Bytes(`${authPayload.username}:${authPayload.password}`));
-    return { credential: authorizationHeader(`Basic ${credentials}`) };
+    const encoded = bytesToBase64(utf8Bytes(`${authPayload.username}:${authPayload.password}`));
+    return { credentials: [authorizationHeader(`Basic ${encoded}`)] };
   }
   if (authPayload.type === "apiKey") {
-    return {
-      credential: {
-        location: authPayload.location,
-        name: authPayload.parameter,
-        value: authPayload.key,
-      },
-    };
+    return { credentials: [apiKeyCredential(authPayload)] };
+  }
+  if (authPayload.type === "apiKeys") {
+    return { credentials: authPayload.keys.map(apiKeyCredential) };
   }
   if (authPayload.type === "oauth") {
     return resolveOAuthAuth({ config: args.config, authSecret: authSecret!, authPayload });
@@ -354,36 +371,39 @@ function resolveRequestUrl(baseUrl: string, path: string, query?: Record<string,
   return url;
 }
 
-/** Like a header key, the stored key replaces any value the caller sends under its field. */
-function jsonBodyWithKey(request: ApiRequestInput, credential: ApiRequestCredential) {
+/** Like a header key, a stored key replaces any value the caller sends under its field. */
+function jsonBodyWithKeys(request: ApiRequestInput, credentials: ApiRequestCredential[]) {
+  const fields = credentials.map((credential) => credential.name).join(", ");
   if (request.method === "GET") {
     throw new Error(
-      `This connection sends its key in the JSON body field ${credential.name}, which a GET request cannot carry`,
+      `This connection sends its key in the JSON body field ${fields}, which a GET request cannot carry`,
     );
   }
   const value = request.body.type === "json" ? request.body.value : undefined;
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(
-      `This connection sends its key in the JSON body field ${credential.name}, so requests need a JSON object body`,
+      `This connection sends its key in the JSON body field ${fields}, so requests need a JSON object body`,
     );
   }
-  return { ...value, [credential.name]: credential.value };
+  return {
+    ...value,
+    ...Object.fromEntries(credentials.map((credential) => [credential.name, credential.value])),
+  };
 }
 
 /**
  * Providers echo requests back, such as a validation error quoting the body it rejected, so the
- * stored credential is hidden wherever it appears in what a request returns: as sent, escaped in
- * JSON, or encoded in a URL.
+ * stored credentials are hidden wherever they appear in what a request returns: as sent, escaped
+ * in JSON, or encoded in a URL.
  */
-function hideCredential(text: string, credential: ApiRequestCredential | undefined): string {
-  if (!credential) {
-    return text;
-  }
-  const forms = new Set([
-    credential.value,
-    JSON.stringify(credential.value).slice(1, -1),
-    encodeURIComponent(credential.value),
-  ]);
+function hideCredentials(text: string, credentials: ApiRequestCredential[]): string {
+  const forms = new Set(
+    credentials.flatMap((credential) => [
+      credential.value,
+      JSON.stringify(credential.value).slice(1, -1),
+      encodeURIComponent(credential.value),
+    ]),
+  );
   let hidden = text;
   for (const form of forms) {
     hidden = hidden.replaceAll(form, "[redacted]");
@@ -399,7 +419,7 @@ function boundedErrorMessage(message: string) {
 export async function performApiRequest(args: {
   config: ApiFragmentConfig;
   baseUrl: string;
-  credential?: ApiRequestCredential;
+  credentials: ApiRequestCredential[];
   request: ApiRequestInput;
 }): Promise<ApiRequestOutput> {
   const controller = args.request.timeoutMs ? new AbortController() : undefined;
@@ -412,16 +432,19 @@ export async function performApiRequest(args: {
   try {
     const url = resolveRequestUrl(args.baseUrl, args.request.path, args.request.query);
     const headers = new Headers(args.request.headers ?? {});
-    // Callers never supply credentials: the stored one replaces any they send under its name.
+    // Callers never supply credentials: stored ones replace any they send under their names.
     headers.delete("authorization");
-    if (args.credential?.location === "header") {
-      headers.set(args.credential.name, args.credential.value);
-    } else if (args.credential?.location === "query") {
-      url.searchParams.set(args.credential.name, args.credential.value);
+    for (const credential of args.credentials) {
+      if (credential.location === "header") {
+        headers.set(credential.name, credential.value);
+      } else if (credential.location === "query") {
+        url.searchParams.set(credential.name, credential.value);
+      }
     }
+    const bodyCredentials = args.credentials.filter((credential) => credential.location === "body");
     let body: BodyInit | undefined;
-    if (args.credential?.location === "body") {
-      body = JSON.stringify(jsonBodyWithKey(args.request, args.credential));
+    if (bodyCredentials.length > 0) {
+      body = JSON.stringify(jsonBodyWithKeys(args.request, bodyCredentials));
       headers.set("content-type", headers.get("content-type") ?? "application/json");
     } else if (args.request.body.type === "json") {
       headers.set("content-type", headers.get("content-type") ?? "application/json");
@@ -436,16 +459,16 @@ export async function performApiRequest(args: {
       body,
       signal: controller?.signal,
       // A 307 or 308 replays headers and body at the new location, which may be another origin, so
-      // a request carrying the stored credential reports the redirect instead of following it.
-      redirect: args.credential ? "manual" : "follow",
+      // a request carrying stored credentials reports the redirect instead of following it.
+      redirect: args.credentials.length > 0 ? "manual" : "follow",
     });
     const responseHeaders = Object.fromEntries(
       [...response.headers.entries()].map(([name, value]) => [
         name,
-        hideCredential(value, args.credential),
+        hideCredentials(value, args.credentials),
       ]),
     );
-    const responseText = hideCredential(await response.text(), args.credential);
+    const responseText = hideCredentials(await response.text(), args.credentials);
     const contentType = response.headers.get("content-type") ?? "";
     let responseBody:
       | { type: "json"; value: unknown }
@@ -506,7 +529,7 @@ export async function performApiRequest(args: {
     return {
       ok: false,
       response: null,
-      error: { code: "REQUEST_ERROR", message: hideCredential(message, args.credential) },
+      error: { code: "REQUEST_ERROR", message: hideCredentials(message, args.credentials) },
     };
   } finally {
     if (timeout) {
