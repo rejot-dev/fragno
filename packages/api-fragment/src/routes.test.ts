@@ -623,6 +623,114 @@ describe("api-fragment", () => {
     await setup.test.cleanup();
   });
 
+  test("basic auth takes the key as username with an empty password, but not two empty values", async () => {
+    const setup = await buildApiTest();
+    const fragment = setup.fragments.api.fragment;
+
+    const created = await fragment.callRoute("PUT", "/connections/:slug", {
+      pathParams: { slug: "close" },
+      body: {
+        baseUrl: "https://api.test",
+        auth: { type: "basic", username: "close-key", password: "" },
+      },
+    });
+    assert(created.type === "json");
+    const result = await fragment.callRoute("POST", "/connections/:slug/request", {
+      pathParams: { slug: "close" },
+      body: { method: "GET", path: "/me", body: { type: "empty" } },
+    });
+    assert(result.type === "json");
+    assert(result.data.ok);
+    assert(
+      new Headers(setup.fetchRecorder.calls.at(-1)?.init?.headers).get("authorization") ===
+        `Basic ${btoa("close-key:")}`,
+    );
+
+    const empty = await fragment.callRoute("PUT", "/connections/:slug", {
+      pathParams: { slug: "nobody" },
+      body: { baseUrl: "https://api.test", auth: { type: "basic", username: "", password: "" } },
+    });
+    assert(empty.type === "error");
+
+    await setup.test.cleanup();
+  });
+
+  test("sends every key of a connection that needs several, each where the provider expects it", async () => {
+    const setup = await buildApiTest();
+    const fragment = setup.fragments.api.fragment;
+
+    const created = await fragment.callRoute("PUT", "/connections/:slug", {
+      pathParams: { slug: "demio" },
+      body: {
+        baseUrl: "https://api.test",
+        auth: {
+          type: "apiKeys",
+          keys: [
+            { location: "header", parameter: "Api-Key", key: "demio-key" },
+            { location: "query", parameter: "api_secret", key: "demio-secret" },
+          ],
+        },
+      },
+    });
+    assert(created.type === "json");
+    expect(created.data).toMatchObject({ authMode: "apiKeys" });
+
+    const status = await fragment.callRoute("GET", "/connections/:slug/auth/status", {
+      pathParams: { slug: "demio" },
+    });
+    assert(status.type === "json");
+    // Where the keys go is reported; the keys themselves never are.
+    expect(status.data).toEqual({
+      mode: "apiKeys",
+      credentials: "present",
+      keys: [
+        { location: "header", parameter: "Api-Key" },
+        { location: "query", parameter: "api_secret" },
+      ],
+    });
+
+    const result = await fragment.callRoute("POST", "/connections/:slug/request", {
+      pathParams: { slug: "demio" },
+      body: {
+        method: "GET",
+        path: "/events",
+        query: { api_secret: "caller-secret" },
+        headers: { "api-key": "caller-key" },
+        body: { type: "empty" },
+      },
+    });
+    assert(result.type === "json");
+    assert(result.data.ok);
+    const call = setup.fetchRecorder.calls.at(-1);
+    assert(new Headers(call?.init?.headers).get("api-key") === "demio-key");
+    assert(new URL(String(call?.url)).searchParams.get("api_secret") === "demio-secret");
+
+    const echoed = await fragment.callRoute("POST", "/connections/:slug/request", {
+      pathParams: { slug: "demio" },
+      body: { method: "POST", path: "/echo", body: { type: "json", value: { text: "Hi" } } },
+    });
+    assert(echoed.type === "json");
+    expect(JSON.stringify(echoed.data)).not.toContain("demio-key");
+    expect(JSON.stringify(echoed.data)).not.toContain("demio-secret");
+
+    // Two keys under one name would overwrite each other, and one key is apiKey's job.
+    for (const keys of [
+      [
+        { location: "header", parameter: "x-key", key: "a" },
+        { location: "header", parameter: "x-key", key: "b" },
+      ],
+      [{ location: "header", parameter: "x-key", key: "a" }],
+    ] as const) {
+      const refused = await fragment.callRoute("PUT", "/connections/:slug", {
+        pathParams: { slug: "refused" },
+        body: { baseUrl: "https://api.test", auth: { type: "apiKeys", keys: [...keys] } },
+      });
+      assert(refused.type === "error");
+    }
+
+    await setup.test.cleanup();
+  });
+
   test("sends discriminated JSON and text request bodies", async () => {
     const setup = await buildApiTest();
     const fragment = setup.fragments.api.fragment;

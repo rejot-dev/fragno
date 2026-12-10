@@ -471,7 +471,7 @@ export const apiFragmentDefinition = defineFragment<ApiFragmentConfig>("api-frag
             const response = await performApiRequest({
               config,
               baseUrl: connection.baseUrl,
-              credential: resolved.credential,
+              credentials: resolved.credentials,
               request: input.request,
             });
             return {
@@ -553,7 +553,7 @@ export const apiFragmentDefinition = defineFragment<ApiFragmentConfig>("api-frag
               connection,
               secrets,
               authChanges: resolved.authChanges,
-              tokenPresent: Boolean(resolved.credential),
+              tokenPresent: resolved.credentials.length > 0,
             };
           })
           .mutate(({ uow, retrieveResult }) => {

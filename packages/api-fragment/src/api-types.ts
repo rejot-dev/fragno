@@ -31,15 +31,22 @@ const apiKeyParameterSchema = z
   .describe(
     "The header, query parameter, or top-level JSON body field that carries the key, such as the header x-api-key or the query parameter api_key.",
   );
+/** The most keys one connection carries; setup names each key's field, so the count is bounded. */
+export const API_KEYS_MAX = 3;
 
 export const authConfigSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("none") }),
   z.object({ type: z.literal("bearer"), token: z.string().min(1) }),
-  z.object({
-    type: z.literal("basic"),
-    username: z.string().min(1),
-    password: z.string().min(1),
-  }),
+  // Many providers take the key as the username with an empty password, a few the reverse.
+  z
+    .object({
+      type: z.literal("basic"),
+      username: z.string(),
+      password: z.string(),
+    })
+    .refine((auth) => auth.username !== "" || auth.password !== "", {
+      message: "Basic auth needs a username or a password.",
+    }),
   z.object({
     type: z.literal("client_credentials"),
     tokenEndpoint: z.url(),
@@ -67,6 +74,27 @@ export const authConfigSchema = z.discriminatedUnion("type", [
     location: apiKeyLocationSchema,
     parameter: apiKeyParameterSchema,
     key: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("apiKeys"),
+    keys: z
+      .array(
+        z.object({
+          location: apiKeyLocationSchema,
+          parameter: apiKeyParameterSchema,
+          key: z.string().min(1),
+        }),
+      )
+      .min(2)
+      .max(API_KEYS_MAX)
+      .refine(
+        (keys) =>
+          new Set(keys.map((key) => `${key.location}:${key.parameter}`)).size === keys.length,
+        { message: "Each key needs its own location and parameter." },
+      )
+      .describe(
+        "Keys every request carries together, for providers that need several, such as a key and a secret header.",
+      ),
   }),
 ]);
 
@@ -118,6 +146,14 @@ export const apiAuthStatusSchema = z.discriminatedUnion("mode", [
       parameter: apiKeyParameterSchema,
     }),
     z.object({ mode: z.literal("apiKey"), credentials: z.literal("missing") }),
+  ]),
+  z.discriminatedUnion("credentials", [
+    z.object({
+      mode: z.literal("apiKeys"),
+      credentials: z.literal("present"),
+      keys: z.array(z.object({ location: apiKeyLocationSchema, parameter: apiKeyParameterSchema })),
+    }),
+    z.object({ mode: z.literal("apiKeys"), credentials: z.literal("missing") }),
   ]),
   z.object({
     mode: z.literal("oauth"),

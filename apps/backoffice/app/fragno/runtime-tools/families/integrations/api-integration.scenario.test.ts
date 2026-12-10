@@ -332,7 +332,16 @@ test("Codemode creates a custom API through setup and keeps one address across r
               instructions: expect.stringContaining(
                 "https://example.com/api/http/org%3Aapi-org/oauth/callback",
               ),
-              secretFields: ["token", "password", "clientSecret", "key"],
+              secretFields: [
+                "token",
+                "username",
+                "password",
+                "clientSecret",
+                "key",
+                "keys.0.key",
+                "keys.1.key",
+                "keys.2.key",
+              ],
             },
             invalid: { status: "blocked", connectionId: "api#has space" },
             nullInput: "rejected",
@@ -541,7 +550,16 @@ test("Codemode creates a custom API through setup and keeps one address across r
             },
             check: expect.objectContaining({
               status: "needs-input",
-              secretFields: ["token", "password", "clientSecret", "key"],
+              secretFields: [
+                "token",
+                "username",
+                "password",
+                "clientSecret",
+                "key",
+                "keys.0.key",
+                "keys.1.key",
+                "keys.2.key",
+              ],
               // Only OAuth connections can consent again without a full replacement.
               instructions: expect.not.stringContaining("reauthorize"),
             }),
@@ -601,7 +619,16 @@ test("Codemode creates a custom API through setup and keeps one address across r
             },
             check: {
               status: "needs-input",
-              secretFields: ["token", "password", "clientSecret", "key"],
+              secretFields: [
+                "token",
+                "username",
+                "password",
+                "clientSecret",
+                "key",
+                "keys.0.key",
+                "keys.1.key",
+                "keys.2.key",
+              ],
             },
             result: { ok: false, response: null, error: { code: "CONNECTION_NOT_FOUND" } },
           });

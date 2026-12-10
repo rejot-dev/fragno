@@ -39,16 +39,16 @@ export default defineWorkflow({ name: "integration-input" }, async (event, step)
 });
 
 /**
- * Places a secret at its field's path: a webhook's `auth.token` lives inside its `auth` object.
- * @param {{ [key: string]: JsonValue }} input
+ * Places a secret at its field's path: a webhook's `auth.token` lives inside its `auth` object, and
+ * an API connection's second key at `keys.1.key`, so arrays stay arrays.
+ * @template {{ [key: string]: JsonValue } | JsonValue[]} T
+ * @param {T} input
  * @param {string[]} path
  * @param {string} value
- * @returns {{ [key: string]: JsonValue }}
+ * @returns {T}
  */
 function withSecret(input, [head, ...rest], value) {
-  if (rest.length === 0) {
-    return { ...input, [head]: value };
-  }
-  const nested = /** @type {{ [key: string]: JsonValue }} */ (input[head] ?? {});
-  return { ...input, [head]: withSecret(nested, rest, value) };
+  const copy = /** @type {any} */ (Array.isArray(input) ? [...input] : { ...input });
+  copy[head] = rest.length === 0 ? value : withSecret(copy[head] ?? {}, rest, value);
+  return copy;
 }

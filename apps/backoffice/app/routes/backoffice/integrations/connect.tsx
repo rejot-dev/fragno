@@ -52,6 +52,7 @@ import {
 import { ProviderReturnNotice } from "./connection-display";
 import { integrationsConnectPath } from "./connection-paths";
 import { NativeServices } from "./native-services";
+import { WORKING_CATALOG_PROVIDERS } from "./working-catalog-providers";
 
 /** Built-in services publish no logo, so each gets a symbol for what it is. */
 const BUILT_IN_SYMBOLS: Record<string, IconName> = {
@@ -298,10 +299,15 @@ function useReadAgainOnConnectionChange(readIn: string) {
  * Whether the agent can set up a catalog provider the project has not configured, as Leyway's own
  * API integration holding its key or credentials. A provider that only signs in with OAuth needs
  * its OAuth configured in Oomol first, after which discovery lists it, so until then it is hidden.
+ * So is one whose auth the API integration cannot express yet, such as per-request signing.
  */
-function setsUpAsApiIntegration(provider: { authTypes: readonly string[] }): boolean {
-  return provider.authTypes.some((type) =>
-    ["api_key", "custom_credential", "no_auth"].includes(type),
+function setsUpAsApiIntegration(provider: {
+  service: string;
+  authTypes: readonly string[];
+}): boolean {
+  return (
+    WORKING_CATALOG_PROVIDERS.has(provider.service) &&
+    provider.authTypes.some((type) => ["api_key", "custom_credential", "no_auth"].includes(type))
   );
 }
 

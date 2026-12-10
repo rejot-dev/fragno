@@ -159,13 +159,20 @@ and an OAuth submission starts consent at once. A key the documentation sends in
 parameter, or a top-level JSON body field is `apiKey`, with `location` and `parameter` taken from
 the documentation, such as `{ type: "apiKey", location: "query", parameter: "api_key", key }`; its
 setup form asks only for `key`. A body key (`location: "body"`) rides only on requests with a JSON
-object body, so GET requests to that connection fail. `none` is for an API that takes no credential:
-a connection without the key it needs reports `ready` and fails every request. When the documented
-scheme fits no `type`, such as a key nested in the body or in a form-encoded body, tell the user
-instead of submitting. The first check's `instructions` state the scope's exact OAuth callback URL.
-Give the user that URL to register in the provider's OAuth app in the same message that asks them to
-create the app, before they send credentials; consent fails with a redirect URI error until the app
-lists it.
+object body, so GET requests to that connection fail. A provider that needs two or three keys on
+every request, such as a key header and a secret header, is `apiKeys`, each key with its own
+`location` and `parameter`, such as
+`{ type: "apiKeys", keys: [{ location: "header", parameter: "Api-Key" }, { location: "header", parameter: "Api-Secret" }] }`;
+its setup form asks for `keys.0.key` and `keys.1.key`. When the documentation sends the key as the
+Basic auth username with an empty password, submit `{ type: "basic", password: "" }` and ask for
+`username` in the setup form; ask for both when the username and password are both credentials.
+`none` is for an API that takes no credential: a connection without the key it needs reports `ready`
+and fails every request. When the documented scheme fits no `type`, such as a key nested in the
+body, a key in a form-encoded body, or a signature computed for each request, tell the user instead
+of submitting. The first check's `instructions` state the scope's exact OAuth callback URL. Give the
+user that URL to register in the provider's OAuth app in the same message that asks them to create
+the app, before they send credentials; consent fails with a redirect URI error until the app lists
+it.
 
 For `mcp#` addresses, `type` likewise selects the auth mode and an OAuth submission starts consent.
 Servers with dynamic client registration need no client; otherwise include `clientId` and

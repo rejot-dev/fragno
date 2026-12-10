@@ -130,6 +130,7 @@ export function authMethodOfFragmentAuthMode(authMode: string): IntegrationAuthM
     case "client_credentials":
       return "client-credentials";
     case "apiKey":
+    case "apiKeys":
       return "api-key";
     default:
       throw new Error(`Fragment auth mode '${authMode}' is unsupported.`);

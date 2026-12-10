@@ -1,4 +1,5 @@
 import {
+  API_KEYS_MAX,
   API_OAUTH_REDIRECT_URI_QUERY_PARAMETER,
   apiAuthStatusSchema,
   apiConnectionOutputSchema,
@@ -40,7 +41,7 @@ import {
 
 const apiIntegrationId = "api";
 const apiConnectionShape = createApiConnectionInputSchema.omit({ auth: true }).shape;
-const [noAuth, bearerAuth, basicAuth, clientCredentialsAuth, oauthAuth, apiKeyAuth] =
+const [noAuth, bearerAuth, basicAuth, clientCredentialsAuth, oauthAuth, apiKeyAuth, apiKeysAuth] =
   authConfigSchema.options;
 // Flat variants keep secrets top-level, where secretFields can name them for input controls.
 const apiSetupConnectionInputSchema = z.discriminatedUnion("type", [
@@ -50,18 +51,24 @@ const apiSetupConnectionInputSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...apiConnectionShape, ...clientCredentialsAuth.shape }),
   z.strictObject({ ...apiConnectionShape, ...oauthAuth.shape }),
   z.strictObject({ ...apiConnectionShape, ...apiKeyAuth.shape }),
+  z.strictObject({ ...apiConnectionShape, ...apiKeysAuth.shape }),
 ]);
 type ApiSetupConnectionInput = z.output<typeof apiSetupConnectionInputSchema>;
+// Basic auth's username is secret too, since many providers take the key as the username. Each
+// of several keys is a path into `keys`, which the input form fills by index.
 const apiSetupSecretFields = [
   "token",
+  "username",
   "password",
   "clientSecret",
   "key",
-] as const satisfies readonly (
+  ...Array.from({ length: API_KEYS_MAX }, (_, index) => `keys.${index}.key` as const),
+] satisfies readonly (
   | keyof z.input<typeof bearerAuth>
   | keyof z.input<typeof basicAuth>
   | keyof z.input<typeof clientCredentialsAuth>
   | keyof z.input<typeof apiKeyAuth>
+  | `keys.${number}.key`
 )[];
 const apiOAuthSetupInputSchema = z.strictObject({
   start: z.literal(true).describe("Explicitly start OAuth consent for this connection."),
@@ -391,6 +398,7 @@ export function createApiIntegration({
       case "basic":
       case "client_credentials":
       case "apiKey":
+      case "apiKeys":
         return status.credentials === "present"
           ? ready
           : {
@@ -475,7 +483,7 @@ export function createApiIntegration({
           return {
             connectionId,
             status: "needs-input",
-            instructions: `Submit the base URL, an optional display name, and the auth settings beside them; \`type\` selects none, bearer, basic, client_credentials, oauth, or apiKey, a key every request carries in the header, query parameter, or top-level JSON body field the provider documents; a body key fails GET requests and requests without a JSON object body. This address supplies the slug. OAuth submissions start consent immediately. ${describeCallback(
+            instructions: `Submit the base URL, an optional display name, and the auth settings beside them; \`type\` selects none, bearer, basic, client_credentials, oauth, apiKey, or apiKeys. apiKey is a key every request carries in the header, query parameter, or top-level JSON body field the provider documents; a body key fails GET requests and requests without a JSON object body. apiKeys holds two or three such keys with their own locations, for providers that need several, such as a key and a secret header. For basic auth that takes the key as the username, submit password as an empty string. This address supplies the slug. OAuth submissions start consent immediately. ${describeCallback(
               await access.oauthCallbackUrl(),
             )}`,
             inputSchema: z.toJSONSchema(apiSetupConnectionInputSchema, { io: "input" }),
@@ -648,13 +656,19 @@ export function createApiIntegration({
           if (!resolved) {
             return null;
           }
-          const auth = resolved.authMode === "apiKey" ? await access.authStatus(localId) : null;
+          const auth =
+            resolved.authMode === "apiKey" || resolved.authMode === "apiKeys"
+              ? await access.authStatus(localId)
+              : null;
           return {
             ...(resolved.name ? { name: resolved.name } : {}),
             baseUrl: resolved.baseUrl,
             type: resolved.authMode,
             ...(auth?.mode === "apiKey" && auth.credentials === "present"
               ? { location: auth.location, parameter: auth.parameter }
+              : {}),
+            ...(auth?.mode === "apiKeys" && auth.credentials === "present"
+              ? { keys: auth.keys }
               : {}),
           };
         },
