@@ -21,7 +21,11 @@ egress; use the `web.*` tools for internet access.
 
 `pnpm preview` from the repository root builds Backoffice and previews the build, rebuilding and
 restarting the preview whenever Backoffice or a package it depends on changes. Each git worktree
-previews on its own port.
+previews on its own port. `pnpm preview:ai` and `pnpm preview:containers` do the same with Workers
+AI or Sandbox containers on.
+
+Run them from the repository root: the package's own `preview` scripts serve one build and never
+rebuild, since the rebuilding comes from `turbo watch`.
 
 ## Tests
 
