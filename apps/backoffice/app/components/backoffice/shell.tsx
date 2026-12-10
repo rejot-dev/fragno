@@ -29,7 +29,8 @@ import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contrac
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
-import { AgentDrawer, agentDrawerFitsBesidePage, type AgentDrawerScreen } from "./agent-drawer";
+import { AgentDrawer } from "./agent-drawer";
+import { agentDrawerFitsBesidePage, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import { AGENT_BESIDE_PHONE_QUERY, AskAgentContext, type AgentDraft } from "./ask-agent";
 import { BackofficeClsDebugger } from "./cls-debugger";
 import { CurrentBackofficeProvider } from "./current-context";

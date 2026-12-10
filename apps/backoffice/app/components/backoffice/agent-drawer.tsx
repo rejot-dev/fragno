@@ -1,9 +1,5 @@
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import {
-  SIDE_DRAWER_MIN_WIDTH,
-  SideDrawer,
-  sideDrawerFitsBesidePage,
-} from "@fragno-private/design-system/overlays/side-drawer";
+import { SideDrawer } from "@fragno-private/design-system/overlays/side-drawer";
 import { lazy, Suspense, useState } from "react";
 
 import {
@@ -13,6 +9,7 @@ import {
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
 import { AgentDrawerHeader } from "./agent-drawer-header";
+import { AGENT_DRAWER_SIZES, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { AgentDraft } from "./ask-agent";
 
 export const AGENT_DRAWER_ID = "agent-drawer";
@@ -30,31 +27,6 @@ const AgentDrawerScope = lazy(async () => ({
  */
 export function preloadAgentDrawer() {
   void loadAgentDrawerScope();
-}
-
-/**
- * Desktops; phones wide enough to keep the agent beside the page; and narrower phones, which cover
- * the page with it.
- */
-export type AgentDrawerScreen = "desktop" | "phone" | "narrow-phone";
-
-// Phones keep their own width: the page beside the drawer has little room to give.
-const AGENT_DRAWER_SIZES = {
-  desktop: { defaultWidth: 520, storageKey: "backoffice:agent-drawer-width" },
-  phone: { defaultWidth: SIDE_DRAWER_MIN_WIDTH, storageKey: "backoffice:phone-agent-drawer-width" },
-  "narrow-phone": {
-    defaultWidth: "full",
-    storageKey: "backoffice:narrow-phone-agent-drawer-width",
-  },
-} as const;
-
-/**
- * Whether the drawer, at its default width on `screen`, leaves the page room beside it. Narrow
- * phones only ever give it the whole screen.
- */
-export function agentDrawerFitsBesidePage(screen: AgentDrawerScreen, fullWidthInset: string) {
-  const { defaultWidth } = AGENT_DRAWER_SIZES[screen];
-  return typeof defaultWidth === "number" && sideDrawerFitsBesidePage(defaultWidth, fullWidthInset);
 }
 
 /** A conversation with the scope's assistant beside every page. */

@@ -9,8 +9,8 @@ import type { loader as agentDrawerLoader } from "@/routes/backoffice/agents/age
 import { describeUnwritablePiAgent } from "@/routes/backoffice/agents/agent-labels";
 import { AgentStartComposer } from "@/routes/backoffice/agents/agent-start-composer";
 
-import type { AgentDrawerScreen } from "./agent-drawer";
 import { AgentDrawerHeader } from "./agent-drawer-header";
+import type { AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { ComposerDraft } from "./ask-agent";
 
 /**

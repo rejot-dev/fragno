@@ -14,11 +14,10 @@ import {
 } from "react";
 
 import { onScreenKeyboardCoversPage } from "./on-screen-keyboard";
+import { SIDE_DRAWER_MIN_PAGE_WIDTH } from "./side-drawer-page-width";
 
 export const SIDE_DRAWER_MIN_WIDTH = 360;
 const RESIZE_STEP = 24;
-// The least of the page the drawer leaves beside it; any wider, it takes its full width instead.
-const MIN_PAGE_WIDTH = 500;
 // How far past the page's least width the reader drags the edge before the drawer takes its full
 // width; short of it, the edge holds there, so reaching the least width does not tip it over.
 const FULL_WIDTH_PUSH = 96;
@@ -243,22 +242,9 @@ export function SideDrawer({
   );
 }
 
-/**
- * Whether a drawer `width` pixels wide leaves the page its least width beside it, with `inset` (any
- * CSS length) left uncovered on the screen's left; otherwise the drawer would cover the page.
- */
-export function sideDrawerFitsBesidePage(width: number, inset: string): boolean {
-  const probe = document.createElement("div");
-  probe.style.cssText = `position:absolute;visibility:hidden;width:${inset}`;
-  document.body.appendChild(probe);
-  const insetWidth = probe.offsetWidth;
-  probe.remove();
-  return window.innerWidth - insetWidth - width >= MIN_PAGE_WIDTH;
-}
-
 /** The width short of the full width, which always leaves the page its least width beside it. */
 function drawerWidthCss(width: number | "half", fullWidthInset: string): string {
-  return `min(${width === "half" ? "50vw" : `${width}px`}, calc(100vw - ${fullWidthInset} - ${MIN_PAGE_WIDTH}px))`;
+  return `min(${width === "half" ? "50vw" : `${width}px`}, calc(100vw - ${fullWidthInset} - ${SIDE_DRAWER_MIN_PAGE_WIDTH}px))`;
 }
 
 /**
@@ -640,7 +626,7 @@ function isScrolledToEnd(scroller: HTMLElement): boolean {
  * `fullWidthInset`.
  */
 function maxWidthInPixels(insetRef: RefObject<HTMLElement | null>): number {
-  return window.innerWidth - (insetRef.current?.offsetWidth ?? 0) - MIN_PAGE_WIDTH;
+  return window.innerWidth - (insetRef.current?.offsetWidth ?? 0) - SIDE_DRAWER_MIN_PAGE_WIDTH;
 }
 
 /**
