@@ -4,6 +4,7 @@ import { Link, type To } from "react-router";
 import { cn } from "../../cn";
 import { IconButton } from "../controls/button";
 import { Input } from "../controls/input";
+import { Spinner } from "../feedback/spinner";
 import { Icon, type IconName } from "../icon";
 
 export type FileTreeExplorerNode = {
@@ -13,8 +14,18 @@ export type FileTreeExplorerNode = {
   children: readonly FileTreeExplorerNode[];
 };
 
+/**
+ * A root whose files are not listed yet: still loading, with the share loaded, null until the
+ * size is known, and the last attempt's failure while it retries; or failed for good.
+ */
+export type FileTreeUnlistedRoot =
+  | { status: "loading"; fraction: number | null; error: string | null }
+  | { status: "failed"; message: string };
+
 export type FileTreeExplorerProps = {
   nodes: readonly FileTreeExplorerNode[];
+  /** The roots whose files are not listed yet, by path; their nodes have no children. */
+  unlistedRoots: Readonly<Record<string, FileTreeUnlistedRoot>>;
   selectedPath: string | null;
   buildNodeTo: (path: string) => To;
   onNodeSelect?: (node: FileTreeExplorerNode) => void;
@@ -32,6 +43,7 @@ export type FileTreeExplorerProps = {
  */
 export function FileTreeExplorer({
   nodes,
+  unlistedRoots,
   selectedPath,
   buildNodeTo,
   onNodeSelect,
@@ -97,9 +109,10 @@ export function FileTreeExplorer({
     [nodes, selectedPath],
   );
   const treeNameSearch = useMemo(
-    () => filterTreeByName(nodes, treeNameQuery),
-    [nodes, treeNameQuery],
+    () => filterTreeByName(nodes, treeNameQuery, unlistedRoots),
+    [nodes, treeNameQuery, unlistedRoots],
   );
+  const someRootsUnlisted = Object.keys(unlistedRoots).length > 0;
   const isTreeNameSearchActive = treeNameQuery.trim().length > 0;
 
   return (
@@ -144,7 +157,10 @@ export function FileTreeExplorer({
       <div className="backoffice-scroll min-h-0 flex-1 overflow-y-auto p-space-100">
         {isTreeNameSearchActive && treeNameSearch.matchCount === 0 ? (
           <p className="px-space-100 py-space-200 text-center text-sm text-pretty text-[var(--bo-muted)]">
-            No file or folder names match “{treeNameQuery.trim()}”.
+            {/* A root still loading was not searched, so the filter cannot say nothing matches. */}
+            {someRootsUnlisted
+              ? `No names among the files listed so far match “${treeNameQuery.trim()}”.`
+              : `No file or folder names match “${treeNameQuery.trim()}”.`}
           </p>
         ) : null}
 
@@ -153,6 +169,7 @@ export function FileTreeExplorer({
             <FileTreeNodeRow
               key={node.path}
               node={node}
+              unlisted={node.kind === "root" ? (unlistedRoots[node.path] ?? null) : null}
               selectedPath={selectedPath}
               isFileSelected={isFileSelected}
               buildNodeTo={buildNodeTo}
@@ -180,6 +197,7 @@ const ROW_RESTING =
 
 function FileTreeNodeRow({
   node,
+  unlisted,
   selectedPath,
   isFileSelected,
   buildNodeTo,
@@ -192,6 +210,7 @@ function FileTreeNodeRow({
   forceExpanded,
 }: {
   node: FileTreeExplorerNode;
+  unlisted: FileTreeUnlistedRoot | null;
   selectedPath: string | null;
   isFileSelected: boolean;
   buildNodeTo: (path: string) => To;
@@ -204,7 +223,8 @@ function FileTreeNodeRow({
   forceExpanded: boolean;
 }) {
   const isSelected = selectedPath === node.path;
-  const hasChildren = node.children.length > 0;
+  // A root still loading opens onto its status, so it can be expanded before its files arrive.
+  const hasChildren = node.children.length > 0 || unlisted !== null;
   const isCollapsedByState =
     node.kind === "root"
       ? collapsedRootPaths.has(node.path)
@@ -223,6 +243,7 @@ function FileTreeNodeRow({
       {node.kind === "root" ? (
         <FileTreeRootRow
           node={node}
+          hasChildren={hasChildren}
           isSelected={isSelected}
           isCollapsed={isCollapsed}
           rootIcon={rootIcon}
@@ -246,10 +267,12 @@ function FileTreeNodeRow({
         // The guide line sits under the parent's chevron, so each level indents by half a
         // chevron slot and the nesting stays readable without depth bookkeeping.
         <div className="mt-space-025 ml-space-150 flex flex-col gap-space-025 border-l border-[color:var(--bo-border)]">
+          {unlisted ? <FileTreeUnlistedRow unlisted={unlisted} /> : null}
           {node.children.map((child) => (
             <FileTreeNodeRow
               key={child.path}
               node={child}
+              unlisted={null}
               selectedPath={selectedPath}
               isFileSelected={isFileSelected}
               buildNodeTo={buildNodeTo}
@@ -268,6 +291,45 @@ function FileTreeNodeRow({
   );
 }
 
+/** Where a root's files would be: why they are not, as the explorer's status. */
+function FileTreeUnlistedRow({ unlisted }: { unlisted: FileTreeUnlistedRoot }) {
+  const title =
+    unlisted.status === "failed"
+      ? "Files could not be loaded"
+      : unlisted.fraction === null
+        ? "Loading files…"
+        : `Loading files… ${Math.floor(Math.min(1, Math.max(0, unlisted.fraction)) * 100)}%`;
+  const detail =
+    unlisted.status === "failed"
+      ? unlisted.message
+      : unlisted.error === null
+        ? null
+        : `Retrying: ${unlisted.error}`;
+
+  return (
+    <div
+      role="status"
+      className="flex min-h-9 items-start gap-space-100 px-space-100 py-space-100 text-sm text-[var(--bo-muted)]"
+    >
+      <span className="flex h-5 shrink-0 items-center">
+        {unlisted.status === "failed" ? (
+          <Icon name="alert-circle" strokeWidth={1.75} className="size-4 text-[var(--bo-failed)]" />
+        ) : (
+          <Spinner />
+        )}
+      </span>
+      <span className="min-w-0">
+        <span className="block tabular-nums">{title}</span>
+        {detail === null ? null : (
+          <span className="mt-space-025 block text-xs break-words text-[var(--bo-muted-2)]">
+            {detail}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
 function CollapseChevron({ isCollapsed }: { isCollapsed: boolean }) {
   return (
     <Icon
@@ -281,6 +343,7 @@ function CollapseChevron({ isCollapsed }: { isCollapsed: boolean }) {
 // Roots group the tree like section headings, so they only toggle and never navigate.
 function FileTreeRootRow({
   node,
+  hasChildren,
   isSelected,
   isCollapsed,
   rootIcon,
@@ -288,14 +351,13 @@ function FileTreeRootRow({
   forceExpanded,
 }: {
   node: FileTreeExplorerNode;
+  hasChildren: boolean;
   isSelected: boolean;
   isCollapsed: boolean;
   rootIcon: IconName;
   onSetCollapsed: (node: FileTreeExplorerNode, collapsed: boolean) => void;
   forceExpanded: boolean;
 }) {
-  const hasChildren = node.children.length > 0;
-
   return (
     <button
       type="button"
@@ -420,9 +482,14 @@ function findNode(
   return null;
 }
 
+/**
+ * The nodes whose names match `query`, with the folders that lead to them, and every root whose
+ * files are not listed yet, which shows why it was not searched.
+ */
 function filterTreeByName(
   tree: readonly FileTreeExplorerNode[],
   query: string,
+  unlistedRoots: Readonly<Record<string, FileTreeUnlistedRoot>>,
 ): { tree: readonly FileTreeExplorerNode[]; matchCount: number } {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   if (!normalizedQuery) {
@@ -441,7 +508,8 @@ function filterTreeByName(
     const nameMatches =
       node.kind !== "root" && node.title.toLocaleLowerCase().includes(normalizedQuery);
 
-    if (!nameMatches && children.length === 0) {
+    const unlisted = node.kind === "root" && node.path in unlistedRoots;
+    if (!nameMatches && children.length === 0 && !unlisted) {
       return { node: null, matchCount: 0 };
     }
 

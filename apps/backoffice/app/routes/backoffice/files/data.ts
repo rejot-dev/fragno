@@ -5,6 +5,7 @@ import {
 import type { RouterContextProvider } from "react-router";
 
 import type {
+  FilesExplorerListing,
   FilesExplorerSelectedContent,
   FilesExplorerSource,
 } from "@/components/backoffice/files-explorer";
@@ -50,7 +51,13 @@ export async function loadFilesExplorerData({
   requestedPath?: string | null;
 }): Promise<FilesExplorerLoaderData> {
   const registrations = await createFilesOverviewCollections({ request, context, scope });
-  const loadedCollections = await loadCollectionSources(registrations);
+  const synchronization = await resolveUploadSynchronization({
+    request,
+    context,
+    scope,
+    registrations,
+  });
+  const loadedCollections = await loadCollectionSources(registrations, synchronization.source);
   const requestedPath = routeRequestedPath?.trim() || null;
   const searchQuery = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   const defaultPath =
@@ -61,13 +68,8 @@ export async function loadFilesExplorerData({
     null;
   let selectedPath = requestedPath ?? defaultPath;
   let loadError = loadedCollections.errors.length > 0 ? loadedCollections.errors.join(" ") : null;
-  const synchronizedSources = await attachClientSynchronization({
-    request,
-    context,
-    scope,
-    collections: loadedCollections.collections,
-  });
-  loadError = appendOptionalLoadError(loadError, synchronizedSources.error);
+  loadError = appendOptionalLoadError(loadError, synchronization.error);
+  const sources = loadedCollections.collections.map(({ source }) => source);
   let selection = selectedPath
     ? findCollectionSelection(loadedCollections.collections, selectedPath)
     : null;
@@ -75,11 +77,7 @@ export async function loadFilesExplorerData({
     selectedPath = canonicalSelectionPath(selection);
   }
 
-  if (
-    selectedPath &&
-    !selection &&
-    !findSynchronizedSourceForPath(synchronizedSources.sources, selectedPath)
-  ) {
+  if (selectedPath && !selection && !findSynchronizedSourceForPath(sources, selectedPath)) {
     loadError = appendLoadError(loadError, `Path '${selectedPath}' could not be found.`);
     selectedPath = defaultPath;
     selection = selectedPath
@@ -95,7 +93,7 @@ export async function loadFilesExplorerData({
   }
 
   return {
-    sources: orderExplorerSources(synchronizedSources.sources),
+    sources: orderExplorerSources(sources),
     selectedPath,
     selectedContent: selection
       ? await readSelectedTextContent(selection)
@@ -149,26 +147,44 @@ async function searchCollectionSources(
 
 type LoadedCollection = {
   registration: FilesOverviewCollection;
-  source: FilesExplorerSource;
+  source: FilesExplorerSourceSnapshot;
 };
 
-async function loadCollectionSources(registrations: readonly FilesOverviewCollection[]): Promise<{
+/**
+ * Each collection's source. Where this browser can synchronize a collection, its files load into
+ * the browser's replica, which lists them; until then the tree shows them loading. Anywhere else
+ * the server lists them.
+ */
+async function loadCollectionSources(
+  registrations: readonly FilesOverviewCollection[],
+  synchronization: UploadReplicaSource | null,
+): Promise<{
   collections: LoadedCollection[];
   errors: string[];
 }> {
   const results = await Promise.allSettled(
-    registrations.map(
-      async (registration): Promise<LoadedCollection> => ({
-        registration,
-        source: createExplorerSource(
+    registrations.map(async (registration): Promise<LoadedCollection> => {
+      if (registration.clientSynchronization && synchronization) {
+        return {
           registration,
-          // The browser builds synchronized trees from its replica, which lists every file.
-          registration.clientSynchronization
-            ? { entries: [] }
-            : await registration.collection.getTree(),
-        ),
-      }),
-    ),
+          source: {
+            ...createExplorerSource(registration, {
+              status: "loading",
+              fraction: null,
+              error: null,
+            }),
+            synchronization: { kind: "upload", source: synchronization },
+          },
+        };
+      }
+      return {
+        registration,
+        source: createExplorerSource(registration, {
+          status: "listed",
+          tree: await registration.collection.getTree(),
+        }),
+      };
+    }),
   );
   const collections: LoadedCollection[] = [];
   const errors: string[] = [];
@@ -190,10 +206,10 @@ async function loadCollectionSources(registrations: readonly FilesOverviewCollec
 
 function createExplorerSource(
   registration: FilesOverviewCollection,
-  tree: FilesExplorerSource["tree"],
+  listing: FilesExplorerListing,
 ): FilesExplorerSource {
   return {
-    tree,
+    listing,
     rootPath: registration.rootPath,
     rootTitle: registration.rootTitle,
     ...(registration.rootDescription ? { rootDescription: registration.rootDescription } : {}),
@@ -204,48 +220,39 @@ function createExplorerSource(
   };
 }
 
-async function attachClientSynchronization({
+/**
+ * Where this browser synchronizes Upload collections from; null where it cannot, with why when
+ * that is a failure.
+ */
+async function resolveUploadSynchronization({
   request,
   context,
   scope,
-  collections,
+  registrations,
 }: {
   request: Request;
   context: Readonly<RouterContextProvider>;
   scope: BackofficeContextScope;
-  collections: readonly LoadedCollection[];
-}): Promise<{ sources: FilesExplorerSourceSnapshot[]; error: string | null }> {
-  const hasUploadSynchronization = collections.some(
-    ({ registration }) => registration.clientSynchronization?.kind === "upload",
+  registrations: readonly FilesOverviewCollection[];
+}): Promise<{ source: UploadReplicaSource | null; error: string | null }> {
+  const hasUploadSynchronization = registrations.some(
+    (registration) => registration.clientSynchronization?.kind === "upload",
   );
   if (!hasUploadSynchronization || !isBackofficeRoutableScope(scope)) {
-    return { sources: collections.map(({ source }) => source), error: null };
+    return { source: null, error: null };
   }
 
   try {
-    const source = {
-      scope,
-      adapterIdentity: await fetchUploadAdapterIdentity(request, context, scope),
-    } satisfies UploadReplicaSource;
-
     return {
-      sources: collections.map(({ registration, source: fileSource }) => {
-        const synchronization = registration.clientSynchronization;
-        return synchronization?.kind === "upload"
-          ? {
-              ...fileSource,
-              synchronization: {
-                kind: "upload" as const,
-                source,
-              },
-            }
-          : fileSource;
-      }),
+      source: {
+        scope,
+        adapterIdentity: await fetchUploadAdapterIdentity(request, context, scope),
+      },
       error: null,
     };
   } catch (error) {
     return {
-      sources: collections.map(({ source }) => source),
+      source: null,
       error:
         error instanceof Error
           ? `Workspace local synchronization is unavailable: ${error.message}`
@@ -286,9 +293,12 @@ function findCollectionSelection(
     }
 
     const relativePath = selectedPath.slice(rootPath.length + 1).replace(/\/$/u, "");
-    const entry = collection.source.tree.entries.find(
-      (candidate) => candidate.path === relativePath,
-    );
+    const { listing } = collection.source;
+    // A synchronized collection's files are listed in the browser, so its paths are not found here.
+    const entry =
+      listing.status === "listed"
+        ? listing.tree.entries.find((candidate) => candidate.path === relativePath)
+        : undefined;
     if (!entry) {
       return null;
     }
@@ -326,6 +336,7 @@ async function readSelectedTextContent(
   return {
     path: `${selection.source.rootPath}/${selection.relativePath}`,
     text: await new Response(content.body).text(),
+    contentType: content.contentType,
   };
 }
 
@@ -335,8 +346,8 @@ async function readSynchronizedTextContent(
   selectedPath: string,
 ): Promise<FilesExplorerSelectedContent | null> {
   const collection = collections.find(
-    ({ registration, source }) =>
-      registration.clientSynchronization && selectedPath.startsWith(`${source.rootPath}/`),
+    ({ source }) =>
+      source.synchronization !== undefined && selectedPath.startsWith(`${source.rootPath}/`),
   );
   if (!collection || selectedPath.endsWith("/")) {
     return null;
@@ -360,6 +371,7 @@ async function readSynchronizedTextContent(
   return {
     path: selectedPath,
     text: await new Response(content.body).text(),
+    contentType: content.contentType,
   };
 }
 

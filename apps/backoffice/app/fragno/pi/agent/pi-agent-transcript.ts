@@ -1,5 +1,5 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { CodemodeCallSubject, PiAgentConfig } from "@leyway/api/v0/pi";
+import type { CodemodeCallSubject, PiAgentConfig, PiArchivedSubagents } from "@leyway/api/v0/pi";
 import {
   getCodemodeCallsDetail,
   isCodemodeTool,
@@ -17,12 +17,16 @@ import type { Message } from "@earendil-works/pi-ai";
 import {
   AssistantEntry,
   defineDoc,
+  StorageRequestError,
   ToolResultEntry,
   UserEntry,
+  type Conversation,
   type Cursor,
   type EntryId,
   type EntryRecord,
   type Harness,
+  type JsonObject,
+  type Storage,
 } from "@earendil-works/pi-durable";
 
 import type { BlobsCommands, FetchCommands } from "@/backoffice-runtime/object-registry";
@@ -30,7 +34,14 @@ import { isSuccessStatus } from "@/fragno/runtime-tools/runtime-errors";
 import { createUploadRouteCaller } from "@/fragno/upload-server";
 import { parseFrontmatter } from "@/lib/frontmatter";
 
+import type { PiSubagentArchivePage } from "./pi-agent-contract";
 import { formatPiAgentName } from "./pi-agent-name";
+import {
+  nextSettledPiSubagent,
+  scanEndedPiSubagents,
+  settledPiSubagentsThrough,
+  type PiEndedSubagent,
+} from "./pi-agent-subagents";
 
 const ENTRY_PAGE_SIZE = 256;
 // A first pass over a long conversation writes its history a bounded batch at a time, so the alarm
@@ -50,6 +61,8 @@ const MAX_FRONTMATTER_BYTES = 1_024;
 // A part of an archive is assembled in memory and stored in one request, so it stays well within an
 // object's memory and a request's size.
 const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
+// Ended subagents `archiveSubagents` archives at once, each whole, so a call stays short.
+const SUBAGENT_ARCHIVE_PAGE_SIZE = 8;
 
 /**
  * A finished UTC day of the conversation, by the entries it holds, with the part of its archive to
@@ -76,6 +89,14 @@ type TranscriptProgress = {
   partFirstEntryId: number;
 };
 
+/**
+ * How far subagents' transcripts got: every subagent anchor up to Pi ID `through` ended, and was
+ * transcribed or ended before the agent transcribed subagents; null before the first. The next
+ * one's archive continues with part `nextPart`, from entry `nextEntryId`; its prose is written with
+ * the first.
+ */
+type SubagentArchiveProgress = { through: number | null; nextPart: number; nextEntryId: number };
+
 type PiAgentTranscriptState = {
   /** Null before the first entry. */
   written: TranscriptProgress | null;
@@ -83,17 +104,23 @@ type PiAgentTranscriptState = {
   unarchived: TranscriptDay[];
   /** Passes that failed since the last that did not. */
   failures: number;
+  /** Null until the agent opens, which passes the subagents that ended before (see `start`). */
+  subagents: SubagentArchiveProgress | null;
 };
 
 const PiAgentTranscriptDoc = defineDoc<PiAgentTranscriptState>({
   kind: "backoffice.pi.transcript",
-  version: 3,
+  version: 4,
   scope: "session",
   checkpointWhen: (_value, _ops, { deltasSinceBase }) => deltasSinceBase >= 31,
-  initial: () => ({ written: null, unarchived: [], failures: 0 }),
+  initial: () => ({ written: null, unarchived: [], failures: 0, subagents: null }),
   // Version 1 kept no part's first entry; a later part's then starts at the newest written.
   // Versions before 3 archived a day at once, so a day waiting starts with its first part.
-  migrate: (value) => {
+  // Versions before 4 archived no subagents.
+  migrate: (value, fromVersion) => {
+    if (fromVersion === 3) {
+      return { ...(value as Omit<PiAgentTranscriptState, "subagents">), subagents: null };
+    }
     const { written, unarchived } = value as {
       written: TranscriptProgress | Omit<TranscriptProgress, "partFirstEntryId"> | null;
       unarchived: Pick<TranscriptDay, "date" | "firstEntryId" | "lastEntryId">[];
@@ -113,12 +140,21 @@ const PiAgentTranscriptDoc = defineDoc<PiAgentTranscriptState>({
         nextEntryId: day.firstEntryId,
       })),
       failures: 0,
+      subagents: null,
     };
   },
 });
 
 function transcriptKey(agentName: string, date: string, part: number, extension: string) {
   return `agents/${agentName}/transcript/${date}${part === 1 ? "" : `-${part}`}.${extension}`;
+}
+
+/**
+ * A subagent's prose or archive, by its anchor's Pi ID: a request ID may be any text, too long or
+ * with characters a key cannot hold, and the files name it.
+ */
+function subagentKey(agentName: string, taskId: number, part: number, extension: string) {
+  return `agents/${agentName}/subagents/${taskId}${part === 1 ? "" : `-${part}`}.${extension}`;
 }
 
 function utcDate(epochMs: number) {
@@ -218,7 +254,7 @@ function toolCallBlock({ name, arguments: input }: ToolCall) {
     dependencies.length === 0 ? "" : `Dependencies: ${dependencies.join(", ")}\n\n`,
     fenced(cut ? shown.slice(0, MAX_BLOCK_CHARACTERS) : shown, code === null ? "json" : "js"),
     cut
-      ? `\nCut at ${MAX_BLOCK_CHARACTERS} of ${shown.length} characters; the day's archive holds all of it.\n`
+      ? `\nCut at ${MAX_BLOCK_CHARACTERS} of ${shown.length} characters; the archive holds all of it.\n`
       : "",
   ].join("");
 }
@@ -228,9 +264,10 @@ function toolCallBlock({ name, arguments: input }: ToolCall) {
  * full input of each tool it called, and what failed when a tool ran: the input already says what
  * it meant to do. Thinking, tool output, and
  * bookkeeping are left out. An answer a stop cut short is left out too, since recovery repeats it.
- * Each block is clipped, so it always fits a part of its own.
+ * Each block is clipped, so it always fits a part of its own. People's messages are headed
+ * `asker`: a subagent's only one is its task.
  */
-function proseOf(entry: EntryRecord, agentName: string): string[] {
+function proseOf(entry: EntryRecord, agentName: string, asker: "User" | "Task"): string[] {
   const [message] = entry.model ?? [];
   if (message === undefined) {
     return [];
@@ -240,7 +277,7 @@ function proseOf(entry: EntryRecord, agentName: string): string[] {
     // Each event a turn handles has an entry of its own; the request only names them.
     return text === "" || parsePiNotificationRequest(text)
       ? []
-      : [`${heading(message, "User")}${clip(text, MAX_BLOCK_CHARACTERS)}\n`];
+      : [`${heading(message, asker)}${clip(text, MAX_BLOCK_CHARACTERS)}\n`];
   }
   if (entry.kind === PI_NOTIFICATION_ENTRY_KIND && message.role === "user") {
     const { event } = entry.data as PiAgentNotification;
@@ -318,6 +355,24 @@ type TranscriptFrontmatter = {
   firstEntryId: number;
   lastEntryId: number;
   updatedAt: string;
+  archive: string;
+};
+
+/**
+ * A subagent's transcript file's frontmatter: who asked, how the subagent ended, and, as a day's
+ * file does, the entries the file covers and its archive's first blob. Nothing in it changes, so a
+ * file written again is the same.
+ */
+type SubagentTranscriptFrontmatter = {
+  agent: string;
+  scope: string;
+  requestId: string;
+  askedBy: PiEndedSubagent["summary"]["askedBy"]["kind"];
+  status: PiEndedSubagent["summary"]["state"]["status"];
+  startedAt: string;
+  part: number;
+  firstEntryId: number;
+  lastEntryId: number;
   archive: string;
 };
 
@@ -444,17 +499,22 @@ function splitByDay(
  * the workspace at `agents/<agentName>/transcript/<date>.md`, a file per UTC day, written as the
  * conversation grows; and each finished day's entries, as JSONL blobs under the same keys. A day
  * whose prose outgrows a workspace file continues in `<date>-2.md`, and so on, as does an archive
- * past 8 MiB. Subagents' conversations are not transcribed.
+ * past 8 MiB. Each subagent's conversation, once it ended, is transcribed the same way, its prose
+ * at `agents/<agentName>/subagents/<anchor>.md` and its entries at `<anchor>.jsonl`; subagents that
+ * ended before the agent transcribed them are left to `archiveSubagents`.
  *
  * Each pass writes the entries since the last, in order, and stores at most one part of a finished
- * day's archive, then says when it wants the next: right away while it is behind, later after a
- * failure, which it reports, or never. Each write names the revision it read, so it never
- * overwrites an edit, and records how far it got in the file it writes, so one that landed but went
- * unrecorded is not repeated. Passes must not overlap.
+ * day's archive and one of an ended subagent's, with that subagent's prose when it starts it, then
+ * says when it wants the next: right away while
+ * it is behind, later after a failure, which it reports, or never. Each write names the revision it
+ * read, so it never overwrites an edit, and records how far it got in the file it writes, so one
+ * that landed but went unrecorded is not repeated. Passes, and `archiveSubagents`, run one at a
+ * time.
  */
 export function createPiAgentTranscript(input: {
   config: PiAgentConfig;
   harness: Harness;
+  storage: Storage;
   /** The scope's Upload object; null where the scope has no workspace. */
   workspace: FetchCommands | null;
   /** The scope's Blobs object; null where the scope has no blobs. */
@@ -464,9 +524,20 @@ export function createPiAgentTranscript(input: {
 }): {
   start: (context: Context) => Promise<void>;
   writeTranscript: (context: Context) => Promise<{ nextPassAt: number | null }>;
+  archiveSubagents: (cursor: Cursor | null, context: Context) => Promise<PiSubagentArchivePage>;
 } {
-  const { config, harness, workspace, blobs } = input;
+  const { config, harness, storage, workspace, blobs } = input;
   const { agentName } = config;
+
+  // The alarm's passes and `archiveSubagents` write the same files and blobs, which two writers
+  // fail at together: a second create finds the file there, and a second upload of a key discards
+  // the first before it completes. Everything this agent writes runs here, one at a time.
+  let writing: Promise<unknown> = Promise.resolve();
+  function oneAtATime<T>(write: () => Promise<T>): Promise<T> {
+    const written = writing.then(write);
+    writing = written.catch(() => {});
+    return written;
+  }
 
   /**
    * Appends the entries' prose to the day's part `from.part`, which starts at
@@ -537,7 +608,10 @@ export function createPiAgentTranscript(input: {
       if (landed !== null && entry.id <= landed) {
         continue;
       }
-      const blocks = proseOf(entry, agentName).map((block) => ({ block, size: byteLength(block) }));
+      const blocks = proseOf(entry, agentName, "User").map((block) => ({
+        block,
+        size: byteLength(block),
+      }));
       const entrySize = blocks.reduce((total, block) => total + block.size, 0);
       for (const [index, block] of blocks.entries()) {
         // An entry starts the next part when this one cannot hold all of it, so only one too large
@@ -577,36 +651,32 @@ export function createPiAgentTranscript(input: {
   }
 
   /**
-   * Stores the day's archive part `day.nextPart`, from `day.nextEntryId` until it holds 8 MiB or the
-   * day ends, and returns the day as it then waits, or null once it is archived. A scope whose
-   * blobs are not configured has nowhere to keep it, which also returns null.
+   * Stores part `part` of an archive at `key`: `header`, then the conversation's entries from
+   * `range.from` through `range.through`, all of them for null, until the part holds 8 MiB. Returns
+   * the entry the next part starts at, null once the entries are stored; `unconfigured` where the
+   * deployment has no blobs. The bytes depend only on the entries, so storing a part again changes
+   * nothing.
    */
-  async function archivePart(
+  async function storeArchivePart(
     blobStore: Pick<BlobsCommands, "storeBlob">,
-    day: TranscriptDay,
+    conversation: Conversation,
+    key: string,
+    header: JsonObject,
+    range: { from: number; through: number | null },
     context: Context,
-  ): Promise<TranscriptDay | null> {
-    const root = await harness.root(context);
+  ): Promise<{ nextEntryId: number | null } | "unconfigured"> {
     const encoder = new TextEncoder();
-    const header = encoder.encode(
-      `${JSON.stringify({
-        type: "pi-durable-agent",
-        version: 3,
-        order: "oldest-first",
-        agent: { agentName, scope: config.scope },
-        day: day.date,
-      })}\n`,
-    );
-    const lines: Uint8Array[] = [header];
-    let size = header.byteLength;
+    const headerLine = encoder.encode(`${JSON.stringify(header)}\n`);
+    const lines: Uint8Array[] = [headerLine];
+    let size = headerLine.byteLength;
     let nextEntryId: number | null = null;
     let cursor: Cursor | undefined;
     do {
-      const page = await root.entries(
+      const page = await conversation.entries(
         {
           order: "ascending",
-          minEntryId: day.nextEntryId as EntryId,
-          maxEntryId: day.lastEntryId as EntryId,
+          minEntryId: range.from as EntryId,
+          ...(range.through === null ? {} : { maxEntryId: range.through as EntryId }),
         },
         ENTRY_PAGE_SIZE,
         cursor,
@@ -630,14 +700,254 @@ export function createPiAgentTranscript(input: {
       bytes.set(line, offset);
       offset += line.byteLength;
     }
-    const stored = await blobStore.storeBlob({
-      key: transcriptKey(agentName, day.date, day.nextPart, "jsonl"),
-      contentType: "application/x-ndjson",
-      bytes,
-    });
-    return stored === "stored" && nextEntryId !== null
-      ? { ...day, nextPart: day.nextPart + 1, nextEntryId }
+    const stored = await blobStore.storeBlob({ key, contentType: "application/x-ndjson", bytes });
+    return stored === "stored" ? { nextEntryId } : "unconfigured";
+  }
+
+  /**
+   * Stores the day's archive part `day.nextPart`, from `day.nextEntryId` until it holds 8 MiB or the
+   * day ends, and returns the day as it then waits, or null once it is archived. A scope whose
+   * blobs are not configured has nowhere to keep it, which also returns null.
+   */
+  async function archivePart(
+    blobStore: Pick<BlobsCommands, "storeBlob">,
+    day: TranscriptDay,
+    context: Context,
+  ): Promise<TranscriptDay | null> {
+    const stored = await storeArchivePart(
+      blobStore,
+      await harness.root(context),
+      transcriptKey(agentName, day.date, day.nextPart, "jsonl"),
+      {
+        type: "pi-durable-agent",
+        version: 3,
+        order: "oldest-first",
+        agent: { agentName, scope: config.scope },
+        day: day.date,
+      },
+      { from: day.nextEntryId, through: day.lastEntryId },
+      context,
+    );
+    return stored !== "unconfigured" && stored.nextEntryId !== null
+      ? { ...day, nextPart: day.nextPart + 1, nextEntryId: stored.nextEntryId }
       : null;
+  }
+
+  async function subagentConversation(
+    subagent: PiEndedSubagent,
+    context: Context,
+  ): Promise<Conversation> {
+    const conversation = await harness.conversation(subagent.conversationId, context);
+    if (conversation === undefined) {
+      throw new Error(`Subagent ${subagent.summary.requestId}'s conversation is missing.`);
+    }
+    return conversation;
+  }
+
+  /** Stores part `part` of the ended subagent's archive, from entry `from`; see `storeArchivePart`. */
+  async function storeSubagentPart(
+    blobStore: Pick<BlobsCommands, "storeBlob">,
+    subagent: PiEndedSubagent,
+    part: number,
+    from: number,
+    context: Context,
+  ): Promise<{ nextEntryId: number | null } | "unconfigured"> {
+    return await storeArchivePart(
+      blobStore,
+      await subagentConversation(subagent, context),
+      subagentKey(agentName, subagent.taskId, part, "jsonl"),
+      {
+        type: "pi-durable-subagent",
+        version: 1,
+        order: "oldest-first",
+        agent: { agentName, scope: config.scope },
+        subagent: subagent.summary,
+      },
+      { from, through: null },
+      context,
+    );
+  }
+
+  /**
+   * Writes the ended subagent's prose, as a day's is written, to the workspace at
+   * `agents/<agentName>/subagents/<anchor>.md`, continuing in `-2.md` and on past a workspace
+   * file's size, and returns the parts' keys. A part that exists stays as it is: an earlier pass or
+   * call wrote it, or someone edited it since.
+   */
+  async function writeSubagentProse(
+    files: FetchCommands,
+    subagent: PiEndedSubagent,
+    context: Context,
+  ): Promise<string[]> {
+    const { summary, taskId } = subagent;
+    const title = (part: number) =>
+      `# ${formatPiAgentName(agentName)} · subagent ${summary.requestId}${part === 1 ? "" : ` (part ${part})`}\n`;
+    const keys: string[] = [];
+    let current = {
+      part: 1,
+      body: title(1),
+      firstEntryId: null as number | null,
+      lastEntryId: 0,
+      appended: false,
+    };
+    let size = byteLength(current.body);
+    const write = async () => {
+      if (current.firstEntryId === null) {
+        return;
+      }
+      const key = subagentKey(agentName, taskId, current.part, "md");
+      keys.push(key);
+      if ((await readWorkspaceFile(files, key)) !== null) {
+        return;
+      }
+      const frontmatter: SubagentTranscriptFrontmatter = {
+        agent: agentName,
+        scope: backofficeScopePathSegment(config.scope),
+        requestId: summary.requestId,
+        askedBy: summary.askedBy.kind,
+        status: summary.state.status,
+        startedAt: summary.state.startedAt,
+        part: current.part,
+        firstEntryId: current.firstEntryId,
+        lastEntryId: current.lastEntryId,
+        archive: subagentKey(agentName, taskId, 1, "jsonl"),
+      };
+      // Written only where there is none, so a part someone edited since keeps their edit.
+      await writeWorkspaceFile(
+        files,
+        key,
+        `---\n${stringifyYaml(frontmatter)}---\n\n${current.body.trim()}\n`,
+        { kind: "absent" },
+      );
+    };
+    const conversation = await subagentConversation(subagent, context);
+    let cursor: Cursor | undefined;
+    do {
+      const page = await conversation.entries(
+        { order: "ascending" },
+        ENTRY_PAGE_SIZE,
+        cursor,
+        context,
+      );
+      for (const entry of page.items) {
+        const blocks = proseOf(entry, agentName, "Task").map((block) => ({
+          block,
+          size: byteLength(block),
+        }));
+        const entrySize = blocks.reduce((total, block) => total + block.size, 0);
+        current.firstEntryId ??= entry.id;
+        for (const [index, block] of blocks.entries()) {
+          // As a day's: an entry starts the next part when this one cannot hold all of it, and
+          // only one too large for a part splits.
+          const needed = index === 0 ? entrySize : block.size;
+          if (current.appended && size + needed + MAX_FRONTMATTER_BYTES > STATE_FILE_MAX_BYTES) {
+            await write();
+            current = {
+              part: current.part + 1,
+              body: title(current.part + 1),
+              firstEntryId: entry.id,
+              lastEntryId: entry.id,
+              appended: false,
+            };
+            size = byteLength(current.body);
+          }
+          current.body += block.block;
+          current.appended = true;
+          size += block.size;
+        }
+        current.lastEntryId = entry.id;
+      }
+      cursor = page.next;
+    } while (cursor !== undefined);
+    await write();
+    return keys;
+  }
+
+  /**
+   * Writes the oldest ended subagent's prose that waits, with the first part of its archive, or
+   * the next part of its archive, or passes one that said nothing; returns whether it did.
+   */
+  async function passSubagent(context: Context): Promise<boolean> {
+    const { subagents: progress } = await readState(context);
+    if (progress === null) {
+      return false;
+    }
+    const next = await nextSettledPiSubagent(storage, progress.through, context);
+    if (next === null) {
+      return false;
+    }
+    if (next.subagent !== null && progress.nextPart === 1 && workspace !== null) {
+      await writeSubagentProse(workspace, next.subagent, context);
+    }
+    const stored =
+      next.subagent === null || blobs === null
+        ? null
+        : await storeSubagentPart(
+            blobs,
+            next.subagent,
+            progress.nextPart,
+            progress.nextEntryId,
+            context,
+          );
+    // A subagent that said nothing, or a scope without blobs, has no archive to store.
+    const subagents: SubagentArchiveProgress =
+      stored === null || stored === "unconfigured" || stored.nextEntryId === null
+        ? { through: next.taskId, nextPart: 1, nextEntryId: 0 }
+        : { ...progress, nextPart: progress.nextPart + 1, nextEntryId: stored.nextEntryId };
+    await harness.commit(async (tx) => {
+      (await tx.doc(PiAgentTranscriptDoc)).subagents = subagents;
+    }, context);
+    return true;
+  }
+
+  /**
+   * Stores the whole archive of each ended subagent on a page of their anchors, oldest first, from
+   * `cursor`, which a page before left, or from the oldest; see `pi.agent.archiveSubagents`. It
+   * keeps no record, and runs between passes, never beside one.
+   */
+  async function archiveSubagents(
+    cursor: Cursor | null,
+    context: Context,
+  ): Promise<PiSubagentArchivePage> {
+    if (blobs === null) {
+      return { type: "unconfigured" };
+    }
+    let page: Awaited<ReturnType<typeof scanEndedPiSubagents>>;
+    try {
+      page = await scanEndedPiSubagents(storage, cursor, SUBAGENT_ARCHIVE_PAGE_SIZE, context);
+    } catch (error) {
+      // Pi refuses a cursor its scans never gave.
+      if (error instanceof StorageRequestError) {
+        return { type: "invalidCursor" };
+      }
+      throw error;
+    }
+    const archived: PiArchivedSubagents["archived"] = [];
+    for (const subagent of page.subagents) {
+      const transcript =
+        workspace === null ? [] : await writeSubagentProse(workspace, subagent, context);
+      const archive: string[] = [];
+      let from: number | null = 0;
+      while (from !== null) {
+        const part = archive.length + 1;
+        const stored = await storeSubagentPart(blobs, subagent, part, from, context);
+        if (stored === "unconfigured") {
+          return { type: "unconfigured" };
+        }
+        archive.push(subagentKey(agentName, subagent.taskId, part, "jsonl"));
+        from = stored.nextEntryId;
+      }
+      archived.push({
+        requestId: subagent.summary.requestId,
+        transcript: transcript.map((key) => `/workspace/${key}`),
+        archive,
+      });
+    }
+    return {
+      type: "archived",
+      archived,
+      next: page.next === null ? null : JSON.stringify(page.next),
+    };
   }
 
   /** Writes the entries since the last pass, and returns whether more wait. */
@@ -725,6 +1035,7 @@ export function createPiAgentTranscript(input: {
         written: null,
         unarchived: [],
         failures: 0,
+        subagents: null,
       }
     );
   }
@@ -732,22 +1043,26 @@ export function createPiAgentTranscript(input: {
   /**
    * Creates the transcript's record as the agent opens. A record created later would take an ID from
    * the sequence a turn's entries and tasks share, at a point a replay after a crash need not
-   * repeat, and the replay's IDs, its billing event's among them, would no longer match.
+   * repeat, and the replay's IDs, its billing event's among them, would no longer match. Subagents
+   * that ended before the agent archived subagents are passed, and left to `archiveSubagents`.
    */
   async function start(context: Context): Promise<void> {
-    if ((await harness.snapshot(PiAgentTranscriptDoc, context)) === undefined) {
-      await harness.commit(async (tx) => {
-        await tx.doc(PiAgentTranscriptDoc);
-      }, context);
+    const state = await harness.snapshot(PiAgentTranscriptDoc, context);
+    if (state !== undefined && state.subagents !== null) {
+      return;
     }
+    const through = await settledPiSubagentsThrough(storage, context);
+    await harness.commit(async (tx) => {
+      (await tx.doc(PiAgentTranscriptDoc)).subagents = { through, nextPart: 1, nextEntryId: 0 };
+    }, context);
   }
 
   async function writeTranscript(context: Context): Promise<{ nextPassAt: number | null }> {
-    if (workspace === null) {
+    if (workspace === null && blobs === null) {
       return { nextPassAt: null };
     }
     try {
-      const behind = await writeProse(workspace, context);
+      const behind = workspace === null ? false : await writeProse(workspace, context);
       // One part of a finished day per pass, so catching up never holds the alarm for long.
       const { unarchived, failures } = await readState(context);
       const [finished] = unarchived;
@@ -761,12 +1076,23 @@ export function createPiAgentTranscript(input: {
           : waiting === null
             ? unarchived.slice(1)
             : [waiting, ...unarchived.slice(1)];
-      if (finished !== undefined || failures > 0) {
+      // Recorded before the subagent's part, so a day stored is never stored again when that fails.
+      if (finished !== undefined) {
         await harness.commit(async (tx) => {
-          Object.assign(await tx.doc(PiAgentTranscriptDoc), { unarchived: remaining, failures: 0 });
+          (await tx.doc(PiAgentTranscriptDoc)).unarchived = remaining;
         }, context);
       }
-      return { nextPassAt: behind || remaining.length > 0 ? input.nowEpochMs() : null };
+      // And one part of an ended subagent's.
+      const passedSubagent = await passSubagent(context);
+      // Only a pass that failed nowhere ends the retries, so their delay keeps growing meanwhile.
+      if (failures > 0) {
+        await harness.commit(async (tx) => {
+          (await tx.doc(PiAgentTranscriptDoc)).failures = 0;
+        }, context);
+      }
+      return {
+        nextPassAt: behind || remaining.length > 0 || passedSubagent ? input.nowEpochMs() : null,
+      };
     } catch (error) {
       input.report(error);
       // A failure that cannot be counted is not retried, so a broken agent does not wake forever.
@@ -778,5 +1104,9 @@ export function createPiAgentTranscript(input: {
     }
   }
 
-  return { start, writeTranscript };
+  return {
+    start,
+    writeTranscript: (context) => oneAtATime(() => writeTranscript(context)),
+    archiveSubagents: (cursor, context) => oneAtATime(() => archiveSubagents(cursor, context)),
+  };
 }

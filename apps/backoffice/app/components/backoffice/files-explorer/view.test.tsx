@@ -33,16 +33,19 @@ function FilesExplorerView(
 }
 
 const source: FilesExplorerSource = {
-  tree: createFileTree([
-    {
-      kind: "file",
-      path: "1.0.0/README.md",
-      sizeBytes: 20,
-      contentType: "text/markdown",
-      updatedAt: null,
-      metadata: null,
-    },
-  ]),
+  listing: {
+    status: "listed",
+    tree: createFileTree([
+      {
+        kind: "file",
+        path: "1.0.0/README.md",
+        sizeBytes: 20,
+        contentType: "text/markdown",
+        updatedAt: null,
+        metadata: null,
+      },
+    ]),
+  },
   rootPath: "/package",
   rootTitle: "Published versions",
 };
@@ -54,7 +57,7 @@ describe("FilesExplorerView", () => {
         <FilesExplorerView
           sources={[source]}
           selectedPath={filePath}
-          selectedContent={{ path: filePath, text: "# Published package" }}
+          selectedContent={{ path: filePath, text: "# Published package", contentType: null }}
           loadError={null}
           treeAriaLabel="Marketplace package files"
           rootSelection="detail"
@@ -96,16 +99,19 @@ describe("FilesExplorerView", () => {
         <FilesExplorerViewComponent
           sources={[
             {
-              tree: createFileTree([
-                {
-                  kind: "file",
-                  path: "automations/telegram-user-linking.workflow.js",
-                  sizeBytes: 128,
-                  contentType: "text/javascript",
-                  updatedAt: null,
-                  metadata: null,
-                },
-              ]),
+              listing: {
+                status: "listed",
+                tree: createFileTree([
+                  {
+                    kind: "file",
+                    path: "automations/telegram-user-linking.workflow.js",
+                    sizeBytes: 128,
+                    contentType: "text/javascript",
+                    updatedAt: null,
+                    metadata: null,
+                  },
+                ]),
+              },
               rootPath: "/workspace",
               rootTitle: "Workspace",
             },
@@ -114,6 +120,7 @@ describe("FilesExplorerView", () => {
           selectedContent={{
             path: workflowPath,
             text: 'defineWorkflow({ name: "telegram-user-linking" }, async () => {});',
+            contentType: null,
           }}
           loadError={null}
           buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
@@ -153,16 +160,19 @@ describe("FilesExplorerView", () => {
           sources={[
             {
               ...source,
-              tree: createFileTree([
-                {
-                  kind: "file",
-                  path: "1.0.0/README.md",
-                  sizeBytes: 20,
-                  contentType: "text/markdown",
-                  updatedAt: "2026-01-01T12:00:00.000Z",
-                  metadata: null,
-                },
-              ]),
+              listing: {
+                status: "listed",
+                tree: createFileTree([
+                  {
+                    kind: "file",
+                    path: "1.0.0/README.md",
+                    sizeBytes: 20,
+                    contentType: "text/markdown",
+                    updatedAt: "2026-01-01T12:00:00.000Z",
+                    metadata: null,
+                  },
+                ]),
+              },
             },
           ]}
           selectedPath={filePath}
@@ -182,26 +192,29 @@ describe("FilesExplorerView", () => {
           sources={[
             {
               ...source,
-              tree: createFileTree([
-                {
-                  kind: "file",
-                  path: "1.0.0/README.md",
-                  sizeBytes: 20,
-                  contentType: "text/markdown",
-                  updatedAt: null,
-                  metadata: {
-                    filename: "README.md",
-                    status: "ready",
-                    visibility: "public",
-                    createdAt: "2026-01-01T00:00:00.000Z",
-                    previewUrl: "/preview/README.md",
-                    fileKey: "internal/README.md",
-                    uploadId: "upload-internal",
-                    uploaderId: "user-internal",
-                    customInternalValue: "hidden",
+              listing: {
+                status: "listed",
+                tree: createFileTree([
+                  {
+                    kind: "file",
+                    path: "1.0.0/README.md",
+                    sizeBytes: 20,
+                    contentType: "text/markdown",
+                    updatedAt: null,
+                    metadata: {
+                      filename: "README.md",
+                      status: "ready",
+                      visibility: "public",
+                      createdAt: "2026-01-01T00:00:00.000Z",
+                      previewUrl: "/preview/README.md",
+                      fileKey: "internal/README.md",
+                      uploadId: "upload-internal",
+                      uploaderId: "user-internal",
+                      customInternalValue: "hidden",
+                    },
                   },
-                },
-              ]),
+                ]),
+              },
             },
           ]}
           selectedPath={filePath}
@@ -221,16 +234,19 @@ describe("FilesExplorerView", () => {
   test("supports route-owned default root expansion", () => {
     const workspaceFilePath = "/workspace/private.txt";
     const workspaceSource: FilesExplorerSource = {
-      tree: createFileTree([
-        {
-          kind: "file",
-          path: "private.txt",
-          sizeBytes: 7,
-          contentType: "text/plain",
-          updatedAt: null,
-          metadata: null,
-        },
-      ]),
+      listing: {
+        status: "listed",
+        tree: createFileTree([
+          {
+            kind: "file",
+            path: "private.txt",
+            sizeBytes: 7,
+            contentType: "text/plain",
+            updatedAt: null,
+            metadata: null,
+          },
+        ]),
+      },
       rootPath: "/workspace",
       rootTitle: "Workspace",
     };
@@ -266,16 +282,19 @@ describe("FilesExplorerView", () => {
 
   test("toggles a root by clicking the root itself", () => {
     const workspaceSource: FilesExplorerSource = {
-      tree: createFileTree([
-        {
-          kind: "file",
-          path: "visible.txt",
-          sizeBytes: 7,
-          contentType: "text/plain",
-          updatedAt: null,
-          metadata: null,
-        },
-      ]),
+      listing: {
+        status: "listed",
+        tree: createFileTree([
+          {
+            kind: "file",
+            path: "visible.txt",
+            sizeBytes: 7,
+            contentType: "text/plain",
+            updatedAt: null,
+            metadata: null,
+          },
+        ]),
+      },
       rootPath: "/workspace",
       rootTitle: "Workspace",
     };
@@ -375,24 +394,27 @@ describe("FilesExplorerView", () => {
   test("navigates to unrelated folders while a file is selected", () => {
     const nestedSource: FilesExplorerSource = {
       ...createNestedWorkspaceSource(),
-      tree: createFileTree([
-        {
-          kind: "file",
-          path: "notes/todo.txt",
-          sizeBytes: 4,
-          contentType: "text/plain",
-          updatedAt: null,
-          metadata: null,
-        },
-        {
-          kind: "file",
-          path: "archive/done.txt",
-          sizeBytes: 4,
-          contentType: "text/plain",
-          updatedAt: null,
-          metadata: null,
-        },
-      ]),
+      listing: {
+        status: "listed",
+        tree: createFileTree([
+          {
+            kind: "file",
+            path: "notes/todo.txt",
+            sizeBytes: 4,
+            contentType: "text/plain",
+            updatedAt: null,
+            metadata: null,
+          },
+          {
+            kind: "file",
+            path: "archive/done.txt",
+            sizeBytes: 4,
+            contentType: "text/plain",
+            updatedAt: null,
+            metadata: null,
+          },
+        ]),
+      },
     };
     render(
       <ExplorerHarness source={nestedSource} initialSelectedPath="/workspace/notes/todo.txt" />,
@@ -410,24 +432,27 @@ describe("FilesExplorerView", () => {
           sources={[
             {
               ...source,
-              tree: createFileTree([
-                {
-                  kind: "file",
-                  path: "1.0.0/README.md",
-                  sizeBytes: 20,
-                  contentType: "text/markdown",
-                  updatedAt: null,
-                  metadata: null,
-                },
-                {
-                  kind: "file",
-                  path: "1.0.0/LICENSE.txt",
-                  sizeBytes: 12,
-                  contentType: "text/plain",
-                  updatedAt: null,
-                  metadata: null,
-                },
-              ]),
+              listing: {
+                status: "listed",
+                tree: createFileTree([
+                  {
+                    kind: "file",
+                    path: "1.0.0/README.md",
+                    sizeBytes: 20,
+                    contentType: "text/markdown",
+                    updatedAt: null,
+                    metadata: null,
+                  },
+                  {
+                    kind: "file",
+                    path: "1.0.0/LICENSE.txt",
+                    sizeBytes: 12,
+                    contentType: "text/plain",
+                    updatedAt: null,
+                    metadata: null,
+                  },
+                ]),
+              },
             },
           ]}
           selectedPath={filePath}
@@ -543,16 +568,19 @@ describe("FilesExplorerView", () => {
 });
 function createNestedWorkspaceSource(): FilesExplorerSource {
   return {
-    tree: createFileTree([
-      {
-        kind: "file",
-        path: "notes/todo.txt",
-        sizeBytes: 4,
-        contentType: "text/plain",
-        updatedAt: null,
-        metadata: null,
-      },
-    ]),
+    listing: {
+      status: "listed",
+      tree: createFileTree([
+        {
+          kind: "file",
+          path: "notes/todo.txt",
+          sizeBytes: 4,
+          contentType: "text/plain",
+          updatedAt: null,
+          metadata: null,
+        },
+      ]),
+    },
     rootPath: "/workspace",
     rootTitle: "Workspace",
   };

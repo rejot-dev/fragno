@@ -83,6 +83,7 @@ describe("files explorer route data", () => {
     expect(result.selectedContent).toEqual({
       path: "/workspace/automations/example.workflow.js",
       text: "export default {};",
+      contentType: "text/javascript",
     });
     assert(result.loadError === null);
   });
@@ -229,11 +230,14 @@ describe("files explorer route data", () => {
       requestedPath: "/workspace/reports/q3.csv",
     });
 
-    expect(result.sources.map((source) => source.tree)).toEqual([{ entries: [] }]);
+    expect(result.sources.map((source) => source.listing)).toEqual([
+      { status: "loading", fraction: null, error: null },
+    ]);
     assert(result.selectedPath === "/workspace/reports/q3.csv");
     expect(result.selectedContent).toEqual({
       path: "/workspace/reports/q3.csv",
       text: "month,total",
+      contentType: "text/csv",
     });
     assert(result.loadError === null);
   });

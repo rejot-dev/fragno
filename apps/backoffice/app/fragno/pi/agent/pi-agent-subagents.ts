@@ -489,7 +489,7 @@ export async function listPiSubagents(
 }
 
 /** Every status a live task is in. */
-const LIVE_TASK_STATUSES = ["pending", "running", "sleeping", "completing"] as const;
+const LIVE_TASK_STATUSES = ["pending", "running", "waiting", "sleeping", "completing"] as const;
 
 /**
  * The running subagents whose anchors have Pi IDs up to `through`, which a page of the newest
@@ -518,4 +518,146 @@ export async function listOlderRunningPiSubagents(
     .sort((left, right) => right.id - left.id)
     .slice(0, limit)
     .map(piSubagentSummary);
+}
+
+/** A subagent that ended, by its anchor: what it was asked, how it ended, and its conversation. */
+export type PiEndedSubagent = {
+  taskId: TaskId;
+  summary: PiSubagentAsk & {
+    state: Extract<PiSubagentSummary["state"], { status: "answered" | "stopped" | "failed" }>;
+  };
+  conversationId: ConversationId;
+};
+
+/**
+ * The subagent the ended anchor `anchor` holds; null for one a stop ended before its prompt, which
+ * said nothing, as its request starts again under a new anchor.
+ */
+async function endedSubagent(
+  storage: Storage,
+  anchor: TaskRecord<JsonValue, JsonValue, unknown>,
+  context: Context,
+): Promise<PiEndedSubagent | null> {
+  if (!listed(anchor)) {
+    return null;
+  }
+  const {
+    items: [conversation],
+  } = await storage.scanConversations({ ownerTaskId: anchor.id }, 1, undefined, context);
+  // The handover creates every anchor with its conversation (see `startPiSubagentAnchor`).
+  if (conversation === undefined) {
+    throw new Error(`Subagent anchor ${anchor.id} has no conversation.`);
+  }
+  return {
+    taskId: anchor.id,
+    // An ended anchor's subagent ended: see `anchorState`.
+    summary: piSubagentSummary(anchor) as PiEndedSubagent["summary"],
+    conversationId: conversation.id,
+  };
+}
+
+/** The Pi ID of the agent's oldest live subagent anchor; null when none is live. */
+async function oldestLiveAnchor(storage: Storage, context: Context): Promise<number | null> {
+  const pages = await Promise.all(
+    LIVE_TASK_STATUSES.map((status) =>
+      storage.scanTasks(
+        { kind: PiSubagentAnchorTask.definition.name, status, order: "ascending" },
+        1,
+        undefined,
+        context,
+      ),
+    ),
+  );
+  const ids = pages.flatMap((page) => page.items.map((anchor) => anchor.id));
+  return ids.length === 0 ? null : Math.min(...ids);
+}
+
+/** How many ended anchors a scan for those settled reads at once. */
+const SETTLED_PAGE_SIZE = 8;
+
+/**
+ * The ended anchors before the oldest live one, newest first, down to Pi ID `after`, exclusive.
+ * Every anchor before the oldest live one ended, so one ending later is never among those older
+ * than an anchor this returned. A scan newest first needs no cursor kept between calls.
+ */
+async function* settledAnchors(
+  storage: Storage,
+  after: number | null,
+  context: Context,
+): AsyncGenerator<TaskRecord<JsonValue, JsonValue, unknown>> {
+  const oldestLive = await oldestLiveAnchor(storage, context);
+  let cursor: Cursor | undefined;
+  do {
+    const page = await storage.scanTasks(
+      { kind: PiSubagentAnchorTask.definition.name, status: "terminal", order: "descending" },
+      SETTLED_PAGE_SIZE,
+      cursor,
+      context,
+    );
+    for (const anchor of page.items) {
+      if (after !== null && anchor.id <= after) {
+        return;
+      }
+      if (oldestLive === null || anchor.id < oldestLive) {
+        yield anchor;
+      }
+    }
+    cursor = page.next;
+  } while (cursor !== undefined);
+}
+
+/**
+ * The Pi ID of the newest subagent anchor that ended with every anchor before it; null when none
+ * has.
+ */
+export async function settledPiSubagentsThrough(
+  storage: Storage,
+  context: Context,
+): Promise<number | null> {
+  for await (const anchor of settledAnchors(storage, null, context)) {
+    return anchor.id;
+  }
+  return null;
+}
+
+/**
+ * The oldest subagent anchor after Pi ID `after` that ended with every anchor before it, with its
+ * subagent, null for one that said nothing; null when no anchor after `after` has.
+ */
+export async function nextSettledPiSubagent(
+  storage: Storage,
+  after: number | null,
+  context: Context,
+): Promise<{ taskId: TaskId; subagent: PiEndedSubagent | null } | null> {
+  let oldest: TaskRecord<JsonValue, JsonValue, unknown> | null = null;
+  for await (const anchor of settledAnchors(storage, after, context)) {
+    oldest = anchor;
+  }
+  return oldest && { taskId: oldest.id, subagent: await endedSubagent(storage, oldest, context) };
+}
+
+/**
+ * A page of the agent's ended subagents, oldest first: up to `limit` anchors from `cursor`, which
+ * a page before this one left, or from the oldest. Those that said nothing are left out.
+ */
+export async function scanEndedPiSubagents(
+  storage: Storage,
+  cursor: Cursor | null,
+  limit: number,
+  context: Context,
+): Promise<{ subagents: PiEndedSubagent[]; next: Cursor | null }> {
+  const page = await storage.scanTasks(
+    { kind: PiSubagentAnchorTask.definition.name, status: "terminal", order: "ascending" },
+    limit,
+    cursor ?? undefined,
+    context,
+  );
+  const subagents: PiEndedSubagent[] = [];
+  for (const anchor of page.items) {
+    const subagent = await endedSubagent(storage, anchor, context);
+    if (subagent !== null) {
+      subagents.push(subagent);
+    }
+  }
+  return { subagents, next: page.next ?? null };
 }

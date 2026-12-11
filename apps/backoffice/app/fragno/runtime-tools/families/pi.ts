@@ -119,6 +119,10 @@ const parseAgentActivity = defineCliArgsParser<{ agentName: string; subagent?: s
 const parseAgentWatchTicket = defineCliArgsParser<PiManagerAgentInput>("pi.agent.watchTicket", {
   agentName: { option: "agent", required: true },
 });
+const parseAgentArchiveSubagents = defineCliArgsParser<PiManagerAgentInput>(
+  "pi.agent.archiveSubagents",
+  { agentName: { option: "agent", required: true } },
+);
 const parseAgentExport = defineCliArgsParser<{ agentName: string; out: string; history: boolean }>(
   "pi.agent.export",
   {
@@ -846,6 +850,37 @@ const agentExportTool = defineBackofficeRuntimeTool({
   },
 });
 
+const agentArchiveSubagentsTool = defineBackofficeRuntimeTool({
+  ...backofficeApiOperationToolFields("pi.agent.archiveSubagents"),
+  namespace: "pi",
+  name: "archiveSubagents",
+  activity: { label: "Transcribe subagents", target: (input) => input.agentName },
+  execute: async ({ agentName }, context: PiToolContext) =>
+    await requirePiManagerRuntime(context.runtimes.pi).archiveSubagents({ agentName }),
+  adapters: {
+    bash: {
+      command: "pi.agent.archiveSubagents",
+      help: {
+        summary:
+          "pi.agent.archiveSubagents transcribes each of an agent's ended subagents: its prose to /workspace/agents/<agent>/subagents/ and its entries as JSONL blobs under the same keys.",
+        options: [
+          {
+            name: "agent",
+            required: true,
+            valueRequired: true,
+            valueName: "agent-name",
+            description: "Agent name",
+          },
+        ],
+        examples: ["pi.agent.archiveSubagents --agent assistant"],
+      },
+      parse: parseAgentArchiveSubagents,
+      outputOptions: jsonByDefaultOutputOptions,
+      format: (data) => ({ data }),
+    },
+  },
+});
+
 export const piRuntimeTools = [
   agentListTool,
   agentGetTool,
@@ -854,6 +889,7 @@ export const piRuntimeTools = [
   agentActivityTool,
   agentWatchTicketTool,
   agentExportTool,
+  agentArchiveSubagentsTool,
   agentCreateTool,
   agentUpdateTool,
   agentDeleteTool,

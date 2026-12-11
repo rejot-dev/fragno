@@ -29,7 +29,7 @@ import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contrac
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
-import { AgentDrawer } from "./agent-drawer";
+import { AgentDrawer, preloadAgentDrawer, preloadAgentDrawerWhenIdle } from "./agent-drawer";
 import { agentDrawerFitsBesidePage, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import { AGENT_BESIDE_PHONE_QUERY, AskAgentContext, type AgentDraft } from "./ask-agent";
 import { BackofficeClsDebugger } from "./cls-debugger";
@@ -280,19 +280,39 @@ function BackofficeShellFrame({
       ? "desktop"
       : "narrow-phone";
   const agentDrawerClosedKey = AGENT_DRAWER_CLOSED_STORAGE_KEYS[agentDrawerScreen];
+  const agentsPath = resolvedScope
+    ? piAgentsPath(backofficeRouteScopeFromResolvedScope(resolvedScope))
+    : null;
+  // Agents read their directory from the scope's Automations replica.
+  const drawerAgentsPath = automationReplicaSource ? agentsPath : null;
+  // The agents the drawer's conversation already read its data under: it stays mounted while
+  // closed, so reaching for it again reads nothing.
+  const drawerReadAgentsPathRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (agentDrawerOpen) {
+      drawerReadAgentsPathRef.current = drawerAgentsPath;
+    }
+  }, [agentDrawerOpen, drawerAgentsPath]);
+  const reachAgentDrawer = useCallback(() => {
+    preloadAgentDrawer(
+      drawerAgentsPath === drawerReadAgentsPathRef.current ? null : drawerAgentsPath,
+    );
+  }, [drawerAgentsPath]);
+  const hasDrawerAgents = drawerAgentsPath !== null;
+  useEffect(() => (hasDrawerAgents ? preloadAgentDrawerWhenIdle() : undefined), [hasDrawerAgents]);
   // Every way of opening or closing the assistant goes through here, so the screen keeps it.
   const changeAgentDrawerOpen = useCallback(
     (open: boolean) => {
+      if (open) {
+        reachAgentDrawer();
+      }
       setAgentDrawerOpen(open);
       if (agentDrawerClosedKey !== null) {
         storeAgentDrawerClosed(agentDrawerClosedKey, !open);
       }
     },
-    [agentDrawerClosedKey],
+    [agentDrawerClosedKey, reachAgentDrawer],
   );
-  const agentsPath = resolvedScope
-    ? piAgentsPath(backofficeRouteScopeFromResolvedScope(resolvedScope))
-    : null;
   const showAgent = useCallback(() => {
     if (agentsPath === null) {
       return;
@@ -358,14 +378,17 @@ function BackofficeShellFrame({
       return;
     }
     const closed = readStoredAgentDrawerClosed(agentDrawerClosedKey);
-    setAgentDrawerOpen(
+    const open =
       closed === null
         ? agentDrawerFitsBesidePage(
             agentDrawerScreen,
             desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px",
           )
-        : !closed,
-    );
+        : !closed;
+    if (open) {
+      reachAgentDrawer();
+    }
+    setAgentDrawerOpen(open);
     // Restored when the screen changes, not as the sidebar collapses on it.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [agentDrawerClosedKey]);
@@ -451,8 +474,11 @@ function BackofficeShellFrame({
             scopeProbe={scopeProbe}
             isLoading={isLoading}
             sidebarCollapsed={sidebarShownCollapsed}
-            agentDrawerOpen={agentDrawerOpen}
-            onAgentDrawerToggle={toggleAgentDrawer}
+            agentDrawer={{
+              open: agentDrawerOpen,
+              onToggle: toggleAgentDrawer,
+              onReach: reachAgentDrawer,
+            }}
           />
         </div>
         <div className="flex min-w-0 flex-1">
@@ -482,6 +508,7 @@ function BackofficeShellFrame({
           agentBeside={agentBesidePhone}
           agentDrawerOpen={agentDrawerOpen}
           onAgentDrawerToggle={toggleAgentDrawer}
+          onAgentDrawerReach={reachAgentDrawer}
           me={me}
           isLoading={isLoading ?? false}
         />
@@ -493,8 +520,7 @@ function BackofficeShellFrame({
         halfScreenRequest={agentHalfScreenRequest}
         fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
         onCoverPageChange={setAgentCoversPage}
-        // Agents read their directory from the scope's Automations replica.
-        resolvedScope={automationReplicaSource ? resolvedScope : null}
+        resolvedScope={drawerAgentsPath === null ? null : resolvedScope}
         onClose={() => {
           changeAgentDrawerOpen(false);
         }}

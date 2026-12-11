@@ -36,6 +36,11 @@ type PiCodemodeProvider = {
    */
   exportConversation(input: PiExportConversationInput): Promise<PiExportConversationOutput>;
   /**
+   * Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<n>.md, <n> being a number the agent gave the subagent as it started: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<n>.jsonl, continuing in <n>-2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.
+   * Requires `pi.read` and `upload.modify`.
+   */
+  archiveSubagents(input: PiArchiveSubagentsInput): Promise<PiArchiveSubagentsOutput>;
+  /**
    * Define an agent in the current scope. Use permissions ["*"] unless the agent should be limited: each turn already runs with the prompter's permissions, and the grants only narrow them.
    * Requires `pi.manage`.
    */
@@ -356,6 +361,16 @@ type PiExportConversationInput = {
 type PiExportConversationOutput = {
   path: string;
   entryCount: number;
+};
+type PiArchiveSubagentsInput = {
+  agentName: string;
+};
+type PiArchiveSubagentsOutput = {
+  archived: {
+    requestId: string;
+    transcript: string[];
+    archive: string[];
+  }[];
 };
 type PiCreateAgentInput = {
   description: string;

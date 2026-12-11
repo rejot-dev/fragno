@@ -66,6 +66,7 @@ import {
   type PiAgentSubmission,
   type PiQueuedAsk,
   type PiQueuedSubagent,
+  type PiSubagentArchivePage,
   type PiSubagentPage,
   type PiAgentTurn,
   type PiAgentViewFrame,
@@ -858,6 +859,19 @@ export class PiObject extends RpcTarget implements PiAgent {
       config,
       z.boolean().parse(history),
     );
+  }
+
+  async archiveSubagents(
+    config: PiAgentConfig,
+    rawCursor: string | null,
+  ): Promise<PiSubagentArchivePage> {
+    const text = z.string().nullable().parse(rawCursor);
+    const cursor = text === null ? null : subagentCursor(text);
+    if (text !== null && cursor === null) {
+      return { type: "invalidCursor" };
+    }
+    const { archiveSubagents } = await this.#requireAgent(config);
+    return await archiveSubagents(cursor, BACKGROUND_CONTEXT);
   }
 
   async compact(

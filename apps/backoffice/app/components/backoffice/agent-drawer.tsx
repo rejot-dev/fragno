@@ -1,6 +1,6 @@
 import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { SideDrawer } from "@fragno-private/design-system/overlays/side-drawer";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ComponentProps } from "react";
 
 import {
   backofficeRouteScopeFromResolvedScope,
@@ -8,6 +8,7 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
+import { assistantAgentPath, prefetchAgentChatData } from "./agent-chat-data";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import { AGENT_DRAWER_SIZES, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { AgentDraft } from "./ask-agent";
@@ -16,17 +17,60 @@ export const AGENT_DRAWER_ID = "agent-drawer";
 
 // The conversation is imported on its own, so the server, which renders the drawer closed, never
 // loads the chat.
-const loadAgentDrawerScope = () => import("./agent-chat");
-const AgentDrawerScope = lazy(async () => ({
-  default: (await loadAgentDrawerScope()).AgentDrawerScope,
-}));
+type AgentDrawerScopeComponent = typeof import("./agent-chat").AgentDrawerScope;
+// Once imported, the chat renders directly: a lazy component suspends on its first render even
+// when its code is loaded, and React then holds the fallback for a few hundred milliseconds.
+let loadedAgentDrawerScope: AgentDrawerScopeComponent | null = null;
+const loadAgentDrawerScope = async () => {
+  const { AgentDrawerScope } = await import("./agent-chat");
+  loadedAgentDrawerScope = AgentDrawerScope;
+  return AgentDrawerScope;
+};
+const LazyAgentDrawerScope = lazy(async () => ({ default: await loadAgentDrawerScope() }));
 
 /**
- * Starts loading the conversation when the user reaches for the drawer. Its ~1 MB of chat, Markdown,
- * and diagram code would otherwise compete with every page's first interactions.
+ * The chat, directly when its code is loaded, or once it is. Chosen as it mounts, so a chat that
+ * mounted lazily is never remounted, which would drop its conversation, when the code arrives.
  */
-export function preloadAgentDrawer() {
+function AgentDrawerScope(props: ComponentProps<AgentDrawerScopeComponent>) {
+  const [Scope] = useState(() => loadedAgentDrawerScope ?? LazyAgentDrawerScope);
+  return <Scope {...props} />;
+}
+
+// Without `requestIdleCallback`, as in Safari, the code loads this long after the page mounts.
+const IDLE_FALLBACK_DELAY_MS = 3_000;
+
+/**
+ * Loads the conversation's code once the page is idle, so opening the drawer rarely waits for it.
+ * Its ~1 MB of chat, Markdown, and diagram code would otherwise compete with the page's first
+ * interactions. Returns what cancels it.
+ */
+export function preloadAgentDrawerWhenIdle(): () => void {
+  const load = () => {
+    void loadAgentDrawerScope();
+  };
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(load);
+    return () => {
+      cancelIdleCallback(id);
+    };
+  }
+  const timer = setTimeout(load, IDLE_FALLBACK_DELAY_MS);
+  return () => {
+    clearTimeout(timer);
+  };
+}
+
+/**
+ * Starts loading the conversation when the user reaches for the drawer, its code and, under
+ * `agentsPath`, the assistant's chat data, which would otherwise be read only once the code runs.
+ * Null reads no data: where the page has no agents, or where the drawer already read it.
+ */
+export function preloadAgentDrawer(agentsPath: string | null) {
   void loadAgentDrawerScope();
+  if (agentsPath !== null) {
+    prefetchAgentChatData(assistantAgentPath(agentsPath), Date.now());
+  }
 }
 
 /** A conversation with the scope's assistant beside every page. */

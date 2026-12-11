@@ -4,6 +4,7 @@ import { BackofficeSystemState } from "@fragno-private/design-system/feedback/sy
 import {
   FileTreeExplorer,
   type FileTreeExplorerNode,
+  type FileTreeUnlistedRoot,
 } from "@fragno-private/design-system/files/file-tree-explorer";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
 import { useMemo, useState, type ReactNode } from "react";
@@ -59,8 +60,14 @@ const UTC_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("en", {
   timeZone: "UTC",
 });
 
+/**
+ * A root's files: listed, or not listed yet, such as while they load into this browser, which the
+ * tree shows in their place.
+ */
+export type FilesExplorerListing = { status: "listed"; tree: FileTree } | FileTreeUnlistedRoot;
+
 export type FilesExplorerSource = {
-  tree: FileTree;
+  listing: FilesExplorerListing;
   rootPath: string;
   rootTitle: string;
   rootDescription?: string;
@@ -73,6 +80,8 @@ export type FilesExplorerSource = {
 export type FilesExplorerSelectedContent = {
   path: string;
   text: string;
+  /** The type the file was read with, which picks its preview before the tree lists the file. */
+  contentType: string | null;
 };
 
 type FilesExplorerSearchMatch = {
@@ -140,7 +149,7 @@ export function FilesExplorerView({
   pageHref,
   siteHref,
 }: FilesExplorerViewProps) {
-  const { tree, selectedDetail } = useMemo(
+  const { tree, unlistedRoots, selectedDetail } = useMemo(
     () => createExplorerViewModel(sources, selectedPath, selectedContent),
     [selectedContent, selectedPath, sources],
   );
@@ -200,6 +209,7 @@ export function FilesExplorerView({
           >
             <FileTreeExplorer
               nodes={tree}
+              unlistedRoots={unlistedRoots}
               selectedPath={selectedPath}
               buildNodeTo={buildNodeTo}
               onNodeSelect={(node) => {
@@ -262,6 +272,7 @@ export function FilesExplorerView({
               ) : selectedRoot ? (
                 <RootSelectionState
                   detail={selectedRoot}
+                  unlisted={unlistedRoots[selectedRoot.node.path] ?? null}
                   icon={rootIcon}
                   headingLevel={detailHeadingLevel}
                 />
@@ -552,10 +563,12 @@ function FileHeaderCopyText({ wide, narrow }: { wide: string; narrow: string }) 
 
 function RootSelectionState({
   detail,
+  unlisted,
   icon,
   headingLevel,
 }: {
   detail: ExplorerNodeDetail;
+  unlisted: FileTreeUnlistedRoot | null;
   icon: IconName;
   headingLevel: 2 | 3 | 4;
 }) {
@@ -575,9 +588,13 @@ function RootSelectionState({
           {detail.node.title}
         </Heading>
         <p className="mt-space-100 text-sm text-pretty text-[var(--bo-muted)]">
-          {isEmpty
-            ? "This root is empty. Files and folders will appear here when they become available."
-            : "Choose a file or folder in the sidebar to inspect its contents."}
+          {unlisted?.status === "loading"
+            ? "Its files are still loading; they appear in the sidebar once they arrive."
+            : unlisted?.status === "failed"
+              ? "Its files could not be loaded; the sidebar says why."
+              : isEmpty
+                ? "This root is empty. Files and folders will appear here when they become available."
+                : "Choose a file or folder in the sidebar to inspect its contents."}
         </p>
       </div>
     </section>
@@ -597,8 +614,10 @@ function createExplorerViewModel(
   selectedContent: FilesExplorerSelectedContent | null,
 ): {
   tree: FilesExplorerNode[];
+  unlistedRoots: Record<string, FileTreeUnlistedRoot>;
   selectedDetail: ExplorerNodeDetail | null;
 } {
+  const unlistedRoots: Record<string, FileTreeUnlistedRoot> = {};
   const nodesByPath = new Map<string, ExplorerViewNode>();
   const roots = sources.map((source) => {
     const rootPath = source.rootPath.replace(/\/$/u, "");
@@ -614,9 +633,13 @@ function createExplorerViewModel(
       children: [],
     };
     nodesByPath.set(rootPath, root);
+    if (source.listing.status !== "listed") {
+      unlistedRoots[rootPath] = source.listing;
+    }
 
     const nodesByRelativePath = new Map<string, ExplorerViewNode>();
-    for (const entry of source.tree.entries) {
+    const entries = source.listing.status === "listed" ? source.listing.tree.entries : [];
+    for (const entry of entries) {
       const path = `${rootPath}/${entry.path}${entry.kind === "directory" ? "/" : ""}`;
       const node: ExplorerViewNode = {
         explorerNode: {
@@ -652,15 +675,54 @@ function createExplorerViewModel(
     return root.explorerNode;
   });
 
-  const selectedNode = selectedPath ? (nodesByPath.get(selectedPath) ?? null) : null;
+  const selectedNode = selectedPath
+    ? (nodesByPath.get(selectedPath) ??
+      unlistedFileNode(sources, unlistedRoots, selectedPath, selectedContent))
+    : null;
   return {
     tree: roots,
+    unlistedRoots,
     selectedDetail: selectedNode
       ? createExplorerNodeDetail(
           selectedNode,
           selectedContent?.path === selectedNode.explorerNode.path ? selectedContent.text : null,
         )
       : null,
+  };
+}
+
+/**
+ * The selected file of a root whose files are not listed yet, which the server read: shown
+ * before the tree lists it. Only content the server read says the path is a file, since an
+ * explorer URL drops a folder's trailing slash.
+ */
+function unlistedFileNode(
+  sources: readonly FilesExplorerSource[],
+  unlistedRoots: Readonly<Record<string, FileTreeUnlistedRoot>>,
+  selectedPath: string,
+  selectedContent: FilesExplorerSelectedContent | null,
+): ExplorerViewNode | null {
+  const source = sources.find((candidate) =>
+    selectedPath.startsWith(`${candidate.rootPath.replace(/\/$/u, "")}/`),
+  );
+  if (
+    !source ||
+    !(source.rootPath.replace(/\/$/u, "") in unlistedRoots) ||
+    selectedContent?.path !== selectedPath
+  ) {
+    return null;
+  }
+  return {
+    explorerNode: {
+      kind: "file",
+      path: selectedPath,
+      title: leafName(selectedPath),
+      contentType: selectedContent.contentType,
+      children: [],
+    },
+    entry: null,
+    source,
+    children: [],
   };
 }
 
