@@ -125,12 +125,12 @@ function MarketplacePackageExplorer({
     shouldLoadTextContent({ path: selectedPath, contentType: selectedEntry.contentType })
       ? selectedContent?.path === selectedPath
         ? selectedContent
-        : { path: selectedPath, text: "File contents are unavailable." }
+        : { path: selectedPath, text: "File contents are unavailable.", contentType: null }
       : null;
   const sources = useMemo<readonly FilesExplorerSource[]>(
     () => [
       {
-        tree: data.fileTree,
+        listing: { status: "listed", tree: data.fileTree },
         rootPath: MARKETPLACE_PACKAGE_ROOT_PATH,
         rootTitle: "Package contents",
         rootDescription: "Files published for this Marketplace package.",

@@ -26,6 +26,7 @@ export async function loader(args: Route.LoaderArgs) {
     selectedContent: {
       path: selectedPath,
       text: await response.text(),
+      contentType: response.headers.get("content-type"),
     } satisfies MarketplacePackageSelectedContent,
   };
 }

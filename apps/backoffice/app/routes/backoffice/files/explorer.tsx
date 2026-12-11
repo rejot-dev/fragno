@@ -12,19 +12,23 @@ import { useCurrentBackofficeContext } from "@/components/backoffice/current-con
 import type { AutomationReplicaSourceState } from "@/components/backoffice/current-context-state";
 import {
   FilesExplorerView,
+  type FilesExplorerListing,
+  type FilesExplorerSelectedContent,
   type FilesExplorerSource,
 } from "@/components/backoffice/files-explorer";
 import type { WorkflowFileRouting } from "@/components/backoffice/files-explorer/content-renderers";
 import type { FilesExplorerSearchGroup } from "@/components/backoffice/files-explorer/view";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { createUploadFileTree } from "@/file-collection/create-upload-file-tree";
+import type { FileTree } from "@/file-collection/file-collection";
 import { getAutomationReplica, useAutomationRead } from "@/fragno/automation/lofi/replica";
 import type { AutomationReplicaSource } from "@/fragno/automation/lofi/replica-source";
-import { LofiReplicaGate, useLofiReplicaStatus } from "@/fragno/lofi/replica-gate";
+import { useLofiReplicaStatus } from "@/fragno/lofi/replica-gate";
+import { useLofiView } from "@/fragno/lofi/use-lofi-view";
 import {
   describeUploadReplicaSource,
   getUploadReplica,
-  useReadyUploadFiles,
+  readyUploadFilesView,
 } from "@/fragno/upload/lofi/replica";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
@@ -123,17 +127,20 @@ function FilesExplorerWithLocalData(props: FilesExplorerRouteViewProps) {
 
   const replica = use(getUploadReplica(synchronizedSource.synchronization.source));
   return (
-    <LofiReplicaGate replica={replica} title="Downloading workspace files…">
-      <SynchronizedFilesExplorer
-        key={describeUploadReplicaSource(synchronizedSource.synchronization.source).resourceKey}
-        {...props}
-        synchronizedSource={synchronizedSource}
-        replica={replica}
-      />
-    </LofiReplicaGate>
+    <SynchronizedFilesExplorer
+      key={describeUploadReplicaSource(synchronizedSource.synchronization.source).resourceKey}
+      {...props}
+      synchronizedSource={synchronizedSource}
+      replica={replica}
+    />
   );
 }
 
+/**
+ * A synchronized source's files, which only its replica lists, and only once it holds everything
+ * its backend had, so the tree never shows a partial listing as the current one. Until then the
+ * tree shows the download and the files are not read: their view would rerun with every batch.
+ */
 function SynchronizedFilesExplorer({
   sources,
   selectedPath,
@@ -146,28 +153,44 @@ function SynchronizedFilesExplorer({
   replica: LofiSqliteClient;
 }) {
   const status = useLofiReplicaStatus(replica);
-  const files = useReadyUploadFiles(replica);
-  const localTree = useMemo(
-    () => (files.status === "ready" ? createUploadFileTree(files.data) : null),
-    [files],
+  const caughtUp = status.phase === "caught-up";
+  // One component either way, so catching up keeps what the explorer holds, such as its filter.
+  const files = useLofiView(
+    useMemo(() => (caughtUp ? readyUploadFilesView(replica) : null), [caughtUp, replica]),
   );
-  // The server sends synchronized sources without a tree; only the replica lists their files.
-  const synchronizedTree = localTree ?? synchronizedSource.tree;
+  const localTree = useMemo(
+    () => (caughtUp && files.status === "ready" ? createUploadFileTree(files.data) : null),
+    [caughtUp, files],
+  );
+  const listing = useMemo<FilesExplorerListing>(
+    () =>
+      localTree
+        ? { status: "listed", tree: localTree }
+        : files.status === "error"
+          ? {
+              status: "failed",
+              message: "Workspace files could not be read from this browser's copy.",
+            }
+          : {
+              status: "loading",
+              // A caught-up replica still reading its files has nothing left to download.
+              fraction: status.phase === "catching-up" ? status.fraction : null,
+              error: status.error,
+            },
+    [files.status, localTree, status],
+  );
   const effectiveSources = useMemo<readonly FilesExplorerSource[]>(
     () =>
       sources.map((source) =>
-        source.rootPath === synchronizedSource.rootPath
-          ? { ...source, tree: synchronizedTree }
-          : source,
+        source.rootPath === synchronizedSource.rootPath ? { ...source, listing } : source,
       ),
-    [sources, synchronizedSource.rootPath, synchronizedTree],
+    [listing, sources, synchronizedSource.rootPath],
   );
+  // While the listing loads, the tree says why it is not there yet.
   const synchronizationError =
-    files.status === "error"
-      ? "Workspace files could not be read from this browser's copy."
-      : status.error !== null
-        ? `Workspace local synchronization failed and is retrying: ${status.error}`
-        : null;
+    localTree && status.error !== null
+      ? `Workspace local synchronization failed and is retrying: ${status.error}`
+      : null;
   const canonicalSelectedPath =
     localTree && selectedPath
       ? canonicalTreePath(localTree, synchronizedSource.rootPath, selectedPath)
@@ -195,7 +218,7 @@ type FilesExplorerLocalDataProps = Omit<FilesExplorerRouteViewProps, "workflowRo
 type FilesExplorerRouteViewProps = {
   sources: readonly FilesExplorerSourceSnapshot[];
   selectedPath: string | null;
-  selectedContent: { path: string; text: string } | null;
+  selectedContent: FilesExplorerSelectedContent | null;
   loadError: string | null;
   searchQuery: string;
   searchGroups: FilesExplorerSearchGroup[];
@@ -242,7 +265,7 @@ function hasUploadSynchronization(
 }
 
 /** Explorer URLs drop a directory's trailing slash, so only the tree can restore it. */
-function canonicalTreePath(tree: FilesExplorerSource["tree"], rootPath: string, path: string) {
+function canonicalTreePath(tree: FileTree, rootPath: string, path: string) {
   if (!path.startsWith(`${rootPath}/`) || path.endsWith("/")) {
     return path;
   }
@@ -253,11 +276,7 @@ function canonicalTreePath(tree: FilesExplorerSource["tree"], rootPath: string, 
     : path;
 }
 
-function fileTreeContainsPath(
-  tree: FilesExplorerSource["tree"],
-  rootPath: string,
-  path: string,
-): boolean {
+function fileTreeContainsPath(tree: FileTree, rootPath: string, path: string): boolean {
   if (path === rootPath) {
     return true;
   }

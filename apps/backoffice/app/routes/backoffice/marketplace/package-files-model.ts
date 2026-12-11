@@ -5,6 +5,7 @@ export const MARKETPLACE_PACKAGE_ROOT_PATH = "/package";
 export type MarketplacePackageSelectedContent = {
   path: string;
   text: string;
+  contentType: string | null;
 };
 
 export type MarketplacePackageExplorerData =
