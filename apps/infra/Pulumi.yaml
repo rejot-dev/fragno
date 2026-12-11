@@ -8,5 +8,6 @@ runtime:
     typescript: false
 main: src/index.ts
 backend:
-  # Created by hand, since the stack's state cannot live in a bucket the stack itself manages.
-  url: s3://leyway-pulumi-state?endpoint=https://cda934461b3c3f24b4899fc8a100ffe6.r2.cloudflarestorage.com&region=auto&s3ForcePathStyle=true
+  # Created by hand, since the stack's state cannot live in a bucket the stack itself manages. Its
+  # profile's keys come from scripts/pulumi.ts, leaving AWS_ACCESS_KEY_ID to the AWS provider.
+  url: s3://leyway-pulumi-state?endpoint=https://cda934461b3c3f24b4899fc8a100ffe6.r2.cloudflarestorage.com&region=auto&s3ForcePathStyle=true&profile=leyway-pulumi-state

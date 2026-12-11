@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
+import * as aws from "@pulumi/aws";
 import * as cloudflare from "@pulumi/cloudflare";
 import * as pulumi from "@pulumi/pulumi";
 import * as random from "@pulumi/random";
 
+import { leywayBedrock } from "./bedrock.ts";
 import { RawNotificationPolicy } from "./raw-notification-policy.ts";
 
 const config = new pulumi.Config();
@@ -107,3 +109,19 @@ const testAlert = new cloudflare.NotificationPolicy("test-alert", {
 });
 
 export const testAlertPolicyId = testAlert.id;
+
+// The ReJot AWS account; the provider refuses to touch any other.
+const awsAccountId = config.require("awsAccountId");
+
+// The caller's AWS credentials, which scripts/pulumi.ts puts in AWS_ACCESS_KEY_ID and friends after
+// moving the state bucket's keys to a profile of their own. The state keeps no credentials. IAM is
+// global; the region only places API calls.
+const awsProvider = new aws.Provider("aws", {
+  region: "eu-central-1",
+  allowedAccountIds: [awsAccountId],
+});
+
+const bedrock = leywayBedrock(awsAccountId, awsProvider);
+
+export const bedrockAccessKeyId = bedrock.accessKeyId;
+export const bedrockSecretAccessKey = bedrock.secretAccessKey;
