@@ -21,7 +21,12 @@ vi.mock("./global-hotkeys", () => ({
   GlobalHotkeysProvider: ({ children }: { children: ReactNode }) => children,
   useGlobalHotkey: () => undefined,
 }));
-vi.mock("./agent-drawer", () => ({ AGENT_DRAWER_ID: "agent-drawer", AgentDrawer: () => null }));
+vi.mock("./agent-drawer", () => ({
+  AGENT_DRAWER_ID: "agent-drawer",
+  AgentDrawer: () => null,
+  preloadAgentDrawer: () => undefined,
+  preloadAgentDrawerWhenIdle: () => () => undefined,
+}));
 vi.mock("./quake-terminal", () => ({
   QuakeTerminal: (props: unknown) => {
     terminalMock(props);
