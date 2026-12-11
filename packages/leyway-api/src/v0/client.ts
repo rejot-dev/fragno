@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { backofficeApiErrorSchema, type BackofficeApiErrorCode } from "../errors";
 import { backofficeApiV0 } from "./api";
@@ -6,6 +6,7 @@ import {
   backofficeProvisioningOperations,
   type BackofficeProvisioningOperationId,
 } from "./provisioning";
+import { backofficePublishingOperations, type BackofficePublishingOperationId } from "./publishing";
 import {
   BACKOFFICE_ALLOCATION_HEADER,
   type BackofficeAllocationRequest,
@@ -172,5 +173,87 @@ export function createBackofficeProvisioningClient({
         await response.json(),
       ) as z.output<ProvisioningOperations[typeof operationId]["output"]>;
     },
+  };
+}
+
+type PublishingOperations = typeof backofficePublishingOperations;
+
+export type BackofficePublishingClient = {
+  /** Runs one publishing operation, returning its output parsed by the operation's schema. */
+  call<TId extends BackofficePublishingOperationId>(
+    operationId: TId,
+    input: z.input<PublishingOperations[TId]["input"]>,
+  ): Promise<z.output<PublishingOperations[TId]["output"]>>;
+};
+
+/**
+ * Calls the publishing API at `origin` for the app `appSlug`, as one of its trusted publishers.
+ * `credential` returns the identity token to send, asked for again on every call, since CI identity
+ * tokens expire within minutes. Fails like `createBackofficeApiClient`; every operation is
+ * idempotent, so a call whose outcome is unknown can be repeated.
+ */
+export function createBackofficePublishingClient({
+  origin,
+  appSlug,
+  credential,
+  fetch,
+}: {
+  origin: string;
+  appSlug: string;
+  credential: () => Promise<string>;
+  fetch: typeof globalThis.fetch;
+}): BackofficePublishingClient {
+  return {
+    async call(operationId, input) {
+      const url = new URL(
+        `/api/${backofficeApiV0.version}/publishing/${encodeURIComponent(appSlug)}/${operationId}`,
+        origin,
+      );
+      const token = await credential();
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify(input),
+        });
+      } catch (error) {
+        throw new BackofficeApiUnreachableError(error);
+      }
+      if (!response.ok) {
+        throw await requestErrorFromResponse(response);
+      }
+      // TypeScript cannot relate an indexed schema's result to `TId`; it is that operation's output.
+      return backofficePublishingOperations[operationId].output.parse(
+        await response.json(),
+      ) as z.output<PublishingOperations[typeof operationId]["output"]>;
+    },
+  };
+}
+
+/**
+ * A publishing credential for a GitHub Actions job granted `id-token: write`: each call asks GitHub
+ * for a new identity token whose audience is the origin of `audience`, a Leyway URL, as Leyway
+ * verifies it. Pass the job's `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN`.
+ */
+export function githubActionsIdTokenCredential({
+  audience,
+  requestUrl,
+  requestToken,
+  fetch,
+}: {
+  audience: string;
+  requestUrl: string;
+  requestToken: string;
+  fetch: typeof globalThis.fetch;
+}): () => Promise<string> {
+  return async () => {
+    const url = new URL(requestUrl);
+    url.searchParams.set("audience", new URL(audience).origin);
+    const response = await fetch(url, { headers: { authorization: `Bearer ${requestToken}` } });
+    if (!response.ok) {
+      throw new Error(`GitHub Actions refused an identity token with HTTP ${response.status}.`);
+    }
+    return z.object({ value: z.string().min(1) }).parse(await response.json()).value;
   };
 }

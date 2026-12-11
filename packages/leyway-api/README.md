@@ -258,6 +258,57 @@ caller acts `through` membership or the managing organization.
 
 Errors reject like `createBackofficeApiClient`'s.
 
+## Publishing
+
+`v0/publishing` lets an app's CI release the app without a Leyway administrator: replace its action
+declaration (`app.updateActions`) and publish its Marketplace packages (`packages.publish`, followed
+with `packages.status`). Its operations are
+`POST /api/<version>/publishing/<app slug>/<operationId>` with the identity token of one of the
+app's trusted publishers, which only a Leyway administrator sets: the GitHub Actions jobs of one
+repository that run in one of its environments. The job needs `id-token: write`, and asks GitHub for
+a token whose audience is the Leyway origin. Tokens expire within minutes, so the client asks for
+one on every call. Every operation is idempotent.
+
+```ts
+import {
+  createBackofficePublishingClient,
+  githubActionsIdTokenCredential,
+} from "@leyway/api/v0/client";
+
+const publishing = createBackofficePublishingClient({
+  origin,
+  appSlug: "crm",
+  credential: githubActionsIdTokenCredential({
+    audience: origin,
+    requestUrl: process.env.ACTIONS_ID_TOKEN_REQUEST_URL,
+    requestToken: process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+    fetch,
+  }),
+  fetch,
+});
+// Before deploying the version that installs the release:
+const { workflowInstanceId } = await publishing.call("packages.publish", {
+  slug,
+  version,
+  metadata,
+  files,
+});
+// Poll packages.status until it says `published`; stop on `failed`.
+await publishing.call("packages.status", { workflowInstanceId });
+// After deploying the version that serves the actions:
+await publishing.call("app.updateActions", { actions });
+```
+
+A publisher never adds or moves the actions' endpoint, nor makes their changes apply without
+installations' approval (`changeApproval: "automatic"`); those, what the app requests of
+installations, and its trust stay with administrators: compare them with `app.get` before releasing.
+`packages.publish` starts the publication and answers `requested`, or `published` once it is;
+`packages.status` follows it, and a version that installs the release is deployed once it says
+`published`. Declare actions after deploying the version that serves them: an automatic declaration
+applies to every installation at once. A job the app does not trust answers `403`, and a token
+GitHub did not issue for the origin, or that expired, `401`. Errors reject like
+`createBackofficeApiClient`'s.
+
 ## OpenAPI
 
 ```ts
