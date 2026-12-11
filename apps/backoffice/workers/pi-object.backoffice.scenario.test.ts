@@ -857,6 +857,19 @@ test("a turn that fills the context is compacted before the next turn waiting fo
           assert.equal(refused.status, 400, await refused.clone().text());
           expect(await refused.json()).toMatchObject({ code: "INVALID_PROMPT" });
         }),
+        then.assert(
+          "no prompt is queued under a request ID Pi cannot store",
+          async ({ runtime }) => {
+            for (const requestId of ["lone-\ud800-surrogate", "with-\u0000-nul"]) {
+              const refused = await request(runtime, execution, "/agents/assistant/prompts", {
+                requestId,
+                content: "Never runs.",
+              });
+              assert.equal(refused.status, 400, await refused.clone().text());
+              expect(await refused.json()).toMatchObject({ code: "INVALID_PROMPT" });
+            }
+          },
+        ),
       ],
     }),
   );
