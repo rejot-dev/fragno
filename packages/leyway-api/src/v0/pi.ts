@@ -687,6 +687,23 @@ const exportInputSchema = z.lazy(() =>
   }),
 );
 
+/**
+ * The ended subagents transcribed, each by the request ID that started it, with the paths of its
+ * prose's workspace files and the keys of its archive's blobs, in order.
+ */
+export const piArchivedSubagentsSchema = z.lazy(() =>
+  z.object({
+    archived: z.array(
+      z.object({
+        requestId: z.string(),
+        transcript: z.array(z.string()),
+        archive: z.array(z.string()),
+      }),
+    ),
+  }),
+);
+export type PiArchivedSubagents = z.infer<typeof piArchivedSubagentsSchema>;
+
 export const piOperations = {
   "pi.agent.list": {
     description: "List the built-in agents and the agents defined in the current scope.",
@@ -772,6 +789,13 @@ export const piOperations = {
     output: z.lazy(() =>
       z.object({ path: z.string(), entryCount: z.number().int().nonnegative() }),
     ),
+  },
+  "pi.agent.archiveSubagents": {
+    description:
+      "Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<n>.md, <n> being a number the agent gave the subagent as it started: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<n>.jsonl, continuing in <n>-2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.",
+    permissions: [BACKOFFICE_PERMISSION.pi.read, BACKOFFICE_PERMISSION.upload.modify],
+    input: agentInputSchema,
+    output: piArchivedSubagentsSchema,
   },
   "pi.prompt.submit": {
     description:

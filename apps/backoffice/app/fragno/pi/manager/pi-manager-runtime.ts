@@ -11,6 +11,7 @@ import {
   type PiAgentMessagePage,
   type PiAgentSkillListing,
   type PiAgentSkillReload,
+  type PiArchivedSubagents,
   type PiManagerAgentDirectory,
   type PiPromptReceipt,
   type PiPromptStatus,
@@ -155,6 +156,8 @@ export type PiManagerRuntime = {
   getActivity(input: PiManagerActivityInput): Promise<PiAgentActivity>;
   /** The agent's conversation as JSONL, newest entry last; see `pi.agent.export`. */
   exportConversation(input: PiManagerExportInput): Promise<string>;
+  /** Archives each of the agent's ended subagents as blobs; see `pi.agent.archiveSubagents`. */
+  archiveSubagents(input: PiManagerAgentInput): Promise<PiArchivedSubagents>;
   /** A ticket opening the agent's view socket as the caller; see `pi.agent.watchTicket`. */
   issueWatchTicket(input: PiManagerAgentInput): Promise<PiAgentWatchTicket>;
 };
@@ -408,6 +411,18 @@ export function createPiManagerRuntime(input: {
       const query = new URLSearchParams({ history: String(history) });
       const response = await fetchManager(`${agentRoute(agentName)}/export?${query}`, null, "GET");
       return await awaitRequest(response.text());
+    },
+    async archiveSubagents({ agentName }) {
+      const archived: PiArchivedSubagents["archived"] = [];
+      // A page at a time, so no request to the agent runs long.
+      let cursor: string | null = null;
+      do {
+        const page: { archived: PiArchivedSubagents["archived"]; next: string | null } =
+          await request(`${agentRoute(agentName)}/subagents/archive`, { cursor });
+        archived.push(...page.archived);
+        cursor = page.next;
+      } while (cursor !== null);
+      return { archived };
     },
   };
 }

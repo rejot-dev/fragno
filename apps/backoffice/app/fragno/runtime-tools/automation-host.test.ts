@@ -87,6 +87,7 @@ const createPiRuntime = (): PiManagerRuntime => {
     listHistory: async () => ({ entries: [], more: false }),
     getActivity: async () => ({ tools: [], omitted: 0 }),
     exportConversation: async () => "",
+    archiveSubagents: async () => ({ archived: [] }),
     issueWatchTicket: async () => ({ ticket: "ticket", expiresAt: new Date(0).toISOString() }),
   };
 };

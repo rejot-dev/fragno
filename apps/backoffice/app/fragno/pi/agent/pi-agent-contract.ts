@@ -8,6 +8,7 @@ import type {
   PiAgentMessagePage,
   PiAgentQueueEntry,
   PiAgentWatchFrame,
+  PiArchivedSubagents,
   PiPromptStatus,
   PiOlderSubagents,
   PiSubagentAsk,
@@ -285,6 +286,15 @@ export type PiAgentWaitingQueue = {
 /** A page of the agent's subagents, newest first, and the older ones it leaves out. */
 export type PiSubagentPage = { subagents: PiSubagentSummary[]; older: PiOlderSubagents | null };
 
+/**
+ * The ended subagents a page of them archived, and the cursor of the next page, null after the
+ * last; `invalidCursor` for a cursor no page gave, `unconfigured` where the scope has no blobs.
+ */
+export type PiSubagentArchivePage =
+  | ({ type: "archived"; next: string | null } & PiArchivedSubagents)
+  | { type: "invalidCursor" }
+  | { type: "unconfigured" };
+
 /** What an agent sends its view socket, which `pi.agent.watch` exposes. */
 export type PiAgentViewFrame = PiAgentWatchFrame<ConversationView, Op>;
 
@@ -386,6 +396,11 @@ export type PiAgent = {
   getActivity(config: PiAgentConfig, subagent: string | null): Promise<PiAgentActivity>;
   /** The conversation as JSONL; only `history` reaches past the newest compaction or reset. */
   exportEntries(config: PiAgentConfig, history: boolean): Promise<ReadableStream<Uint8Array>>;
+  /**
+   * Archives the ended subagents on a page of them as blobs, from `cursor`, which the page before
+   * gave, or from the oldest; see `pi.agent.archiveSubagents`.
+   */
+  archiveSubagents(config: PiAgentConfig, cursor: string | null): Promise<PiSubagentArchivePage>;
   /**
    * Starts a compaction the queue dispatched, as `dispatch` does, and returns its Pi task, which
    * `getCompaction` reads. Null when a stop fenced queue `revision` first (see `abort`).

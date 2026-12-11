@@ -7,6 +7,11 @@ import {
   fauxToolCall,
   type FauxResponseStep,
 } from "@earendil-works/pi-ai/providers/faux";
+import type { AutomationRouteCreateInput, AutomationRouteGrant } from "@leyway/api/v0/automation";
+import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+
+import type { Context } from "@earendil-works/pi-ai";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {
@@ -16,6 +21,7 @@ import {
 } from "@/backoffice-runtime/context";
 import type { InMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
+import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 import {
   defineBackofficeScenario,
   runBackofficeScenario,
@@ -48,17 +54,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Submits a prompt to the assistant, or to a subagent of it, and runs what it starts. */
 async function prompt(
   runtime: InMemoryBackofficeRuntime,
   execution: BackofficeExecutionContext,
   requestId: string,
   content: string,
+  subagent = false,
 ) {
   const submitted = await runtime.objects.piManager.for(execution.scope).http.fetchAuthorized(
     new Request("https://pi-manager.test/api/pi-manager/agents/assistant/prompts", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ requestId, content }),
+      body: JSON.stringify({ requestId, content, subagent }),
     }),
     { execution, propagationContext: null },
   );
@@ -121,6 +129,50 @@ async function blobKeys(ctx: BackofficeScenarioContext) {
     code: `async () => (await blobs.list({ prefix: "agents/" })).blobs.map((blob) => blob.key)`,
   });
   return run.result as string[];
+}
+
+/**
+ * An organization route's automation acting on its own, with only the permissions its route grants
+ * (see `archiveCaller`).
+ */
+function routeExecution(routeId: string): BackofficeExecutionContext {
+  return {
+    kind: "deferred",
+    scope: org,
+    scopeRestriction: null,
+    actors: {
+      initiator: AUTOMATION_SYSTEM_INITIATOR,
+      principal: {
+        scope: "internal",
+        type: "automation",
+        id: `automation-route/org:${org.orgId}/${routeId}`,
+        role: "principal",
+      },
+      delegation: [],
+    },
+    allocation: UNALLOCATED,
+  };
+}
+
+/** A route that grants its automation `grants`, which `routeExecution` acts as. */
+function archiveCaller(
+  id: string,
+  grants: AutomationRouteGrant[],
+): AutomationRouteCreateInput & { orgId: string } {
+  return {
+    orgId: org.orgId,
+    id,
+    name: id,
+    enabled: true,
+    priority: 100,
+    trigger: { kind: "event", source: "archive", eventType: "requested", matcher: null },
+    action: {
+      kind: "start_workflow",
+      authority: { kind: "organization-automation", grants },
+      workflowScriptPath: "/workspace/automations/archive.workflow.js",
+      instanceIdTemplate: `${id}-\${event.id}`,
+    },
+  };
 }
 
 test("an agent's transcript keeps each day's prose in the workspace and archives finished days as blobs", async () => {
@@ -381,6 +433,285 @@ test("an agent's transcript keeps each day's prose in the workspace and archives
             expect(Math.max(...ids)).toBeLessThan(dayTwo.frontmatter.firstEntryId);
           },
         ),
+      ],
+    }),
+  );
+});
+
+test("each subagent is transcribed once it ends, and again on request", async () => {
+  const execution = createBackofficeServiceExecution({
+    scope: org,
+    service: { type: "automation", id: "subagent-transcript-scenario" },
+  });
+  const writeInvoice =
+    'async () => {\n  await state.writeFile({ path: "/workspace/invoice-2.md", content: "paid" });\n}';
+  // Each conversation answers what it was asked last; the second invoice's writes a file first.
+  const answer: FauxResponseStep = (context: Context) => {
+    const content = context.messages.filter((message) => message.role === "user").at(-1)?.content;
+    const asked =
+      typeof content === "string"
+        ? content
+        : (content ?? []).flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+    const ranTools = context.messages.some((message) => message.role === "toolResult");
+    return asked === "Check invoice 2." && !ranTools
+      ? fauxAssistantMessage([fauxToolCall("codemode", { code: writeInvoice })], {
+          stopReason: "toolUse",
+        })
+      : fauxAssistantMessage(`Answered: ${asked}`);
+  };
+  const r2 = createFakeR2(buckets);
+  // Each subagent's transcript as the agent wrote it, by its request ID.
+  const transcripts = new Map<string, { key: string; archive: string; prose: string }>();
+
+  async function subagentArchives(ctx: BackofficeScenarioContext) {
+    return (await blobKeys(ctx)).filter((key) => key.startsWith("agents/assistant/subagents/"));
+  }
+
+  async function runCode(ctx: BackofficeScenarioContext, code: string) {
+    return (await ctx.runCodemode({ scope: org, code })).result;
+  }
+
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "subagent transcripts",
+      options: { drain: false },
+      objects: {
+        ...allLocalObjects,
+        BLOBS: (input) => new BlobsObject({ ...input, storage: { buckets, fetch: r2.fetch } }),
+        PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
+          const faux = fauxProvider();
+          faux.setResponses(Array.from({ length: 8 }, () => answer));
+          const models = createModels();
+          models.setProvider(faux.provider);
+          return new PiObject({
+            state,
+            runtime,
+            dependencies: createScriptedPiAgentDependencies(models),
+            openStorage: openPiSessionStore,
+            idFromConfig: piAgentIdFromConfig,
+            nowEpochMs,
+          });
+        },
+      },
+      piAvailableModels: [
+        {
+          provider: "faux",
+          modelId: "faux-1",
+          label: "Faux 1",
+          contextWindow: 128_000,
+          thinkingLevels: ["off"],
+        },
+      ],
+      setup: ({ given }) => [
+        given.organization.exists({ id: org.orgId }),
+        given.router.route(
+          archiveCaller("archive-reader", [
+            BACKOFFICE_PERMISSION.pi.read,
+            BACKOFFICE_PERMISSION.upload.modify,
+          ]),
+        ),
+        given.router.route(archiveCaller("agent-runner", [BACKOFFICE_PERMISSION.pi.modify])),
+      ],
+      steps: ({ then }) => [
+        then.assert(
+          "a subagent that ended has its prose in the workspace and its entries in a blob",
+          async (ctx) => {
+            await prompt(ctx.runtime, execution, "hello", "Hello.");
+            await prompt(ctx.runtime, execution, "invoice-1", "Check invoice 1.", true);
+            await prompt(ctx.runtime, execution, "invoice-2", "Check invoice 2.", true);
+
+            const keys = await subagentArchives(ctx);
+            expect(keys).toEqual([
+              expect.stringMatching(/^agents\/assistant\/subagents\/\d+\.jsonl$/),
+              expect.stringMatching(/^agents\/assistant\/subagents\/\d+\.jsonl$/),
+            ]);
+            for (const archive of keys) {
+              const [header, ...lines] = (await readBlob(ctx, archive))
+                .trim()
+                .split("\n")
+                .map((line) => JSON.parse(line) as Record<string, unknown>);
+              expect(header).toMatchObject({
+                type: "pi-durable-subagent",
+                version: 1,
+                order: "oldest-first",
+                agent: { agentName: "assistant", scope: org },
+                subagent: { askedBy: { kind: "person" }, state: { status: "answered" } },
+              });
+              const { requestId, task } = (
+                header as { subagent: { requestId: string; task: string } }
+              ).subagent;
+              // The subagent's whole conversation, and none of the agent's own.
+              const entries = JSON.stringify(lines);
+              expect(entries).toContain(task);
+              expect(entries).toContain(`Answered: ${task}`);
+              expect(entries).not.toContain("Hello.");
+
+              const key = archive.replace(/\.jsonl$/, ".md");
+              const { frontmatter, body } = await readTranscript(ctx, `/workspace/${key}`);
+              expect(frontmatter).toEqual({
+                agent: "assistant",
+                scope: "org:org-1",
+                requestId,
+                askedBy: "person",
+                status: "answered",
+                startedAt: expect.any(String),
+                part: 1,
+                firstEntryId: lines.map((line) => (line as { entry: { id: number } }).entry.id)[0],
+                lastEntryId: expect.any(Number),
+                archive,
+              });
+              transcripts.set(requestId, {
+                key,
+                archive: await readBlob(ctx, archive),
+                prose: await readWorkspaceFile(ctx, `/workspace/${key}`),
+              });
+              const said = body.replace(/### \d\d:\d\d /g, "### ");
+              expect(said).toBe(
+                requestId === "invoice-1"
+                  ? "# Assistant · subagent invoice-1\n\n### Task\n\nCheck invoice 1.\n\n### Assistant\n\nAnswered: Check invoice 1."
+                  : `# Assistant · subagent invoice-2\n\n### Task\n\nCheck invoice 2.\n\n### Assistant\n\n\x60\x60\x60js\n${writeInvoice}\n\x60\x60\x60\n\n### Assistant\n\nAnswered: Check invoice 2.`,
+              );
+            }
+            expect([...transcripts.keys()].sort()).toEqual(["invoice-1", "invoice-2"]);
+          },
+        ),
+        then.assert(
+          "pi.agent.archiveSubagents writes what is missing again, and keeps what someone edited",
+          async (ctx) => {
+            const lost = transcripts.get("invoice-1")!;
+            const edited = transcripts.get("invoice-2")!;
+            await runCode(
+              ctx,
+              `async () => {
+                await blobs.delete({ key: ${JSON.stringify(lost.key.replace(/\.md$/, ".jsonl"))} });
+                await state.rm({ path: ${JSON.stringify(`/workspace/${lost.key}`)} });
+                await state.writeFile({ path: ${JSON.stringify(`/workspace/${edited.key}`)}, content: "Edited." });
+              }`,
+            );
+
+            const result = await runCode(
+              ctx,
+              `async () => await pi.archiveSubagents({ agentName: "assistant" })`,
+            );
+
+            expect(result).toEqual({
+              archived: ["invoice-1", "invoice-2"].map((requestId) => {
+                const { key } = transcripts.get(requestId)!;
+                return {
+                  requestId,
+                  transcript: [`/workspace/${key}`],
+                  archive: [key.replace(/\.md$/, ".jsonl")],
+                };
+              }),
+            });
+            for (const { key, archive } of transcripts.values()) {
+              assert.equal(await readBlob(ctx, key.replace(/\.md$/, ".jsonl")), archive, key);
+            }
+            assert.equal(await readWorkspaceFile(ctx, `/workspace/${lost.key}`), lost.prose);
+            assert.equal(await readWorkspaceFile(ctx, `/workspace/${edited.key}`), "Edited.");
+          },
+        ),
+        then.assert(
+          "archiving takes reading agents and writing files, not running agents",
+          async (ctx) => {
+            const archive = (routeId: string) =>
+              ctx.runtime.objects.piManager.for(org).http.fetchAuthorized(
+                new Request(
+                  "https://pi-manager.test/api/pi-manager/agents/assistant/subagents/archive",
+                  {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ cursor: null }),
+                  },
+                ),
+                { execution: routeExecution(routeId), propagationContext: null },
+              );
+
+            const reader = await archive("archive-reader");
+            assert.equal(reader.status, 200, await reader.clone().text());
+            const runner = await archive("agent-runner");
+            assert.equal(runner.status, 403, await runner.clone().text());
+          },
+        ),
+      ],
+    }),
+  );
+});
+
+test("a subagent that cannot be archived holds no day's archive back", async () => {
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-12-01T09:30:00.000Z"),
+    shouldAdvanceTime: true,
+  });
+  const execution = createBackofficeServiceExecution({
+    scope: org,
+    service: { type: "automation", id: "subagent-failure-scenario" },
+  });
+  const r2 = createFakeR2(buckets);
+  // How often each blob was stored; a subagent's archive never is.
+  const stores = new Map<string, number>();
+  class FailingSubagentBlobsObject extends BlobsObject {
+    override async storeBlob(blob: Parameters<BlobsObject["storeBlob"]>[0]) {
+      stores.set(blob.key, (stores.get(blob.key) ?? 0) + 1);
+      if (blob.key.includes("/subagents/")) {
+        throw new Error("Storage refused the subagent's archive.");
+      }
+      return await super.storeBlob(blob);
+    }
+  }
+  const dayOneArchive = "agents/assistant/transcript/2026-12-01.jsonl";
+
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "subagent archive failure",
+      options: { drain: false },
+      objects: {
+        ...allLocalObjects,
+        BLOBS: (input) =>
+          new FailingSubagentBlobsObject({ ...input, storage: { buckets, fetch: r2.fetch } }),
+        PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
+          const faux = fauxProvider();
+          faux.setResponses(Array.from({ length: 4 }, () => fauxAssistantMessage("Done.")));
+          const models = createModels();
+          models.setProvider(faux.provider);
+          return new PiObject({
+            state,
+            runtime,
+            dependencies: createScriptedPiAgentDependencies(models),
+            openStorage: openPiSessionStore,
+            idFromConfig: piAgentIdFromConfig,
+            nowEpochMs,
+          });
+        },
+      },
+      piAvailableModels: [
+        {
+          provider: "faux",
+          modelId: "faux-1",
+          label: "Faux 1",
+          contextWindow: 128_000,
+          thinkingLevels: ["off"],
+        },
+      ],
+      setup: ({ given }) => [given.organization.exists({ id: org.orgId })],
+      steps: ({ then }) => [
+        then.assert("the next day's pass stores the day before once, and retries", async (ctx) => {
+          await prompt(ctx.runtime, execution, "hello", "Hello.");
+          await prompt(ctx.runtime, execution, "check", "Check the invoices.", true);
+          vi.setSystemTime(new Date("2026-12-02T08:00:00.000Z"));
+          await prompt(ctx.runtime, execution, "morning", "Good morning.");
+          // The pass failed on the subagent, and retries a minute later.
+          vi.setSystemTime(new Date("2026-12-02T08:02:00.000Z"));
+          await ctx.runtime.drain();
+
+          expect(await blobKeys(ctx)).toEqual([dayOneArchive]);
+          assert.equal(stores.get(dayOneArchive), 1);
+          const subagentAttempts = [...stores]
+            .filter(([key]) => key.includes("/subagents/"))
+            .reduce((total, [, count]) => total + count, 0);
+          expect(subagentAttempts).toBeGreaterThanOrEqual(2);
+        }),
       ],
     }),
   );

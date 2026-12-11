@@ -4932,6 +4932,38 @@
     ]
   },
   {
+    "command": "pi.agent.archiveSubagents",
+    "summary": "pi.agent.archiveSubagents transcribes each of an agent's ended subagents: its prose to /workspace/agents/<agent>/subagents/ and its entries as JSONL blobs under the same keys.",
+    "options": [
+      {
+        "name": "agent",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "agent-name",
+        "description": "Agent name"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "pi.agent.create",
     "summary": "pi.agent.create defines an agent in the current scope.",
     "options": [

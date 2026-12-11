@@ -16,6 +16,7 @@ import type {
   PiAgentWaitingQueue,
   PiQueuedAsk,
   PiQueuedSubagent,
+  PiSubagentArchivePage,
   PiSubagentPage,
   PiAgentSubmission,
 } from "@/fragno/pi/agent/pi-agent-contract";
@@ -154,6 +155,12 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
     history: boolean,
   ): Promise<ReadableStream<Uint8Array>> {
     return await this.#object.exportEntries(config, history);
+  }
+  async archiveSubagents(
+    config: PiAgentConfig,
+    cursor: string | null,
+  ): Promise<PiSubagentArchivePage> {
+    return await this.#object.archiveSubagents(config, cursor);
   }
   async compact(
     config: PiAgentConfig,
