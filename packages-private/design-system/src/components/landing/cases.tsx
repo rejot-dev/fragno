@@ -13,7 +13,8 @@ import { LeywayMark } from "../brand/leyway-mark";
 import { type Locale, useLocale, useLocalizedPath } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
 import { BrowserTab, BrowserTabList } from "../navigation/browser-tabs";
-import { LANDING_FRAME_CLASS_NAME, LandingColumn } from "./landing-section";
+import { LandingFrame } from "./landing-frame";
+import { LandingColumn } from "./landing-section";
 import {
   ai,
   ask,
@@ -893,7 +894,7 @@ function WorkflowCard({
   const run = useRunPlayback(workflow.steps, playing);
   const copy = COPY[useLocale()];
   return (
-    <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-space-200 sm:p-card`}>
+    <LandingFrame className="bg-[var(--bo-panel)] p-space-200 sm:p-card">
       <div className="flex items-center justify-between gap-space-100">
         <PanelLabel>{copy.whatRuns}</PanelLabel>
         {/* The runs play on their own, so visitors can stop them while they read (WCAG 2.2.2). A
@@ -933,7 +934,7 @@ function WorkflowCard({
           />
         ))}
       </ol>
-    </div>
+    </LandingFrame>
   );
 }
 

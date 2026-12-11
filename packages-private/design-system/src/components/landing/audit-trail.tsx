@@ -6,7 +6,8 @@ import type {
   CausalFlameStatus,
   CausalFlameTiming,
 } from "../workflow-runs/causal-flame-graph-model";
-import { LANDING_FRAME_CLASS_NAME, LandingSection } from "./landing-section";
+import { LandingFrame } from "./landing-frame";
+import { LandingSection } from "./landing-section";
 
 const T0 = Date.UTC(2026, 9, 28, 9, 12, 0);
 const s = (seconds: number) => T0 + seconds * 1000;
@@ -107,9 +108,7 @@ export function LandingAuditTrail() {
       visual={
         // The trace is a time axis that needs width, so phones scroll it rather than squeeze it. It is
         // relative so the graph's visually hidden labels stay inside it instead of widening the page.
-        <div
-          className={`backoffice-scroll relative overflow-x-auto ${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)]`}
-        >
+        <LandingFrame className="backoffice-scroll overflow-x-auto bg-[var(--bo-panel)]">
           <div className="min-w-[760px] p-space-150 sm:p-space-200">
             <CausalFlameGraph
               title="Contact form answered"
@@ -124,7 +123,7 @@ export function LandingAuditTrail() {
               surface="flush"
             />
           </div>
-        </div>
+        </LandingFrame>
       }
     >
       Every event keeps a trace of the routes it matched, the workflows it started, each step they

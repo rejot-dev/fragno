@@ -32,13 +32,6 @@ export function LandingSection({
   );
 }
 
-/**
- * The frame around a section's visual: a rounded card, like the hero's, lifted off the page by a
- * soft shadow. The visual sets its own background and overflow.
- */
-export const LANDING_FRAME_CLASS_NAME =
-  "rounded-[14px] border border-[color:var(--bo-border)] shadow-[0_1px_2px_color-mix(in_srgb,var(--bo-ink)_6%,transparent),0_24px_48px_-24px_color-mix(in_srgb,var(--bo-ink)_30%,transparent)]";
-
 /** A framed stage for a section's visual, set on the second panel color like the app's canvas. */
 export function LandingStage({ children }: { children: ReactNode }) {
   return (

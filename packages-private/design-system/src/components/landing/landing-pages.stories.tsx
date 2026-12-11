@@ -1,6 +1,7 @@
 import { LandingAppsPlatform } from "./apps-platform";
 import { LandingComputers } from "./computers";
 import { LandingGenerativeUi } from "./generative-ui";
+import { LandingHealthcareAdministration } from "./healthcare-administration";
 import { LandingHero } from "./hero";
 import { LandingHomeSections } from "./home";
 import { LandingPageColumn } from "./landing-section";
@@ -37,4 +38,12 @@ export function Developers() {
       <LandingGenerativeUi />
     </LandingPageColumn>
   );
+}
+
+/**
+ * For sales: organisations that assess who qualifies for extra support, at
+ * /en/for/healthcare-administration and /nl/for/healthcare-administration.
+ */
+export function HealthcareAdministration() {
+  return <LandingHealthcareAdministration />;
 }

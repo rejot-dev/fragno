@@ -742,7 +742,12 @@
 .bo-agent-face::before {
   position: absolute;
   inset: -35%;
-  background: conic-gradient(#ff2d87, #ffd60a, #7a3cff, #ff2d87);
+  background: conic-gradient(
+    var(--bo-brand-pink),
+    var(--bo-brand-yellow),
+    var(--bo-brand-purple),
+    var(--bo-brand-pink)
+  );
   content: "";
   filter: blur(calc(4 * var(--bo-agent-face-unit)));
   animation: bo-agent-face-swirl 6s linear infinite;
@@ -921,7 +926,13 @@
   inset: var(--bo-pill-ring-inset, -1px);
   padding: var(--bo-pill-ring-widths, 2px);
   border-radius: inherit;
-  background: conic-gradient(from var(--bo-pill-ring-angle), #ff2d87, #ffd60a, #7a3cff, #ff2d87);
+  background: conic-gradient(
+    from var(--bo-pill-ring-angle),
+    var(--bo-brand-pink),
+    var(--bo-brand-yellow),
+    var(--bo-brand-purple),
+    var(--bo-brand-pink)
+  );
   content: "";
   opacity: 0;
   pointer-events: none;
@@ -962,7 +973,14 @@
    seam. The yellow is darkened to #e0a400, since the ring's own yellow vanishes as text on a light
    band. With reduced motion the colors stay still; in forced colors the words take the text color. */
 .bo-ring-ink {
-  background: linear-gradient(90deg, #ff2d87, #e0a400, #7a3cff, #ff2d87) 0 0 / 200% 100% repeat-x;
+  background: linear-gradient(
+      90deg,
+      var(--bo-brand-pink),
+      #e0a400,
+      var(--bo-brand-purple),
+      var(--bo-brand-pink)
+    )
+    0 0 / 200% 100% repeat-x;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

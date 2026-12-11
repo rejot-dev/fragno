@@ -6,8 +6,8 @@ import { BackofficeStatusLight } from "../feedback/status-light";
 import type { BackofficeStatusTone } from "../feedback/status-tone";
 import { Icon, type IconName } from "../icon";
 import { LandingConnectionsCycle } from "./connections-cycle";
+import { LandingFrame } from "./landing-frame";
 import {
-  LANDING_FRAME_CLASS_NAME,
   LANDING_SECTION_INTRO_CLASS_NAME,
   LANDING_SECTION_TITLE_CLASS_NAME,
 } from "./landing-section";
@@ -133,9 +133,7 @@ export function LandingTools() {
         </div>
       </div>
       <div className="mt-space-400">
-        <div
-          className={`grid gap-px overflow-hidden ${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-border)] lg:grid-cols-2`}
-        >
+        <LandingFrame className="grid gap-px overflow-hidden bg-[var(--bo-border)] lg:grid-cols-2">
           <div className="bg-[var(--bo-panel)]">
             <p className={columnLabelClassName}>Connected</p>
             <ul className="divide-y divide-[color:var(--bo-border)] border-t border-[color:var(--bo-border)]">
@@ -216,7 +214,7 @@ export function LandingTools() {
               <Icon name="arrow-right" className="size-3.5" />
             </Link>
           </div>
-        </div>
+        </LandingFrame>
       </div>
     </section>
   );
