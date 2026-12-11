@@ -2945,7 +2945,7 @@ test("the assistant runs each message with the model it chose, and later ones ke
       setup: ({ given }) => [given.organization.exists({ id: scope.orgId })],
       steps: ({ then }) => [
         then.assert(
-          "without GPT-6.2 Sol, a first message that chooses nothing starts on the first model at medium",
+          "without Claude Sonnet 5.5, a first message that chooses nothing starts on the first model at medium",
           async ({ runtime }) => {
             const first = await send(runtime, { requestId: "first", model: null });
             assert.equal(first.status, 202, await first.clone().text());
