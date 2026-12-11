@@ -12,7 +12,6 @@ describe("listAvailablePiModels", () => {
   test("returns only supported models from credential-configured providers", async () => {
     const models = createPiModels({
       OPENAI_API_KEY: "test-openai-key",
-      ANTHROPIC_API_KEY: "test-anthropic-key",
       GEMINI_API_KEY: "test-gemini-key",
       BEDROCK_AWS_ACCESS_KEY_ID: "test-bedrock-key-id",
       BEDROCK_AWS_SECRET_ACCESS_KEY: "test-bedrock-secret",
@@ -28,8 +27,8 @@ describe("listAvailablePiModels", () => {
       },
       {
         provider: "openai",
-        modelId: "gpt-6.1-sol",
-        label: "GPT-6.1 Sol",
+        modelId: "gpt-6.2-sol",
+        label: "GPT-6.2 Sol",
         contextWindow: 272_000,
         thinkingLevels: ["low", "medium", "high", "xhigh", "max"],
       },

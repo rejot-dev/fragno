@@ -35,7 +35,6 @@ export type BackofficeRuntimeEnv = {
   OOMOL_PROJECT_API_KEY?: string;
   OOMOL_CONNECTOR_CATALOG_API_KEY?: string;
   OPENAI_API_KEY?: string;
-  ANTHROPIC_API_KEY?: string;
   GEMINI_API_KEY?: string;
   BEDROCK_AWS_ACCESS_KEY_ID?: string;
   BEDROCK_AWS_SECRET_ACCESS_KEY?: string;

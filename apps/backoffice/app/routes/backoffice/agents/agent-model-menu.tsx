@@ -2,6 +2,7 @@ import { ChatComposerModelMenu } from "@fragno-private/design-system/agents/chat
 import type { PiThinkingLevel } from "@leyway/api/v0/pi";
 
 import {
+  findAvailableModel,
   piAgentModelRef,
   piBuiltInAgentDefaultModel,
   piSupportedThinkingLevel,
@@ -25,14 +26,15 @@ const THINKING_LEVEL_LABELS: Record<PiThinkingLevel, string> = {
 /** A choice among the available models, which the menu shows by label. */
 export type AgentModelChoice = { model: PiAvailableModel; thinkingLevel: PiThinkingLevel };
 
-/** The available model a choice names, or null when it is not available. */
+/**
+ * The available model a choice names, or the successor of one Backoffice replaced; null when it is
+ * not available.
+ */
 export function availableAgentModelChoice(
   choice: PiAgentModelChoice,
   availableModels: readonly PiAvailableModel[],
 ): AgentModelChoice | null {
-  const model = availableModels.find(
-    (available) => piAgentModelRef(available) === piAgentModelRef(choice),
-  );
+  const model = findAvailableModel(choice, availableModels);
   return model ? { model, thinkingLevel: choice.thinkingLevel } : null;
 }
 
