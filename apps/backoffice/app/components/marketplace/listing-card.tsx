@@ -1,12 +1,34 @@
+import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
 import type { MarketplaceListing } from "@leyway/api/v0/marketplace";
 import { Link } from "react-router";
 
-const publishedAtFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
+function publishedAtFormatter(locale: string): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+const EN_PUBLISHED_AT = publishedAtFormatter("en-US");
+const NL_PUBLISHED_AT = publishedAtFormatter("nl-NL");
+
+const COPY: Record<
+  Locale,
+  { featured: string; published: (publishedAt: string) => string; view: string }
+> = {
+  en: {
+    featured: "Featured",
+    published: (publishedAt) => `Published ${EN_PUBLISHED_AT.format(new Date(publishedAt))}`,
+    view: "View package →",
+  },
+  nl: {
+    featured: "Uitgelicht",
+    published: (publishedAt) => `Gepubliceerd op ${NL_PUBLISHED_AT.format(new Date(publishedAt))}`,
+    view: "Bekijk pakket →",
+  },
+};
 
 /**
  * Featured views lead with the highest-priority listing and show curator notes; catalog views mark
@@ -26,6 +48,7 @@ export function MarketplaceListingCard({
   to: string;
   presentation: MarketplaceListingCardPresentation;
 }) {
+  const copy = COPY[useLocale()];
   const featured = presentation.kind === "featured" && presentation.lead;
   const note = presentation.kind === "featured" ? presentation.note : null;
   return (
@@ -48,7 +71,7 @@ export function MarketplaceListingCard({
         <div className="flex flex-wrap items-center gap-space-100">
           {presentation.kind === "catalog" && listing.featured ? (
             <span className="bg-[var(--bo-accent-bg)] px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-accent-fg)] uppercase shadow-[inset_0_0_0_1px_var(--bo-accent)]">
-              Featured
+              {copy.featured}
             </span>
           ) : null}
           <span className="bg-[var(--bo-panel-2)] px-space-100 py-space-050 text-[9px] tracking-[0.14em] text-[var(--bo-muted-2)] uppercase shadow-[inset_0_0_0_1px_var(--bo-border)]">
@@ -93,11 +116,11 @@ export function MarketplaceListingCard({
             {listing.publisherName}
           </p>
           <p className="mt-space-050 text-[9px] text-[var(--bo-muted-2)]">
-            Published {publishedAtFormatter.format(new Date(listing.publishedAt))}
+            {copy.published(listing.publishedAt)}
           </p>
         </div>
         <span className="shrink-0 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-accent-fg)] uppercase">
-          View package →
+          {copy.view}
         </span>
       </div>
     </Link>

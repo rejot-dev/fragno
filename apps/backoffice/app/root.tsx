@@ -1,6 +1,7 @@
 import "./app.css";
 
 import { brandFontLatinUrl } from "@fragno-private/design-system/brand-font";
+import { isLocale, type Locale } from "@fragno-private/design-system/i18n/locale";
 import {
   isRouteErrorResponse,
   Links,
@@ -8,6 +9,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useMatches,
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -44,9 +46,29 @@ export const meta: Route.MetaFunction = () => {
   ];
 };
 
+/**
+ * The language the page is written in: the one a public page's loader names as its `locale`, or
+ * English, the app's.
+ */
+function usePageLocale(): Locale {
+  for (const match of [...useMatches()].reverse()) {
+    const data: unknown = match.loaderData;
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "locale" in data &&
+      typeof data.locale === "string" &&
+      isLocale(data.locale)
+    ) {
+      return data.locale;
+    }
+  }
+  return "en";
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="antialiased" suppressHydrationWarning>
+    <html lang={usePageLocale()} className="antialiased" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

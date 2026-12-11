@@ -22,6 +22,7 @@
     "./navigation/sidebar-navigation-width": "./src/components/navigation/sidebar-navigation-width.ts",
     "./overlays/side-drawer-page-width": "./src/components/overlays/side-drawer-page-width.ts",
     "./layout/use-scrolled": "./src/components/layout/use-scrolled.ts",
+    "./i18n/language-options": "./src/components/i18n/language-options.ts",
     "./overlays/on-screen-keyboard": "./src/components/overlays/on-screen-keyboard.ts",
     "./orchestration/orchestration-graph-model": "./src/components/orchestration/orchestration-graph-model.ts",
     "./orchestration/orchestration-graph-story-support": "./src/components/orchestration/orchestration-graph-story-support.ts",

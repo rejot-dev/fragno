@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router";
 
 import type { Preview } from "@storybook/react-vite";
 
+import { isLocale, LOCALE_NAMES, LOCALES, LocaleProvider } from "../src/components/i18n/locale";
+
 type BackofficeTheme = "light" | "dark";
 /** Whether animations run: as the system prefers, or as if chosen in the appearance menu. */
 type BackofficeMotion = "system" | "on" | "off";
@@ -82,8 +84,17 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    locale: {
+      description: "The language public pages' components write in",
+      toolbar: {
+        title: "Language",
+        icon: "globe",
+        items: LOCALES.map((locale) => ({ value: locale, title: LOCALE_NAMES[locale] })),
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: "light", motion: "system" },
+  initialGlobals: { theme: "light", motion: "system", locale: "en" },
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story, context) => (
@@ -96,7 +107,15 @@ const preview: Preview = {
         }
         kind={context.parameters.frame === "page" ? "page" : "component"}
       >
-        <Story />
+        <LocaleProvider
+          locale={
+            typeof context.globals.locale === "string" && isLocale(context.globals.locale)
+              ? context.globals.locale
+              : "en"
+          }
+        >
+          <Story />
+        </LocaleProvider>
       </BackofficeFrame>
     ),
   ],

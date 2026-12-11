@@ -112,25 +112,26 @@ function routeContext(ctx: BackofficeScenarioContext, request: Request) {
 }
 
 async function browse(ctx: BackofficeScenarioContext, search: string) {
-  const url = new URL(`https://backoffice.test/marketplace${search}`);
+  const url = new URL(`https://backoffice.test/en/marketplace${search}`);
   const request = new Request(url);
   return await browseLoader({
     request,
     url,
-    pattern: "/marketplace",
-    params: {},
+    pattern: "/:lang/marketplace",
+    params: { lang: "en" },
     context: routeContext(ctx, request),
   });
 }
 
 async function viewListing(ctx: BackofficeScenarioContext, listingRef: string) {
-  const url = new URL(`https://backoffice.test/marketplace/${listingRef}`);
+  const url = new URL(`https://backoffice.test/en/marketplace/${listingRef}`);
   const request = new Request(url);
   return await listingLoader({
     request,
     url,
-    pattern: "/marketplace/:publisher/:packageSlug",
+    pattern: "/:lang/marketplace/:publisher/:packageSlug",
     params: {
+      lang: "en",
       publisher: listingRef.split("/")[0],
       packageSlug: listingRef.split("/").slice(1).join("/"),
     },

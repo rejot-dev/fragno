@@ -2,6 +2,11 @@ import "@fragno-private/design-system/components.css";
 
 import { ButtonLink } from "@fragno-private/design-system/controls/button";
 import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
+import {
+  type Locale,
+  useLocale,
+  useLocalizedPath,
+} from "@fragno-private/design-system/i18n/locale";
 import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 import { Link } from "react-router";
 
@@ -16,14 +21,47 @@ import { marketplaceInstallEntryPath } from "../backoffice/marketplace/navigatio
 import { LandingFooter } from "../landing/landing-footer";
 import type { Route } from "./+types/listing";
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
   year: "numeric",
   timeZone: "UTC",
-});
+};
 
-const formatDate = (value: string) => dateFormatter.format(new Date(value));
+const COPY: Record<
+  Locale,
+  {
+    dateFormatter: Intl.DateTimeFormat;
+    install: string;
+    publishedBy: string;
+    updated: (date: string) => string;
+    about: string;
+    releases: string;
+    latest: string;
+    olderReleases: string;
+  }
+> = {
+  en: {
+    dateFormatter: new Intl.DateTimeFormat("en-US", DATE_FORMAT),
+    install: "Install in Leyway",
+    publishedBy: "Published by",
+    updated: (date) => `Updated ${date}`,
+    about: "About",
+    releases: "Releases",
+    latest: "Latest",
+    olderReleases: "Older releases →",
+  },
+  nl: {
+    dateFormatter: new Intl.DateTimeFormat("nl-NL", DATE_FORMAT),
+    install: "Installeren in Leyway",
+    publishedBy: "Gepubliceerd door",
+    updated: (date) => `Bijgewerkt op ${date}`,
+    about: "Over dit pakket",
+    releases: "Versies",
+    latest: "Nieuwste",
+    olderReleases: "Oudere versies →",
+  },
+};
 
 // Public pages expose listing metadata only; package files stay behind Backoffice sign-in.
 export async function loader({ params, context, url }: Route.LoaderArgs) {
@@ -52,6 +90,8 @@ export async function loader({ params, context, url }: Route.LoaderArgs) {
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
+  // Nothing here needs translating: the package's own name and summary, and "Marketplace", which
+  // Dutch uses too.
   if (!loaderData) {
     return [{ title: "Marketplace · Leyway" }];
   }
@@ -66,6 +106,9 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function PublicMarketplaceListing({ loaderData }: Route.ComponentProps) {
   const { listing, versions, nextVersionCursor, hasNextVersionPage } = loaderData;
+  const copy = COPY[useLocale()];
+  const localize = useLocalizedPath();
+  const formatDate = (value: string) => copy.dateFormatter.format(new Date(value));
 
   return (
     <div
@@ -75,7 +118,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
       <LandingHeader startsOverDark={false} nav="product" />
       <main className="mx-auto w-full max-w-landing flex-1 px-space-200 pt-space-400 pb-space-800 sm:px-space-300 lg:px-space-500 lg:pt-space-600">
         <Link
-          to="/marketplace"
+          to={localize("/marketplace")}
           className="inline-flex min-h-10 items-center text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted)] uppercase no-underline hover:text-[var(--bo-fg)]"
         >
           ← Marketplace
@@ -112,16 +155,16 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
               variant="solid"
               className="shrink-0 self-start"
             >
-              Install in Leyway
+              {copy.install}
             </ButtonLink>
           </div>
 
           <div className="mt-space-200 flex flex-wrap items-center gap-x-space-150 gap-y-space-100 text-xs text-[var(--bo-muted)]">
             <span>
-              Published by{" "}
+              {copy.publishedBy}{" "}
               <span className="font-medium text-[var(--bo-fg)]">{listing.publisherName}</span>
             </span>
-            <span>Updated {formatDate(listing.updatedAt)}</span>
+            <span>{copy.updated(formatDate(listing.updatedAt))}</span>
             <span className="font-mono text-[var(--bo-fg)]">v{listing.latestVersion}</span>
           </div>
         </header>
@@ -135,7 +178,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
               id="public-listing-about"
               className="text-lg font-semibold tracking-tight text-[var(--bo-fg)]"
             >
-              About
+              {copy.about}
             </h2>
             <p className="mt-space-100 text-sm leading-7 text-pretty whitespace-pre-line text-[var(--bo-muted)]">
               {listing.description}
@@ -150,7 +193,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
               id="public-listing-releases"
               className="text-lg font-semibold tracking-tight text-[var(--bo-fg)]"
             >
-              Releases
+              {copy.releases}
             </h2>
             <ul className="mt-space-100 divide-y divide-[color:var(--bo-border)]">
               {versions.map((version) => (
@@ -167,7 +210,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
                     </span>
                   </span>
                   {version.version === listing.latestVersion ? (
-                    <BackofficeStatusLight tone="info">Latest</BackofficeStatusLight>
+                    <BackofficeStatusLight tone="info">{copy.latest}</BackofficeStatusLight>
                   ) : null}
                 </li>
               ))}
@@ -178,7 +221,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
                 preventScrollReset
                 className="mt-space-100 flex min-h-10 items-center justify-center border-t border-[color:var(--bo-border)] pt-space-100 text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted)] uppercase hover:text-[var(--bo-fg)]"
               >
-                Older releases →
+                {copy.olderReleases}
               </Link>
             ) : null}
           </section>

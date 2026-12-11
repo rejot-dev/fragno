@@ -52,6 +52,7 @@ describe("backoffice login route", () => {
     await expect(loader(createLoaderArgs("https://example.com/backoffice/login"))).resolves.toEqual(
       {
         kind: "backoffice",
+        locale: "en",
         returnTo: "/backoffice",
         oauthQuery: null,
         authError: null,
@@ -68,6 +69,7 @@ describe("backoffice login route", () => {
       ),
     ).resolves.toEqual({
       kind: "backoffice",
+      locale: "en",
       returnTo: "/backoffice",
       oauthQuery: null,
       authError: {
@@ -158,6 +160,7 @@ describe("backoffice login route", () => {
       ),
     ).resolves.toEqual({
       kind: "backoffice",
+      locale: "en",
       returnTo: "/backoffice/device?user_code=ME7L-5UAH",
       oauthQuery: null,
       authError: null,

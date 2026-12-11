@@ -1145,3 +1145,44 @@
     scale: 1;
   }
 }
+
+/* A preview's highlight (app-preview-highlight.tsx) blurs and fades the rest of its screen: every
+   element beside the highlight or beside one of the elements that hold it, so nothing is blurred
+   twice and the highlight stays sharp. Blurring the elements themselves rather than laying a
+   backdrop blur over them: inside the scaled screen, Chrome draws a backdrop blur with mirrored
+   copies of what lies past its edges. Hovering the screen clears it, leaving the ring. */
+:where([data-screen-content], [data-screen-content] *):has([data-preview-highlight])
+  > :not([data-preview-highlight], :has([data-preview-highlight])) {
+  filter: blur(2px) opacity(0.6);
+  transition: filter 300ms ease-out;
+}
+
+:hover
+  > [data-screen-content]:has([data-preview-highlight])
+  > :not([data-preview-highlight], :has([data-preview-highlight])),
+:hover
+  > [data-screen-content]
+  :has([data-preview-highlight])
+  > :not([data-preview-highlight], :has([data-preview-highlight])) {
+  filter: blur(0) opacity(1);
+}
+
+/* The pointer a preview shows on a button it presses (app-preview-pages.tsx): it glides in from
+   below and to the right, as a hand moving to the button would, and dips as it presses. Its tip
+   sits at the button's center. */
+.app-preview-pointer {
+  translate: 0 0;
+  transition: scale 120ms ease-out;
+  animation: app-preview-pointer-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-preview-pointer-pressed {
+  scale: 0.85;
+}
+
+@keyframes app-preview-pointer-in {
+  from {
+    translate: 60px 40px;
+    opacity: 0;
+  }
+}

@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 
 import { cn } from "../../cn";
+import { type Locale, useLocale } from "../i18n/locale";
 import { Icon } from "../icon";
+
+// The step rows' tags. They illustrate the landing page's story rather than show the app, so they
+// follow the page's language, beside step text that does too.
+const TAG_COPY: Record<Locale, { added: string; waits: string; approved: string }> = {
+  en: { added: "Added", waits: "Waits for you", approved: "Approved" },
+  nl: { added: "Nieuw", waits: "Wacht op jou", approved: "Goedgekeurd" },
+};
 
 /**
  * What a step costs the reader's trust: plain code, a question for a model, or a stop for a
@@ -126,6 +134,7 @@ export function StepRow({
   progress: StepProgress;
   added: boolean;
 }) {
+  const tags = TAG_COPY[useLocale()];
   return (
     <li
       className={cn(
@@ -154,7 +163,7 @@ export function StepRow({
         )}
       </span>
       <span className="min-w-0 flex-1">{step.text}</span>
-      {added ? <StepTag className="text-[var(--bo-live)]">Added</StepTag> : null}
+      {added ? <StepTag className="text-[var(--bo-live)]">{tags.added}</StepTag> : null}
       {step.kind === "ai" ? (
         <StepTag className="bg-[var(--bo-violet-bg)] text-[var(--bo-violet)]">AI</StepTag>
       ) : null}
@@ -168,10 +177,11 @@ export function StepRow({
  * is at it until the person's approval replaces it, and approved once the run is past.
  */
 function AskTag({ progress }: { progress: StepProgress }) {
+  const tags = TAG_COPY[useLocale()];
   switch (progress) {
     case "still":
     case "pending":
-      return <StepTag className="bg-[var(--bo-fg)] text-[var(--bo-bg)]">Waits for you</StepTag>;
+      return <StepTag className="bg-[var(--bo-fg)] text-[var(--bo-bg)]">{tags.waits}</StepTag>;
     case "running":
       // The two share one cell, so the row keeps its place as one gives way to the other.
       return (
@@ -181,7 +191,7 @@ function AskTag({ progress }: { progress: StepProgress }) {
             style={{ animationDelay: `0ms, ${ASK_APPROVE_MS}ms` }}
           >
             <StepTag className="bg-[var(--bo-waiting-bg)] text-[var(--bo-waiting)]">
-              Waits for you
+              {tags.waits}
             </StepTag>
           </span>
           <span
@@ -200,10 +210,11 @@ function AskTag({ progress }: { progress: StepProgress }) {
 }
 
 function Approval() {
+  const tags = TAG_COPY[useLocale()];
   return (
     <span className="flex shrink-0 items-center gap-space-050">
       <Icon name="user-check" className="size-3.5 text-[var(--bo-live)]" strokeWidth={2.5} />
-      <StepTag className="bg-[var(--bo-live-bg)] text-[var(--bo-live)]">Approved</StepTag>
+      <StepTag className="bg-[var(--bo-live-bg)] text-[var(--bo-live)]">{tags.approved}</StepTag>
     </span>
   );
 }

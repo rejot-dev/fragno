@@ -8,6 +8,7 @@ import {
   PillButtonLink,
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
+import { type Locale, LocaleProvider, useLocale } from "@fragno-private/design-system/i18n/locale";
 import { useState } from "react";
 import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import { z } from "zod";
@@ -27,6 +28,7 @@ import {
 import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
+import { requestLocale } from "../locale/request-locale.server";
 import type { Route } from "./+types/sign-up";
 import { ACCESS_CODE_ERROR_CONTENT } from "./access-code-errors";
 import {
@@ -43,6 +45,7 @@ type BackofficeSignUpAccess =
   | { kind: "access_code"; code: string; rejection: AccessCodeRejection | null };
 
 type BackofficeSignUpLoaderData = {
+  locale: Locale;
   returnTo: string;
   access: BackofficeSignUpAccess;
 };
@@ -57,6 +60,140 @@ type BackofficeSignUpActionData =
       email: string;
       resend: "available" | "accepted";
     };
+
+const COPY: Record<
+  Locale,
+  {
+    metaTitle: string;
+    metaDescription: string;
+    invalidInput: string;
+    invalidInputWithAccessCode: string;
+    passwordsDiffer: string;
+    signUpFailed: string;
+    checkEmailTitle: string;
+    checkEmailDescription: (email: string) => string;
+    invitedTitle: string;
+    invitedDescription: string;
+    title: string;
+    accessCodeDescription: string;
+    description: string;
+    signInTitle: string;
+    signInDescription: string;
+    signIn: string;
+    openVerificationLink: string;
+    resendAccepted: string;
+    continueToSignIn: string;
+    requesting: string;
+    resendVerification: string;
+    invitationCode: string;
+    changeCode: string;
+    accessCode: string;
+    accessCodeHint: string;
+    email: string;
+    emailPlaceholder: string;
+    password: string;
+    passwordHint: string;
+    confirmPassword: string;
+    confirmPasswordHint: string;
+    verificationNotice: string;
+    creatingAccount: string;
+    createAccount: string;
+    redirecting: string;
+    signUpWithGitHub: string;
+    gitHubStartFailed: string;
+    gitHubRetry: string;
+  }
+> = {
+  en: {
+    metaTitle: "Leyway Sign Up",
+    metaDescription: "Create a Leyway account.",
+    invalidInput: "Enter a valid email and a password with at least 8 characters.",
+    invalidInputWithAccessCode:
+      "Enter your access code, a valid email, and a password with at least 8 characters.",
+    passwordsDiffer: "Passwords do not match.",
+    signUpFailed: "Unable to create an account.",
+    checkEmailTitle: "Check your email",
+    checkEmailDescription: (email) => `A verification link is being delivered to ${email}.`,
+    invitedTitle: "Accept your invitation",
+    invitedDescription:
+      "Your invitation is ready. Choose an email and password, or continue with GitHub.",
+    title: "Create an account",
+    accessCodeDescription:
+      "Leyway is invitation-only for now. Use the access code from your invitation.",
+    description: "Choose an email and password, or continue with GitHub.",
+    signInTitle: "Already have an account?",
+    signInDescription: "Sign in to pick up where you left off.",
+    signIn: "Sign in",
+    openVerificationLink:
+      "Open the link in the email before signing in. Delivery is retried automatically if the email provider is temporarily unavailable.",
+    resendAccepted: "If this unverified account exists, a new email will be sent.",
+    continueToSignIn: "Continue to sign in",
+    requesting: "Requesting…",
+    resendVerification: "Resend verification email",
+    invitationCode: "Invitation code",
+    changeCode: "Change",
+    accessCode: "Access code",
+    accessCodeHint: "From your invitation link, or as an administrator gave it to you.",
+    email: "Work email",
+    emailPlaceholder: "team@example.com",
+    password: "Create password",
+    passwordHint: "At least 8 characters.",
+    confirmPassword: "Confirm password",
+    confirmPasswordHint: "Re-type to confirm.",
+    verificationNotice: "Email verification may be required before signing in.",
+    creatingAccount: "Creating account…",
+    createAccount: "Create account",
+    redirecting: "Redirecting…",
+    signUpWithGitHub: "Sign up with GitHub",
+    gitHubStartFailed: "GitHub sign-up could not be started",
+    gitHubRetry: "Try GitHub again in a moment.",
+  },
+  nl: {
+    metaTitle: "Account aanmaken bij Leyway",
+    metaDescription: "Maak een Leyway-account aan.",
+    invalidInput: "Vul een geldig e-mailadres in en een wachtwoord van minstens 8 tekens.",
+    invalidInputWithAccessCode:
+      "Vul je toegangscode in, een geldig e-mailadres en een wachtwoord van minstens 8 tekens.",
+    passwordsDiffer: "De wachtwoorden komen niet overeen.",
+    signUpFailed: "Het account kon niet worden aangemaakt.",
+    checkEmailTitle: "Check je e-mail",
+    checkEmailDescription: (email) => `We sturen een bevestigingslink naar ${email}.`,
+    invitedTitle: "Accepteer je uitnodiging",
+    invitedDescription:
+      "Je uitnodiging staat klaar. Kies een e-mailadres en wachtwoord, of ga verder met GitHub.",
+    title: "Account aanmaken",
+    accessCodeDescription:
+      "Leyway is voorlopig alleen op uitnodiging. Gebruik de toegangscode uit je uitnodiging.",
+    description: "Kies een e-mailadres en wachtwoord, of ga verder met GitHub.",
+    signInTitle: "Heb je al een account?",
+    signInDescription: "Log in en ga verder waar je gebleven was.",
+    signIn: "Inloggen",
+    openVerificationLink:
+      "Open de link in de e-mail voordat je inlogt. Is de e-mailprovider tijdelijk niet bereikbaar, dan proberen we het vanzelf opnieuw.",
+    resendAccepted: "Als dit niet-bevestigde account bestaat, sturen we een nieuwe e-mail.",
+    continueToSignIn: "Verder naar inloggen",
+    requesting: "Aanvragen…",
+    resendVerification: "Bevestigingsmail opnieuw sturen",
+    invitationCode: "Uitnodigingscode",
+    changeCode: "Wijzigen",
+    accessCode: "Toegangscode",
+    accessCodeHint: "Uit je uitnodigingslink, of zoals een beheerder hem je gaf.",
+    email: "Werk-e-mailadres",
+    emailPlaceholder: "team@voorbeeld.nl",
+    password: "Kies een wachtwoord",
+    passwordHint: "Minstens 8 tekens.",
+    confirmPassword: "Bevestig wachtwoord",
+    confirmPasswordHint: "Typ het nog een keer.",
+    verificationNotice:
+      "Mogelijk moet je eerst je e-mailadres bevestigen voordat je kunt inloggen.",
+    creatingAccount: "Account aanmaken…",
+    createAccount: "Account aanmaken",
+    redirecting: "Doorsturen…",
+    signUpWithGitHub: "Aanmelden met GitHub",
+    gitHubStartFailed: "Aanmelden met GitHub kon niet worden gestart",
+    gitHubRetry: "Probeer GitHub zo opnieuw.",
+  },
+};
 
 const passwordSignUpFields = {
   intent: z.literal("sign_up"),
@@ -92,10 +229,11 @@ export async function loader({ request, context, url }: Route.LoaderArgs) {
   if (me.status === "authenticated") {
     return redirect(returnTo);
   }
+  const locale = requestLocale(request);
 
   const { signUpAccessCodesRequired } = context.get(BackofficeWorkerContext).runtime.config;
   if (!signUpAccessCodesRequired) {
-    return { returnTo, access: { kind: "open" } } satisfies BackofficeSignUpLoaderData;
+    return { locale, returnTo, access: { kind: "open" } } satisfies BackofficeSignUpLoaderData;
   }
   const code = url.searchParams.get(ACCESS_CODE_QUERY_PARAMETER)?.trim() ?? "";
   // Checking the link's code first tells people it will not work before they fill in the form.
@@ -104,6 +242,7 @@ export async function loader({ request, context, url }: Route.LoaderArgs) {
       ? null
       : await getBackofficeObjects(context).otp.singleton().commands.checkAccessCode({ code });
   return {
+    locale,
     returnTo,
     access: { kind: "access_code", code, rejection: check?.ok === false ? check.reason : null },
   } satisfies BackofficeSignUpLoaderData;
@@ -113,15 +252,14 @@ export async function action({ request, context, url }: Route.ActionArgs) {
   const formData = await request.formData();
   const returnTo = readBackofficeReturnTo(url);
   const { signUpAccessCodesRequired } = context.get(BackofficeWorkerContext).runtime.config;
+  const copy = COPY[requestLocale(request)];
   const input = (
     signUpAccessCodesRequired ? accessCodeSignUpActionInputSchema : openSignUpActionInputSchema
   ).safeParse(Object.fromEntries(formData));
   if (!input.success) {
     return {
       state: "error",
-      message: signUpAccessCodesRequired
-        ? "Enter your access code, a valid email, and a password with at least 8 characters."
-        : "Enter a valid email and a password with at least 8 characters.",
+      message: signUpAccessCodesRequired ? copy.invalidInputWithAccessCode : copy.invalidInput,
     } satisfies BackofficeSignUpActionData;
   }
 
@@ -143,7 +281,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
   if (input.data.password !== input.data.confirmPassword) {
     return {
       state: "error",
-      message: "Passwords do not match.",
+      message: copy.passwordsDiffer,
     } satisfies BackofficeSignUpActionData;
   }
 
@@ -162,7 +300,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
       const error = (await response.json().catch(() => null)) as { message?: string } | null;
       return {
         state: "error",
-        message: error?.message || "Unable to create an account.",
+        message: error?.message || copy.signUpFailed,
       } satisfies BackofficeSignUpActionData;
     }
     if (response.headers.has("set-cookie")) {
@@ -178,19 +316,28 @@ export async function action({ request, context, url }: Route.ActionArgs) {
   } catch (error) {
     return {
       state: "error",
-      message: error instanceof Error ? error.message : "Unable to create an account.",
+      message: error instanceof Error ? error.message : copy.signUpFailed,
     } satisfies BackofficeSignUpActionData;
   }
 }
 
-export function meta() {
-  return [
-    { title: "Leyway Sign Up" },
-    { name: "description", content: "Create a Leyway account." },
-  ];
+export function meta({ loaderData }: Route.MetaArgs) {
+  const copy = COPY[loaderData?.locale ?? "en"];
+  return [{ title: copy.metaTitle }, { name: "description", content: copy.metaDescription }];
 }
 
-export default function BackofficeSignUp() {
+export default function BackofficeSignUpPage() {
+  const { locale } = useLoaderData<BackofficeSignUpLoaderData>();
+  return (
+    <LocaleProvider locale={locale}>
+      <BackofficeSignUp />
+    </LocaleProvider>
+  );
+}
+
+function BackofficeSignUp() {
+  const locale = useLocale();
+  const copy = COPY[locale];
   const { returnTo, access } = useLoaderData<BackofficeSignUpLoaderData>();
   const actionData = useActionData<BackofficeSignUpActionData>();
   const navigation = useNavigation();
@@ -207,7 +354,7 @@ export default function BackofficeSignUp() {
   const resendPending = navigation.state === "submitting" && submittedIntent === "resend";
   const linkRejection =
     access.kind === "access_code" && access.rejection !== null
-      ? ACCESS_CODE_ERROR_CONTENT[`access_code_${access.rejection}`]
+      ? ACCESS_CODE_ERROR_CONTENT[locale][`access_code_${access.rejection}`]
       : null;
   const signUpPath =
     access.kind === "access_code" && access.code !== ""
@@ -225,36 +372,30 @@ export default function BackofficeSignUp() {
         accessCode: access.kind === "access_code" ? accessCode.trim() : null,
       });
     } catch (error) {
-      setGithubError(error instanceof Error ? error.message : "Try GitHub again in a moment.");
+      setGithubError(error instanceof Error ? error.message : copy.gitHubRetry);
       setGithubPending(false);
     }
   };
 
   return (
     <AuthPage
-      title={
-        verificationRequired
-          ? "Check your email"
-          : invited
-            ? "Accept your invitation"
-            : "Create an account"
-      }
+      title={verificationRequired ? copy.checkEmailTitle : invited ? copy.invitedTitle : copy.title}
       description={
         verificationRequired
-          ? `A verification link is being delivered to ${verificationRequired.email}.`
+          ? copy.checkEmailDescription(verificationRequired.email)
           : invited
-            ? "Your invitation is ready. Choose an email and password, or continue with GitHub."
+            ? copy.invitedDescription
             : access.kind === "access_code"
-              ? "Leyway is invitation-only for now. Use the access code from your invitation."
-              : "Choose an email and password, or continue with GitHub."
+              ? copy.accessCodeDescription
+              : copy.description
       }
       alternative={
         verificationRequired
           ? null
           : {
-              title: "Already have an account?",
-              description: "Sign in to pick up where you left off.",
-              label: "Sign in",
+              title: copy.signInTitle,
+              description: copy.signInDescription,
+              label: copy.signIn,
               to: buildBackofficeLoginPath(returnTo),
             }
       }
@@ -262,12 +403,11 @@ export default function BackofficeSignUp() {
       {verificationRequired ? (
         <>
           <p className="text-sm leading-6 text-pretty text-[var(--bo-muted)]">
-            Open the link in the email before signing in. Delivery is retried automatically if the
-            email provider is temporarily unavailable.
+            {copy.openVerificationLink}
           </p>
           {verificationRequired.resend === "accepted" ? (
             <p role="status" className="text-xs text-[var(--bo-fg)]">
-              If this unverified account exists, a new email will be sent.
+              {copy.resendAccepted}
             </p>
           ) : null}
           <PillButtonLink
@@ -277,7 +417,7 @@ export default function BackofficeSignUp() {
             ring={true}
             className="w-full"
           >
-            <PillLabel>Continue to sign in</PillLabel>
+            <PillLabel>{copy.continueToSignIn}</PillLabel>
             <PillArrow />
           </PillButtonLink>
           <Form method="post" action={buildBackofficeSignUpPath(returnTo)}>
@@ -291,7 +431,7 @@ export default function BackofficeSignUp() {
               ring={false}
               className="w-full"
             >
-              <PillLabel>{resendPending ? "Requesting…" : "Resend verification email"}</PillLabel>
+              <PillLabel>{resendPending ? copy.requesting : copy.resendVerification}</PillLabel>
             </PillButton>
           </Form>
         </>
@@ -305,7 +445,7 @@ export default function BackofficeSignUp() {
               <div className="flex items-center justify-between gap-space-100 rounded-[10px] border border-[color:var(--bo-border)] bg-[color-mix(in_srgb,var(--bo-fg)_4%,var(--bo-panel))] px-space-150 py-space-100">
                 <input type="hidden" name="accessCode" value={accessCode} />
                 <div className="min-w-0">
-                  <p className="text-xs text-[var(--bo-muted)]">Invitation code</p>
+                  <p className="text-xs text-[var(--bo-muted)]">{copy.invitationCode}</p>
                   <p className="truncate font-mono text-sm text-[var(--bo-fg)]">{accessCode}</p>
                 </div>
                 <button
@@ -315,15 +455,12 @@ export default function BackofficeSignUp() {
                   }}
                   className={`text-xs ${INK_LINK_CLASS_NAME}`}
                 >
-                  Change
+                  {copy.changeCode}
                 </button>
               </div>
             ) : null}
             {showsAccessCodeField ? (
-              <Field
-                label="Access code"
-                description="From your invitation link, or as an administrator gave it to you."
-              >
+              <Field label={copy.accessCode} description={copy.accessCodeHint}>
                 <Input
                   name="accessCode"
                   value={accessCode}
@@ -339,18 +476,18 @@ export default function BackofficeSignUp() {
                 />
               </Field>
             ) : null}
-            <Field label="Work email">
+            <Field label={copy.email}>
               <Input
                 type="email"
                 name="email"
                 autoComplete="username"
                 autoFocus={!showsAccessCodeField}
                 required
-                placeholder="team@example.com"
+                placeholder={copy.emailPlaceholder}
                 className="w-full"
               />
             </Field>
-            <Field label="Create password" description="At least 8 characters.">
+            <Field label={copy.password} description={copy.passwordHint}>
               <Input
                 type="password"
                 name="password"
@@ -360,7 +497,7 @@ export default function BackofficeSignUp() {
                 className="w-full"
               />
             </Field>
-            <Field label="Confirm password" description="Re-type to confirm.">
+            <Field label={copy.confirmPassword} description={copy.confirmPasswordHint}>
               <Input
                 type="password"
                 name="confirmPassword"
@@ -375,9 +512,7 @@ export default function BackofficeSignUp() {
                 {signUpError}
               </p>
             ) : (
-              <p className="text-xs text-[var(--bo-muted-2)]">
-                Email verification may be required before signing in.
-              </p>
+              <p className="text-xs text-[var(--bo-muted-2)]">{copy.verificationNotice}</p>
             )}
             <PillButton
               type="submit"
@@ -389,19 +524,17 @@ export default function BackofficeSignUp() {
               ring={true}
               className="w-full"
             >
-              <PillLabel>{signUpPending ? "Creating account…" : "Create account"}</PillLabel>
+              <PillLabel>{signUpPending ? copy.creatingAccount : copy.createAccount}</PillLabel>
               <PillArrow />
             </PillButton>
           </Form>
           <OrDivider />
           <GitHubButton
-            label={githubPending ? "Redirecting…" : "Sign up with GitHub"}
+            label={githubPending ? copy.redirecting : copy.signUpWithGitHub}
             disabled={githubPending || (access.kind === "access_code" && accessCode.trim() === "")}
             onClick={() => void signUpWithGitHub()}
           />
-          {githubError ? (
-            <AuthAlert title="GitHub sign-up could not be started" message={githubError} />
-          ) : null}
+          {githubError ? <AuthAlert title={copy.gitHubStartFailed} message={githubError} /> : null}
         </>
       )}
     </AuthPage>

@@ -1,6 +1,7 @@
 import "./landing.css";
 import "@fragno-private/design-system/components.css";
 
+import { ScreenFrame } from "@fragno-private/design-system/app-preview/screen-frame";
 import { headingFontLatinUrl } from "@fragno-private/design-system/brand-font";
 import { ClientOnly } from "@fragno-private/design-system/client-only";
 import {
@@ -9,6 +10,7 @@ import {
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
 import { LoadingBar } from "@fragno-private/design-system/feedback/loading-bar";
+import { isLocale, type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
 import { LandingHeroCopy } from "@fragno-private/design-system/landing/hero-copy";
 import {
   LandingHeroDawn,
@@ -23,7 +25,7 @@ import {
 import { useScrolled } from "@fragno-private/design-system/layout/use-scrolled";
 import { lazy, Suspense } from "react";
 
-import { ScreenFrame } from "./dashboard-demo/screen-frame";
+import type { Route } from "./+types/index";
 import { HeroPeel } from "./hero-peel";
 import { LandingFontPicker } from "./landing-font-picker";
 import { LandingFooter } from "./landing-footer";
@@ -42,10 +44,46 @@ export function links() {
   ];
 }
 
-export function meta() {
-  const title = "Leyway — Accelerated automation, without the risk";
-  const description =
-    "Leyway is an automation workspace that evolves with your business. We provide the secure and reliable building blocks your agents work with.";
+const COPY: Record<
+  Locale,
+  {
+    title: string;
+    description: string;
+    headline: readonly [string, string];
+    lede: string;
+    openApp: string;
+    backedByYc: string;
+    demoLabel: string;
+    demoLoading: string;
+  }
+> = {
+  en: {
+    title: "Leyway — Accelerated automation, without the risk",
+    description:
+      "Leyway is an automation workspace that evolves with your business. We provide the secure and reliable building blocks your agents work with.",
+    headline: ["Accelerated automation,", "without the risk"],
+    lede: "Turn business processes into workflows. Connect your tools and apps to Leyway and let AI build automations. Deterministic and auditable.",
+    openApp: "Open app",
+    backedByYc: "Backed by Y Combinator",
+    demoLabel: "The Leyway dashboard demo",
+    demoLoading: "Loading the Leyway dashboard demo",
+  },
+  nl: {
+    title: "Leyway — Sneller automatiseren, zonder risico",
+    description:
+      "Leyway is een automatiseringsomgeving die meegroeit met je bedrijf. Wij leveren de veilige en betrouwbare bouwstenen waarmee je agents werken.",
+    headline: ["Sneller automatiseren,", "zonder risico"],
+    lede: "Maak van je bedrijfsprocessen workflows. Koppel je tools en apps aan Leyway en laat AI de automatiseringen bouwen. Voorspelbaar en controleerbaar.",
+    openApp: "Open de app",
+    backedByYc: "Gesteund door Y Combinator",
+    demoLabel: "De demo van het Leyway-dashboard",
+    demoLoading: "De demo van het Leyway-dashboard wordt geladen",
+  },
+};
+
+export function meta({ params }: Route.MetaArgs) {
+  // The language layout turns any other language away with a 404; meta reads the path on its own.
+  const { title, description } = COPY[isLocale(params.lang) ? params.lang : "en"];
   const ogImage = "https://leyway.com/og-image.png";
 
   return [
@@ -88,20 +126,18 @@ const DashboardDemo = lazy(async () => {
  * rather than in it, since the frame hides its screen until it has measured itself in the browser.
  */
 function DashboardDemoLoading() {
+  const copy = COPY[useLocale()];
   return (
     <div className="relative">
       {/* As tall as the timeline bar, which on phones adds a line for the playing chapter's title. */}
-      <ScreenFrame
-        label="The Leyway dashboard demo"
-        bar={<div className="min-h-14 max-sm:min-h-21" />}
-      >
+      <ScreenFrame gloss label={copy.demoLabel} bar={<div className="min-h-14 max-sm:min-h-21" />}>
         {null}
       </ScreenFrame>
       {/* Above the timeline bar, which is as tall as its sections. */}
       <div className="absolute inset-x-0 top-0 bottom-14 flex items-center justify-center max-sm:bottom-21">
         {/* In the preview's black and white, like the screen it stands in for. */}
         <div className="w-48 grayscale">
-          <LoadingBar label="Loading the Leyway dashboard demo" />
+          <LoadingBar label={copy.demoLoading} />
         </div>
       </div>
     </div>
@@ -110,6 +146,7 @@ function DashboardDemoLoading() {
 
 export default function LandingPage() {
   const scrolled = useScrolled();
+  const copy = COPY[useLocale()];
 
   return (
     <div
@@ -141,10 +178,7 @@ export default function LandingPage() {
           <div className="mx-auto flex w-full max-w-landing items-center px-page pt-[calc(3.625rem+var(--spacing-space-400))] pb-[calc(var(--spacing-section)+var(--spacing-space-300)*2+var(--spacing-space-400))] sm:min-h-[min(920px,calc(100svh-1rem))] sm:pt-[5.25rem] sm:pb-[calc(var(--spacing)*36+var(--spacing-section)+var(--spacing-space-300)*2)] lg:min-h-0 lg:pt-[11.375rem] lg:pb-[calc(var(--spacing)*44+var(--spacing-section)+var(--spacing-space-300)*2)]">
             <div className="landing-hero-fold relative min-w-0 flex-1">
               <div className="landing-hero-copy relative z-10 text-center lg:text-left">
-                <LandingHeroCopy
-                  headline={["Accelerated automation,", "without the risk"]}
-                  lede="Turn business processes into workflows. Connect your tools and apps to Leyway and let AI build automations. Deterministic and auditable."
-                />
+                <LandingHeroCopy headline={copy.headline} lede={copy.lede} />
                 {/* From lg up, laid on the header's columns like its lines. The button starts on
                   the content column's edge, the header's whole outset in from the first line, so
                   it lines up with the copy above it, and fills its column to space-100 from the
@@ -160,7 +194,7 @@ export default function LandingPage() {
                     ring={false}
                     className="justify-self-start whitespace-nowrap lg:mr-space-100 lg:ml-space-150 lg:min-w-max lg:justify-self-stretch"
                   >
-                    <PillLabel>Open app</PillLabel>
+                    <PillLabel>{copy.openApp}</PillLabel>
                     <PillArrow />
                   </PillButtonLink>
                 </div>
@@ -225,7 +259,7 @@ export default function LandingPage() {
                   </text>
                 </g>
               </svg>
-              Backed by Y Combinator
+              {copy.backedByYc}
             </a>
           </div>
           <div className="relative mx-auto hidden w-full max-w-landing px-page sm:block">

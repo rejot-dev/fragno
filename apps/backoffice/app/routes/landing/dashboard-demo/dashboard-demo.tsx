@@ -1,81 +1,29 @@
-import { ChatActivity, ChatActivityStep } from "@fragno-private/design-system/agents/chat-activity";
 import {
-  ChatComposer,
-  ChatComposerButton,
-  ChatComposerToolbar,
-  chatComposerInputClassName,
-} from "@fragno-private/design-system/agents/chat-composer";
+  AppPreviewTurn,
+  type AppPreviewAgentWork,
+  type AppPreviewTurnProgress,
+} from "@fragno-private/design-system/app-preview/app-preview-conversation";
 import {
-  ChatAssistantMessage,
-  ChatUserMessage,
-} from "@fragno-private/design-system/agents/chat-message";
-import {
-  ChatColumn,
-  ChatThread,
-  ChatViewport,
-  ChatViewportFooter,
-} from "@fragno-private/design-system/agents/chat-thread";
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { IconButton } from "@fragno-private/design-system/controls/button";
-import {
-  SelectorMenu,
-  SelectorMenuTrigger,
-} from "@fragno-private/design-system/controls/selector-menu";
+  AppPreviewAttentionPanel,
+  AppPreviewConnections,
+  AppPreviewRecentActivityPanel,
+} from "@fragno-private/design-system/app-preview/app-preview-pages";
+import { AppPreviewShell } from "@fragno-private/design-system/app-preview/app-preview-shell";
 import { DataTable } from "@fragno-private/design-system/data/data-table";
-import { ListRow, ListRowIcon, RowList } from "@fragno-private/design-system/data/list-row";
 import { Metric } from "@fragno-private/design-system/data/metric";
-import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
 import { StackedBarChart } from "@fragno-private/design-system/data/stacked-bar-chart";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { Icon, type IconName } from "@fragno-private/design-system/icon";
+import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
+import { Icon } from "@fragno-private/design-system/icon";
 import { Panel } from "@fragno-private/design-system/layout/panel";
-import {
-  SurfacePanel,
-  SurfaceTable,
-  SurfaceTableRow,
-  type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
-import type { NavigationItem } from "@fragno-private/design-system/navigation/navigation-item";
-import { SidebarNavigationItem } from "@fragno-private/design-system/navigation/navigation-item";
-import {
-  BackofficeTabHeader,
-  backofficePageColumnClassName,
-} from "@fragno-private/design-system/navigation/tab-header";
 import { TabPinMenu } from "@fragno-private/design-system/navigation/tab-pin-menu";
-import { SideDrawerHeader } from "@fragno-private/design-system/overlays/side-drawer";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
-import type {
-  DashboardDemoActivity,
-  DashboardDemoAttention,
-  DashboardDemoConnection,
-  DashboardDemoSignups,
-  DashboardDemoState,
-} from "./dashboard-demo-state";
+import type { DashboardDemoSignups, DashboardDemoState } from "./dashboard-demo-state";
 import {
   DASHBOARD_DEMOS,
   type DashboardDemoId,
   type DashboardDemoScene,
-  promptOf,
 } from "./dashboard-demo-story";
-
-// The demo renders at a fixed desktop size and is scaled to its screen, so its layout never
-// follows the visitor's viewport: no responsive variants below.
-
-const NAVIGATION: readonly Omit<NavigationItem, "active">[] = [
-  { label: "Dashboard", to: "/backoffice/dashboard", icon: "grid" },
-  { label: "Integrations", to: "/backoffice/integrations", icon: "link" },
-  { label: "Files", to: "/backoffice/files", icon: "folder" },
-  { label: "Computers", to: "/backoffice/computers", icon: "monitor" },
-  { label: "Marketplace", to: "/backoffice/marketplace", icon: "shopping-bag" },
-];
-
-const SETTINGS: NavigationItem = {
-  label: "Settings",
-  to: "/backoffice/settings",
-  icon: "settings",
-  active: false,
-};
 
 // The demo has no pages to list; the menu only shows its tab, and lists nothing if opened.
 const NO_PAGES = Promise.resolve({ kind: "listed" as const, items: [] });
@@ -83,14 +31,9 @@ const NO_PAGES = Promise.resolve({ kind: "listed" as const, items: [] });
 const PAGE_FILE = "signups.page.js";
 const WORKFLOW_FILE = "notify-sales.workflow.js";
 
-type AgentTurn = {
-  headline: string;
-  steps: readonly { icon: IconName; title: string; detail: string | null; durationMs: number }[];
-  reply: ReactNode;
-};
-
-// What the agent does and says in each story. Its last step is the one still running.
-const AGENT_TURNS: Record<DashboardDemoId, AgentTurn> = {
+// What the agent does in each story, as the app's English tool steps show it. Its last step is
+// the one still running.
+const AGENT_WORK: Record<DashboardDemoId, AppPreviewAgentWork> = {
   connect: {
     headline: "Connecting Google Drive and Slack",
     steps: [
@@ -98,12 +41,6 @@ const AGENT_TURNS: Record<DashboardDemoId, AgentTurn> = {
       { icon: "link", title: "Connect Google Drive", detail: "OAuth", durationMs: 900 },
       { icon: "link", title: "Connect Slack", detail: "OAuth", durationMs: 800 },
     ],
-    reply: (
-      <p>
-        Google Drive and Slack are connected. I can read your Drive files and post to any channel
-        I&rsquo;m invited to.
-      </p>
-    ),
   },
   page: {
     headline: `Writing ${PAGE_FILE}`,
@@ -112,24 +49,63 @@ const AGENT_TURNS: Record<DashboardDemoId, AgentTurn> = {
       { icon: "file-text", title: "Write page", detail: PAGE_FILE, durationMs: 1800 },
       { icon: "bookmark", title: "Pin to dashboard", detail: null, durationMs: 100 },
     ],
-    reply: (
-      <p>
-        I wrote <code className="font-mono text-[12px]">{PAGE_FILE}</code> and pinned it to your
-        dashboard as Signups. It updates as new signups arrive.
-      </p>
-    ),
   },
   automate: {
     headline: `Writing ${WORKFLOW_FILE}`,
     steps: [
       { icon: "search", title: "Find signup events", detail: null, durationMs: 300 },
       { icon: "file-text", title: "Write workflow", detail: WORKFLOW_FILE, durationMs: 1600 },
-      { icon: "corner-down-right", title: "Route Business signups", detail: null, durationMs: 200 },
+      {
+        icon: "corner-down-right",
+        title: "Route Business signups",
+        detail: null,
+        durationMs: 200,
+      },
     ],
-    reply: (
+  },
+};
+
+// What the agent says back in each story, in the language it was asked in.
+const AGENT_REPLIES: Record<Locale, Record<DashboardDemoId, ReactNode>> = {
+  en: {
+    connect: (
+      <p>
+        Google Drive and Slack are connected. I can read your Drive files and post to any channel
+        I&rsquo;m invited to.
+      </p>
+    ),
+    page: (
+      <p>
+        I wrote <code className="font-mono text-[12px]">{PAGE_FILE}</code> and pinned it to your
+        dashboard as Signups. It updates as new signups arrive.
+      </p>
+    ),
+    automate: (
       <p>
         I wrote <code className="font-mono text-[12px]">{WORKFLOW_FILE}</code> and routed Business
         signups to it. Each one posts to #sales; the first just ran.
+      </p>
+    ),
+  },
+  nl: {
+    connect: (
+      <p>
+        Google Drive en Slack zijn gekoppeld. Ik kan je Drive-bestanden lezen en berichten plaatsen
+        in elk kanaal waarvoor ik ben uitgenodigd.
+      </p>
+    ),
+    page: (
+      <p>
+        Ik heb <code className="font-mono text-[12px]">{PAGE_FILE}</code> geschreven en als Signups
+        op je dashboard vastgezet. De pagina werkt zichzelf bij zodra er nieuwe aanmeldingen
+        binnenkomen.
+      </p>
+    ),
+    automate: (
+      <p>
+        Ik heb <code className="font-mono text-[12px]">{WORKFLOW_FILE}</code> geschreven en stuur
+        Business-aanmeldingen er voortaan naartoe. Elke aanmelding verschijnt in #sales; de eerste
+        is net verstuurd.
       </p>
     ),
   },
@@ -143,6 +119,7 @@ export function DashboardDemo({
   state: DashboardDemoState;
   scene: DashboardDemoScene;
 }) {
+  const locale = useLocale();
   // One continuous story: each part starts where the last one left the app. Connecting ends on the
   // Integrations page; the page built next opens as a tab and stays pinned; automating returns to
   // the Overview to show its first run.
@@ -158,99 +135,87 @@ export function DashboardDemo({
   // the app once the result shows. The other side is shaded.
   const focus = scene.resultShown ? "app" : scene.drawerOpen ? "drawer" : "none";
   return (
-    <div className="relative flex h-full bg-[var(--bo-bg)] text-[var(--bo-fg)]">
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <TopBar state={state} drawerOpen={scene.drawerOpen} />
-        <div className="flex min-h-0 flex-1">
-          <Sidebar active={onIntegrations ? "Integrations" : "Dashboard"} />
-          <main className="flex min-w-0 flex-1 flex-col">
-            {onIntegrations ? (
-              <>
-                <BackofficeTabHeader
-                  items={[
-                    {
-                      id: "connections",
-                      label: "All connections",
-                      to: "/backoffice/integrations",
-                      active: true,
-                    },
-                  ]}
-                  ariaLabel="Integrations"
-                  trailing={null}
-                  options={null}
-                />
-                <div
-                  className={`${backofficePageColumnClassName} flex flex-col gap-space-150 p-space-200`}
-                >
-                  <ConnectionsPanel connections={state.connections} />
-                </div>
-              </>
-            ) : (
-              <>
-                <BackofficeTabHeader
-                  items={[
-                    {
-                      id: "overview",
-                      label: "Overview",
-                      to: "/backoffice/dashboard",
-                      active: !signupsOpen,
-                    },
-                    {
-                      id: "activity",
-                      label: "Activity",
-                      to: "/backoffice/dashboard",
-                      active: false,
-                    },
-                    { id: "map", label: "Map", to: "/backoffice/dashboard", active: false },
-                    ...(signupsPinned
-                      ? [
-                          {
-                            id: "signups",
-                            label: "Signups",
-                            to: "/backoffice/dashboard",
-                            active: signupsOpen,
-                          },
-                        ]
-                      : []),
-                  ]}
-                  ariaLabel="Dashboard"
-                  trailing={
-                    <TabPinMenu
-                      title="Pages"
-                      label="Add page"
-                      loading="Loading pages…"
-                      icon="file-text"
-                      items={NO_PAGES}
-                      activeId={null}
-                      pinnedIds={[]}
-                      onPinnedChange={() => {}}
-                      empty={{ title: "No pages yet", description: null }}
-                    />
-                  }
-                  options={null}
-                />
-                <div
-                  className={`${backofficePageColumnClassName} flex flex-col gap-space-150 p-space-200`}
-                >
-                  {signupsOpen ? (
-                    <SignupsPage signups={state.signups} />
-                  ) : (
-                    <>
-                      <AttentionPanel attention={state.attention} now={state.now} />
-                      <RecentActivityPanel entries={recentActivity} now={state.now} />
-                    </>
-                  )}
-                </div>
-              </>
-            )}
-          </main>
-        </div>
-        <Shade shown={focus === "drawer"} />
-      </div>
-      <AgentDrawer scene={scene} shaded={focus === "app"} />
-      <GoogleConsentWindow consent={scene.consent} />
-    </div>
+    <AppPreviewShell
+      scopeLabel={state.scopeLabel}
+      destination={onIntegrations ? "Integrations" : "Dashboard"}
+      tabs={
+        onIntegrations
+          ? [{ label: "All connections", active: true }]
+          : [
+              { label: "Overview", active: !signupsOpen },
+              { label: "Activity", active: false },
+              { label: "Map", active: false },
+              ...(signupsPinned ? [{ label: "Signups", active: signupsOpen }] : []),
+            ]
+      }
+      tabsTrailing={
+        onIntegrations ? null : (
+          <TabPinMenu
+            title="Pages"
+            label="Add page"
+            loading="Loading pages…"
+            icon="file-text"
+            items={NO_PAGES}
+            activeId={null}
+            pinnedIds={[]}
+            onPinnedChange={() => {}}
+            empty={{ title: "No pages yet", description: null }}
+          />
+        )
+      }
+      drawer={{
+        open: scene.drawerOpen,
+        draft: scene.draft,
+        // One conversation across the story: each part's exchange stays where it was, so moving
+        // to the next part adds to the thread instead of drawing it again.
+        conversation: DASHBOARD_DEMOS.slice(
+          0,
+          DASHBOARD_DEMOS.findIndex((entry) => entry.id === scene.demo) + 1,
+        ).map((entry) => (
+          <AppPreviewTurn
+            key={entry.id}
+            request={entry.prompt[locale]}
+            work={AGENT_WORK[entry.id]}
+            reply={AGENT_REPLIES[locale][entry.id]}
+            progress={entry.id === scene.demo ? progressOf(scene) : { kind: "answered" }}
+          />
+        )),
+      }}
+      focus={focus}
+      overlay={<GoogleConsentWindow consent={scene.consent} />}
+    >
+      {onIntegrations ? (
+        <AppPreviewConnections connections={state.connections} />
+      ) : signupsOpen ? (
+        <SignupsPage signups={state.signups} />
+      ) : (
+        <>
+          <AppPreviewAttentionPanel
+            attention={state.attention}
+            now={state.now}
+            investigating={null}
+          />
+          <AppPreviewRecentActivityPanel activity={recentActivity} now={state.now} />
+        </>
+      )}
+    </AppPreviewShell>
   );
+}
+
+function progressOf(scene: DashboardDemoScene): AppPreviewTurnProgress {
+  if (scene.replied) {
+    return { kind: "answered" };
+  }
+  switch (scene.work) {
+    case "done":
+      return { kind: "worked" };
+    case "running":
+      return { kind: "working", step: scene.step };
+    case "none":
+      return scene.sent ? { kind: "sent" } : { kind: "unsent" };
+    default:
+      throw new Error("Unsupported work state.", { cause: scene.work satisfies never });
+  }
 }
 
 /**
@@ -312,379 +277,6 @@ function GoogleConsentWindow({ consent }: { consent: DashboardDemoScene["consent
   );
 }
 
-function TopBar({ state, drawerOpen }: { state: DashboardDemoState; drawerOpen: boolean }) {
-  return (
-    <header className="flex h-16 shrink-0 items-stretch border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)]">
-      {/* The workspace tile takes the primary color; the demo's organization tile is black. */}
-      {/* As wide as the collapsed sidebar below it, as the app's top bar is. */}
-      <div className="flex w-16 items-stretch border-r border-[color:var(--bo-border)]">
-        <SelectorMenu onOpenChange={null}>
-          <SelectorMenuTrigger
-            label="Organization"
-            value={state.scopeLabel}
-            ariaLabel="Organization"
-            layout={{
-              kind: "workspace",
-              mark: { kind: "letter", letter: state.scopeLabel.charAt(0) },
-              color: { kind: "primary" },
-              collapsed: true,
-            }}
-          />
-        </SelectorMenu>
-      </div>
-      <div className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]">
-        <SelectorMenu onOpenChange={null}>
-          <SelectorMenuTrigger
-            label="Project"
-            value={null}
-            ariaLabel="Project"
-            layout={{ kind: "fill" }}
-          />
-        </SelectorMenu>
-      </div>
-      <div className="ml-auto flex shrink-0 items-stretch">
-        <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)]">
-          <SelectorMenu onOpenChange={null}>
-            <SelectorMenuTrigger
-              label="Appearance"
-              value={null}
-              ariaLabel="Appearance"
-              layout={{ kind: "icon", icon: "sun" }}
-            />
-          </SelectorMenu>
-        </div>
-      </div>
-      {/* The agent button's face, pressed while the story has the drawer open. */}
-      <div
-        data-agent-drawer-open={drawerOpen || undefined}
-        className={`flex w-16 shrink-0 items-center justify-center border-l border-[color:var(--bo-border)] transition-colors duration-150 ${drawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : ""}`}
-      >
-        <AgentFace size="bar" motion="lively" />
-      </div>
-    </header>
-  );
-}
-
-function Sidebar({ active }: { active: string }) {
-  return (
-    // The app's sidebar, collapsed to its icons so the page has the room. Drawn here rather than
-    // through SidebarNavigation, which pins itself to the window: the demo is a fixed desktop.
-    <aside className="flex w-16 shrink-0 flex-col border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)]">
-      <nav aria-label="Leyway" className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-col gap-space-100 px-space-100 py-space-150">
-          {NAVIGATION.map((item) => (
-            <SidebarNavigationItem
-              key={item.label}
-              item={{ ...item, active: item.label === active }}
-              collapsed
-            />
-          ))}
-        </div>
-        <div className="mt-auto flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] px-space-100 py-space-100">
-          <SidebarNavigationItem item={SETTINGS} collapsed />
-          <IconButton label="Expand sidebar" className="self-center">
-            <Icon name="chevrons-right" className="size-4" strokeWidth={1.75} />
-          </IconButton>
-        </div>
-      </nav>
-    </aside>
-  );
-}
-
-/** The agent drawer beside the app, as SideDrawer lays it out, holding the story's conversation. */
-function AgentDrawer({ scene, shaded }: { scene: DashboardDemoScene; shaded: boolean }) {
-  const viewportRef = useRef<HTMLDivElement>(null);
-  // Keeps the newest message in view as the conversation grows, as the app's thread does.
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (viewport) {
-      viewport.scrollTop = viewport.scrollHeight;
-    }
-  }, [scene.demo, scene.sent, scene.work, scene.step, scene.replied]);
-  return (
-    <aside
-      aria-label="Agent conversation"
-      className={`relative flex shrink-0 flex-col overflow-hidden bg-[var(--bo-panel)] transition-[width] duration-300 ease-out [--bo-bg:var(--bo-panel)] ${scene.drawerOpen ? "w-[400px] border-l border-[color:var(--bo-border)]" : "w-0"}`}
-    >
-      {/* Laid out at the open width, so opening reveals the content instead of reflowing it.
-          Nothing in it is sticky: the screen is scaled, and Safari places a sticky element by the
-          scaled size, lifting it off the drawer's bottom. */}
-      <div className="absolute inset-y-0 right-0 flex w-[400px] flex-col [&_.sticky]:static">
-        <SideDrawerHeader>
-          <span className="flex min-w-0 flex-1 items-center gap-space-050 px-space-100 text-sm font-semibold">
-            Assistant
-            <Icon name="chevron-down" className="size-3.5 text-[var(--bo-muted-2)]" />
-          </span>
-          <IconButton label="Close agent drawer">
-            <Icon name="x" className="size-4" />
-          </IconButton>
-        </SideDrawerHeader>
-        <ChatThread>
-          <ChatViewport ref={viewportRef}>
-            <ChatColumn>
-              {/* One conversation across the story: each part's exchange stays where it was, so
-                  moving to the next part adds to the thread instead of drawing it again. */}
-              {DASHBOARD_DEMOS.slice(
-                0,
-                DASHBOARD_DEMOS.findIndex((demo) => demo.id === scene.demo) + 1,
-              ).map((demo) => (
-                <Turn key={demo.id} demo={demo.id} scene={demo.id === scene.demo ? scene : null} />
-              ))}
-            </ChatColumn>
-          </ChatViewport>
-          {/* After the viewport rather than in it, so a wrapping draft or a growing thread never
-              pushes the composer off the drawer's bottom. Pulled up over the viewport's end, so
-              its fade still runs over the last message, and inset like the viewport. */}
-          <div className="relative z-10 -mt-space-300 shrink-0 px-space-100 sm:px-space-200">
-            <ChatViewportFooter alert={null}>
-              <ChatComposer
-                disabled={false}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                }}
-              >
-                <p
-                  className={`${chatComposerInputClassName} ${scene.draft ? "" : "text-[var(--bo-muted-2)]"}`}
-                >
-                  {scene.draft || "Ask the agent…"}
-                  {scene.draft ? (
-                    <span className="ml-px inline-block h-[1.1em] w-px translate-y-[0.2em] animate-pulse bg-[var(--bo-fg)]" />
-                  ) : null}
-                </p>
-                <ChatComposerToolbar
-                  start={null}
-                  end={
-                    <ChatComposerButton tone="accent" joined={false} type="submit">
-                      Send
-                    </ChatComposerButton>
-                  }
-                />
-              </ChatComposer>
-            </ChatViewportFooter>
-          </div>
-        </ChatThread>
-      </div>
-      <Shade shown={shaded} />
-    </aside>
-  );
-}
-
-/** Dims the area it covers, so the story's focus is elsewhere; it fades rather than snaps. */
-function Shade({ shown }: { shown: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 z-40 bg-[var(--bo-ink)]/[0.07] transition-opacity duration-500 ease-out ${shown ? "opacity-100" : "opacity-0"}`}
-    />
-  );
-}
-
-/**
- * One part's exchange: the request, the agent's work, and its reply. `scene` is the part playing,
- * or null for a finished one.
- */
-function Turn({ demo, scene }: { demo: DashboardDemoId; scene: DashboardDemoScene | null }) {
-  const sent = scene?.sent ?? true;
-  const work = scene?.work ?? "done";
-  const replied = scene?.replied ?? true;
-  return (
-    <>
-      {sent ? (
-        <ChatUserMessage time={null} attachments={null}>
-          <p>{promptOf(demo)}</p>
-        </ChatUserMessage>
-      ) : null}
-      {work === "none" ? null : (
-        <div className="mb-space-150">
-          <AgentWork
-            turn={AGENT_TURNS[demo]}
-            running={work === "running"}
-            step={scene?.step ?? 0}
-          />
-        </div>
-      )}
-      {replied ? (
-        <ChatAssistantMessage
-          running={false}
-          author={{ name: "Assistant", time: null }}
-          footer={null}
-        >
-          {AGENT_TURNS[demo].reply}
-        </ChatAssistantMessage>
-      ) : null}
-    </>
-  );
-}
-
-function AgentWork({
-  turn,
-  running,
-  step,
-}: {
-  turn: AgentTurn;
-  running: boolean;
-  /** The step under way while running; the steps after it have not started. */
-  step: number;
-}) {
-  // The running card counts up against the real clock, from when the story's work began.
-  const [startedAt] = useState(() => new Date());
-  const shown = running ? turn.steps.slice(0, step + 1) : turn.steps;
-  return (
-    <ChatActivity
-      status={
-        running
-          ? { kind: "running", headline: turn.headline, startedAt }
-          : {
-              kind: "settled",
-              outcome: "done",
-              durationMs: turn.steps.reduce((total, entry) => total + entry.durationMs, 0),
-              note: `${turn.steps.length} tools`,
-              failedSteps: 0,
-            }
-      }
-    >
-      {shown.map((entry, index) => {
-        const stepRunning = running && index === step;
-        return (
-          <ChatActivityStep
-            key={entry.title}
-            icon={entry.icon}
-            state={stepRunning ? "running" : "done"}
-            title={entry.title}
-            detail={entry.detail}
-            durationMs={stepRunning ? null : entry.durationMs}
-          >
-            {null}
-          </ChatActivityStep>
-        );
-      })}
-    </ChatActivity>
-  );
-}
-
-function AttentionPanel({
-  attention,
-  now,
-}: {
-  attention: readonly DashboardDemoAttention[];
-  now: number;
-}) {
-  return (
-    <Panel title="Needs attention" leading={null} footer={null}>
-      <RowList
-        empty={
-          <span className="flex items-center gap-space-100">
-            <Icon name="check" className="size-4 text-[var(--bo-live)]" />
-            Nothing needs attention. Runs are healthy and every connection is ready.
-          </span>
-        }
-      >
-        {attention.map((item) => (
-          <ListRow
-            key={item.workflow}
-            to={null}
-            leading={<ListRowIcon name="edit-3" tone="muted" />}
-            title={item.workflow}
-            detail="Waiting for your input"
-            trailing={<RowTime time={formatRelativeTime(item.updatedAt, now)} />}
-            actions={null}
-            expansion={null}
-          />
-        ))}
-      </RowList>
-    </Panel>
-  );
-}
-
-function RecentActivityPanel({
-  entries,
-  now,
-}: {
-  entries: readonly DashboardDemoActivity[];
-  now: number;
-}) {
-  return (
-    <Panel title="Recent activity" leading={null} footer={null}>
-      <RowList empty={null}>
-        {entries.map((entry) => (
-          <ListRow
-            key={entry.id}
-            to={null}
-            leading={<ListRowIcon name={entry.icon} tone="muted" />}
-            title={entry.title}
-            detail={entry.trigger}
-            trailing={
-              <>
-                <ActivityOutcome outcome={entry.outcome} />
-                <RowTime time={formatRelativeTime(entry.occurredAt, now)} />
-              </>
-            }
-            actions={null}
-            expansion={null}
-          />
-        ))}
-      </RowList>
-    </Panel>
-  );
-}
-
-// As on the real Overview: only what is still going gets a status, settled work shows how long it
-// took, and work that neither needs a look nor took measurable time shows nothing.
-function ActivityOutcome({ outcome }: { outcome: DashboardDemoActivity["outcome"] }) {
-  switch (outcome.kind) {
-    case "waiting":
-      return <BackofficeStatusLight tone="waiting">Waiting</BackofficeStatusLight>;
-    case "settled":
-      return (
-        <span className="shrink-0 text-xs text-[var(--bo-muted-2)] tabular-nums">
-          {outcome.duration}
-        </span>
-      );
-    case "quiet":
-      return null;
-    default:
-      throw new Error("Unsupported activity outcome.", { cause: outcome satisfies never });
-  }
-}
-
-const CONNECTION_COLUMNS: readonly SurfaceTableColumn[] = [
-  { label: "Connection", align: "start" },
-  { label: "Auth", align: "start" },
-  { label: "Last change", align: "start" },
-];
-
-/** The Integrations page's connections, as its table lists them. */
-function ConnectionsPanel({ connections }: { connections: readonly DashboardDemoConnection[] }) {
-  return (
-    <SurfacePanel caption={`${connections.length} connections`} actions={null}>
-      <SurfaceTable columns={CONNECTION_COLUMNS}>
-        {connections.map((connection) => (
-          <SurfaceTableRow
-            key={connection.id}
-            columns={CONNECTION_COLUMNS}
-            cells={[
-              <span key="connection" className="block min-w-0">
-                <span className="block truncate font-semibold text-[var(--bo-fg)]">
-                  {connection.displayName}
-                </span>
-                <span className="block truncate font-mono text-[11px] text-[var(--bo-muted)]">
-                  {connection.id}
-                </span>
-              </span>,
-              <span key="auth" className="whitespace-nowrap">
-                {connection.authLabel}
-              </span>,
-              <span key="changed" className="text-xs whitespace-nowrap">
-                {connection.changed}
-              </span>,
-            ]}
-          />
-        ))}
-      </SurfaceTable>
-    </SurfacePanel>
-  );
-}
-
 /** The page the agent writes: this week's signups by plan, as a pinned dashboard tab shows it. */
 function SignupsPage({ signups }: { signups: DashboardDemoSignups }) {
   const totals = signups.plans.map((plan) =>
@@ -727,8 +319,4 @@ function SignupsPage({ signups }: { signups: DashboardDemoSignups }) {
       />
     </div>
   );
-}
-
-function RowTime({ time }: { time: string }) {
-  return <span className="text-[var(--bo-muted-2)] tabular-nums">{time}</span>;
 }

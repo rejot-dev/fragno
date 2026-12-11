@@ -6,17 +6,19 @@ const SCREEN_WIDTH = 1000;
 const SCREEN_HEIGHT = 625;
 
 /**
- * A glossy screen that shows `children` as a picture: the content cannot be focused or clicked, and
+ * A screen that shows `children` as a picture: the content cannot be focused or clicked, and
  * assistive technology reads `label` instead. `bar` runs along the screen's bottom edge and stays
- * interactive. The gloss lies over the content at z-30, so content layered above that, such as a
- * shade dimming what is out of focus, covers the gloss too.
+ * interactive. With `gloss`, a sheen lies over the content at z-30, so content layered above that,
+ * such as a shade dimming what is out of focus, covers the gloss too.
  */
 export function ScreenFrame({
   label,
+  gloss,
   bar,
   children,
 }: {
   label: string;
+  gloss: boolean;
   bar: ReactNode;
   children: ReactNode;
 }) {
@@ -52,8 +54,10 @@ export function ScreenFrame({
           aria-label={label}
           className="relative aspect-[16/10] overflow-hidden bg-[var(--bo-bg)]"
         >
+          {/* Marked, so a highlight in the content can blur the screen around it (components.css). */}
           <div
             inert
+            data-screen-content
             className="relative"
             style={{
               width: SCREEN_WIDTH,
@@ -72,10 +76,11 @@ export function ScreenFrame({
                 rather than over the screen, so a shade dims the sheen with what is under it and
                 the part in focus stays the brightest. It also draws the line between the screen and
                 the bar, so a shade dims that line too: drawn on the bar, it stayed light above a
-                dimmed screen and read as a gap. Its width undoes the scale, so it stays 1px. */}
+                dimmed screen and read as a gap. Its width undoes the scale, so it stays 1px.
+                Without gloss, the layer stays to draw that line. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-30 border-b border-(--bo-border) bg-[linear-gradient(102.34deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0.1)_20%,color-mix(in_srgb,var(--bo-ink)_3%,transparent)_20.3%,color-mix(in_srgb,var(--bo-ink)_5%,transparent)_100%)]"
+              className={`pointer-events-none absolute inset-0 z-30 border-b border-(--bo-border) ${gloss ? "bg-[linear-gradient(102.34deg,rgba(255,255,255,0.3)_0%,rgba(255,255,255,0.1)_20%,color-mix(in_srgb,var(--bo-ink)_3%,transparent)_20.3%,color-mix(in_srgb,var(--bo-ink)_5%,transparent)_100%)]" : ""}`}
               style={{ borderBottomWidth: 1 / (scale ?? 1) }}
             />
           </div>

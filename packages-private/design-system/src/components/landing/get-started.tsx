@@ -6,6 +6,7 @@ import moyaiUrl from "../../customer-logos/moyai.svg?url";
 import smaacUrl from "../../customer-logos/smaac.svg?url";
 import xRoadUrl from "../../customer-logos/x-road.webp?url";
 import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls/pill-button";
+import { type Locale, useLocale } from "../i18n/locale";
 import { LANDING_SECTION_TITLE_CLASS_NAME, LandingColumn } from "./landing-section";
 import { VelocityLogo } from "./velocity-logo";
 
@@ -26,12 +27,54 @@ const CUSTOMERS: readonly Customer[] = [
   { name: "Smaac", src: smaacUrl, heightClassName: "h-8", website: "https://www.smaac.nl/en" },
 ];
 
+const COPY: Record<
+  Locale,
+  {
+    title: string;
+    app: { title: string; body: string; action: string };
+    agency: { title: string; body: string; actionLabel: string; actionPrefix: string };
+    customers: string;
+  }
+> = {
+  en: {
+    title: "The time to start is now.",
+    app: {
+      title: "Start in the app.",
+      body: "Open the app, connect the tools your teams already use, and describe how a process runs. Your first workflow runs in minutes.",
+      action: "Start automating",
+    },
+    agency: {
+      title: "Start with our agency partner.",
+      body: "Velocity, our dedicated agency partner, maps how your business runs, connects your tools, and builds your first workflows with you.",
+      actionLabel: "Talk to Velocity",
+      actionPrefix: "Talk to",
+    },
+    customers: "Already running on Leyway",
+  },
+  nl: {
+    title: "Dit is het moment om te beginnen.",
+    app: {
+      title: "Begin in de app.",
+      body: "Open de app, koppel de tools die je teams al gebruiken en beschrijf hoe een proces loopt. Binnen een paar minuten draait je eerste workflow.",
+      action: "Begin met automatiseren",
+    },
+    agency: {
+      title: "Begin met ons partnerbureau.",
+      body: "Velocity, ons vaste partnerbureau, brengt in kaart hoe je bedrijf draait, koppelt je tools en bouwt samen met jou je eerste workflows.",
+      actionLabel: "Praat met Velocity",
+      actionPrefix: "Praat met",
+    },
+    customers: "Draait al op Leyway",
+  },
+};
+
 /**
  * The two ways in, as two open columns split by a line, like the how-it-works grid above: start in
  * the app for free straight away, or have the agency partner set Leyway up with you. Under them, the
  * businesses already running on it.
  */
 export function LandingGetStarted() {
+  const copy = COPY[useLocale()];
   return (
     // A full-width band in the hero sky's violet, in both themes. It redefines the page's colors, as
     // the footer does, so the columns, their separator, and the pills take white ink without saying so.
@@ -42,24 +85,24 @@ export function LandingGetStarted() {
     >
       <LandingColumn>
         <h2 id="landing-get-started" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-          The time to start is now.
+          {copy.title}
         </h2>
         {/* The gap is the separator: the grid's background shows through it. */}
         <div className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-px bg-[var(--bo-border)] md:grid-cols-[repeat(2,minmax(0,1fr))]">
           <GetStartedPath
-            title="Start in the app."
-            body="Open the app, connect the tools your teams already use, and describe how a process runs. Your first workflow runs in minutes."
+            title={copy.app.title}
+            body={copy.app.body}
             action={
               // The page's call to action again, as the hero's filled pill.
               <PillButtonLink to="/backoffice" variant="filled" size="default" ring={false}>
-                <PillLabel>Start automating</PillLabel>
+                <PillLabel>{copy.app.action}</PillLabel>
                 <PillArrow />
               </PillButtonLink>
             }
           />
           <GetStartedPath
-            title="Start with our agency partner."
-            body="Velocity, our dedicated agency partner, maps how your business runs, connects your tools, and builds your first workflows with you."
+            title={copy.agency.title}
+            body={copy.agency.body}
             action={
               // Outlined beside the filled one, so the call to action leads. It leaves the site, so
               // it is a plain link drawn as a pill rather than a router link.
@@ -67,10 +110,10 @@ export function LandingGetStarted() {
                 href="https://www.velocity-ai.nl/"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Talk to Velocity"
+                aria-label={copy.agency.actionLabel}
                 className={pillClassName({ variant: "outlined", size: "default", ring: false })}
               >
-                <PillLabel>Talk to</PillLabel>
+                <PillLabel>{copy.agency.actionPrefix}</PillLabel>
                 <VelocityLogo tone="ink" />
                 <PillArrow />
               </a>
@@ -80,7 +123,7 @@ export function LandingGetStarted() {
         {/* A business's own colors would fight the violet, so every logo is a white silhouette:
             darkened to black, then inverted. */}
         <div className="mt-heading flex flex-col gap-space-300 border-t border-(--bo-border) pt-heading md:flex-row md:items-center md:gap-space-800">
-          <p className="shrink-0 text-sm text-(--bo-muted)">Already running on Leyway</p>
+          <p className="shrink-0 text-sm text-(--bo-muted)">{copy.customers}</p>
           <ul className="flex flex-wrap items-center gap-x-space-500 gap-y-space-300 sm:gap-x-space-800">
             {CUSTOMERS.map((customer) => (
               <li key={customer.name} className="flex items-center">

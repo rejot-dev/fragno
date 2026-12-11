@@ -1,25 +1,27 @@
 import "@fragno-private/design-system/components.css";
 
+import { isLocale } from "@fragno-private/design-system/i18n/locale";
 import { LANDING_CASES, LandingCase } from "@fragno-private/design-system/landing/cases";
 import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 
 import { LandingFooter } from "../landing/landing-footer";
 import type { Route } from "./+types/case";
 
-type CaseSlug = keyof typeof LANDING_CASES;
+type CaseSlug = keyof (typeof LANDING_CASES)["en"];
 
 export function loader({ params }: Route.LoaderArgs) {
-  if (!Object.hasOwn(LANDING_CASES, params.case)) {
+  // The locale layout validates the language too, but its loader runs beside this one, not before.
+  if (!isLocale(params.lang) || !Object.hasOwn(LANDING_CASES[params.lang], params.case)) {
     throw new Response("Not Found", { status: 404 });
   }
-  return { slug: params.case as CaseSlug };
+  return { locale: params.lang, slug: params.case as CaseSlug };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) {
     return [];
   }
-  const { headline, summary } = LANDING_CASES[loaderData.slug];
+  const { headline, summary } = LANDING_CASES[loaderData.locale][loaderData.slug];
   return [
     { title: `${headline} · Leyway` },
     { name: "description", content: summary },

@@ -4,16 +4,19 @@
  * first opens the drawer; the rest keep it open.
  * They follow each other: the tools connected first serve the automation last.
  */
+import type { Locale } from "@fragno-private/design-system/i18n/locale";
 import type { IconName } from "@fragno-private/design-system/icon";
 
 export type DashboardDemoId = "connect" | "page" | "automate";
 
 type DashboardDemo = {
   id: DashboardDemoId;
-  title: string;
+  /** The chapter's title in the timeline under the screen. */
+  title: Record<Locale, string>;
   /** Shown beside the title in the timeline, as the app's sidebar shows its destinations. */
   icon: IconName;
-  prompt: string;
+  /** What the person types to the agent, in the page's language; the app around it stays English. */
+  prompt: Record<Locale, string>;
   /** When each of the agent's steps starts; the last runs until the work ends. */
   stepStarts: readonly number[];
   /** When a provider's permission prompt opens, is approved, and closes, for stories that have one. */
@@ -42,9 +45,9 @@ const CONTINUING_START = TYPING_STARTS - 400;
 export const DASHBOARD_DEMOS: readonly DashboardDemo[] = [
   {
     id: "connect",
-    title: "Connect your tools",
+    title: { en: "Connect your tools", nl: "Koppel je tools" },
     icon: "link",
-    prompt: "Connect our Google Drive and Slack.",
+    prompt: { en: "Connect our Google Drive and Slack.", nl: "Koppel onze Google Drive en Slack." },
     // Google Drive waits on its permission prompt; Slack follows once it is approved.
     stepStarts: [WORK_STARTS, 5800, 8400],
     consent: { opens: 6200, approves: 7600, closes: 8200 },
@@ -53,9 +56,12 @@ export const DASHBOARD_DEMOS: readonly DashboardDemo[] = [
   },
   {
     id: "page",
-    title: "Build a page",
+    title: { en: "Build a page", nl: "Bouw een pagina" },
     icon: "layout",
-    prompt: "Make a page with this week's signups by plan.",
+    prompt: {
+      en: "Make a page with this week's signups by plan.",
+      nl: "Maak een pagina met de aanmeldingen van deze week per abonnement.",
+    },
     stepStarts: [WORK_STARTS, 5800, 8800],
     consent: null,
     startsAt: CONTINUING_START,
@@ -63,9 +69,12 @@ export const DASHBOARD_DEMOS: readonly DashboardDemo[] = [
   },
   {
     id: "automate",
-    title: "Automate the work",
+    title: { en: "Automate the work", nl: "Automatiseer het werk" },
     icon: "zap",
-    prompt: "When someone signs up on the Business plan, tell #sales on Slack.",
+    prompt: {
+      en: "When someone signs up on the Business plan, tell #sales on Slack.",
+      nl: "Laat #sales op Slack weten als iemand zich aanmeldt voor het Business-abonnement.",
+    },
     stepStarts: [WORK_STARTS, 5800, 8800],
     consent: null,
     startsAt: CONTINUING_START,
@@ -87,10 +96,11 @@ export type DashboardDemoScene = {
   resultShown: boolean;
 };
 
-/** What part `index` shows `played` milliseconds after it starts. */
-export function sceneAt(index: number, played: number): DashboardDemoScene {
-  const { id, prompt, stepStarts, consent, startsAt } =
-    DASHBOARD_DEMOS[index] ?? DASHBOARD_DEMOS[0];
+/** What part `index` shows `played` milliseconds after it starts, with its request in `locale`. */
+export function sceneAt(locale: Locale, index: number, played: number): DashboardDemoScene {
+  const demo = DASHBOARD_DEMOS[index] ?? DASHBOARD_DEMOS[0];
+  const { id, stepStarts, consent, startsAt } = demo;
+  const prompt = demo.prompt[locale];
   // The beat's clock, which later parts join partway.
   const elapsed = played + startsAt;
   const typed = Math.round(
@@ -116,13 +126,4 @@ export function sceneAt(index: number, played: number): DashboardDemoScene {
     replied: elapsed >= REPLIED,
     resultShown: elapsed >= RESULT_SHOWN,
   };
-}
-
-/** How long part `index` plays before the next takes over. */
-export function durationOf(index: number): number {
-  return (DASHBOARD_DEMOS[index] ?? DASHBOARD_DEMOS[0]).durationMs;
-}
-
-export function promptOf(id: DashboardDemoId): string {
-  return DASHBOARD_DEMOS.find((demo) => demo.id === id)?.prompt ?? "";
 }

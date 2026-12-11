@@ -1,0 +1,255 @@
+/* The docs' prose, set like the legal pages. Every space comes from the design system's spacing
+   scale or layout tokens (theme.css). */
+.docs-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 4.5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Only the article's own elements and what is inside them: a preview inside the article draws the
+   app's components, which bring their own type and spacing. */
+.docs-article {
+  color: var(--bo-muted);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.docs-article > :where(h2, h3),
+.docs-article > :where(p, ul, ol) strong {
+  color: var(--bo-fg);
+}
+
+.docs-article > :where(h2, h3) {
+  font-family: var(--font-heading);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  /* Clears the sticky landing header when a heading is the target of a link. */
+  scroll-margin-top: var(--spacing-space-1200);
+}
+
+.docs-article > h2 {
+  margin-top: var(--spacing-space-800);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.docs-article > h3 {
+  margin-top: var(--spacing-space-500);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* A heading's link to itself reads as the heading: its ink, no underline. Its link icon shows while
+   it is pointed at or focused, and on the heading the URL names. */
+.docs-heading-link {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.docs-heading-link:focus-visible {
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
+
+.docs-heading-link:focus-visible .docs-heading-link-icon,
+.docs-article > :target .docs-heading-link-icon {
+  opacity: 1;
+}
+
+.docs-article > :where(p, ul, ol) {
+  margin-top: var(--spacing-space-200);
+}
+
+.docs-article > :first-child {
+  margin-top: 0;
+}
+
+.docs-article > :where(p, ul, ol) strong {
+  font-weight: 600;
+}
+
+.docs-article > :where(p, ul, ol) a {
+  color: var(--bo-accent-text);
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-article > ul {
+  padding-left: var(--spacing-space-300);
+  list-style-type: disc;
+}
+
+.docs-article > :where(ul, ol) > li + li {
+  margin-top: var(--spacing-space-100);
+}
+
+.docs-article > :where(p, ul, ol) code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* A code block, such as a command to run (docs-code.tsx): framed, headed by its title or language,
+   and scrolling sideways when a line is long. Pressing it copies the code. */
+.docs-code {
+  margin-top: var(--spacing-space-200);
+  overflow: hidden;
+  border: 1px solid var(--bo-border);
+  border-radius: 10px;
+  background: var(--bo-sidebar-bg);
+  transition: border-color 150ms ease-out;
+}
+
+.docs-code:hover {
+  border-color: color-mix(in srgb, var(--bo-fg) 24%, var(--bo-border));
+}
+
+.docs-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-gutter);
+  padding: var(--spacing-space-050) var(--spacing-space-100) var(--spacing-space-050)
+    var(--spacing-space-200);
+  border-bottom: 1px solid var(--bo-border);
+  color: var(--bo-muted-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.docs-code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-space-050);
+  padding: var(--spacing-space-050) var(--spacing-space-100);
+  border-radius: 6px;
+  color: var(--bo-muted);
+  cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.docs-code-copy:hover,
+.docs-code:hover .docs-code-copy {
+  background: var(--bo-panel-2);
+  color: var(--bo-fg);
+}
+
+.docs-code-copy:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--bo-accent) 30%, transparent);
+}
+
+.docs-code pre {
+  overflow-x: auto;
+  padding: var(--spacing-space-150) var(--spacing-space-200);
+  color: var(--bo-fg);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+/* Shiki gives each span both themes' colors (vite-docs-mdx.ts); the page's theme picks one. */
+.docs-code pre span {
+  color: var(--shiki-light);
+}
+
+.dark .docs-code pre span {
+  color: var(--shiki-dark);
+}
+
+/* The MCP page's button that adds Leyway to VS Code (docs-mcp-install.tsx). */
+.docs-mcp-install {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-gutter);
+  margin-top: var(--spacing-space-300);
+}
+
+/* A screenshot of a step, under the step it shows: framed like a code block, at its own width
+   (docs-screenshot.tsx) or the column's, whichever is narrower. */
+.docs-screenshot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: var(--spacing-space-200) var(--spacing-space-300);
+  border: 1px solid var(--bo-border);
+  border-radius: 10px;
+}
+
+.docs-article > ol {
+  padding-left: var(--spacing-space-300);
+  list-style-type: decimal;
+}
+
+/* The assistant's introduction: its paragraphs beside the face, set like the article's own. */
+.docs-assistant-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-cards);
+  margin-top: var(--spacing-space-200);
+}
+
+.docs-assistant-intro p + p {
+  margin-top: var(--spacing-space-200);
+}
+
+.docs-assistant-access {
+  margin-top: var(--spacing-space-300);
+}
+
+/* A preview breaks the prose like a figure: clear of the text around it, its caption under it. */
+.docs-preview {
+  margin-block: var(--spacing-space-500);
+}
+
+/* Width and margin are explicit in both states so the change between them can animate. */
+.docs-preview-screen {
+  width: 100%;
+  margin-left: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-preview-screen {
+    transition:
+      width 200ms ease-out,
+      margin-left 200ms ease-out;
+  }
+}
+
+/* Enlarged, a preview widens past the text column, centered on it, as far as the docs' main column
+   (the container) allows, so the sidebar stays clear, and no wider than 1080px: the screen is drawn
+   at 1000px (screen-frame.tsx), and scaled much further its text turns soft. */
+.docs-preview[data-enlarged] > .docs-preview-screen {
+  --docs-preview-width: min(100cqw, 1080px);
+  width: var(--docs-preview-width);
+  margin-left: calc((100% - var(--docs-preview-width)) / 2);
+}
+
+.docs-preview-caption {
+  margin-top: var(--spacing-space-200);
+  color: var(--bo-muted-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.docs-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-menu[open] .docs-menu-chevron {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.docs-smooth-scroll {
+    scroll-behavior: smooth;
+  }
+}

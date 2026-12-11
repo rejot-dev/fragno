@@ -9,8 +9,8 @@ const LOOK_REACH = 0.09;
 
 // The top bar's face matches the workspace tile; a message's sits beside its author's name; the
 // landing hero's peeled corner shows a larger one, and the LinkedIn banner's chat input a larger one
-// still.
-const SIZES = { bar: "28px", message: "20px", peel: "40px", banner: "44px" } as const;
+// still. The docs introduce the assistant beside its text with the largest.
+const SIZES = { bar: "28px", message: "20px", peel: "40px", banner: "44px", docs: "64px" } as const;
 
 /**
  * How the face moves (components.css). A lively face swirls, blinks, smiles in a hovered control

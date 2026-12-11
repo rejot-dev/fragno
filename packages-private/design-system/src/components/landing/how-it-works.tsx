@@ -6,6 +6,7 @@ import hubspotUrl from "../../connection-icons/hubspot.svg?url";
 import slackUrl from "../../connection-icons/slack.svg?url";
 import stripeUrl from "../../connection-icons/stripe.svg?url";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
+import { type Locale, useLocale } from "../i18n/locale";
 import { Icon } from "../icon";
 import { LandingColumn } from "./landing-section";
 import { ai, ask, code, StepRow, type Step } from "./workflow-steps";
@@ -18,29 +19,110 @@ const TOOLS: readonly { name: string; logo: string }[] = [
   { name: "Google Drive", logo: googleDriveUrl },
 ];
 
-// One process followed through all four panels: the same new customer, from the request that
-// describes it to the run that records it.
-const REQUEST =
-  "When someone becomes a customer in Stripe, add them to HubSpot, write them a welcome email, and tell #sales. Let me check the email before it goes out.";
-const REPLY =
-  "I wrote welcome-customer. The model only reads which plan they picked; the email waits for you before it goes out.";
+// The app's own labels, which stay English like the app.
 const TRIGGER = "Stripe · Customer created";
-const STEPS: readonly Step[] = [
-  ai("Which plan did they pick?"),
-  code("Add the customer to HubSpot"),
-  code("Draft the welcome email"),
-  ask("Send the welcome email"),
-  code("Post the customer in #sales"),
-];
-const RUN: readonly { text: string; approval: boolean }[] = [
-  { text: "Northwind signed up", approval: false },
-  { text: "Read the plan: Business", approval: false },
-  { text: "Added to HubSpot", approval: false },
-  { text: "Welcome email drafted", approval: false },
-  { text: "Approved by Noor", approval: true },
-  { text: "Email sent", approval: false },
-  { text: "Posted in #sales", approval: false },
-];
+
+type Panel = { title: string; body: string };
+
+const COPY: Record<
+  Locale,
+  {
+    label: string;
+    connect: Panel;
+    describe: Panel;
+    workflow: Panel;
+    run: Panel;
+    // One process followed through all four panels: the same new customer, from the request that
+    // describes it to the run that records it. The request, the reply, and what the workflow does
+    // are the person's and the agent's own words, so they are in the page's language.
+    request: string;
+    reply: string;
+    agentName: string;
+    steps: readonly Step[];
+    runEntries: readonly { text: string; approval: boolean }[];
+  }
+> = {
+  en: {
+    label: "How Leyway works",
+    connect: {
+      title: "Agents use secure building blocks.",
+      body: "Connect the apps your business already runs on. Agents act only through tools we build, secure, and curate, within the access you approve.",
+    },
+    describe: {
+      title: "Agents capture your processes.",
+      body: "Describe the process in your own words. The agent captures it as a deterministic workflow.",
+    },
+    workflow: {
+      title: "Workflows leave nothing to chance.",
+      body: "Plain steps you can read. AI only answers what code can't, so every run takes the same path.",
+    },
+    run: {
+      title: "Every step is auditable.",
+      body: "Each run records what happened, when, and who approved it. Agents watch the runs and evolve the workflow as your business changes.",
+    },
+    request:
+      "When someone becomes a customer in Stripe, add them to HubSpot, write them a welcome email, and tell #sales. Let me check the email before it goes out.",
+    reply:
+      "I wrote welcome-customer. The model only reads which plan they picked; the email waits for you before it goes out.",
+    agentName: "Sales agent",
+    steps: [
+      ai("Which plan did they pick?"),
+      code("Add the customer to HubSpot"),
+      code("Draft the welcome email"),
+      ask("Send the welcome email"),
+      code("Post the customer in #sales"),
+    ],
+    runEntries: [
+      { text: "Northwind signed up", approval: false },
+      { text: "Read the plan: Business", approval: false },
+      { text: "Added to HubSpot", approval: false },
+      { text: "Welcome email drafted", approval: false },
+      { text: "Approved by Noor", approval: true },
+      { text: "Email sent", approval: false },
+      { text: "Posted in #sales", approval: false },
+    ],
+  },
+  nl: {
+    label: "Hoe Leyway werkt",
+    connect: {
+      title: "Agents werken met veilige bouwstenen.",
+      body: "Koppel de apps waar je bedrijf al op draait. Agents werken alleen via tools die wij bouwen, beveiligen en selecteren, binnen de toegang die jij goedkeurt.",
+    },
+    describe: {
+      title: "Agents leggen je processen vast.",
+      body: "Beschrijf het proces in je eigen woorden. De agent legt het vast als een deterministische workflow.",
+    },
+    workflow: {
+      title: "Workflows laten niets aan het toeval over.",
+      body: "Gewone stappen die je kunt lezen. AI beantwoordt alleen wat code niet kan, dus elke run volgt hetzelfde pad.",
+    },
+    run: {
+      title: "Elke stap is na te gaan.",
+      body: "Elke run legt vast wat er gebeurde, wanneer, en wie het goedkeurde. Agents houden de runs in de gaten en passen de workflow aan als je bedrijf verandert.",
+    },
+    request:
+      "Als iemand klant wordt in Stripe, zet ze dan in HubSpot, schrijf ze een welkomstmail en laat het #sales weten. Ik wil de mail eerst zien voordat hij verstuurd wordt.",
+    reply:
+      "Ik heb welcome-customer geschreven. Het model leest alleen welk abonnement ze kozen; de mail wacht op jou voordat hij verstuurd wordt.",
+    agentName: "Sales-agent",
+    steps: [
+      ai("Welk abonnement kozen ze?"),
+      code("Voeg de klant toe aan HubSpot"),
+      code("Stel de welkomstmail op"),
+      ask("Verstuur de welkomstmail"),
+      code("Meld de klant in #sales"),
+    ],
+    runEntries: [
+      { text: "Northwind heeft zich aangemeld", approval: false },
+      { text: "Abonnement gelezen: Business", approval: false },
+      { text: "Toegevoegd aan HubSpot", approval: false },
+      { text: "Welkomstmail opgesteld", approval: false },
+      { text: "Goedgekeurd door Noor", approval: true },
+      { text: "Mail verstuurd", approval: false },
+      { text: "Gemeld in #sales", approval: false },
+    ],
+  },
+};
 
 // The rows the panels share with the workflow demo above them: a bordered list, each row a step.
 // Rounded like a card, and clipped so the first and last rows' backgrounds follow the corners.
@@ -56,34 +138,23 @@ const LIST_CLASS_NAME =
  * labels.
  */
 export function LandingHowItWorks() {
+  const copy = COPY[useLocale()];
   return (
     // No heading of its own: the four panels' titles carry it, so they are the section's headings
     // and the section is named for assistive technology instead.
-    <section aria-label="How Leyway works" className="text-[var(--bo-fg)]">
+    <section aria-label={copy.label} className="text-[var(--bo-fg)]">
       <LandingColumn>
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-px bg-[var(--bo-border)] md:grid-cols-[repeat(2,minmax(0,1fr))]">
-          <HowItWorksStep
-            title="Agents use secure building blocks."
-            body="Connect the apps your business already runs on. Agents act only through tools we build, secure, and curate, within the access you approve."
-          >
+          <HowItWorksStep title={copy.connect.title} body={copy.connect.body}>
             <ConnectVisual />
           </HowItWorksStep>
-          <HowItWorksStep
-            title="Agents capture your processes."
-            body="Describe the process in your own words. The agent captures it as a deterministic workflow."
-          >
+          <HowItWorksStep title={copy.describe.title} body={copy.describe.body}>
             <DescribeVisual />
           </HowItWorksStep>
-          <HowItWorksStep
-            title="Workflows leave nothing to chance."
-            body="Plain steps you can read. AI only answers what code can't, so every run takes the same path."
-          >
+          <HowItWorksStep title={copy.workflow.title} body={copy.workflow.body}>
             <WorkflowVisual />
           </HowItWorksStep>
-          <HowItWorksStep
-            title="Every step is auditable."
-            body="Each run records what happened, when, and who approved it. Agents watch the runs and evolve the workflow as your business changes."
-          >
+          <HowItWorksStep title={copy.run.title} body={copy.run.body}>
             <RunVisual />
           </HowItWorksStep>
         </ol>
@@ -144,17 +215,18 @@ function ConnectVisual() {
 
 /** The request, as the person tells the agent, and the agent's answer. */
 function DescribeVisual() {
+  const copy = COPY[useLocale()];
   return (
     <div>
       <ChatUserMessage time={null} attachments={null}>
-        <p>{REQUEST}</p>
+        <p>{copy.request}</p>
       </ChatUserMessage>
       <ChatAssistantMessage
         running={false}
-        author={{ name: "Sales agent", time: null }}
+        author={{ name: copy.agentName, time: null }}
         footer={null}
       >
-        <p>{REPLY}</p>
+        <p>{copy.reply}</p>
       </ChatAssistantMessage>
     </div>
   );
@@ -162,6 +234,7 @@ function DescribeVisual() {
 
 /** The workflow the agent wrote: its trigger, then its steps, with the one AI question marked. */
 function WorkflowVisual() {
+  const copy = COPY[useLocale()];
   return (
     <div>
       <div className="flex items-center gap-space-100 rounded-t-lg border border-l-2 border-[color:var(--bo-border)] border-l-[var(--bo-fg)] bg-[var(--bo-panel)] px-space-150 py-space-100 text-sm">
@@ -169,7 +242,7 @@ function WorkflowVisual() {
         {TRIGGER}
       </div>
       <ol className="overflow-hidden rounded-b-lg border-x border-b border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
-        {STEPS.map((step, index) => (
+        {copy.steps.map((step, index) => (
           <StepRow key={step.text} step={step} number={index + 1} progress="still" added={false} />
         ))}
       </ol>
@@ -179,10 +252,11 @@ function WorkflowVisual() {
 
 /** One run of the workflow, as its record lists it: what happened, and who signed off. */
 function RunVisual() {
+  const copy = COPY[useLocale()];
   return (
     <div>
       <ol className={LIST_CLASS_NAME}>
-        {RUN.map((entry) => (
+        {copy.runEntries.map((entry) => (
           <li key={entry.text} className={ROW_CLASS_NAME}>
             <Icon
               name={entry.approval ? "user-check" : "check"}
