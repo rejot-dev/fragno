@@ -94,15 +94,17 @@ export function piSupportedThinkingLevel(
 }
 
 /**
- * A new built-in agent conversation starts on GPT-6.2 Sol at medium, or on the first available
- * model where Sol is not available, as without an OpenAI key.
+ * A new built-in agent conversation starts on Claude Sonnet 5.5 at medium, or on the first
+ * available model where Bedrock is not configured.
  */
 export function piBuiltInAgentDefaultModel(
   availableModels: readonly PiAvailableModel[],
 ): PiAgentModelChoice | null {
   const model =
-    findAvailableModel({ provider: "openai", modelId: "gpt-6.2-sol" }, availableModels) ??
-    availableModels[0];
+    findAvailableModel(
+      { provider: "amazon-bedrock", modelId: "anthropic.claude-sonnet-5-5" },
+      availableModels,
+    ) ?? availableModels[0];
   return model
     ? { provider: model.provider, modelId: model.modelId, thinkingLevel: "medium" }
     : null;
