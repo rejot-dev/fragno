@@ -161,13 +161,18 @@ Once per AWS account, before the first call, in the Bedrock console:
 2. Run Claude Opus 5.5 and Sonnet 5.5 once in the playground as an administrator: the first call
    subscribes the account to Anthropic's AWS Marketplace offers, which `leyway-bedrock` may not do.
 
-After `pnpm apply` creates the key, give it to the `rejot-backoffice` Worker, which runs the Pi
-agents. The script sends both secrets in one request, so no version of the Worker has half of a key
-pair, and only when the stack has both, since Wrangler deletes a secret it is given as null:
+After an apply creates the key, give it to the `rejot-backoffice` Worker, which runs the Pi agents:
+run the Infra workflow from the Actions tab with **Set the Bedrock key on the Worker** checked, or
+locally:
 
 ```sh
 pnpm bedrock:worker-secrets
 ```
+
+The script sends both secrets in one request, so no version of the Worker has half of a key pair,
+and only when the stack has both, since Wrangler deletes a secret it is given as null. It is never
+automatic: new secrets deploy a new version of the Worker, which restarts its Durable Objects and
+interrupts their running agents.
 
 To rotate it, add a second `aws.iam.AccessKey`, apply, give the Worker the new key and check a
 Claude turn, then remove the old one. Replacing the key in place deletes the old one in the same

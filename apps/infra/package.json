@@ -30,7 +30,8 @@
   "devDependencies": {
     "@fragno-private/typescript-config": "workspace:*",
     "@types/node": "^24.10.9",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
   },
   "engines": {
     "node": "^22.22.0 || >=24.11.0"

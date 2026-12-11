@@ -7,6 +7,11 @@ on:
       - "apps/infra/**"
       - ".github/workflows/infra.yml"
   workflow_dispatch:
+    inputs:
+      bedrock-worker-secrets:
+        description: "Set the Bedrock key on the Worker (restarts its Durable Objects)"
+        type: boolean
+        default: false
 
 # Two updates of the same stack would fight over its state.
 concurrency:
@@ -44,3 +49,12 @@ jobs:
           # For the AWS provider; scripts/pulumi.ts gives the state bucket its R2 keys separately.
           AWS_ACCESS_KEY_ID: ${{ secrets.INFRA_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.INFRA_AWS_SECRET_ACCESS_KEY }}
+
+      # By hand only: a new secret deploys a new version of rejot-backoffice, which interrupts its
+      # running agents. Run it when the key was created or replaced.
+      - name: Set the Bedrock key on the Worker
+        if: inputs.bedrock-worker-secrets
+        run: pnpm --filter @fragno-apps/infra run bedrock:worker-secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.INFRA_CLOUDFLARE_API_TOKEN }}
+          PULUMI_CONFIG_PASSPHRASE: ${{ secrets.INFRA_PULUMI_CONFIG_PASSPHRASE }}

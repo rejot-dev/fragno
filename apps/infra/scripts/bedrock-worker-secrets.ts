@@ -1,8 +1,12 @@
 // Gives the `rejot-backoffice` Worker, which runs the Pi agents, the `leyway-bedrock` access key
 // from the prod stack's outputs, both secrets in one request so no version of the Worker has half
-// of a key pair. Run after `pnpm apply` created or replaced the key:
+// of a key pair. Run after `pnpm apply` created or replaced the key, here or through the Infra
+// workflow's "Set the Bedrock key on the Worker" option:
 //
 //   pnpm --filter @fragno-apps/infra bedrock:worker-secrets
+//
+// Setting secrets deploys a new version of the Worker, which restarts its Durable Objects and so
+// interrupts running agents; that is why it is a step of its own.
 //
 // Wrangler deletes a secret given null, so both outputs must be strings before anything is sent.
 import { spawnSync } from "node:child_process";
@@ -37,11 +41,11 @@ for (const [name, value] of Object.entries(secrets)) {
 
 const wrangler = spawnSync(
   "pnpm",
-  ["--filter", "@fragno-apps/backoffice-rr", "exec", "wrangler", "secret", "bulk"],
+  ["exec", "wrangler", "secret", "bulk", "--name", "rejot-backoffice"],
   {
     input: JSON.stringify(secrets),
     stdio: ["pipe", "inherit", "inherit"],
-    // The Worker's Wrangler config names no account, and a token may reach several.
+    // A token may reach several accounts, and Wrangler has no config here to name one.
     env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: "cda934461b3c3f24b4899fc8a100ffe6" },
   },
 );
