@@ -31,6 +31,7 @@ describe("marketplace package selection loader", () => {
       selectedContent: {
         path: workflowPath,
         text: "defineWorkflow({ name: 'daily-report' }, async () => {});",
+        contentType: "text/plain;charset=UTF-8",
       },
     });
     assert(loadMarketplacePackageFileMock.mock.calls.length === 1);
@@ -46,7 +47,11 @@ describe("marketplace package selection loader", () => {
     const result = await loader({ request: new Request(url), url } as never);
 
     assert.deepEqual(result, {
-      selectedContent: { path: filePath, text: "export const value = 1;" },
+      selectedContent: {
+        path: filePath,
+        text: "export const value = 1;",
+        contentType: "text/plain;charset=UTF-8",
+      },
     });
   });
 

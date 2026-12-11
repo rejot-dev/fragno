@@ -67,7 +67,7 @@ describe("MarketplacePackageFiles", () => {
   test("parses fetched workflow sources with the shared workflow graph on the client", () => {
     const markup = renderMarketplacePackages(
       `/backoffice/marketplace/example?packageTab=workflows&packagePath=${encodeURIComponent(workflowSource.path)}`,
-      { path: workflowSource.path, text: workflowSource.source },
+      { path: workflowSource.path, text: workflowSource.source, contentType: null },
     );
 
     assert(markup.includes('aria-label="Workflow graph"'));

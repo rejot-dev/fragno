@@ -11,7 +11,7 @@ import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.ser
 import { createUploadRouteCaller } from "@/fragno/upload-server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
-export type FilesOverviewCollection = Omit<FilesExplorerSource, "tree"> & {
+export type FilesOverviewCollection = Omit<FilesExplorerSource, "listing"> & {
   collection: FileCollection;
   clientSynchronization?: {
     kind: "upload";
