@@ -1,6 +1,7 @@
 import "./legal-document.css";
 import "@fragno-private/design-system/components.css";
 
+import { LocaleProvider } from "@fragno-private/design-system/i18n/locale";
 import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
 import { Link } from "react-router";
 import rehypeSlug from "rehype-slug";
@@ -9,6 +10,7 @@ import { type Components, defaultRehypePlugins, Streamdown } from "streamdown";
 import privacyPolicy from "../../../content/legal/privacy-policy.md?raw";
 import subprocessors from "../../../content/legal/subprocessors.md?raw";
 import { LandingFooter } from "../landing/landing-footer";
+import { requestLocale } from "../locale/request-locale.server";
 import type { Route } from "./+types/legal-document";
 
 const LEGAL_DOCUMENTS = {
@@ -36,11 +38,15 @@ const components: Components = {
     href?.startsWith("/") ? <Link to={href}>{children}</Link> : <a href={href}>{children}</a>,
 };
 
-export function loader({ params }: Route.LoaderArgs) {
+/**
+ * The documents are English only, but the header and footer around them follow the visitor's
+ * language, as on login: choosing another language reloads this same page with it.
+ */
+export function loader({ request, params }: Route.LoaderArgs) {
   if (!Object.hasOwn(LEGAL_DOCUMENTS, params.document)) {
     throw new Response("Not Found", { status: 404 });
   }
-  return { document: params.document as LegalDocumentName };
+  return { document: params.document as LegalDocumentName, locale: requestLocale(request) };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -59,23 +65,28 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export default function LegalDocument({ loaderData }: Route.ComponentProps) {
   return (
     // Headings in the body's Plus Jakarta Sans, not the theme's Outfit, as on the landing page.
-    <div
-      data-backoffice-root
-      className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] [--font-heading:var(--font-sans)]"
-    >
-      <LandingHeader startsOverDark={false} nav="product" />
-      <main className="mx-auto w-full max-w-landing flex-1 px-page pt-space-600 pb-section lg:pt-space-800">
-        <Streamdown
-          mode="static"
-          className="legal-document"
-          controls={false}
-          rehypePlugins={rehypePlugins}
-          components={components}
+    <LocaleProvider locale={loaderData.locale}>
+      <div
+        data-backoffice-root
+        className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] [--font-heading:var(--font-sans)]"
+      >
+        <LandingHeader startsOverDark={false} nav="product" />
+        <main
+          lang="en"
+          className="mx-auto w-full max-w-landing flex-1 px-page pt-space-600 pb-section lg:pt-space-800"
         >
-          {LEGAL_DOCUMENTS[loaderData.document].markdown}
-        </Streamdown>
-      </main>
-      <LandingFooter />
-    </div>
+          <Streamdown
+            mode="static"
+            className="legal-document"
+            controls={false}
+            rehypePlugins={rehypePlugins}
+            components={components}
+          >
+            {LEGAL_DOCUMENTS[loaderData.document].markdown}
+          </Streamdown>
+        </main>
+        <LandingFooter />
+      </div>
+    </LocaleProvider>
   );
 }
