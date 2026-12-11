@@ -86,7 +86,9 @@ The script owns convergence on the declaration above:
    `admin.apps.update-trust`, `admin.apps.update-actions`). Read both records back and fail with
    actionable diagnostics if they do not match the intended declaration.
 5. Publish the shipped release of each of the app's [packages](app-packages.md), read from the
-   repository, and check each listing ID.
+   repository, and check each listing ID. Deploys publish later releases themselves once an
+   administrator trusts the app's CI to publish it (`admin.apps.update-publishers`); keep the
+   publishers in the declaration this script converges on.
 6. Write the origins, client ID, and secret to the app's ignored local secrets file, preserving
    unrelated entries and valid existing secrets: `.dev.vars`, or `.env` where the app already uses
    it, since Wrangler skips `.env` once `.dev.vars` exists. Write production credentials where

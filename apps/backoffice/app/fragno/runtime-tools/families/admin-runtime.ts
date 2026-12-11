@@ -1,4 +1,3 @@
-import type { AppActionsDeclaration } from "@leyway/api/v0/apps";
 import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import {
   type BackofficeContextScope,
@@ -24,6 +23,7 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import { buildAccessCodeSignUpUrl } from "@/fragno/access-codes/access-code";
 import type { AccessCodeRecord } from "@/fragno/access-codes/contracts";
+import { assertAppActionContractsEnforceable } from "@/fragno/apps/action-contracts";
 import type { BackofficeAppsCommands } from "@/fragno/apps/contracts";
 import { requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
 import type { OverrideAddress, OverrideKind } from "@/fragno/overrides/definition";
@@ -32,32 +32,6 @@ import { overrideScopeChain, type OverrideStatus } from "@/fragno/overrides/reso
 import type { AdminAccessCode, AdminRuntime } from "./admin";
 import type { AdminOverride } from "./admin-overrides";
 import type { AdminUsageLimitOwner } from "./admin-usage-limits";
-import { compileIntegrationActionSchema } from "./integrations/integration-action-json-schema";
-
-/**
- * Apps' actions are validated with the same compiler integrations.execute uses, so a contract it
- * cannot enforce is rejected when declared rather than published unchecked.
- */
-function assertAppActionContractsEnforceable(actions: AppActionsDeclaration) {
-  if (actions.kind === "none") {
-    return;
-  }
-  for (const action of actions.actions) {
-    if (action.inputSchema.type !== "object") {
-      throw new Error(`App action '${action.id}' must declare an object input schema.`);
-    }
-    for (const [label, schema] of [
-      ["input", action.inputSchema],
-      ["output", action.outputSchema],
-    ] as const) {
-      if (compileIntegrationActionSchema(schema) === null) {
-        throw new Error(
-          `App action '${action.id}' has an ${label} schema Backoffice cannot validate. Use JSON Schema 2020-12 or draft-07 without $dynamicRef, $vocabulary, or unresolved references.`,
-        );
-      }
-    }
-  }
-}
 
 type AdminAuthCommands = Pick<
   AuthCommands,
@@ -294,6 +268,12 @@ export function createAdminRuntime({
         throw new Error("Admin app trust updates require the APPS binding.");
       }
       return requireBackofficeAppOperationValue(await apps.updateAppTrust(input));
+    },
+    updateAppPublishers: async (input) => {
+      if (!apps) {
+        throw new Error("Admin app publisher updates require the APPS binding.");
+      }
+      return requireBackofficeAppOperationValue(await apps.updateAppPublishers(input));
     },
     listApps: async (input) => {
       if (!apps) {

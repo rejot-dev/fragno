@@ -53,6 +53,7 @@ import { principalFromBackofficeJwt } from "@/worker-runtime/request-state.serve
 
 import { apiError } from "./api-error";
 import { backofficeProvisioningRouter } from "./provisioning-router";
+import { backofficePublishingRouter } from "./publishing-router";
 import { createRuntimeToolHandlers } from "./runtime-tool-handlers";
 import { backofficeApiV0Adapters } from "./v0-adapters";
 
@@ -427,6 +428,7 @@ export const backofficeApiRouter = new Hono<{ Bindings: BackofficeApiBindings }>
     return await serveLeywayMcp(c.req.raw, c.env);
   })
   .route(`/api/${backofficeApiV0.version}/provisioning`, backofficeProvisioningRouter)
+  .route(`/api/${backofficeApiV0.version}/publishing`, backofficePublishingRouter)
   .route(
     `/api/${backofficeApiV0.version}`,
     createVersionRouter(

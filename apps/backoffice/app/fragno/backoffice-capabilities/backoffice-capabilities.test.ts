@@ -23,6 +23,7 @@ describe("Capability contributions", () => {
       "otp",
       "pi",
       "provisioning",
+      "publishing",
       "sandbox",
       "scheduler",
       "telegram",

@@ -2,9 +2,14 @@ import {
   backofficeProvisioningOperations,
   type BackofficeProvisioningOperationId,
 } from "@leyway/api/v0/provisioning";
+import {
+  backofficePublishingOperations,
+  type BackofficePublishingOperationId,
+} from "@leyway/api/v0/publishing";
 import { backofficeOrganizationScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
+import { githubActionsJobSchema } from "@/fragno/apps/github-actions-oidc";
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
 import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
@@ -37,7 +42,22 @@ export const PROVISIONING_AUTOMATION_EVENTS = {
   { eventType: string; label: string } | null
 >;
 
-const provisioningActorSchema = z.object({
+/** Apps' trusted publishers releasing them, recorded in the System scope as its audit trail. */
+export const PUBLISHING_AUTOMATION_SOURCE = "publishing" as const;
+export const PUBLISHING_AUTOMATION_EVENTS = {
+  "app.get": null,
+  "app.updateActions": { eventType: "app.actionsPublished", label: "App actions published" },
+  "packages.publish": {
+    eventType: "app.packagePublishRequested",
+    label: "App package publication requested",
+  },
+  "packages.status": null,
+} as const satisfies Record<
+  BackofficePublishingOperationId,
+  { eventType: string; label: string } | null
+>;
+
+const appInitiatorActorSchema = z.object({
   scope: z.literal("internal"),
   type: z.literal("app"),
   id: z.string().trim().min(1),
@@ -93,6 +113,12 @@ export const authCapability: BackofficeCapability = {
         description:
           "First-party apps provisioning organizations and projects, and accepting invitations.",
       },
+      {
+        source: PUBLISHING_AUTOMATION_SOURCE,
+        label: "Publishing",
+        description:
+          "Apps' trusted publishers, such as their CI, updating the apps' actions and publishing their packages.",
+      },
     ],
     actionProviders: [],
     hookScopes: [
@@ -122,7 +148,26 @@ export const authCapability: BackofficeCapability = {
             input: operation.input,
             result: operation.output,
           }),
-          actorSchema: provisioningActorSchema,
+          actorSchema: appInitiatorActorSchema,
+        };
+      }),
+      ...Object.entries(PUBLISHING_AUTOMATION_EVENTS).flatMap(([operationId, event]) => {
+        if (event === null) {
+          return [];
+        }
+        const operation =
+          backofficePublishingOperations[operationId as BackofficePublishingOperationId];
+        return {
+          source: PUBLISHING_AUTOMATION_SOURCE,
+          eventType: event.eventType,
+          label: event.label,
+          description: `Records a trusted publisher's ${operationId} call: ${operation.description}`,
+          payloadSchema: z.object({
+            appId: z.string().trim().min(1),
+            publisher: githubActionsJobSchema,
+            result: operation.output,
+          }),
+          actorSchema: appInitiatorActorSchema,
         };
       }),
       {

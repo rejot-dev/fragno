@@ -7,6 +7,7 @@ import type {
   MarketplaceIngestionRequestInput,
   PackagesImportLegacyInput,
 } from "@leyway/api/v0/marketplace";
+import type { MarketplaceScope } from "@leyway/api/v0/marketplace";
 import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import type { SharedContents } from "@leyway/api/v0/shares";
 import { DurableObject } from "cloudflare:workers";
@@ -137,6 +138,13 @@ export class Automations extends DurableObject<CloudflareEnv> implements Automat
     targetScope: BackofficeRoutableScope;
   }) {
     return await this.#object.getMarketplaceIngestionStatus(input);
+  }
+
+  async getMarketplacePublicationStatus(input: {
+    workflowInstanceId: string;
+    marketplace: MarketplaceScope;
+  }) {
+    return await this.#object.getMarketplacePublicationStatus(input);
   }
 
   async bindExternalIdentity(

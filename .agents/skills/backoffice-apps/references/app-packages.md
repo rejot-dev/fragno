@@ -82,14 +82,40 @@ list.
   installing on the claimed grants, and tell the app's admin which ones are missing.
 - **First-party:** grants follow the request within a minute.
 
-## 4. Publish from `backoffice:connect`
+## 4. Publish from `backoffice:connect`, then from CI
 
 After registering the app, publish the shipped release from System scope, as a global administrator:
 `admin.marketplace.publish-app-package` with the app ID, package slug, version, metadata, and text
 files. Its listing ID is `app:<app slug>#<package slug>`; check the result names it. A release is
-`requested` until Backoffice finishes publishing it, and installing it fails until then. As with
-registration, a third-party developer cannot publish on Leyway Cloud: Leyway's administrators run
-the app's `backoffice:connect` to publish each new version.
+`requested` until Backoffice finishes publishing it, and installing it fails until then.
+
+Releases after that come from the app's deploy, with no administrator present, once an administrator
+trusts its GitHub Actions jobs to publish it
+([trusted publishing](../../../../apps/backoffice/app/fragno/apps/README.md#trusted-publishing)):
+one repository's jobs in one environment, which the developer protects. Ship a release script the
+deploy job runs in two parts around deploying the app's new version: packages before it, since the
+new version installs them on start, and actions after it, once its endpoint serves them.
+
+1. Grant the job `id-token: write` and run it in that environment.
+2. Call `createBackofficePublishingClient` from `@leyway/api/v0/client`, with
+   `githubActionsIdTokenCredential` reading `ACTIONS_ID_TOKEN_REQUEST_URL` and
+   `ACTIONS_ID_TOKEN_REQUEST_TOKEN`.
+3. **Before deploying:** read the registration with `app.get` and stop, naming the difference, when
+   its requested permissions, member reach, or trust differ from the checkout's: those changes need
+   an administrator to run `backoffice:connect`. Then publish each package with `packages.publish`,
+   from the same module `backoffice:connect` reads them with, and poll `packages.status` with the
+   `workflowInstanceId` it answered every few seconds until it says `published`. Fail the deploy
+   when it says `failed`, or after a few minutes: the new version's installs fail while a release is
+   still publishing.
+4. **Deploy** the app.
+5. **After deploying:** replace the actions with `app.updateActions`. Installations approve the new
+   revision before calling new or changed actions, but a declaration an administrator made automatic
+   applies to every installation at once, so it must not name actions the endpoint does not serve
+   yet. Keep serving the previous declaration's actions too: installations that have not approved
+   the new revision, and workspaces still running an older package version, call them.
+
+An administrator keeps the actions' endpoint and whether their changes apply without installations'
+approval (`changeApproval: "automatic"`): a publisher's declaration keeps both as they are.
 
 ## 5. Install and upgrade from the app
 

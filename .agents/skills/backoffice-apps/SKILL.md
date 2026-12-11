@@ -96,6 +96,7 @@ paths distinct:
 | Work as a person                            | That person's Backoffice OAuth access token | Exchange for an explicit scope, then use `createBackofficeApiClient`  |
 | Claim an installation                       | App OAuth `client_credentials` token        | `POST /api/backoffice/app-installations/claim`                        |
 | First-party only: provision tenants, invite | App OAuth `client_credentials` token        | Directly call `createBackofficeProvisioningClient`                    |
+| Release actions and packages from CI        | A trusted publisher's CI identity token     | Directly call `createBackofficePublishingClient`                      |
 
 Import the clients from `@leyway/api/v0/client`. Their operation schemas and types live in the
 versioned family modules; import those definitions instead of inventing response types or calling
