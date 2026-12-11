@@ -3,12 +3,16 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
-import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import { AgentConversation } from "@/routes/backoffice/agents/agent-conversation";
-import type { loader as agentDrawerLoader } from "@/routes/backoffice/agents/agent-drawer-data";
 import { describeUnwritablePiAgent } from "@/routes/backoffice/agents/agent-labels";
 import { AgentStartComposer } from "@/routes/backoffice/agents/agent-start-composer";
 
+import {
+  assistantAgentPath,
+  fetchAgentChatData,
+  takePrefetchedAgentChatData,
+  type AgentChatData,
+} from "./agent-chat-data";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import type { AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { ComposerDraft } from "./ask-agent";
@@ -33,7 +37,7 @@ export function AgentDrawerScope({
   draft: ComposerDraft | null;
   onClose: () => void;
 }) {
-  const agentPath = `${agentsPath}/${encodeURIComponent(MAIN_PI_AGENT_NAME)}`;
+  const agentPath = assistantAgentPath(agentsPath);
   const { state, reload } = useAgentChatData(agentPath, open, null);
   return (
     <AgentChat
@@ -137,17 +141,14 @@ export function AgentChat({
   );
 }
 
-type AgentChatData = Awaited<ReturnType<typeof agentDrawerLoader>>;
-
 export type AgentChatDataState =
   | { status: "loading" }
   | { status: "ready"; data: AgentChatData }
   | { status: "failed"; message: string };
 
 /**
- * Read outside the router, like the agents' other resource routes: a fetcher's first load that a
- * navigation interrupts is not retried until the router has discovered the route, which left the
- * drawer loading forever.
+ * The agent's chat data, read outside the router (see `fetchAgentChatData`); the first load takes
+ * a read the drawer started as the user reached for it.
  */
 export function useAgentChatData(
   agentPath: string,
@@ -159,7 +160,6 @@ export function useAgentChatData(
    */
   activityAt: number | null,
 ) {
-  const url = `${agentPath}/drawer`;
   const [state, setState] = useState<AgentChatDataState>({ status: "loading" });
   const [reloads, setReloads] = useState(0);
   const [seenActivityAt, setSeenActivityAt] = useState(activityAt);
@@ -193,15 +193,10 @@ export function useAgentChatData(
     const controller = new AbortController();
     async function loadAgentDrawerData() {
       try {
-        const response = await fetch(url, {
-          headers: { accept: "application/json" },
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error(`The agent could not be loaded (status ${response.status}).`);
-        }
-        // This application-owned resource route returns its loader data unchanged.
-        const data = await response.json<AgentChatData>();
+        // A reload follows a change, such as the agent starting, which an earlier read missed.
+        const data = await ((reloads === 0
+          ? takePrefetchedAgentChatData(agentPath, Date.now(), controller.signal)
+          : null) ?? fetchAgentChatData(agentPath, controller.signal));
         if (!ignore) {
           setState({ status: "ready", data });
         }
@@ -219,7 +214,7 @@ export function useAgentChatData(
       ignore = true;
       controller.abort();
     };
-  }, [url, reloads]);
+  }, [agentPath, reloads]);
 
   const reload = useCallback(() => {
     setReloads((count) => count + 1);

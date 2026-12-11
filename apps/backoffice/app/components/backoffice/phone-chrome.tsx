@@ -23,7 +23,7 @@ import type { AdministeredMember, BackofficeMeData, Organization } from "@/fragn
 import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 
-import { AGENT_DRAWER_ID, preloadAgentDrawer } from "./agent-drawer";
+import { AGENT_DRAWER_ID } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
 import { BackofficeNavigationProgress } from "./navigation-progress";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
@@ -160,6 +160,7 @@ export function BackofficePhoneTabBar({
   agentBeside,
   agentDrawerOpen,
   onAgentDrawerToggle,
+  onAgentDrawerReach,
   me,
   isLoading,
 }: {
@@ -168,6 +169,8 @@ export function BackofficePhoneTabBar({
   agentBeside: boolean;
   agentDrawerOpen: boolean;
   onAgentDrawerToggle: () => void;
+  /** Called as the user reaches for the drawer's toggle, which starts loading the conversation. */
+  onAgentDrawerReach: () => void;
   me: BackofficeMeData | null;
   isLoading: boolean;
 }) {
@@ -189,7 +192,7 @@ export function BackofficePhoneTabBar({
               aria-expanded={agentDrawerOpen}
               aria-controls={AGENT_DRAWER_ID}
               onClick={onAgentDrawerToggle}
-              onPointerDown={preloadAgentDrawer}
+              onPointerDown={onAgentDrawerReach}
               className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset ${agentDrawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
             >
               <AgentFace size="bar" motion="lively" />

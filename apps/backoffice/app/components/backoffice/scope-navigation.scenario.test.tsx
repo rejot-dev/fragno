@@ -102,6 +102,7 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
           agentBeside={false}
           agentDrawerOpen={false}
           onAgentDrawerToggle={() => undefined}
+          onAgentDrawerReach={() => undefined}
           me={me}
           isLoading={false}
         />
@@ -113,6 +114,7 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
           projectList={null}
           scopeProbe={null}
           sidebarCollapsed={collapsed}
+          agentDrawer={null}
         />
       )}
       {owner ? (

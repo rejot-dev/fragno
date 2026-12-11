@@ -13,7 +13,7 @@ import type { AdministeredMember, BackofficeMeData, Organization } from "@/fragn
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 import { integrationsConnectPath } from "@/routes/backoffice/integrations/connection-paths";
 
-import { AGENT_DRAWER_ID, preloadAgentDrawer } from "./agent-drawer";
+import { AGENT_DRAWER_ID } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
 import { BackofficeNavigationProgress } from "./navigation-progress";
 import { BackofficePresenceIndicator } from "./presence-indicator";
@@ -29,8 +29,13 @@ type BackofficeTopBarProps = {
   scopeProbe: Promise<ScopeProbe> | null;
   isLoading?: boolean;
   sidebarCollapsed: boolean;
-  agentDrawerOpen?: boolean;
-  onAgentDrawerToggle?: () => void;
+  /** The agent drawer's toggle; null where the bar has none. */
+  agentDrawer: {
+    open: boolean;
+    onToggle: () => void;
+    /** Called as the user reaches for the toggle, which starts loading the conversation. */
+    onReach: () => void;
+  } | null;
 };
 
 // The Connect wizard opens from every page of a scope, so connecting a source is always one click
@@ -63,8 +68,7 @@ export function BackofficeTopBar({
   scopeProbe,
   isLoading,
   sidebarCollapsed,
-  agentDrawerOpen = false,
-  onAgentDrawerToggle,
+  agentDrawer,
 }: BackofficeTopBarProps) {
   const projectOwner = resolvedScope && backofficeScopeProjectOwner(resolvedScope);
 
@@ -121,18 +125,18 @@ export function BackofficeTopBar({
           </div>
         </div>
 
-        {onAgentDrawerToggle ? (
+        {agentDrawer ? (
           <button
             type="button"
-            aria-label={agentDrawerOpen ? "Close agent" : "Open agent"}
-            aria-expanded={agentDrawerOpen}
+            aria-label={agentDrawer.open ? "Close agent" : "Open agent"}
+            aria-expanded={agentDrawer.open}
             aria-controls={AGENT_DRAWER_ID}
             aria-keyshortcuts="Meta+I Control+I"
-            title={`${agentDrawerOpen ? "Close" : "Open"} agent (⌘I)`}
-            onClick={onAgentDrawerToggle}
-            onPointerEnter={preloadAgentDrawer}
-            onFocus={preloadAgentDrawer}
-            className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color,color] duration-150 ease-out outline-none ${agentDrawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
+            title={`${agentDrawer.open ? "Close" : "Open"} agent (⌘I)`}
+            onClick={agentDrawer.onToggle}
+            onPointerEnter={agentDrawer.onReach}
+            onFocus={agentDrawer.onReach}
+            className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color,color] duration-150 ease-out outline-none ${agentDrawer.open ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
           >
             <AgentFace size="bar" motion="lively" />
           </button>
