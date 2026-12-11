@@ -10,7 +10,7 @@ import {
   AppPreviewRecentActivityPanel,
 } from "./app-preview-pages";
 import { AppPreviewPlayer } from "./app-preview-player";
-import { AppPreviewShell } from "./app-preview-shell";
+import { AppPreviewShell, appPreviewOrganizationTopBar } from "./app-preview-shell";
 import { ScreenFrame } from "./screen-frame";
 
 export default { title: "App preview" };
@@ -68,7 +68,7 @@ function Overview({ highlighted }: { highlighted: boolean }) {
   );
   return (
     <AppPreviewShell
-      scopeLabel="Acme"
+      topBar={appPreviewOrganizationTopBar("Acme")}
       destination="Dashboard"
       tabs={TABS}
       tabsTrailing={null}
@@ -126,7 +126,7 @@ export function AgentDrawer() {
         bar={null}
       >
         <AppPreviewShell
-          scopeLabel="Acme"
+          topBar={appPreviewOrganizationTopBar("Acme")}
           destination="Integrations"
           tabs={[{ label: "All connections", active: true }]}
           tabsTrailing={null}
@@ -173,7 +173,7 @@ export function Player() {
         sameScene={(a, b) => a.chapter === b.chapter && a.step === b.step}
         render={(scene) => (
           <AppPreviewShell
-            scopeLabel="Acme"
+            topBar={appPreviewOrganizationTopBar("Acme")}
             destination="Dashboard"
             tabs={TABS}
             tabsTrailing={null}

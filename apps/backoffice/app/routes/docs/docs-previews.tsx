@@ -17,6 +17,7 @@ import {
   type AppPreviewDrawer,
   type AppPreviewFocus,
   AppPreviewShell,
+  appPreviewOrganizationTopBar,
 } from "@fragno-private/design-system/app-preview/app-preview-shell";
 import { ScreenFrame } from "@fragno-private/design-system/app-preview/screen-frame";
 import { IconButton } from "@fragno-private/design-system/controls/button";
@@ -42,7 +43,7 @@ function after(duration: number) {
   return new Date(NOW + duration);
 }
 
-const SCOPE_LABEL = "Acme";
+const ACME_TOP_BAR = appPreviewOrganizationTopBar("Acme");
 
 const DASHBOARD_TABS = [
   { label: "Overview", active: true },
@@ -278,7 +279,7 @@ function IntroScreen({ scene }: { scene: IntroScene }) {
   const ran = scene.chapter === 2;
   return (
     <AppPreviewShell
-      scopeLabel={SCOPE_LABEL}
+      topBar={ACME_TOP_BAR}
       destination="Dashboard"
       tabs={DASHBOARD_TABS}
       tabsTrailing={null}
@@ -402,7 +403,7 @@ export function DashboardOverviewPreview({
       caption={caption}
     >
       <AppPreviewShell
-        scopeLabel={SCOPE_LABEL}
+        topBar={ACME_TOP_BAR}
         destination="Dashboard"
         tabs={DASHBOARD_TABS}
         tabsTrailing={null}
@@ -551,7 +552,7 @@ function InvestigateScreen({ scene }: { scene: InvestigateScene }) {
   const focus: AppPreviewFocus = scene.chapter === 1 ? "drawer" : healthy ? "app" : "none";
   return (
     <AppPreviewShell
-      scopeLabel={SCOPE_LABEL}
+      topBar={ACME_TOP_BAR}
       destination="Dashboard"
       tabs={DASHBOARD_TABS}
       tabsTrailing={null}

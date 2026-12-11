@@ -15,7 +15,13 @@ import { ContextUsageMeter } from "../agents/context-usage-meter";
 import { AgentFace } from "../brand/agent-face";
 import { IconButton } from "../controls/button";
 import { RadioMenu } from "../controls/radio-menu";
-import { SelectorMenu, SelectorMenuTrigger } from "../controls/selector-menu";
+import {
+  SelectorMenu,
+  SelectorMenuPopup,
+  SelectorMenuStill,
+  type SelectorMenuTile,
+  SelectorMenuTrigger,
+} from "../controls/selector-menu";
 import { Icon } from "../icon";
 import type { NavigationItem } from "../navigation/navigation-item";
 import { SidebarNavigationItem } from "../navigation/navigation-item";
@@ -44,6 +50,36 @@ export type AppPreviewDestination = (typeof NAVIGATION)[number]["label"] | typeo
 
 export type AppPreviewTab = { label: string; active: boolean };
 
+/**
+ * The top bar's two menus, as the app's scope and project menus show them: what each trigger shows,
+ * and the groups each popup lists, built from the selector menu's own parts. `open` names the menu
+ * lying open, as when someone has just opened it, and the option the pointer is on, by its label.
+ */
+export type AppPreviewTopBar = {
+  /** `label` names the kind of scope, as "Organization" or "Personal", over its name. */
+  scope: { label: string; value: string; tile: SelectorMenuTile; menu: ReactNode };
+  /** `value` is the current project, or null outside one. */
+  project: { value: string | null; menu: ReactNode };
+  open: {
+    menu: "scope" | "project";
+    pointer: { label: string; pressed: boolean } | null;
+  } | null;
+};
+
+/** The top bar in the organization named `name`, the person's first, outside a project. */
+export function appPreviewOrganizationTopBar(name: string): AppPreviewTopBar {
+  return {
+    scope: {
+      label: "Organization",
+      value: name,
+      tile: { mark: { kind: "letter", letter: name.charAt(0) }, color: { kind: "primary" } },
+      menu: null,
+    },
+    project: { value: null, menu: null },
+    open: null,
+  };
+}
+
 /** The agent drawer beside the app: whether it is open, what its composer holds, and its thread. */
 export type AppPreviewDrawer = { open: boolean; draft: string; conversation: ReactNode };
 
@@ -60,7 +96,7 @@ export type AppPreviewFocus = "app" | "drawer" | "none";
  * `overlay` lies over everything, as a window the app opens would.
  */
 export function AppPreviewShell({
-  scopeLabel,
+  topBar,
   destination,
   tabs,
   tabsTrailing,
@@ -69,7 +105,7 @@ export function AppPreviewShell({
   overlay,
   children,
 }: {
-  scopeLabel: string;
+  topBar: AppPreviewTopBar;
   destination: AppPreviewDestination;
   tabs: readonly AppPreviewTab[];
   /** At the end of the tab row, as the dashboard puts its Add page menu. */
@@ -79,10 +115,13 @@ export function AppPreviewShell({
   overlay: ReactNode;
   children: ReactNode;
 }) {
+  // While a menu is open, the pickers and the menu stay sharp and the rest of the screen blurs, as
+  // around a highlight (components.css), but without its ring: the open menu already stands out.
+  const picking = topBar.open !== null || undefined;
   return (
     <div className="relative flex h-full bg-[var(--bo-bg)] text-[var(--bo-fg)]">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <TopBar scopeLabel={scopeLabel} drawerOpen={drawer.open} />
+        <TopBar topBar={topBar} picking={picking} drawerOpen={drawer.open} />
         <div className="flex min-h-0 flex-1">
           <Sidebar destination={destination} />
           <main className="flex min-w-0 flex-1 flex-col">
@@ -112,34 +151,72 @@ export function AppPreviewShell({
   );
 }
 
-function TopBar({ scopeLabel, drawerOpen }: { scopeLabel: string; drawerOpen: boolean }) {
+function TopBar({
+  topBar,
+  picking,
+  drawerOpen,
+}: {
+  topBar: AppPreviewTopBar;
+  picking: true | undefined;
+  drawerOpen: boolean;
+}) {
   return (
     <header className="flex h-16 shrink-0 items-stretch border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)]">
       {/* As wide as the collapsed sidebar below it, as the app's top bar is. */}
-      <div className="flex w-16 items-stretch border-r border-[color:var(--bo-border)]">
-        <SelectorMenu onOpenChange={null}>
+      <div
+        data-preview-highlight={picking}
+        className="flex w-16 items-stretch border-r border-[color:var(--bo-border)]"
+      >
+        <SelectorMenuStill
+          open={topBar.open?.menu === "scope"}
+          pointer={topBar.open?.menu === "scope" ? topBar.open.pointer : null}
+        >
           <SelectorMenuTrigger
-            label="Organization"
-            value={scopeLabel}
-            ariaLabel="Organization"
+            label={topBar.scope.label}
+            value={topBar.scope.value}
+            ariaLabel={topBar.scope.label}
             layout={{
               kind: "workspace",
-              mark: { kind: "letter", letter: scopeLabel.charAt(0) },
-              color: { kind: "primary" },
+              mark: topBar.scope.tile.mark,
+              color: topBar.scope.tile.color,
               collapsed: true,
             }}
           />
-        </SelectorMenu>
+          {/* As the app's scope menu opens beside a collapsed sidebar (scope-menu.tsx). */}
+          <SelectorMenuPopup
+            align="start"
+            height="capped"
+            width="content"
+            className="min-w-[calc(var(--anchor-width)+1px)] rounded-bl-none border-l-0 [--selector-menu-leading:28px]"
+          >
+            {topBar.scope.menu}
+          </SelectorMenuPopup>
+        </SelectorMenuStill>
       </div>
-      <div className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]">
-        <SelectorMenu onOpenChange={null}>
+      <div
+        data-preview-highlight={picking}
+        className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]"
+      >
+        <SelectorMenuStill
+          open={topBar.open?.menu === "project"}
+          pointer={topBar.open?.menu === "project" ? topBar.open.pointer : null}
+        >
           <SelectorMenuTrigger
             label="Project"
-            value={null}
+            value={topBar.project.value}
             ariaLabel="Project"
             layout={{ kind: "fill" }}
           />
-        </SelectorMenu>
+          {/* As the app's project menu opens (project-menu.tsx). */}
+          <SelectorMenuPopup
+            align="start"
+            height="capped"
+            width="trigger"
+            className="-ml-px min-w-[calc(var(--anchor-width)+2px)]"
+          >
+            {topBar.project.menu}
+          </SelectorMenuPopup>
+        </SelectorMenuStill>
       </div>
       <div className="ml-auto flex shrink-0 items-stretch">
         <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)]">

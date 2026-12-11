@@ -1,9 +1,10 @@
 import { Menu } from "@base-ui/react/menu";
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { ReactNode } from "react";
+import { createContext, type CSSProperties, type ReactNode, use } from "react";
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
+import { AppPreviewPointer } from "../app-preview/app-preview-pointer";
 import { Icon, type IconName } from "../icon";
 import { seededLogoColor } from "../seeded-color";
 
@@ -23,6 +24,39 @@ export function SelectorMenu({
     <Menu.Root modal={false} onOpenChange={onOpenChange ?? undefined}>
       {children}
     </Menu.Root>
+  );
+}
+
+/**
+ * A still's state: whether its menu lies open, and the option a pointer is on, by label, about to
+ * be chosen; `pressed` once it is.
+ */
+type Still = { open: boolean; pointer: { label: string; pressed: boolean } | null };
+
+// Set inside a still, whose parts render as plain elements instead of a live menu.
+const StillContext = createContext<Still | null>(null);
+
+/**
+ * A selector menu as a picture of the app draws it, such as a preview: open while `open`, as if
+ * someone had just opened it, with the pointer on an option when `pointer` names one. It is only a
+ * picture: its parts render as plain elements, with nothing that listens for the keyboard, takes
+ * focus, or navigates, and its popup lies below the trigger inside the picture, so it scales and
+ * clips with it.
+ */
+export function SelectorMenuStill({
+  open,
+  pointer,
+  children,
+}: {
+  open: boolean;
+  pointer: Still["pointer"];
+  children: ReactNode;
+}) {
+  return (
+    <StillContext value={{ open, pointer }}>
+      {/* Spans the trigger's slot as the live menu's trigger does, and anchors the popup. */}
+      <div className="relative flex min-w-0 flex-1 items-stretch">{children}</div>
+    </StillContext>
   );
 }
 
@@ -108,21 +142,19 @@ export function SelectorMenuTrigger({
   ariaLabel: string;
   layout: SelectorMenuTriggerLayout;
 }) {
-  return (
-    <Menu.Trigger
-      type="button"
-      aria-label={ariaLabel}
-      className={cn(
-        "group flex min-h-12 min-w-0 cursor-pointer items-center gap-space-100 py-space-150 pr-space-150 pl-space-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
-        layout.kind === "hug"
-          ? "shrink-0 self-stretch pr-space-200"
-          : layout.kind === "icon"
-            ? "shrink-0 self-stretch px-space-150"
-            : "w-full",
-        layout.kind === "workspace" && "pl-space-200",
-        layout.kind === "workspace" && layout.collapsed && "justify-center px-0",
-      )}
-    >
+  const still = use(StillContext);
+  const className = cn(
+    "group flex min-h-12 min-w-0 cursor-pointer items-center gap-space-100 py-space-150 pr-space-150 pl-space-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
+    layout.kind === "hug"
+      ? "shrink-0 self-stretch pr-space-200"
+      : layout.kind === "icon"
+        ? "shrink-0 self-stretch px-space-150"
+        : "w-full",
+    layout.kind === "workspace" && "pl-space-200",
+    layout.kind === "workspace" && layout.collapsed && "justify-center px-0",
+  );
+  const content = (
+    <>
       {layout.kind === "hug" ? (
         <span className="flex size-8 shrink-0 items-center justify-center bg-[var(--bo-panel-2)] text-xs font-semibold text-[var(--bo-fg)] xl:hidden">
           {layout.initials}
@@ -174,6 +206,16 @@ export function SelectorMenuTrigger({
           layout.kind === "workspace" && layout.collapsed && "hidden",
         )}
       />
+    </>
+  );
+  return still ? (
+    // Marked open as the live trigger marks itself, so the chevron turns the same way.
+    <div data-popup-open={still.open ? "" : undefined} className={className}>
+      {content}
+    </div>
+  ) : (
+    <Menu.Trigger type="button" aria-label={ariaLabel} className={className}>
+      {content}
     </Menu.Trigger>
   );
 }
@@ -257,6 +299,44 @@ export function SelectorMenuPopup({
   className?: string;
   children: ReactNode;
 }) {
+  const still = use(StillContext);
+  const surfaceClassName = cn(
+    POPUP_SURFACE_CLASS_NAME,
+    "group/selector-popup",
+    // A trigger squeezed by the toolbar still opens a menu wide enough to read.
+    width === "trigger"
+      ? "w-[max(var(--anchor-width),min(14rem,calc(100vw-2rem)))]"
+      : "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[var(--anchor-width)]",
+    // The edge touching the trigger stays square, and the menu unfolds from that edge
+    // without shrinking sideways, so it never looks narrower than its trigger.
+    "rounded-[6px] data-[ending-style]:scale-y-[0.98] data-[side=bottom]:origin-top data-[side=bottom]:rounded-t-none data-[side=top]:origin-bottom data-[side=top]:rounded-b-none data-[starting-style]:scale-y-[0.98]",
+    // A still's picture clips its popup, so the window's room does not cap it.
+    still
+      ? "max-h-none"
+      : height === "capped"
+        ? "max-h-[min(32rem,var(--available-height))]"
+        : "max-h-[var(--available-height)]",
+    className,
+  );
+  if (still) {
+    // Below the trigger, as the positioner would place it, with the trigger's width standing in
+    // for the anchor's that the width classes read.
+    return still.open ? (
+      <div
+        data-backoffice-root
+        data-width={width}
+        data-side="bottom"
+        style={{ "--anchor-width": "100%", zIndex: POPUP_Z_INDEX } as CSSProperties}
+        className={cn(
+          surfaceClassName,
+          "absolute top-full",
+          align === "start" ? "left-0" : "right-0",
+        )}
+      >
+        {children}
+      </div>
+    ) : null;
+  }
   return (
     <Menu.Portal style={{ position: "relative", zIndex: POPUP_Z_INDEX }}>
       {/* No gap to the trigger, so the menu reads as the selector unfolding. */}
@@ -268,25 +348,7 @@ export function SelectorMenuPopup({
         collisionPadding={{ top: 8, bottom: 8, left: 0, right: 0 }}
         style={{ zIndex: POPUP_Z_INDEX }}
       >
-        <Menu.Popup
-          data-backoffice-root
-          data-width={width}
-          className={cn(
-            POPUP_SURFACE_CLASS_NAME,
-            "group/selector-popup",
-            // A trigger squeezed by the toolbar still opens a menu wide enough to read.
-            width === "trigger"
-              ? "w-[max(var(--anchor-width),min(14rem,calc(100vw-2rem)))]"
-              : "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[var(--anchor-width)]",
-            // The edge touching the trigger stays square, and the menu unfolds from that edge
-            // without shrinking sideways, so it never looks narrower than its trigger.
-            "rounded-[6px] data-[ending-style]:scale-y-[0.98] data-[side=bottom]:origin-top data-[side=bottom]:rounded-t-none data-[side=top]:origin-bottom data-[side=top]:rounded-b-none data-[starting-style]:scale-y-[0.98]",
-            height === "capped"
-              ? "max-h-[min(32rem,var(--available-height))]"
-              : "max-h-[var(--available-height)]",
-            className,
-          )}
-        >
+        <Menu.Popup data-backoffice-root data-width={width} className={surfaceClassName}>
           {children}
         </Menu.Popup>
       </Menu.Positioner>
@@ -303,19 +365,26 @@ export function SelectorMenuGroup({
   label: string | null;
   children: ReactNode;
 }) {
-  return (
+  const still = use(StillContext);
+  const separatorClassName = "h-px bg-[var(--bo-border)] first:hidden";
+  const labelClassName = cn(
+    POPUP_TEXT_CLASS_NAME,
+    "pt-space-100 pr-space-150 pb-space-050 pl-(--selector-menu-inset) text-xs font-medium text-[var(--bo-muted-2)]",
+  );
+  return still ? (
     <>
-      <Menu.Separator className="h-px bg-[var(--bo-border)] first:hidden" />
+      <div className={separatorClassName} />
+      <div className="flex flex-col">
+        {label === null ? null : <div className={labelClassName}>{label}</div>}
+        {children}
+      </div>
+    </>
+  ) : (
+    <>
+      <Menu.Separator className={separatorClassName} />
       <Menu.Group className="flex flex-col">
         {label === null ? null : (
-          <Menu.GroupLabel
-            className={cn(
-              POPUP_TEXT_CLASS_NAME,
-              "pt-space-100 pr-space-150 pb-space-050 pl-(--selector-menu-inset) text-xs font-medium text-[var(--bo-muted-2)]",
-            )}
-          >
-            {label}
-          </Menu.GroupLabel>
+          <Menu.GroupLabel className={labelClassName}>{label}</Menu.GroupLabel>
         )}
         {children}
       </Menu.Group>
@@ -399,6 +468,7 @@ function SelectorMenuRow({
   badge: string | null;
   current: boolean;
 }) {
+  const still = use(StillContext);
   const content = (
     <>
       {/* Decorative: the label already names the option, so the tile's initial stays out of its
@@ -434,6 +504,19 @@ function SelectorMenuRow({
     "cursor-pointer data-[highlighted]:bg-[var(--bo-panel-2)]",
   );
 
+  if (still) {
+    // The option under a still's pointer shows highlighted, as the live menu shows it.
+    const pointer = still.pointer?.label === label ? still.pointer : null;
+    return (
+      <div
+        data-highlighted={pointer ? "" : undefined}
+        className={cn(current ? OPTION_CLASS_NAME : selectableClassName, "relative")}
+      >
+        {content}
+        {pointer ? <AppPreviewPointer pressed={pointer.pressed} /> : null}
+      </div>
+    );
+  }
   if (current) {
     return (
       <Menu.Item
@@ -488,12 +571,20 @@ export function SelectorMenuLink({
   icon: IconName;
   children: ReactNode;
 }) {
-  return (
-    <Menu.Item render={<Link to={to} />} className={ACTION_CLASS_NAME}>
+  const still = use(StillContext);
+  const content = (
+    <>
       <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
         <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
       </span>
       {children}
+    </>
+  );
+  return still ? (
+    <div className={ACTION_CLASS_NAME}>{content}</div>
+  ) : (
+    <Menu.Item render={<Link to={to} />} className={ACTION_CLASS_NAME}>
+      {content}
     </Menu.Item>
   );
 }
@@ -510,17 +601,25 @@ export function SelectorMenuButton({
   onClick: () => void;
   children: ReactNode;
 }) {
-  return (
+  const still = use(StillContext);
+  const content = (
+    <>
+      <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
+        <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
+      </span>
+      {children}
+    </>
+  );
+  return still ? (
+    <div className={ACTION_CLASS_NAME}>{content}</div>
+  ) : (
     <Menu.Item
       closeOnClick={false}
       disabled={disabled}
       onClick={onClick}
       className={ACTION_CLASS_NAME}
     >
-      <span className={SELECTOR_MENU_ICON_SLOT_CLASS_NAME}>
-        <Icon name={icon} className={ACTION_ICON_CLASS_NAME} strokeWidth={1.75} />
-      </span>
-      {children}
+      {content}
     </Menu.Item>
   );
 }

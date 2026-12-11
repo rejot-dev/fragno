@@ -8,7 +8,10 @@ import {
   AppPreviewConnections,
   AppPreviewRecentActivityPanel,
 } from "@fragno-private/design-system/app-preview/app-preview-pages";
-import { AppPreviewShell } from "@fragno-private/design-system/app-preview/app-preview-shell";
+import {
+  AppPreviewShell,
+  appPreviewOrganizationTopBar,
+} from "@fragno-private/design-system/app-preview/app-preview-shell";
 import { DataTable } from "@fragno-private/design-system/data/data-table";
 import { Metric } from "@fragno-private/design-system/data/metric";
 import { StackedBarChart } from "@fragno-private/design-system/data/stacked-bar-chart";
@@ -136,7 +139,7 @@ export function DashboardDemo({
   const focus = scene.resultShown ? "app" : scene.drawerOpen ? "drawer" : "none";
   return (
     <AppPreviewShell
-      scopeLabel={state.scopeLabel}
+      topBar={appPreviewOrganizationTopBar(state.scopeLabel)}
       destination={onIntegrations ? "Integrations" : "Dashboard"}
       tabs={
         onIntegrations

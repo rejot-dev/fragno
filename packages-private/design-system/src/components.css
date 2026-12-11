@@ -1164,11 +1164,12 @@
   }
 }
 
-/* A preview's highlight (app-preview-highlight.tsx) blurs and fades the rest of its screen: every
-   element beside the highlight or beside one of the elements that hold it, so nothing is blurred
-   twice and the highlight stays sharp. Blurring the elements themselves rather than laying a
-   backdrop blur over them: inside the scaled screen, Chrome draws a backdrop blur with mirrored
-   copies of what lies past its edges. Hovering the screen clears it, leaving the ring. */
+/* A preview's highlight (app-preview-highlight.tsx), or the top bar's pickers while one of their
+   menus is open (app-preview-shell.tsx), blurs and fades the rest of its screen: every element
+   beside the highlight or beside one of the elements that hold it, so nothing is blurred twice and
+   the highlight stays sharp. Blurring the elements themselves rather than laying a backdrop blur
+   over them: inside the scaled screen, Chrome draws a backdrop blur with mirrored copies of what
+   lies past its edges. Hovering the screen clears it, leaving the ring. */
 :where([data-screen-content], [data-screen-content] *):has([data-preview-highlight])
   > :not([data-preview-highlight], :has([data-preview-highlight])) {
   filter: blur(2px) opacity(0.6);
