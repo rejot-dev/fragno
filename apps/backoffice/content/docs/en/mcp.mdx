@@ -1,0 +1,86 @@
+Leyway runs an MCP server, so the agent you already work with, such as Claude Code, can do what the
+assistant does: read your workspace, write workflows and pages, and look into runs. It works with
+the same access you have in the app, and only after you approve it.
+
+## The server
+
+Point your MCP client at:
+
+```text title="MCP server URL"
+https://leyway.com/api/v0/mcp
+```
+
+The server speaks MCP over HTTP. Your agent signs in with OAuth: the first time it connects, a
+browser window opens where you sign in to Leyway and approve it.
+
+## Connect VS Code
+
+Add Leyway with one button. VS Code opens and asks you to confirm adding the server; then sign in to
+Leyway and approve it when VS Code asks.
+
+<VsCodeInstallButton />
+
+## Connect Claude
+
+Add Leyway to Claude on the web as a custom connector. It then works in Claude's desktop and mobile
+apps too.
+
+1. In Claude, choose **Plugins** in the sidebar.
+
+   <DocsScreenshot
+     file="claude-plugins.png"
+     width={344}
+     alt="Claude's sidebar, with Plugins selected."
+   />
+
+2. Choose **Add**, then **Add custom connector**.
+
+   <DocsScreenshot
+     file="claude-add-menu.png"
+     width={1101}
+     alt="Claude's Plugins page, with the Add menu open on Add custom connector."
+   />
+
+3. Paste the MCP server URL and choose **Continue**.
+
+   <DocsScreenshot
+     file="claude-server-url.png"
+     width={828}
+     alt="The Add custom connector dialog, with Leyway's MCP server URL filled in."
+   />
+
+4. Give the connector a name, such as **Leyway**. Claude detects that Leyway signs in with OAuth and
+   uses its own OAuth client; leave both as they are and choose **Add**.
+
+   <DocsScreenshot
+     file="claude-connector-details.png"
+     width={783}
+     alt="The connector's details: its name, OAuth as the sign-in method, and Claude's OAuth client."
+   />
+
+5. Choose **Connect** on Leyway. Sign in to Leyway if you need to, check the request on the
+   **Authorize application** page, and choose **Approve**.
+
+## Connect another agent
+
+Any MCP client can connect if it supports:
+
+- **HTTP transport**, not only local commands.
+- **OAuth sign-in** with the authorization code flow and PKCE.
+- **Client ID Metadata Documents**, where the client identifies itself by the URL of a document that
+  describes it. Leyway does not register clients dynamically, so a client that only supports dynamic
+  client registration cannot connect.
+
+## What your agent gets
+
+Leyway gives your agent one tool, `codemode`, in which it writes short programs against Leyway's
+tools, and a guide, `leyway://codemode/SYSTEM.md`, that explains them. Most agents read the guide on
+their own before the first run.
+
+Each run starts in your personal workspace. From there your agent can reach the organizations and
+projects you belong to, with your permissions in each.
+
+## Revoke access
+
+Open **Settings → Authorized applications** in Leyway and choose **Revoke access** next to the
+client. It stops working at once, even if it holds a token that has not expired.

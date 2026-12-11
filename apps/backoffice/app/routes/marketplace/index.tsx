@@ -6,6 +6,12 @@ import {
   PillButton,
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
+import {
+  isLocale,
+  type Locale,
+  useLocale,
+  useLocalizedPath,
+} from "@fragno-private/design-system/i18n/locale";
 import { Icon } from "@fragno-private/design-system/icon";
 import { LandingHeroDawn } from "@fragno-private/design-system/landing/hero-range";
 import {
@@ -36,6 +42,69 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 import { loadMarketplaceListingRefs } from "../backoffice/marketplace/listing-route.server";
 import { LandingFooter } from "../landing/landing-footer";
 import type { Route } from "./+types/index";
+
+const COPY: Record<
+  Locale,
+  {
+    description: string;
+    intro: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    search: string;
+    featuredTitle: string;
+    featuredIntro: string;
+    nothingFeatured: string;
+    nothingFeaturedHint: string;
+    results: (query: string) => string;
+    clearSearch: string;
+    noMatchesOnPage: string;
+    noMatches: (query: string) => string;
+    noMatchesOnPageHint: string;
+    noMatchesHint: string;
+    searchOlder: string;
+  }
+> = {
+  en: {
+    description: "Browse workflows, skills, and supporting files published for Leyway.",
+    intro:
+      "Workflows, skills, and supporting files shared by Leyway publishers. Install any package into your workspace and adapt it to your business.",
+    searchLabel: "Search packages",
+    searchPlaceholder: "Search by name, publisher, or tag",
+    search: "Search",
+    featuredTitle: "Featured packages",
+    featuredIntro: "Picked by the Leyway team. Search above to reach every published package.",
+    nothingFeatured: "Nothing is featured right now.",
+    nothingFeaturedHint: "Search above to find every published package.",
+    results: (query) => `Results for “${query}”`,
+    clearSearch: "Clear search",
+    noMatchesOnPage: "No matches among these packages.",
+    noMatches: (query) => `No packages match “${query}”.`,
+    noMatchesOnPageHint: "Older packages may still match. Continue searching below.",
+    noMatchesHint: "Try fewer or different words.",
+    searchOlder: "Search older packages →",
+  },
+  nl: {
+    description:
+      "Bekijk workflows, skills en bijbehorende bestanden die voor Leyway zijn gepubliceerd.",
+    intro:
+      "Workflows, skills en bijbehorende bestanden, gedeeld door makers op Leyway. Installeer een pakket in je workspace en pas het aan op jouw bedrijf.",
+    searchLabel: "Pakketten zoeken",
+    searchPlaceholder: "Zoek op naam, maker of tag",
+    search: "Zoeken",
+    featuredTitle: "Uitgelichte pakketten",
+    featuredIntro:
+      "Gekozen door het Leyway-team. Zoek hierboven om alle gepubliceerde pakketten te vinden.",
+    nothingFeatured: "Er is nu niets uitgelicht.",
+    nothingFeaturedHint: "Zoek hierboven om alle gepubliceerde pakketten te vinden.",
+    results: (query) => `Resultaten voor “${query}”`,
+    clearSearch: "Zoekopdracht wissen",
+    noMatchesOnPage: "Geen resultaten tussen deze pakketten.",
+    noMatches: (query) => `Geen pakketten gevonden voor “${query}”.`,
+    noMatchesOnPageHint: "Oudere pakketten kunnen nog wel passen. Zoek hieronder verder.",
+    noMatchesHint: "Probeer minder of andere woorden.",
+    searchOlder: "Oudere pakketten doorzoeken →",
+  },
+};
 
 function publicMarketplaceSearchPath(query: string, cursor: string): string {
   return `/marketplace?${new URLSearchParams({ q: query, cursor })}`;
@@ -82,9 +151,10 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   return { kind: "search" as const, query, ...page, listingRefs };
 }
 
-export function meta() {
+export function meta({ params }: Route.MetaArgs) {
   const title = "Marketplace · Leyway";
-  const description = "Browse workflows, skills, and supporting files published for Leyway.";
+  // An unknown language is the layout's 404, which reads English.
+  const description = COPY[isLocale(params.lang) ? params.lang : "en"].description;
   return [
     { title },
     { name: "description", content: description },
@@ -96,6 +166,7 @@ export function meta() {
 export default function PublicMarketplace({ loaderData }: Route.ComponentProps) {
   const query = loaderData.kind === "search" ? loaderData.query : "";
   const scrolled = useScrolled();
+  const copy = COPY[useLocale()];
 
   return (
     <div
@@ -122,8 +193,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
               Marketplace
             </h1>
             <p className="mt-space-300 max-w-2xl text-xl leading-8 text-pretty text-white">
-              Workflows, skills, and supporting files shared by Leyway publishers. Install any
-              package into your workspace and adapt it to your business.
+              {copy.intro}
             </p>
 
             {/* A frosted pill on the film, ending in its call to action: the button fills the
@@ -138,7 +208,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
             >
               <Icon name="search" className="size-4 shrink-0 self-center text-[#d4ccff]" />
               <label htmlFor="marketplace-search" className="sr-only">
-                Search packages
+                {copy.searchLabel}
               </label>
               <input
                 // Remount on navigation so the field reflects the active query.
@@ -147,7 +217,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
                 name="q"
                 type="search"
                 defaultValue={query}
-                placeholder="Search by name, publisher, or tag"
+                placeholder={copy.searchPlaceholder}
                 maxLength={240}
                 autoComplete="off"
                 className="min-w-0 flex-1 bg-transparent px-space-100 py-space-150 text-base text-white outline-none placeholder:text-[#d4ccff]/85"
@@ -163,7 +233,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
                 ring={false}
                 className="shrink-0 rounded-none px-space-300 [--bo-bg:#2a2470] [--bo-fg:#e2dbff] focus-visible:-outline-offset-4 focus-visible:outline-[#2a2470] active:scale-100"
               >
-                <PillLabel>Search</PillLabel>
+                <PillLabel>{copy.search}</PillLabel>
                 <PillArrow />
               </PillButton>
             </Form>
@@ -209,19 +279,17 @@ function FeaturedListings({
   listings: readonly MarketplaceFeaturedListing[];
   listingRefs: Record<string, string>;
 }) {
+  const copy = COPY[useLocale()];
+  const localize = useLocalizedPath();
   return (
     <section aria-labelledby="public-marketplace-featured">
       <h2 id="public-marketplace-featured" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-        Featured packages
+        {copy.featuredTitle}
       </h2>
-      <p className={LANDING_SECTION_INTRO_CLASS_NAME}>
-        Picked by the Leyway team. Search above to reach every published package.
-      </p>
+      <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.featuredIntro}</p>
       {listings.length === 0 ? (
         <div className="mt-space-400">
-          <EmptyListings title="Nothing is featured right now.">
-            Search above to find every published package.
-          </EmptyListings>
+          <EmptyListings title={copy.nothingFeatured}>{copy.nothingFeaturedHint}</EmptyListings>
         </div>
       ) : (
         <div className="mt-space-400 grid gap-space-100 lg:grid-cols-2 xl:grid-cols-3">
@@ -229,7 +297,7 @@ function FeaturedListings({
             <MarketplaceListingCard
               key={listing.listingId}
               listing={listing}
-              to={`/marketplace/${listingRefs[listing.listingId]}`}
+              to={localize(`/marketplace/${listingRefs[listing.listingId]}`)}
               presentation={{ kind: "featured", lead: index === 0, note }}
             />
           ))}
@@ -252,6 +320,8 @@ function SearchResults({
   nextCursor: string | undefined;
   hasNextPage: boolean;
 }) {
+  const copy = COPY[useLocale()];
+  const localize = useLocalizedPath();
   return (
     <section aria-labelledby="public-marketplace-results">
       <div className="flex flex-wrap items-end justify-between gap-x-space-200 gap-y-space-100">
@@ -260,26 +330,20 @@ function SearchResults({
           id="public-marketplace-results"
           className={`${LANDING_SECTION_TITLE_CLASS_NAME} wrap-anywhere`}
         >
-          Results for “{query}”
+          {copy.results(query)}
         </h2>
         <Link
-          to="/marketplace"
+          to={localize("/marketplace")}
           className="pb-space-050 text-sm font-medium text-[var(--bo-muted)] underline-offset-4 hover:text-[var(--bo-fg)] hover:underline"
         >
-          Clear search
+          {copy.clearSearch}
         </Link>
       </div>
 
       {listings.length === 0 ? (
         <div className="mt-space-400">
-          <EmptyListings
-            title={
-              hasNextPage ? "No matches among these packages." : `No packages match “${query}”.`
-            }
-          >
-            {hasNextPage
-              ? "Older packages may still match. Continue searching below."
-              : "Try fewer or different words."}
+          <EmptyListings title={hasNextPage ? copy.noMatchesOnPage : copy.noMatches(query)}>
+            {hasNextPage ? copy.noMatchesOnPageHint : copy.noMatchesHint}
           </EmptyListings>
         </div>
       ) : (
@@ -288,7 +352,7 @@ function SearchResults({
             <MarketplaceListingCard
               key={listing.listingId}
               listing={listing}
-              to={`/marketplace/${listingRefs[listing.listingId]}`}
+              to={localize(`/marketplace/${listingRefs[listing.listingId]}`)}
               presentation={{ kind: "catalog" }}
             />
           ))}
@@ -297,8 +361,11 @@ function SearchResults({
 
       {hasNextPage && nextCursor ? (
         <div className="mt-space-200 flex justify-center">
-          <ButtonLink to={publicMarketplaceSearchPath(query, nextCursor)} variant="secondary">
-            Search older packages →
+          <ButtonLink
+            to={localize(publicMarketplaceSearchPath(query, nextCursor))}
+            variant="secondary"
+          >
+            {copy.searchOlder}
           </ButtonLink>
         </div>
       ) : null}

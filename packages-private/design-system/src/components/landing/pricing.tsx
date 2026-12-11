@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "../../cn";
 import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls/pill-button";
+import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
 import {
   LANDING_SECTION_INTRO_CLASS_NAME,
@@ -12,25 +13,107 @@ import {
 const CONTACT_HREF = "mailto:founders@leyway.com";
 const SEAT_PRICE_EUR = 100;
 
-// What every plan gets without a limit: the product is the same on every plan, and the plans differ
-// only in who uses it and how much.
-const EVERY_PLAN: readonly { icon: IconName; title: string; body: string }[] = [
+type Tier = { summary: string; cadence: string };
+
+// The plans keep their English names in every language, as the app and the invoices name them.
+const COPY: Record<
+  Locale,
   {
-    icon: "terminal",
-    title: "MCP",
-    body: "Connect your own AI assistant to your workspace over MCP.",
+    title: string;
+    intro: string;
+    individual: Tier;
+    professional: Tier;
+    enterprise: { summary: string; price: string };
+    startFree: string;
+    everyPlanTitle: string;
+    // What every plan gets without a limit: the product is the same on every plan, and the plans
+    // differ only in who uses it and how much.
+    everyPlan: readonly { icon: IconName; title: string; body: string }[];
+    removeSeat: string;
+    addSeat: string;
+    // The calculator's caption, around the total it works out.
+    seatsCost: (seats: number) => string;
+    perMonth: string;
+    contact: string;
+  }
+> = {
+  en: {
+    title: "Start free. Add your team when it runs.",
+    intro:
+      "Every plan is all of Leyway. Try it on your own processes, then pay per seat once your team runs the business on it.",
+    individual: { summary: "Try Leyway on your own processes.", cadence: "per month" },
+    professional: {
+      summary: "For teams running their business on Leyway every day.",
+      cadence: "per seat per month",
+    },
+    enterprise: {
+      summary: "For organizations with their own scale, security, and contract needs.",
+      price: "Custom",
+    },
+    startFree: "Start for free",
+    everyPlanTitle: "Every plan includes",
+    everyPlan: [
+      {
+        icon: "terminal",
+        title: "MCP",
+        body: "Connect your own AI assistant to your workspace over MCP.",
+      },
+      {
+        icon: "link",
+        title: "Unlimited integrations",
+        body: "Connect every tool your business runs on, at no extra cost.",
+      },
+      {
+        icon: "git-branch",
+        title: "Unlimited workflows",
+        body: "Automate as many processes as you have, on any plan.",
+      },
+    ],
+    removeSeat: "Remove a seat",
+    addSeat: "Add a seat",
+    seatsCost: (seats) => `${seats} ${seats === 1 ? "seat" : "seats"} is`,
+    perMonth: "a month, credits included.",
+    contact: "Contact us",
   },
-  {
-    icon: "link",
-    title: "Unlimited integrations",
-    body: "Connect every tool your business runs on, at no extra cost.",
+  nl: {
+    title: "Begin gratis. Haal je team erbij zodra het draait.",
+    intro:
+      "Elk abonnement is heel Leyway. Probeer het op je eigen processen en betaal per gebruiker zodra je team er het bedrijf op draait.",
+    individual: { summary: "Probeer Leyway op je eigen processen.", cadence: "per maand" },
+    professional: {
+      summary: "Voor teams die hun bedrijf elke dag op Leyway draaien.",
+      cadence: "per gebruiker per maand",
+    },
+    enterprise: {
+      summary: "Voor organisaties met eigen eisen aan schaal, beveiliging en contracten.",
+      price: "Op maat",
+    },
+    startFree: "Begin gratis",
+    everyPlanTitle: "Elk abonnement bevat",
+    everyPlan: [
+      {
+        icon: "terminal",
+        title: "MCP",
+        body: "Koppel je eigen AI-assistent via MCP aan je workspace.",
+      },
+      {
+        icon: "link",
+        title: "Onbeperkt integraties",
+        body: "Koppel elke tool waar je bedrijf op draait, zonder extra kosten.",
+      },
+      {
+        icon: "git-branch",
+        title: "Onbeperkt workflows",
+        body: "Automatiseer zoveel processen als je hebt, op elk abonnement.",
+      },
+    ],
+    removeSeat: "Verwijder een gebruiker",
+    addSeat: "Voeg een gebruiker toe",
+    seatsCost: (seats) => (seats === 1 ? "1 gebruiker kost" : `${seats} gebruikers kosten`),
+    perMonth: "per maand, inclusief credits.",
+    contact: "Neem contact op",
   },
-  {
-    icon: "git-branch",
-    title: "Unlimited workflows",
-    body: "Automate as many processes as you have, on any plan.",
-  },
-];
+};
 
 /**
  * The three plans side by side: Individual free to start, Professional per seat, and Enterprise on request,
@@ -38,16 +121,14 @@ const EVERY_PLAN: readonly { icon: IconName; title: string; body: string }[] = [
  * so the plan most teams pick leads. Under them, what every plan includes.
  */
 export function LandingPricing() {
+  const copy = COPY[useLocale()];
   return (
     <section aria-labelledby="landing-pricing" className="text-(--bo-fg)">
       <LandingColumn>
         <h2 id="landing-pricing" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-          Start free. Add your team when it runs.
+          {copy.title}
         </h2>
-        <p className={LANDING_SECTION_INTRO_CLASS_NAME}>
-          Every plan is all of Leyway. Try it on your own processes, then pay per seat once your
-          team runs the business on it.
-        </p>
+        <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.intro}</p>
         {/* The cards are rows of one grid, so side by side their prices, pictures, and actions
             start level however their summaries wrap. Side by side they join into one strip, with
             the featured card standing out of it above and below; the grid's vertical margin makes
@@ -55,9 +136,9 @@ export function LandingPricing() {
         <ul className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-cards md:mt-[calc(var(--spacing-heading)+var(--spacing-space-300))] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-0">
           <PricingTier
             name="Individual"
-            summary="Try Leyway on your own processes."
+            summary={copy.individual.summary}
             price="€0"
-            cadence="per month"
+            cadence={copy.individual.cadence}
             featured={false}
             action={
               <PillButtonLink
@@ -66,7 +147,7 @@ export function LandingPricing() {
                 size="default"
                 ring={true}
               >
-                <PillLabel>Start for free</PillLabel>
+                <PillLabel>{copy.startFree}</PillLabel>
                 <PillArrow />
               </PillButtonLink>
             }
@@ -74,17 +155,17 @@ export function LandingPricing() {
           />
           <PricingTier
             name="Professional"
-            summary="For teams running their business on Leyway every day."
+            summary={copy.professional.summary}
             price={`€${SEAT_PRICE_EUR}`}
-            cadence="per seat per month"
+            cadence={copy.professional.cadence}
             featured
             action={<ContactAction variant="filled" />}
             picture={<SeatCalculator />}
           />
           <PricingTier
             name="Enterprise"
-            summary="For organizations with their own scale, security, and contract needs."
-            price="Custom"
+            summary={copy.enterprise.summary}
+            price={copy.enterprise.price}
             cadence={null}
             featured={false}
             action={<ContactAction variant="outlined" />}
@@ -92,9 +173,9 @@ export function LandingPricing() {
           />
         </ul>
         <div className="mt-heading border-t border-(--bo-border) pt-heading md:mt-[calc(var(--spacing-heading)+var(--spacing-space-300))]">
-          <h3 className="text-sm text-(--bo-muted)">Every plan includes</h3>
+          <h3 className="text-sm text-(--bo-muted)">{copy.everyPlanTitle}</h3>
           <ul className="mt-space-300 grid grid-cols-[minmax(0,1fr)] gap-cards md:grid-cols-[repeat(3,minmax(0,1fr))]">
-            {EVERY_PLAN.map((item) => (
+            {copy.everyPlan.map((item) => (
               <li key={item.title} className="flex gap-space-150">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-(--bo-border) bg-(--bo-panel)">
                   <Icon name={item.icon} className="size-4" />
@@ -185,6 +266,8 @@ const SHOWN_SEATS = 6;
 
 /** What Professional costs a team, worked out as the reader picks how many seats they need. */
 function SeatCalculator() {
+  const locale = useLocale();
+  const copy = COPY[locale];
   const [seats, setSeats] = useState(5);
   return (
     <div>
@@ -213,7 +296,7 @@ function SeatCalculator() {
         <div className="flex shrink-0 items-center gap-space-100">
           <SeatButton
             icon="minus"
-            label="Remove a seat"
+            label={copy.removeSeat}
             disabled={seats === 1}
             onClick={() => {
               setSeats(seats - 1);
@@ -222,7 +305,7 @@ function SeatCalculator() {
           <span className="w-6 text-center font-mono text-sm tabular-nums">{seats}</span>
           <SeatButton
             icon="plus"
-            label="Add a seat"
+            label={copy.addSeat}
             disabled={seats === MAX_SEATS}
             onClick={() => {
               setSeats(seats + 1);
@@ -232,11 +315,11 @@ function SeatCalculator() {
       </div>
       <p className={CAPTION_CLASS_NAME}>
         <output aria-live="polite">
-          {seats} {seats === 1 ? "seat" : "seats"} is{" "}
+          {copy.seatsCost(seats)}{" "}
           <span className="font-medium text-(--bo-fg) tabular-nums">
-            €{(seats * SEAT_PRICE_EUR).toLocaleString("en")}
+            €{(seats * SEAT_PRICE_EUR).toLocaleString(locale)}
           </span>{" "}
-          a month, credits included.
+          {copy.perMonth}
         </output>
       </p>
     </div>
@@ -268,10 +351,11 @@ function SeatButton({
 }
 
 function ContactAction({ variant }: { variant: "filled" | "outlined" }) {
+  const copy = COPY[useLocale()];
   // It leaves the site for the mail client, so it is a plain link drawn as a pill.
   return (
     <a href={CONTACT_HREF} className={pillClassName({ variant, size: "default", ring: true })}>
-      <PillLabel>Contact us</PillLabel>
+      <PillLabel>{copy.contact}</PillLabel>
       <PillArrow />
     </a>
   );

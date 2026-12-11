@@ -1,0 +1,322 @@
+import { type ReactNode, useEffect, useRef } from "react";
+
+import { ChatComposerAttachButton } from "../agents/chat-attachment";
+import {
+  ChatComposer,
+  ChatComposerButton,
+  ChatComposerDictationButton,
+  ChatComposerModelMenu,
+  ChatComposerSplit,
+  ChatComposerToolbar,
+  chatComposerInputClassName,
+} from "../agents/chat-composer";
+import { ChatColumn, ChatThread, ChatViewport, ChatViewportFooter } from "../agents/chat-thread";
+import { ContextUsageMeter } from "../agents/context-usage-meter";
+import { AgentFace } from "../brand/agent-face";
+import { IconButton } from "../controls/button";
+import { RadioMenu } from "../controls/radio-menu";
+import { SelectorMenu, SelectorMenuTrigger } from "../controls/selector-menu";
+import { Icon } from "../icon";
+import type { NavigationItem } from "../navigation/navigation-item";
+import { SidebarNavigationItem } from "../navigation/navigation-item";
+import { BackofficeTabHeader, backofficePageColumnClassName } from "../navigation/tab-header";
+import { SideDrawerHeader } from "../overlays/side-drawer";
+
+// The shell renders at a fixed desktop size inside ScreenFrame, which scales it to its screen, so
+// its layout never follows the visitor's viewport: no responsive variants below.
+
+const NAVIGATION = [
+  { label: "Dashboard", to: "/backoffice/dashboard", icon: "grid" },
+  { label: "Integrations", to: "/backoffice/integrations", icon: "link" },
+  { label: "Files", to: "/backoffice/files", icon: "folder" },
+  { label: "Computers", to: "/backoffice/computers", icon: "monitor" },
+  { label: "Marketplace", to: "/backoffice/marketplace", icon: "shopping-bag" },
+] as const satisfies readonly Omit<NavigationItem, "active">[];
+
+const SETTINGS = {
+  label: "Settings",
+  to: "/backoffice/settings",
+  icon: "settings",
+} as const satisfies Omit<NavigationItem, "active">;
+
+/** Where the person is in the app: one of the sidebar's destinations. */
+export type AppPreviewDestination = (typeof NAVIGATION)[number]["label"] | typeof SETTINGS.label;
+
+export type AppPreviewTab = { label: string; active: boolean };
+
+/** The agent drawer beside the app: whether it is open, what its composer holds, and its thread. */
+export type AppPreviewDrawer = { open: boolean; draft: string; conversation: ReactNode };
+
+/**
+ * Where the eye should be. The other side is shaded: the app while the person talks to the agent,
+ * the drawer while the app shows what the agent did.
+ */
+export type AppPreviewFocus = "app" | "drawer" | "none";
+
+/**
+ * The Leyway app shell as a picture, for previews: top bar, collapsed sidebar, the page's tabs, the
+ * page, and the agent drawer. It draws the app's own components with whatever the caller passes;
+ * nothing in it is live. Place it in a ScreenFrame, which renders it at a fixed desktop size.
+ * `overlay` lies over everything, as a window the app opens would.
+ */
+export function AppPreviewShell({
+  scopeLabel,
+  destination,
+  tabs,
+  tabsTrailing,
+  drawer,
+  focus,
+  overlay,
+  children,
+}: {
+  scopeLabel: string;
+  destination: AppPreviewDestination;
+  tabs: readonly AppPreviewTab[];
+  /** At the end of the tab row, as the dashboard puts its Add page menu. */
+  tabsTrailing: ReactNode;
+  drawer: AppPreviewDrawer;
+  focus: AppPreviewFocus;
+  overlay: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative flex h-full bg-[var(--bo-bg)] text-[var(--bo-fg)]">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <TopBar scopeLabel={scopeLabel} drawerOpen={drawer.open} />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar destination={destination} />
+          <main className="flex min-w-0 flex-1 flex-col">
+            <BackofficeTabHeader
+              items={tabs.map((tab) => ({
+                id: tab.label,
+                label: tab.label,
+                to: "/backoffice",
+                active: tab.active,
+              }))}
+              ariaLabel={destination}
+              trailing={tabsTrailing}
+              options={null}
+            />
+            <div
+              className={`${backofficePageColumnClassName} flex flex-col gap-space-150 p-space-200`}
+            >
+              {children}
+            </div>
+          </main>
+        </div>
+        <Shade shown={focus === "drawer"} />
+      </div>
+      <AgentDrawer drawer={drawer} shaded={focus === "app"} />
+      {overlay}
+    </div>
+  );
+}
+
+function TopBar({ scopeLabel, drawerOpen }: { scopeLabel: string; drawerOpen: boolean }) {
+  return (
+    <header className="flex h-16 shrink-0 items-stretch border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)]">
+      {/* As wide as the collapsed sidebar below it, as the app's top bar is. */}
+      <div className="flex w-16 items-stretch border-r border-[color:var(--bo-border)]">
+        <SelectorMenu onOpenChange={null}>
+          <SelectorMenuTrigger
+            label="Organization"
+            value={scopeLabel}
+            ariaLabel="Organization"
+            layout={{
+              kind: "workspace",
+              mark: { kind: "letter", letter: scopeLabel.charAt(0) },
+              color: { kind: "primary" },
+              collapsed: true,
+            }}
+          />
+        </SelectorMenu>
+      </div>
+      <div className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]">
+        <SelectorMenu onOpenChange={null}>
+          <SelectorMenuTrigger
+            label="Project"
+            value={null}
+            ariaLabel="Project"
+            layout={{ kind: "fill" }}
+          />
+        </SelectorMenu>
+      </div>
+      <div className="ml-auto flex shrink-0 items-stretch">
+        <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)]">
+          <SelectorMenu onOpenChange={null}>
+            <SelectorMenuTrigger
+              label="Appearance"
+              value={null}
+              ariaLabel="Appearance"
+              layout={{ kind: "icon", icon: "sun" }}
+            />
+          </SelectorMenu>
+        </div>
+      </div>
+      {/* The agent button's face, pressed while the drawer is open. */}
+      <div
+        data-agent-drawer-open={drawerOpen || undefined}
+        className={`flex w-16 shrink-0 items-center justify-center border-l border-[color:var(--bo-border)] transition-colors duration-150 ${drawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : ""}`}
+      >
+        <AgentFace size="bar" motion="lively" />
+      </div>
+    </header>
+  );
+}
+
+function Sidebar({ destination }: { destination: AppPreviewDestination }) {
+  return (
+    // The app's sidebar, collapsed to its icons so the page has the room. Drawn here rather than
+    // through SidebarNavigation, which pins itself to the window: the preview is a fixed desktop.
+    <aside className="flex w-16 shrink-0 flex-col border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)]">
+      <nav aria-label="Leyway" className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-col gap-space-100 px-space-100 py-space-150">
+          {NAVIGATION.map((item) => (
+            <SidebarNavigationItem
+              key={item.label}
+              item={{ ...item, active: item.label === destination }}
+              collapsed
+            />
+          ))}
+        </div>
+        <div className="mt-auto flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] px-space-100 py-space-100">
+          <SidebarNavigationItem
+            item={{ ...SETTINGS, active: destination === SETTINGS.label }}
+            collapsed
+          />
+          <IconButton label="Expand sidebar" className="self-center">
+            <Icon name="chevrons-right" className="size-4" strokeWidth={1.75} />
+          </IconButton>
+        </div>
+      </nav>
+    </aside>
+  );
+}
+
+const PREVIEW_MODELS = [{ value: "claude-opus-5-5", label: "Claude Opus 5.5" }] as const;
+const PREVIEW_EFFORTS = [{ value: "medium", label: "Medium" }] as const;
+const PREVIEW_COMPOSER_ACTIONS = [
+  {
+    value: "message",
+    label: "Send message",
+    description: "Start or continue the conversation",
+    icon: null,
+    disabled: false,
+  },
+] as const;
+
+/** The agent drawer beside the app, as SideDrawer lays it out. */
+function AgentDrawer({ drawer, shaded }: { drawer: AppPreviewDrawer; shaded: boolean }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  // Keeps the newest message in view as the conversation grows, as the app's thread does. Previews
+  // render only when what they show changes, so following every render is following the thread.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (viewport) {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+  });
+  return (
+    <aside
+      aria-label="Agent conversation"
+      // Marked as SideDrawer marks itself, so the thread and composer take their drawer styles.
+      data-side-drawer
+      className={`group/drawer relative flex shrink-0 flex-col overflow-hidden bg-[var(--bo-panel)] transition-[width] duration-300 ease-out [--bo-bg:var(--bo-panel)] ${drawer.open ? "w-[400px] border-l border-[color:var(--bo-border)]" : "w-0"}`}
+    >
+      {/* Laid out at the open width, so opening reveals the content instead of reflowing it.
+          Nothing in it is sticky: the screen is scaled, and Safari places a sticky element by the
+          scaled size, lifting it off the drawer's bottom. */}
+      <div className="absolute inset-y-0 right-0 flex w-[400px] flex-col [&_.sticky]:static">
+        <SideDrawerHeader>
+          <span className="flex min-w-0 flex-1 items-center gap-space-050 px-space-100 text-sm font-semibold">
+            Assistant
+            <Icon name="chevron-down" className="size-3.5 text-[var(--bo-muted-2)]" />
+          </span>
+          <IconButton label="Close agent drawer">
+            <Icon name="x" className="size-4" />
+          </IconButton>
+        </SideDrawerHeader>
+        <ChatThread>
+          <ChatViewport ref={viewportRef}>
+            <ChatColumn>{drawer.conversation}</ChatColumn>
+          </ChatViewport>
+          {/* After the viewport rather than in it, so a wrapping draft or a growing thread never
+              pushes the composer off the drawer's bottom. Pulled up over the viewport's end, so
+              its fade still runs over the last message, and inset like the viewport. */}
+          <div className="relative z-10 -mt-space-300 shrink-0 px-space-200">
+            <ChatViewportFooter alert={null}>
+              <ChatComposer
+                disabled={false}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                }}
+              >
+                <p
+                  className={`${chatComposerInputClassName} ${drawer.draft ? "" : "text-[var(--bo-muted-2)]"}`}
+                >
+                  {drawer.draft || "Message Assistant"}
+                  {drawer.draft ? (
+                    <span className="ml-px inline-block h-[1.1em] w-px translate-y-[0.2em] animate-pulse bg-[var(--bo-fg)]" />
+                  ) : null}
+                </p>
+                {/* The toolbar the app's drawer shows an idle Assistant with: SessionThread's. */}
+                <ChatComposerToolbar
+                  start={
+                    <>
+                      <ChatComposerAttachButton disabled={false} onFiles={() => undefined} />
+                      <ChatComposerModelMenu
+                        disabled={false}
+                        model="claude-opus-5-5"
+                        models={PREVIEW_MODELS}
+                        onModelChange={() => undefined}
+                        effort="medium"
+                        efforts={PREVIEW_EFFORTS}
+                        onEffortChange={() => undefined}
+                      />
+                      <ContextUsageMeter tokens={18_400} contextWindow={200_000} />
+                    </>
+                  }
+                  end={
+                    <>
+                      <ChatComposerDictationButton
+                        state="idle"
+                        aria-label="Dictate"
+                        title="Dictate"
+                      />
+                      <ChatComposerSplit>
+                        <ChatComposerButton tone="accent" joined type="submit">
+                          Send
+                        </ChatComposerButton>
+                        <RadioMenu
+                          label="Choose composer action"
+                          heading="Composer action"
+                          trigger={{ kind: "accent" }}
+                          side="top"
+                          disabled={false}
+                          value="message"
+                          options={PREVIEW_COMPOSER_ACTIONS}
+                          onValueChange={() => undefined}
+                        />
+                      </ChatComposerSplit>
+                    </>
+                  }
+                />
+              </ChatComposer>
+            </ChatViewportFooter>
+          </div>
+        </ChatThread>
+      </div>
+      <Shade shown={shaded} />
+    </aside>
+  );
+}
+
+/** Dims the area it covers, so the focus is elsewhere; it fades rather than snaps. */
+function Shade({ shown }: { shown: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 z-40 bg-[var(--bo-ink)]/[0.07] transition-opacity duration-500 ease-out ${shown ? "opacity-100" : "opacity-0"}`}
+    />
+  );
+}

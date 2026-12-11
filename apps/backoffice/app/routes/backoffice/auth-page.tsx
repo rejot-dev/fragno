@@ -4,6 +4,7 @@ import {
   PillButtonLink,
   PillLabel,
 } from "@fragno-private/design-system/controls/pill-button";
+import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
 import {
   LandingHeroDawn,
   LandingHeroRange,
@@ -17,6 +18,26 @@ export const INK_LINK_CLASS_NAME =
   "font-semibold text-[var(--bo-fg)] underline decoration-[color-mix(in_srgb,var(--bo-fg)_30%,transparent)] underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current";
 
 const CARD_TITLE_ID = "auth-card-title";
+
+const COPY: Record<
+  Locale,
+  { or: string; headingFirstLine: string; headingSecondLine: string; pitch: string }
+> = {
+  en: {
+    or: "Or",
+    headingFirstLine: "What are we",
+    headingSecondLine: "building today?",
+    pitch:
+      "Describe how your business runs. Leyway turns it into workflows that run the same way every time, ask before they act, and record every step.",
+  },
+  nl: {
+    or: "Of",
+    headingFirstLine: "Wat gaan we",
+    headingSecondLine: "vandaag bouwen?",
+    pitch:
+      "Beschrijf hoe je bedrijf werkt. Leyway maakt er workflows van die elke keer hetzelfde lopen, vragen voordat ze iets doen en elke stap vastleggen.",
+  },
+};
 
 /** GitHub's official mark, `mark-github` from Primer Octicons (MIT). */
 function GitHubMark() {
@@ -58,13 +79,14 @@ export function GitHubButton({
 
 /** Separates a password form from the other way in. */
 export function OrDivider() {
+  const copy = COPY[useLocale()];
   return (
     <div
       className="flex items-center gap-space-100 pt-space-100 text-xs text-[var(--bo-muted-2)]"
       role="separator"
     >
       <span className="h-px flex-1 bg-[var(--bo-border)]" aria-hidden="true" />
-      <span>Or</span>
+      <span>{copy.or}</span>
       <span className="h-px flex-1 bg-[var(--bo-border)]" aria-hidden="true" />
     </div>
   );
@@ -102,6 +124,7 @@ export function AuthPage({
   alternative: AuthAlternative | null;
   children: ReactNode;
 }) {
+  const copy = COPY[useLocale()];
   return (
     <div
       data-backoffice-root
@@ -125,13 +148,12 @@ export function AuthPage({
               pixel the copy reads as sitting left of it. */}
           <div className="hidden pl-space-150 lg:block">
             <h1 className="font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.05] font-normal tracking-[-0.02em]">
-              What are we
+              {copy.headingFirstLine}
               <br />
-              building today?
+              {copy.headingSecondLine}
             </h1>
             <p className="mt-space-200 max-w-md text-lg leading-7 text-pretty text-white/85">
-              Describe how your business runs. Leyway turns it into workflows that run the same way
-              every time, ask before they act, and record every step.
+              {copy.pitch}
             </p>
           </div>
 

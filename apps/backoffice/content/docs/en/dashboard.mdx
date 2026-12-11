@@ -1,0 +1,63 @@
+The dashboard is where you see what Leyway is doing for you. Its Overview tab answers three
+questions, from top to bottom: what needs you, what happens next, and what happened lately.
+
+<DashboardOverviewPreview
+  highlight="none"
+  caption="The Overview tab, with one of each thing that can need you."
+/>
+
+## Needs attention
+
+Needs attention lists what only a person can resolve:
+
+- **Runs waiting for input**, such as an email a workflow drafted for you to check before it goes
+  out.
+- **Failing workflows**, with how many runs errored since the workflow last completed and the latest
+  error.
+- **Unavailable connections**, such as an account whose access expired.
+
+When the list is empty, every run is healthy and every connection is ready.
+
+<DashboardOverviewPreview
+  highlight="attention"
+  caption="Needs attention: a run waiting for input, a failing workflow, and an unavailable connection."
+/>
+
+### Hand a problem to the assistant
+
+Failing workflows and unavailable connections have an **Investigate** button. It opens the assistant
+with a request that already describes the problem: which workflow or connection, how often it
+failed, and the latest error. Add what you know, send it, and the agent looks at the runs and the
+workflow's code, tells you the cause, and can fix it.
+
+<InvestigatePreview />
+
+## Coming up
+
+Coming up lists the schedules that fire next, and runs that are waiting for an event without asking
+anyone, such as a payment reminder that waits for the invoice to be paid.
+
+<DashboardOverviewPreview
+  highlight="coming-up"
+  caption="Coming up: the next scheduled run, and runs waiting for an event."
+/>
+
+## Recent activity
+
+Recent activity lists what your automations did lately. Each row leads with what ran and follows
+with what set it off, such as a Stripe event or a schedule. A run still in progress shows its
+status; a finished one shows how long it took. The **Activity** tab lists everything.
+
+<DashboardOverviewPreview
+  highlight="activity"
+  caption="Recent activity: the latest runs and what started them."
+/>
+
+## The other tabs
+
+- **Activity** lists every event and what it set in motion.
+- **Workflows** lists your workflows, their runs step by step, and what each cost in AI this month.
+- **Map** shows how your workspace is wired: every source, the events it sends, and the workflows
+  and agents those events reach.
+
+Pages the agent builds for you open as tabs here too, and you can pin the ones you use most.

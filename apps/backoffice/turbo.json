@@ -13,6 +13,11 @@
       ],
       "env": ["VITE_POSTHOG_PROJECT_TOKEN", "VITE_POSTHOG_HOST", "VITE_POSTHOG_APP_ORIGIN"]
     },
+    // Vite's HMR is off (vite.config.ts), so the dev server keeps the code it started with;
+    // `turbo watch dev` restarts it when Backoffice or a package it depends on changes.
+    "dev": {
+      "interruptible": true
+    },
     "preview": {
       "dependsOn": ["build"],
       "persistent": true,

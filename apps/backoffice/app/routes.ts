@@ -1,15 +1,38 @@
 import { type RouteConfig, index, layout, prefix, route } from "@react-router/dev/routes";
 
-import { BACKOFFICE_LAYOUT_ROUTE_ID } from "./routes/backoffice/route-ids";
+import { BACKOFFICE_LAYOUT_ROUTE_ID, LOCALE_LAYOUT_ROUTE_ID } from "./routes/backoffice/route-ids";
+
+// The localized public pages' paths without a language, as older links name them.
+const LOCALIZED_PUBLIC_PATHS = [
+  "marketplace",
+  "marketplace/:publisher/:packageSlug",
+  "cases/:case",
+  "about",
+  "docs/:page?",
+];
 
 export default [
+  // The public pages, in every language, for search engines.
+  route("sitemap.xml", "routes/sitemap/sitemap.ts"),
   layout("routes/landing/light-theme-layout.tsx", [
-    index("routes/landing/index.tsx"),
-    route("marketplace", "routes/marketplace/index.tsx"),
-    route("marketplace/:publisher/:packageSlug", "routes/marketplace/listing.tsx"),
+    // The public pages live under their language. Their paths without one, the home page's and
+    // older links', send the visitor on to the page in their language.
+    index("routes/locale/locale-redirect.tsx", { id: "locale-redirect" }),
+    ...LOCALIZED_PUBLIC_PATHS.map((path) =>
+      route(path, "routes/locale/locale-redirect.tsx", { id: `locale-redirect:${path}` }),
+    ),
+    route(":lang", "routes/locale/locale-layout.tsx", { id: LOCALE_LAYOUT_ROUTE_ID }, [
+      index("routes/landing/index.tsx"),
+      route("marketplace", "routes/marketplace/index.tsx"),
+      route("marketplace/:publisher/:packageSlug", "routes/marketplace/listing.tsx"),
+      route("cases/:case", "routes/cases/case.tsx"),
+      route("about", "routes/about/about.tsx"),
+      route("docs/:page?", "routes/docs/docs-page.tsx"),
+    ]),
+    // The legal pages are English only.
     route("legal/:document", "routes/legal/legal-document.tsx"),
-    route("cases/:case", "routes/cases/case.tsx"),
-    route("about", "routes/about/about.tsx"),
+    // Logging in keeps its path, which sign-in flows and links across the app name; it reads the
+    // visitor's language as the redirects above do.
     route("backoffice/login", "routes/backoffice/login.tsx"),
     route("backoffice/sign-up", "routes/backoffice/sign-up.tsx"),
   ]),

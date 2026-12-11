@@ -1,0 +1,104 @@
+Leyway draait een MCP-server, zodat de agent waar je al mee werkt, zoals Claude Code, kan wat de
+assistent kan: je workspace lezen, workflows en pagina's schrijven en runs onderzoeken. Hij werkt
+met dezelfde toegang die jij in de app hebt, en pas nadat jij toestemming geeft.
+
+## De server
+
+Laat je MCP-client wijzen naar:
+
+```text title="URL van de MCP-server"
+https://leyway.com/api/v0/mcp
+```
+
+De server praat MCP over HTTP. Je agent logt in met OAuth: de eerste keer dat hij verbinding maakt,
+opent er een browservenster waarin je inlogt bij Leyway en hem toestemming geeft.
+
+## VS Code koppelen
+
+Voeg Leyway toe met één knop. VS Code opent en vraagt je om het toevoegen van de server te
+bevestigen; log daarna in bij Leyway en geef toestemming wanneer VS Code erom vraagt.
+
+<VsCodeInstallButton />
+
+## Claude Code koppelen
+
+Voeg Leyway toe als MCP-server:
+
+```sh
+claude mcp add --transport http leyway https://leyway.com/api/v0/mcp
+```
+
+Daarna, in Claude Code:
+
+1. Voer `/mcp` uit en kies **leyway**.
+2. Kies **Authenticate**. Je browser opent Leyway.
+3. Log zo nodig in, controleer het verzoek op de pagina **Authorize application** en kies
+   **Approve**.
+
+Terug in Claude Code toont `/mcp` Leyway als gekoppeld. Vraag je agent om iets in Leyway te doen,
+zoals je workflows opsommen, om het te proberen.
+
+## Claude koppelen
+
+Voeg Leyway toe aan Claude op het web als custom connector. Daarna werkt het ook in de desktop- en
+mobiele apps van Claude.
+
+1. Kies in Claude **Plugins** in de zijbalk.
+
+   <DocsScreenshot
+     file="claude-plugins.png"
+     width={344}
+     alt="De zijbalk van Claude, met Plugins geselecteerd."
+   />
+
+2. Kies **Add** en daarna **Add custom connector**.
+
+   <DocsScreenshot
+     file="claude-add-menu.png"
+     width={1101}
+     alt="De pagina Plugins van Claude, met het menu Add open op Add custom connector."
+   />
+
+3. Plak de URL van de MCP-server en kies **Continue**.
+
+   <DocsScreenshot
+     file="claude-server-url.png"
+     width={828}
+     alt="Het venster Add custom connector, met de URL van de MCP-server van Leyway ingevuld."
+   />
+
+4. Geef de connector een naam, zoals **Leyway**. Claude herkent dat Leyway inlogt met OAuth en
+   gebruikt zijn eigen OAuth-client; laat beide zoals ze zijn en kies **Add**.
+
+   <DocsScreenshot
+     file="claude-connector-details.png"
+     width={783}
+     alt="De gegevens van de connector: de naam, OAuth als inlogmethode en de OAuth-client van Claude."
+   />
+
+5. Kies **Connect** bij Leyway. Log zo nodig in bij Leyway, controleer het verzoek op de pagina
+   **Authorize application** en kies **Approve**.
+
+## Een andere agent koppelen
+
+Elke MCP-client kan verbinding maken als hij het volgende ondersteunt:
+
+- **HTTP-transport**, niet alleen lokale commando's.
+- **Inloggen met OAuth** via de authorization code flow met PKCE.
+- **Client ID Metadata Documents**, waarbij de client zich identificeert met de URL van een document
+  dat hem beschrijft. Leyway registreert clients niet dynamisch, dus een client die alleen dynamic
+  client registration ondersteunt, kan geen verbinding maken.
+
+## Wat je agent krijgt
+
+Leyway geeft je agent één tool, `codemode`, waarin hij korte programma's schrijft tegen de tools van
+Leyway, en een handleiding, `leyway://codemode/SYSTEM.md`, die ze uitlegt. De meeste agents lezen de
+handleiding uit zichzelf voor hun eerste run.
+
+Elke run begint in je persoonlijke workspace. Van daaruit bereikt je agent de organisaties en
+projecten waar je lid van bent, met jouw rechten in elk ervan.
+
+## Toegang intrekken
+
+Open in Leyway **Settings → Authorized applications** en kies **Revoke access** naast de client. Hij
+werkt dan direct niet meer, ook als hij een token heeft dat nog niet verlopen is.

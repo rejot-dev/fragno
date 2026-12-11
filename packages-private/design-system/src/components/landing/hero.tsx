@@ -3,21 +3,78 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../../cn";
 import { LeywayMark } from "../brand/leyway-mark";
 import { PillArrow, PillButtonLink, PillLabel } from "../controls/pill-button";
+import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
 import { LandingDemo } from "./demo";
 
+// What the closing promises about where the tools run, each a short fact rather than a feature.
+// The EU's is its flag, which reads faster than any pin; the others are icons on the same tile.
+type Assurance = { mark: { kind: "eu-flag" } | { kind: "icon"; icon: IconName }; text: string };
+
+const COPY: Record<
+  Locale,
+  {
+    heroTitle: string;
+    heroTitleMuted: string;
+    heroBody: string;
+    getStarted: string;
+    closingTitle: string;
+    closingTitleStart: string;
+    closingTitleEnd: string;
+    assurances: readonly Assurance[];
+    // What Leyway does with the agents' tools, one at a time in the closing tagline.
+    taglineVerbs: readonly string[];
+    taglineVerbsSpoken: string;
+  }
+> = {
+  en: {
+    heroTitle: "AI that shows",
+    heroTitleMuted: "its work.",
+    heroBody:
+      "Describe how your business runs, and Leyway writes it as workflows you can read. They run the same way every time, ask before they act, and record every step.",
+    getStarted: "Get started",
+    closingTitle: "Agents are only as good as their tools.",
+    closingTitleStart: "We",
+    closingTitleEnd: "them.",
+    assurances: [
+      { mark: { kind: "eu-flag" }, text: "Hosted in the EU" },
+      { mark: { kind: "icon", icon: "shield" }, text: "Built for security" },
+      { mark: { kind: "icon", icon: "lock" }, text: "Only the access you approve" },
+    ],
+    taglineVerbs: ["build", "host", "secure", "maintain"],
+    taglineVerbsSpoken: "build, host, secure, and maintain",
+  },
+  nl: {
+    heroTitle: "AI die laat zien",
+    heroTitleMuted: "wat het doet.",
+    heroBody:
+      "Beschrijf hoe je bedrijf draait, en Leyway schrijft het uit als workflows die je kunt lezen. Ze lopen elke keer op dezelfde manier, vragen het je voordat ze iets doen en leggen elke stap vast.",
+    getStarted: "Aan de slag",
+    closingTitle: "Agents zijn maar zo goed als hun tools.",
+    closingTitleStart: "Wij",
+    closingTitleEnd: "ze.",
+    assurances: [
+      { mark: { kind: "eu-flag" }, text: "Gehost in de EU" },
+      { mark: { kind: "icon", icon: "shield" }, text: "Gebouwd voor veiligheid" },
+      { mark: { kind: "icon", icon: "lock" }, text: "Alleen de toegang die jij goedkeurt" },
+    ],
+    taglineVerbs: ["bouwen", "hosten", "beveiligen", "onderhouden"],
+    taglineVerbsSpoken: "bouwen, hosten, beveiligen en onderhouden",
+  },
+};
+
 /** The homepage's opening: what Backoffice does, the two ways in, and the product doing it. */
 export function LandingHero() {
+  const copy = COPY[useLocale()];
   return (
     <section className="mx-auto w-full max-w-landing px-page pt-space-600 pb-space-800 lg:pt-space-800 lg:pb-space-1200">
       <h1 className="max-w-[1040px] text-[clamp(3.5rem,8.8vw,8.4rem)] leading-[0.88] font-[560] tracking-[-0.075em] text-balance">
-        AI that shows
+        {copy.heroTitle}
         <br />
-        <span className="text-[var(--bo-muted-2)]">its work.</span>
+        <span className="text-[var(--bo-muted-2)]">{copy.heroTitleMuted}</span>
       </h1>
       <p className="mt-space-400 max-w-2xl text-[clamp(0.95rem,1.4vw,1.1rem)] leading-7 text-pretty text-[var(--bo-muted)]">
-        Describe how your business runs, and Leyway writes it as workflows you can read. They run
-        the same way every time, ask before they act, and record every step.
+        {copy.heroBody}
       </p>
       <LandingCallsToAction className="mt-space-400" />
       <div className="mt-space-600 lg:mt-space-800">
@@ -27,17 +84,9 @@ export function LandingHero() {
   );
 }
 
-// What the closing promises about where the tools run, each a short fact rather than a feature.
-// The EU's is its flag, which reads faster than any pin; the others are icons on the same tile.
-type Assurance = { mark: { kind: "eu-flag" } | { kind: "icon"; icon: IconName }; text: string };
-const ASSURANCES: readonly Assurance[] = [
-  { mark: { kind: "eu-flag" }, text: "Hosted in the EU" },
-  { mark: { kind: "icon", icon: "shield" }, text: "Built for security" },
-  { mark: { kind: "icon", icon: "lock" }, text: "Only the access you approve" },
-];
-
 /** Closes the page on its point of view: agents need tools, and Leyway provides and hosts them. */
 export function LandingClosing() {
+  const copy = COPY[useLocale()];
   return (
     // The mark sits behind the text, oversized, in light grays a step apart on the band's #ececea:
     // a watermark, not a second logo. It stands on the band's bottom edge (the section is inset
@@ -49,14 +98,14 @@ export function LandingClosing() {
         id="landing-closing"
         className="max-w-4xl font-heading text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1] font-[560] tracking-[-0.03em] text-balance"
       >
-        Agents are only as good as their tools.{" "}
+        {copy.closingTitle}{" "}
         {/* Its own line, kept whole, so a verb of another width never moves a line break. */}
         <span className="block whitespace-nowrap">
-          We <TaglineVerb /> them.
+          {copy.closingTitleStart} <TaglineVerb /> {copy.closingTitleEnd}
         </span>
       </h2>
       <ul className="mt-heading flex flex-wrap gap-x-space-500 gap-y-space-300">
-        {ASSURANCES.map((assurance) => (
+        {copy.assurances.map((assurance) => (
           <li
             key={assurance.text}
             className="flex items-center gap-space-150 text-base font-medium"
@@ -76,8 +125,6 @@ export function LandingClosing() {
   );
 }
 
-// What Leyway does with the agents' tools, one at a time in the closing tagline.
-const TAGLINE_VERBS = ["build", "host", "secure", "maintain"] as const;
 const TAGLINE_VERB_MS = 2800;
 
 /**
@@ -90,37 +137,42 @@ const TAGLINE_VERB_MS = 2800;
  * the drawn verbs cannot be selected.
  */
 function TaglineVerb() {
+  const copy = COPY[useLocale()];
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState<number | null>(null);
   const verbRefs = useRef<(HTMLSpanElement | null)[]>([]);
   useEffect(() => {
     const timer = setInterval(() => {
-      setIndex((current) => (current + 1) % TAGLINE_VERBS.length);
+      setIndex((current) => (current + 1) % copy.taglineVerbs.length);
     }, TAGLINE_VERB_MS);
     return () => {
       clearInterval(timer);
     };
-  }, []);
+  }, [copy.taglineVerbs.length]);
   // Measured before paint, so the width starts easing in the frame the verbs swap.
   useLayoutEffect(() => {
     setWidth(verbRefs.current[index]?.offsetWidth ?? null);
   }, [index]);
   return (
     <>
-      <span className="sr-only">build, host, secure, and maintain</span>
+      <span className="sr-only">{copy.taglineVerbsSpoken}</span>
       <span
         aria-hidden="true"
         className="relative inline-block transition-[width] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] select-none motion-reduce:transition-none"
         style={width === null ? undefined : { width }}
       >
-        {TAGLINE_VERBS.map((verb, verbIndex) => (
+        {copy.taglineVerbs.map((verb, verbIndex) => (
           <span
             key={verb}
             ref={(element) => {
               verbRefs.current[verbIndex] = element;
             }}
+            // The ink is a background clipped to the text, painted only inside the verb's box,
+            // which the heading's tight leading ends above a descender's tail (the g of
+            // "beveiligen"). Padding reaches the box down to it; the margin takes the room back, so
+            // the line stays put.
             className={cn(
-              "bo-ring-ink inline-block whitespace-nowrap transition-[opacity,filter] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
+              "bo-ring-ink -mb-space-200 inline-block pb-space-200 whitespace-nowrap transition-[opacity,filter] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
               verbIndex === index
                 ? "relative opacity-100 blur-0"
                 : "absolute top-0 left-0 opacity-0 blur-[6px]",
@@ -163,10 +215,11 @@ function EuFlag() {
 
 // The hero's way in: one solid button, in the page's ink on its background.
 function LandingCallsToAction({ className }: { className: string }) {
+  const copy = COPY[useLocale()];
   return (
     <div className={cn("flex flex-wrap items-center gap-space-100", className)}>
       <PillButtonLink to="/backoffice/sign-up" variant="filled" size="default" ring={false}>
-        <PillLabel>Get started</PillLabel>
+        <PillLabel>{copy.getStarted}</PillLabel>
         <PillArrow />
       </PillButtonLink>
     </div>

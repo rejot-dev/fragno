@@ -1,4 +1,8 @@
-import type { IconName } from "@fragno-private/design-system/icon";
+import type {
+  AppPreviewActivity,
+  AppPreviewAttention,
+  AppPreviewConnection,
+} from "@fragno-private/design-system/app-preview/app-preview-pages";
 
 /**
  * Everything the landing page's dashboard shows, in the shapes the real dashboard's Overview
@@ -7,34 +11,14 @@ import type { IconName } from "@fragno-private/design-system/icon";
 export type DashboardDemoState = {
   now: number;
   scopeLabel: string;
-  attention: readonly DashboardDemoAttention[];
-  recentActivity: readonly DashboardDemoActivity[];
+  attention: readonly AppPreviewAttention[];
+  recentActivity: readonly AppPreviewActivity[];
   /** The Integrations page's connections once the first story has connected Google Drive and Slack. */
-  connections: readonly DashboardDemoConnection[];
+  connections: readonly AppPreviewConnection[];
   /** The first run of the workflow the third story writes, at the top of Recent activity. */
-  automatedRun: DashboardDemoActivity;
+  automatedRun: AppPreviewActivity;
   /** The page the agent writes in the story, once it opens as a tab. */
   signups: DashboardDemoSignups;
-};
-
-// The landing page shows a healthy scope, so the only thing that needs attention is a waiting run.
-export type DashboardDemoAttention = { workflow: string; updatedAt: Date };
-
-/** One row of Recent activity: what an event set in motion, what set it off, and how it went. */
-export type DashboardDemoActivity = {
-  id: string;
-  title: string;
-  trigger: string;
-  icon: IconName;
-  outcome: { kind: "waiting" } | { kind: "settled"; duration: string } | { kind: "quiet" };
-  occurredAt: Date;
-};
-
-export type DashboardDemoConnection = {
-  id: string;
-  displayName: string;
-  authLabel: string;
-  changed: string;
 };
 
 export type DashboardDemoSignups = {
@@ -55,7 +39,10 @@ function before(duration: number) {
 export const DASHBOARD_DEMO_STATE: DashboardDemoState = {
   now: NOW,
   scopeLabel: "Acme",
-  attention: [{ workflow: "customer-intake", updatedAt: before(2 * MINUTE) }],
+  // A healthy scope, so the only thing that needs attention is a waiting run.
+  attention: [
+    { kind: "awaiting-input", workflow: "customer-intake", updatedAt: before(2 * MINUTE) },
+  ],
   recentActivity: [
     {
       id: "pull-request",

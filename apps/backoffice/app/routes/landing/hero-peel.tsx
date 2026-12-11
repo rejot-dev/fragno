@@ -1,4 +1,5 @@
 import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
+import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
 import { Link } from "react-router";
 
 /**
@@ -9,11 +10,17 @@ import { Link } from "react-router";
  * hero, and the top-left half is the folded-over flap, the corner mirrored across the fold. The
  * box grows on hover, so the fold moves in and the flap gets room for its label.
  */
+const COPY: Record<Locale, { getStarted: string }> = {
+  en: { getStarted: "Get started" },
+  nl: { getStarted: "Aan de slag" },
+};
+
 export function HeroPeel() {
+  const copy = COPY[useLocale()];
   return (
     <Link
       to="/backoffice"
-      aria-label="Get started"
+      aria-label={copy.getStarted}
       // Below lg the dashboard preview runs to the page's gutters and would cover the corner.
       className="group/peel absolute right-0 bottom-0 z-30 hidden size-16 transition-[width,height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:size-44 focus-visible:size-44 focus-visible:outline-none motion-reduce:transition-none lg:block"
     >
@@ -52,7 +59,7 @@ export function HeroPeel() {
               view. The 3.625rem is a third of the peeled box, the flap's middle. */}
           <span className="absolute inset-0 [clip-path:polygon(0_0,100%_0,0_100%)]">
             <span className="absolute top-[3.625rem] left-[3.625rem] flex -translate-x-1/2 -translate-y-1/2 -rotate-45 items-center gap-space-050 text-sm font-extrabold whitespace-nowrap text-[#0b0b0a]">
-              Get started
+              {copy.getStarted}
               <span className="transition-transform duration-200 group-hover/peel:translate-x-0.5">
                 →
               </span>

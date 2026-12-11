@@ -10,6 +10,7 @@ import hubspotUrl from "../../connection-icons/hubspot.svg?url";
 import slackUrl from "../../connection-icons/slack.svg?url";
 import stripeUrl from "../../connection-icons/stripe.svg?url";
 import { LeywayMark } from "../brand/leyway-mark";
+import { type Locale, useLocale, useLocalizedPath } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
 import { BrowserTab, BrowserTabList } from "../navigation/browser-tabs";
 import { LANDING_FRAME_CLASS_NAME, LandingColumn } from "./landing-section";
@@ -24,6 +25,15 @@ import {
   useRunPlayback,
 } from "./workflow-steps";
 
+const CASE_SLUGS = [
+  "online-shop",
+  "accounting-firm",
+  "recruitment-agency",
+  "property-management",
+] as const;
+
+type CaseSlug = (typeof CASE_SLUGS)[number];
+
 type CaseWorkflow = {
   name: string;
   purpose: string;
@@ -31,214 +41,466 @@ type CaseWorkflow = {
   steps: readonly Step[];
 };
 
-type Case = {
+/** What a case tells, in one language. */
+type CaseStory = {
   industry: string;
-  icon: IconName;
-  /** A photo from images.unsplash.com, free under the Unsplash License; the card sizes it. */
-  image: string;
   headline: string;
   summary: string;
   business: string;
   before: string;
   workflows: readonly CaseWorkflow[];
   outcomes: readonly string[];
-  tools: readonly CaseTool[];
+};
+
+/** What a case shows, the same in every language. */
+type CaseScene = {
+  icon: IconName;
+  /** A photo from images.unsplash.com, free under the Unsplash License; the card sizes it. */
+  image: string;
+  tools: readonly ToolId[];
 };
 
 // An app a case connects: a brand's own logo, or a generic icon for what no single brand stands for.
-type CaseTool = {
-  name: string;
-  mark: { kind: "logo"; url: string } | { kind: "icon"; icon: IconName };
-};
+type ToolMarkData = { kind: "logo"; url: string } | { kind: "icon"; icon: IconName };
 
-const TOOLS = {
-  gmail: { name: "Gmail", mark: { kind: "logo", url: gmailUrl } },
-  googleDrive: { name: "Google Drive", mark: { kind: "logo", url: googleDriveUrl } },
-  slack: { name: "Slack", mark: { kind: "logo", url: slackUrl } },
-  stripe: { name: "Stripe", mark: { kind: "logo", url: stripeUrl } },
-  hubspot: { name: "HubSpot", mark: { kind: "logo", url: hubspotUrl } },
-  calendly: { name: "Calendly", mark: { kind: "logo", url: calendlyUrl } },
-  bank: { name: "Your bank", mark: { kind: "icon", icon: "credit-card" } },
-} satisfies Record<string, CaseTool>;
+const TOOL_MARKS = {
+  gmail: { kind: "logo", url: gmailUrl },
+  googleDrive: { kind: "logo", url: googleDriveUrl },
+  slack: { kind: "logo", url: slackUrl },
+  stripe: { kind: "logo", url: stripeUrl },
+  hubspot: { kind: "logo", url: hubspotUrl },
+  calendly: { kind: "logo", url: calendlyUrl },
+  bank: { kind: "icon", icon: "credit-card" },
+} satisfies Record<string, ToolMarkData>;
 
-// Example businesses, not customers: none is named and none claims a measured result, so the cases
-// show how Leyway fits a kind of business without standing in for a reference.
-export const LANDING_CASES = {
+type ToolId = keyof typeof TOOL_MARKS;
+
+const CASE_SCENES: Record<CaseSlug, CaseScene> = {
   "online-shop": {
-    industry: "E-commerce",
     icon: "shopping-bag",
     // https://unsplash.com/photos/DUG-pc65Yj0
     image: "https://images.unsplash.com/photo-1790891526007-fb2aa1af1df0",
-    headline: "Returns handled before the morning coffee",
-    summary:
-      "An online retailer refunds the routine returns on its own and asks a person about the expensive ones.",
-    business: "An online clothing retailer shipping thousands of orders a day.",
-    before:
-      "Every return request landed in a shared inbox. Someone read it, found the order, decided whether it qualified, made the refund, and emailed a label. On Mondays the returns team spent the whole morning in it.",
-    workflows: [
-      {
-        name: "handle-return",
-        purpose:
-          "Return requests are checked against the policy and refunded, with a person on big ones.",
-        trigger: { icon: "clipboard", text: "A customer sends the return form" },
-        steps: [
-          ai("Damaged, wrong size, or changed their mind?"),
-          code("Look up the order"),
-          code("Stop if it is past the 30-day window"),
-          ask("You approve refunds over €150"),
-          code("Refund the payment in Stripe"),
-          code("Email the return label"),
-        ],
-      },
-      {
-        name: "flag-damaged",
-        purpose:
-          "Damaged items are collected per supplier, so the claim is ready at the end of the week.",
-        trigger: { icon: "clock", text: "Every Friday at 16:00" },
-        steps: [
-          code("Collect this week’s damaged returns"),
-          code("Group them by supplier"),
-          code("Post the list in #purchasing"),
-        ],
-      },
-    ],
-    outcomes: [
-      "Routine returns are refunded the moment they come in.",
-      "The policy is code, so every customer gets the same answer.",
-      "Supplier claims start from a list instead of a search.",
-    ],
-    tools: [TOOLS.stripe, TOOLS.gmail, TOOLS.slack],
+    tools: ["stripe", "gmail", "slack"],
   },
   "accounting-firm": {
-    industry: "Accounting",
     icon: "file-text",
     // https://unsplash.com/photos/5rAJrrjs9io
     image: "https://images.unsplash.com/photo-1761735485907-c59db6a69ccf",
-    headline: "Receipts that book themselves",
-    summary:
-      "An accounting firm stops forwarding receipts by hand and only looks at the ones that don’t match.",
-    business: "An accounting firm doing the books for thousands of businesses.",
-    before:
-      "Clients sent receipts by email, WhatsApp, and the occasional shoebox. Someone matched each one to a bank transaction, booked it, and chased the clients whose month was still incomplete. Every quarter ended with a week of reminders.",
-    workflows: [
-      {
-        name: "book-receipt",
-        purpose: "Every receipt a client emails is matched and booked, or put in front of you.",
-        trigger: { icon: "mail", text: "A client emails a receipt" },
-        steps: [
-          ai("Which client, amount, and cost category?"),
-          code("Match it to a bank transaction"),
-          ask("An accountant checks receipts without a match"),
-          code("Book it in the ledger"),
-        ],
-      },
-      {
-        name: "chase-statements",
-        purpose: "Clients with an incomplete month get one reminder, listing what is missing.",
-        trigger: { icon: "clock", text: "On the 5th of every month" },
-        steps: [
-          code("List transactions without a receipt, per client"),
-          code("Fill in the reminder"),
-          code("Email each client their list"),
-        ],
-      },
-    ],
-    outcomes: [
-      "The team reviews exceptions instead of every receipt.",
-      "Clients hear exactly which receipts are missing, once a month.",
-      "Each booking links to the run that made it, for the auditor.",
-    ],
-    tools: [TOOLS.gmail, TOOLS.bank, TOOLS.googleDrive, TOOLS.slack],
+    tools: ["gmail", "bank", "googleDrive", "slack"],
   },
   "recruitment-agency": {
-    industry: "Recruitment",
     icon: "users",
     // https://unsplash.com/photos/Ugnm0F4e00U
     image: "https://images.unsplash.com/photo-1631193816258-28b44b21e78b",
-    headline: "Every applicant gets an answer",
-    summary:
-      "A recruitment agency turns a pile of CVs into a shortlist, and recruiters choose who to call.",
-    business: "A recruitment agency placing engineers and project managers.",
-    before:
-      "Applications came in through the website, LinkedIn, and email. Recruiters copied details into the CRM by hand, and good candidates waited days for a reply while weaker ones never heard back at all.",
-    workflows: [
-      {
-        name: "intake-candidate",
-        purpose: "Each application becomes a CRM contact with the facts a recruiter needs.",
-        trigger: { icon: "inbox", text: "An application comes in" },
-        steps: [
-          ai("Role, years of experience, and availability?"),
-          code("Add the candidate to HubSpot"),
-          ai("Which open roles fit?"),
-          ask("A recruiter picks who to contact"),
-          code("Book an intro call in Calendly"),
-        ],
-      },
-      {
-        name: "close-application",
-        purpose: "Candidates who are not a fit hear so within a week, politely.",
-        trigger: { icon: "clock", text: "Every weekday at 17:00" },
-        steps: [
-          code("List applications rejected today"),
-          code("Fill in the reply template"),
-          code("Email each candidate"),
-        ],
-      },
-    ],
-    outcomes: [
-      "Recruiters start their day with a shortlist, not an inbox.",
-      "No candidate is left without an answer.",
-      "The CRM is complete because nobody has to type it in.",
-    ],
-    tools: [TOOLS.hubspot, TOOLS.calendly, TOOLS.gmail, TOOLS.slack],
+    tools: ["hubspot", "calendly", "gmail", "slack"],
   },
   "property-management": {
-    industry: "Property management",
     icon: "home",
     // https://unsplash.com/photos/5q1KnUjtjaM
     image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00",
-    headline: "Leaks reported, plumbers booked",
-    summary:
-      "A property manager routes repair requests to the right contractor and keeps tenants posted.",
-    business: "A property manager looking after thousands of apartments.",
-    before:
-      "Tenants called, emailed, and texted about repairs. Office staff worked out the building, the kind of job, and which contractor to call, then forgot to tell the tenant when someone was coming.",
-    workflows: [
-      {
-        name: "route-repair",
-        purpose: "Each repair request reaches the building’s contractor for that kind of job.",
-        trigger: { icon: "clipboard", text: "A tenant reports a repair" },
-        steps: [
-          ai("Plumbing, electrical, or other? How urgent?"),
-          code("Look up the building’s contractor"),
-          ask("You approve jobs over the building’s budget"),
-          code("Send the job to the contractor"),
-          code("Tell the tenant who is coming"),
-        ],
-      },
-      {
-        name: "chase-open-jobs",
-        purpose: "Jobs nobody closed come back to the office before the tenant calls again.",
-        trigger: { icon: "clock", text: "Every morning at 08:00" },
-        steps: [
-          code("List jobs open longer than three days"),
-          code("Ask each contractor for a date"),
-          code("Post the overdue ones in #maintenance"),
-        ],
-      },
-    ],
-    outcomes: [
-      "Urgent leaks go out first, whoever is at the desk.",
-      "Tenants hear who is coming without calling the office.",
-      "Every job’s history is one place to look when a dispute comes up.",
-    ],
-    tools: [TOOLS.gmail, TOOLS.googleDrive, TOOLS.slack],
+    tools: ["gmail", "googleDrive", "slack"],
   },
-} satisfies Record<string, Case>;
+};
 
-type CaseSlug = keyof typeof LANDING_CASES;
+// Example businesses, not customers: none is named and none claims a measured result, so the cases
+// show how Leyway fits a kind of business without standing in for a reference. Workflow names are
+// code identifiers, so they read the same in every language.
+export const LANDING_CASES: Record<Locale, Record<CaseSlug, CaseStory>> = {
+  en: {
+    "online-shop": {
+      industry: "E-commerce",
+      headline: "Returns handled before the morning coffee",
+      summary:
+        "An online retailer refunds the routine returns on its own and asks a person about the expensive ones.",
+      business: "An online clothing retailer shipping thousands of orders a day.",
+      before:
+        "Every return request landed in a shared inbox. Someone read it, found the order, decided whether it qualified, made the refund, and emailed a label. On Mondays the returns team spent the whole morning in it.",
+      workflows: [
+        {
+          name: "handle-return",
+          purpose:
+            "Return requests are checked against the policy and refunded, with a person on big ones.",
+          trigger: { icon: "clipboard", text: "A customer sends the return form" },
+          steps: [
+            ai("Damaged, wrong size, or changed their mind?"),
+            code("Look up the order"),
+            code("Stop if it is past the 30-day window"),
+            ask("You approve refunds over €150"),
+            code("Refund the payment in Stripe"),
+            code("Email the return label"),
+          ],
+        },
+        {
+          name: "flag-damaged",
+          purpose:
+            "Damaged items are collected per supplier, so the claim is ready at the end of the week.",
+          trigger: { icon: "clock", text: "Every Friday at 16:00" },
+          steps: [
+            code("Collect this week’s damaged returns"),
+            code("Group them by supplier"),
+            code("Post the list in #purchasing"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Routine returns are refunded the moment they come in.",
+        "The policy is code, so every customer gets the same answer.",
+        "Supplier claims start from a list instead of a search.",
+      ],
+    },
+    "accounting-firm": {
+      industry: "Accounting",
+      headline: "Receipts that book themselves",
+      summary:
+        "An accounting firm stops forwarding receipts by hand and only looks at the ones that don’t match.",
+      business: "An accounting firm doing the books for thousands of businesses.",
+      before:
+        "Clients sent receipts by email, WhatsApp, and the occasional shoebox. Someone matched each one to a bank transaction, booked it, and chased the clients whose month was still incomplete. Every quarter ended with a week of reminders.",
+      workflows: [
+        {
+          name: "book-receipt",
+          purpose: "Every receipt a client emails is matched and booked, or put in front of you.",
+          trigger: { icon: "mail", text: "A client emails a receipt" },
+          steps: [
+            ai("Which client, amount, and cost category?"),
+            code("Match it to a bank transaction"),
+            ask("An accountant checks receipts without a match"),
+            code("Book it in the ledger"),
+          ],
+        },
+        {
+          name: "chase-statements",
+          purpose: "Clients with an incomplete month get one reminder, listing what is missing.",
+          trigger: { icon: "clock", text: "On the 5th of every month" },
+          steps: [
+            code("List transactions without a receipt, per client"),
+            code("Fill in the reminder"),
+            code("Email each client their list"),
+          ],
+        },
+      ],
+      outcomes: [
+        "The team reviews exceptions instead of every receipt.",
+        "Clients hear exactly which receipts are missing, once a month.",
+        "Each booking links to the run that made it, for the auditor.",
+      ],
+    },
+    "recruitment-agency": {
+      industry: "Recruitment",
+      headline: "Every applicant gets an answer",
+      summary:
+        "A recruitment agency turns a pile of CVs into a shortlist, and recruiters choose who to call.",
+      business: "A recruitment agency placing engineers and project managers.",
+      before:
+        "Applications came in through the website, LinkedIn, and email. Recruiters copied details into the CRM by hand, and good candidates waited days for a reply while weaker ones never heard back at all.",
+      workflows: [
+        {
+          name: "intake-candidate",
+          purpose: "Each application becomes a CRM contact with the facts a recruiter needs.",
+          trigger: { icon: "inbox", text: "An application comes in" },
+          steps: [
+            ai("Role, years of experience, and availability?"),
+            code("Add the candidate to HubSpot"),
+            ai("Which open roles fit?"),
+            ask("A recruiter picks who to contact"),
+            code("Book an intro call in Calendly"),
+          ],
+        },
+        {
+          name: "close-application",
+          purpose: "Candidates who are not a fit hear so within a week, politely.",
+          trigger: { icon: "clock", text: "Every weekday at 17:00" },
+          steps: [
+            code("List applications rejected today"),
+            code("Fill in the reply template"),
+            code("Email each candidate"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Recruiters start their day with a shortlist, not an inbox.",
+        "No candidate is left without an answer.",
+        "The CRM is complete because nobody has to type it in.",
+      ],
+    },
+    "property-management": {
+      industry: "Property management",
+      headline: "Leaks reported, plumbers booked",
+      summary:
+        "A property manager routes repair requests to the right contractor and keeps tenants posted.",
+      business: "A property manager looking after thousands of apartments.",
+      before:
+        "Tenants called, emailed, and texted about repairs. Office staff worked out the building, the kind of job, and which contractor to call, then forgot to tell the tenant when someone was coming.",
+      workflows: [
+        {
+          name: "route-repair",
+          purpose: "Each repair request reaches the building’s contractor for that kind of job.",
+          trigger: { icon: "clipboard", text: "A tenant reports a repair" },
+          steps: [
+            ai("Plumbing, electrical, or other? How urgent?"),
+            code("Look up the building’s contractor"),
+            ask("You approve jobs over the building’s budget"),
+            code("Send the job to the contractor"),
+            code("Tell the tenant who is coming"),
+          ],
+        },
+        {
+          name: "chase-open-jobs",
+          purpose: "Jobs nobody closed come back to the office before the tenant calls again.",
+          trigger: { icon: "clock", text: "Every morning at 08:00" },
+          steps: [
+            code("List jobs open longer than three days"),
+            code("Ask each contractor for a date"),
+            code("Post the overdue ones in #maintenance"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Urgent leaks go out first, whoever is at the desk.",
+        "Tenants hear who is coming without calling the office.",
+        "Every job’s history is one place to look when a dispute comes up.",
+      ],
+    },
+  },
+  nl: {
+    "online-shop": {
+      industry: "E-commerce",
+      headline: "Retouren afgehandeld voor de eerste koffie",
+      summary:
+        "Een webwinkel betaalt gewone retouren vanzelf terug en legt de dure voor aan een mens.",
+      business: "Een online kledingwinkel die elke dag duizenden bestellingen verstuurt.",
+      before:
+        "Elk retourverzoek kwam in een gedeelde inbox terecht. Iemand las het, zocht de bestelling op, besloot of het retour mocht, betaalde terug en mailde een label. Op maandag was het retourteam er de hele ochtend mee bezig.",
+      workflows: [
+        {
+          name: "handle-return",
+          purpose:
+            "Retourverzoeken worden aan het beleid getoetst en terugbetaald, met een mens erbij bij grote bedragen.",
+          trigger: { icon: "clipboard", text: "Een klant stuurt het retourformulier" },
+          steps: [
+            ai("Beschadigd, verkeerde maat of toch niet gewild?"),
+            code("Bestelling opzoeken"),
+            code("Stoppen als de 30 dagen voorbij zijn"),
+            ask("Jij keurt terugbetalingen boven €150 goed"),
+            code("Betaling terugstorten in Stripe"),
+            code("Retourlabel mailen"),
+          ],
+        },
+        {
+          name: "flag-damaged",
+          purpose:
+            "Beschadigde artikelen worden per leverancier verzameld, zodat de claim aan het eind van de week klaarligt.",
+          trigger: { icon: "clock", text: "Elke vrijdag om 16:00" },
+          steps: [
+            code("Beschadigde retouren van deze week verzamelen"),
+            code("Per leverancier groeperen"),
+            code("De lijst in #inkoop zetten"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Gewone retouren worden terugbetaald zodra ze binnenkomen.",
+        "Het beleid is code, dus elke klant krijgt hetzelfde antwoord.",
+        "Claims bij leveranciers beginnen met een lijst in plaats van een zoektocht.",
+      ],
+    },
+    "accounting-firm": {
+      industry: "Boekhouding",
+      headline: "Bonnetjes die zichzelf boeken",
+      summary:
+        "Een administratiekantoor stuurt bonnetjes niet meer met de hand door en kijkt alleen nog naar de bonnetjes die niet aansluiten.",
+      business: "Een administratiekantoor dat de boekhouding doet voor duizenden bedrijven.",
+      before:
+        "Klanten stuurden bonnetjes per e-mail, via WhatsApp en af en toe in een schoenendoos. Iemand koppelde elk bonnetje aan een banktransactie, boekte het en zat klanten achter de broek van wie de maand nog niet compleet was. Elk kwartaal eindigde met een week vol herinneringen.",
+      workflows: [
+        {
+          name: "book-receipt",
+          purpose:
+            "Elk bonnetje dat een klant mailt wordt gekoppeld en geboekt, of aan jou voorgelegd.",
+          trigger: { icon: "mail", text: "Een klant mailt een bonnetje" },
+          steps: [
+            ai("Welke klant, welk bedrag en welke kostensoort?"),
+            code("Koppelen aan een banktransactie"),
+            ask("Een boekhouder controleert bonnetjes zonder match"),
+            code("Boeken in de administratie"),
+          ],
+        },
+        {
+          name: "chase-statements",
+          purpose:
+            "Klanten met een onvolledige maand krijgen één herinnering, met wat er ontbreekt.",
+          trigger: { icon: "clock", text: "Op de 5e van elke maand" },
+          steps: [
+            code("Transacties zonder bonnetje per klant op een rij zetten"),
+            code("De herinnering invullen"),
+            code("Elke klant zijn lijst mailen"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Het team controleert de uitzonderingen in plaats van elk bonnetje.",
+        "Klanten horen één keer per maand precies welke bonnetjes ontbreken.",
+        "Elke boeking linkt naar de run die hem maakte, voor de accountant.",
+      ],
+    },
+    "recruitment-agency": {
+      industry: "Recruitment",
+      headline: "Elke sollicitant krijgt antwoord",
+      summary:
+        "Een recruitmentbureau maakt van een stapel cv’s een shortlist, en recruiters kiezen wie ze bellen.",
+      business: "Een recruitmentbureau dat engineers en projectmanagers plaatst.",
+      before:
+        "Sollicitaties kwamen binnen via de website, LinkedIn en e-mail. Recruiters namen de gegevens met de hand over in het CRM, en goede kandidaten wachtten dagen op een reactie terwijl zwakkere nooit meer iets hoorden.",
+      workflows: [
+        {
+          name: "intake-candidate",
+          purpose:
+            "Elke sollicitatie wordt een contact in het CRM, met wat een recruiter moet weten.",
+          trigger: { icon: "inbox", text: "Er komt een sollicitatie binnen" },
+          steps: [
+            ai("Functie, jaren ervaring en beschikbaarheid?"),
+            code("Kandidaat toevoegen aan HubSpot"),
+            ai("Welke openstaande vacatures passen?"),
+            ask("Een recruiter kiest wie er benaderd wordt"),
+            code("Kennismakingsgesprek inplannen in Calendly"),
+          ],
+        },
+        {
+          name: "close-application",
+          purpose: "Kandidaten die niet passen horen dat binnen een week, netjes.",
+          trigger: { icon: "clock", text: "Elke werkdag om 17:00" },
+          steps: [
+            code("Vandaag afgewezen sollicitaties op een rij zetten"),
+            code("Het antwoordsjabloon invullen"),
+            code("Elke kandidaat mailen"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Recruiters beginnen hun dag met een shortlist, niet met een inbox.",
+        "Geen kandidaat blijft zonder antwoord.",
+        "Het CRM is compleet, omdat niemand het hoeft over te typen.",
+      ],
+    },
+    "property-management": {
+      industry: "Vastgoedbeheer",
+      headline: "Lekkage gemeld, loodgieter ingepland",
+      summary:
+        "Een vastgoedbeheerder stuurt reparatieverzoeken naar de juiste vakman en houdt huurders op de hoogte.",
+      business: "Een vastgoedbeheerder die duizenden appartementen beheert.",
+      before:
+        "Huurders belden, mailden en appten over reparaties. Op kantoor zocht iemand uit om welk gebouw het ging, wat voor klus het was en welke vakman gebeld moest worden, en vergat daarna de huurder te laten weten wanneer er iemand kwam.",
+      workflows: [
+        {
+          name: "route-repair",
+          purpose:
+            "Elk reparatieverzoek komt bij de vakman die het gebouw voor dat soort klus heeft.",
+          trigger: { icon: "clipboard", text: "Een huurder meldt een reparatie" },
+          steps: [
+            ai("Loodgieter, elektricien of iets anders? Hoe dringend?"),
+            code("Vakman van het gebouw opzoeken"),
+            ask("Jij keurt klussen boven het budget van het gebouw goed"),
+            code("Klus naar de vakman sturen"),
+            code("Huurder laten weten wie er komt"),
+          ],
+        },
+        {
+          name: "chase-open-jobs",
+          purpose:
+            "Klussen die niemand afsloot komen terug bij kantoor, voordat de huurder weer belt.",
+          trigger: { icon: "clock", text: "Elke ochtend om 08:00" },
+          steps: [
+            code("Klussen die langer dan drie dagen openstaan op een rij zetten"),
+            code("Elke vakman om een datum vragen"),
+            code("De achterstallige in #onderhoud zetten"),
+          ],
+        },
+      ],
+      outcomes: [
+        "Dringende lekkages gaan als eerste de deur uit, wie er ook aan de balie zit.",
+        "Huurders horen wie er komt, zonder kantoor te bellen.",
+        "Komt er een geschil, dan staat de hele geschiedenis van de klus op één plek.",
+      ],
+    },
+  },
+};
 
-const CASE_SLUGS = Object.keys(LANDING_CASES) as CaseSlug[];
+const COPY: Record<
+  Locale,
+  {
+    sectionLabel: string;
+    tabsLabel: string;
+    before: string;
+    withLeyway: string;
+    connectedApps: string;
+    allCases: string;
+    exampleCase: string;
+    workflowsHeading: string;
+    workflowsBody: string;
+    connectedTo: string;
+    moreCases: string;
+    counts: (workflows: number, steps: number) => string;
+    whatRuns: string;
+    pause: string;
+    play: string;
+    tools: Record<ToolId, string>;
+  }
+> = {
+  en: {
+    sectionLabel: "How businesses run on Leyway",
+    tabsLabel: "Example businesses",
+    before: "Before",
+    withLeyway: "With Leyway",
+    connectedApps: "Connected apps",
+    allCases: "All cases",
+    exampleCase: "Example case",
+    workflowsHeading: "The workflows",
+    workflowsBody:
+      "Described to an agent in a sentence or two, written as code you can read, and run the same way every time.",
+    connectedTo: "Connected to",
+    moreCases: "More cases",
+    counts: (workflows, steps) => `${workflows} workflows · ${steps} steps`,
+    whatRuns: "What runs every time",
+    pause: "Pause the workflow runs",
+    play: "Play the workflow runs",
+    tools: {
+      gmail: "Gmail",
+      googleDrive: "Google Drive",
+      slack: "Slack",
+      stripe: "Stripe",
+      hubspot: "HubSpot",
+      calendly: "Calendly",
+      bank: "Your bank",
+    },
+  },
+  nl: {
+    sectionLabel: "Hoe bedrijven draaien op Leyway",
+    tabsLabel: "Voorbeeldbedrijven",
+    before: "Voorheen",
+    withLeyway: "Met Leyway",
+    connectedApps: "Gekoppelde apps",
+    allCases: "Alle cases",
+    exampleCase: "Voorbeeldcase",
+    workflowsHeading: "De workflows",
+    workflowsBody:
+      "In een zin of twee aan een agent beschreven, geschreven als code die je kunt lezen, en elke keer op dezelfde manier uitgevoerd.",
+    connectedTo: "Gekoppeld aan",
+    moreCases: "Meer cases",
+    counts: (workflows, steps) => `${workflows} workflows · ${steps} stappen`,
+    whatRuns: "Wat elke keer draait",
+    pause: "Workflowruns pauzeren",
+    play: "Workflowruns afspelen",
+    tools: {
+      gmail: "Gmail",
+      googleDrive: "Google Drive",
+      slack: "Slack",
+      stripe: "Stripe",
+      hubspot: "HubSpot",
+      calendly: "Calendly",
+      bank: "Je bank",
+    },
+  },
+};
 
 /**
  * The homepage's cases: a tab per example business. Each shows the story, what it was like before
@@ -247,33 +509,25 @@ const CASE_SLUGS = Object.keys(LANDING_CASES) as CaseSlug[];
 export function LandingCases() {
   // One switch for every tab, so a visitor who paused the runs finds them paused on the next tab.
   const [playing, setPlaying] = useState(true);
+  const locale = useLocale();
+  const copy = COPY[locale];
   return (
     // No visible heading: the tabs open the section, so it is named for assistive technology instead.
-    <section id="cases" aria-label="How businesses run on Leyway" className="scroll-mt-24">
+    <section id="cases" aria-label={copy.sectionLabel} className="scroll-mt-24">
       <LandingColumn>
         <Tabs.Root defaultValue={CASE_SLUGS[0]}>
           {/* The app's own tabs, as on the dashboard. */}
-          <BrowserTabList
-            aria-label="Example businesses"
-            className="backoffice-scroll overflow-x-auto"
-          >
-            {CASE_SLUGS.map((slug) => {
-              const story: Case = LANDING_CASES[slug];
-              return (
-                <BrowserTab key={slug} value={slug}>
-                  <Icon name={story.icon} className="size-4" />
-                  {story.industry}
-                </BrowserTab>
-              );
-            })}
+          <BrowserTabList aria-label={copy.tabsLabel} className="backoffice-scroll overflow-x-auto">
+            {CASE_SLUGS.map((slug) => (
+              <BrowserTab key={slug} value={slug}>
+                <Icon name={CASE_SCENES[slug].icon} className="size-4" />
+                {LANDING_CASES[locale][slug].industry}
+              </BrowserTab>
+            ))}
           </BrowserTabList>
           {CASE_SLUGS.map((slug) => (
             <Tabs.Panel key={slug} value={slug} className="pt-heading outline-none">
-              <CasePanel
-                story={LANDING_CASES[slug]}
-                playing={playing}
-                onPlayingChange={setPlaying}
-              />
+              <CasePanel slug={slug} playing={playing} onPlayingChange={setPlaying} />
             </Tabs.Panel>
           ))}
         </Tabs.Root>
@@ -284,14 +538,18 @@ export function LandingCases() {
 
 /** One case on the homepage: its story on the left, its main workflow over its photo on the right. */
 function CasePanel({
-  story,
+  slug,
   playing,
   onPlayingChange,
 }: {
-  story: Case;
+  slug: CaseSlug;
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
 }) {
+  const locale = useLocale();
+  const copy = COPY[locale];
+  const story = LANDING_CASES[locale][slug];
+  const scene = CASE_SCENES[slug];
   // Only its main workflow; the case's own page lists the others.
   const [workflow] = story.workflows;
   return (
@@ -314,7 +572,7 @@ function CasePanel({
               <Icon name="clock" className="size-3.5 text-[var(--bo-muted)]" />
             </span>
             <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em] text-[var(--bo-muted)]">
-              Before
+              {copy.before}
             </h4>
             <p className="col-start-2 mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
               {story.before}
@@ -325,7 +583,7 @@ function CasePanel({
               <LeywayMark className="h-2.5 w-auto" />
             </span>
             <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em]">
-              With Leyway
+              {copy.withLeyway}
             </h4>
             <ul className="col-start-2 mt-space-150 space-y-space-100">
               {story.outcomes.map((outcome) => (
@@ -340,14 +598,14 @@ function CasePanel({
             </ul>
           </li>
         </ol>
-        <ul aria-label="Connected apps" className="mt-heading flex flex-wrap gap-space-100">
-          {story.tools.map((tool) => (
+        <ul aria-label={copy.connectedApps} className="mt-heading flex flex-wrap gap-space-100">
+          {scene.tools.map((tool) => (
             <li
-              key={tool.name}
+              key={tool}
               className="inline-flex items-center gap-space-050 rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] py-space-050 pr-space-150 pl-space-100 text-xs font-medium"
             >
               <ToolMark tool={tool} className="size-3.5" />
-              {tool.name}
+              {copy.tools[tool]}
             </li>
           ))}
         </ul>
@@ -357,7 +615,7 @@ function CasePanel({
           beside it says what the photo shows. */}
       <div>
         <img
-          src={`${story.image}?auto=format&fit=crop&w=1400&q=70`}
+          src={`${scene.image}?auto=format&fit=crop&w=1400&q=70`}
           alt=""
           loading="lazy"
           decoding="async"
@@ -378,23 +636,27 @@ function CasePanel({
 export function LandingCase({ slug }: { slug: CaseSlug }) {
   // One switch for all of the case's workflows, as on the homepage's tabs.
   const [playing, setPlaying] = useState(true);
-  const story: Case = LANDING_CASES[slug];
+  const locale = useLocale();
+  const localized = useLocalizedPath();
+  const copy = COPY[locale];
+  const story = LANDING_CASES[locale][slug];
+  const scene = CASE_SCENES[slug];
 
   return (
     <article>
       <Link
-        to="/#cases"
+        to={`${localized("/")}#cases`}
         className="inline-flex items-center gap-space-050 text-sm text-[var(--bo-muted)] no-underline transition-colors duration-150 hover:text-[var(--bo-fg)]"
       >
         <Icon name="arrow-left" className="size-4" />
-        All cases
+        {copy.allCases}
       </Link>
 
       <header className="mt-space-400 border-b border-[color:var(--bo-border)] pb-space-600">
         <p className="flex items-center gap-space-100 text-xs font-semibold tracking-[0.14em] text-[var(--bo-accent-strong)] uppercase">
-          <Icon name={story.icon} className="size-4" />
+          <Icon name={scene.icon} className="size-4" />
           {story.industry}
-          <span className="text-[var(--bo-muted-2)]">· Example case</span>
+          <span className="text-[var(--bo-muted-2)]">· {copy.exampleCase}</span>
         </p>
         <h1 className="mt-space-200 max-w-4xl font-heading text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.98] font-medium tracking-[-0.03em] text-balance">
           {story.headline}
@@ -407,7 +669,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
       <div className="grid gap-space-500 py-space-600 lg:grid-cols-2 lg:gap-space-600">
         <section aria-labelledby="case-before">
           <h2 id="case-before" className="font-heading text-2xl font-medium tracking-[-0.02em]">
-            Before
+            {copy.before}
           </h2>
           <p className="mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
             {story.before}
@@ -415,7 +677,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
         </section>
         <section aria-labelledby="case-after">
           <h2 id="case-after" className="font-heading text-2xl font-medium tracking-[-0.02em]">
-            With Leyway
+            {copy.withLeyway}
           </h2>
           <ul className="mt-space-150 space-y-space-100">
             {story.outcomes.map((outcome) => (
@@ -436,11 +698,10 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
           id="case-workflows"
           className="font-heading text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.1] font-medium tracking-[-0.025em]"
         >
-          The workflows
+          {copy.workflowsHeading}
         </h2>
         <p className="mt-space-150 max-w-2xl text-base leading-7 text-pretty text-[var(--bo-muted)]">
-          Described to an agent in a sentence or two, written as code you can read, and run the same
-          way every time.
+          {copy.workflowsBody}
         </p>
         <div className="mt-space-400 grid gap-space-200 lg:grid-cols-2">
           {story.workflows.map((workflow) => (
@@ -453,14 +714,14 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
           ))}
         </div>
         <p className="mt-space-300 flex flex-wrap items-center gap-space-100 text-sm text-[var(--bo-muted)]">
-          Connected to
-          {story.tools.map((tool) => (
+          {copy.connectedTo}
+          {scene.tools.map((tool) => (
             <span
-              key={tool.name}
+              key={tool}
               className="inline-flex items-center gap-space-050 rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] py-space-050 pr-space-100 pl-space-100 text-xs font-medium text-[var(--bo-fg)]"
             >
               <ToolMark tool={tool} className="size-3.5" />
-              {tool.name}
+              {copy.tools[tool]}
             </span>
           ))}
         </p>
@@ -468,7 +729,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
 
       <section aria-labelledby="case-others" className="mt-space-800">
         <h2 id="case-others" className="font-heading text-2xl font-medium tracking-[-0.02em]">
-          More cases
+          {copy.moreCases}
         </h2>
         <CaseCards
           slugs={CASE_SLUGS.filter((other) => other !== slug)}
@@ -529,12 +790,15 @@ const SLANT_CLASS_NAMES = {
  * slashes. The list's class name decides the columns and whether the row is rounded.
  */
 function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className: string }) {
+  const locale = useLocale();
+  const copy = COPY[locale];
   return (
     <ul
       className={`grid [--case-height:30rem] [--case-slant:calc(var(--case-height)*tan(24.83deg))] sm:grid-cols-2 ${className}`}
     >
       {slugs.map((slug, index) => {
-        const story: Case = LANDING_CASES[slug];
+        const story = LANDING_CASES[locale][slug];
+        const scene = CASE_SCENES[slug];
         const steps = story.workflows.flatMap((workflow) => workflow.steps);
         const slant: Slant = index === 0 ? "right" : index === slugs.length - 1 ? "left" : "both";
         const slantClassNames = SLANT_CLASS_NAMES[slant];
@@ -553,7 +817,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
               className={`group relative isolate flex min-h-[26rem] w-full flex-col overflow-hidden bg-[var(--bo-ink)] p-space-200 text-white ${fillsRow ? "sm:aspect-[2/1]" : "sm:aspect-square"} sm:min-h-0 xl:block xl:aspect-auto xl:h-[var(--case-height)] xl:pt-[calc(var(--case-height)*0.3)] xl:pb-space-800 ${slantClassNames.clip} ${slantClassNames.text}`}
             >
               <img
-                src={`${story.image}?auto=format&fit=crop&w=1200&q=70`}
+                src={`${scene.image}?auto=format&fit=crop&w=1200&q=70`}
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -587,18 +851,18 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                 {/* The apps the case's workflows connect, frosted over the photo. */}
                 <span
                   className="mt-space-150 flex flex-wrap gap-space-050"
-                  aria-label="Connected apps"
+                  aria-label={copy.connectedApps}
                 >
-                  {story.tools.map((tool) => (
+                  {scene.tools.map((tool) => (
                     <span
-                      key={tool.name}
+                      key={tool}
                       className="inline-flex items-center gap-space-100 rounded-full bg-white/15 py-space-050 pr-space-100 pl-space-050 text-xs font-medium text-white backdrop-blur-sm"
                     >
                       {/* Logos sit on a white disc so their own colors read over any photo. */}
                       <span className="flex size-5 items-center justify-center rounded-full bg-white">
                         <ToolMark tool={tool} className="size-3 text-[var(--bo-ink)]" />
                       </span>
-                      {tool.name}
+                      {copy.tools[tool]}
                     </span>
                   ))}
                 </span>
@@ -606,7 +870,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
               <span
                 className={`flex items-center justify-between gap-space-100 border-t border-white/20 pt-space-150 text-xs text-white/75 xl:absolute xl:bottom-6 xl:mt-0 ${slantClassNames.footer}`}
               >
-                {story.workflows.length} workflows · {steps.length} steps
+                {copy.counts(story.workflows.length, steps.length)}
               </span>
             </div>
           </li>
@@ -627,15 +891,16 @@ function WorkflowCard({
   onPlayingChange: (playing: boolean) => void;
 }) {
   const run = useRunPlayback(workflow.steps, playing);
+  const copy = COPY[useLocale()];
   return (
     <div className={`${LANDING_FRAME_CLASS_NAME} bg-[var(--bo-panel)] p-space-200 sm:p-card`}>
       <div className="flex items-center justify-between gap-space-100">
-        <PanelLabel>What runs every time</PanelLabel>
+        <PanelLabel>{copy.whatRuns}</PanelLabel>
         {/* The runs play on their own, so visitors can stop them while they read (WCAG 2.2.2). A
             visitor who prefers less motion sees them still anyway, so the switch is left out. */}
         <button
           type="button"
-          aria-label={playing ? "Pause the workflow runs" : "Play the workflow runs"}
+          aria-label={playing ? copy.pause : copy.play}
           className="-my-space-050 flex size-6 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:outline-2 focus-visible:outline-[var(--bo-fg)] motion-reduce:hidden"
           onClick={() => {
             onPlayingChange(!playing);
@@ -672,13 +937,14 @@ function WorkflowCard({
   );
 }
 
-function ToolMark({ tool, className }: { tool: CaseTool; className: string }) {
-  switch (tool.mark.kind) {
+function ToolMark({ tool, className }: { tool: ToolId; className: string }) {
+  const mark: ToolMarkData = TOOL_MARKS[tool];
+  switch (mark.kind) {
     case "logo":
-      return <img src={tool.mark.url} alt="" className={`block shrink-0 ${className}`} />;
+      return <img src={mark.url} alt="" className={`block shrink-0 ${className}`} />;
     case "icon":
-      return <Icon name={tool.mark.icon} className={`shrink-0 ${className}`} />;
+      return <Icon name={mark.icon} className={`shrink-0 ${className}`} />;
     default:
-      throw new Error("Unsupported tool mark.", { cause: tool.mark satisfies never });
+      throw new Error("Unsupported tool mark.", { cause: mark satisfies never });
   }
 }

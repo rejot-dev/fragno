@@ -2,14 +2,58 @@ import { LeywayLockup } from "@fragno-private/design-system/brand/leyway-lockup"
 import discordUrl from "@fragno-private/design-system/connection-icons/discord.svg?url";
 import githubUrl from "@fragno-private/design-system/connection-icons/github.svg?url";
 import xUrl from "@fragno-private/design-system/connection-icons/x.svg?url";
+import { useLanguageOptions } from "@fragno-private/design-system/i18n/language-options";
+import {
+  type Locale,
+  useLocale,
+  useLocalizedPath,
+} from "@fragno-private/design-system/i18n/locale";
 import { Link } from "react-router";
 
 // Like the header's links, these rest a shade softer than the ink and brighten to it on hover.
 const footerLinkClassName =
   "inline-flex min-h-9 items-center gap-space-100 text-sm font-semibold text-[color-mix(in_srgb,var(--bo-fg)_68%,transparent)] no-underline transition-colors duration-150 hover:text-[var(--bo-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bo-accent)]";
 
-/** Provides the Leyway product, community, legal, and Fragno reference links. */
+const COPY: Record<
+  Locale,
+  {
+    home: string;
+    tagline: string;
+    connect: string;
+    legal: string;
+    privacy: string;
+    subprocessors: string;
+    language: string;
+    madeIn: string;
+  }
+> = {
+  en: {
+    home: "Leyway home",
+    tagline: "Accelerated automation, without the risk.",
+    connect: "Connect",
+    legal: "Legal",
+    privacy: "Privacy policy",
+    subprocessors: "Subprocessors",
+    language: "Language",
+    madeIn: "Made in Amsterdam, Netherlands",
+  },
+  nl: {
+    home: "Leyway home",
+    tagline: "Sneller automatiseren, zonder risico.",
+    connect: "Volg ons",
+    legal: "Juridisch",
+    privacy: "Privacybeleid",
+    subprocessors: "Subverwerkers",
+    language: "Taal",
+    madeIn: "Gemaakt in Amsterdam",
+  },
+};
+
+/** Provides the Leyway product, community, legal, language, and Fragno reference links. */
 export function LandingFooter() {
+  const locale = useLocale();
+  const copy = COPY[locale];
+  const localized = useLocalizedPath();
   return (
     // A near-black closes the page, darker than the hero's gray so the page ends on its deepest
     // tone. It stays fixed in both themes, so the footer redefines the theme colors its content
@@ -19,17 +63,17 @@ export function LandingFooter() {
       className="bg-[#121211] [--bo-accent:#ffffff] [--bo-border:#2a2a28] [--bo-fg:#f1f4f9] [--bo-muted-2:#7d899c] [--bo-muted:#a8b3c5]"
     >
       <div className="mx-auto max-w-landing px-page py-space-800">
-        <div className="grid gap-space-400 md:grid-cols-[1.3fr_0.7fr_0.7fr]">
+        <div className="grid gap-space-400 md:grid-cols-[1.3fr_0.7fr_0.7fr_0.7fr]">
           <div className="space-y-space-200">
             <Link
-              to="/"
+              to={localized("/")}
               className="inline-flex min-h-11 items-center gap-space-100 text-[var(--bo-fg)] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--bo-accent)]"
-              aria-label="Leyway home"
+              aria-label={copy.home}
             >
               <LeywayLockup className="text-[length:calc(var(--spacing)*8)]" />
             </Link>
             <p className="max-w-xs text-sm leading-6 text-pretty text-[var(--bo-muted)]">
-              Accelerated automation, without the risk.
+              {copy.tagline}
             </p>
           </div>
 
@@ -38,7 +82,7 @@ export function LandingFooter() {
               id="landing-footer-connect"
               className="text-[11px] font-semibold text-[var(--bo-muted-2)]"
             >
-              Connect
+              {copy.connect}
             </h2>
             <ul className="mt-space-100">
               <li>
@@ -81,30 +125,72 @@ export function LandingFooter() {
               id="landing-footer-legal"
               className="text-[11px] font-semibold text-[var(--bo-muted-2)]"
             >
-              Legal
+              {copy.legal}
             </h2>
             <ul className="mt-space-100">
               <li>
-                <Link className={footerLinkClassName} to="/legal/privacy">
-                  Privacy policy
+                {/* The legal pages are English only, so the link says what language it opens. */}
+                <Link className={footerLinkClassName} to="/legal/privacy" hrefLang="en">
+                  {copy.privacy}
                 </Link>
               </li>
               <li>
-                <Link className={footerLinkClassName} to="/legal/subprocessors">
-                  Subprocessors
+                <Link className={footerLinkClassName} to="/legal/subprocessors" hrefLang="en">
+                  {copy.subprocessors}
                 </Link>
               </li>
             </ul>
           </nav>
+
+          <FooterLanguages label={copy.language} />
         </div>
 
         <div className="mt-space-600 flex flex-col gap-space-150 border-t border-[color:var(--bo-border)] pt-space-300 text-xs text-[var(--bo-muted-2)] md:flex-row md:items-center md:justify-between">
           {/* Rendered on the server per request; around New Year the visitor's clock can disagree. */}
           <p suppressHydrationWarning>© {new Date().getFullYear()} ReJot Nederland B.V.</p>
-          <p>Made in Amsterdam, Netherlands</p>
+          <p>{copy.madeIn}</p>
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * The languages the page can be read in, each by its own name. The header offers them too, except on
+ * phones, which have the room only here.
+ */
+function FooterLanguages({ label }: { label: string }) {
+  const options = useLanguageOptions();
+  return (
+    <nav aria-labelledby="landing-footer-language">
+      <h2
+        id="landing-footer-language"
+        className="text-[11px] font-semibold text-[var(--bo-muted-2)]"
+      >
+        {label}
+      </h2>
+      <ul className="mt-space-100">
+        {options.map((option) => (
+          <li key={option.locale}>
+            {option.current ? (
+              <span aria-current="true" className={`${footerLinkClassName} text-[var(--bo-fg)]`}>
+                {option.name}
+              </span>
+            ) : (
+              <Link
+                className={footerLinkClassName}
+                to={option.to}
+                onClick={option.choose}
+                lang={option.locale}
+                hrefLang={option.locale}
+              >
+                {option.name}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
