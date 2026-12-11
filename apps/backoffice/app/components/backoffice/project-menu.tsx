@@ -113,14 +113,6 @@ export function BackofficeProjectMenu({
   projectsLoading,
 }: ProjectListProps) {
   const location = useLocation();
-  const description = ownerDescription(owner);
-  const choices = projectChoices({
-    pathname: location.pathname,
-    owner,
-    ownerScope: description.scope,
-    currentProject,
-    projects,
-  });
 
   return (
     <SelectorMenu onOpenChange={null}>
@@ -139,36 +131,67 @@ export function BackofficeProjectMenu({
         width="trigger"
         className="-ml-px min-w-[calc(var(--anchor-width)+2px)]"
       >
-        {/* Skipped when empty so the action group below does not open on a stray separator. */}
-        {choices.switches.length > 0 || projectsLoading || projectsError ? (
-          <SelectorMenuGroup label={null}>
-            {choices.switches.map((choice) => (
-              <SelectorMenuOption
-                tile={null}
-                key={choice.key}
-                to={choice.to}
-                label={choice.label}
-                description={choice.description}
-                badge={null}
-                current={choice.current}
-              />
-            ))}
-            {projectsLoading ? (
-              <SelectorMenuNote tone="muted">Loading projects…</SelectorMenuNote>
-            ) : null}
-            {projectsError ? (
-              <SelectorMenuNote tone="error">{projectsError}</SelectorMenuNote>
-            ) : null}
-          </SelectorMenuGroup>
-        ) : null}
-        {/* Creating is an action rather than a destination, so it is set apart like one. */}
-        <SelectorMenuGroup label={null}>
-          <SelectorMenuLink to={choices.create.to} icon="plus">
-            {choices.create.label}
-          </SelectorMenuLink>
-        </SelectorMenuGroup>
+        <BackofficeProjectMenuItems
+          pathname={location.pathname}
+          owner={owner}
+          currentProject={currentProject}
+          projects={projects}
+          projectsError={projectsError}
+          projectsLoading={projectsLoading}
+        />
       </SelectorMenuPopup>
     </SelectorMenu>
+  );
+}
+
+/**
+ * The project menu's choices, as its popup lists them. The docs draw them too, from made-up
+ * projects, in pictures of the menu.
+ */
+export function BackofficeProjectMenuItems({
+  pathname,
+  owner,
+  currentProject,
+  projects,
+  projectsError,
+  projectsLoading,
+}: ProjectListProps & { pathname: string }) {
+  const choices = projectChoices({
+    pathname,
+    owner,
+    ownerScope: ownerDescription(owner).scope,
+    currentProject,
+    projects,
+  });
+  return (
+    <>
+      {/* Skipped when empty so the action group below does not open on a stray separator. */}
+      {choices.switches.length > 0 || projectsLoading || projectsError ? (
+        <SelectorMenuGroup label={null}>
+          {choices.switches.map((choice) => (
+            <SelectorMenuOption
+              tile={null}
+              key={choice.key}
+              to={choice.to}
+              label={choice.label}
+              description={choice.description}
+              badge={null}
+              current={choice.current}
+            />
+          ))}
+          {projectsLoading ? (
+            <SelectorMenuNote tone="muted">Loading projects…</SelectorMenuNote>
+          ) : null}
+          {projectsError ? <SelectorMenuNote tone="error">{projectsError}</SelectorMenuNote> : null}
+        </SelectorMenuGroup>
+      ) : null}
+      {/* Creating is an action rather than a destination, so it is set apart like one. */}
+      <SelectorMenuGroup label={null}>
+        <SelectorMenuLink to={choices.create.to} icon="plus">
+          {choices.create.label}
+        </SelectorMenuLink>
+      </SelectorMenuGroup>
+    </>
   );
 }
 

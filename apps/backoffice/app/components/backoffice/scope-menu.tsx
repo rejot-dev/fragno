@@ -169,6 +169,22 @@ export const currentScopeLabel = (
   }
 };
 
+/**
+ * What the scope menu's trigger shows for `scope`: the kind of scope over its name, and its tile.
+ * The docs draw it too, in pictures of the menu.
+ */
+export function scopeMenuTrigger(
+  scope: BackofficeResolvedScope<Organization>,
+  me: BackofficeMeData,
+  administeredMember: AdministeredMember | null,
+): { label: string; value: string; tile: SelectorMenuTile } {
+  return {
+    label: triggerKindLabelFor(scope, me, administeredMember),
+    value: currentScopeLabel(scope, me, administeredMember),
+    tile: { mark: scopeMark(scope), color: scopeColor(scope, me, scopeOptionId(scope)) },
+  };
+}
+
 export function BackofficeScopeMenu({
   me,
   currentScope,
@@ -187,25 +203,26 @@ export function BackofficeScopeMenu({
   }
 
   const selectedId = scopeOptionId(currentScope);
-  const triggerLabel = currentScopeLabel(currentScope, me, administeredMember);
-  const groups = scopeMenuGroups(me, administeredMember, selectedId);
+  const trigger = scopeMenuTrigger(currentScope, me, administeredMember);
 
   return (
     <SelectorMenu
       onOpenChange={(open) => {
         if (open) {
-          warmScopesOnOpen(warmableScopes(groups, me, selectedId));
+          warmScopesOnOpen(
+            warmableScopes(scopeMenuGroups(me, administeredMember, selectedId), me, selectedId),
+          );
         }
       }}
     >
       <SelectorMenuTrigger
-        label={triggerKindLabelFor(currentScope, me, administeredMember)}
-        value={triggerLabel}
-        ariaLabel={`Switch scope. Current context: ${triggerLabel}`}
+        label={trigger.label}
+        value={trigger.value}
+        ariaLabel={`Switch scope. Current context: ${trigger.value}`}
         layout={{
           kind: "workspace",
-          mark: scopeMark(currentScope),
-          color: scopeColor(currentScope, me, selectedId),
+          mark: trigger.tile.mark,
+          color: trigger.tile.color,
           collapsed: sidebarCollapsed,
         }}
       />
@@ -220,67 +237,98 @@ export function BackofficeScopeMenu({
         width={sidebarCollapsed ? "content" : "trigger"}
         className="min-w-[calc(var(--anchor-width)+1px)] rounded-bl-none border-l-0 [--selector-menu-leading:28px]"
       >
-        {groups.map((group) => (
-          <SelectorMenuGroup key={group.key} label={group.label}>
-            {group.options.map((option) => {
-              const warmable = warmableScope(option, me, selectedId);
-              const warm = () => {
-                if (warmable) {
-                  warmScope(warmable);
-                }
-              };
-              return (
-                // Pointing at or moving to an option warms it, beyond the ones opening warmed.
-                <span key={option.id} className="contents" onPointerEnter={warm} onFocus={warm}>
-                  <SelectorMenuOption
-                    to={scopeSwitchPath(
-                      location.pathname,
-                      backofficeRouteScopeFromResolvedScope(option.scope),
-                      me.user.id,
-                    )}
-                    tile={{
-                      mark: scopeMark(option.scope),
-                      color: scopeColor(option.scope, me, option.id),
-                    }}
-                    label={option.label}
-                    description={option.description}
-                    badge={null}
-                    current={option.id === selectedId}
-                  />
-                </span>
-              );
-            })}
-            {group.shortcuts.map((shortcut) => (
-              <SelectorMenuOption
-                key={shortcut.key}
-                to={shortcut.to}
-                tile={shortcut.tile}
-                label={shortcut.label}
-                description={shortcut.description}
-                badge={null}
-                current={false}
-              />
-            ))}
-            {group.more ? (
-              <SelectorMenuLink to={group.more.to} icon="layers">
-                {group.more.label}
-              </SelectorMenuLink>
-            ) : null}
-          </SelectorMenuGroup>
-        ))}
-        {/* Signing out leaves every scope, so it closes the list of them. */}
-        <SelectorMenuGroup label={null}>
-          <SelectorMenuButton icon="log-out" disabled={signingOut} onClick={signOut}>
-            {signingOut ? "Signing out…" : "Sign out"}
-          </SelectorMenuButton>
-          {signOutError ? (
-            <SelectorMenuNote tone="error">
-              {signOutError instanceof Error ? signOutError.message : "Unable to sign out."}
-            </SelectorMenuNote>
-          ) : null}
-        </SelectorMenuGroup>
+        <BackofficeScopeMenuItems
+          me={me}
+          administeredMember={administeredMember}
+          currentScope={currentScope}
+          pathname={location.pathname}
+          signOut={{ onClick: signOut, signingOut, error: signOutError }}
+        />
       </SelectorMenuPopup>
     </SelectorMenu>
+  );
+}
+
+/**
+ * The scope menu's groups and its sign-out, as its popup lists them. The docs draw them too, from
+ * made-up people, in pictures of the menu.
+ */
+export function BackofficeScopeMenuItems({
+  me,
+  administeredMember,
+  currentScope,
+  pathname,
+  signOut,
+}: {
+  me: BackofficeMeData;
+  administeredMember: AdministeredMember | null;
+  currentScope: BackofficeResolvedScope<Organization>;
+  pathname: string;
+  signOut: { onClick: () => void; signingOut: boolean; error: unknown };
+}) {
+  const selectedId = scopeOptionId(currentScope);
+  return (
+    <>
+      {scopeMenuGroups(me, administeredMember, selectedId).map((group) => (
+        <SelectorMenuGroup key={group.key} label={group.label}>
+          {group.options.map((option) => {
+            const warmable = warmableScope(option, me, selectedId);
+            const warm = () => {
+              if (warmable) {
+                warmScope(warmable);
+              }
+            };
+            return (
+              // Pointing at or moving to an option warms it, beyond the ones opening warmed.
+              <span key={option.id} className="contents" onPointerEnter={warm} onFocus={warm}>
+                <SelectorMenuOption
+                  to={scopeSwitchPath(
+                    pathname,
+                    backofficeRouteScopeFromResolvedScope(option.scope),
+                    me.user.id,
+                  )}
+                  tile={{
+                    mark: scopeMark(option.scope),
+                    color: scopeColor(option.scope, me, option.id),
+                  }}
+                  label={option.label}
+                  description={option.description}
+                  badge={null}
+                  current={option.id === selectedId}
+                />
+              </span>
+            );
+          })}
+          {group.shortcuts.map((shortcut) => (
+            <SelectorMenuOption
+              key={shortcut.key}
+              to={shortcut.to}
+              tile={shortcut.tile}
+              label={shortcut.label}
+              description={shortcut.description}
+              badge={null}
+              current={false}
+            />
+          ))}
+          {group.more ? (
+            <SelectorMenuLink to={group.more.to} icon="layers">
+              {group.more.label}
+            </SelectorMenuLink>
+          ) : null}
+        </SelectorMenuGroup>
+      ))}
+      {/* Signing out leaves every scope, so it closes the list of them. */}
+      <SelectorMenuGroup label={null}>
+        <SelectorMenuButton icon="log-out" disabled={signOut.signingOut} onClick={signOut.onClick}>
+          {signOut.signingOut ? "Signing out…" : "Sign out"}
+        </SelectorMenuButton>
+        {signOut.error ? (
+          <SelectorMenuNote tone="error">
+            {signOut.error instanceof Error ? signOut.error.message : "Unable to sign out."}
+          </SelectorMenuNote>
+        ) : null}
+      </SelectorMenuGroup>
+    </>
   );
 }
 
