@@ -3,6 +3,7 @@ import {
   piAgentEntryRangeSchema,
   piAgentHistoryPageSchema,
   piAgentMessagePageSchema,
+  type PiArchivedSubagents,
   type PiSubagentSummary,
 } from "@leyway/api/v0/pi";
 import { z } from "zod";
@@ -21,6 +22,12 @@ import { piManagerDefinition } from "./pi-manager-definition";
 const piSubagentPageSchema = z.object({
   subagents: z.array(z.custom<PiSubagentSummary>()),
   older: z.object({ through: z.number(), cursor: z.string() }).nullable(),
+});
+
+/** A page of archived subagents, as `PiSubagentArchivePage` says; Backoffice's own types check it. */
+const piSubagentArchivePageSchema = z.object({
+  archived: z.custom<PiArchivedSubagents["archived"]>(),
+  next: z.string().nullable(),
 });
 
 /** Unlike an unstarted agent, a name no agent has is most likely a typo. */
@@ -225,6 +232,54 @@ export const piManagerConversationRoutes = defineRoutes(piManagerDefinition).cre
             "x-content-type-options": "nosniff",
           },
         });
+      },
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/agents/:agentName/subagents/archive",
+      inputSchema: z.object({ cursor: z.string().nullable() }),
+      outputSchema: piSubagentArchivePageSchema,
+      errorCodes: ["AGENT_NOT_FOUND", "INVALID_SUBAGENT_CURSOR", "BLOBS_NOT_CONFIGURED"],
+      handler: async function ({ pathParams, input }, { json, error }) {
+        const { cursor } = await input.valid();
+        const invalid = () =>
+          error(
+            {
+              code: "INVALID_SUBAGENT_CURSOR",
+              message: "`cursor` must be the `next` of a page of this agent's archived subagents.",
+            },
+            400,
+          );
+        const { definition, config: agent } = await this.handlerTx()
+          .withServiceCalls(() => [services.getAgent(pathParams.agentName)])
+          .transform(({ serviceResult: [found] }) => found)
+          .execute();
+        // A deleted agent keeps its subagents' conversations; one that never started ran none.
+        if (!agent && !definition) {
+          return error(
+            { code: "AGENT_NOT_FOUND", message: agentNotFoundMessage(pathParams.agentName) },
+            404,
+          );
+        }
+        if (!agent) {
+          return cursor === null ? json({ archived: [], next: null }) : invalid();
+        }
+        const page = await config.agent(agent).archiveSubagents(agent, cursor);
+        switch (page.type) {
+          case "archived":
+            return json({ archived: page.archived, next: page.next });
+          case "invalidCursor":
+            return invalid();
+          case "unconfigured":
+            return error(
+              {
+                code: "BLOBS_NOT_CONFIGURED",
+                message: "This scope has no blobs to store subagents' archives in.",
+              },
+              409,
+            );
+        }
+        throw new Error("Unsupported archive page.", { cause: page satisfies never });
       },
     }),
     defineRoute({

@@ -1,5 +1,9 @@
+import { piOperations } from "@leyway/api/v0/pi";
 import { piAgentNotificationSchema } from "@leyway/api/v0/pi-conversation/notification-entry";
-import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import {
+  BACKOFFICE_PERMISSION,
+  type BackofficePermissionRequirement,
+} from "@leyway/api/v0/shared/permissions";
 import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 
 import { instantiate } from "@fragno-dev/core";
@@ -55,11 +59,14 @@ export function createPiManagerFragment(
       }
       async function authorize(
         execution: BackofficeExecutionContext,
-        operation: (typeof BACKOFFICE_PERMISSION.pi)[keyof typeof BACKOFFICE_PERMISSION.pi],
+        operations: readonly BackofficePermissionRequirement[],
         resource: Record<string, unknown>,
       ) {
         try {
-          await kernel.assertAuthorized({ execution, operation, resource });
+          await kernel.assertAuthorizedAll({
+            execution,
+            requirements: operations.map((operation) => ({ operation, resource })),
+          });
           return undefined;
         } catch (cause) {
           if (cause instanceof BackofficeForbiddenError) {
@@ -74,13 +81,19 @@ export function createPiManagerFragment(
       const changesDefinitions =
         (method === "POST" && path === "/agents") ||
         ((method === "PUT" || method === "DELETE") && path === "/agents/:agentName");
+      // Archiving reads subagents' conversations into the scope's storage and changes no agent, so
+      // it asks exactly what `pi.agent.archiveSubagents` advertises.
+      const archivesSubagents =
+        method === "POST" && path === "/agents/:agentName/subagents/archive";
       const denied = await authorize(
         requestContext.execution,
         method === "GET"
-          ? BACKOFFICE_PERMISSION.pi.read
+          ? [BACKOFFICE_PERMISSION.pi.read]
           : changesDefinitions
-            ? BACKOFFICE_PERMISSION.pi.manage
-            : BACKOFFICE_PERMISSION.pi.modify,
+            ? [BACKOFFICE_PERMISSION.pi.manage]
+            : archivesSubagents
+              ? piOperations["pi.agent.archiveSubagents"].permissions
+              : [BACKOFFICE_PERMISSION.pi.modify],
         { kind: "pi-agent-directory", scope: config.scope },
       );
       if (denied) {

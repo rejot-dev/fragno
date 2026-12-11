@@ -15,6 +15,7 @@ import {
   ROOT_CONVERSATION_ID,
   type CompactionPolicy,
   type CompactionSettings,
+  type Cursor,
   type Extension,
   type HarnessSettings,
   type ModelRef,
@@ -42,7 +43,7 @@ import {
   type BackofficeAgentContext,
 } from "./backoffice-agent-context";
 import { estimatePiContextTokens } from "./context-usage";
-import type { PiAgentTurn } from "./pi-agent-contract";
+import type { PiAgentTurn, PiSubagentArchivePage } from "./pi-agent-contract";
 import {
   observePiSubagents,
   piConversationOfSession,
@@ -82,6 +83,8 @@ export type OpenPiAgent = {
   reportTurns: (context: Context) => Promise<void>;
   /** Continues the conversation's transcript; see `createPiAgentTranscript`. */
   writeTranscript: (context: Context) => Promise<{ nextPassAt: number | null }>;
+  /** Archives a page of the agent's ended subagents; see `pi.agent.archiveSubagents`. */
+  archiveSubagents: (cursor: Cursor | null, context: Context) => Promise<PiSubagentArchivePage>;
   /** Reloads the agent's skills as `turn`'s submitter; see `pi.agent.reload`. */
   reloadSkills: (turn: PiAgentTurn, context: Context) => Promise<PiAgentSkillReload>;
 };
@@ -319,6 +322,7 @@ export async function openPiAgentHarness(input: {
   const transcript = createPiAgentTranscript({
     config,
     harness,
+    storage,
     workspace:
       routable && runtime.config.bindings.upload
         ? runtime.objects.upload.for(config.scope).http
@@ -359,6 +363,7 @@ export async function openPiAgentHarness(input: {
     subagents,
     reportTurns,
     writeTranscript: transcript.writeTranscript,
+    archiveSubagents: transcript.archiveSubagents,
     reloadSkills: (turn, context) => agent.turn(turn).reloadSkills(context),
   };
 }

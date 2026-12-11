@@ -196,6 +196,7 @@ async function piManagerQueue(scope: BackofficeContextScope = ORG_SCOPE) {
     listMessages: unused,
     getActivity: unused,
     exportEntries: unused,
+    archiveSubagents: unused,
     compact: unused,
     getCompaction: unused,
     reset: unused,

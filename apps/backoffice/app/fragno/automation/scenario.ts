@@ -1412,6 +1412,13 @@ const createFakePiManagerApi = (
         },
       });
     },
+    async archiveSubagents(config, cursor) {
+      requireAgent(config);
+      // The fake runs no subagents, so it gave no page a cursor.
+      return cursor === null
+        ? { type: "archived", archived: [], next: null }
+        : { type: "invalidCursor" };
+    },
     async compact() {
       throw new Error("The fake Pi agent does not compact.");
     },

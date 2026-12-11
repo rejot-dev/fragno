@@ -454,6 +454,8 @@ All paths below are mounted at `/api/pi-manager` inside the manager object:
 - `GET /agents/:agentName/export?history=true`: streaming JSONL export of the durable entries,
   oldest first, after a `{ type: "pi-durable-agent", version: 3, order: "oldest-first", history }`
   header line; see Reading conversations.
+- `POST /agents/:agentName/subagents/archive`: `{ cursor }`, archives the ended subagents on a page
+  of them as blobs and answers `{ archived, next }`; see Transcripts.
 - `POST /agents/:agentName/compact`: dispatches a compaction with optional instructions while the
   conversation is free; see Queue.
 - `GET /agents/:agentName/compactions/:taskId`: public running/completed/failed compaction state.
@@ -548,8 +550,8 @@ execution scope and actors and restore them after suspension, retries, and objec
 carry no independent billing choice. See [usage attribution](../billing/README.md).
 
 Runtime tools target the scoped manager directly: `pi.listAgents`, `pi.getAgent`, `pi.listMessages`,
-`pi.exportConversation`, `pi.submitPrompt`, `pi.getPrompt`, `pi.stopAgent`, and
-`pi.backfillAgentEvents`. Scoped context handles rebuild this runtime for the selected scope. No
+`pi.exportConversation`, `pi.archiveSubagents`, `pi.submitPrompt`, `pi.getPrompt`, `pi.stopAgent`,
+and `pi.backfillAgentEvents`. Scoped context handles rebuild this runtime for the selected scope. No
 tool waits for a turn; its turn events report how it ended. Prompt request IDs are stable within
 durable tool invocations. Manager failures throw `PiManagerRuntimeRequestError` with stable `status`
 and `code` fields, which codemode preserves for workflow recovery decisions.
@@ -593,7 +595,7 @@ so the operations tell them to find the agent meant with `pi.listAgents`.
 
 Each agent keeps a transcript of its root conversation in its scope
 (`agent/pi-agent-transcript.ts`), for people and agents to read and search, and to draw memories
-from. Subagents are not transcribed.
+from. Each subagent's conversation is transcribed the same way once it ends.
 
 - **Prose, as it is said.** `/workspace/agents/<agentName>/transcript/<yyyy-mm-dd>.md` holds what
   was said on that UTC day: user messages, events the agent was given with their subject and
@@ -617,6 +619,17 @@ from. Subagents are not transcribed.
   export's entry lines after a header naming the agent and day. A part is assembled in memory and
   stored in one request, which bounds it. A deployment without blobs keeps no archive; the agent's
   own storage still holds every entry.
+- **Subagents, once they end.** A subagent's prose is written to
+  `/workspace/agents/<agentName>/subagents/<anchor>.md` (`-2.md` and on past 1.9 MB), and its whole
+  conversation stored as JSONL blobs at `agents/<agentName>/subagents/<anchor>.jsonl` (`-2` and on
+  past 8 MiB). `<anchor>` is the Pi ID of its anchor task: a request ID may be any text, which a key
+  cannot always hold. The prose is a day's, with its task headed `Task`; its frontmatter names the
+  agent, scope, request ID, who asked (`askedBy`), how it ended (`status`) and when it started, the
+  part, the entries the file covers, and the archive's first blob. The archive's header names the
+  agent and holds the subagent as the agent's page lists it (`PiSubagentSummary`). A subagent a stop
+  ended before its prompt said nothing and is left out. Nothing in either changes once the subagent
+  ended: a prose part is written only where none exists, so edits are kept, and an archive's bytes
+  depend only on the conversation, so storing it again changes nothing.
 
 The agent's alarm (see Turn events) writes the transcript after reporting turns, so turn reports
 never wait for it, and prose is written once the agent's work stops. A record in the agent's
@@ -627,6 +640,16 @@ archive part, then asks the alarm for the next: right away while it is behind, s
 is written a bounded pass at a time; after a minute, doubling, when it failed, which it reports, up
 to six retries, about an hour, after which the next turn tries again; or never. A message's day is
 its timestamp's, but never earlier than the day before it.
+
+Subagents are transcribed in the order their anchors started, one archive part per pass with the
+prose written alongside the first, and only once every older anchor ended: the record keeps only the
+newest anchor transcribed, so one ending later must never be older than it. Nothing writes to a
+subagent after it ends, so it is transcribed once. The agent transcribes only subagents that end
+after it opens with this record: as it opens, it passes those that ended before, which
+`pi.agent.archiveSubagents` transcribes on request. That command keeps no record: it pages through
+every ended subagent, oldest first, eight at a time, writing each whole, and a rerun changes
+nothing. The agent's object runs its pages and the passes one at a time: two writers of one file or
+blob fail together, a second create finding the file there and a second upload discarding the first.
 
 Prose is written through the scope's Upload routes. Each part is read with its revision and written
 back only at that revision, so an edit meanwhile fails the write instead of being overwritten; the

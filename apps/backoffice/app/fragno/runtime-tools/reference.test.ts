@@ -376,6 +376,16 @@ describe("runtime tool reference generation", () => {
           bashCommand: "pi.agent.export",
           bashOptions: ["agent", "output", "history"],
         },
+        {
+          id: "pi.agent.archiveSubagents",
+          namespace: "pi",
+          codemodeProvider: "pi",
+          codemodeTool: "archiveSubagents",
+          inputType: "PiArchiveSubagentsInput",
+          outputType: "PiArchiveSubagentsOutput",
+          bashCommand: "pi.agent.archiveSubagents",
+          bashOptions: ["agent"],
+        },
         ...(["create", "update"] as const).map((operation) => ({
           id: `pi.agent.${operation}`,
           namespace: "pi",
