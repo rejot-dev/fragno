@@ -216,16 +216,17 @@ function DocsNavigation() {
     <nav aria-label={COPY[locale].docs} className="flex flex-col gap-space-300">
       {DOCS_SECTIONS.map((section) => (
         <div key={section.title.en}>
-          <p className="text-xs font-semibold tracking-wide text-[var(--bo-muted-2)] uppercase">
+          {/* Muted, not muted-2: at this size muted-2 falls short of 4.5:1 on the light page. */}
+          <p className="text-xs font-semibold tracking-wide text-[var(--bo-muted)] uppercase">
             {section.title[locale]}
           </p>
-          <ul className="mt-space-100 flex flex-col gap-space-025">
+          <ul className="mt-space-100 flex flex-col gap-space-025 pl-space-150">
             {section.pages.map((page) => (
               <li key={page.slug}>
                 <NavLink
                   to={localized(`/docs/${page.slug}`)}
                   className={({ isActive }) =>
-                    `-mx-space-100 block rounded-md px-space-100 py-space-050 text-sm no-underline transition-colors duration-150 ${isActive ? "bg-[var(--bo-selected-bg)] font-semibold text-[var(--bo-fg)]" : "text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"}`
+                    `block py-space-050 text-sm text-[var(--bo-fg)] underline-offset-4 ${isActive ? "font-semibold underline" : "no-underline hover:underline hover:decoration-[var(--bo-muted-2)]"}`
                   }
                 >
                   {page.title[locale]}
