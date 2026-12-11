@@ -10,8 +10,8 @@ import {
 } from "@fragno-private/design-system/i18n/locale";
 import { Icon } from "@fragno-private/design-system/icon";
 import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
-import type { MDXComponents } from "mdx/types";
-import type { ReactNode } from "react";
+import type { MDXComponents, MDXContent } from "mdx/types";
+import { type ReactNode, Suspense, use } from "react";
 import { Link, NavLink, redirect } from "react-router";
 
 import { LandingFooter } from "../landing/landing-footer";
@@ -19,7 +19,7 @@ import type { Route } from "./+types/docs-page";
 import { AssistantAccess, AssistantIntro } from "./docs-assistant";
 import { DocsCode } from "./docs-code";
 import { VsCodeInstallButton } from "./docs-mcp-install";
-import { DOCS_SECTIONS, type DocsPage } from "./docs-pages";
+import { DOCS_SECTIONS, type DocsContentLoader, type DocsPage } from "./docs-pages";
 import {
   DashboardOverviewPreview,
   InvestigatePreview,
@@ -68,7 +68,23 @@ const MDX_COMPONENTS: MDXComponents = {
   RequestToWorkflowPreview,
 };
 
-export function loader({ params }: Route.LoaderArgs) {
+// Each page's content, once loaded, and the loads under way. Shared by every render, so a page
+// loads once per server or browser, and a load's promise stays the same while React waits on it.
+const LOADED_CONTENT = new Map<DocsContentLoader, MDXContent>();
+const LOADING_CONTENT = new Map<DocsContentLoader, Promise<MDXContent>>();
+
+function loadContent(load: DocsContentLoader): Promise<MDXContent> {
+  const loading =
+    LOADING_CONTENT.get(load) ??
+    load().then((module) => {
+      LOADED_CONTENT.set(load, module.default);
+      return module.default;
+    });
+  LOADING_CONTENT.set(load, loading);
+  return loading;
+}
+
+export async function loader({ params }: Route.LoaderArgs) {
   const first = DOCS_PAGES[0];
   if (first === undefined) {
     throw new Error("The docs have no pages.");
@@ -81,10 +97,25 @@ export function loader({ params }: Route.LoaderArgs) {
     throw redirect(localizedPath(params.lang, `/docs/${first.page.slug}`));
   }
   const index = DOCS_PAGES.findIndex((entry) => entry.page.slug === params.page);
-  if (index === -1) {
+  const entry = DOCS_PAGES[index];
+  if (entry === undefined) {
     throw new Response("Not Found", { status: 404 });
   }
+  // Loaded before rendering, so the server renders the page whole.
+  await loadContent(entry.page.Content[params.lang]);
   return { index, locale: params.lang };
+}
+
+/** Loads the page's content alongside its data, so a navigation shows it as soon as it lands. */
+export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
+  const entry = DOCS_PAGES.find((candidate) => candidate.page.slug === params.page);
+  const [data] = await Promise.all([
+    serverLoader(),
+    entry === undefined || !isLocale(params.lang)
+      ? null
+      : loadContent(entry.page.Content[params.lang]),
+  ]);
+  return data;
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -113,7 +144,6 @@ export default function DocsPageRoute({ loaderData }: Route.ComponentProps) {
   const { page, section } = entry;
   const previous = DOCS_PAGES[loaderData.index - 1]?.page ?? null;
   const next = DOCS_PAGES[loaderData.index + 1]?.page ?? null;
-  const Content = page.Content[locale];
 
   return (
     // Headings in the body's Plus Jakarta Sans, not the theme's Outfit, as on the landing page.
@@ -146,7 +176,11 @@ export default function DocsPageRoute({ loaderData }: Route.ComponentProps) {
             <h1 className="docs-title mt-space-100">{page.title[locale]}</h1>
             <p className="mt-stack text-lg text-[var(--bo-muted)]">{page.description[locale]}</p>
             <article className="docs-article mt-space-500">
-              <Content components={MDX_COMPONENTS} />
+              {/* Hydrating, the content's chunk may still be on its way; until it lands, the
+                  server's HTML stays. */}
+              <Suspense fallback={null}>
+                <DocsContent load={page.Content[locale]} />
+              </Suspense>
             </article>
             <DocsPager previous={previous} next={next} />
           </div>
@@ -181,6 +215,12 @@ function DocsHeading({ level, id, children }: { level: 2 | 3; id?: string; child
 }
 
 /** A link in the docs' MDX: another docs page in the page's own language, or anywhere else as is. */
+/** A page's content, rendered as soon as it has loaded. */
+function DocsContent({ load }: { load: DocsContentLoader }) {
+  const Content = LOADED_CONTENT.get(load) ?? use(loadContent(load));
+  return <Content components={MDX_COMPONENTS} />;
+}
+
 /**
  * Glides to the heading the link names. The browser still does the jump, so the URL, `:target`, and
  * back and forward behave as for any anchor; only this scroll is smooth. A page-wide smooth scroll
