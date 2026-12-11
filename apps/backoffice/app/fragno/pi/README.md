@@ -55,6 +55,15 @@ the first one starts the conversation on GPT-6.1 Sol at `medium`, or on the firs
 where Sol is unavailable, as in scenarios without an OpenAI key. Notifications and compactions keep
 the conversation's model.
 
+Claude runs on Amazon Bedrock, on Leyway's AWS account, with the access key of the `leyway-bedrock`
+IAM user that `apps/infra` manages (`BEDROCK_AWS_ACCESS_KEY_ID` and
+`BEDROCK_AWS_SECRET_ACCESS_KEY`). Agents name a Claude model without a region, such as
+`amazon-bedrock/anthropic.claude-opus-5-5`. When the agent object opens, `piAgentModels` runs those
+models through the inference profile of the scope's jurisdiction, where the object itself is kept:
+`eu.` from eu-central-1, `us.` from us-east-1, and `global.`, which routes anywhere and costs less,
+for a scope without one. Billing prices a turn at the profile it ran on. Only Bedrock follows the
+jurisdiction; the other providers run where they run (LW-114).
+
 Each admission reads the definition and renders its instructions as the `agent` prompt section after
 Backoffice guidance and a one-line `identity` section naming the agent, so changes apply from the
 next turn. Grants are expanded at admission, so a grant whose permissions were removed from the

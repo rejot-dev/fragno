@@ -75,6 +75,8 @@ export async function createNodeBackofficeProcessConfig(): Promise<NodeBackoffic
       OPENAI_API_KEY: process.env.OPENAI_API_KEY,
       ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+      BEDROCK_AWS_ACCESS_KEY_ID: process.env.BEDROCK_AWS_ACCESS_KEY_ID,
+      BEDROCK_AWS_SECRET_ACCESS_KEY: process.env.BEDROCK_AWS_SECRET_ACCESS_KEY,
       RESON8_API_KEY: process.env.RESON8_API_KEY,
       BLOBS_R2_ENDPOINT: process.env.BLOBS_R2_ENDPOINT,
       BLOBS_R2_BUCKET: process.env.BLOBS_R2_BUCKET,

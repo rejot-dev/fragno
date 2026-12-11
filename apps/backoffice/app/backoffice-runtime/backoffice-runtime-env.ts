@@ -37,6 +37,8 @@ export type BackofficeRuntimeEnv = {
   OPENAI_API_KEY?: string;
   ANTHROPIC_API_KEY?: string;
   GEMINI_API_KEY?: string;
+  BEDROCK_AWS_ACCESS_KEY_ID?: string;
+  BEDROCK_AWS_SECRET_ACCESS_KEY?: string;
   RESON8_API_KEY?: string;
   BLOBS_R2_ENDPOINT?: string;
   BLOBS_R2_BUCKET?: string;

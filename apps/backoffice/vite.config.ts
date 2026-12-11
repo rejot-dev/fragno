@@ -74,6 +74,29 @@ function reactDomStreamingRendererOnlyPlugin(): Plugin {
   };
 }
 
+// AWS SDK clients pick their runtime by package.json's `browser` field: Node's config sends over
+// `node:http2`, which workerd cannot open, and the browser's over `fetch`. The Cloudflare plugin
+// resolves the `browser` export condition but not that field, so Workers got Node's config.
+function awsSdkFetchRuntimeConfigPlugin(): Plugin {
+  return {
+    name: "aws-sdk-fetch-runtime-config",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      if (
+        source !== "./runtimeConfig" ||
+        !importer ||
+        !/[\\/]@aws-sdk[\\/]client-[^\\/]+[\\/]dist-es[\\/]/.test(importer)
+      ) {
+        return null;
+      }
+      return await this.resolve("./runtimeConfig.browser", importer, {
+        ...options,
+        skipSelf: true,
+      });
+    },
+  };
+}
+
 // Vite emits every Web Worker the client build bundled into each environment built after it, so the
 // server Workers also received the browser's replica workers and the wa-sqlite.wasm they load.
 // Wrangler uploads every JavaScript and WebAssembly file of a Worker's output as a module, so these
@@ -315,6 +338,7 @@ export default defineConfig(({ command }) => {
       reactDomStreamingRendererOnlyPlugin(),
       lazyServerRouteModulesPlugin(),
       dropUnloadedServerModulesPlugin(),
+      awsSdkFetchRuntimeConfigPlugin(),
       dropLocalDevVarsPlugin(),
       previewServerUrlShortcutPlugin(),
       printPublicBaseUrlPlugin(),

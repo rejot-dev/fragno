@@ -3986,3 +3986,76 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("an agent's Claude runs on Bedrock in its scope's jurisdiction, and anywhere without one", async () => {
+  const claude = "anthropic.claude-opus-5-5";
+  // Each jurisdiction's inference profile, and the region it is called from.
+  const expected = {
+    eu: `eu.${claude} from eu-central-1`,
+    us: `us.${claude} from us-east-1`,
+    none: `global.${claude} from us-east-1`,
+  };
+  const executions = (["eu", "us", null] as const).map((jurisdiction) =>
+    createBackofficeServiceExecution({
+      scope: { kind: "org", orgId: `org-${jurisdiction ?? "anywhere"}`, jurisdiction },
+      service: { type: "automation", id: "bedrock-jurisdiction-scenario" },
+    }),
+  );
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "Bedrock follows the scope's jurisdiction",
+      options: { drain: false },
+      objects: {
+        ...scenarioObjects,
+        PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
+          // Bedrock's catalog names each model once per inference profile.
+          const bedrock = fauxProvider({
+            provider: "amazon-bedrock",
+            models: ["eu", "us", "global"].map((profile) => ({ id: `${profile}.${claude}` })),
+          });
+          bedrock.setResponses([
+            (_context, options, _state, model) =>
+              fauxAssistantMessage(`Ran on ${model.id} from ${options?.env?.AWS_REGION}.`),
+          ]);
+          const models = createModels();
+          models.setProvider(bedrock.provider);
+          return new PiObject({
+            state,
+            runtime,
+            dependencies: createScriptedPiAgentDependencies(models),
+            openStorage: openPiSessionStore,
+            idFromConfig: piAgentIdFromConfig,
+            nowEpochMs,
+          });
+        },
+      },
+      piAvailableModels: [
+        {
+          provider: "amazon-bedrock",
+          modelId: claude,
+          label: "Claude Opus 5.5",
+          contextWindow: 1_000_000,
+          thinkingLevels: ["off"],
+        },
+      ],
+      steps: ({ then }) =>
+        executions.map((execution) =>
+          then.assert(
+            `an agent of ${backofficeScopePathSegment(execution.scope)} answers`,
+            async ({ runtime }) => {
+              await prompt(runtime, execution, { content: "Where do you run?" });
+              await runtime.drain();
+              const jurisdiction =
+                execution.scope.kind === "org" ? execution.scope.jurisdiction : null;
+              const answer = (await view(runtime, execution)).entries.find(
+                (entry) => entry.kind === "pi.assistant",
+              );
+              expect(JSON.stringify(answer)).toContain(
+                `Ran on ${expected[jurisdiction ?? "none"]}.`,
+              );
+            },
+          ),
+        ),
+    }),
+  );
+});
