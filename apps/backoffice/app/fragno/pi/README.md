@@ -51,9 +51,9 @@ supports below it, or else its lowest, since a null `model` and the available mo
 then. The built-in `assistant` has no definition to update, so its prompts choose instead: a
 prompt's `model` is checked against the available models and the efforts each supports, kept on its
 queue item, and named by its turn. A prompt that chooses none keeps the conversation's model, and
-the first one starts the conversation on GPT-6.2 Sol at `medium`, or on the first available model
-where Sol is unavailable, as in scenarios without an OpenAI key. Notifications and compactions keep
-the conversation's model.
+the first one starts the conversation on Claude Sonnet 5.5 at `medium`, or on the first available
+model where Bedrock is not configured, as in scenarios. Notifications and compactions keep the
+conversation's model.
 
 Claude runs on Amazon Bedrock, on Leyway's AWS account, with the access key of the `leyway-bedrock`
 IAM user that `apps/infra` manages (`BEDROCK_AWS_ACCESS_KEY_ID` and
