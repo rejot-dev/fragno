@@ -232,6 +232,14 @@
   margin-left: calc((100% - var(--docs-preview-width)) / 2);
 }
 
+/* Where the main column is little wider than the text's 46rem, as on phones and tablets, enlarging
+   would barely grow the preview, so it is not offered. */
+@container docs (width < 50rem) {
+  .docs-preview-toggle {
+    display: none;
+  }
+}
+
 .docs-preview-caption {
   margin-top: var(--spacing-space-200);
   color: var(--bo-muted-2);

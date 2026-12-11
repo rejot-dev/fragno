@@ -78,8 +78,10 @@ function DocsPreview({ caption, children }: { caption: string; children: ReactNo
             widths so it scales with it. */}
         <IconButton
           label={enlarged ? copy.shrink : copy.enlarge}
-          onClick={() => setEnlarged(!enlarged)}
-          className="absolute top-0 right-0 z-50 size-[5.12cqw] rounded-none rounded-tr-[1cqw] rounded-bl-[0.4cqw] border-b border-l border-(--bo-border) bg-(--bo-panel) transition-opacity duration-150 [@media(hover:hover)]:not-focus-visible:not-group-hover/preview:opacity-0"
+          onClick={() => {
+            setEnlarged(!enlarged);
+          }}
+          className="docs-preview-toggle absolute top-0 right-0 z-50 size-[5.12cqw] rounded-none rounded-tr-[1cqw] rounded-bl-[0.4cqw] border-b border-l border-(--bo-border) bg-(--bo-panel) transition-opacity duration-150 [@media(hover:hover)]:not-focus-visible:not-group-hover/preview:opacity-0"
         >
           <Icon name={enlarged ? "minimize-2" : "maximize-2"} className="size-[max(16px,2cqw)]" />
         </IconButton>

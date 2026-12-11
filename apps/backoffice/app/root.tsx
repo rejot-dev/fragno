@@ -51,7 +51,8 @@ export const meta: Route.MetaFunction = () => {
  * English, the app's.
  */
 function usePageLocale(): Locale {
-  for (const match of [...useMatches()].reverse()) {
+  const matches = useMatches();
+  for (const match of [...matches].reverse()) {
     const data: unknown = match.loaderData;
     if (
       typeof data === "object" &&

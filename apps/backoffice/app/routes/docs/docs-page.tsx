@@ -130,7 +130,7 @@ export default function DocsPageRoute({ loaderData }: Route.ComponentProps) {
           </div>
         </aside>
         {/* A query container, so an enlarged preview knows how far it can widen (docs-page.css). */}
-        <main className="@container min-w-0 flex-1">
+        <main className="@container/docs min-w-0 flex-1">
           <div className="mx-auto max-w-[46rem]">
             {/* Below lg the sidebar folds into a menu above the page. */}
             <details className="docs-menu mb-space-400 rounded-[10px] border border-[var(--bo-border)] lg:hidden">

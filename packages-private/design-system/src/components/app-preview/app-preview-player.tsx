@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { cn } from "../../cn";
 import { Icon, type IconName } from "../icon";
@@ -37,18 +37,23 @@ export function AppPreviewPlayer<Scene>({
   const playheadRef = useRef({ index: 0, elapsed: 0 });
   const [scene, setScene] = useState(() => sceneAt(0, 0));
   const [chapter, setChapter] = useState(0);
-  // Read by the animation loop, which starts once, so callers can pass inline functions.
-  const storyRef = useRef({ chapters, sceneAt, sameScene });
-  storyRef.current = { chapters, sceneAt, sameScene };
-
   const show = (index: number, elapsed: number) => {
-    const story = storyRef.current;
-    const next = story.sceneAt(index, elapsed);
-    setScene((current) => (story.sameScene(current, next) ? current : next));
+    const next = sceneAt(index, elapsed);
+    setScene((current) => (sameScene(current, next) ? current : next));
     setChapter(index);
   };
-  const showRef = useRef(show);
-  showRef.current = show;
+  // Plays `delta` ms on from the playhead. An effect event, so the animation loop, which starts
+  // once, sees this render's story and callers can pass inline functions.
+  const advance = useEffectEvent((delta: number) => {
+    const playhead = playheadRef.current;
+    playhead.elapsed += delta;
+    const duration = chapters[playhead.index]?.durationMs ?? 0;
+    if (playhead.elapsed >= duration) {
+      playhead.elapsed -= duration;
+      playhead.index = (playhead.index + 1) % chapters.length;
+    }
+    show(playhead.index, playhead.elapsed);
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -58,21 +63,11 @@ export function AppPreviewPlayer<Scene>({
     let lastFrameAt: number | null = null;
     let frame: number | null = null;
     const tick = (time: number) => {
-      const playhead = playheadRef.current;
-      const story = storyRef.current;
-      if (lastFrameAt !== null) {
-        // Browsers stop drawing frames in background tabs, so the first frame back can come
-        // minutes later. Playing all that time at once would flick through a chapter per frame;
-        // a gap that long is a pause, as when the preview scrolls away.
-        playhead.elapsed += Math.min(time - lastFrameAt, MAX_FRAME_GAP_MS);
-        const duration = story.chapters[playhead.index]?.durationMs ?? 0;
-        if (playhead.elapsed >= duration) {
-          playhead.elapsed -= duration;
-          playhead.index = (playhead.index + 1) % story.chapters.length;
-        }
-      }
+      // Browsers stop drawing frames in background tabs, so the first frame back can come minutes
+      // later. Playing all that time at once would flick through a chapter per frame; a gap that
+      // long is a pause, as when the preview scrolls away.
+      advance(lastFrameAt === null ? 0 : Math.min(time - lastFrameAt, MAX_FRAME_GAP_MS));
       lastFrameAt = time;
-      showRef.current(playhead.index, playhead.elapsed);
       frame = requestAnimationFrame(tick);
     };
     const observer = new IntersectionObserver(
