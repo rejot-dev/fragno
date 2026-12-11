@@ -36,6 +36,8 @@ import type {
   BackofficeAppPermissionsUpdateResult,
   BackofficeAppTrustUpdateInput,
   BackofficeAppTrustUpdateResult,
+  BackofficeAppPublishersUpdateInput,
+  BackofficeAppPublishersUpdateResult,
   BackofficeAppRegistrationInput,
   BackofficeAppRegistrationResult,
 } from "@/fragno/apps/contracts";
@@ -117,6 +119,9 @@ export type AdminRuntime = {
     input: BackofficeAppPermissionsUpdateInput,
   ): Promise<BackofficeAppPermissionsUpdateResult>;
   updateAppTrust(input: BackofficeAppTrustUpdateInput): Promise<BackofficeAppTrustUpdateResult>;
+  updateAppPublishers(
+    input: BackofficeAppPublishersUpdateInput,
+  ): Promise<BackofficeAppPublishersUpdateResult>;
   listApps(input: BackofficeAppPageInput): Promise<BackofficeAppPage>;
   createAccessCode(input: CreateAccessCodeInput): Promise<AdminAccessCode>;
   listAccessCodes(input: { pageSize: number; cursor: string | null }): Promise<AdminAccessCodePage>;

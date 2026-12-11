@@ -273,11 +273,12 @@ or automatic consent backfill. Reauthorizing after revocation requires a new exp
 ## System admin app runtime tools
 
 `admin.appsCreate` / `admin.apps.create`, `admin.appsUpdateActions` / `admin.apps.update-actions`,
-`admin.appsUpdatePermissions` / `admin.apps.update-permissions`, and `admin.appsUpdateTrust` /
-`admin.apps.update-trust` require the canonical `admin.apps.manage` permission. `admin.appsList` /
-`admin.apps.list` requires `admin.apps.read`. All use the existing authorization kernel and require
-System context; they are unavailable in organization, project, and user contexts. No grants are
-added to ordinary user or organization-member roles.
+`admin.appsUpdatePermissions` / `admin.apps.update-permissions`, `admin.appsUpdateTrust` /
+`admin.apps.update-trust`, and `admin.appsUpdatePublishers` / `admin.apps.update-publishers` (see
+[Trusted publishing](#trusted-publishing)) require the canonical `admin.apps.manage` permission.
+`admin.appsList` / `admin.apps.list` requires `admin.apps.read`. All use the existing authorization
+kernel and require System context; they are unavailable in organization, project, and user contexts.
+No grants are added to ordinary user or organization-member roles.
 
 Creation registers an **existing** Better Auth OAuth client. It does not create credentials or
 install the app. Repeating the same declaration returns the same app ID with `created: false`;
@@ -404,7 +405,7 @@ workspace is offered; one marked `disable-model-invocation: true` is offered to 
 package's agent, whose instructions name its path, reads it (see `app/fragno/pi/README.md`).
 
 A system administrator publishes the app's releases, which the app owns, from their files, which are
-text:
+text, or the app's CI does as a [trusted publisher](#trusted-publishing):
 
 ```bash
 admin.marketplace.publish-app-package --app-id APP_ID --slug books-agent --version 1.0.0 \
@@ -422,6 +423,57 @@ whoever prompts it.
 
 The app's Marketplace is the `MARKETPLACE` object named `app:<appId>`, since a registered app has no
 scope; `marketplaceObject` in `app/fragno/marketplace/owner.ts` addresses every Marketplace.
+
+## Trusted publishing
+
+An app's CI releases the app without an administrator once an administrator trusts it to publish: it
+replaces the app's [actions](#app-actions) and publishes its [packages](#app-packages). A publisher
+is the GitHub Actions jobs of one repository that run in one of its environments, matched on the
+repository's name, in any case, and numeric ID, so a repository created again under the name, or
+transferred, is not trusted. Any workflow in the repository may name the environment, so protect it,
+for example to the default branch. Setting publishers replaces the list; `[]` trusts none:
+
+```bash
+admin.apps.update-publishers --app-id APP_ID --publishers-json \
+  '[{"kind":"github-actions","repository":"acme/crm","repositoryId":"123456789","environment":"production"}]'
+```
+
+`gh api repos/<owner>/<name> --jq .id` prints the repository ID. `admin.apps.list` shows each app's
+publishers; `apps.get` and the other registration reads do not, since who publishes an app is for
+administrators.
+
+A publisher calls `POST /api/v0/publishing/<app slug>/<operationId>` with the identity token GitHub
+issues a job granted `id-token: write`, for the Backoffice origin as its audience
+(`backofficePublishingOperations` in `@leyway/api/v0/publishing`, and
+`createBackofficePublishingClient` with `githubActionsIdTokenCredential`). The router
+(`app/backoffice-api/publishing-router.ts`) verifies it against GitHub's keys
+(`github-actions-oidc.ts`), which it keeps for ten minutes and fetches again at most every 30
+seconds for a token naming a key it lacks, then requires one of the app's publishers to match the
+job's repository and environment; no other app's publishers reach the app. Then:
+
+- `app.get` reads the registration, so a release can compare what administrators keep with what it
+  expects.
+- `app.updateActions` replaces the action declaration as `admin.apps.update-actions` does, except
+  that it never adds an endpoint or moves it: Backoffice sends signed requests there and hands back
+  the answers, so an administrator chooses where. Nor does it start `changeApproval: "automatic"`:
+  installations would then run new actions nobody approved. A declaration an administrator made
+  automatic stays so, and the publisher's changes then apply to every installation at once; a
+  publisher may also make it ask installations.
+- `packages.publish` publishes a release as `admin.marketplace.publish-app-package` does, from
+  System scope, into the app's own Marketplace only. It answers `requested`, or `published` when the
+  release already is.
+- `packages.status` follows a publication by the `workflowInstanceId` `packages.publish` answered:
+  `publishing`, `published`, or `failed` with why, from the System workflow that publishes it, or
+  null when the app's Marketplace has no such publication. A release script polls it before
+  deploying the version that installs the release.
+
+Requested permissions, member reach, and trust stay with administrators: a first-party app's
+installations follow its request without review, so a publisher changing it would change what every
+installation may do. Each change is recorded as a System event from the `publishing` source,
+`app.actionsPublished` or `app.packagePublishRequested`, naming the app as its initiator and the job
+(repository, environment, ref, commit, run, and actor) in its payload. A retried call that changes
+nothing records nothing. `app/backoffice-api/trusted-publishing.scenario.test.ts` covers the flow
+and its refusals.
 
 ## First-party apps
 
@@ -738,15 +790,15 @@ const registry = runtime.objects.apps.singleton().commands;
 const installations = runtime.objects.appInstallations.for(owner).commands;
 ```
 
-| Object   | Command                                                                                                                                                                    | Registry access                                           |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Registry | `registerApp`, `updateAppActions`, `updateAppPermissions`, `updateAppTrust`, `getApp`, `getAppByOAuthClientId`, `getAppBySlug`, `listApps`, `listFirstPartyOAuthClientIds` | Own local database                                        |
-| Owner    | `installApp`                                                                                                                                                               | Resolve declaration and projects before local transaction |
-| Owner    | `updateInstallationAccess`                                                                                                                                                 | Resolve declaration and projects before local transaction |
-| Owner    | `approveActions`, `getAppConnection`                                                                                                                                       | Resolve declaration before local reads and writes         |
-| Owner    | `callAppEndpoint`                                                                                                                                                          | Resolve declaration, then sign through Auth and send      |
-| Owner    | `claimInstallation`                                                                                                                                                        | None                                                      |
-| Owner    | `getInstallation`, `listInstallations`, `uninstallApp`                                                                                                                     | None                                                      |
+| Object   | Command                                                                                                                                                                                                                                    | Registry access                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Registry | `registerApp`, `updateAppActions`, `publishAppActions`, `updateAppPermissions`, `updateAppTrust`, `updateAppPublishers`, `getApp`, `getAppByOAuthClientId`, `getAppBySlug`, `getAppPublishing`, `listApps`, `listFirstPartyOAuthClientIds` | Own local database                                        |
+| Owner    | `installApp`                                                                                                                                                                                                                               | Resolve declaration and projects before local transaction |
+| Owner    | `updateInstallationAccess`                                                                                                                                                                                                                 | Resolve declaration and projects before local transaction |
+| Owner    | `approveActions`, `getAppConnection`                                                                                                                                                                                                       | Resolve declaration before local reads and writes         |
+| Owner    | `callAppEndpoint`                                                                                                                                                                                                                          | Resolve declaration, then sign through Auth and send      |
+| Owner    | `claimInstallation`                                                                                                                                                                                                                        | None                                                      |
+| Owner    | `getInstallation`, `listInstallations`, `uninstallApp`                                                                                                                                                                                     | None                                                      |
 
 Slugs are immutable, and apps cannot be deleted in this scaffold. Requested permissions change in
 place, and each installation stores the grants its owner approved. Action declarations change by

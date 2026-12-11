@@ -6,6 +6,7 @@ import type {
   AppTrust,
 } from "@leyway/api/v0/apps";
 import type { BackofficeProvisioningPermission } from "@leyway/api/v0/provisioning";
+import type { AppPublisher } from "@leyway/api/v0/publishing";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 /** The singleton registry owns registrations only; organization grants live in separate objects. */
@@ -88,6 +89,13 @@ export const appsFragmentSchema = schema("apps", (s) =>
           AppMemberReach["kind"],
           AppMemberReach["kind"]
         >,
+      ),
+    )
+    .alterTable("app", (t) =>
+      // Null for apps registered before trusted publishing, which trusted none.
+      t.addColumn(
+        "publishers",
+        column("json").nullable() as Column<"json", AppPublisher[] | null, AppPublisher[] | null>,
       ),
     ),
 );

@@ -59,6 +59,9 @@ describe("admin runtime tools", () => {
       updateAppTrust: async () => {
         throw new Error("unexpected app trust update");
       },
+      updateAppPublishers: async () => {
+        throw new Error("unexpected app publisher update");
+      },
       askOrganizationProjectsForWiring: async () => {
         throw new Error("unexpected request for project wiring");
       },

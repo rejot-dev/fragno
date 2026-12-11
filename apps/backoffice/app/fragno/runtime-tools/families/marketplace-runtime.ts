@@ -32,7 +32,7 @@ import {
   resolveMarketplaceIngestionPackageVersion,
 } from "@/fragno/automation/marketplace-ingestions";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
-import { captureBundledMarketplaceRelease } from "@/fragno/marketplace/bundled-release";
+import { publishAppPackage } from "@/fragno/marketplace/app-package-publishing";
 import type {
   MarketplaceAppPackagePublishInput,
   MarketplaceAppPackagePublishResult,
@@ -249,36 +249,12 @@ export function createMarketplaceRuntime({
         .singleton()
         .commands.requestStaticMarketplacePublications(input);
     },
-    async publishAppPackage({ appId, files, ...identity }) {
+    async publishAppPackage({ appId, ...release }) {
       const app = await objects.apps.singleton().commands.getApp({ appId });
       if (!app) {
         throw new BackofficeOperationError("not_found", `App '${appId}' is not registered.`);
       }
-      const release = await captureBundledMarketplaceRelease({
-        ...identity,
-        owner: {
-          scope: { kind: "registered-app", appId, slug: app.slug },
-          publisherName:
-            app.trust.kind === "first-party" ? app.trust.branding.displayName : app.slug,
-        },
-        files,
-      });
-      const result = await marketplaceObject(objects, {
-        kind: "app",
-        appId,
-      }).commands.publishRelease(
-        { release, dryRun: false, skipAuthorCheck: false, skipVersionCheck: false },
-        { execution, propagationContext: null },
-      );
-      if (result.state === "preview") {
-        throw new Error("Publishing an app package previewed it instead.");
-      }
-      return {
-        listingId: release.listingId,
-        version: release.version,
-        state: result.state,
-        workflowInstanceId: result.workflowInstanceId,
-      };
+      return (await publishAppPackage({ objects, execution, app, release })).result;
     },
   };
 }

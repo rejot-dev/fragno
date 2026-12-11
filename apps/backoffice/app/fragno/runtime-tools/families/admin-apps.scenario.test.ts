@@ -205,7 +205,7 @@ describe("admin app runtime tool SQLite scenarios", () => {
             assert.equal(listed.exitCode, 0, listed.stderr);
             assert.equal(
               listed.stdout,
-              `Backoffice apps (1):\nApp ID: ${app.id}\n  Slug: accounting\n  OAuth client ID: ${config.clientId}\n  Requested permissions: none\n  Members' personal workspaces: no\n  Actions: none (revision 1)\n  Trust: third-party\n  Created at: ${app.createdAt}\nMore results: no\nNext cursor: none\n`,
+              `Backoffice apps (1):\nApp ID: ${app.id}\n  Slug: accounting\n  OAuth client ID: ${config.clientId}\n  Requested permissions: none\n  Members' personal workspaces: no\n  Actions: none (revision 1)\n  Trust: third-party\n  Publishers: none\n  Created at: ${app.createdAt}\nMore results: no\nNext cursor: none\n`,
             );
             const printed = await bash.exec(`${command} --print appId`);
             assert.equal(printed.exitCode, 0, printed.stderr);
@@ -275,6 +275,7 @@ describe("admin app runtime tool SQLite scenarios", () => {
                 actions: { kind: "none" },
                 actionsRevision: 1,
                 trust: { kind: "third-party" },
+                publishers: [],
                 createdAt: expect.any(String),
               },
             ]);

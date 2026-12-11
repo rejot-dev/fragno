@@ -1156,6 +1156,45 @@
     ]
   },
   {
+    "command": "admin.apps.update-publishers",
+    "summary": "admin.apps.update-publishers sets which CI jobs may publish an app (System administrators only).",
+    "options": [
+      {
+        "name": "app-id",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "id",
+        "description": "Registered Backoffice app ID"
+      },
+      {
+        "name": "publishers-json",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "json",
+        "description": "JSON array of publishers, [] for none: {\"kind\":\"github-actions\",\"repository\":\"owner/name\",\"repositoryId\":\"<gh api repos/owner/name --jq .id>\",\"environment\":\"production\"}"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "admin.oauth-clients.create",
     "summary": "admin.oauth-clients.create creates an OAuth web or native client owned by the current System administrator. Store confidential client secrets securely; creation is not idempotent.",
     "options": [

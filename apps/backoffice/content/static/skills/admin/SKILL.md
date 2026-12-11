@@ -80,6 +80,16 @@ from (`packages.install` with `visibility: "app"`). The app owns the listing,
 `app:<app slug>#<slug>`, and only the app uninstalls it while it is installed. Versions are
 immutable there too: publish a changed package as a new version.
 
+To let an app's CI publish those releases and replace the app's actions without you, trust its
+GitHub Actions jobs with
+`admin.apps.update-publishers --app-id APP_ID --publishers-json '[{"kind":"github-actions","repository":"owner/name","repositoryId":"ID","environment":"production"}]'`.
+Ask the app's developer for the repository and environment, and to protect that environment;
+`gh api repos/<owner>/<name> --jq .id` prints the ID. The app's action endpoint, requested
+permissions, and trust stay yours to change. Publishers' action changes wait for each installation's
+approval, unless you made the app's actions automatic: then they apply everywhere at once.
+`admin.apps.list` shows each app's publishers, and `events.list` in System scope the `publishing`
+events their releases record.
+
 Workspace manifests and bundled System entries are capture adapters for the same release publisher.
 Both freeze ownership, metadata, and file bytes before enqueueing `marketplace-package-publish`.
 Replacements atomically write the complete file set and remove omitted files, then update the

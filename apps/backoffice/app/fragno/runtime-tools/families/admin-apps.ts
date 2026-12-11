@@ -12,6 +12,8 @@ import {
   backofficeAppPageSchema,
   backofficeAppPermissionsUpdateInputSchema,
   backofficeAppPermissionsUpdateResultSchema,
+  backofficeAppPublishersUpdateInputSchema,
+  backofficeAppPublishersUpdateResultSchema,
   backofficeAppRegistrationInputSchema,
   backofficeAppRegistrationResultSchema,
   backofficeAppTrustUpdateInputSchema,
@@ -285,6 +287,60 @@ const updateAppTrustTool = defineBackofficeRuntimeTool({
   },
 });
 
+const updateAppPublishersTool = defineBackofficeRuntimeTool({
+  id: "admin.apps.update-publishers",
+  namespace: "admin",
+  name: "appsUpdatePublishers",
+  activity: { label: "Update app publishers", target: (input) => input.appId },
+  description:
+    "Set which CI jobs may publish a registered app without an administrator, through the publishing API: replace its actions at the endpoint you set, and publish its Marketplace packages. Installations approve each changed declaration, unless you made it automatic (changeApproval automatic): then a publisher's changes apply to every installation at once. A publisher never adds or moves the endpoint, nor makes a declaration automatic. A GitHub Actions publisher is the jobs of one repository that run in one of its environments; protect that environment, as any workflow in the repository may name it. Requested permissions and trust stay with administrators.",
+  requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsManage],
+  inputSchema: backofficeAppPublishersUpdateInputSchema,
+  outputSchema: backofficeAppPublishersUpdateResultSchema,
+  execute: async (input, context: AdminSystemToolContext) =>
+    await requireSystemAdminRuntime(context, "app management").updateAppPublishers(input),
+  adapters: {
+    bash: {
+      command: "admin.apps.update-publishers",
+      help: {
+        summary:
+          "admin.apps.update-publishers sets which CI jobs may publish an app (System administrators only).",
+        options: [
+          {
+            name: "app-id",
+            required: true,
+            valueRequired: true,
+            valueName: "id",
+            description: "Registered Backoffice app ID",
+          },
+          {
+            name: "publishers-json",
+            required: true,
+            valueRequired: true,
+            valueName: "json",
+            description:
+              'JSON array of publishers, [] for none: {"kind":"github-actions","repository":"owner/name","repositoryId":"<gh api repos/owner/name --jq .id>","environment":"production"}',
+          },
+        ],
+        examples: [
+          'admin.apps.update-publishers --app-id APP_ID --publishers-json \'[{"kind":"github-actions","repository":"acme/crm","repositoryId":"123456789","environment":"production"}]\'',
+        ],
+      },
+      parse: defineCliArgsParser("admin.apps.update-publishers", {
+        appId: { kind: "string", required: true },
+        publishers: { kind: "json", option: "publishers-json", required: true },
+      }),
+      format: (result, options) =>
+        options.format === "json" || options.print
+          ? { data: result }
+          : {
+              data: result,
+              stdout: result.changed ? "Updated app publishers.\n" : "App publishers unchanged.\n",
+            },
+    },
+  },
+});
+
 const listAppsTool = defineBackofficeRuntimeTool({
   id: "admin.apps.list",
   namespace: "admin",
@@ -339,6 +395,7 @@ const listAppsTool = defineBackofficeRuntimeTool({
             `  Members' personal workspaces: ${app.requestedMemberReach.kind === "consenting" ? "asks organizations" : "no"}`,
             `  Actions: ${app.actions.kind === "none" ? "none" : `${app.actions.actions.map(({ id }) => id).join(", ")} at ${app.actions.endpointUrl}`} (revision ${app.actionsRevision})`,
             `  Trust: ${app.trust.kind === "third-party" ? "third-party" : `first-party as ${app.trust.branding.displayName}, provisioning ${app.trust.provisioningPermissions.join(", ") || "none"}`}`,
+            `  Publishers: ${app.publishers.map((publisher) => `GitHub Actions in ${publisher.repository} (${publisher.repositoryId}), environment ${publisher.environment}`).join("; ") || "none"}`,
             `  Created at: ${app.createdAt}`,
           ].join("\n"),
         );
@@ -366,4 +423,5 @@ export const adminAppsRuntimeTools = [
   updateAppActionsTool,
   updateAppPermissionsTool,
   updateAppTrustTool,
+  updateAppPublishersTool,
 ] as const;

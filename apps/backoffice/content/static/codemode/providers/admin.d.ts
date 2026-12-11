@@ -109,6 +109,13 @@ type AdminCodemodeProvider = {
    */
   appsUpdateTrust(input: AdminAppsUpdateTrustInput): Promise<AdminAppsUpdateTrustOutput>;
   /**
+   * Set which CI jobs may publish a registered app without an administrator, through the publishing API: replace its actions at the endpoint you set, and publish its Marketplace packages. Installations approve each changed declaration, unless you made it automatic (changeApproval automatic): then a publisher's changes apply to every installation at once. A publisher never adds or moves the endpoint, nor makes a declaration automatic. A GitHub Actions publisher is the jobs of one repository that run in one of its environments; protect that environment, as any workflow in the repository may name it. Requested permissions and trust stay with administrators.
+   * Requires `admin.apps.manage`.
+   */
+  appsUpdatePublishers(
+    input: AdminAppsUpdatePublishersInput,
+  ): Promise<AdminAppsUpdatePublishersOutput>;
+  /**
    * Create an Auth-owned authorization-code OAuth web or native client for the current System administrator. Confidential clients return an initial secret and may use client credentials; public clients use PKCE without a secret. Does not register or install a Backoffice app.
    * Requires `admin.oauth-clients.manage`.
    */
@@ -434,19 +441,14 @@ type AppBranding = {
   /** Where people ask for help signing in. */
   supportUrl: string;
 };
-type BackofficeApp = {
-  id: string;
-  /** Unique, permanent name for the app; its integration connection is app#<slug>, e.g. app#bookkeeping. */
-  slug: string;
-  oauthClientId: string;
-  requestedPermissions: BackofficePermissionRequirement[];
-  requestedMemberReach: AppMemberReach;
-  actions: AppActionsDeclaration;
-  /** Increments whenever the app's action declaration changes. */
-  actionsRevision: number;
-  trust: AppTrust;
-  /** ISO 8601 datetime string. */
-  createdAt: string;
+type AppPublisher = {
+  kind: "github-actions";
+  /** The repository as owner/name, in any case. Renaming or transferring it stops its publishing until an administrator updates this. */
+  repository: string;
+  /** GitHub's numeric ID of the repository (`gh api repos/<owner>/<name> --jq .id`). A repository deleted and created again under the same name gets another. */
+  repositoryId: string;
+  /** The GitHub environment the job runs in, exactly as the workflow names it. */
+  environment: string;
 };
 type BackofficeOAuthClientCreateInput = {
   name: string;
@@ -504,6 +506,12 @@ type BackofficeOAuthClientRotateSecretInput = {
 type BackofficeOAuthClientRotateSecretResult = {
   clientId: string;
   clientSecret: string;
+};
+type AppPackagePublishResult = {
+  listingId: string;
+  version: string;
+  state: "requested" | "published";
+  workflowInstanceId: string;
 };
 type AdminOrgCreateInput = {
   name: string;
@@ -695,7 +703,21 @@ type AdminAppsListInput = {
   cursor?: string | null;
 };
 type AdminAppsListOutput = {
-  apps: BackofficeApp[];
+  apps: {
+    id: string;
+    /** Unique, permanent name for the app; its integration connection is app#<slug>, e.g. app#bookkeeping. */
+    slug: string;
+    oauthClientId: string;
+    requestedPermissions: BackofficePermissionRequirement[];
+    requestedMemberReach: AppMemberReach;
+    actions: AppActionsDeclaration;
+    /** Increments whenever the app's action declaration changes. */
+    actionsRevision: number;
+    trust: AppTrust;
+    /** ISO 8601 datetime string. */
+    createdAt: string;
+    publishers: AppPublisher[];
+  }[];
   nextCursor: string | null;
   hasNextPage: boolean;
 };
@@ -720,6 +742,13 @@ type AdminAppsUpdateTrustInput = {
   trust: AppTrust;
 };
 type AdminAppsUpdateTrustOutput = {
+  changed: boolean;
+};
+type AdminAppsUpdatePublishersInput = {
+  appId: string;
+  publishers: AppPublisher[];
+};
+type AdminAppsUpdatePublishersOutput = {
   changed: boolean;
 };
 type AdminOauthClientsCreateInput = BackofficeOAuthClientCreateInput;
@@ -1048,7 +1077,7 @@ type AdminMarketplacePushStaticOutput = {
   )[];
 };
 type AdminMarketplacePublishAppPackageInput = {
-  appId: string;
+  /** The package; its listing ID is app:<app slug>#<slug>. */
   slug: string;
   version: string;
   metadata: {
@@ -1058,13 +1087,10 @@ type AdminMarketplacePublishAppPackageInput = {
     tags?: string[];
     category: "communication" | "developer-tools" | "operations" | "productivity" | "reporting";
   };
+  /** File contents by package-relative path, such as `.marketplace/installation.json`. */
   files: {
     [key: string]: string;
   };
+  appId: string;
 };
-type AdminMarketplacePublishAppPackageOutput = {
-  listingId: string;
-  version: string;
-  state: "requested" | "published";
-  workflowInstanceId: string;
-};
+type AdminMarketplacePublishAppPackageOutput = AppPackagePublishResult;

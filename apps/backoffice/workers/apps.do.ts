@@ -5,12 +5,16 @@ import type {
   BackofficeAppsCommands,
   BackofficeAppRegistrationInput,
   BackofficeAppRegistrationResult,
+  BackofficeAppActionsPublishInput,
   BackofficeAppActionsUpdateInput,
   BackofficeAppActionsUpdateResult,
   BackofficeAppPermissionsUpdateInput,
   BackofficeAppPermissionsUpdateResult,
   BackofficeAppTrustUpdateInput,
   BackofficeAppTrustUpdateResult,
+  BackofficeAppPublishersUpdateInput,
+  BackofficeAppPublishersUpdateResult,
+  BackofficeAppPublishing,
   BackofficeAppOAuthClientLookupInput,
   BackofficeAppSlugLookupInput,
   BackofficeAppPageInput,
@@ -59,6 +63,18 @@ export class Apps extends DurableObject<CloudflareEnv> implements BackofficeApps
     return this.#object.updateAppTrust(input);
   }
 
+  updateAppPublishers(
+    input: BackofficeAppPublishersUpdateInput,
+  ): Promise<BackofficeAppOperationResult<BackofficeAppPublishersUpdateResult>> {
+    return this.#object.updateAppPublishers(input);
+  }
+
+  publishAppActions(
+    input: BackofficeAppActionsPublishInput,
+  ): Promise<BackofficeAppOperationResult<BackofficeAppActionsUpdateResult>> {
+    return this.#object.publishAppActions(input);
+  }
+
   listFirstPartyOAuthClientIds(): Promise<string[]> {
     return this.#object.listFirstPartyOAuthClientIds();
   }
@@ -73,6 +89,10 @@ export class Apps extends DurableObject<CloudflareEnv> implements BackofficeApps
 
   getAppBySlug(input: BackofficeAppSlugLookupInput): Promise<BackofficeApp | null> {
     return this.#object.getAppBySlug(input);
+  }
+
+  getAppPublishing(input: BackofficeAppSlugLookupInput): Promise<BackofficeAppPublishing | null> {
+    return this.#object.getAppPublishing(input);
   }
 
   listApps(

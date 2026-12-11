@@ -18,7 +18,11 @@ import type {
   PackageInstallStatus,
   PackagesImportLegacyInput,
 } from "@leyway/api/v0/marketplace";
-import { marketplaceIngestionRequestInputSchema } from "@leyway/api/v0/marketplace";
+import {
+  marketplaceIngestionRequestInputSchema,
+  type MarketplaceScope,
+} from "@leyway/api/v0/marketplace";
+import type { AppPackagePublicationStatus } from "@leyway/api/v0/publishing";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -31,6 +35,7 @@ import {
 } from "@leyway/api/v0/shared/scope";
 import type { AcceptedShare, Share, SharedContents } from "@leyway/api/v0/shares";
 import { RpcTarget } from "cloudflare:workers";
+import { z } from "zod";
 
 import { decodeCursor, type Cursor } from "@fragno-dev/db";
 
@@ -150,7 +155,11 @@ import type {
   MarketplaceStaticPublicationResult,
 } from "@/fragno/marketplace/contracts";
 import { MarketplaceListingArchivedError } from "@/fragno/marketplace/definition";
-import { marketplaceListingId, marketplaceObject } from "@/fragno/marketplace/owner";
+import {
+  marketplaceListingId,
+  marketplaceObject,
+  marketplaceScopesEqual,
+} from "@/fragno/marketplace/owner";
 import {
   assertPackagePermissionsApproved,
   readMarketplacePackageDeclaration,
@@ -1264,6 +1273,68 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
         return { ...release, status: "complete", installer };
       case "failed":
         return { ...release, status: described.workflowStatus, error: described.error, installer };
+    }
+
+    throw new Error("Unsupported marketplace workflow state.");
+  }
+
+  async getMarketplacePublicationStatus(input: {
+    workflowInstanceId: string;
+    marketplace: MarketplaceScope;
+  }): Promise<AppPackagePublicationStatus | null> {
+    const scope = this.#requireScope();
+    if (scope.kind !== "system") {
+      throw new Error("Marketplace publication requires the System Automations object.");
+    }
+    await this.#ensureConfigured({ scope });
+    const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
+    const { services } = runtime.workflowsFragment;
+    let publication;
+    try {
+      publication = await runtime.workflowsFragment.callServices(
+        () =>
+          [
+            services.getInstanceStatus(
+              MARKETPLACE_PACKAGE_PUBLISH_WORKFLOW_NAME,
+              input.workflowInstanceId,
+            ),
+            services.getInstanceMetadata(
+              MARKETPLACE_PACKAGE_PUBLISH_WORKFLOW_NAME,
+              input.workflowInstanceId,
+            ),
+          ] as const,
+      );
+    } catch (error) {
+      if (error instanceof WorkflowInstanceNotFoundError) {
+        return null;
+      }
+      throw error;
+    }
+    const [status, metadata] = publication;
+    const { intent } = z
+      .object({ request: marketplacePackagePublishRequestSchema })
+      .parse(metadata.params).request;
+    // Every Marketplace publishes through System; another's runs are not the caller's to read.
+    if (!marketplaceScopesEqual(intent.marketplace, input.marketplace)) {
+      return null;
+    }
+    const release = { listingId: intent.release.listingId, version: intent.release.version };
+    const described = describeExistingMarketplaceWorkflow({
+      operation: {
+        label: "publication",
+        failedErrorName: "MarketplacePublicationFailed",
+        terminatedErrorName: "MarketplacePublicationTerminated",
+      },
+      status,
+      workflowInstanceId: input.workflowInstanceId,
+    });
+    switch (described.state) {
+      case "pending":
+        return { ...release, state: "publishing" };
+      case "complete":
+        return { ...release, state: "published" };
+      case "failed":
+        return { ...release, state: "failed", error: described.error };
     }
 
     throw new Error("Unsupported marketplace workflow state.");

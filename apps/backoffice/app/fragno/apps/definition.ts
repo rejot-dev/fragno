@@ -12,6 +12,7 @@ import {
   backofficeProvisioningPermissionSchema,
   type BackofficeProvisioningPermission,
 } from "@leyway/api/v0/provisioning";
+import type { AppPublisher } from "@leyway/api/v0/publishing";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 
 import { defineFragment } from "@fragno-dev/core";
@@ -20,6 +21,7 @@ import { decodeCursor, withDatabase } from "@fragno-dev/db";
 import { knownBackofficePermissions } from "@/backoffice-runtime/stored-permissions";
 
 import type {
+  BackofficeAppActionsPublishInput,
   BackofficeAppActionsUpdateInput,
   BackofficeAppActionsUpdateResult,
   BackofficeAppOAuthClientLookupInput,
@@ -27,6 +29,9 @@ import type {
   BackofficeAppPageInput,
   BackofficeAppPermissionsUpdateInput,
   BackofficeAppPermissionsUpdateResult,
+  BackofficeAppPublishersUpdateInput,
+  BackofficeAppPublishersUpdateResult,
+  BackofficeAppPublishing,
   BackofficeAppRegistrationInput,
   BackofficeAppRegistrationResult,
   BackofficeAppSlugLookupInput,
@@ -120,6 +125,39 @@ function toBackofficeApp(
   };
 }
 
+/** Publishers are a set, so their order does not matter. */
+function appPublishersEqual(left: readonly AppPublisher[], right: readonly AppPublisher[]) {
+  return (
+    left.length === right.length &&
+    left.every((publisher) => right.some((other) => isDeepStrictEqual(publisher, other)))
+  );
+}
+
+/**
+ * What a publisher may not change about an app's actions, which administrators decide: where they
+ * are sent, since Backoffice sends signed requests there and hands back the answers, and whether
+ * later revisions apply without installations' approval, which a publisher may keep or drop but
+ * never start. Null when the change is the publisher's to make.
+ */
+function reservedActionsChange(
+  current: AppActionsDeclaration,
+  next: AppActionsDeclaration,
+): string | null {
+  if (next.kind === "none") {
+    return null;
+  }
+  if (current.kind === "none") {
+    return "Only a Leyway administrator gives an app an action endpoint.";
+  }
+  if (next.endpointUrl !== current.endpointUrl) {
+    return `Only a Leyway administrator moves an app's action endpoint; publish the declaration with endpointUrl ${current.endpointUrl}.`;
+  }
+  if (next.changeApproval === "automatic" && current.changeApproval !== "automatic") {
+    return "Only a Leyway administrator lets an app's action changes apply without installations' approval; publish the declaration with changeApproval installation.";
+  }
+  return null;
+}
+
 type StoredApp = { id: { externalId: string }; slug: string | null };
 
 /**
@@ -171,9 +209,10 @@ function decodeAppRegistryCursor(input: BackofficeAppPageInput) {
 }
 
 /**
- * Slugs are immutable. Action declarations change only through updateAppActions, which bumps the
- * revision that installations approve, requested permissions only through updateAppPermissions,
- * and trust only through updateAppTrust.
+ * Slugs are immutable. Action declarations change only through updateAppActions, or a trusted
+ * publisher's publishAppActions, which bump the revision that installations approve; requested
+ * permissions only through updateAppPermissions, trust only through updateAppTrust, and
+ * publishers only through updateAppPublishers.
  */
 export const appsFragmentDefinition = defineFragment("apps")
   .extend(withDatabase(appsFragmentSchema))
@@ -289,6 +328,35 @@ export const appsFragmentDefinition = defineFragment("apps")
           .build();
       },
 
+      /** As updateAppActions, for a trusted publisher, which never makes the changes administrators keep. */
+      publishAppActions: function (input: BackofficeAppActionsPublishInput) {
+        return this.serviceTx(appsFragmentSchema)
+          .retrieve((uow) =>
+            uow.findFirst("app", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", input.appId)),
+            ),
+          )
+          .mutate(({ uow, retrieveResult: [app] }): BackofficeAppActionsUpdateResult => {
+            if (!app) {
+              throw new BackofficeAppDomainError("APP_NOT_FOUND", "Backoffice app was not found.");
+            }
+            const current = app.actions ?? { kind: "none" };
+            if (isDeepStrictEqual(current, input.actions)) {
+              return { actionsRevision: app.actionsRevision, changed: false };
+            }
+            const reserved = reservedActionsChange(current, input.actions);
+            if (reserved !== null) {
+              throw new BackofficeAppDomainError("APP_ACTIONS_CHANGE_RESERVED", reserved);
+            }
+            const actionsRevision = app.actionsRevision + 1;
+            uow.update("app", app.id, (b) =>
+              b.set({ actions: input.actions, actionsRevision }).check(),
+            );
+            return { actionsRevision, changed: true };
+          })
+          .build();
+      },
+
       /**
        * A third-party installation stores its own grants and member reach, so changing the request
        * never widens one.
@@ -338,6 +406,26 @@ export const appsFragmentDefinition = defineFragment("apps")
               return { changed: false };
             }
             uow.update("app", app.id, (b) => b.set(toStoredAppTrust(input.trust)).check());
+            return { changed: true };
+          })
+          .build();
+      },
+
+      updateAppPublishers: function (input: BackofficeAppPublishersUpdateInput) {
+        return this.serviceTx(appsFragmentSchema)
+          .retrieve((uow) =>
+            uow.findFirst("app", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", input.appId)),
+            ),
+          )
+          .mutate(({ uow, retrieveResult: [app] }): BackofficeAppPublishersUpdateResult => {
+            if (!app) {
+              throw new BackofficeAppDomainError("APP_NOT_FOUND", "Backoffice app was not found.");
+            }
+            if (appPublishersEqual(app.publishers ?? [], input.publishers)) {
+              return { changed: false };
+            }
+            uow.update("app", app.id, (b) => b.set({ publishers: input.publishers }).check());
             return { changed: true };
           })
           .build();
@@ -398,6 +486,22 @@ export const appsFragmentDefinition = defineFragment("apps")
           .build();
       },
 
+      getAppPublishing: function (input: BackofficeAppSlugLookupInput) {
+        return this.serviceTx(appsFragmentSchema)
+          .retrieve((uow) =>
+            uow
+              .findFirst("app", (b) =>
+                b.whereIndex("idx_app_slug", (eb) => eb("slug", "=", input.slug)),
+              )
+              .findFirst("app", (b) => b.whereIndex("primary", (eb) => eb("id", "=", input.slug))),
+          )
+          .transformRetrieve(([bySlug, byId]): BackofficeAppPublishing | null => {
+            const app = appAddressedBy(bySlug, byId);
+            return app ? { app: toBackofficeApp(app), publishers: app.publishers ?? [] } : null;
+          })
+          .build();
+      },
+
       listApps: function (input: BackofficeAppPageInput) {
         const cursor = decodeAppRegistryCursor(input);
         return this.serviceTx(appsFragmentSchema)
@@ -412,7 +516,10 @@ export const appsFragmentDefinition = defineFragment("apps")
           )
           .transformRetrieve(
             ([page]): BackofficeAppPage => ({
-              apps: page.items.map(toBackofficeApp),
+              apps: page.items.map((app) => ({
+                ...toBackofficeApp(app),
+                publishers: app.publishers ?? [],
+              })),
               nextCursor: page.cursor?.encode() ?? null,
               hasNextPage: page.hasNextPage,
             }),

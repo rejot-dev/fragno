@@ -11,6 +11,12 @@ import {
   appTrustSchema,
   backofficeAppLookupInputSchema,
 } from "@leyway/api/v0/apps";
+import {
+  type AppPublisher,
+  appActionsPublishInputSchema,
+  appPublisherSchema,
+  appPublishersSchema,
+} from "@leyway/api/v0/publishing";
 import { isPrincipalOnlyPermission } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
@@ -83,6 +89,35 @@ export type BackofficeAppTrustUpdateInput = z.infer<typeof backofficeAppTrustUpd
 export const backofficeAppTrustUpdateResultSchema = z.strictObject({ changed: z.boolean() });
 export type BackofficeAppTrustUpdateResult = z.infer<typeof backofficeAppTrustUpdateResultSchema>;
 
+/** Who may publish the app is set in place, like its trust. */
+export const backofficeAppPublishersUpdateInputSchema = z.lazy(() =>
+  backofficeAppLookupInputSchema._zod.innerType.extend({ publishers: appPublishersSchema }),
+);
+export type BackofficeAppPublishersUpdateInput = z.infer<
+  typeof backofficeAppPublishersUpdateInputSchema
+>;
+
+export const backofficeAppPublishersUpdateResultSchema = z.strictObject({ changed: z.boolean() });
+export type BackofficeAppPublishersUpdateResult = z.infer<
+  typeof backofficeAppPublishersUpdateResultSchema
+>;
+
+/**
+ * A publisher replaces the app's actions as an administrator would, except that it never adds or
+ * moves their endpoint, nor makes later revisions apply without installations' approval.
+ */
+export const backofficeAppActionsPublishInputSchema = z.lazy(() =>
+  backofficeAppLookupInputSchema._zod.innerType.extend(
+    appActionsPublishInputSchema._zod.innerType.shape,
+  ),
+);
+export type BackofficeAppActionsPublishInput = z.infer<
+  typeof backofficeAppActionsPublishInputSchema
+>;
+
+/** The app a publishing request names, with the publishers it trusts. */
+export type BackofficeAppPublishing = { app: BackofficeApp; publishers: AppPublisher[] };
+
 /** Auth resolves the app behind a verified OAuth client; the client ID is never caller-chosen. */
 export const backofficeAppOAuthClientLookupInputSchema = z.strictObject({
   oauthClientId: z.string().min(1).max(191),
@@ -109,9 +144,16 @@ export const backofficeAppPageInputSchema = z.strictObject({
 });
 export type BackofficeAppPageInput = z.infer<typeof backofficeAppPageInputSchema>;
 
-/** App listings contain registrations, never OAuth credentials or organization grants. */
+/**
+ * App listings contain registrations, never OAuth credentials or organization grants. Who may
+ * publish an app is for administrators, so only their listing includes it.
+ */
 export const backofficeAppPageSchema = z.strictObject({
-  apps: z.array(backofficeAppSchema),
+  apps: z.array(
+    z.lazy(() =>
+      backofficeAppSchema._zod.innerType.extend({ publishers: z.array(appPublisherSchema) }),
+    ),
+  ),
   nextCursor: z.string().nullable(),
   hasNextPage: z.boolean(),
 });
@@ -131,10 +173,17 @@ export type BackofficeAppsCommands = {
   updateAppTrust(
     input: BackofficeAppTrustUpdateInput,
   ): Promise<BackofficeAppOperationResult<BackofficeAppTrustUpdateResult>>;
+  updateAppPublishers(
+    input: BackofficeAppPublishersUpdateInput,
+  ): Promise<BackofficeAppOperationResult<BackofficeAppPublishersUpdateResult>>;
+  publishAppActions(
+    input: BackofficeAppActionsPublishInput,
+  ): Promise<BackofficeAppOperationResult<BackofficeAppActionsUpdateResult>>;
   /** Auth hides and protects the OAuth consents of these clients. */
   listFirstPartyOAuthClientIds(): Promise<string[]>;
   getApp(input: BackofficeAppLookupInput): Promise<BackofficeApp | null>;
   getAppByOAuthClientId(input: BackofficeAppOAuthClientLookupInput): Promise<BackofficeApp | null>;
   getAppBySlug(input: BackofficeAppSlugLookupInput): Promise<BackofficeApp | null>;
+  getAppPublishing(input: BackofficeAppSlugLookupInput): Promise<BackofficeAppPublishing | null>;
   listApps(input: BackofficeAppPageInput): Promise<BackofficeAppOperationResult<BackofficeAppPage>>;
 };

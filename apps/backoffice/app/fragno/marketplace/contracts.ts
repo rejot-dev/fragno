@@ -12,6 +12,11 @@ import {
   marketplaceVersionPageFields,
   marketplaceVersionSchema,
 } from "@leyway/api/v0/marketplace";
+import {
+  type AppPackagePublishResult,
+  appPackagePublishInputSchema,
+  appPackagePublishResultSchema,
+} from "@leyway/api/v0/publishing";
 import { z } from "zod";
 
 import { marketplaceListingId, marketplaceVersionId } from "./owner";
@@ -197,30 +202,18 @@ export type MarketplaceStaticPublicationResult = z.infer<
  * A release an administrator publishes into a registered app's Marketplace, from its files. System
  * owns it, since the app has no organization to publish as.
  */
-export const marketplaceAppPackagePublishInputSchema = z.strictObject({
-  appId: z.string().trim().min(1),
-  slug: marketplaceSlugSchema,
-  version: marketplaceVersionSchema,
-  metadata: marketplaceListingMetadataSchema,
-  /** File contents by package-relative path, such as `.marketplace/installation.json`. */
-  files: z.record(z.string(), z.string()),
-});
+/** An administrator names the app; a trusted publisher's request names its own. */
+export const marketplaceAppPackagePublishInputSchema = z.lazy(() =>
+  appPackagePublishInputSchema._zod.innerType.extend({ appId: z.string().trim().min(1) }),
+);
 
 export type MarketplaceAppPackagePublishInput = z.infer<
   typeof marketplaceAppPackagePublishInputSchema
 >;
 
-/** Publishing is durable: `requested` completes in the background, `published` already did. */
-export const marketplaceAppPackagePublishResultSchema = z.strictObject({
-  listingId: marketplaceListingIdSchema,
-  version: marketplaceVersionSchema,
-  state: z.enum(["requested", "published"]),
-  workflowInstanceId: z.string(),
-});
+export const marketplaceAppPackagePublishResultSchema = appPackagePublishResultSchema;
 
-export type MarketplaceAppPackagePublishResult = z.infer<
-  typeof marketplaceAppPackagePublishResultSchema
->;
+export type MarketplaceAppPackagePublishResult = AppPackagePublishResult;
 
 export const marketplaceArchiveListingInputSchema = z.object({
   owner: marketplaceOwnerSchema,

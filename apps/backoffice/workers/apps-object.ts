@@ -8,13 +8,16 @@ import { RpcTarget } from "cloudflare:workers";
 
 import { requireBackofficeContextScopeFromDurableObjectId } from "@/backoffice-runtime/object-registry";
 import {
+  backofficeAppActionsPublishInputSchema,
   backofficeAppActionsUpdateInputSchema,
   backofficeAppOAuthClientLookupInputSchema,
   backofficeAppSlugLookupInputSchema,
   backofficeAppPageInputSchema,
   backofficeAppPermissionsUpdateInputSchema,
+  backofficeAppPublishersUpdateInputSchema,
   backofficeAppRegistrationInputSchema,
   backofficeAppTrustUpdateInputSchema,
+  type BackofficeAppActionsPublishInput,
   type BackofficeAppActionsUpdateInput,
   type BackofficeAppActionsUpdateResult,
   type BackofficeAppOAuthClientLookupInput,
@@ -23,6 +26,9 @@ import {
   type BackofficeAppPageInput,
   type BackofficeAppPermissionsUpdateInput,
   type BackofficeAppPermissionsUpdateResult,
+  type BackofficeAppPublishersUpdateInput,
+  type BackofficeAppPublishersUpdateResult,
+  type BackofficeAppPublishing,
   type BackofficeAppRegistrationInput,
   type BackofficeAppRegistrationResult,
   type BackofficeAppsCommands,
@@ -112,6 +118,26 @@ export class AppsObject extends RpcTarget implements BackofficeAppsCommands {
     });
   }
 
+  async updateAppPublishers(
+    input: BackofficeAppPublishersUpdateInput,
+  ): Promise<BackofficeAppOperationResult<BackofficeAppPublishersUpdateResult>> {
+    const update = backofficeAppPublishersUpdateInputSchema.parse(input);
+    return await runBackofficeAppOperation(async () => {
+      const fragment = this.#getFragment();
+      return await fragment.callServices(() => fragment.services.updateAppPublishers(update));
+    });
+  }
+
+  async publishAppActions(
+    input: BackofficeAppActionsPublishInput,
+  ): Promise<BackofficeAppOperationResult<BackofficeAppActionsUpdateResult>> {
+    const update = backofficeAppActionsPublishInputSchema.parse(input);
+    return await runBackofficeAppOperation(async () => {
+      const fragment = this.#getFragment();
+      return await fragment.callServices(() => fragment.services.publishAppActions(update));
+    });
+  }
+
   async listFirstPartyOAuthClientIds(): Promise<string[]> {
     const fragment = this.#getFragment();
     return await fragment.callServices(() => fragment.services.listFirstPartyOAuthClientIds());
@@ -135,6 +161,14 @@ export class AppsObject extends RpcTarget implements BackofficeAppsCommands {
     const lookup = backofficeAppSlugLookupInputSchema.parse(input);
     const fragment = this.#getFragment();
     return await fragment.callServices(() => fragment.services.getAppBySlug(lookup));
+  }
+
+  async getAppPublishing(
+    input: BackofficeAppSlugLookupInput,
+  ): Promise<BackofficeAppPublishing | null> {
+    const lookup = backofficeAppSlugLookupInputSchema.parse(input);
+    const fragment = this.#getFragment();
+    return await fragment.callServices(() => fragment.services.getAppPublishing(lookup));
   }
 
   async listApps(

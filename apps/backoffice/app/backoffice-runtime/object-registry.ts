@@ -31,6 +31,7 @@ import type {
   MarketplaceIngestionRestartResult,
 } from "@leyway/api/v0/marketplace";
 import type {
+  MarketplaceScope,
   MarketplacePublishResult,
   PackageInstallation,
   PackageInstallStatus,
@@ -52,6 +53,7 @@ import type {
   OrganizationRecord,
 } from "@leyway/api/v0/organization";
 import type { PiAgentWatchTicket } from "@leyway/api/v0/pi";
+import type { AppPackagePublicationStatus } from "@leyway/api/v0/publishing";
 import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
@@ -924,6 +926,11 @@ export type AutomationsCommands = {
     workflowInstanceId: string;
     targetScope: BackofficeRoutableScope;
   }): Promise<PackageInstallStatus | null>;
+  /** Only System's Automations publish; where a publication into `marketplace` stands. */
+  getMarketplacePublicationStatus(input: {
+    workflowInstanceId: string;
+    marketplace: MarketplaceScope;
+  }): Promise<AppPackagePublicationStatus | null>;
   bindExternalIdentity(
     input: BindExternalIdentityInput,
     context: BackofficeActionRpcContext,
