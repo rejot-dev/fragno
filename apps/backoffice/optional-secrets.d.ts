@@ -7,4 +7,6 @@ interface CloudflareEnv {
   POSTHOG_PROJECT_TOKEN?: string;
   ANTHROPIC_API_KEY?: string;
   GEMINI_API_KEY?: string;
+  BEDROCK_AWS_ACCESS_KEY_ID?: string;
+  BEDROCK_AWS_SECRET_ACCESS_KEY?: string;
 }

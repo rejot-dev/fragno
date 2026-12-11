@@ -14,6 +14,8 @@ describe("listAvailablePiModels", () => {
       OPENAI_API_KEY: "test-openai-key",
       ANTHROPIC_API_KEY: "test-anthropic-key",
       GEMINI_API_KEY: "test-gemini-key",
+      BEDROCK_AWS_ACCESS_KEY_ID: "test-bedrock-key-id",
+      BEDROCK_AWS_SECRET_ACCESS_KEY: "test-bedrock-secret",
     });
 
     expect(await listAvailablePiModels(models)).toEqual([
@@ -32,11 +34,18 @@ describe("listAvailablePiModels", () => {
         thinkingLevels: ["low", "medium", "high", "xhigh", "max"],
       },
       {
-        provider: "anthropic",
-        modelId: "claude-opus-5-5",
+        provider: "amazon-bedrock",
+        modelId: "anthropic.claude-opus-5-5",
         label: "Claude Opus 5.5",
         contextWindow: 1_000_000,
-        thinkingLevels: ["low", "medium", "high", "xhigh", "max"],
+        thinkingLevels: ["minimal", "low", "medium", "high", "xhigh", "max"],
+      },
+      {
+        provider: "amazon-bedrock",
+        modelId: "anthropic.claude-sonnet-5-5",
+        label: "Claude Sonnet 5.5",
+        contextWindow: 1_000_000,
+        thinkingLevels: ["minimal", "low", "medium", "high", "xhigh", "max"],
       },
       {
         provider: "google",

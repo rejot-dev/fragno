@@ -3,6 +3,7 @@ import type { Models } from "@earendil-works/pi-ai/models";
 import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
 import type { PiAgentConfig, PiAgentSkillReload } from "@leyway/api/v0/pi";
 import {
+  backofficeScopeJurisdiction,
   isBackofficeRoutableScope,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
@@ -23,7 +24,6 @@ import {
 } from "@earendil-works/pi-durable";
 import { NOOP_TELEMETRY_CONTEXT, type TelemetryContext } from "@earendil-works/pi-telemetry";
 
-import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { BillingEventInput } from "@/fragno/billing/contracts";
 import { usageBillingForScope, type UsageBilling } from "@/fragno/billing/usage-billing";
@@ -52,7 +52,7 @@ import {
 import { createPiAgentTranscript } from "./pi-agent-transcript";
 import { startReportingPiAgentTurns } from "./pi-agent-turn-events";
 import { readActivePiAgentTurn } from "./pi-agent-turns";
-import { createPiModels } from "./pi-models";
+import { createPiModels, piAgentModels } from "./pi-models";
 
 /** What a runtime supplies to every agent it hosts; scenarios substitute scripted models. */
 export type PiAgentDependencies = {
@@ -88,7 +88,7 @@ export type OpenPiAgent = {
 
 /** Production agents use credential-backed providers and Pi's default run policy. */
 export function createPiAgentDependencies(
-  env: Pick<BackofficeRuntimeEnv, "OPENAI_API_KEY" | "ANTHROPIC_API_KEY" | "GEMINI_API_KEY">,
+  env: Parameters<typeof createPiModels>[0],
   images: ImageProcessor | null,
 ): PiAgentDependencies {
   return {
@@ -280,12 +280,14 @@ export async function openPiAgentHarness(input: {
     registry.install(extension);
   }
 
+  // The agent's Durable Object is kept in its scope's jurisdiction, and so are its model calls.
+  const models = piAgentModels(dependencies.models, backofficeScopeJurisdiction(config.scope));
   const storage = await input.openStorage();
   const harness = await Harness.open(
     storage,
     {
       // Pi isolates failures in prompt sections and hooks, so only the model boundary can fail closed.
-      models: createAuthorizedPiModels(dependencies.models, async (sessionId) => {
+      models: createAuthorizedPiModels(models, async (sessionId) => {
         const conversationId = await requestConversation(sessionId);
         await (await agent.activeTurn(conversationId, BACKGROUND_CONTEXT)).authorize();
       }),
@@ -337,8 +339,7 @@ export async function openPiAgentHarness(input: {
       ? runtime.objects.automations.for(config.scope).commands
       : null,
     manager: runtime.objects.piManager.for(config.scope).commands,
-    compactionDue: (context) =>
-      isPiCompactionDue(harness, dependencies.models, dependencies.settings, context),
+    compactionDue: (context) => isPiCompactionDue(harness, models, dependencies.settings, context),
     nowEpochMs: input.nowEpochMs,
     report,
   });

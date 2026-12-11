@@ -1,10 +1,16 @@
+import { bedrockConverseStreamApi } from "@earendil-works/pi-ai/api/bedrock-converse-stream.lazy";
+import { registerLazyBedrockProvider } from "@earendil-works/pi-ai/lazy-bedrock-provider";
 import {
   createModels,
+  createProvider,
   getSupportedThinkingLevels,
   type Models,
   type ModelsImagesOptions,
+  type ModelsSimpleStreamOptions,
   type MutableModels,
+  type Provider,
 } from "@earendil-works/pi-ai/models";
+import { AMAZON_BEDROCK_MODELS } from "@earendil-works/pi-ai/providers/amazon-bedrock.models";
 import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { googleProvider } from "@earendil-works/pi-ai/providers/google";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
@@ -14,6 +20,7 @@ import {
   type WorkersAiBinding,
 } from "@fragno-dev/cloudflare-fragment/workers-ai";
 import { MODELS_EXTRACT_MODELS, type ModelsExtractModel } from "@leyway/api/v0/models";
+import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 
 import type {
   AssistantImages,
@@ -34,18 +41,47 @@ import {
 import { openAIImagesProvider, type OpenAIImageOptions } from "./openai-images";
 import type { PiAvailableModel } from "./pi-agent-contract";
 
-/** Models intentionally offered by Backoffice, in default-selection order. */
+const BEDROCK = "amazon-bedrock";
+
+/**
+ * Models intentionally offered by Backoffice, in default-selection order. Claude runs on Bedrock,
+ * named without an inference profile: `piAgentModels` picks the agent's.
+ */
 const PI_SUPPORTED_MODELS = [
   { provider: "openai", modelId: "gpt-6-luna", label: "GPT-6 Luna" },
   { provider: "openai", modelId: "gpt-6.1-sol", label: "GPT-6.1 Sol" },
-  { provider: "anthropic", modelId: "claude-opus-5-5", label: "Claude Opus 5.5" },
+  { provider: BEDROCK, modelId: "anthropic.claude-opus-5-5", label: "Claude Opus 5.5" },
+  { provider: BEDROCK, modelId: "anthropic.claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
   { provider: "google", modelId: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
 ] as const;
 
+const BEDROCK_MODEL_IDS: ReadonlySet<string> = new Set(
+  PI_SUPPORTED_MODELS.flatMap(({ provider, modelId }) => (provider === BEDROCK ? [modelId] : [])),
+);
+
+/** An inference profile's model ID prefix, and the region Backoffice calls it from. */
+type BedrockProfile = { prefix: string; region: string };
+
+// The inference profile that keeps a jurisdiction's prompts in its regions. A scope without one
+// runs the global profile, which routes anywhere and costs less. The IAM policy of apps/infra
+// (`PROFILE_REGIONS`) allows each profile only from its region.
+const BEDROCK_PROFILES: Record<BackofficeJurisdiction, BedrockProfile> = {
+  eu: { prefix: "eu", region: "eu-central-1" },
+  us: { prefix: "us", region: "us-east-1" },
+};
+const BEDROCK_GLOBAL_PROFILE: BedrockProfile = { prefix: "global", region: "us-east-1" };
+
+type PiModelsEnv = Pick<
+  BackofficeRuntimeEnv,
+  | "OPENAI_API_KEY"
+  | "ANTHROPIC_API_KEY"
+  | "GEMINI_API_KEY"
+  | "BEDROCK_AWS_ACCESS_KEY_ID"
+  | "BEDROCK_AWS_SECRET_ACCESS_KEY"
+>;
+
 /** Builds durable Pi providers from Worker or Node credentials without filesystem auth lookup. */
-export function createPiModels(
-  env: Pick<BackofficeRuntimeEnv, "OPENAI_API_KEY" | "ANTHROPIC_API_KEY" | "GEMINI_API_KEY">,
-): Models {
+export function createPiModels(env: PiModelsEnv): Models {
   const keys: Record<string, string | undefined> = {
     OPENAI_API_KEY: env.OPENAI_API_KEY,
     ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
@@ -60,7 +96,101 @@ export function createPiModels(
   models.setProvider(openaiProvider());
   models.setProvider(anthropicProvider());
   models.setProvider(googleProvider());
+  models.setProvider(leywayBedrockProvider(env));
+  // Checked up front, so a pi-ai release that drops a profile fails here rather than mid-turn.
+  for (const modelId of BEDROCK_MODEL_IDS) {
+    for (const { prefix } of [...Object.values(BEDROCK_PROFILES), BEDROCK_GLOBAL_PROFILE]) {
+      if (!models.getModel(BEDROCK, `${prefix}.${modelId}`)) {
+        throw new Error(`pi-ai no longer lists Bedrock's ${prefix}.${modelId}.`);
+      }
+    }
+  }
   return models;
+}
+
+/**
+ * Bedrock on Leyway's AWS account, signed with the access key of its `leyway-bedrock` IAM user
+ * (apps/infra). `piAgentModels` names each call's region.
+ */
+function leywayBedrockProvider(
+  env: Pick<BackofficeRuntimeEnv, "BEDROCK_AWS_ACCESS_KEY_ID" | "BEDROCK_AWS_SECRET_ACCESS_KEY">,
+): Provider {
+  // pi-ai imports its AWS SDK implementation through a specifier bundlers cannot follow, so a
+  // Worker would not have it. This loader's literal import bundles it as a chunk, loaded on the
+  // first Bedrock call.
+  registerLazyBedrockProvider();
+  const accessKeyId = env.BEDROCK_AWS_ACCESS_KEY_ID;
+  const secretAccessKey = env.BEDROCK_AWS_SECRET_ACCESS_KEY;
+  return createProvider({
+    id: BEDROCK,
+    name: "Amazon Bedrock",
+    models: Object.values(AMAZON_BEDROCK_MODELS),
+    api: bedrockConverseStreamApi(),
+    auth: {
+      apiKey: {
+        name: "Leyway's Bedrock access key",
+        // pi-ai reads credentials from the resolved env before the process's.
+        resolve: async () =>
+          accessKeyId && secretAccessKey
+            ? {
+                auth: {},
+                env: { AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey },
+                source: "BEDROCK_AWS_ACCESS_KEY_ID",
+              }
+            : undefined,
+      },
+    },
+  });
+}
+
+/**
+ * `models` as an agent in `jurisdiction` runs them: the Bedrock models Backoffice offers go
+ * through that jurisdiction's inference profile, called from its region. Agents name them without
+ * one, so a choice means the same model wherever its agent runs.
+ */
+export function piAgentModels(models: Models, jurisdiction: BackofficeJurisdiction | null): Models {
+  const profile = jurisdiction === null ? BEDROCK_GLOBAL_PROFILE : BEDROCK_PROFILES[jurisdiction];
+  // pi-ai otherwise calls Bedrock from AWS_REGION when the process has one, before the catalog's
+  // region, and the IAM policy refuses a profile called from elsewhere.
+  function inProfileRegion(
+    model: Model<string>,
+    options: ModelsSimpleStreamOptions | undefined,
+  ): ModelsSimpleStreamOptions | undefined {
+    return model.provider === BEDROCK
+      ? { ...options, env: { ...options?.env, AWS_REGION: profile.region } }
+      : options;
+  }
+  const routed = {
+    getModel: ((provider, modelId) =>
+      models.getModel(
+        provider,
+        provider === BEDROCK && BEDROCK_MODEL_IDS.has(modelId)
+          ? `${profile.prefix}.${modelId}`
+          : modelId,
+      )) satisfies Models["getModel"],
+    streamSimple: ((model, context, options) =>
+      models.streamSimple(
+        model,
+        context,
+        inProfileRegion(model, options),
+      )) satisfies Models["streamSimple"],
+    completeSimple: ((model, context, options) =>
+      models.completeSimple(
+        model,
+        context,
+        inProfileRegion(model, options),
+      )) satisfies Models["completeSimple"],
+  };
+  return new Proxy(models, {
+    get(target, key) {
+      if (key === "getModel" || key === "streamSimple" || key === "completeSimple") {
+        return routed[key];
+      }
+      // Models uses instance-owned credentials; forwarded methods must retain their original receiver.
+      const value = target[key as keyof Models];
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
 }
 
 /** Answers typed questions about state and images; resolves to an error result instead of rejecting. */
