@@ -48,10 +48,18 @@ const awsCredentials =
 
 const configDirectory = mkdtempSync(join(tmpdir(), "leyway-infra-"));
 const configFile = join(configDirectory, "config");
+// credential_process names a script rather than quoting its command: Pulumi's Go AWS SDK strips a
+// value's outer quotes, so `"node" "script"` reached the shell as the single word `node" "script`.
+const credentialProcess = join(configDirectory, "state-credentials");
 const stateCredentials = fileURLToPath(new URL("state-credentials.ts", import.meta.url));
 writeFileSync(
+  credentialProcess,
+  `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(stateCredentials)}\n`,
+  { mode: 0o700 },
+);
+writeFileSync(
   configFile,
-  `[profile leyway-pulumi-state]\ncredential_process = "${process.execPath}" "${stateCredentials}"\n`,
+  `[profile leyway-pulumi-state]\ncredential_process = ${credentialProcess}\n`,
 );
 
 const env: NodeJS.ProcessEnv = { ...process.env };
@@ -112,4 +120,8 @@ function callerAwsCredentials(): Record<string, string> {
     AWS_SECRET_ACCESS_KEY: credentials.SecretAccessKey,
     ...(credentials.SessionToken ? { AWS_SESSION_TOKEN: credentials.SessionToken } : {}),
   };
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
 }
