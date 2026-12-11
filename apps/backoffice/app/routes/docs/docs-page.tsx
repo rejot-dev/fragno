@@ -23,7 +23,9 @@ import { DOCS_SECTIONS, type DocsPage } from "./docs-pages";
 import {
   DashboardOverviewPreview,
   InvestigatePreview,
+  ManagedScopeMenuPreview,
   RequestToWorkflowPreview,
+  ScopeSwitchPreview,
 } from "./docs-previews";
 import { DocsScreenshot } from "./docs-screenshot";
 
@@ -64,8 +66,10 @@ const MDX_COMPONENTS: MDXComponents = {
   DashboardOverviewPreview,
   DocsScreenshot,
   InvestigatePreview,
+  ManagedScopeMenuPreview,
   VsCodeInstallButton,
   RequestToWorkflowPreview,
+  ScopeSwitchPreview,
 };
 
 export function loader({ params }: Route.LoaderArgs) {

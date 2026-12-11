@@ -1,0 +1,111 @@
+Een scope is een plek in Leyway waar werk staat: workflows en hun runs, bestanden, pagina's,
+koppelingen en agents. Elke scope heeft die van zichzelf. Leyway toont je één scope tegelijk, en wat
+je op een pagina maakt, komt in de scope waarin je zit, tenzij je een andere kiest.
+
+De app is in het Engels, dus de namen van menu's en knoppen hieronder staan zoals de app ze toont.
+
+## Begin in je persoonlijke workspace
+
+Je persoonlijke workspace is je thuisbasis in Leyway. Iedereen heeft er een, en hij bevat je eigen
+workflows, bestanden en koppelingen. De assistent in de zijbalk begint hier: hij werkt eerst met wat
+van jou is, en gaat naar een organisatie of project als je daarom vraagt.
+
+## Organisaties en projecten
+
+Naast je persoonlijke workspace kent Leyway twee soorten scopes die je met anderen deelt:
+
+- **Een organisatie** is een scope die een team deelt. De leden delen haar workflows, koppelingen en
+  projecten, elk met de rol die ze er hebben: owner, admin of member. Kies **New organization**
+  onder **Settings → Organizations** om een organisatie aan te maken. Accepteer een uitnodiging om
+  er lid van te worden.
+- **Een project** is een scope binnen een organisatie, voor werk dat je apart wilt houden, zoals de
+  boekhouding van één klant of de processen van één afdeling. Het heeft zijn eigen workflows,
+  bestanden en koppelingen, maar geen eigen leden: elk lid van de organisatie kan al haar projecten
+  openen. Persoonlijke workspaces hebben geen projecten.
+
+## Waar een koppeling hoort
+
+Een koppeling draagt iemands toegang. Twee dingen bepalen wat ermee gebeurt: de dienst die je
+koppelt bepaalt wat de koppeling kan bereiken, en de scope waarin ze staat bepaalt wie haar kan
+gebruiken. Zet elke koppeling daarom in de scope van de persoon of het team van wie die toegang is:
+
+- **Je eigen accounts horen in je persoonlijke workspace.** Log je in bij een dienst, plak je je
+  eigen API-sleutel of keur je een tool goed met je account, dan bereikt de koppeling wat jij daar
+  kunt bereiken: je mailkoppeling leest jouw inbox, niet die van een collega. In je persoonlijke
+  workspace kunnen alleen de mensen en apps onder
+  [Wie kan handelen in een scope](#wie-kan-handelen-in-een-scope) haar gebruiken. In een organisatie
+  zou elk lid dat kunnen.
+- **De accounts van je team horen in de organisatie.** Koppelt het team iets samen, zoals een
+  Slack-app in de Slack van je bedrijf of het Stripe-account van het bedrijf, dan is de koppeling
+  van iedereen in de organisatie, en delen haar workflows hem.
+
+Twijfel je, vraag je dan af van wie het account is. Vroeg de dienst je om als jezelf in te loggen,
+dan is de koppeling persoonlijk.
+
+Wil je dat de workflows van een organisatie iets uit je eigen account gebruiken, zoals je mail,
+stuur de gebeurtenissen dan door van je persoonlijke workspace naar de organisatie. Zie
+[Werken over scopes heen](#werken-over-scopes-heen).
+
+## Van scope wisselen
+
+Op een computer laat het scopemenu linksboven zien in welke scope je zit. Open het om naar je
+persoonlijke workspace te gaan of naar een organisatie waar je lid van bent. Is de zijbalk
+uitgeklapt, dan brengt de knop naast het scopemenu je in één klik terug naar je persoonlijke
+workspace.
+
+In een organisatie wissel je met het menu **Project** naast het scopemenu tussen de projecten van de
+organisatie. Kies **No project** om terug te gaan naar de organisatie, of **New project** om er een
+aan te maken.
+
+Op een telefoon tik je op de workspaceknop rechtsboven. Die opent **Switch workspace**, met zowel de
+scopes als de projecten.
+
+Wisselen houdt het onderdeel vast waarin je zit, maar niet wat je daarin open had. Wissel je
+bijvoorbeeld van scope terwijl je een koppeling onder Integrations bekijkt, dan kom je uit bij
+Integrations van de scope die je kiest, niet bij die koppeling.
+
+<ScopeSwitchPreview />
+
+## Wie kan handelen in een scope
+
+Wie in een scope kan kijken en handelen, hangt af van de soort:
+
+- **Je persoonlijke workspace:** jij, en de owners en admins van elke organisatie waar je lid van
+  bent. Zij kunnen je workspace inrichten en je ermee helpen. Wat ze daar doen, doen ze als jou, en
+  een banner op elke pagina laat ze zien in wiens workspace ze zitten. Verlaat je de organisatie,
+  dan verliezen ze hun toegang. Agents en apps die je toestemming geeft, kunnen er ook handelen,
+  zoals de app van een organisatie die je voor je laat handelen. **Settings → Authorized
+  applications** toont ze, en trekt hun toegang in.
+- **Een organisatie en haar projecten:** de leden van de organisatie, met hun rol. Owners en admins
+  bereiken de persoonlijke workspaces van hun leden via het scopemenu, onder **Member workspaces**.
+
+### Beheerde organisaties
+
+Een organisatie kan een andere beheren. Een bureau kan bijvoorbeeld voor elk van zijn klanten een
+organisatie runnen. In een beheerde organisatie:
+
+- Handelen de owners en admins van de beherende organisatie als admin, ook in de persoonlijke
+  workspaces van de leden.
+- Handelen de andere leden van de beherende organisatie als member.
+
+De leden van de beherende organisatie staan niet in de ledenlijst van de beheerde organisatie, en ze
+worden er geen owner van.
+
+Wil je zien wie een organisatie beheert, open dan haar pagina onder **Settings → Organizations** en
+kijk bij **Who can act here**. Leden van de beherende organisatie vinden de organisaties die die
+beheert in het scopemenu, onder **Managed by** gevolgd door de naam van de beherende organisatie.
+
+<ManagedScopeMenuPreview />
+
+## Werken over scopes heen
+
+De assistent begint in je persoonlijke workspace, maar kan elke scope bereiken die jij kunt
+bereiken, met jouw rechten in elk ervan. Je hoeft niet eerst te wisselen: vraag naar een andere
+organisatie, en de assistent werkt daar.
+
+Scopes kunnen ook werk aan elkaar doorgeven. Vraag de assistent om een van deze in te stellen:
+
+- **Stuur gebeurtenissen door** van de ene scope naar de andere, zoals de mails die je persoonlijke
+  workspace ontvangt, naar je organisatie. Is de ontvangende scope van iemand anders, dan moet die
+  ermee instemmen ze te ontvangen; de assistent stelt beide kanten in.
+- **Deel een map** met een andere scope. Die scope kan de map lezen maar niet aanpassen.

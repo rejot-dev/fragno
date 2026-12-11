@@ -4,9 +4,11 @@ import type { MDXContent } from "mdx/types";
 import dashboardEn from "../../../content/docs/en/dashboard.mdx";
 import introductionEn from "../../../content/docs/en/introduction.mdx";
 import mcpEn from "../../../content/docs/en/mcp.mdx";
+import scopesEn from "../../../content/docs/en/scopes.mdx";
 import dashboardNl from "../../../content/docs/nl/dashboard.mdx";
 import introductionNl from "../../../content/docs/nl/introduction.mdx";
 import mcpNl from "../../../content/docs/nl/mcp.mdx";
+import scopesNl from "../../../content/docs/nl/scopes.mdx";
 
 /** A page of the docs. Its slug is the same in every language, so switching keeps the reader's place. */
 export type DocsPage = {
@@ -54,6 +56,15 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
           nl: "Zie wat jouw aandacht nodig heeft, wat er hierna draait en wat je automatiseringen onlangs deden, en geef problemen door aan de assistent.",
         },
         Content: { en: dashboardEn, nl: dashboardNl },
+      },
+      {
+        slug: "scopes",
+        title: { en: "Scopes", nl: "Scopes" },
+        description: {
+          en: "Where your workflows, files, and connections live: your personal workspace, organizations, and projects, and who can act in each.",
+          nl: "Waar je workflows, bestanden en koppelingen staan: je persoonlijke workspace, organisaties en projecten, en wie er in elk kan handelen.",
+        },
+        Content: { en: scopesEn, nl: scopesNl },
       },
     ],
   },
