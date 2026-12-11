@@ -51,7 +51,7 @@ supports below it, or else its lowest, since a null `model` and the available mo
 then. The built-in `assistant` has no definition to update, so its prompts choose instead: a
 prompt's `model` is checked against the available models and the efforts each supports, kept on its
 queue item, and named by its turn. A prompt that chooses none keeps the conversation's model, and
-the first one starts the conversation on GPT-6.1 Sol at `medium`, or on the first available model
+the first one starts the conversation on GPT-6.2 Sol at `medium`, or on the first available model
 where Sol is unavailable, as in scenarios without an OpenAI key. Notifications and compactions keep
 the conversation's model.
 
@@ -63,6 +63,13 @@ models through the inference profile of the scope's jurisdiction, where the obje
 `eu.` from eu-central-1, `us.` from us-east-1, and `global.`, which routes anywhere and costs less,
 for a scope without one. Billing prices a turn at the profile it ran on. Only Bedrock follows the
 jurisdiction; the other providers run where they run (LW-114).
+
+When Backoffice replaces a model, `PI_MODEL_SUCCESSORS` (`agent/agent-definitions.ts`) names its
+successor, such as GPT-6.2 Sol for GPT-6.1 Sol, or Claude Opus 5.5 on Bedrock for Anthropic's own.
+Nothing stored is rewritten: definitions, queued prompts, prompts that still name the old model, and
+Pi's conversations, which keep their model between turns, run the successor at the same effort, and
+the chat shows it. Adding an entry, and dropping the old model from `PI_SUPPORTED_MODELS`, is the
+whole upgrade.
 
 Each admission reads the definition and renders its instructions as the `agent` prompt section after
 Backoffice guidance and a one-line `identity` section naming the agent, so changes apply from the

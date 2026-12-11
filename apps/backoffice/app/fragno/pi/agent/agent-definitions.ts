@@ -39,18 +39,43 @@ export function builtInPiAgentDefinition(agentName: string): PiAgentDefinition |
   return BUILT_IN_PI_AGENT_DEFINITIONS.find((agent) => agent.agentName === agentName) ?? null;
 }
 
-export function piAgentModelRef(model: Pick<PiAvailableModel, "provider" | "modelId">): string {
+type PiModelRef = Pick<PiAvailableModel, "provider" | "modelId">;
+
+export function piAgentModelRef(model: PiModelRef): string {
   return `${model.provider}/${model.modelId}`;
 }
 
-function findAvailableModel(
-  model: Pick<PiAvailableModel, "provider" | "modelId">,
+/**
+ * Models Backoffice replaced, by `provider/modelId`, and each one's successor. Choices are kept as
+ * they were made, in definitions, queued prompts, and Pi's conversations, which keep their model
+ * between turns; every reader runs the successor instead, so none has to be rewritten. A successor
+ * supports the efforts its model did.
+ */
+const PI_MODEL_SUCCESSORS: Readonly<Record<string, PiModelRef>> = {
+  "openai/gpt-6.1-sol": { provider: "openai", modelId: "gpt-6.2-sol" },
+  // Claude moved to Bedrock, which runs it in the scope's jurisdiction.
+  "anthropic/claude-opus-5-5": { provider: "amazon-bedrock", modelId: "anthropic.claude-opus-5-5" },
+};
+
+/** The model `model` stands for now: the last successor of one Backoffice replaced, else itself. */
+export function piCurrentModel<T extends PiModelRef>(model: T): T {
+  const successor = PI_MODEL_SUCCESSORS[piAgentModelRef(model)];
+  return successor ? piCurrentModel({ ...model, ...successor }) : model;
+}
+
+/** A `provider/modelId` reference, as definitions name their model; model IDs may hold `/`. */
+function piModelOfRef(ref: string): PiModelRef {
+  const slash = ref.indexOf("/");
+  return { provider: ref.slice(0, slash), modelId: ref.slice(slash + 1) };
+}
+
+/** The available model `model` stands for now (`piCurrentModel`), or null when it is not offered. */
+export function findAvailableModel(
+  model: PiModelRef,
   availableModels: readonly PiAvailableModel[],
 ): PiAvailableModel | null {
-  return (
-    availableModels.find((available) => piAgentModelRef(available) === piAgentModelRef(model)) ??
-    null
-  );
+  const current = piAgentModelRef(piCurrentModel(model));
+  return availableModels.find((available) => piAgentModelRef(available) === current) ?? null;
 }
 
 /**
@@ -69,14 +94,14 @@ export function piSupportedThinkingLevel(
 }
 
 /**
- * A new built-in agent conversation starts on GPT-6.1 Sol at medium, or on the first available
+ * A new built-in agent conversation starts on GPT-6.2 Sol at medium, or on the first available
  * model where Sol is not available, as without an OpenAI key.
  */
 export function piBuiltInAgentDefaultModel(
   availableModels: readonly PiAvailableModel[],
 ): PiAgentModelChoice | null {
   const model =
-    findAvailableModel({ provider: "openai", modelId: "gpt-6.1-sol" }, availableModels) ??
+    findAvailableModel({ provider: "openai", modelId: "gpt-6.2-sol" }, availableModels) ??
     availableModels[0];
   return model
     ? { provider: model.provider, modelId: model.modelId, thinkingLevel: "medium" }
@@ -128,7 +153,7 @@ export function piPromptModel(
         : `Pi model ${piAgentModelRef(chosen)} is not available.`,
     };
   }
-  return { type: "model", model: chosen };
+  return { type: "model", model: piCurrentModel(chosen) };
 }
 
 /** What a definition lets its agent do. Grants that no longer name a permission grant nothing. */
@@ -146,12 +171,9 @@ export function piDefinedAgentModel(
   definition: PiAgentDefinition,
   availableModels: readonly PiAvailableModel[],
 ): PiAvailableModel | null {
-  const requested = definition.model;
-  return (
-    (requested === null
-      ? availableModels[0]
-      : availableModels.find((available) => piAgentModelRef(available) === requested)) ?? null
-  );
+  return definition.model === null
+    ? (availableModels[0] ?? null)
+    : findAvailableModel(piModelOfRef(definition.model), availableModels);
 }
 
 /**
@@ -167,7 +189,7 @@ function resolvePiAgentModel(
     if (availableModels.length === 0 || (chosen && !findAvailableModel(chosen, availableModels))) {
       return { type: "unavailable" };
     }
-    return { type: "model", model: chosen };
+    return { type: "model", model: chosen && piCurrentModel(chosen) };
   }
   const model = piDefinedAgentModel(definition, availableModels);
   return model
