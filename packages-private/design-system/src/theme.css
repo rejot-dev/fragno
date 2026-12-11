@@ -245,6 +245,13 @@
   --bo-stone-button: #e6e3df;
   --bo-stone-button-hover: #dcd8d3;
 
+  /* The logo's colors, which the brand's gradients and the public pages' charts draw from. The
+     same in both themes, like the monochrome above. Yellow is too light to draw data in on either
+     surface, so charts draw in the purple and leave the yellow to decoration. */
+  --bo-brand-pink: #ff2d87;
+  --bo-brand-yellow: #ffd60a;
+  --bo-brand-purple: #7a3cff;
+
   /* Light theme: warm paper + navy text, with the ink as the brand's primary and white labels on
      it. */
   --background: #fbf9f8;

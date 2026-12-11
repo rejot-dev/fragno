@@ -9,6 +9,7 @@ const LOCALIZED_PUBLIC_PATHS = [
   "cases/:case",
   "about",
   "docs/:page?",
+  "for/healthcare-administration",
 ];
 
 export default [
@@ -28,6 +29,9 @@ export default [
       route("cases/:case", "routes/cases/case.tsx"),
       route("about", "routes/about/about.tsx"),
       route("docs/:page?", "routes/docs/docs-page.tsx"),
+      // Sales pages, one per kind of organization; they are shared directly rather than linked
+      // from the site.
+      route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),
     ]),
     // The legal pages are English only.
     route("legal/:document", "routes/legal/legal-document.tsx"),
