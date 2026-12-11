@@ -43,7 +43,7 @@ import type { ConversationView } from "@earendil-works/pi-durable";
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { ComposerDraft } from "@/components/backoffice/ask-agent";
 import { FileScopeProvider } from "@/components/backoffice/file-scope";
-import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { isPiAssistant, piCurrentModel } from "@/fragno/pi/agent/agent-definitions";
 import { estimatePiContextTokens } from "@/fragno/pi/agent/context-usage";
 import type {
   PiAgentCompactionStatus,
@@ -270,7 +270,8 @@ function useConversationModel({
   const conversationAgent = view.docs["pi.agent"] as
     | { model?: { provider: string; modelId: string }; thinkingLevel?: PiThinkingLevel }
     | undefined;
-  const conversationModel = conversationAgent?.model;
+  // A conversation on a model Backoffice replaced runs its successor.
+  const conversationModel = conversationAgent?.model && piCurrentModel(conversationAgent.model);
   const sessionModel = availableModelOptions.find(
     (model) =>
       model.provider === conversationModel?.provider && model.modelId === conversationModel.modelId,

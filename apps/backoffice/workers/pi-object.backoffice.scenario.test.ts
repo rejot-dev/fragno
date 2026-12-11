@@ -4059,3 +4059,125 @@ test("an agent's Claude runs on Bedrock in its scope's jurisdiction, and anywher
     }),
   );
 });
+
+test("agents on a model Backoffice replaced run its successor, at the effort they chose", async () => {
+  const execution = createBackofficeServiceExecution({
+    scope: { kind: "org", orgId: "org-1", jurisdiction: null },
+    service: { type: "automation", id: "model-upgrade-scenario" },
+  });
+  // Until the upgrade, turns are admitted as the previous deployment did, on GPT-6.1 Sol.
+  let upgraded = false;
+  class PreviousDeploymentPiObject extends PiObject {
+    override async dispatch(...[config, revision, turn, work]: Parameters<PiObject["dispatch"]>) {
+      const model = turn.agent.model;
+      return await super.dispatch(
+        config,
+        revision,
+        upgraded || !model
+          ? turn
+          : { ...turn, agent: { ...turn.agent, model: { ...model, modelId: "gpt-6.1-sol" } } },
+        work,
+      );
+    }
+  }
+  const lastAnswer = async (runtime: InMemoryBackofficeRuntime, agentName: string) =>
+    JSON.stringify(
+      (await view(runtime, execution, agentName)).entries
+        .filter((entry) => entry.kind === "pi.assistant")
+        .at(-1),
+    );
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "model upgrade path",
+      options: { drain: false },
+      objects: {
+        ...scenarioObjects,
+        PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
+          // OpenAI still serves the replaced model, so only Backoffice can move agents off it.
+          const openai = fauxProvider({
+            provider: "openai",
+            models: [
+              { id: "gpt-6.1-sol", reasoning: true },
+              { id: "gpt-6.2-sol", reasoning: true },
+            ],
+          });
+          openai.setResponses(
+            Array.from(
+              { length: 4 },
+              () => (_context, options, _state, model) =>
+                fauxAssistantMessage(`Ran on ${model.id} at ${options?.reasoning}.`),
+            ),
+          );
+          const models = createModels();
+          models.setProvider(openai.provider);
+          return new PreviousDeploymentPiObject({
+            state,
+            runtime,
+            dependencies: createScriptedPiAgentDependencies(models),
+            openStorage: openPiSessionStore,
+            idFromConfig: piAgentIdFromConfig,
+            nowEpochMs,
+          });
+        },
+      },
+      piAvailableModels: [
+        {
+          provider: "openai",
+          modelId: "gpt-6.2-sol",
+          label: "GPT-6.2 Sol",
+          contextWindow: 272_000,
+          thinkingLevels: ["low", "medium", "high"],
+        },
+      ],
+      steps: ({ then }) => [
+        then.assert(
+          "before the upgrade, a conversation is kept on GPT-6.1 Sol",
+          async ({ runtime }) => {
+            const chosen = await request(runtime, execution, "/agents/assistant/prompts", {
+              requestId: "before",
+              content: "Which model?",
+              model: { provider: "openai", modelId: "gpt-6.2-sol", thinkingLevel: "high" },
+            });
+            assert.equal(chosen.status, 202, await chosen.clone().text());
+            await runtime.drain();
+            expect((await view(runtime, execution)).docs["pi.agent"]).toMatchObject({
+              model: { provider: "openai", modelId: "gpt-6.1-sol" },
+              thinkingLevel: "high",
+            });
+            upgraded = true;
+          },
+        ),
+        then.assert("the conversation runs GPT-6.2 Sol at its effort", async ({ runtime }) => {
+          await prompt(runtime, execution, { requestId: "kept", content: "And now?" });
+          await runtime.drain();
+          expect(await lastAnswer(runtime, "assistant")).toContain("Ran on gpt-6.2-sol at high.");
+        }),
+        then.assert("a definition naming GPT-6.1 Sol runs 6.2", async ({ runtime }) => {
+          const defined = await request(runtime, execution, "/agents", {
+            agentName: "researcher",
+            description: "Researches.",
+            model: "openai/gpt-6.1-sol",
+            thinkingLevel: "low",
+            permissions: ["*"],
+            instructions: "",
+          });
+          assert.equal(defined.status, 201, await defined.clone().text());
+          expect(await defined.json()).toMatchObject({ resolvedModel: "openai/gpt-6.2-sol" });
+          await prompt(runtime, execution, { agentName: "researcher", requestId: "defined" });
+          await runtime.drain();
+          expect(await lastAnswer(runtime, "researcher")).toContain("Ran on gpt-6.2-sol at low.");
+        }),
+        then.assert("a caller still naming GPT-6.1 Sol gets 6.2", async ({ runtime }) => {
+          const named = await request(runtime, execution, "/agents/assistant/prompts", {
+            requestId: "named",
+            content: "Still 6.1?",
+            model: { provider: "openai", modelId: "gpt-6.1-sol", thinkingLevel: "medium" },
+          });
+          assert.equal(named.status, 202, await named.clone().text());
+          await runtime.drain();
+          expect(await lastAnswer(runtime, "assistant")).toContain("Ran on gpt-6.2-sol at medium.");
+        }),
+      ],
+    }),
+  );
+});

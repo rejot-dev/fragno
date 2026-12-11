@@ -11,7 +11,6 @@ import {
   type Provider,
 } from "@earendil-works/pi-ai/models";
 import { AMAZON_BEDROCK_MODELS } from "@earendil-works/pi-ai/providers/amazon-bedrock.models";
-import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { googleProvider } from "@earendil-works/pi-ai/providers/google";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import {
@@ -36,6 +35,7 @@ import type {
 
 import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";
 
+import { piCurrentModel } from "./agent-definitions";
 import {
   extractWithOpenAI,
   type PiExtraction,
@@ -52,7 +52,7 @@ const BEDROCK = "amazon-bedrock";
  */
 const PI_SUPPORTED_MODELS = [
   { provider: "openai", modelId: "gpt-6-luna", label: "GPT-6 Luna" },
-  { provider: "openai", modelId: "gpt-6.1-sol", label: "GPT-6.1 Sol" },
+  { provider: "openai", modelId: "gpt-6.2-sol", label: "GPT-6.2 Sol" },
   { provider: BEDROCK, modelId: "anthropic.claude-opus-5-5", label: "Claude Opus 5.5" },
   { provider: BEDROCK, modelId: "anthropic.claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
   { provider: "google", modelId: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
@@ -77,7 +77,6 @@ const BEDROCK_GLOBAL_PROFILE: BedrockProfile = { prefix: "global", region: "us-e
 type PiModelsEnv = Pick<
   BackofficeRuntimeEnv,
   | "OPENAI_API_KEY"
-  | "ANTHROPIC_API_KEY"
   | "GEMINI_API_KEY"
   | "BEDROCK_AWS_ACCESS_KEY_ID"
   | "BEDROCK_AWS_SECRET_ACCESS_KEY"
@@ -87,7 +86,6 @@ type PiModelsEnv = Pick<
 export function createPiModels(env: PiModelsEnv): Models {
   const keys: Record<string, string | undefined> = {
     OPENAI_API_KEY: env.OPENAI_API_KEY,
-    ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
     GEMINI_API_KEY: env.GEMINI_API_KEY,
   };
   const models = createModels({
@@ -97,7 +95,6 @@ export function createPiModels(env: PiModelsEnv): Models {
     },
   });
   models.setProvider(openaiProvider());
-  models.setProvider(anthropicProvider());
   models.setProvider(googleProvider());
   models.setProvider(leywayBedrockProvider(env));
   // Checked up front, so a pi-ai release that drops a profile fails here rather than mid-turn.
@@ -147,9 +144,10 @@ function leywayBedrockProvider(
 }
 
 /**
- * `models` as an agent in `jurisdiction` runs them: the Bedrock models Backoffice offers go
- * through that jurisdiction's inference profile, called from its region. Agents name them without
- * one, so a choice means the same model wherever its agent runs.
+ * `models` as an agent in `jurisdiction` runs them. A model Backoffice replaced runs its successor
+ * (`piCurrentModel`), since Pi's conversations keep the model they were given. The Bedrock models
+ * Backoffice offers go through that jurisdiction's inference profile, called from its region;
+ * agents name them without one, so a choice means the same model wherever its agent runs.
  */
 export function piAgentModels(models: Models, jurisdiction: BackofficeJurisdiction | null): Models {
   const profile = jurisdiction === null ? BEDROCK_GLOBAL_PROFILE : BEDROCK_PROFILES[jurisdiction];
@@ -164,13 +162,18 @@ export function piAgentModels(models: Models, jurisdiction: BackofficeJurisdicti
       : options;
   }
   const routed = {
-    getModel: ((provider, modelId) =>
-      models.getModel(
+    getModel: ((requestedProvider, requestedId) => {
+      const { provider, modelId } = piCurrentModel({
+        provider: requestedProvider,
+        modelId: requestedId,
+      });
+      return models.getModel(
         provider,
         provider === BEDROCK && BEDROCK_MODEL_IDS.has(modelId)
           ? `${profile.prefix}.${modelId}`
           : modelId,
-      )) satisfies Models["getModel"],
+      );
+    }) satisfies Models["getModel"],
     streamSimple: ((model, context, options) =>
       models.streamSimple(
         model,
