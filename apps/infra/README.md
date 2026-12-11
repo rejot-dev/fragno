@@ -1,8 +1,9 @@
 # Infra
 
-Leyway's Cloudflare infrastructure as code, managed with [Pulumi](https://www.pulumi.com/). For now
-it defines the alerts that tell us Leyway is broken, and the Worker that relays them to PagerDuty.
-Leyway's own Workers are still configured by their Wrangler files and deployed with Wrangler.
+Leyway's infrastructure as code, managed with [Pulumi](https://www.pulumi.com/). For now it defines
+the alerts that tell us Leyway is broken, the Worker that relays them to PagerDuty, and the AWS
+access Backoffice runs Claude on Bedrock with. Leyway's own Workers are still configured by their
+Wrangler files and deployed with Wrangler.
 
 ## Overview
 
@@ -80,6 +81,7 @@ open separate incidents, and each gets its own investigation.
 | State          | The `leyway-pulumi-state` R2 bucket on the ReJot account, through R2's S3 API                       |
 | Secrets        | Encrypted in the state with a passphrase (`PULUMI_CONFIG_PASSPHRASE`)                               |
 | Cloudflare     | The ReJot account (`cda934461b3c3f24b4899fc8a100ffe6`), through `@pulumi/cloudflare`                |
+| AWS            | The ReJot account (`574771023649`), through `@pulumi/aws`, with the caller's AWS credentials        |
 | Deploys        | Locally with `pnpm apply`, and by the [Infra workflow](../../.github/workflows/infra.yml) on `main` |
 
 Some things that are not obvious:
@@ -91,8 +93,17 @@ Some things that are not obvious:
 - **Pulumi always runs through `scripts/pulumi.ts`.** Pulumi reads the state bucket through R2's S3
   API, which takes S3 keys instead of an API token. R2
   [derives them from the token](https://developers.cloudflare.com/r2/api/tokens/#get-s3-api-credentials-from-an-api-token),
-  so the script computes `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from `CLOUDFLARE_API_TOKEN`
-  and then runs the CLI. Run Pulumi commands with `pnpm pulumi <command>` instead of `pulumi`.
+  so the script computes them from `CLOUDFLARE_API_TOKEN` and then runs the CLI. Run Pulumi commands
+  with `pnpm pulumi <command>` instead of `pulumi`.
+- **The state bucket and the AWS provider take their credentials from different places.** The AWS
+  provider validates whatever is in `AWS_ACCESS_KEY_ID` before it reads a profile, so that holds the
+  caller's AWS credentials: keys already in the environment (CI), or whatever the AWS CLI resolves
+  (`aws configure export-credentials`: a profile, SSO, or `aws login`). The backend URL names the
+  `leyway-pulumi-state` profile instead, of an AWS config file the script writes for the run, whose
+  `credential_process` (`scripts/state-credentials.ts`) prints the R2 keys from the environment. No
+  credential reaches a file or the state, and the provider refuses any account but `awsAccountId` in
+  `Pulumi.prod.yaml`. Commands that touch only the state, such as `stack output`, need no AWS
+  credentials.
 - **Some alerts bypass the Cloudflare provider.** `cloudflare.NotificationPolicy` only accepts the
   alert types its provider was generated with. `RawNotificationPolicy`
   (`src/raw-notification-policy.ts`) is a
@@ -127,6 +138,53 @@ incident.
 
 Our zones are on the Free plan, so HTTP error-rate alerts and Health Checks are not available.
 
+## Bedrock
+
+Backoffice runs Claude on Amazon Bedrock with the access key of the `leyway-bedrock` IAM user
+(`src/bedrock.ts`). Its policy allows calling Claude Opus 5.5 and Sonnet 5.5 only through the `eu.`,
+`us.`, and `global.` inference profiles, from the region Backoffice calls each from, so no call can
+run in a region its profile does not keep. Backoffice picks the profile by the scope's jurisdiction;
+see [the Pi README](../backoffice/app/fragno/pi/README.md#agent-definitions).
+
+Two things are made by hand, outside the stack, since CI deploys with them:
+
+- **The `LeywayBedrockBoundary` policy**, the permissions boundary of `leyway-bedrock`: invoking
+  Anthropic models on Bedrock and nothing else. Whatever policy a deploy gives the user, it can do
+  no more.
+- **The `leyway-infra-deploy` IAM user**, whose access key CI deploys with (see
+  [Deploys](#deploys)). It may manage `leyway-bedrock` only, may only create it with that boundary,
+  and may not remove it.
+
+Once per AWS account, before the first call, in the Bedrock console:
+
+1. Submit Anthropic's use case details (**Model catalog**, any Claude model).
+2. Run Claude Opus 5.5 and Sonnet 5.5 once in the playground as an administrator: the first call
+   subscribes the account to Anthropic's AWS Marketplace offers, which `leyway-bedrock` may not do.
+
+After `pnpm apply` creates the key, give it to the `rejot-backoffice` Worker, which runs the Pi
+agents. The script sends both secrets in one request, so no version of the Worker has half of a key
+pair, and only when the stack has both, since Wrangler deletes a secret it is given as null:
+
+```sh
+pnpm bedrock:worker-secrets
+```
+
+To rotate it, add a second `aws.iam.AccessKey`, apply, give the Worker the new key and check a
+Claude turn, then remove the old one. Replacing the key in place deletes the old one in the same
+apply, before the Worker has the new one.
+
+Pi bills each turn itself, at the profile's price. For AWS's side, tokens per profile from
+CloudWatch, and the cost from Cost Explorer with what credits covered:
+
+```sh
+pnpm bedrock:usage      # the last 30 days
+pnpm bedrock:usage 7
+```
+
+These are the account's figures, not Leyway's alone: anyone else's calls on the same profiles, such
+as a developer's own agent or a playground call, are in them. It needs `cloudwatch:GetMetricData` in
+eu-central-1 and us-east-1, and `ce:GetCostAndUsage`, which AWS charges $0.01 a page for.
+
 ## Running it locally
 
 Everyone runs Pulumi with their own Cloudflare API token, so changes show up under their name in the
@@ -144,7 +202,9 @@ audit log. One token covers both the Cloudflare API and the state bucket:
 3. Get `PULUMI_CONFIG_PASSPHRASE` from the password manager.
 4. Put `CLOUDFLARE_API_TOKEN` and `PULUMI_CONFIG_PASSPHRASE` in `apps/infra/.env`, which Git
    ignores. The package scripts load it.
-5. Preview and apply: `pnpm preview`, then `pnpm apply`.
+5. Sign in to AWS as an identity that may manage the `leyway-bedrock` user (see
+   [Deploys](#deploys)), for example with `aws login`.
+6. Preview and apply: `pnpm preview`, then `pnpm apply`.
 
 ## PagerDuty
 
@@ -172,6 +232,45 @@ these repository secrets:
 - `INFRA_CLOUDFLARE_API_TOKEN`: a Cloudflare API token with the permissions in
   [Running it locally](#running-it-locally).
 - `INFRA_PULUMI_CONFIG_PASSPHRASE`: the stack passphrase.
+- `INFRA_AWS_ACCESS_KEY_ID` and `INFRA_AWS_SECRET_ACCESS_KEY`: the access key of the
+  `leyway-infra-deploy` IAM user, whose inline policy `manage-leyway-bedrock` is:
+
+  ```json
+  {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ManageLeywayBedrock",
+        "Effect": "Allow",
+        "Action": "iam:*",
+        "Resource": "arn:aws:iam::574771023649:user/leyway-bedrock"
+      },
+      {
+        "Sid": "OnlyWithItsBoundary",
+        "Effect": "Deny",
+        "Action": ["iam:CreateUser", "iam:PutUserPermissionsBoundary"],
+        "Resource": "*",
+        "Condition": {
+          "StringNotEquals": {
+            "iam:PermissionsBoundary": "arn:aws:iam::574771023649:policy/LeywayBedrockBoundary"
+          }
+        }
+      },
+      {
+        "Sid": "KeepItsBoundary",
+        "Effect": "Deny",
+        "Action": "iam:DeleteUserPermissionsBoundary",
+        "Resource": "*"
+      },
+      {
+        "Sid": "CheckAccount",
+        "Effect": "Allow",
+        "Action": "sts:GetCallerIdentity",
+        "Resource": "*"
+      }
+    ]
+  }
+  ```
 
 > [!WARNING]
 >

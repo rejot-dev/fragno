@@ -1,5 +1,6 @@
 config:
   leyway-infra:accountId: cda934461b3c3f24b4899fc8a100ffe6
+  leyway-infra:awsAccountId: "574771023649"
   leyway-infra:alertEmails:
     - niklas@rejot.dev
   leyway-infra:pagerdutyRoutingKey:

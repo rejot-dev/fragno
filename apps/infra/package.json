@@ -13,6 +13,8 @@
     "preview": "node --env-file-if-exists=.env scripts/pulumi.ts preview --stack prod",
     "apply": "node --env-file-if-exists=.env scripts/pulumi.ts up --stack prod",
     "pulumi": "node --env-file-if-exists=.env scripts/pulumi.ts",
+    "bedrock:usage": "node scripts/bedrock-usage.ts",
+    "bedrock:worker-secrets": "node --env-file-if-exists=.env scripts/bedrock-worker-secrets.ts",
     "types:check": "tsc --noEmit",
     "format:package": "node ../../scripts/run-package-quality.mjs format",
     "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
@@ -20,6 +22,7 @@
     "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
   },
   "dependencies": {
+    "@pulumi/aws": "7.56.0",
     "@pulumi/cloudflare": "6.23.3",
     "@pulumi/pulumi": "3.273.0",
     "@pulumi/random": "4.21.6"

@@ -41,3 +41,6 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.INFRA_CLOUDFLARE_API_TOKEN }}
           PULUMI_CONFIG_PASSPHRASE: ${{ secrets.INFRA_PULUMI_CONFIG_PASSPHRASE }}
+          # For the AWS provider; scripts/pulumi.ts gives the state bucket its R2 keys separately.
+          AWS_ACCESS_KEY_ID: ${{ secrets.INFRA_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.INFRA_AWS_SECRET_ACCESS_KEY }}
