@@ -122,9 +122,10 @@ describe("resend-fragment mailbox sending", () => {
     await postWebhook(
       {
         type: "email.received",
-        created_at: "2026-03-18T10:00:00.000Z",
+        created_at: new Date().toISOString(),
         data: {
-          created_at: "2026-03-18T10:00:00.000Z",
+          // Resend received it after the mailbox's address was issued.
+          created_at: new Date().toISOString(),
           email_id: emailId,
           from,
           to: [to],
@@ -191,9 +192,11 @@ describe("resend-fragment mailbox sending", () => {
     await ctx.fragment.callServices(() => services().suspendMailboxSending(alice.owner));
     assert((await sendFromMailbox()).status === "sending-suspended");
     // It still receives.
-    expect(await ctx.fragment.callServices(() => services().findMailbox(alice.address))).toEqual(
-      alice,
-    );
+    expect(
+      await ctx.fragment.callServices(() =>
+        services().findMailbox({ address: alice.address, receivedAt: new Date() }),
+      ),
+    ).toEqual(alice);
 
     await ctx.fragment.callServices(() => services().resumeMailboxSending(alice.owner));
     assert((await sendFromMailbox()).status === "queued");

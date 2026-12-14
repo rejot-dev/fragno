@@ -180,7 +180,8 @@ const result = await resendFragment.callServices(() =>
 - `pauseMailbox(owner)` stops delivery; the mailbox keeps its address.
 - `assignMailboxAddress({ owner, address })` moves a mailbox to a new address, or opens one there
   for an owner without it. A moved mailbox stays paused if it was.
-- `getMailbox(owner)` and `findMailbox(address)` read mailboxes.
+- `getMailbox(owner)` reads an owner's mailbox. `findMailbox({ address, receivedAt })` finds the
+  owner email received at `receivedAt` reaches.
 - `onMailboxChanged(mailbox, context)` receives each change, as
   `{ owner, address, paused, sendingSuspended }`: a mailbox opened, resumed, paused, moved, or its
   sending suspended or resumed. A durable hook, triggered in the transaction that makes the change,
@@ -188,7 +189,8 @@ const result = await resendFragment.callServices(() =>
 - Concurrent calls settle as if made one after another: two opens for one owner return the same
   mailbox, and of two owners claiming one address, one gets `taken`.
 - An address is issued once: after it is replaced, no owner can get it again, so mail people still
-  send there reaches no one new.
+  send there reaches no one new. Email Resend received before an address was issued reaches no one,
+  even when its webhook arrives later.
 - Addresses are lowercased. Local parts may not contain `+`, which marks thread reply addresses, or
   be a role that can act for the domain, such as `postmaster` or `admin`.
 
