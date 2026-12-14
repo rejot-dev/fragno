@@ -7,9 +7,11 @@ import type { ResendSendEmailInput } from "@fragno-dev/resend-fragment";
 
 import { createInMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
+import type { DurableHookCommands } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { OrganizationHookPayload } from "@/fragno/auth/contracts";
 import { AUTH_AUTOMATION_EVENT_ORGANIZATION_CREATED } from "@/fragno/backoffice-capabilities/capabilities/auth";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { EMAIL_VERIFICATION_TYPE } from "@/fragno/otp";
 
 import { createOrganizationAutomationHooks, AuthObject } from "./auth-object";
@@ -556,6 +558,15 @@ describe("Auth Durable Object rate limiting", () => {
   });
 });
 
+/** The OTP object's email verification hooks; only their payloads tell them from other OTPs'. */
+async function emailVerificationOtpHooks(
+  otp: Pick<DurableHookCommands, "getDurableHookQueue" | "getDurableHook">,
+) {
+  return (await queuedHooksWithPayloads(otp, "onOtpIssued")).filter(
+    (hook) => (hook.payload as { type?: string }).type === EMAIL_VERIFICATION_TYPE,
+  );
+}
+
 describe("Auth Durable Object email verification delivery", () => {
   test("reuses the OTP after a committed issuance response is lost", async () => {
     let issueAttempts = 0;
@@ -611,12 +622,7 @@ describe("Auth Durable Object email verification delivery", () => {
     assert(pendingVerificationHook.nextRetryAt);
 
     const otpCommands = runtime.objects.otp.singleton().commands;
-    const firstOtpQueue = await otpCommands.getDurableHookQueue({ pageSize: 100 });
-    const issuedHook = firstOtpQueue.items.find(
-      (hook) =>
-        hook.hookName === "onOtpIssued" &&
-        (hook.payload as { type?: string }).type === EMAIL_VERIFICATION_TYPE,
-    );
+    const [issuedHook] = await emailVerificationOtpHooks(otpCommands);
     assert(issuedHook?.status === "completed");
     assert.equal(resend.queuedEmails.size, 0);
     expect(resend.attempts).toHaveLength(0);
@@ -632,14 +638,7 @@ describe("Auth Durable Object email verification delivery", () => {
     );
     assert(completedVerificationHook?.status === "completed");
 
-    const completedOtpQueue = await otpCommands.getDurableHookQueue({ pageSize: 100 });
-    expect(
-      completedOtpQueue.items.filter(
-        (hook) =>
-          hook.hookName === "onOtpIssued" &&
-          (hook.payload as { type?: string }).type === EMAIL_VERIFICATION_TYPE,
-      ),
-    ).toHaveLength(1);
+    expect(await emailVerificationOtpHooks(otpCommands)).toHaveLength(1);
     expect(issueAttempts).toBe(2);
     assert.equal(resend.queuedEmails.size, 1);
     expect(resend.attempts).toHaveLength(1);
@@ -683,12 +682,7 @@ describe("Auth Durable Object email verification delivery", () => {
     assert(pendingVerificationHook.nextRetryAt);
 
     const otpCommands = runtime.objects.otp.singleton().commands;
-    const otpQueue = await otpCommands.getDurableHookQueue({ pageSize: 100 });
-    const issuedHook = otpQueue.items.find(
-      (hook) =>
-        hook.hookName === "onOtpIssued" &&
-        (hook.payload as { type?: string }).type === EMAIL_VERIFICATION_TYPE,
-    );
+    const [issuedHook] = await emailVerificationOtpHooks(otpCommands);
     assert(issuedHook?.status === "completed");
     expect(resend.attempts).toHaveLength(1);
     assert.equal(resend.queuedEmails.size, 1);

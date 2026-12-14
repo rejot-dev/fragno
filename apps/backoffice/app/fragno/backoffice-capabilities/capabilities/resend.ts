@@ -1,13 +1,7 @@
-import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
-import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import type { AutomationExternalEntityDefinition } from "@/fragno/automation/contracts";
-import type {
-  BackofficeCapability,
-  ConnectionStatus,
-} from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
+import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
 
 /** Mail people receive at their email addresses, through the platform Resend account. */
 export const EMAIL_AUTOMATION_SOURCE = "email" as const;
@@ -175,46 +169,10 @@ export const resendConfigureInputSchema = z.object({
   webhookBaseUrl: requiredHttpUrl,
 });
 
-const connectionStatusIdentity = {
+export const resendCapability: BackofficeCapability = {
   id: "resend",
   label: "Resend",
-  kind: "connection",
-} as const;
-const getResendDo = (
-  objects: BackofficeObjectRegistry,
-  organization: BackofficeOrganizationContextScope,
-) => objects.resend.for(organization);
-
-type ResendAdminConfigResponse = {
-  configured?: boolean;
-  config?: Record<string, unknown>;
-};
-
-const toResendStatus = (response: ResendAdminConfigResponse): ConnectionStatus => {
-  if (!response.configured) {
-    return {
-      ...connectionStatusIdentity,
-      configured: false,
-      missing: ["apiKey", "defaultFrom", "webhookBaseUrl", "webhookSecret"],
-    };
-  }
-
-  return {
-    ...connectionStatusIdentity,
-    configured: true,
-    ...(response.config ? { config: response.config } : {}),
-  };
-};
-
-export const resendCapability: BackofficeCapability = {
-  id: connectionStatusIdentity.id,
-  label: connectionStatusIdentity.label,
-  objectBinding: null,
   contributions: {
-    connection: {
-      getStatus: async ({ objects, organization }) =>
-        toResendStatus(await getResendDo(objects, organization).commands.getAdminConfig()),
-    },
     eventSources: [
       {
         source: EMAIL_AUTOMATION_SOURCE,
@@ -224,14 +182,6 @@ export const resendCapability: BackofficeCapability = {
       },
     ],
     actionProviders: ["integrations"],
-    hookScopes: [
-      {
-        id: "resend",
-        label: "Resend",
-        getRepository: ({ objects, organization }) =>
-          createDurableHookRepositoryFromCommands(getResendDo(objects, organization).commands),
-      },
-    ],
     skillPaths: ["skills/email/SKILL.md"],
     externalEntities: [emailSenderEntity],
     automationEvents: [

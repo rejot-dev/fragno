@@ -148,10 +148,13 @@ import {
   AUTH_AUTOMATION_EVENT_ORGANIZATION_UPDATED,
   AUTH_AUTOMATION_SOURCE,
 } from "@/fragno/backoffice-capabilities/capabilities/auth";
-import type {
-  DurableHookQueueEntry,
-  DurableHookQueueOptions,
-  DurableHookQueueResponse,
+import {
+  FAILED_BY_ADMINISTRATOR_ERROR,
+  type DurableHookFailResult,
+  type DurableHookQueueEntry,
+  type DurableHookQueueOptions,
+  type DurableHookQueueResponse,
+  type DurableHookSummary,
 } from "@/fragno/durable-hooks";
 import { nextNumberedSlug } from "@/lib/numbered-slug";
 import { BACKOFFICE_LOGIN_PATH } from "@/routes/backoffice/auth-navigation";
@@ -217,19 +220,21 @@ import {
 } from "./auth/organization-access";
 import { type StoredDate, toDate } from "./auth/stored-date";
 import {
+  claimBetterAuthDurableHook,
   completeBetterAuthDurableHook,
   deleteBetterAuthDurableHooksForFixture,
   deleteRetainedBetterAuthDurableHooks,
+  failBetterAuthDurableHook,
   findNextBetterAuthDurableHookWakeAt,
   getBetterAuthDurableHook,
   insertBetterAuthDurableHook,
   installBetterAuthDurableHooks,
   listBetterAuthDurableHooks,
   listDueBetterAuthDurableHooks,
-  markBetterAuthDurableHookProcessing,
   removeBetterAuthDurableHookTriggers,
   retryBetterAuthDurableHook,
   type BetterAuthDurableHookRow,
+  type BetterAuthDurableHookSummaryRow,
   type BetterAuthDurableHooksDatabase,
 } from "./better-auth-durable-hooks";
 import type { BackofficeObjectState } from "./lib/backoffice-fragment-durable-object";
@@ -418,6 +423,21 @@ type StoredOrganizationHookPayload = {
   };
   actor: null;
 };
+
+/** A listed hook as the shared queue contract has it. */
+function summarizeBetterAuthDurableHook(row: BetterAuthDurableHookSummaryRow): DurableHookSummary {
+  return {
+    id: row.id,
+    hookName: row.hookName,
+    status: row.status,
+    attempts: row.attempts,
+    maxAttempts: row.maxAttempts,
+    lastAttemptAt: row.lastAttemptAt === null ? null : new Date(row.lastAttemptAt).toISOString(),
+    nextRetryAt: row.nextRetryAt === null ? null : new Date(row.nextRetryAt).toISOString(),
+    createdAt: new Date(row.createdAt).toISOString(),
+    error: row.error,
+  };
+}
 
 function deserializeBetterAuthDurableHook(row: BetterAuthDurableHookRow): StoredAuthHook {
   const common = {
@@ -1528,7 +1548,9 @@ export class AuthObject implements AuthCommands {
       limit: AUTH_HOOK_BATCH_SIZE,
     });
     for (const row of rows) {
-      await markBetterAuthDurableHookProcessing(this.#database, { id: row.id });
+      if (!(await claimBetterAuthDurableHook(this.#database, { id: row.id }))) {
+        continue;
+      }
       try {
         await this.#executeHook(deserializeBetterAuthDurableHook(row));
         await completeBetterAuthDurableHook(this.#database, { id: row.id });
@@ -1582,9 +1604,10 @@ export class AuthObject implements AuthCommands {
     const hooks = (
       await listBetterAuthDurableHooks(this.#database, {
         cursor: options.cursor ?? null,
+        status: options.status ?? null,
         limit: pageSize + 1,
       })
-    ).map(deserializeBetterAuthDurableHook);
+    ).map(summarizeBetterAuthDurableHook);
     const items = hooks.slice(0, pageSize);
     const hasNextPage = hooks.length > pageSize;
     return {
@@ -1599,7 +1622,19 @@ export class AuthObject implements AuthCommands {
 
   async getDurableHook(hookId: string): Promise<DurableHookQueueEntry | null> {
     const hook = await getBetterAuthDurableHook(this.#database, hookId);
-    return hook ? deserializeBetterAuthDurableHook(hook) : null;
+    if (!hook) {
+      return null;
+    }
+    const { propagationContext: _propagationContext, ...entry } =
+      deserializeBetterAuthDurableHook(hook);
+    return entry;
+  }
+
+  async failDurableHook(hookId: string): Promise<DurableHookFailResult> {
+    return await failBetterAuthDurableHook(this.#database, {
+      id: hookId,
+      error: FAILED_BY_ADMINISTRATOR_ERROR,
+    });
   }
 
   async wakeDurableHooks() {

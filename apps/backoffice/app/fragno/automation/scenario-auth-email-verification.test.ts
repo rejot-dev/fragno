@@ -2,6 +2,7 @@ import { assert, describe, expect, test } from "vitest";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { EMAIL_VERIFICATION_TYPE } from "@/fragno/otp";
 import {
   action as submitEmailVerificationAction,
@@ -335,14 +336,13 @@ describe("Auth email verification scenarios", () => {
           when.auth.signUp({ email: "new-user@example.com" }),
           then.resend.noQueuedEmails(),
           then.assert("disabled verification issues no email verification OTP", async (ctx) => {
-            const queue = await ctx.runtime.objects.otp
-              .singleton()
-              .commands.getDurableHookQueue({ pageSize: 100 });
+            const issued = await queuedHooksWithPayloads(
+              ctx.runtime.objects.otp.singleton().commands,
+              "onOtpIssued",
+            );
             assert(
-              !queue.items.some(
-                (hook) =>
-                  hook.hookName === "onOtpIssued" &&
-                  (hook.payload as { type?: string }).type === EMAIL_VERIFICATION_TYPE,
+              !issued.some(
+                (hook) => (hook.payload as { type?: string }).type === EMAIL_VERIFICATION_TYPE,
               ),
             );
             const response = await signInWithPassword(ctx, "new-user@example.com");

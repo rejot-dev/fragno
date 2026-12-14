@@ -234,7 +234,7 @@ describe("scheduled automation route scenario", () => {
                 authority: { kind: "organization-automation", grants: [] },
               },
             }),
-            then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+            then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
           ],
         }),
       );
@@ -386,7 +386,7 @@ describe("scheduled automation route scenario", () => {
                   authority: { kind: "organization-automation", grants: [] },
                 },
               }),
-              then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+              then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
             ],
           }),
         );
@@ -436,7 +436,7 @@ describe("scheduled automation route scenario", () => {
             },
             action: { kind: "send_workflow_event", eventType: "digest-requested" },
           }),
-          then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+          then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
         ],
       }),
     );
@@ -521,8 +521,8 @@ describe("scheduled automation route scenario", () => {
             id: "daily-digest",
             nextOccurrenceAt: null,
           }),
-          then.hooks.noPending({ orgId: "org-1", fragments: ["automations"] }),
-          then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+          then.hooks.noPending({ orgId: "org-1", objects: ["automations"] }),
+          then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
         ],
       }),
     );

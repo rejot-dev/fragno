@@ -411,7 +411,7 @@ test("an installed app's declared actions run on its server, signed per call and
             );
           },
         ),
-        then.hooks.noFailed({ orgId: org.orgId, fragments: ["automations"] }),
+        then.hooks.noFailed({ orgId: org.orgId, objects: ["automations"] }),
       ],
     }),
   );

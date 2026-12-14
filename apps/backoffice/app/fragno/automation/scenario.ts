@@ -52,9 +52,9 @@ import {
 } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import type { LocalBackofficeDurableHooks } from "@/backoffice-runtime/node/local-runtime";
-import type {
-  BackofficeObjectAddress,
-  BackofficeObjectBindingName,
+import {
+  backofficeObjectScopeFromContextScope,
+  type BackofficeObjectAddress,
 } from "@/backoffice-runtime/object-registry";
 import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-codec";
 import {
@@ -73,6 +73,13 @@ import {
 } from "@/fragno/codemode/execute";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import { readSavedWorkflowProgram } from "@/fragno/codemode/workflow-program";
+import {
+  DURABLE_HOOK_OBJECTS,
+  durableHookObject,
+  durableHookObjectCommands,
+  isDurableHookObjectInScope,
+  type DurableHookObjectId,
+} from "@/fragno/durable-hook-objects";
 import type { FeatureFlagKey } from "@/fragno/feature-flags/definitions";
 import {
   createScenarioReplicaDatabase,
@@ -117,10 +124,8 @@ import { bytesToBase64 } from "@/lib/base64";
 import type { CreateSandboxRuntimeProviders } from "@/sandbox/contracts";
 
 import type { TelegramObject } from "../../../workers/telegram-object";
-import { listHookScopes } from "../backoffice-capabilities/backoffice-capabilities";
 import { AUTOMATION_SYSTEM_INITIATOR, BACKOFFICE_WORKFLOW_ACTORS_METADATA_KEY } from "./actors";
 import { createRouteBackedAutomationStoreRuntime } from "./bindings-route-runtime";
-import { createRouteBackedDurableHooksRuntime } from "./durable-hooks-route-runtime";
 import {
   CODEMODE_WORKFLOW,
   createCodemodeWorkflowInstanceInput,
@@ -784,7 +789,7 @@ type WorkflowSendEventInput<TVars extends ScenarioVars = ScenarioVars> = {
 
 type HooksNoPendingInput = {
   orgId?: string;
-  fragments?: readonly string[];
+  objects?: readonly DurableHookObjectId[];
 };
 
 type ConfirmClaimFromCapturedUrlInput = {
@@ -2071,13 +2076,6 @@ const getRouter = (ctx: BackofficeScenarioContext, orgId: string) => {
   });
 };
 
-const getHooks = (ctx: BackofficeScenarioContext, orgId: string) =>
-  createRouteBackedDurableHooksRuntime({
-    objects: ctx.runtime.objects,
-    config: ctx.runtime.config,
-    organization: { kind: "org", orgId, jurisdiction: null },
-  });
-
 const automationScopedBaseUrl = (scope: BackofficeContextScope) =>
   `http://scenario.local/api/automations-scoped/${backofficeContextScopeRoutePath(scope)}`;
 
@@ -2155,46 +2153,36 @@ const createScenarioLofi = (runtime: InMemoryBackofficeRuntime): BackofficeScena
   };
 };
 
-const hookFragmentBindings: Record<string, BackofficeObjectBindingName> = {
-  api: "API",
-  auth: "AUTH",
-  automations: "AUTOMATIONS",
-  codemode: "CODEMODE",
-  github: "GITHUB",
-  mcp: "MCP",
-  otp: "OTP",
-  pi: "AUTOMATIONS",
-  workflows: "AUTOMATIONS",
-  resend: "RESEND",
-  telegram: "TELEGRAM",
-  upload: "UPLOAD",
-};
+type ScenarioHookQueue = { object: DurableHookObjectId; scope: BackofficeContextScope };
 
-const hookFragmentObjectAddress = (
-  fragment: string,
-  orgId: string,
-): BackofficeObjectAddress | null => {
-  const binding = hookFragmentBindings[fragment];
-  if (!binding) {
-    return null;
-  }
+/** The hook queues of each organization's objects, and Auth's, which only the system scope has. */
+const scenarioHookQueues = (
+  orgIds: readonly string[],
+  objects: readonly DurableHookObjectId[] = DURABLE_HOOK_OBJECTS.map(({ id }) => id),
+): ScenarioHookQueue[] => [
+  ...orgIds.flatMap((orgId) => {
+    const scope = { kind: "org", orgId, jurisdiction: null } as const;
+    return objects
+      .filter((object) => isDurableHookObjectInScope(object, scope))
+      .map((object) => ({ object, scope }));
+  }),
+  ...objects
+    .filter((object) => object === "auth")
+    .map((object) => ({ object, scope: { kind: "system" } as const })),
+];
 
-  if (binding === "AUTH") {
-    return { binding, scope: { kind: "singleton" } };
-  }
+const isInstantiatedHookQueue = (ctx: BackofficeScenarioContext, queue: ScenarioHookQueue) =>
+  ctx.runtime.hasObjectInstance({
+    binding: durableHookObject(queue.object).binding,
+    scope: backofficeObjectScopeFromContextScope(queue.scope),
+  });
 
-  return { binding, scope: { kind: "org", orgId, jurisdiction: null } };
-};
-
-const listInstantiatedHookFragments = (ctx: BackofficeScenarioContext, orgIds: string[]) =>
-  listHookScopes()
-    .filter((scope) =>
-      orgIds.some((orgId) => {
-        const address = hookFragmentObjectAddress(scope.id, orgId);
-        return address ? ctx.runtime.hasObjectInstance(address) : true;
-      }),
-    )
-    .map((scope) => scope.id);
+const readScenarioHookQueue = async (ctx: BackofficeScenarioContext, queue: ScenarioHookQueue) =>
+  await durableHookObjectCommands(
+    ctx.runtime.objects,
+    queue.object,
+    queue.scope,
+  ).getDurableHookQueue({ pageSize: 100 });
 
 const fileExists = async (fs: IFileSystem, path: string): Promise<boolean> => {
   try {
@@ -4443,23 +4431,14 @@ const buildStepBuilders = <
           "assert no durable hooks are pending",
           async (ctx) => {
             const orgIds = input.orgId ? [input.orgId] : ctx.files.listOrgIds();
-            const fragments = input.fragments ?? listHookScopes().map((scope) => scope.id);
             const unfinished = [];
 
-            for (const orgId of orgIds) {
-              const hooks = getHooks(ctx, orgId);
-              for (const fragment of fragments) {
-                const queue = await hooks.listHooks({
-                  fragment,
-                  pageSize: 100,
-                });
-                const items = queue.items.filter((item) => item.status !== "completed");
-                if (items.length > 0) {
-                  unfinished.push({
-                    fragment,
-                    items,
-                  });
-                }
+            for (const queue of scenarioHookQueues(orgIds, input.objects)) {
+              const items = (await readScenarioHookQueue(ctx, queue)).items.filter(
+                (item) => item.status !== "completed",
+              );
+              if (items.length > 0) {
+                unfinished.push({ ...queue, items });
               }
             }
 
@@ -4473,31 +4452,24 @@ const buildStepBuilders = <
       noFailed: (input = {}) =>
         createStep("then", "hooks.noFailed", "assert no durable hooks failed", async (ctx) => {
           const orgIds = input.orgId ? [input.orgId] : ctx.files.listOrgIds();
-          const fragments = input.fragments ?? listInstantiatedHookFragments(ctx, orgIds);
+          const queues = scenarioHookQueues(orgIds, input.objects).filter(
+            (queue) => input.objects !== undefined || isInstantiatedHookQueue(ctx, queue),
+          );
           const failed = [];
 
-          for (const orgId of orgIds) {
-            const hooks = getHooks(ctx, orgId);
-            for (const fragment of fragments) {
-              let queue;
-              try {
-                queue = await hooks.listHooks({
-                  fragment,
-                  pageSize: 100,
-                });
-              } catch (cause) {
-                if (isUnavailableHookRepositoryError(cause)) {
-                  continue;
-                }
-                throw cause;
+          for (const queue of queues) {
+            let read;
+            try {
+              read = await readScenarioHookQueue(ctx, queue);
+            } catch (cause) {
+              if (isUnavailableHookRepositoryError(cause)) {
+                continue;
               }
-              const items = queue.items.filter((item) => item.status === "failed");
-              if (items.length > 0) {
-                failed.push({
-                  fragment,
-                  items,
-                });
-              }
+              throw cause;
+            }
+            const items = read.items.filter((item) => item.status === "failed");
+            if (items.length > 0) {
+              failed.push({ ...queue, items });
             }
           }
 
@@ -4937,15 +4909,14 @@ const collectDiagnostics = async (ctx: BackofficeScenarioContext): Promise<unkno
     }
 
     try {
-      const hooks = getHooks(ctx, orgId);
-      const scopes = [];
-      for (const scope of listHookScopes()) {
-        scopes.push({
-          id: scope.id,
-          queue: await hooks.listHooks({ fragment: scope.id, pageSize: 100 }),
-        });
+      const queues = [];
+      // Reading an object a scenario never started would start it, or fail for one not loaded.
+      for (const queue of scenarioHookQueues([orgId]).filter((queue) =>
+        isInstantiatedHookQueue(ctx, queue),
+      )) {
+        queues.push({ object: queue.object, queue: await readScenarioHookQueue(ctx, queue) });
       }
-      hooksByOrg[orgId] = scopes;
+      hooksByOrg[orgId] = queues;
     } catch (cause) {
       hooksByOrg[orgId] = cause instanceof Error ? cause.message : String(cause);
     }

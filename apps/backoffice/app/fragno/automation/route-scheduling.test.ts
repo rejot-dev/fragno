@@ -298,9 +298,9 @@ describe("scheduled automation route triggers", () => {
     const { hookService, namespace } = getDurableHooksService(fragment);
     const manualHook = await fragment.inContext(async function () {
       return await this.handlerTx()
-        .withServiceCalls(() => [hookService.getHooksByNamespacePage(namespace)] as const)
-        .transform(({ serviceResult: [result] }) =>
-          result.items.find(
+        .withServiceCalls(() => [hookService.getHooksByNamespace(namespace)] as const)
+        .transform(({ serviceResult: [hooks] }) =>
+          hooks.find(
             (hook) =>
               hook.hookName === "internalDispatchRouteSchedule" &&
               (hook.payload as { kind?: string }).kind === "manual",

@@ -1815,6 +1815,14 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     );
   }
 
+  async failDurableHook(fragment: AutomationsDurableHookFragment, hookId: string) {
+    await this.#ensureConfigured({ scope: this.#requireScope() });
+    return await this.#host.failDurableHook(
+      ({ runtime }) => selectAutomationsDurableHookFragment(runtime, fragment),
+      hookId,
+    );
+  }
+
   async wakeDurableHooks() {
     await this.#host.wake();
   }

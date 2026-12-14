@@ -2,7 +2,6 @@ import { backofficeRootOwnerSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
 const githubUserSchema = z.looseObject({
   id: z.union([z.number(), z.string()]),
@@ -112,18 +111,7 @@ const GITHUB_AUTOMATION_EVENT_WEBHOOK_RECEIVED = "webhook.received" as const;
 export const githubCapability: BackofficeCapability = {
   id: "github",
   label: "GitHub",
-  objectBinding: null,
   contributions: {
-    connection: {
-      getStatus: async ({ config }) => ({
-        id: "github",
-        label: "GitHub",
-        kind: "connection",
-        configured: config.bindings.github,
-        config: { configurationScope: "environment" },
-        nextSteps: ["Configure the GitHub App environment and installation."],
-      }),
-    },
     eventSources: [
       {
         source: GITHUB_AUTOMATION_SOURCE,
@@ -132,14 +120,6 @@ export const githubCapability: BackofficeCapability = {
       },
     ],
     actionProviders: [],
-    hookScopes: [
-      {
-        id: "github",
-        label: "GitHub",
-        getRepository: ({ objects, organization }) =>
-          createDurableHookRepositoryFromCommands(objects.github.for(organization).commands),
-      },
-    ],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

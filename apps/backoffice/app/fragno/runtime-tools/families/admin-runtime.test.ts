@@ -83,6 +83,9 @@ function createAdminRuntimeDependencies() {
     assignEmailAddress: null,
     setEmailSending: null,
     publicBaseUrl: "https://backoffice.example/",
+    durableHooksIn: () => {
+      throw new Error("These tests do not reach durable hooks.");
+    },
   } satisfies Parameters<typeof createAdminRuntime>[0];
 }
 

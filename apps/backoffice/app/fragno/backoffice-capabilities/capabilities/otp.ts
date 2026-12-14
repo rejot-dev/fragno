@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 const AUTOMATION_SOURCE = "otp" as const;
 const AUTOMATION_EVENT_IDENTITY_CLAIM_COMPLETED = "identity.claim.completed" as const;
 
@@ -25,9 +24,7 @@ const identityClaimCompletedSubjectSchema = z.object({
 export const otpCapability: BackofficeCapability = {
   id: "otp",
   label: "OTP",
-  objectBinding: null,
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: AUTOMATION_SOURCE,
@@ -36,14 +33,6 @@ export const otpCapability: BackofficeCapability = {
       },
     ],
     actionProviders: ["otp"],
-    hookScopes: [
-      {
-        id: "otp",
-        label: "OTP",
-        getRepository: ({ objects, organization }) =>
-          createDurableHookRepositoryFromCommands(objects.otp.for(organization).commands),
-      },
-    ],
     skillPaths: ["skills/otp-system/SKILL.md"],
     externalEntities: [],
     automationEvents: [

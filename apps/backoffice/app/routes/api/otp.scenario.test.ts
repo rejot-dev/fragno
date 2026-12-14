@@ -22,6 +22,7 @@ import {
   type BackofficeScenarioContext,
   type BackofficeScenarioDefinitionInput,
 } from "@/fragno/automation/scenario";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import {
   EMAIL_VERIFICATION_TYPE,
   IDENTITY_LINK_TYPE,
@@ -288,8 +289,7 @@ describe("OTP public boundary security scenarios", () => {
           }
           await ctx.runtime.drain();
           await assertNoIdentityClaimEffects(ctx, [member.organization.id, "victim-org"], identity);
-          const issuedQueue = await otp.commands.getDurableHookQueue();
-          const issuedHooks = issuedQueue.items.filter((hook) => hook.hookName === "onOtpIssued");
+          const issuedHooks = await queuedHooksWithPayloads(otp.commands, "onOtpIssued");
           expect(issuedHooks).toHaveLength(1);
           expect(issuedHooks[0]).toMatchObject({
             hookName: "onOtpIssued",

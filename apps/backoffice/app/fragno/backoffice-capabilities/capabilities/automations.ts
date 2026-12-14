@@ -2,14 +2,8 @@ import { automationScheduleCadenceSchema } from "@leyway/api/v0/automation";
 import { backofficeProjectScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
-import type {
-  AutomationsDurableHookFragment,
-  AutomationsCommands,
-} from "@/backoffice-runtime/object-registry";
 import { ROUTE_FAILED_KEY_PATH } from "@/fragno/automation/route-dispatches-storage-runtime";
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
-import type { DurableHookRepository } from "@/fragno/durable-hooks";
 
 const projectSchema = z.object({
   id: z.string().trim().min(1),
@@ -41,22 +35,10 @@ const scheduleTriggeredPayloadSchema = z.object({
   cadence: automationScheduleCadenceSchema,
 });
 
-function createAutomationsDurableHookRepository(
-  commands: AutomationsCommands,
-  fragment: AutomationsDurableHookFragment,
-): DurableHookRepository {
-  return createDurableHookRepositoryFromCommands({
-    getDurableHookQueue: async (options) => await commands.getDurableHookQueue(fragment, options),
-    getDurableHook: async (hookId) => await commands.getDurableHook(fragment, hookId),
-  });
-}
-
 export const automationsCapability: BackofficeCapability = {
   id: "automations",
   label: "Automations",
-  objectBinding: null,
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: "automations",
@@ -69,27 +51,7 @@ export const automationsCapability: BackofficeCapability = {
         description: "One-time and recurring automation schedules.",
       },
     ],
-    actionProviders: ["store", "router", "workflow", "hooks", "events"],
-    hookScopes: [
-      {
-        id: "automations",
-        label: "Automations",
-        getRepository: ({ objects, organization }) =>
-          createAutomationsDurableHookRepository(
-            objects.automations.for(organization).commands,
-            "automation",
-          ),
-      },
-      {
-        id: "workflows",
-        label: "Workflows",
-        getRepository: ({ objects, scope }) =>
-          createAutomationsDurableHookRepository(
-            objects.automations.for(scope).commands,
-            "workflows",
-          ),
-      },
-    ],
+    actionProviders: ["store", "router", "workflow", "events"],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

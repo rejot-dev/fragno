@@ -6,7 +6,8 @@ import {
 } from "@fragno-dev/db/durable-hooks";
 import type { FragnoId } from "@fragno-dev/db/schema";
 
-export type DurableHookQueueEntry = {
+/** A hook as its queue lists it: without its payload, which can be large. */
+export type DurableHookSummary = {
   id: string;
   hookName: string;
   status: DurableHookStatus;
@@ -16,14 +17,15 @@ export type DurableHookQueueEntry = {
   nextRetryAt: string | null;
   createdAt: string | null;
   error: string | null;
-  payload: DurableHookPayload;
 };
+
+export type DurableHookQueueEntry = DurableHookSummary & { payload: DurableHookPayload };
 
 export type DurableHookQueueResponse = {
   configured: boolean;
   hooksEnabled: boolean;
   namespace: string | null;
-  items: DurableHookQueueEntry[];
+  items: DurableHookSummary[];
   cursor?: string;
   hasNextPage: boolean;
 };
@@ -33,14 +35,18 @@ export type DurableHookPayload = Rpc.Serializable<unknown>;
 export type DurableHookQueueOptions = {
   cursor?: string;
   pageSize?: number;
+  /** Lists only hooks of this status; a cursor continues only the listing it came from. */
+  status?: DurableHookStatus;
 };
 
-export type DurableHookRepository<
-  TOptions extends DurableHookQueueOptions = DurableHookQueueOptions,
-> = {
-  getHookQueue(options?: TOptions): Promise<DurableHookQueueResponse>;
-  getHook(hookId: string, options?: TOptions): Promise<DurableHookQueueEntry | null>;
-};
+/**
+ * What marking a hook failed did: only a pending or processing hook fails. `not_found` also covers
+ * a hook of another namespace.
+ */
+export type DurableHookFailResult = "failed" | "not_active" | "not_found";
+
+/** The reason a hook an administrator stopped shows in its queue. */
+export const FAILED_BY_ADMINISTRATOR_ERROR = "Marked failed by an administrator.";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
@@ -52,7 +58,7 @@ const resolvePageSize = (pageSize?: number) => {
   return Math.min(MAX_PAGE_SIZE, Math.max(1, pageSize));
 };
 
-const serializeHookRecord = (record: DurableHookRecord): DurableHookQueueEntry => ({
+const summarizeHookRecord = (record: Omit<DurableHookRecord, "payload">): DurableHookSummary => ({
   id: String(record.id),
   hookName: record.hookName,
   status: record.status,
@@ -62,11 +68,7 @@ const serializeHookRecord = (record: DurableHookRecord): DurableHookQueueEntry =
   nextRetryAt: record.nextRetryAt ? record.nextRetryAt.toISOString() : null,
   createdAt: record.createdAt ? record.createdAt.toISOString() : null,
   error: record.error ?? null,
-  payload: record.payload as DurableHookPayload,
 });
-
-const serializeHookRecords = (records: DurableHookRecord[]): DurableHookQueueEntry[] =>
-  records.map((record) => serializeHookRecord(record));
 
 /** Reads one cursor page from a configured fragment's durable hook queue. */
 export async function loadDurableHookQueue(
@@ -86,16 +88,16 @@ export async function loadDurableHookQueue(
     };
   }
 
-  const pageSize = resolvePageSize(options.pageSize);
+  const pageOptions = { cursor: options.cursor, pageSize: resolvePageSize(options.pageSize) };
+  const { status } = options;
   const page = await fragment.inContext(async function () {
     return await this.handlerTx()
       .withServiceCalls(
         () =>
           [
-            hookService.getHooksByNamespacePage(namespace, {
-              cursor: options.cursor,
-              pageSize,
-            }),
+            status
+              ? hookService.getHooksByStatusPage(namespace, status, pageOptions)
+              : hookService.getHooksByNamespacePage(namespace, pageOptions),
           ] as const,
       )
       .transform(({ serviceResult: [result] }) => result)
@@ -106,7 +108,7 @@ export async function loadDurableHookQueue(
     configured: true,
     hooksEnabled: true,
     namespace,
-    items: serializeHookRecords(page.items),
+    items: page.items.map(summarizeHookRecord),
     cursor: page.cursor?.encode(),
     hasNextPage: page.hasNextPage,
   };
@@ -134,7 +136,31 @@ export async function loadDurableHook(
     return null;
   }
 
-  return serializeHookRecord(record);
+  return { ...summarizeHookRecord(record), payload: record.payload as DurableHookPayload };
+}
+
+/**
+ * Stops a pending or processing hook for good, so it is not claimed again. The hook's own failure
+ * handling does not run, and an attempt still running loses its outcome.
+ */
+export async function failDurableHook(
+  fragment: AnyFragnoInstantiatedDatabaseFragment,
+  hookId: string,
+): Promise<DurableHookFailResult> {
+  const { hookService, hooksEnabled, namespace } = getDurableHooksService(fragment);
+
+  if (!hooksEnabled) {
+    return "not_found";
+  }
+
+  return await fragment.inContext(async function () {
+    return await this.handlerTx()
+      .withServiceCalls(
+        () => [hookService.failHook(namespace, hookId, FAILED_BY_ADMINISTRATOR_ERROR)] as const,
+      )
+      .transform(({ serviceResult: [result] }) => result)
+      .execute();
+  });
 }
 
 /** Builds the finite durable hook queue response for an unconfigured object. */

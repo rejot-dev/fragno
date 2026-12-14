@@ -92,7 +92,7 @@ describe("durable hook selectors", () => {
       createDurableHooksObjectOptions(
         resolveSelection({ scope: scopes.system, objectId: "auth" }),
       ).map((option) => option.id),
-    ).toEqual(["auth", "automations", "telegram", "otp", "resend", "workflows"]);
+    ).toEqual(["auth", "automations", "telegram", "otp", "resend", "workflows", "codemode"]);
 
     expect(
       createDurableHooksObjectOptions(resolveSelection({ scope: scopes.org, objectId: "api" })).map(
@@ -108,6 +108,8 @@ describe("durable hook selectors", () => {
       "upload",
       "github",
       "workflows",
+      "codemode",
+      "blobs",
     ]);
 
     const userObjects = createDurableHooksObjectOptions(
@@ -127,6 +129,8 @@ describe("durable hook selectors", () => {
       "upload",
       "github",
       "workflows",
+      "codemode",
+      "blobs",
     ]);
     expect(projectObjects).toEqual([
       "api",
@@ -135,6 +139,8 @@ describe("durable hook selectors", () => {
       "mcp",
       "upload",
       "workflows",
+      "codemode",
+      "blobs",
     ]);
   });
 });

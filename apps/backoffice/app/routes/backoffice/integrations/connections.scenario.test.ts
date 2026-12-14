@@ -213,7 +213,7 @@ test("the integrations section shows each connection's reported state and source
             expect(serialized).not.toContain(secret);
           }
         }),
-        then.hooks.noFailed({ orgId, fragments: ["api", "automations"] }),
+        then.hooks.noFailed({ orgId, objects: ["api", "automations"] }),
       ],
     }),
   );

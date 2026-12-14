@@ -22,8 +22,10 @@ import type { FragnoRequestLifecycleContext } from "@fragno-dev/core";
 import type { BackofficeHostTelemetry } from "@/backoffice-runtime/backoffice-telemetry";
 import {
   createUnconfiguredDurableHookQueueResponse,
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
+  type DurableHookFailResult,
   type DurableHookQueueEntry,
   type DurableHookQueueOptions,
   type DurableHookQueueResponse,
@@ -84,12 +86,14 @@ type ConfiguredRuntimeState<TStored, TSource, TRuntime> = Extract<
 export type BackofficeDurableHookDependencies = {
   loadDurableHookQueue: typeof loadDurableHookQueue;
   loadDurableHook: typeof loadDurableHook;
+  failDurableHook: typeof failDurableHook;
   createUnconfiguredDurableHookQueueResponse: typeof createUnconfiguredDurableHookQueueResponse;
 };
 
 const defaultDurableHookDependencies: BackofficeDurableHookDependencies = {
   loadDurableHookQueue,
   loadDurableHook,
+  failDurableHook,
   createUnconfiguredDurableHookQueueResponse,
 };
 
@@ -280,6 +284,13 @@ export type BackofficeFragmentDurableObject<
     ) => AnyFragnoInstantiatedDatabaseFragment,
     hookId: string,
   ) => Promise<DurableHookQueueEntry | null>;
+  /** Mark one pending or processing durable hook of a selected hosted fragment failed. */
+  failDurableHook: (
+    selectFragment: (
+      state: ConfiguredRuntimeState<TStored, TSource, TRuntime>,
+    ) => AnyFragnoInstantiatedDatabaseFragment,
+    hookId: string,
+  ) => Promise<DurableHookFailResult>;
 };
 
 const defaultConfigKey = (name: string) => `${name.toLowerCase()}-config`;
@@ -534,6 +545,19 @@ export function createBackofficeFragmentDurableObject<
     return await durableHooks.loadDurableHook(selectFragment(current), hookId);
   };
 
+  const failDurableHookOfFragment = async (
+    selectFragment: (
+      state: ConfiguredRuntimeState<TStored, TSource, TRuntime>,
+    ) => AnyFragnoInstantiatedDatabaseFragment,
+    hookId: string,
+  ): Promise<DurableHookFailResult> => {
+    if (!current.configured) {
+      return "not_found";
+    }
+
+    return await durableHooks.failDurableHook(selectFragment(current), hookId);
+  };
+
   const outboxItemKeyPrefix = `${outboxKey}:`;
   const getOutboxItemKey = (id: string) => `${outboxItemKeyPrefix}${id}`;
 
@@ -719,5 +743,6 @@ export function createBackofficeFragmentDurableObject<
     },
     getDurableHookQueue,
     getDurableHook,
+    failDurableHook: failDurableHookOfFragment,
   };
 }

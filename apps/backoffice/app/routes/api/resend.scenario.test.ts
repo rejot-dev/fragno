@@ -13,6 +13,7 @@ import {
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { AuthObject } from "../../../workers/auth-object";
@@ -204,8 +205,7 @@ test.each(webhookCases)(
             });
             assert.equal(accepted.status, 200, await accepted.clone().text());
             expect(await accepted.json()).toEqual({ success: true });
-            const after = await resend.commands.getDurableHookQueue();
-            expect(after.items.filter((hook) => hook.hookName === "onResendWebhook")).toMatchObject(
+            expect(await queuedHooksWithPayloads(resend.commands, "onResendWebhook")).toMatchObject(
               [{ payload: { event } }],
             );
           }),

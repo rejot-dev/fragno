@@ -339,7 +339,7 @@ test("the replay keeps stored events in their states as ingestion did, and keepi
               assert((await countDeletablePiEvents(ctx)) === 1);
             },
           ),
-          then.hooks.noFailed({ orgId, fragments: ["automations"] }),
+          then.hooks.noFailed({ orgId, objects: ["automations"] }),
         ],
       }),
     );
@@ -425,7 +425,7 @@ test("a project's replay tells its organization the connections it keeps again",
             await ctx.drain();
             assert.equal(await ledgerName(ctx), "Ledger");
           }),
-          then.hooks.noFailed({ orgId, fragments: ["automations"] }),
+          then.hooks.noFailed({ orgId, objects: ["automations"] }),
         ],
       }),
     );

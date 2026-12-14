@@ -15,6 +15,8 @@ import {
   type BlobsFragment,
 } from "@/fragno/blobs-server";
 import {
+  createUnconfiguredDurableHookQueueResponse,
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
   type DurableHookQueueOptions,
@@ -87,25 +89,26 @@ export class BlobsObject implements BlobsCommands {
       : Promise.resolve();
   }
 
-  #getFragment(): BlobsFragment {
-    if (!this.#fragment) {
-      throw new Error(BLOBS_NOT_CONFIGURED);
-    }
-    return this.#fragment;
-  }
-
   async warm(): Promise<void> {
     await this.#initialization;
   }
 
+  // Without buckets, Blobs queues no hooks: its queue reads as an unconfigured object's.
   async getDurableHookQueue(options?: DurableHookQueueOptions) {
     await this.#initialization;
-    return await loadDurableHookQueue(this.#getFragment(), options);
+    return this.#fragment
+      ? await loadDurableHookQueue(this.#fragment, options)
+      : createUnconfiguredDurableHookQueueResponse();
   }
 
   async getDurableHook(hookId: string) {
     await this.#initialization;
-    return await loadDurableHook(this.#getFragment(), hookId);
+    return this.#fragment ? await loadDurableHook(this.#fragment, hookId) : null;
+  }
+
+  async failDurableHook(hookId: string) {
+    await this.#initialization;
+    return this.#fragment ? await failDurableHook(this.#fragment, hookId) : "not_found";
   }
 
   async wakeDurableHooks() {

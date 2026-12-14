@@ -4,9 +4,7 @@ import { integrationConnectionEvents } from "@/fragno/runtime-tools/families/int
 export const integrationsCapability: BackofficeCapability = {
   id: "integrations",
   label: "Integrations",
-  objectBinding: null,
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: "integrations",
@@ -15,7 +13,6 @@ export const integrationsCapability: BackofficeCapability = {
       },
     ],
     actionProviders: [],
-    hookScopes: [],
     skillPaths: [],
     externalEntities: [],
     automationEvents: integrationConnectionEvents,

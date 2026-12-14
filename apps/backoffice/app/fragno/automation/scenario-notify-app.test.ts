@@ -524,7 +524,7 @@ test("a notify_app route tells an installed app about events, which it reads und
         );
       }),
       runner.drain(),
-      then.hooks.noFailed({ orgId: org.orgId, fragments: ["automations"] }),
+      then.hooks.noFailed({ orgId: org.orgId, objects: ["automations"] }),
     ],
     { allowFailedDurableHooks: false },
   );

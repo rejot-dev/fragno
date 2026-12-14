@@ -59,6 +59,7 @@ import type { CodemodeRunLease, CodemodeRunner } from "@/fragno/codemode/codemod
 import { codemodeToolCallObserver } from "@/fragno/codemode/codemode-tool-call-observer";
 import { explainUnloadedSavedModule } from "@/fragno/codemode/saved-module-imports";
 import {
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
   type DurableHookQueueOptions,
@@ -535,6 +536,10 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
 
   async getDurableHook(hookId: string) {
     return await loadDurableHook(this.#getFragment(), hookId);
+  }
+
+  async failDurableHook(hookId: string) {
+    return await failDurableHook(this.#getFragment(), hookId);
   }
 
   async wakeDurableHooks() {

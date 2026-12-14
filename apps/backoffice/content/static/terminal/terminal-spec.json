@@ -1914,6 +1914,194 @@
     ]
   },
   {
+    "command": "admin.hooks.list",
+    "summary": "List one object's durable hooks in a scope.",
+    "options": [
+      {
+        "name": "scope",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "scope",
+        "description": "system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId>"
+      },
+      {
+        "name": "object",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "object",
+        "description": "The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both."
+      },
+      {
+        "name": "status",
+        "valueRequired": true,
+        "valueName": "status",
+        "description": "Only hooks of this status: pending, processing, failed, completed"
+      },
+      {
+        "name": "cursor",
+        "valueRequired": true,
+        "valueName": "cursor",
+        "description": "Cursor from the previous page"
+      },
+      {
+        "name": "page-size",
+        "valueRequired": true,
+        "valueName": "number",
+        "description": "Hooks per page, at most 200; 50 by default"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
+    "command": "admin.hooks.get",
+    "summary": "Read one durable hook.",
+    "options": [
+      {
+        "name": "scope",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "scope",
+        "description": "system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId>"
+      },
+      {
+        "name": "object",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "object",
+        "description": "The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both."
+      },
+      {
+        "name": "hook-id",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "id",
+        "description": "The hook's id, as admin.hooks.list shows it"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
+    "command": "admin.hooks.fail",
+    "summary": "Mark a pending or processing durable hook failed.",
+    "options": [
+      {
+        "name": "scope",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "scope",
+        "description": "system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId>"
+      },
+      {
+        "name": "object",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "object",
+        "description": "The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both."
+      },
+      {
+        "name": "hook-id",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "id",
+        "description": "The hook's id, as admin.hooks.list shows it"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
+    "command": "admin.hooks.wake",
+    "summary": "Fire an object's alarm now, which runs its due hooks.",
+    "options": [
+      {
+        "name": "scope",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "scope",
+        "description": "system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId>"
+      },
+      {
+        "name": "object",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "object",
+        "description": "The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both."
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "admin.events.delete",
     "summary": "admin.events.delete permanently deletes up to 50 of an organization's oldest stored events of one type, and their sync history, so browsers stop downloading them. Events stored in the last 8 days or whose routes are still being matched are kept, as are route dispatch records; traces rooted at a deleted event lose their root. pi and integrations events cannot be deleted until the organization finished folding its earlier ones into its agents and connections.",
     "options": [
@@ -2634,31 +2822,6 @@
         "valueName": "id",
         "description": "Registered Backoffice app ID (not an OAuth client ID)"
       },
-      {
-        "name": "help",
-        "description": "Show this help text",
-        "valueRequired": false,
-        "valueName": ""
-      },
-      {
-        "name": "print",
-        "description": "Extract a nested JSON field (kebab-case path) from command result",
-        "valueRequired": true,
-        "valueName": "selector",
-        "required": false
-      },
-      {
-        "name": "format",
-        "description": "Output format: text (default) or json",
-        "valueRequired": true,
-        "valueName": "format"
-      }
-    ]
-  },
-  {
-    "command": "hooks.scopes.list",
-    "summary": "hooks.scopes.list lists hook scopes available to hooks.list --fragment.",
-    "options": [
       {
         "name": "help",
         "description": "Show this help text",
@@ -3854,89 +4017,6 @@
         "valueRequired": true,
         "valueName": "id",
         "description": "Workflow instance id."
-      },
-      {
-        "name": "help",
-        "description": "Show this help text",
-        "valueRequired": false,
-        "valueName": ""
-      },
-      {
-        "name": "print",
-        "description": "Extract a nested JSON field (kebab-case path) from command result",
-        "valueRequired": true,
-        "valueName": "selector",
-        "required": false
-      },
-      {
-        "name": "format",
-        "description": "Output format: text (default) or json",
-        "valueRequired": true,
-        "valueName": "format"
-      }
-    ]
-  },
-  {
-    "command": "hooks.list",
-    "summary": "hooks.list lists durable hook queue entries.",
-    "options": [
-      {
-        "name": "fragment",
-        "required": true,
-        "valueRequired": true,
-        "valueName": "fragment",
-        "description": "Fragment scope. Run hooks.scopes.list to discover values. Current values: api, telegram, mcp, resend, upload, otp, automations, workflows, github, auth, codemode."
-      },
-      {
-        "name": "cursor",
-        "valueRequired": true,
-        "valueName": "cursor",
-        "description": "Optional pagination cursor."
-      },
-      {
-        "name": "page-size",
-        "valueRequired": true,
-        "valueName": "number",
-        "description": "Optional page size."
-      },
-      {
-        "name": "help",
-        "description": "Show this help text",
-        "valueRequired": false,
-        "valueName": ""
-      },
-      {
-        "name": "print",
-        "description": "Extract a nested JSON field (kebab-case path) from command result",
-        "valueRequired": true,
-        "valueName": "selector",
-        "required": false
-      },
-      {
-        "name": "format",
-        "description": "Output format: text (default) or json",
-        "valueRequired": true,
-        "valueName": "format"
-      }
-    ]
-  },
-  {
-    "command": "hooks.get",
-    "summary": "hooks.get returns one durable hook entry by id.",
-    "options": [
-      {
-        "name": "fragment",
-        "required": true,
-        "valueRequired": true,
-        "valueName": "fragment",
-        "description": "Fragment scope."
-      },
-      {
-        "name": "hook-id",
-        "required": true,
-        "valueRequired": true,
-        "valueName": "id",
-        "description": "Durable hook id."
       },
       {
         "name": "help",

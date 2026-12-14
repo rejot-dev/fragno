@@ -6,7 +6,6 @@ import { z } from "zod";
 import type { RegisteredAutomationsRuntime } from "./bash-host";
 import { automationStoreRuntimeTools } from "./families/automations-bindings";
 import { createUnavailableAutomationRouterRuntime } from "./families/automations-routing";
-import type { BackofficeCapabilitiesRuntime } from "./families/backoffice-capabilities";
 import { eventRuntimeTools, type EventRuntime } from "./families/event";
 import { eventCatalogRuntimeTools, type EventCatalogRuntime } from "./families/event-catalog";
 import { createUnavailableEventRuntime } from "./families/event-runtime";
@@ -376,9 +375,8 @@ describe("createBackofficeBashCommands", () => {
 });
 
 const createBackofficeRuntime = (
-  overrides: Partial<BackofficeCapabilitiesRuntime & EventCatalogRuntime> = {},
-): BackofficeCapabilitiesRuntime & EventCatalogRuntime => ({
-  listHookScopes: async () => [],
+  overrides: Partial<EventCatalogRuntime> = {},
+): EventCatalogRuntime => ({
   listAutomationEvents: async () => [],
   getAutomationEvent: async () => null,
   updateAutomationEvent: async () => null,

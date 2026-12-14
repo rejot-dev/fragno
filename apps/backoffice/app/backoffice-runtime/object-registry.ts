@@ -212,6 +212,7 @@ import type {
 } from "@/fragno/codemode/codemode-fragment";
 import type { CodemodeRunLease } from "@/fragno/codemode/codemode-object-execute";
 import type {
+  DurableHookFailResult,
   DurableHookQueueEntry,
   DurableHookQueueOptions,
   DurableHookQueueResponse,
@@ -328,6 +329,11 @@ type AwaitedMethodReturn<TObject, TKey extends keyof TObject> = TObject[TKey] ex
 export type DurableHookCommands = {
   getDurableHookQueue(options?: DurableHookQueueOptions): Promise<DurableHookQueueResponse>;
   getDurableHook(hookId: string): Promise<DurableHookQueueEntry | null>;
+  /**
+   * Stops a pending or processing hook for good, such as one that takes its object down whenever it
+   * runs. Its own failure handling does not run.
+   */
+  failDurableHook(hookId: string): Promise<DurableHookFailResult>;
   /**
    * Fires the object's alarm now, which runs its due hooks and schedules the next alarm: recovers
    * an object whose alarm was lost.
@@ -1034,6 +1040,10 @@ export type AutomationsCommands = {
     fragment: AutomationsDurableHookFragment,
     hookId: string,
   ): Promise<DurableHookQueueEntry | null>;
+  failDurableHook(
+    fragment: AutomationsDurableHookFragment,
+    hookId: string,
+  ): Promise<DurableHookFailResult>;
   /** Both fragments' hooks share the object's alarm, so one wake runs either's. */
   wakeDurableHooks: DurableHookCommands["wakeDurableHooks"];
   /** Runs each of a page's queries on an empty database of the relations pages read. */

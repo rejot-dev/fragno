@@ -4,12 +4,9 @@ import type { BackofficeCapability } from "../backoffice-capabilities";
 export const connectorCapability: BackofficeCapability = {
   id: "connector",
   label: "Connector",
-  objectBinding: "PROJECT_CONNECTOR",
   contributions: {
-    connection: null,
     eventSources: [],
     actionProviders: ["integrations"],
-    hookScopes: [],
     skillPaths: ["skills/configuring-integrations/SKILL.md"],
     externalEntities: [],
     automationEvents: [],

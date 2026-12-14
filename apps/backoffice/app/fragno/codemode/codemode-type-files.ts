@@ -43,10 +43,9 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
   account:
     "Your own account: profile, organizations, invitations, authorized apps. Read when the user asks about themselves.",
   admin:
-    "System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage. Read in System scope.",
+    "System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage and durable hooks. Read in System scope.",
   org: "Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.",
   apps: "Installed apps: review, install, grants, action approval, uninstall. Read to install or manage an app.",
-  hooks: "Durable hook queues. Read to debug stuck or retrying background delivery.",
   integrations:
     "External service connections: set up, inspect, run actions, generate typed clients. Read for any third-party service.",
   store: "Scope-owned key/value store. Read to keep small values across runs.",

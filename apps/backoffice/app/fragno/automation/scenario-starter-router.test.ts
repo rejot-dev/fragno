@@ -13,6 +13,8 @@ import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { createBackofficeServiceExecution } from "@/backoffice-runtime/context";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { queryAutomationReplica, readAutomationReplica } from "@/fragno/automation/lofi/testing";
+import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { marketplaceListingId } from "@/fragno/marketplace/owner";
 import { getStaticMarketplaceEntry } from "@/fragno/marketplace/static-entries";
 import { projectEventTrace } from "@/routes/backoffice/dashboard/event-traces";
@@ -876,21 +878,25 @@ describe("starter automation router scenarios", () => {
                 failedAttempts: 1,
               },
             });
-            const queue = await ctx.runtime.objects.automations
-              .for({ kind: "org", orgId: "org-1", jurisdiction: null })
-              .commands.getDurableHookQueue("automation", { pageSize: 100 });
-            const forwardHook = queue.items.find(
-              (item) =>
-                item.hookName === "internalDispatchRoute" &&
-                (item.payload as AutomationRouteDispatchPayload).route.id ===
-                  "fanout-forward-success",
+            const dispatches = await queuedHooksWithPayloads(
+              durableHookObjectCommands(ctx.runtime.objects, "automations", {
+                kind: "org",
+                orgId: "org-1",
+                jurisdiction: null,
+              }),
+              "internalDispatchRoute",
+            );
+            const forwardHook = dispatches.find(
+              (hook) =>
+                (hook.payload as AutomationRouteDispatchPayload).route.id ===
+                "fanout-forward-success",
             );
             // The sibling's retry did not forward the event again.
             expect(forwardHook).toMatchObject({ status: "completed", attempts: 0 });
           }),
           then.workflow.noErrored({ orgId: "org-1" }),
-          then.hooks.noPending({ orgId: "org-1", fragments: ["automations"] }),
-          then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+          then.hooks.noPending({ orgId: "org-1", objects: ["automations"] }),
+          then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
         ],
       }),
     );

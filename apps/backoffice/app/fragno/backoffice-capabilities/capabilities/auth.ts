@@ -11,7 +11,6 @@ import { z } from "zod";
 
 import { githubActionsJobSchema } from "@/fragno/apps/github-actions-oidc";
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
 export const AUTH_AUTOMATION_SOURCE = "auth" as const;
 export const AUTH_AUTOMATION_EVENT_ORGANIZATION_CREATED = "organization.created" as const;
@@ -98,9 +97,7 @@ const authOrganizationSubjectSchema = z.object({ scope: backofficeOrganizationSc
 export const authCapability: BackofficeCapability = {
   id: "auth",
   label: "Auth",
-  objectBinding: null,
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: AUTH_AUTOMATION_SOURCE,
@@ -121,14 +118,6 @@ export const authCapability: BackofficeCapability = {
       },
     ],
     actionProviders: [],
-    hookScopes: [
-      {
-        id: "auth",
-        label: "Auth",
-        getRepository: ({ objects }) =>
-          createDurableHookRepositoryFromCommands(objects.auth.singleton().commands),
-      },
-    ],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

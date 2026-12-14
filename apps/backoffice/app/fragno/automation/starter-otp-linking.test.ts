@@ -257,7 +257,7 @@ describe("Telegram Channel OTP linking automation in memory", () => {
           then.workflow.noErrored({ orgId: "org-1" }),
           then.hooks.noPending({
             orgId: "org-1",
-            fragments: ["automations", "telegram"],
+            objects: ["automations", "telegram"],
           }),
         ],
       }),

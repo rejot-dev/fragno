@@ -320,6 +320,10 @@ export class Automations extends DurableObject<CloudflareEnv> implements Automat
     return await this.#object.getDurableHook(fragment, hookId);
   }
 
+  async failDurableHook(fragment: AutomationsDurableHookFragment, hookId: string) {
+    return await this.#object.failDurableHook(fragment, hookId);
+  }
+
   async wakeDurableHooks() {
     await this.#object.wakeDurableHooks();
   }

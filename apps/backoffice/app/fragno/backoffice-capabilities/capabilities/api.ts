@@ -2,7 +2,6 @@ import { backofficeRoutableScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
 const AUTOMATION_SOURCE = "api" as const;
 
@@ -25,19 +24,9 @@ const apiWebhookSubjectSchema = z.object({ scope: backofficeRoutableScopeSchema 
 export const apiCapability: BackofficeCapability = {
   id: "api",
   label: "API",
-  objectBinding: "API",
   contributions: {
-    connection: null,
     eventSources: [],
     actionProviders: ["integrations"],
-    hookScopes: [
-      {
-        id: "api",
-        label: "API",
-        getRepository: ({ objects, scope }) =>
-          createDurableHookRepositoryFromCommands(objects.api.for(scope).commands),
-      },
-    ],
     skillPaths: ["skills/configuring-integrations/SKILL.md", "skills/api-webhooks/SKILL.md"],
     externalEntities: [],
     automationEvents: [

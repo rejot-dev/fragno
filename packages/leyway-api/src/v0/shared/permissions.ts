@@ -52,9 +52,6 @@ export const BACKOFFICE_PERMISSION = {
     read: { namespace: "events", permission: "read" },
     route: { namespace: "events", permission: "route" },
   },
-  hooks: {
-    read: { namespace: "hooks", permission: "read" },
-  },
   identity: {
     link: { namespace: "identity", permission: "link" },
     bind: { namespace: "identity", permission: "bind" },

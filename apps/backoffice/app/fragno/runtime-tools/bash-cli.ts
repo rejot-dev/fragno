@@ -277,6 +277,12 @@ export const readOutputOptions = (parsed: ParsedCliTokens): AutomationCommandOut
   return { format, ...(print ? { print } : {}) };
 };
 
+/** Output that reads as text in a terminal, unless JSON or one field was asked for. */
+export function formatted<TData>(render: (data: TData) => string) {
+  return (data: TData, options: AutomationCommandOutputOptions): AutomationCommandExecutionResult =>
+    options.format === "json" || options.print ? { data } : { data, stdout: `${render(data)}\n` };
+}
+
 const assertNoPositionals = (parsed: ParsedCliTokens, commandName: string) => {
   if (parsed.positionals.length > 0) {
     throw new Error(`${commandName} does not accept positional arguments`);

@@ -5,7 +5,6 @@ import {
   backofficeScopeContains,
   backofficeScopeRootOwner,
   isBackofficeRoutableScope,
-  backofficeWorkspaceOrganization,
   type BackofficeRoutableScope,
 } from "@leyway/api/v0/shared/scope";
 
@@ -28,7 +27,6 @@ import {
   type AutomationSourceReader,
 } from "@/fragno/automation/automation-source";
 import { createRouteBackedAutomationStoreRuntime } from "@/fragno/automation/bindings-route-runtime";
-import { createRouteBackedDurableHooksRuntime } from "@/fragno/automation/durable-hooks-route-runtime";
 import {
   createCodemodeWorkflowInstanceInput,
   prepareCodemodeWorkflowInstance,
@@ -52,6 +50,7 @@ import {
   type BackofficeStateBackend,
 } from "@/fragno/codemode/state-backend";
 import { readSavedWorkflowProgram } from "@/fragno/codemode/workflow-program";
+import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
 import {
   clearOverrideInScope,
   overrideInScope,
@@ -66,7 +65,6 @@ import {
 import { createAccountRuntime } from "@/fragno/runtime-tools/families/account-runtime";
 import { createAdminRuntime } from "@/fragno/runtime-tools/families/admin-runtime";
 import { createAppsRuntime } from "@/fragno/runtime-tools/families/apps-runtime";
-import { createBackofficeCapabilitiesRuntime } from "@/fragno/runtime-tools/families/backoffice-capabilities";
 import { createBillingRuntime } from "@/fragno/runtime-tools/families/billing-runtime";
 import { createBlobsRuntime } from "@/fragno/runtime-tools/families/blobs-runtime";
 import { createBrowserRunMeter } from "@/fragno/runtime-tools/families/browser-run-usage";
@@ -134,10 +132,6 @@ const unavailableRuntime = <T>(message: string): T =>
       },
     },
   ) as T;
-
-// Organization internals are reachable from the organization's own workspaces only.
-const ownerOrgScope = (execution: BackofficeExecutionContext) =>
-  backofficeWorkspaceOrganization(execution.scope);
 
 const selectedOrgScope = (
   execution: BackofficeExecutionContext,
@@ -272,7 +266,6 @@ const createRuntimeContext = ({
 }: RouteBackedRuntimeContextOptions & {
   callingAgent: PiAgentAddress | null;
 }): InteractiveRuntimeToolContext => {
-  const org = ownerOrgScope(execution);
   const selectedOrg = selectedOrgScope(execution);
   // Installations are managed where they belong: in their organization or personal scope.
   const installationOwner =
@@ -433,6 +426,8 @@ const createRuntimeContext = ({
                   ? (owner, suspended) => setEmailSending({ runtime, owner, suspended })
                   : null,
               publicBaseUrl: runtime.config.docsPublicBaseUrl ?? null,
+              durableHooksIn: (object, scope) =>
+                durableHookObjectCommands(runtime.objects, object, scope),
             }),
           }
         : null,
@@ -478,15 +473,6 @@ const createRuntimeContext = ({
           : undefined,
       });
     },
-    backoffice: isBackofficeRoutableScope(execution.scope)
-      ? {
-          runtime: createBackofficeCapabilitiesRuntime({
-            objects: runtime.objects,
-            config: runtime.config,
-            scope: execution.scope,
-          }),
-        }
-      : null,
     eventCatalog: isBackofficeRoutableScope(execution.scope)
       ? { runtime: createEventCatalogRuntime({ objects: runtime.objects, kernel, execution }) }
       : null,
@@ -712,15 +698,6 @@ const createRuntimeContext = ({
         },
       }),
     },
-    durableHooks: org
-      ? {
-          runtime: createRouteBackedDurableHooksRuntime({
-            objects: runtime.objects,
-            config: runtime.config,
-            organization: org,
-          }),
-        }
-      : null,
     otp: {
       runtime: selectedOrg
         ? {

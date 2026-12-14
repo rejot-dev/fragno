@@ -4,7 +4,6 @@ import { listAutomationEventDescriptors } from "@/fragno/backoffice-capabilities
 
 import { createTrustedSystemBackofficeToolContext } from "../runtime-tools";
 import { automationStoreRuntimeTools } from "./automations-bindings";
-import { hooksRuntimeTools } from "./automations-durable-hooks";
 import { automationRouterRuntimeTools } from "./automations-routing";
 import {
   automationWorkflowRuntimeTools,
@@ -82,10 +81,6 @@ describe("automation runtime tools", () => {
       "workflow.instances.send-event",
       "workflow.instances.retry-failed-step",
       "workflow.instances.terminate",
-    ]);
-    expect(hooksRuntimeTools.map((tool) => tool.adapters?.bash?.command)).toEqual([
-      "hooks.list",
-      "hooks.get",
     ]);
 
     expect(

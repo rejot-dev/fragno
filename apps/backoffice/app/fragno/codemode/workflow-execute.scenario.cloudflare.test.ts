@@ -17,6 +17,7 @@ import type {
   CodemodeRunFinishedHookPayload,
 } from "@/fragno/codemode/codemode-fragment";
 import { codemodeRunnerFor, type CodemodeRunner } from "@/fragno/codemode/codemode-object-execute";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import {
   createTrustedSystemBackofficeToolContext,
   defineBackofficeRuntimeTool,
@@ -424,8 +425,7 @@ test("run history records each suspended tick while the live runner sleeps and r
             // A listed run omits the tool calls that getRun reads with it.
             const { toolCalls: _toolCalls, toolCallsTruncated: _truncated, ...listedRun } = run;
             expect(page.runs).toEqual([listedRun]);
-            const hooks = await object.getDurableHookQueue();
-            const finishedHook = hooks.items.find((hook) => hook.hookName === "onRunFinished");
+            const [finishedHook] = await queuedHooksWithPayloads(object, "onRunFinished");
             assert(finishedHook);
             const finished = finishedHook.payload as CodemodeRunFinishedHookPayload;
             assert(finished.status === "suspended");

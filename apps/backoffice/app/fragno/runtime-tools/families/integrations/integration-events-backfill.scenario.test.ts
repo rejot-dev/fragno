@@ -160,7 +160,7 @@ test("a backfill records each connection's current state once", async () => {
             ]);
           },
         ),
-        then.hooks.noFailed({ orgId, fragments: ["api", "automations"] }),
+        then.hooks.noFailed({ orgId, objects: ["api", "automations"] }),
       ],
     }),
   );
@@ -228,7 +228,7 @@ test("a backfill disconnects connections whose integration was removed", async (
             `integrations-backfill:backoffice#reson8:${removedReadyEventId}:connection.disconnected`,
           ]);
         }),
-        then.hooks.noFailed({ orgId, fragments: ["api", "automations"] }),
+        then.hooks.noFailed({ orgId, objects: ["api", "automations"] }),
       ],
     }),
   );

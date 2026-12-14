@@ -276,7 +276,7 @@ test("events record the routes and workflows that caused them back to their orig
             outcome: { kind: "settled", failedCount: 0 },
           });
         }),
-        then.hooks.noFailed({ orgId: scope.orgId, fragments: ["automations"] }),
+        then.hooks.noFailed({ orgId: scope.orgId, objects: ["automations"] }),
       ],
     }),
   );

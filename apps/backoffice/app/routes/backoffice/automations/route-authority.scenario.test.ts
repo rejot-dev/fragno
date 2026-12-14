@@ -164,7 +164,7 @@ describe("route authority inspector scenario", () => {
               }
             },
           ),
-          then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+          then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
         ],
       }),
     );
