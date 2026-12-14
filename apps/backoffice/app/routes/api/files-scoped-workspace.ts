@@ -1,3 +1,8 @@
+import {
+  FILE_ROOTS,
+  isNormalizedPathIn,
+  workspaceFileKey,
+} from "@leyway/api/v0/shared/file-system";
 import type { ActionFunctionArgs } from "react-router";
 
 import { requireBackofficeContextScopeFromRouteParams } from "@/backoffice-runtime/scope-codec";
@@ -13,8 +18,10 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
   }
   await requireBackofficeContext(request, context, scope);
   const path = new URL(request.url).searchParams.get("path")?.trim() ?? "";
-  if (!path.startsWith("/workspace/") || path.split("/").includes("..")) {
-    throw new Response("A safe absolute /workspace file path is required.", { status: 400 });
+  if (!isNormalizedPathIn("workspace", path)) {
+    throw new Response(`A safe absolute ${FILE_ROOTS.workspace} file path is required.`, {
+      status: 400,
+    });
   }
   const contentLength = request.headers.get("content-length");
   const sizeBytes = Number(contentLength);
@@ -28,7 +35,7 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
   const uploadObject = kernel.scoped("UPLOAD", scope, runtime.objects.upload);
   const routes = createUploadRouteCaller(uploadObject.http);
-  const fileKey = path.slice("/workspace/".length);
+  const fileKey = workspaceFileKey(path);
   let contentType =
     request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() ||
     "application/octet-stream";
