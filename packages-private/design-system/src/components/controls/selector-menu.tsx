@@ -184,7 +184,9 @@ export function SelectorMenuTrigger({
           layout.kind === "workspace" && layout.collapsed && "hidden",
         )}
       >
-        <span className="text-[11px] font-semibold text-[var(--bo-muted-2)]">{label}</span>
+        <span className="min-w-0 truncate text-[11px] font-semibold text-[var(--bo-muted-2)]">
+          {label}
+        </span>
         <span
           className={cn(
             "min-w-0 truncate text-sm tracking-normal normal-case",
