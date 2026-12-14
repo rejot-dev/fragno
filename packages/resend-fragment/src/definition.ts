@@ -853,18 +853,27 @@ const createResendServiceMethods = (config: ResendFragmentConfig) => {
         .build();
     },
 
-    /** The owner an address delivers to; null unless it is a mailbox's current, unpaused address. */
-    findMailbox: function (address: string) {
+    /**
+     * The owner email that arrived at `address` at `receivedAt` reaches: null unless the address is
+     * a mailbox's current, unpaused address, and was issued before the email arrived. Resend may
+     * report an email after its address changed hands, and earlier email belongs to no new owner.
+     */
+    findMailbox: function ({ address, receivedAt }: { address: string; receivedAt: Date }) {
+      const normalized = normalizeMailboxAddress(address);
       return this.serviceTx(resendSchema)
         .retrieve((uow) =>
-          uow.findFirst("mailbox", (b) =>
-            b.whereIndex("idx_mailbox_address", (eb) =>
-              eb("address", "=", normalizeMailboxAddress(address)),
+          uow
+            .findFirst("mailbox", (b) =>
+              b.whereIndex("idx_mailbox_address", (eb) => eb("address", "=", normalized)),
+            )
+            .findFirst("mailboxAddress", (b) =>
+              b.whereIndex("idx_mailboxAddress_address", (eb) => eb("address", "=", normalized)),
             ),
-          ),
         )
-        .transformRetrieve(([row]): ResendMailboxMatch | null =>
-          row && !row.pausedAt ? { address: row.address, owner: row.owner } : null,
+        .transformRetrieve(([row, issued]): ResendMailboxMatch | null =>
+          row && !row.pausedAt && issued && issued.createdAt <= receivedAt
+            ? { address: row.address, owner: row.owner }
+            : null,
         )
         .build();
     },
@@ -1322,7 +1331,7 @@ export const resendFragmentDefinition = defineFragment<ResendFragmentConfig>("re
               inbound.heuristicKey
                 ? services.findRecentHeuristicThread(inbound.heuristicKey, receivedAt)
                 : undefined,
-              ...recipients.map((recipient) => services.findMailbox(recipient)),
+              ...recipients.map((address) => services.findMailbox({ address, receivedAt })),
             ),
           )
           .retrieve(({ forSchema }) =>

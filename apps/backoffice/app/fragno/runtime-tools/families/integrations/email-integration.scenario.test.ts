@@ -204,10 +204,11 @@ function createResendProvider() {
     received.set(email.id, email);
     const body = JSON.stringify({
       type: "email.received",
-      created_at: "2026-11-04T09:00:01.000Z",
+      created_at: new Date().toISOString(),
       data: {
         email_id: email.id,
-        created_at: "2026-11-04T09:00:00.000Z",
+        // Resend received it now, after the address it arrives at was issued.
+        created_at: new Date().toISOString(),
         from: email.from,
         to: [email.envelopeTo].flat(),
         cc: [],

@@ -28,23 +28,30 @@ describe("resend-fragment mailboxes", () => {
   const assign = (owner: string, address: string) =>
     ctx.fragment.callServices(() => ctx.fragment.services.assignMailboxAddress({ owner, address }));
   const find = (address: string) =>
-    ctx.fragment.callServices(() => ctx.fragment.services.findMailbox(address));
+    ctx.fragment.callServices(() =>
+      ctx.fragment.services.findMailbox({ address, receivedAt: new Date() }),
+    );
 
-  /** Resend reports `envelopeTo` as the recipients; the message's own To header names `headerTo`. */
+  /**
+   * Resend reports `envelopeTo` as the recipients; the message's own To header names `headerTo`.
+   * Resend received it at `receivedAt`, which a slow or retried webhook reports later.
+   */
   async function receive({
     emailId,
     envelopeTo,
     headerTo,
+    receivedAt,
   }: {
     emailId: string;
     envelopeTo: string[];
     headerTo: string[];
+    receivedAt: Date;
   }) {
     const payload = {
       type: "email.received",
-      created_at: "2026-03-18T10:00:00.000Z",
+      created_at: new Date().toISOString(),
       data: {
-        created_at: "2026-03-18T10:00:00.000Z",
+        created_at: receivedAt.toISOString(),
         email_id: emailId,
         from: "Shop <orders@shop.example>",
         to: envelopeTo,
@@ -215,6 +222,35 @@ describe("resend-fragment mailboxes", () => {
     });
   });
 
+  test("email that arrived before its address was issued reaches no one", async () => {
+    // Sent to a name before support assigned it, and reported by Resend afterwards.
+    const beforeIssue = new Date(Date.now() - 60_000);
+    await assign("user:bob", "wilco@mail.example");
+
+    await receive({
+      emailId: "re_early",
+      envelopeTo: ["wilco@mail.example"],
+      headerTo: ["wilco@mail.example"],
+      receivedAt: beforeIssue,
+    });
+    expect(ctx.onEmailReceived).toHaveBeenCalledWith(
+      expect.objectContaining({ providerEmailId: "re_early", recipientMailbox: null }),
+    );
+
+    await receive({
+      emailId: "re_later",
+      envelopeTo: ["wilco@mail.example"],
+      headerTo: ["wilco@mail.example"],
+      receivedAt: new Date(),
+    });
+    expect(ctx.onEmailReceived).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEmailId: "re_later",
+        recipientMailbox: { address: "wilco@mail.example", owner: "user:bob" },
+      }),
+    );
+  });
+
   test("refuses addresses that domain roles or thread replies need", async () => {
     expect(await open("user:alice", "postmaster@mail.example")).toMatchObject({
       status: "invalid",
@@ -232,6 +268,7 @@ describe("resend-fragment mailboxes", () => {
       emailId: "re_forwarded",
       envelopeTo: ["Receipts@mail.example"],
       headerTo: ["me@mail.example"],
+      receivedAt: new Date(),
     });
 
     expect(ctx.onEmailReceived).toHaveBeenCalledWith(
@@ -275,6 +312,7 @@ describe("resend-fragment mailboxes", () => {
       emailId: "re_shared",
       envelopeTo: ["receipts@mail.example", "Bills@mail.example", "nobody@mail.example"],
       headerTo: ["receipts@mail.example", "bills@mail.example"],
+      receivedAt: new Date(),
     };
     await Promise.all([receive(shared), receive(shared)]);
     expect(delivered()).toEqual([alice, bob]);
@@ -282,12 +320,14 @@ describe("resend-fragment mailboxes", () => {
       emailId: "re_shared",
       envelopeTo: ["bills@mail.example", "receipts@mail.example"],
       headerTo: ["receipts@mail.example", "bills@mail.example"],
+      receivedAt: new Date(),
     });
     expect(delivered()).toEqual([]);
     await receive({
       emailId: "re_shared",
       envelopeTo: ["later@mail.example", "bills@mail.example"],
       headerTo: ["later@mail.example"],
+      receivedAt: new Date(),
     });
     expect(delivered()).toEqual([carol]);
 
@@ -315,6 +355,7 @@ describe("resend-fragment mailboxes", () => {
       emailId: "re_released",
       envelopeTo: ["receipts@mail.example"],
       headerTo: ["other@mail.example"],
+      receivedAt: new Date(),
     });
 
     expect(await ctx.getEmailByProviderId("re_released")).toBeTruthy();
