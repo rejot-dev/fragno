@@ -1,5 +1,7 @@
 import { createContext, useContext } from "react";
 
+import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
+
 /**
  * A message waiting in the assistant's composer for the person to edit and send. Opening the drawer
  * again keeps it waiting. `id` tells one draft from the next, so asking the same thing twice fills
@@ -13,8 +15,12 @@ export type AgentDraft = { id: number; text: string };
  */
 export type ComposerDraft = { text: string; onFilled: () => void };
 
-/** Opens the assistant in the agent drawer with `text` in its composer, unsent. */
-type AskAgent = (text: string) => void;
+/**
+ * Opens the assistant in the agent drawer with `text` in its composer, unsent. `scope` is where the
+ * page found what it asks about: the assistant works in the person's own scope, so a request about
+ * another names it.
+ */
+type AskAgent = (text: string, scope: BackofficeScopeSelection) => void;
 
 export const AskAgentContext = createContext<AskAgent | null>(null);
 

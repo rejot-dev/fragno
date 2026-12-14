@@ -28,6 +28,7 @@ import {
 import { scheduleBackofficeTokenRefresh } from "@/fragno/auth/browser-auth.client";
 import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contracts";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
+import { assistantRequest } from "@/routes/backoffice/agents/assistant-request";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
 import { assistantAgentPath } from "./agent-chat-data";
@@ -341,11 +342,17 @@ function BackofficeShellFrame({
     [assistant, showAgent],
   );
   const askAgent = useCallback(
-    (text: string) => {
+    (request: string, scope: BackofficeScopeSelection) => {
       if (assistant === null) {
         return;
       }
       showAgent();
+      const text = assistantRequest({
+        personalScope: assistant.personalScope,
+        pageScope: backofficeRuntimeScopeFromResolvedScope(scope),
+        pageLabel: scope.label,
+        request,
+      });
       setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text }));
     },
     [assistant, showAgent],

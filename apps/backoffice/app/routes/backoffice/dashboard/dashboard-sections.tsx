@@ -178,7 +178,12 @@ function AttentionRow({
               <RowTime time={formatRelativeTime(item.latestRun.updatedAt, now)} />
             </>
           }
-          actions={<InvestigateButton request={failingWorkflowInvestigation(item)} />}
+          actions={
+            <InvestigateButton
+              request={failingWorkflowInvestigation(item)}
+              selectedScope={selectedScope}
+            />
+          }
           expansion={null}
         />
       );
@@ -190,7 +195,12 @@ function AttentionRow({
           title={item.connection.displayName}
           detail={`${item.connection.kindLabel} connection is unavailable`}
           trailing={<RowTime time={formatRelativeTime(item.connection.changedAt, now)} />}
-          actions={<InvestigateButton request={unavailableConnectionInvestigation(item)} />}
+          actions={
+            <InvestigateButton
+              request={unavailableConnectionInvestigation(item)}
+              selectedScope={selectedScope}
+            />
+          }
           expansion={null}
         />
       );
@@ -258,9 +268,15 @@ Investigate why: check the connection's state and recent events, and what fails 
 
 /**
  * Opens the assistant with a request to investigate an attention item, ready for the person to
- * add what they know and send.
+ * add what they know and send. It names the item's scope, where its names and IDs mean something.
  */
-function InvestigateButton({ request }: { request: string }) {
+function InvestigateButton({
+  request,
+  selectedScope,
+}: {
+  request: string;
+  selectedScope: BackofficeScopeSelection;
+}) {
   const askAgent = useAskAgent();
   if (askAgent === null) {
     return null;
@@ -269,7 +285,7 @@ function InvestigateButton({ request }: { request: string }) {
     <Button
       variant="ghost"
       onClick={() => {
-        askAgent(request);
+        askAgent(request, selectedScope);
       }}
       // The agent drawer only opens from the sm breakpoint up.
       className="hidden min-h-8 px-space-100 text-xs text-[var(--bo-muted)] sm:inline-flex"
