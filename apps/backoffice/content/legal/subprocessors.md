@@ -1,6 +1,6 @@
 # Subprocessors
 
-**Last updated: 13 November 2026**
+**Last updated: 14 December 2026**
 
 ReJot Nederland B.V. uses the service providers below to operate Leyway. Depending on the service, a
 provider processes data we control, such as account and analytics data, Customer Data we process for
@@ -33,7 +33,7 @@ changes, email leyway-privacy@rejot.dev.
 
 | Subprocessor                  | Purpose                                                                | Data involved                                                            | Location                         | Transfer safeguard |
 | ----------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------- | ------------------ |
-| Resend (Plus Five Five, Inc.) | Sending email and receiving email at Leyway inbound addresses          | Email addresses, message content, attachments, delivery logs             | United States                    | SCCs; DPF          |
+| Resend (Plus Five Five, Inc.) | Sending email and receiving email at Leyway email addresses            | Email addresses, message content, attachments, delivery logs             | United States                    | SCCs; DPF          |
 | Oomol Studio Limited (OOMOL)  | Connecting workspaces to the third-party apps in its connector catalog | Connection credentials and data exchanged with apps connected through it | Singapore (company in Hong Kong) | SCCs               |
 
 ## Analytics and telemetry

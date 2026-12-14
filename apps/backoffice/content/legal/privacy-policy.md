@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated: 13 November 2026**
+**Last updated: 14 December 2026**
 
 This policy explains how Leyway handles personal data when you visit our website, create an account,
 use the Leyway platform, or do business with us.
@@ -82,8 +82,8 @@ Depending on which features a customer uses, Customer Data can include:
   conversation.
 - **Files and workspace computers:** files you upload or agents create, including audio files you
   ask an agent to transcribe, and the filesystems and commands of workspace computers.
-- **Email and messaging:** emails sent to your Leyway inbound address, emails your agents and
-  automations send, and messages through connected channels such as Telegram.
+- **Email and messaging:** emails sent to your Leyway email address at ley.run, emails your agents
+  and automations send, and messages through connected channels such as Telegram.
 - **Connected tools:** data read from or written to tools you connect, such as GitHub, MCP servers,
   APIs and third-party apps.
 - **Sites:** the content of sites you publish, which anyone with the address can see if the site is
