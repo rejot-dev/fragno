@@ -12,7 +12,7 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import { requireBackofficeContextScopeFromRouteParams } from "@/backoffice-runtime/scope-codec";
 import { getBackofficeMe } from "@/fragno/auth/auth-server";
-import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContextThroughMembership } from "@/fragno/auth/backoffice-principal.server";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import type { AutomationReplicaSource } from "@/fragno/automation/lofi/replica-source";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";
@@ -35,7 +35,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     }
     throw error;
   }
-  const authorization = await authorizeBackofficeContext(request, context, scope);
+  const authorization = await authorizeBackofficeContextThroughMembership(request, context, scope);
   if (!authorization.ok) {
     return authorization.response;
   }

@@ -19,6 +19,7 @@ import {
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { loader } from "./automation-replica-source";
+import { loader as automationsScopedLoader } from "./automations-scoped";
 
 const ORIGIN = "https://backoffice.example";
 
@@ -29,37 +30,60 @@ type Vars = {
   adaId: string;
   bobId: string;
   orgId: string;
+  venturesId: string;
+  bobOrgId: string;
   books: { id: string; slug: string };
 };
 type Ctx = BackofficeScenarioContext<Vars>;
 
-/** Asks for a scope's replica as the drawer does from the browser, with Ada's credential. */
-async function describeReplica(ctx: Ctx, scope: BackofficeContextScope) {
+/** Requests a scope's route from the browser, with Ada's credential, which acts in Ada Labs. */
+async function requestAsAda(
+  ctx: Ctx,
+  scope: BackofficeContextScope,
+  route: "automation-replica-source" | "automations-scoped",
+) {
   const [scopeKind, scopeId] = backofficeContextScopeRoutePath(scope).split("/");
   assert(scopeKind && scopeId);
-  const url = new URL(`${ORIGIN}/api/automation-replica-source/${scopeKind}/${scopeId}`);
+  const suffix = route === "automations-scoped" ? "/_internal" : "";
+  const url = new URL(`${ORIGIN}/api/${route}/${scopeKind}/${scopeId}${suffix}`);
   const request = new Request(url, { headers: { cookie: ctx.vars.adaCookie } });
-  let response: Response;
+  const params = {
+    scopeKind: decodeURIComponent(scopeKind),
+    scopeId: decodeURIComponent(scopeId),
+  };
+  const context = createBackofficeRouterContextProvider(request, {
+    runtime: ctx.runtime.services,
+    kernel: new BackofficeKernel(ctx.runtime.services),
+    env: ctx.runtime.env as unknown as CloudflareEnv,
+    ctx: {} as ExecutionContext,
+  });
   try {
-    response = await loader({
-      request,
-      url,
-      pattern: "/api/automation-replica-source/:scopeKind/:scopeId",
-      params: { scopeKind: decodeURIComponent(scopeKind), scopeId: decodeURIComponent(scopeId) },
-      context: createBackofficeRouterContextProvider(request, {
-        runtime: ctx.runtime.services,
-        kernel: new BackofficeKernel(ctx.runtime.services),
-        env: ctx.runtime.env as unknown as CloudflareEnv,
-        ctx: {} as ExecutionContext,
-      }),
-    });
+    return route === "automations-scoped"
+      ? await automationsScopedLoader({ request, context, params: { ...params, "*": "_internal" } })
+      : await loader({
+          request,
+          url,
+          pattern: "/api/automation-replica-source/:scopeKind/:scopeId",
+          params,
+          context,
+        });
   } catch (thrown) {
     assert(thrown instanceof Response, String(thrown));
-    response = thrown;
+    return thrown;
   }
+}
+
+/** Asks for a scope's replica as the drawer does. */
+async function describeReplica(ctx: Ctx, scope: BackofficeContextScope) {
+  const response = await requestAsAda(ctx, scope, "automation-replica-source");
   return response.ok
     ? { status: response.status, source: (await response.json()) as unknown }
     : { status: response.status };
+}
+
+/** Reads the start of a scope's replica, as the replica the description names does. */
+async function readReplica(ctx: Ctx, scope: BackofficeContextScope) {
+  return (await requestAsAda(ctx, scope, "automations-scoped")).status;
 }
 
 test("the assistant's conversation reads its runs in every scope Ada can reach, and no other", async () => {
@@ -75,6 +99,8 @@ test("the assistant's conversation reads its runs in every scope Ada can reach, 
         adaId: "",
         bobId: "",
         orgId: "",
+        venturesId: "",
+        bobOrgId: "",
         books: { id: "", slug: "" },
       }),
       steps: ({ when, then }) => [
@@ -85,6 +111,18 @@ test("the assistant's conversation reads its runs in every scope Ada can reach, 
           name: "Ada Labs",
           slug: "ada-labs",
           captureOrganizationIdAs: "orgId",
+        }),
+        when.auth.createOrganization({
+          cookie: ({ vars }) => vars.adaSession,
+          name: "Ada Ventures",
+          slug: "ada-ventures",
+          captureOrganizationIdAs: "venturesId",
+        }),
+        when.auth.createOrganization({
+          cookie: ({ vars }) => vars.bobSession,
+          name: "Bob Bakery",
+          slug: "bob-bakery",
+          captureOrganizationIdAs: "bobOrgId",
         }),
         then.assert("Ada works in Ada Labs, which keeps its books in a project", async (ctx) => {
           ctx.vars.adaId = await sessionUserId(ctx, ctx.vars.adaSession);
@@ -140,14 +178,37 @@ test("the assistant's conversation reads its runs in every scope Ada can reach, 
             expect(await describeReplica(ctx, books)).toEqual({ status: 404 });
           },
         ),
-        then.assert("a scope Ada cannot reach is not described", async (ctx) => {
-          expect(
-            await describeReplica(ctx, {
-              kind: "user",
-              userId: ctx.vars.bobId,
+        then.assert(
+          "her other organization is described and read through her membership, though her credential acts in Ada Labs",
+          async (ctx) => {
+            const ventures = {
+              kind: "org",
+              orgId: ctx.vars.venturesId,
               jurisdiction: null,
-            }),
-          ).toEqual({ status: 403 });
+            } as const;
+            expect(await describeReplica(ctx, ventures)).toEqual({
+              status: 200,
+              source: {
+                resolvedScope: {
+                  kind: "org",
+                  organization: {
+                    id: ctx.vars.venturesId,
+                    slug: "ada-ventures",
+                    jurisdiction: null,
+                  },
+                },
+                adapterIdentity: expect.any(String),
+              },
+            });
+            assert.equal(await readReplica(ctx, ventures), 200);
+          },
+        ),
+        then.assert("scopes Ada cannot reach are neither described nor read", async (ctx) => {
+          const bobs = { kind: "user", userId: ctx.vars.bobId, jurisdiction: null } as const;
+          const bakery = { kind: "org", orgId: ctx.vars.bobOrgId, jurisdiction: null } as const;
+          expect(await describeReplica(ctx, bobs)).toEqual({ status: 403 });
+          expect(await describeReplica(ctx, bakery)).toEqual({ status: 403 });
+          assert.equal(await readReplica(ctx, bakery), 403);
         }),
       ],
     }),
