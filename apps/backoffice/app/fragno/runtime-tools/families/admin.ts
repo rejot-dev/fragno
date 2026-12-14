@@ -183,7 +183,8 @@ export type AdminRuntime = {
     meter: UsageLimitedMeter;
     setting: UsageLimitSetting;
   }): Promise<UsageLimits>;
-  replaceEmailAddress(input: { userId: string }): Promise<{
+  /** Gives a person an email address at `name`, or three random words when it is null. */
+  assignEmailAddress(input: { userId: string; name: string | null }): Promise<{
     userId: string;
     address: string;
   }>;

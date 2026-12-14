@@ -142,20 +142,21 @@ the read-only live checks require `connections.read`.
 `backoffice#email` is a person's one address at `INBOUND_EMAIL_DOMAIN`, in user scopes only: three
 random words, such as quiet-amber-falcon@ley.run. Backoffice draws the words
 (`app/fragno/mailbox-address.ts`), so nobody can claim a name like `support` or guess an address to
-spam. The platform Resend account, in System's Resend object, receives mail for the whole domain,
-and its Resend Fragment keeps a mailbox per owner: the user scope's current address, unique per
-owner, and every address ever issued, so none is issued twice. Discovery reports the service
-unavailable outside a user scope or without the domain setting.
+spam; only support gives a person an address with a name they choose. The platform Resend account,
+in System's Resend object, receives mail for the whole domain, and its Resend Fragment keeps a
+mailbox per owner: the user scope's current address, unique per owner, and every address ever
+issued, so none is issued twice. Discovery reports the service unavailable outside a user scope or
+without the domain setting.
 
 A person keeps one address for good, so nobody can gather addresses. Setup with `{}` draws an
 address the first time, drawing again when one was issued before, and afterwards resumes the same
-one. Disconnect pauses delivery. Reconfigure is unsupported: support replaces an address with
-`admin.email.replace-address --user <id>`, which issues a new one and leaves the old one receiving
-nothing. The Resend Fragment announces each mailbox change through a durable hook, triggered in the
-transaction that makes the change, and System's Resend object records it as the connection's state
-event, so a failed recording retries instead of leaving the Integrations views behind. The
-connection's actions read the mailbox first, so they need `connections.read` besides
-`integrations.execute`.
+one. Disconnect pauses delivery. Reconfigure is unsupported: support gives a person an address, or
+replaces theirs, with `admin.email.assign-address --user <id> [--name <name>]`, at the name or at
+three random words. A replaced address receives nothing. The Resend Fragment announces each mailbox
+change through a durable hook, triggered in the transaction that makes the change, and System's
+Resend object records it as the connection's state event, so a failed recording retries instead of
+leaving the Integrations views behind. The connection's actions read the mailbox first, so they need
+`connections.read` besides `integrations.execute`.
 
 Email that Resend delivered to a mailbox's current, unpaused address becomes an `email`
 `message.received` event in its owner's scope, on `backoffice#email`, with the address it arrived

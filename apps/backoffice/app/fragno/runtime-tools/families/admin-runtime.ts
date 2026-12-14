@@ -78,8 +78,13 @@ type AdminRuntimeDependencies = {
         owner: BackofficeRootOwner<BackofficeScopeIdNames>,
       ) => Pick<BillingCommands, "getUsageLimits" | "setUsageLimit" | "getScopeUsage">)
     | null;
-  /** Gives a person a new email address; null without the email domain. */
-  replaceEmailAddress: ((owner: BackofficeUserContextScope) => Promise<{ address: string }>) | null;
+  /**
+   * Gives a person an email address at `name`, or three random words when it is null; null
+   * without the email domain.
+   */
+  assignEmailAddress:
+    | ((owner: BackofficeUserContextScope, name: string | null) => Promise<{ address: string }>)
+    | null;
   /** Stops or resumes a person's sending; null without the email domain. */
   setEmailSending:
     | ((owner: BackofficeUserContextScope, suspended: boolean) => Promise<void>)
@@ -121,7 +126,7 @@ export function createAdminRuntime({
   automationsFor,
   billingFor,
   overrides,
-  replaceEmailAddress,
+  assignEmailAddress,
   setEmailSending,
   publicBaseUrl,
 }: AdminRuntimeDependencies): AdminRuntime {
@@ -400,17 +405,17 @@ export function createAdminRuntime({
       }),
     setUsageLimit: async ({ owner, ...limit }) =>
       await (await requireBillingFor(owner)).setUsageLimit(limit),
-    replaceEmailAddress: async ({ userId }) => {
-      if (!replaceEmailAddress) {
+    assignEmailAddress: async ({ userId, name }) => {
+      if (!assignEmailAddress) {
         throw new Error(
-          "Admin email address replacement requires INBOUND_EMAIL_DOMAIN and the RESEND binding.",
+          "Admin email addresses require INBOUND_EMAIL_DOMAIN and the RESEND binding.",
         );
       }
       const owner = await requireAdminUserScope(auth, userId);
       if (owner.kind !== "user") {
         throw new Error(`Admin user command resolved user '${userId}' to an organization.`);
       }
-      return { userId, ...(await replaceEmailAddress(owner)) };
+      return { userId, ...(await assignEmailAddress(owner, name)) };
     },
     setEmailSending: async ({ userId, suspended }) => {
       if (!setEmailSending) {

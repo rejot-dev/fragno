@@ -42,7 +42,7 @@ What the fragment needs via options:
 - Inbound webhook processing.
 - Canonical local message/thread history.
 - Typed hooks for domains, emails, received emails, threads, and replies.
-- Mailboxes: `openMailbox`, `pauseMailbox`, `replaceMailboxAddress`, `getMailbox`, and `findMailbox`
+- Mailboxes: `openMailbox`, `pauseMailbox`, `assignMailboxAddress`, `getMailbox`, and `findMailbox`
   give each opaque owner one receiving address; `onEmailReceived` runs once per matched owner with
   its `recipientMailbox`, and `getMailboxEmail` reads a message only for an owner it reached. An
   address is issued once, so a replaced one never reaches another owner.

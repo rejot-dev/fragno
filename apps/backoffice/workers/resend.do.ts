@@ -68,8 +68,8 @@ export class Resend
     return await this.#object.pauseMailbox(owner);
   }
 
-  async replaceMailboxAddress(owner: BackofficeUserContextScope, address: string) {
-    return await this.#object.replaceMailboxAddress(owner, address);
+  async assignMailboxAddress(owner: BackofficeUserContextScope, address: string) {
+    return await this.#object.assignMailboxAddress(owner, address);
   }
 
   async getMailboxEmail(owner: BackofficeUserContextScope, emailMessageId: string) {
