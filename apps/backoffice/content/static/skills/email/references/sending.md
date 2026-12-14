@@ -1,15 +1,6 @@
----
-name: sending-email
-description:
-  "Sending email from a person's own address, such as quiet-amber-falcon@ley.run: replies to email
-  it received, and email to the person themselves, such as a summary or a workspace file. Use when
-  the user wants to answer an email, have an automation reply to email, or email themselves
-  something."
----
+# Sending
 
-# Sending Email
-
-A person's address, the integration `backoffice#email`, sends to two kinds of recipient:
+The address sends to two kinds of recipient:
 
 - **The person**, at their verified account email: `message.sendToSelf`, which attaches workspace
   files of at most 1,000,000 bytes together.
@@ -21,8 +12,7 @@ with `message.send`; for everyone else, the address refuses every other recipien
 text, followed by a line saying Leyway sent it. Each email counts toward the person's monthly
 `email.sent` limit, 100 unless support set another.
 
-Sending needs the person's address: `/static/skills/receiving-email/SKILL.md` sets it up. Take the
-steps in order.
+Take the steps in order, with the address from step 1 of `/static/skills/email/SKILL.md`.
 
 ## 1. Write the email
 
@@ -76,7 +66,7 @@ The result's `to` names who received it. Report a refusal with what the user can
 
 ## Replying from an automation
 
-Route the email as `/static/skills/receiving-email/SKILL.md` describes, and:
+Route the email as `/static/skills/email/references/receiving.md` describes, and:
 
 - **Grants**: add `email.send` to the grants of the route whose workflow replies. A route that only
   reads email keeps its grants without it, so no email can make it send.

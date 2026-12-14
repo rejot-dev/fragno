@@ -232,7 +232,7 @@ export const resendCapability: BackofficeCapability = {
           createDurableHookRepositoryFromCommands(getResendDo(objects, organization).commands),
       },
     ],
-    skillPaths: ["skills/receiving-email/SKILL.md", "skills/sending-email/SKILL.md"],
+    skillPaths: ["skills/email/SKILL.md"],
     externalEntities: [emailSenderEntity],
     automationEvents: [
       {
