@@ -1,5 +1,11 @@
 import type { NamingResolver } from "../../naming/sql-naming";
-import { createCursorFromRecord, type Cursor, type CursorResult } from "../../query/cursor";
+import {
+  createCursorFromRecord,
+  cursorColumns,
+  withRowInternalId,
+  type Cursor,
+  type CursorResult,
+} from "../../query/cursor";
 import { decodeQueryTreeRow } from "../../query/unit-of-work/query-tree-decoder";
 import type { UOWDecoder } from "../../query/unit-of-work/unit-of-work";
 import type { RetrievalOperation } from "../../query/unit-of-work/unit-of-work";
@@ -90,7 +96,7 @@ export class UnitOfWorkDecoder implements UOWDecoder {
     );
 
     if (operation.withCursor) {
-      return this.decodeCursorResult(decodedRows, operation.table, operation);
+      return this.decodeCursorResult(decodedRows, rows, operation.table, operation);
     }
 
     return decodedRows;
@@ -127,6 +133,7 @@ export class UnitOfWorkDecoder implements UOWDecoder {
    */
   private decodeCursorResult(
     decodedRows: Record<string, unknown>[],
+    rows: Record<string, unknown>[],
     table: AnyTable,
     operation: Extract<RetrievalOperation<AnySchema>, { type: "find" }>,
   ): CursorResult<unknown> {
@@ -146,22 +153,13 @@ export class UnitOfWorkDecoder implements UOWDecoder {
 
       // Generate cursor from the last item we're returning
       if (operation.options.orderByIndex) {
-        const lastItem = items[items.length - 1];
-        const indexName = operation.options.orderByIndex.indexName;
+        const lastIndex = items.length - 1;
+        const lastItem = items[lastIndex];
+        const indexColumns = cursorColumns(table, operation.options.orderByIndex.indexName);
 
-        // Get index columns
-        let indexColumns;
-        if (indexName === "_primary") {
-          indexColumns = [table.getIdColumn()];
-        } else {
-          const index = table.indexes[indexName];
-          if (index) {
-            indexColumns = index.columns;
-          }
-        }
-
-        if (indexColumns && lastItem) {
-          cursor = createCursorFromRecord(lastItem, indexColumns, {
+        if (lastItem) {
+          const record = withRowInternalId(lastItem, rows[lastIndex], table, this.#resolver);
+          cursor = createCursorFromRecord(record, indexColumns, {
             indexName: operation.options.orderByIndex.indexName,
             orderDirection: operation.options.orderByIndex.direction,
             pageSize: operation.options.pageSize,

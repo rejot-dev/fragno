@@ -3,13 +3,14 @@ import { sql } from "kysely";
 
 import type { NamingResolver } from "../../../naming/sql-naming";
 import type { Condition } from "../../../query/condition-builder";
+import { cursorColumns } from "../../../query/cursor";
 import type {
   CompiledQueryTreeChildNode,
   CompiledQueryTreeRootNode,
   QueryTreeOrderBy,
 } from "../../../query/unit-of-work/query-tree";
 import { getQueryTreeSelectedColumnNames } from "../../../query/unit-of-work/query-tree";
-import type { AnyColumn, AnyTable } from "../../../schema/create";
+import type { AnyTable } from "../../../schema/create";
 import type { DriverConfig } from "../driver-config";
 import type { SQLiteStorageMode } from "../sqlite-storage";
 import { buildCursorCondition } from "./cursor-utils";
@@ -52,12 +53,10 @@ export class QueryTreeSQLCompiler {
       (root.after || root.before
         ? { indexName: root.useIndex, direction: "asc" as const }
         : undefined);
-    const cursorColumns = orderByIndex
-      ? this.#resolveOrderByColumns(root.table, orderByIndex.indexName)
-      : [];
+    const orderColumns = orderByIndex ? cursorColumns(root.table, orderByIndex.indexName) : [];
     const cursorCondition = buildCursorCondition(
       root.after || root.before,
-      cursorColumns,
+      orderColumns,
       orderByIndex?.direction ?? "asc",
       !!root.after,
       this.#driverConfig,
@@ -247,14 +246,12 @@ export class QueryTreeSQLCompiler {
     childAlias: string,
     resolver?: NamingResolver,
   ): RawBuilder<unknown> {
-    const orderExpressions = this.#resolveOrderByColumns(childTable, orderByIndex.indexName).map(
-      (column) => {
-        const reference = sql.ref(
-          `${childAlias}.${this.#getColumnName(childTable, column.name, resolver)}`,
-        );
-        return orderByIndex.direction === "desc" ? sql`${reference} desc` : sql`${reference} asc`;
-      },
-    );
+    const orderExpressions = cursorColumns(childTable, orderByIndex.indexName).map((column) => {
+      const reference = sql.ref(
+        `${childAlias}.${this.#getColumnName(childTable, column.name, resolver)}`,
+      );
+      return orderByIndex.direction === "desc" ? sql`${reference} desc` : sql`${reference} asc`;
+    });
 
     // JSON_ARRAYAGG can discard the child query order. The ordinal lets the decoder restore the
     // database-defined order without requiring ordering columns in the public child projection.
@@ -389,7 +386,7 @@ export class QueryTreeSQLCompiler {
     }
 
     let orderedQuery = query;
-    for (const column of this.#resolveOrderByColumns(table, orderByIndex.indexName)) {
+    for (const column of cursorColumns(table, orderByIndex.indexName)) {
       orderedQuery = orderedQuery.orderBy(
         `${alias}.${this.#getColumnName(table, column.name, resolver)}`,
         orderByIndex.direction,
@@ -397,19 +394,6 @@ export class QueryTreeSQLCompiler {
     }
 
     return orderedQuery;
-  }
-
-  #resolveOrderByColumns(table: AnyTable, indexName: string): AnyColumn[] {
-    if (indexName === "_primary") {
-      return [table.getIdColumn()];
-    }
-
-    const index = table.indexes[indexName];
-    if (!index) {
-      throw new Error(`Index "${indexName}" not found on table "${table.name}".`);
-    }
-
-    return index.columns;
   }
 
   #getNodeResolver(node: CompiledQueryTreeChildNode): NamingResolver | undefined {

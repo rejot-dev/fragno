@@ -7,18 +7,16 @@ import type { SQLiteStorageMode } from "../sqlite-storage";
 /**
  * Build a cursor condition for pagination.
  *
- * Handles both single-column and multi-column cursor comparisons.
- * For single columns: uses simple comparison (col > value)
- * For multi-columns: builds tuple comparison ((col1, col2) > (val1, val2))
+ * Compares lexicographically across the cursor's columns, placing nulls where the database sorts
+ * them. The columns must come from `cursorColumns`, which ends them on one never null.
  *
  * @param cursor - The cursor string or object
- * @param indexColumns - Columns used in the index for ordering
+ * @param indexColumns - The columns the query orders by, from `cursorColumns`
  * @param orderDirection - Direction of ordering (asc/desc)
  * @param isAfter - True for "after" cursor (forward pagination), false for "before" (backward)
  * @param driverConfig - The driver configuration for value serialization
  * @param sqliteStorageMode - Optional SQLite storage mode for date/bigint serialization
  * @returns A Condition object for the cursor, or undefined if no cursor
- * @throws Error if multi-column cursors are not supported by the implementation
  */
 export function buildCursorCondition(
   cursor: string | Cursor | undefined,
@@ -34,9 +32,18 @@ export function buildCursorCondition(
 
   // Decode cursor if it's a string, otherwise use it as-is
   const cursorObj = typeof cursor === "string" ? decodeCursor(cursor) : cursor;
+  const tieBreaker = indexColumns.at(-1)!;
+  // A cursor made by hand, or before ties were broken by internal ID, may name only the index's
+  // values: it resumes past every row that has them.
+  const resumeColumns =
+    indexColumns.length > 1 &&
+    tieBreaker.role === "internal-id" &&
+    cursorObj.indexValues[tieBreaker.name] === undefined
+      ? indexColumns.slice(0, -1)
+      : indexColumns;
   const serializedValues = serializeCursorValues(
     cursorObj,
-    indexColumns,
+    resumeColumns,
     driverConfig,
     sqliteStorageMode,
   );
@@ -44,48 +51,48 @@ export function buildCursorCondition(
   // Determine comparison operator based on direction and after/before
   const useGreaterThan =
     (isAfter && orderDirection === "asc") || (!isAfter && orderDirection === "desc");
-
-  if (indexColumns.length === 1) {
-    // Simple single-column case
-    const col = indexColumns[0];
-    const val = serializedValues[col.name];
-    const operator = useGreaterThan ? ">" : "<";
-    return {
-      type: "compare",
-      a: col,
-      operator,
-      b: val,
-    };
-  }
-
   const operator = useGreaterThan ? ">" : "<";
-  const orConditions: Condition[] = [];
+  // Where the database sorts nulls decides which side of a cursor they fall on: SQLite and MySQL
+  // sort them before every value, Postgres after.
+  const nullsSortLast = driverConfig.databaseType === "postgresql";
+  const nullsFollowCursor = nullsSortLast === useGreaterThan;
+
   const isNullish = (value: unknown): value is null | undefined =>
     value === null || value === undefined;
-  const buildEqualityCondition = (column: AnyColumn, value: unknown): Condition =>
+  const equalTo = (column: AnyColumn, value: unknown): Condition =>
     isNullish(value)
       ? { type: "compare", a: column, operator: "is", b: null }
       : { type: "compare", a: column, operator: "=", b: value };
-
-  for (let i = 0; i < indexColumns.length; i += 1) {
-    const col = indexColumns[i];
-    const val = serializedValues[col.name];
-    const andItems: Condition[] = [];
-
-    for (let j = 0; j < i; j += 1) {
-      const prevCol = indexColumns[j];
-      andItems.push(buildEqualityCondition(prevCol, serializedValues[prevCol.name]));
+  /** Rows past the cursor on this column, or null when none can be. */
+  const pastCursor = (column: AnyColumn, value: unknown): Condition | null => {
+    if (isNullish(value)) {
+      return nullsFollowCursor ? null : { type: "compare", a: column, operator: "is not", b: null };
     }
+    const compared: Condition = { type: "compare", a: column, operator, b: value };
+    return nullsFollowCursor && column.isNullable
+      ? { type: "or", items: [compared, { type: "compare", a: column, operator: "is", b: null }] }
+      : compared;
+  };
 
-    andItems.push({
-      type: "compare",
-      a: col,
-      operator,
-      b: val,
-    });
-
-    orConditions.push(andItems.length === 1 ? andItems[0] : { type: "and", items: andItems });
+  // Lexicographic: past the cursor on one column, and equal to it on every column before.
+  const orConditions: Condition[] = [];
+  for (let i = 0; i < resumeColumns.length; i += 1) {
+    const past = pastCursor(resumeColumns[i], serializedValues[resumeColumns[i].name]);
+    if (!past) {
+      continue;
+    }
+    const equalBefore = resumeColumns
+      .slice(0, i)
+      .map((column) => equalTo(column, serializedValues[column.name]));
+    orConditions.push(
+      equalBefore.length === 0 ? past : { type: "and", items: [...equalBefore, past] },
+    );
   }
 
-  return { type: "or", items: orConditions };
+  if (orConditions.length === 0) {
+    // Only a cursor without the tie-breaker can end on a null with nothing past it; the internal ID
+    // is never null, so this matches no row.
+    return { type: "compare", a: tieBreaker, operator: "is", b: null };
+  }
+  return orConditions.length === 1 ? orConditions[0] : { type: "or", items: orConditions };
 }

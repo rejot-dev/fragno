@@ -21,7 +21,9 @@ import type { RuntimeDefaultContext } from "../../query/column-defaults";
 import { buildCondition } from "../../query/condition-builder";
 import {
   createCursorFromRecord,
+  cursorColumns,
   decodeCursor,
+  withRowInternalId,
   type Cursor,
   type CursorResult,
 } from "../../query/cursor";
@@ -389,7 +391,8 @@ const buildCursorKey = (
 
   const columnMap = resolver ? resolver.getColumnNameMap(table) : undefined;
 
-  return columnNames.map((columnName) => {
+  const key: unknown[] = [];
+  for (const columnName of columnNames) {
     const logicalName = columnMap?.[columnName] ?? columnName;
     const column = table.columns[logicalName];
     if (!column) {
@@ -398,12 +401,15 @@ const buildCursorKey = (
 
     const rawValue = resolveCursorValue(cursorObj.indexValues[column.name], column);
     if (rawValue === undefined) {
-      return undefined;
+      // A cursor without the internal ID tie-breaker is a key prefix: it resumes past every row
+      // under it.
+      break;
     }
 
     const deserialized = cursorSerializer.deserialize(rawValue, column);
-    return normalizeIndexValue(deserialized, column);
-  });
+    key.push(normalizeIndexValue(deserialized, column));
+  }
+  return key;
 };
 
 const findRows = (
@@ -1569,7 +1575,7 @@ export class InMemoryUowDecoder implements UOWDecoder<InMemoryRawResult> {
       );
 
       if (op.withCursor) {
-        return this.decodeCursorResult(decodedRows, op.table, op);
+        return this.decodeCursorResult(decodedRows, rows, op.table, op, resolver);
       }
 
       return decodedRows;
@@ -1703,8 +1709,10 @@ export class InMemoryUowDecoder implements UOWDecoder<InMemoryRawResult> {
 
   private decodeCursorResult(
     decodedRows: Record<string, unknown>[],
+    rows: InMemoryRow[],
     table: AnyTable,
     operation: Extract<RetrievalOperation<AnySchema>, { type: "find" }>,
+    resolver: NamingResolver | undefined,
   ): CursorResult<unknown> {
     let cursor: Cursor | undefined;
     let hasNextPage = false;
@@ -1719,21 +1727,13 @@ export class InMemoryUowDecoder implements UOWDecoder<InMemoryRawResult> {
       items = decodedRows.slice(0, operation.options.pageSize);
 
       if (operation.options.orderByIndex) {
-        const lastItem = items[items.length - 1];
-        const indexName = operation.options.orderByIndex.indexName;
+        const lastIndex = items.length - 1;
+        const lastItem = items[lastIndex];
+        const indexColumns = cursorColumns(table, operation.options.orderByIndex.indexName);
 
-        let indexColumns;
-        if (indexName === "_primary") {
-          indexColumns = [table.getIdColumn()];
-        } else {
-          const index = table.indexes[indexName];
-          if (index) {
-            indexColumns = index.columns;
-          }
-        }
-
-        if (indexColumns && lastItem) {
-          cursor = createCursorFromRecord(lastItem, indexColumns, {
+        if (lastItem) {
+          const record = withRowInternalId(lastItem, rows[lastIndex], table, resolver);
+          cursor = createCursorFromRecord(record, indexColumns, {
             indexName: operation.options.orderByIndex.indexName,
             orderDirection: operation.options.orderByIndex.direction,
             pageSize: operation.options.pageSize,

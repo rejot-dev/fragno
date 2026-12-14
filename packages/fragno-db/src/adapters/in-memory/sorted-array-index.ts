@@ -178,8 +178,9 @@ export class SortedArrayIndex<T> {
     return results;
   }
 
+  /** A shorter key bounds every entry it is a prefix of, as a cursor without its tie-breaker. */
   #compareEntryWithKey(entry: SortedArrayIndexEntry<T>, key: IndexKey): number {
-    return compareKeys(entry.key, key, this.#compareValue);
+    return compareKeyPrefix(entry.key, key, this.#compareValue);
   }
 
   #rangeForKey(key: IndexKey): { start: number; end: number } {

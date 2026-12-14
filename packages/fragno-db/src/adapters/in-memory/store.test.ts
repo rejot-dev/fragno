@@ -46,7 +46,8 @@ describe("in-memory store", () => {
 
     expect(usersPrimary?.definition.columnNames).toEqual(["id"]);
     assert(usersPrimary?.definition.unique);
-    expect(usersNameIdx?.definition.columnNames).toEqual(["name"]);
+    // A non-unique index breaks ties by internal ID, so cursors resume between tied rows.
+    expect(usersNameIdx?.definition.columnNames).toEqual(["name", "_internalId"]);
     assert(!usersNameIdx?.definition.unique);
     expect(postsUserIdx?.definition.columnNames).toEqual(["userId"]);
     assert(postsUserIdx?.definition.unique);
