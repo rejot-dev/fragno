@@ -88,6 +88,42 @@ export function Workspace() {
   );
 }
 
+// Too narrow for the label or the value: each stays on one line and ends in an ellipsis.
+export function NarrowWorkspace() {
+  return (
+    <div className="flex h-16 w-44 items-stretch border border-[color:var(--bo-border)]">
+      <SelectorMenu onOpenChange={null}>
+        <SelectorMenuTrigger
+          label="Member workspace"
+          value="Johanna van der Berg"
+          ariaLabel="Switch scope. Current context: Johanna van der Berg"
+          layout={{
+            kind: "workspace",
+            mark: { kind: "icon", icon: "user" },
+            color: { kind: "seeded", seed: "user:johanna" },
+            collapsed: false,
+          }}
+        />
+        <SelectorMenuPopup align="start" height="capped" width="content">
+          <SelectorMenuGroup label="Member workspaces">
+            <SelectorMenuOption
+              tile={{
+                mark: { kind: "icon", icon: "user" },
+                color: { kind: "seeded", seed: "user:johanna" },
+              }}
+              to="/johanna"
+              label="Johanna van der Berg"
+              description="Acme Inc. member"
+              badge={null}
+              current
+            />
+          </SelectorMenuGroup>
+        </SelectorMenuPopup>
+      </SelectorMenu>
+    </div>
+  );
+}
+
 export function Collapsed() {
   return (
     <div className="flex h-16 w-16 items-stretch border border-[color:var(--bo-border)]">
