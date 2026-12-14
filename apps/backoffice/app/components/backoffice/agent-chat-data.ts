@@ -51,17 +51,23 @@ export function prefetchAgentChatData(agentPath: string, nowEpochMs: number) {
 }
 
 /**
- * The agent's chat data a prefetch started, if still fresh, taken so later loads read anew; a
- * failed prefetch reads again. Null when none was started.
+ * The agent's chat data a prefetch started, if still fresh and not started before
+ * `activityAtEpochMs`, the agent's latest work, which it would miss; taken so later loads read
+ * anew. A failed prefetch reads again. Null when none was started.
  */
 export function takePrefetchedAgentChatData(
   agentPath: string,
   nowEpochMs: number,
+  activityAtEpochMs: number | null,
   signal: AbortSignal,
 ): Promise<AgentChatData> | null {
   const current = prefetched.get(agentPath);
   prefetched.delete(agentPath);
-  if (!current || nowEpochMs - current.startedAt >= PREFETCH_FRESH_MS) {
+  if (
+    !current ||
+    nowEpochMs - current.startedAt >= PREFETCH_FRESH_MS ||
+    (activityAtEpochMs !== null && current.startedAt < activityAtEpochMs)
+  ) {
     return null;
   }
   return current.data.catch(() => fetchAgentChatData(agentPath, signal));

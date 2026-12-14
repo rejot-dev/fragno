@@ -189,6 +189,8 @@ export function useAgentChatData(
   const [state, setState] = useState<AgentChatDataState>({ status: "loading" });
   const [reloads, setReloads] = useState(0);
   const [seenActivityAt, setSeenActivityAt] = useState(activityAt);
+  // Work handed over before the chat mounted, such as by Connect, which a prefetch may predate.
+  const [mountedAfterActivityAt] = useState(activityAt);
   if (activityAt !== seenActivityAt) {
     setSeenActivityAt(activityAt);
     // A read still loading may have started before the work did, so it is read again too.
@@ -221,7 +223,12 @@ export function useAgentChatData(
       try {
         // A reload follows a change, such as the agent starting, which an earlier read missed.
         const data = await ((reloads === 0
-          ? takePrefetchedAgentChatData(agentPath, Date.now(), controller.signal)
+          ? takePrefetchedAgentChatData(
+              agentPath,
+              Date.now(),
+              mountedAfterActivityAt,
+              controller.signal,
+            )
           : null) ?? fetchAgentChatData(agentPath, controller.signal));
         if (!ignore) {
           setState({ status: "ready", data });
@@ -240,7 +247,7 @@ export function useAgentChatData(
       ignore = true;
       controller.abort();
     };
-  }, [agentPath, reloads]);
+  }, [agentPath, reloads, mountedAfterActivityAt]);
 
   const reload = useCallback(() => {
     setReloads((count) => count + 1);
