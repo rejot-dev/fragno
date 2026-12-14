@@ -9,6 +9,7 @@ import {
 import {
   BottomNavigationButton,
   BottomNavigationItem,
+  type NavigationAction,
   type NavigationItem,
 } from "./navigation-item";
 
@@ -16,6 +17,10 @@ export default { title: "Navigation/Main navigation" };
 
 const secondaryItems: NavigationItem[] = [
   { label: "Settings", to: "/settings", icon: "settings", active: false },
+];
+
+const footerActions: NavigationAction[] = [
+  { label: "Feedback", icon: "message-circle", onClick: () => undefined },
 ];
 
 const items: NavigationItem[] = [
@@ -42,6 +47,7 @@ export function Sidebar() {
     <div className="flex h-[32rem] border border-[color:var(--bo-border)]">
       <SidebarNavigation
         sections={sections}
+        footerActions={footerActions}
         secondaryItems={secondaryItems}
         ariaLabel="Backoffice"
         collapsed={collapsed}
@@ -58,6 +64,7 @@ export function SidebarCollapsed() {
     <div className="flex h-[32rem] border border-[color:var(--bo-border)]">
       <SidebarNavigation
         sections={sections}
+        footerActions={footerActions}
         secondaryItems={secondaryItems}
         ariaLabel="Backoffice"
         collapsed={collapsed}

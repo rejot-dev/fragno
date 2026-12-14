@@ -93,6 +93,7 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
       {navigation === "desktop" ? (
         <BackofficeSidebarNav
           sections={sections}
+          feedbackScope={null}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
         />

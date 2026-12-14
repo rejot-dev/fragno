@@ -7,11 +7,13 @@ import { useLocation } from "react-router";
 
 import {
   backofficeRouteScopeFromResolvedScope,
+  backofficeRuntimeScopeFromResolvedScope,
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeMeData, Organization } from "@/fragno/auth/contracts";
 
 import { scopeSwitchPath } from "./scope-switch-path";
+import { SendFeedbackDialog } from "./send-feedback-dialog";
 
 type PrimaryNavigationItem = {
   label: string;
@@ -163,23 +165,53 @@ function resolveContextNavigationItems(
   ];
 }
 
+/** `feedbackScope` is where feedback sent from the sidebar is reported; null offers none. */
 export function BackofficeSidebarNav({
   sections,
+  feedbackScope,
   collapsed,
   onCollapsedChange,
 }: {
   sections: BackofficeSections;
+  feedbackScope: SidebarScope | null;
   collapsed: boolean;
   onCollapsedChange: ((collapsed: boolean) => void) | null;
 }) {
+  // Each opening mounts a fresh dialog, so it starts on an empty message.
+  const [feedback, setFeedback] = useState({ open: false, opened: 0 });
   return (
-    <SidebarNavigation
-      sections={[{ label: null, items: sections.primary }]}
-      secondaryItems={sections.context}
-      ariaLabel="Leyway"
-      collapsed={collapsed}
-      onCollapsedChange={onCollapsedChange}
-    />
+    <>
+      <SidebarNavigation
+        sections={[{ label: null, items: sections.primary }]}
+        footerActions={
+          feedbackScope === null
+            ? []
+            : [
+                {
+                  label: "Feedback",
+                  icon: "message-circle",
+                  onClick: () => {
+                    setFeedback(({ opened }) => ({ open: true, opened: opened + 1 }));
+                  },
+                },
+              ]
+        }
+        secondaryItems={sections.context}
+        ariaLabel="Leyway"
+        collapsed={collapsed}
+        onCollapsedChange={onCollapsedChange}
+      />
+      {feedbackScope === null ? null : (
+        <SendFeedbackDialog
+          key={feedback.opened}
+          scope={backofficeRuntimeScopeFromResolvedScope(feedbackScope)}
+          open={feedback.open}
+          onOpenChange={(open) => {
+            setFeedback(({ opened }) => ({ open, opened }));
+          }}
+        />
+      )}
+    </>
   );
 }
 

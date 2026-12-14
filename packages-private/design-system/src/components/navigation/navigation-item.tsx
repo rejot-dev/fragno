@@ -12,6 +12,60 @@ export type NavigationItem = {
   active: boolean;
 };
 
+/** Something the sidebar opens rather than a place it goes to, such as a dialog to send feedback. */
+export type NavigationAction = {
+  label: string;
+  icon: IconName;
+  onClick: () => void;
+};
+
+function sidebarNavigationItemClassName(active: boolean, collapsed: boolean) {
+  return cn(
+    "flex min-h-11 items-center rounded-[4px] border text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
+    // With the nav's px-space-150 and this 1px border, pl puts the icon slot at the selector's
+    // pl-space-200, so icons center under the workspace tile and labels line up with the
+    // selector's label.
+    collapsed
+      ? "justify-center px-0"
+      : "pr-space-100 pl-[calc(var(--spacing-space-200)-var(--spacing-space-150)-1px)]",
+    active
+      ? "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)]"
+      : "border-transparent hover:bg-[var(--bo-panel-2)]",
+  );
+}
+
+function SidebarNavigationItemContent({
+  label,
+  icon,
+  collapsed,
+}: {
+  label: string;
+  icon: IconName;
+  collapsed: boolean;
+}) {
+  return (
+    <>
+      {/* Matches the selector's workspace tile so icons and labels share its columns. */}
+      <span className="flex size-8 shrink-0 items-center justify-center">
+        <Icon name={icon} className="size-4 text-[var(--bo-muted)]" strokeWidth={1.75} />
+      </span>
+      {collapsed ? null : (
+        // The margins and the 1px line sum to the selector's mr-space-050 + gap-space-100 after its
+        // tile, so labels stay aligned, and centre the line between the glyph and the label: the
+        // size-4 glyph leaves 2 spacing units of slot padding on its right, which the left margin
+        // makes up for.
+        <span
+          aria-hidden="true"
+          className="mr-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px+var(--spacing)*2)/2)] ml-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px-var(--spacing)*2)/2)] h-6 w-px shrink-0 bg-[var(--bo-border)]"
+        />
+      )}
+      {/* The brand font's ascent is far taller than its caps, so an untrimmed line box centres the
+          glyphs below the icon; trimming to cap height and baseline centres the letters themselves. */}
+      <span className={collapsed ? "sr-only" : "[text-box:trim-both_cap_alphabetic]"}>{label}</span>
+    </>
+  );
+}
+
 // Collapsed, the label stays in the accessible name and moves to the tooltip.
 export function SidebarNavigationItem({
   item,
@@ -27,39 +81,31 @@ export function SidebarNavigationItem({
       prefetch="intent"
       aria-current={item.active ? "page" : undefined}
       title={collapsed ? item.label : undefined}
-      className={cn(
-        "flex min-h-11 items-center rounded-[4px] border text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
-        // With the nav's px-space-150 and this 1px border, pl puts the icon slot at the selector's
-        // pl-space-200, so icons center under the workspace tile and labels line up with the
-        // selector's label.
-        collapsed
-          ? "justify-center px-0"
-          : "pr-space-100 pl-[calc(var(--spacing-space-200)-var(--spacing-space-150)-1px)]",
-        item.active
-          ? "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)]"
-          : "border-transparent hover:bg-[var(--bo-panel-2)]",
-      )}
+      className={sidebarNavigationItemClassName(item.active, collapsed)}
     >
-      {/* Matches the selector's workspace tile so icons and labels share its columns. */}
-      <span className="flex size-8 shrink-0 items-center justify-center">
-        <Icon name={item.icon} className="size-4 text-[var(--bo-muted)]" strokeWidth={1.75} />
-      </span>
-      {collapsed ? null : (
-        // The margins and the 1px line sum to the selector's mr-space-050 + gap-space-100 after its
-        // tile, so labels stay aligned, and centre the line between the glyph and the label: the
-        // size-4 glyph leaves 2 spacing units of slot padding on its right, which the left margin
-        // makes up for.
-        <span
-          aria-hidden="true"
-          className="mr-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px+var(--spacing)*2)/2)] ml-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px-var(--spacing)*2)/2)] h-6 w-px shrink-0 bg-[var(--bo-border)]"
-        />
-      )}
-      {/* The brand font's ascent is far taller than its caps, so an untrimmed line box centres the
-          glyphs below the icon; trimming to cap height and baseline centres the letters themselves. */}
-      <span className={collapsed ? "sr-only" : "[text-box:trim-both_cap_alphabetic]"}>
-        {item.label}
-      </span>
+      <SidebarNavigationItemContent label={item.label} icon={item.icon} collapsed={collapsed} />
     </Link>
+  );
+}
+
+/** A sidebar entry that opens a dialog, looking like the places beside it. */
+export function SidebarNavigationButton({
+  action,
+  collapsed,
+}: {
+  action: NavigationAction;
+  collapsed: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={action.onClick}
+      title={collapsed ? action.label : undefined}
+      className={cn("w-full cursor-pointer", sidebarNavigationItemClassName(false, collapsed))}
+    >
+      <SidebarNavigationItemContent label={action.label} icon={action.icon} collapsed={collapsed} />
+    </button>
   );
 }
 
