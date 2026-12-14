@@ -8,11 +8,11 @@ import {
 } from "./appearance-preferences";
 import { SELECTOR_MENU_ICON_SLOT_CLASS_NAME, SelectorSubmenu } from "./selector-menu";
 
-// Following the system comes first, as the default that most people keep.
+// Light comes first, as the default.
 const THEME_OPTIONS = [
-  { value: "system", label: "System", icon: "monitor" },
   { value: "light", label: "Light", icon: "sun" },
   { value: "dark", label: "Dark", icon: "moon" },
+  { value: "system", label: "System", icon: "monitor" },
 ] as const;
 
 const ITEM_CLASS_NAME =

@@ -64,7 +64,7 @@ export type AppearancePreferences = {
 // Owns applying the stored appearance to the document, so it must stay mounted for the whole page
 // rather than living inside a popup that unmounts when closed.
 export function useAppearancePreferences(): AppearancePreferences {
-  const [theme, setThemeState] = useState<ThemeChoice>("system");
+  const [theme, setThemeState] = useState<ThemeChoice>("light");
   const [reducedMotion, setReducedMotionState] = useState(false);
   const [followsSystemMotion, setFollowsSystemMotion] = useState(true);
 
@@ -96,10 +96,12 @@ export function useAppearancePreferences(): AppearancePreferences {
       storedTheme = window.localStorage.getItem("theme");
       storedReducedMotion = window.localStorage.getItem(REDUCED_MOTION_STORAGE_KEY);
     } catch {
-      // Fall back to system appearance preferences when storage is unavailable.
+      // Fall back to the defaults when storage is unavailable.
     }
 
-    const initialTheme = isThemeChoice(storedTheme) ? storedTheme : "system";
+    // Leyway is light until the person picks otherwise; the system's dark preference alone doesn't
+    // switch it.
+    const initialTheme = isThemeChoice(storedTheme) ? storedTheme : "light";
     const systemReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const initialReducedMotion = isStoredReducedMotionChoice(storedReducedMotion)
       ? storedReducedMotion === "reduce"
