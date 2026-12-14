@@ -1,3 +1,5 @@
+import { workspacePath } from "@leyway/api/v0/shared/file-system";
+
 import { artifactSourcePath } from "@/artifacts/kinds";
 import { publicSiteHost, siteHostOrigin, siteUrl } from "@/artifacts/sites/site-host-names";
 import { runtimeSiteHosts } from "@/artifacts/sites/site-hosts.server";
@@ -11,8 +13,7 @@ import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/
 
 import { PAGE_SOURCES_GLOB } from "../pages/path";
 
-const WORKSPACE = "/workspace/";
-const WORKFLOW_SOURCES_GLOB = `${WORKSPACE}**/${artifactSourcePath("*", "workflow")}`;
+const WORKFLOW_SOURCES_GLOB = workspacePath(`**/${artifactSourcePath("*", "workflow")}`);
 
 /** What a site serves, as its build pointer says. */
 export type SiteServing =
@@ -65,8 +66,8 @@ export async function listArtifacts({
   const [pageSources, workflowSources, siteCandidates, siteFiles] = await Promise.all([
     state.glob(PAGE_SOURCES_GLOB),
     state.glob(WORKFLOW_SOURCES_GLOB),
-    sites ? state.glob(`${WORKSPACE}**/*.site`) : [],
-    sites ? state.glob(`${WORKSPACE}**/*.site/**`) : [],
+    sites ? state.glob(workspacePath("**/*.site")) : [],
+    sites ? state.glob(workspacePath("**/*.site/**")) : [],
   ]);
   const [pages, workflows] = await Promise.all([
     sourcesEditedAt(state, pageSources),

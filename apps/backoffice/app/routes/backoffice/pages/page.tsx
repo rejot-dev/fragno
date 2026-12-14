@@ -5,6 +5,7 @@ import { Button } from "@fragno-private/design-system/controls/button";
 import { Callout } from "@fragno-private/design-system/feedback/callout";
 import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import { data, useRevalidator, type ShouldRevalidateFunctionArgs } from "react-router";
 
@@ -13,7 +14,7 @@ import { BackofficePageView } from "@/artifacts/pages/view";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { LofiReplicaGate } from "@/fragno/lofi/replica-gate";
-import { useReadyUploadFiles, workspaceUploadKey } from "@/fragno/upload/lofi/replica";
+import { useReadyUploadFiles } from "@/fragno/upload/lofi/replica";
 
 import { DashboardTabs } from "../dashboard/dashboard-tabs";
 import { loadOrchestration } from "../dashboard/orchestration-loader.server";
@@ -200,7 +201,7 @@ function ReplicaBuildWatcher({
   const revalidator = useRevalidator();
   const record =
     files.status === "ready"
-      ? files.data.find(({ fileKey }) => fileKey === workspaceUploadKey(build.path))
+      ? files.data.find(({ fileKey }) => fileKey === workspaceFileKey(build.path))
       : undefined;
   const writtenAt = record?.updatedAt === undefined ? null : new Date(record.updatedAt).getTime();
   // The replica may still hold the build from before the loader wrote it, so only a later one

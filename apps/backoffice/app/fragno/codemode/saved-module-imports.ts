@@ -1,12 +1,15 @@
 import { posix } from "node:path";
 
 import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
+import { FILE_ROOTS, pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import jsTokens from "js-tokens";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 
-/** Saved JavaScript lives in these mounts, so a program imports only from them. */
-const SOURCE_MODULE_ROOTS = ["/static/", "/workspace/"] as const;
+/** Saved JavaScript lives in these roots, so programs import, check, build, and run only from them. */
+export function isSavedJavaScriptRootPath(path: string): boolean {
+  return Boolean(pathBelowRoot("static", path) || pathBelowRoot("workspace", path));
+}
 
 /** A program's saved modules, transitively, and the packages only a compiler can resolve. */
 export type SavedModuleImports = {
@@ -36,7 +39,7 @@ export class SavedModuleImportError extends BackofficeOperationError {
 export function explainUnloadedSavedModule(message: string): string | null {
   const name = /^No such module "([^"]+)"\.?$/u.exec(message)?.[1];
   const path = name === undefined ? null : `/${name}`;
-  if (path === null || !SOURCE_MODULE_ROOTS.some((root) => path.startsWith(root))) {
+  if (path === null || !isSavedJavaScriptRootPath(path)) {
     return null;
   }
   return `Import "${path}" was not loaded. A program imports saved modules found before it runs, so name the path as a string literal, such as import(${JSON.stringify(path)}), and import a module in a later call than the one that writes it.`;
@@ -131,9 +134,9 @@ export async function readSavedModuleImports(input: {
   ) {
     const fail = (message: string) =>
       new SavedModuleImportError(importer, imported.line, imported.column, message);
-    if (!SOURCE_MODULE_ROOTS.some((root) => path.startsWith(root)) || !path.endsWith(".js")) {
+    if (!isSavedJavaScriptRootPath(path) || !path.endsWith(".js")) {
       throw fail(
-        `Import '${imported.specifier}' must name a .js file under /workspace or /static.`,
+        `Import '${imported.specifier}' must name a .js file under ${FILE_ROOTS.workspace} or ${FILE_ROOTS.static}.`,
       );
     }
     let code: string;

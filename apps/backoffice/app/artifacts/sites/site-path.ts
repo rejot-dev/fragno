@@ -1,7 +1,14 @@
+import {
+  FILE_ROOTS,
+  isNormalizedPath,
+  pathBelowRoot,
+  workspaceFileKey,
+  workspacePath,
+  WORKSPACE_PATHS,
+} from "@leyway/api/v0/shared/file-system";
+
 import { SITE_HOST_PATHS } from "./site-host-names";
 
-const WORKSPACE = "/workspace/";
-const BUILD_DIRECTORY = "/workspace/.build/";
 const SITE_SUFFIX = ".site";
 
 /**
@@ -9,27 +16,28 @@ const SITE_SUFFIX = ".site";
  * outside `.build` and outside other sites, so the first `.site` segment of a URL names the site.
  */
 export function sitePathProblem(path: string): string | null {
-  if (!path.startsWith(WORKSPACE) || !path.endsWith(SITE_SUFFIX)) {
-    return `${path} is not a /workspace/**/<name>.site directory.`;
+  const name = pathBelowRoot("workspace", path);
+  if (!name || !path.endsWith(SITE_SUFFIX)) {
+    return `${path} is not a ${FILE_ROOTS.workspace}/**/<name>.site directory.`;
   }
-  if (path.startsWith(BUILD_DIRECTORY)) {
-    return `${path} is inside /workspace/.build, which holds builds.`;
+  if (path.startsWith(`${WORKSPACE_PATHS.builds}/`)) {
+    return `${path} is inside ${WORKSPACE_PATHS.builds}, which holds builds.`;
   }
   // Builds list a site's files by glob, which would read these as wildcards.
   if (/[*?]/u.test(path)) {
     return `${path} contains * or ?, which a site's path cannot.`;
   }
-  const segments = path.slice(WORKSPACE.length).split("/");
-  if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
+  if (!isNormalizedPath(name)) {
     return `${path} is not a normalized path.`;
   }
+  const segments = name.split("/");
   // A site is served at its path below /workspace, so the host's own paths cannot hold one.
   if (`/${segments[0]}/` === SITE_HOST_PATHS) {
-    return `${path} is inside ${WORKSPACE}${segments[0]}, whose address sites cannot use.`;
+    return `${path} is inside ${workspacePath(segments[0])}, whose address sites cannot use.`;
   }
   const ancestor = segments.slice(0, -1).findIndex((segment) => segment.endsWith(SITE_SUFFIX));
   if (ancestor !== -1) {
-    return `${path} is inside the site ${WORKSPACE}${segments.slice(0, ancestor + 1).join("/")}; sites cannot nest.`;
+    return `${path} is inside the site ${workspacePath(segments.slice(0, ancestor + 1).join("/"))}; sites cannot nest.`;
   }
   return null;
 }
@@ -44,7 +52,7 @@ export function isSitePath(path: string): boolean {
  * it serves.
  */
 export function siteBuildDirectory(sitePath: string): string {
-  return `${BUILD_DIRECTORY}${sitePath.slice(WORKSPACE.length)}`;
+  return `${WORKSPACE_PATHS.builds}/${workspaceFileKey(sitePath)}`;
 }
 
 /**
@@ -66,7 +74,7 @@ export function siteRequestTarget(
   if (siteEnd === -1) {
     return null;
   }
-  const sitePath = `${WORKSPACE}${names.slice(0, siteEnd + 1).join("/")}`;
+  const sitePath = workspacePath(names.slice(0, siteEnd + 1).join("/"));
   if (!isSitePath(sitePath)) {
     return null;
   }

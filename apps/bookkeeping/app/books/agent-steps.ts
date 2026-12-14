@@ -1,5 +1,6 @@
 import type { ChatCodemodeCallSubject } from "@fragno-private/design-system/agents/chat-codemode-step";
 import type { IconName } from "@fragno-private/design-system/icon";
+import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import { z } from "zod";
 
 import { BOOKKEEPING_CONNECTION_ID } from "../../workers/backoffice/connection";
@@ -136,14 +137,12 @@ const ACTION_LINES: Partial<Record<string, ActionLine>> = {
   },
 };
 
-/** Where documents shared with the agent are, so reading one there reads a file. */
-const SHARED_FILES = "/shared/";
-
 /** The step a call is, short of a Bookkeeping action. */
 function groupedStepKind(subject: ChatCodemodeCallSubject): GroupedStepKind {
   switch (subject.kind) {
     case "read":
-      return subject.path.startsWith(SHARED_FILES) ? "read" : "instructions";
+      // Documents shared with the agent are under /shared, so reading one there reads a file.
+      return pathBelowRoot("shared", subject.path) ? "read" : "instructions";
     case "skill":
     case "list":
     case "search":

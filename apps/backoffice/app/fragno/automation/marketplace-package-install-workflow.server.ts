@@ -9,11 +9,11 @@ import {
 } from "@fragno-dev/workflows/workflow";
 import {
   isMarketplaceLockPath,
-  MARKETPLACE_LOCK_PATH,
   marketplaceListingIdSchema,
   marketplaceVersionSchema,
   type PackageInstallation,
 } from "@leyway/api/v0/marketplace";
+import { workspaceFileKey, WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeContextScopesEqual,
@@ -413,7 +413,7 @@ export function defineMarketplacePackageInstallWorkflow(
         )
       ) {
         throw new NonRetryableError(
-          "Marketplace packages cannot overwrite /workspace/marketplace-lock.json.",
+          `Marketplace packages cannot overwrite ${WORKSPACE_PATHS.marketplaceLock}.`,
         );
       }
 
@@ -473,11 +473,11 @@ export function defineMarketplacePackageInstallWorkflow(
           if (
             await requestUploadFile(
               destinationUploadRoutes,
-              MARKETPLACE_LOCK_PATH.slice("/workspace/".length),
+              workspaceFileKey(WORKSPACE_PATHS.marketplaceLock),
             )
           ) {
             throw new NonRetryableError(
-              `This workspace still records installations in ${MARKETPLACE_LOCK_PATH}. Import them with packages.importLegacy, then install again.`,
+              `This workspace still records installations in ${WORKSPACE_PATHS.marketplaceLock}. Import them with packages.importLegacy, then install again.`,
             );
           }
           return {
@@ -546,7 +546,7 @@ export function defineMarketplacePackageInstallWorkflow(
           const readTarget = (relativePath: string) =>
             requestUploadFile(
               destinationUploadRoutes,
-              `${input.installationRoot}/${relativePath}`.slice("/workspace/".length),
+              workspaceFileKey(`${input.installationRoot}/${relativePath}`),
             );
           const observations: MarketplaceWorkspaceFileObservation[] = [];
           for (const source of sourceFiles) {
@@ -584,7 +584,7 @@ export function defineMarketplacePackageInstallWorkflow(
         const targetPath = `${input.installationRoot}/${source.relativePath}`;
         // From the plan, not a step's stored output, so installs that began before uploads named
         // their file key replay unchanged.
-        const fileKey = targetPath.slice("/workspace/".length);
+        const fileKey = workspaceFileKey(targetPath);
         // Synchronous: workflow code may await only steps.
         const stepKey = createHash("sha256").update(source.relativePath).digest("hex");
 
@@ -704,12 +704,12 @@ export function defineMarketplacePackageInstallWorkflow(
                 })),
                 ...installationPlan.deletes.map((deletion) => ({
                   kind: "delete" as const,
-                  fileKey: deletion.path.slice("/workspace/".length),
+                  fileKey: workspaceFileKey(deletion.path),
                   precondition: { kind: "revision" as const, revision: deletion.revision },
                 })),
                 ...installationPlan.assertions.map((assertion) => ({
                   kind: "assert" as const,
-                  fileKey: assertion.path.slice("/workspace/".length),
+                  fileKey: workspaceFileKey(assertion.path),
                   precondition: assertion.precondition,
                 })),
               ],
@@ -744,7 +744,7 @@ export function defineMarketplacePackageInstallWorkflow(
           for (const source of sourceFiles) {
             const target = await requestUploadFile(
               destinationUploadRoutes,
-              `${input.installationRoot}/${source.relativePath}`.slice("/workspace/".length),
+              workspaceFileKey(`${input.installationRoot}/${source.relativePath}`),
             );
             if (!marketplaceFileContentsMatch(source, target)) {
               throw new NonRetryableError(

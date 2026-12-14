@@ -1,4 +1,6 @@
-// Read on every request the Worker receives, so it imports nothing.
+// Read on every request the Worker receives, so it imports only modules that import nothing.
+
+import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 
 /** Paths under it are the site host's own and never reach a site, so no site's path is in it. */
 export const SITE_HOST_PATHS = "/__ley/";
@@ -39,8 +41,8 @@ export function siteHostOrigin(host: string, domain: string): string {
 
 /** Where people open a site: its path below `/workspace`, at its host, with a trailing slash. */
 export function siteUrl(origin: string, sitePath: string): string {
-  const path = sitePath.slice("/workspace".length).split("/").map(encodeURIComponent).join("/");
-  return `${origin}${path}/`;
+  const path = workspaceFileKey(sitePath).split("/").map(encodeURIComponent).join("/");
+  return `${origin}/${path}/`;
 }
 
 /**

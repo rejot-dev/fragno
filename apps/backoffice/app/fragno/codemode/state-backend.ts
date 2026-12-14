@@ -9,8 +9,8 @@ import {
   searchTextContent,
   type StateSearchOptions as UploadStateSearchOptions,
 } from "@fragno-dev/upload/text-index";
+import { DIRECTORY_MARKER_NAME, FILE_ROOTS, pathBelow } from "@leyway/api/v0/shared/file-system";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
-import { SHARED_MOUNT_POINT } from "@leyway/api/v0/shares";
 
 import type { AppliedFileEdit, FileEditOperation, FileEditSearchOptions } from "@fragno-dev/upload";
 
@@ -23,7 +23,10 @@ import {
   createUploadFileCollection,
   listUploadFiles,
 } from "@/file-collection/create-upload-file-collection";
-import { createUploadFileTree } from "@/file-collection/create-upload-file-tree";
+import {
+  createUploadFileTree,
+  UPLOAD_DIRECTORY_MARKER_CONTENT_TYPE,
+} from "@/file-collection/create-upload-file-tree";
 import type {
   FileCollection,
   FileContent,
@@ -37,11 +40,7 @@ import { isSuccessStatus } from "@/fragno/runtime-tools/runtime-errors";
 import { createUploadRouteCaller, type UploadRouteCaller } from "@/fragno/upload-server";
 import { readBoundedBytes } from "@/lib/bounded-bytes";
 
-const UPLOAD_MOUNT_POINT = "/workspace";
-const STATIC_MOUNT_POINT = "/static";
 const UPLOAD_TREE_MAX_PAGES = 100;
-const DIRECTORY_MARKER_SUFFIX = "/.fragno/dir-marker";
-const DIRECTORY_MARKER_CONTENT_TYPE = "application/x.fragno-directory-marker";
 
 type StateSearchOptions = UploadStateSearchOptions & { regex?: boolean };
 export type StateFileEditOperation =
@@ -232,12 +231,12 @@ export const createBackofficeStateBackend = (input: {
 }): BackofficeStateBackend =>
   new UploadStaticStateBackend({
     upload: {
-      mountPoint: UPLOAD_MOUNT_POINT,
+      mountPoint: FILE_ROOTS.workspace,
       routes: createUploadRouteCaller(input.uploadObject),
       collection: createWorkspaceFileCollection(input.uploadObject),
     },
     static: {
-      mountPoint: STATIC_MOUNT_POINT,
+      mountPoint: FILE_ROOTS.static,
       collection: input.staticFileCollection,
     },
     shared: input.sharedFolders ?? null,
@@ -249,10 +248,10 @@ export const createBackofficeSystemStateBackend = (input: {
 }): BackofficeStateBackend =>
   new SystemStaticStateBackend({
     system: {
-      mountPoint: "/system",
+      mountPoint: FILE_ROOTS.system,
       collection: input.systemFileCollection ?? createBackofficeSystemFileCollection(),
     },
-    static: { mountPoint: STATIC_MOUNT_POINT, collection: input.staticFileCollection },
+    static: { mountPoint: FILE_ROOTS.static, collection: input.staticFileCollection },
   });
 
 /** A bounded read refused the file, whether its size was known or discovered while streaming. */
@@ -541,11 +540,11 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
     const absolutePath = path.startsWith("/")
       ? posix.resolve("/", path)
       : posix.resolve(this.#system.mountPoint, path);
-    const systemRelativePath = relativePathWithinMount(absolutePath, this.#system.mountPoint);
+    const systemRelativePath = pathBelow(this.#system.mountPoint, absolutePath);
     if (systemRelativePath !== null) {
       return { kind: "upload", absolutePath, relativePath: systemRelativePath };
     }
-    const staticRelativePath = relativePathWithinMount(absolutePath, this.#static.mountPoint);
+    const staticRelativePath = pathBelow(this.#static.mountPoint, absolutePath);
     if (staticRelativePath !== null) {
       return { kind: "static", absolutePath, relativePath: staticRelativePath };
     }
@@ -766,7 +765,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
 
     if (isDirectoryMarkerEntry(entry)) {
       await this.#deleteUploadKey(
-        this.#toUploadKey(`${entry.path}${DIRECTORY_MARKER_SUFFIX}`),
+        this.#toUploadKey(`${entry.path}/${DIRECTORY_MARKER_NAME}`),
         options?.force === true,
       );
     }
@@ -1159,10 +1158,10 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
 
   async #writeDirectoryMarker(relativePath: string): Promise<void> {
     const form = new FormData();
-    form.set("fileKey", this.#toUploadKey(`${relativePath}${DIRECTORY_MARKER_SUFFIX}`));
-    form.set("filename", "dir-marker");
+    form.set("fileKey", this.#toUploadKey(`${relativePath}/${DIRECTORY_MARKER_NAME}`));
+    form.set("filename", posix.basename(DIRECTORY_MARKER_NAME));
     form.set("metadata", JSON.stringify({ __docsDirectoryMarker: true }));
-    form.set("file", new Blob([""], { type: DIRECTORY_MARKER_CONTENT_TYPE }));
+    form.set("file", new Blob([""], { type: UPLOAD_DIRECTORY_MARKER_CONTENT_TYPE }));
     requireUploadWrite(
       await this.#upload.routes("POST", "/files", { body: form }),
       "mkdir",
@@ -1289,19 +1288,17 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
       ? posix.resolve("/", path)
       : posix.resolve(this.#upload.mountPoint, path);
 
-    const uploadRelativePath = relativePathWithinMount(absolutePath, this.#upload.mountPoint);
+    const uploadRelativePath = pathBelow(this.#upload.mountPoint, absolutePath);
     if (uploadRelativePath !== null) {
       return { kind: "upload", absolutePath, relativePath: uploadRelativePath };
     }
 
-    const staticRelativePath = relativePathWithinMount(absolutePath, this.#static.mountPoint);
+    const staticRelativePath = pathBelow(this.#static.mountPoint, absolutePath);
     if (staticRelativePath !== null) {
       return { kind: "static", absolutePath, relativePath: staticRelativePath };
     }
 
-    const sharedRelativePath = this.#shared
-      ? relativePathWithinMount(absolutePath, SHARED_MOUNT_POINT)
-      : null;
+    const sharedRelativePath = this.#shared ? pathBelow(FILE_ROOTS.shared, absolutePath) : null;
     if (sharedRelativePath !== null) {
       const [name = "", ...rest] = sharedRelativePath.split("/");
       return {
@@ -1325,7 +1322,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
     return [
       this.#upload.mountPoint,
       this.#static.mountPoint,
-      ...(this.#shared ? [SHARED_MOUNT_POINT] : []),
+      ...(this.#shared ? [FILE_ROOTS.shared] : []),
     ];
   }
 
@@ -1394,7 +1391,7 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
    * every share, and nothing another scope shares is found by a search that did not ask for it.
    */
   async #globSharedPaths(absolutePattern: string): Promise<string[]> {
-    if (!this.#shared || !absolutePattern.startsWith(`${SHARED_MOUNT_POINT}/`)) {
+    if (!this.#shared || !absolutePattern.startsWith(`${FILE_ROOTS.shared}/`)) {
       return [];
     }
     // A wildcard in the share's segment, as in /shared/*/report.pdf, may match any share.
@@ -1429,13 +1426,6 @@ class UploadStaticStateBackend implements BackofficeStateBackend {
 
 const isStateRoot = (path: string): boolean =>
   path.startsWith("/") && posix.resolve("/", path) === "/";
-
-const relativePathWithinMount = (path: string, mountPoint: string): string | null => {
-  if (path === mountPoint) {
-    return "";
-  }
-  return path.startsWith(`${mountPoint}/`) ? path.slice(mountPoint.length + 1) : null;
-};
 
 const joinMountPath = (mountPoint: string, relativePath: string): string =>
   relativePath ? `${mountPoint}/${relativePath}` : mountPoint;
@@ -1513,11 +1503,11 @@ const requireUploadWrite = (
   requireUploadMutation(response, `${operation} '${path}'`);
 };
 
-const sharedMountPath = (name: string): string => `${SHARED_MOUNT_POINT}/${name}`;
+const sharedMountPath = (name: string): string => `${FILE_ROOTS.shared}/${name}`;
 
 /** The share a search pattern names, as in /shared/<name>/**; null for other patterns. */
 const namedShare = (pattern: string): string | null => {
-  const sharedRelativePath = relativePathWithinMount(pattern, SHARED_MOUNT_POINT);
+  const sharedRelativePath = pathBelow(FILE_ROOTS.shared, pattern);
   const name = sharedRelativePath?.split("/")[0];
   return name && !/[*?[\]{}]/u.test(name) ? name : null;
 };

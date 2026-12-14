@@ -1,6 +1,6 @@
 import type { Blob, BlobDownloadUrl, BlobPage, BlobUpload } from "@leyway/api/v0/blobs";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
-import { SHARED_MOUNT_POINT } from "@leyway/api/v0/shares";
 
 import type { FetchCommands } from "@/backoffice-runtime/object-registry";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
@@ -33,7 +33,7 @@ type BlobLocation =
   | { kind: "shared"; mount: string; object: FetchCommands; prefix: string; key: string }
   | { kind: "closed" };
 
-const SHARED_KEYS = `${SHARED_MOUNT_POINT}/`;
+const SHARED_KEYS = `${FILE_ROOTS.shared}/`;
 
 /**
  * One scope's blobs, through the routes of its Blobs object, and, read-only under

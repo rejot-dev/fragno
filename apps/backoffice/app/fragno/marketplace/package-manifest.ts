@@ -3,6 +3,7 @@ import {
   marketplaceSlugSchema,
   marketplaceVersionSchema,
 } from "@leyway/api/v0/marketplace";
+import { workspaceFileKey, WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import { z } from "zod";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
@@ -82,7 +83,7 @@ function assertPublishablePackagePath(path: string): void {
           segment === ".ssh" ||
           segment === ".aws" ||
           segment === "node_modules" ||
-          segment === "marketplace-lock.json" ||
+          segment === workspaceFileKey(WORKSPACE_PATHS.marketplaceLock) ||
           segment === ".npmrc" ||
           segment === ".env" ||
           segment.startsWith(".env.") ||

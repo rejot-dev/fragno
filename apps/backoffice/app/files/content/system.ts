@@ -1,3 +1,5 @@
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
+
 import { createStaticFileCollection } from "../../file-collection/create-static-file-collection";
 import type { FileCollection } from "../../file-collection/file-collection";
 
@@ -5,11 +7,11 @@ const SYSTEM_README = `# Backoffice System Filesystem
 
 This is the admin-only system-scope filesystem.
 
-- Product-owned reference files live in \`/static\`.
-- User/org/project editable files live in \`/workspace\` for the selected scope.
+- Product-owned reference files live in \`${FILE_ROOTS.static}\`.
+- User/org/project editable files live in \`${FILE_ROOTS.workspace}\` for the selected scope.
 
 Files in this mount are intended for system-scope execution. Do not put broadly visible skills,
-guidance, or codemode declarations here; those belong in \`/static\`.
+guidance, or codemode declarations here; those belong in \`${FILE_ROOTS.static}\`.
 `;
 
 export const SYSTEM_FILE_CONTENT = {

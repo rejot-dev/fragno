@@ -2,8 +2,8 @@ import { assert, describe, expect, test } from "vitest";
 
 import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
 import type { AutomationEvent } from "@leyway/api/v0/events";
-import { MARKETPLACE_LOCK_PATH } from "@leyway/api/v0/marketplace";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
@@ -531,7 +531,7 @@ describe("package installation scenarios", () => {
                 lock: "deleted",
               },
             });
-            assert((await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).status === 410);
+            assert((await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).status === 410);
           }),
           then.assert(
             "installing 2.0.0 upgrades the imported installation in place",
@@ -1028,7 +1028,7 @@ describe("package installation scenarios", () => {
           }),
           then.assert("no files were installed and the lock is preserved", async (ctx) => {
             await expect(
-              (await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).text(),
+              (await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).text(),
             ).resolves.toBe(lock);
             assert(
               (await readWorkspaceFile(ctx, `${installationRoot}/${WORKFLOW_FILE}`)).status === 404,
@@ -1072,9 +1072,9 @@ describe("package installation scenarios", () => {
               .for(TARGET_SCOPE)
               .commands.importLegacyPackageInstallations({});
             assert(!outcome.ok);
-            expect(outcome.message).toContain(`${MARKETPLACE_LOCK_PATH} is invalid`);
+            expect(outcome.message).toContain(`${WORKSPACE_PATHS.marketplaceLock} is invalid`);
             await expect(
-              (await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).text(),
+              (await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).text(),
             ).resolves.toBe(content);
             await expect(
               ctx.runtime.objects.automations.for(TARGET_SCOPE).commands.listPackageInstallations(),
@@ -1138,7 +1138,7 @@ describe("package installation scenarios", () => {
               result: { imported: [entry(LISTING_ID)], lock: "changed" },
             });
             await expect(
-              (await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).text(),
+              (await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).text(),
             ).resolves.toBe(lock(LISTING_ID, GITHUB_CHANNEL_ID));
           }),
           then.assert("importing again imports the change and deletes the lock", async (ctx) => {
@@ -1152,7 +1152,10 @@ describe("package installation scenarios", () => {
                 lock: "deleted",
               },
             });
-            assert.equal((await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).status, 410);
+            assert.equal(
+              (await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).status,
+              410,
+            );
           }),
         ],
       }),
@@ -1214,7 +1217,7 @@ describe("package installation scenarios", () => {
                   lock: "kept",
                 },
               });
-              assert((await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).ok);
+              assert((await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).ok);
             },
           ),
           then.assert("keeping a folder the lock does not record is refused", async (ctx) => {
@@ -1222,7 +1225,7 @@ describe("package installation scenarios", () => {
               importLegacy(ctx, [{ listingId: LISTING_ID, installationRoot: "/workspace/third" }]),
             ).resolves.toEqual({
               ok: false,
-              message: `${MARKETPLACE_LOCK_PATH} has no installation of '${LISTING_ID}' at '/workspace/third' to keep.`,
+              message: `${WORKSPACE_PATHS.marketplaceLock} has no installation of '${LISTING_ID}' at '/workspace/third' to keep.`,
             });
           }),
           then.assert("choosing the folder imports it and deletes the lock", async (ctx) => {
@@ -1241,7 +1244,7 @@ describe("package installation scenarios", () => {
                 lock: "deleted",
               },
             });
-            assert((await readWorkspaceFile(ctx, MARKETPLACE_LOCK_PATH)).status === 410);
+            assert((await readWorkspaceFile(ctx, WORKSPACE_PATHS.marketplaceLock)).status === 410);
             await expect(importLegacy(ctx, [])).resolves.toEqual({
               ok: true,
               result: { imported: [], alreadyInstalled: [], conflicts: [], lock: "absent" },

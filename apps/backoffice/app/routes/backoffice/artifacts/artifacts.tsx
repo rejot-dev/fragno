@@ -5,6 +5,7 @@ import {
 import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
 import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
 import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 
 import { artifactName } from "@/artifacts/kinds";
 import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
@@ -23,7 +24,6 @@ import { pageName, pagePath } from "../pages/path";
 import type { Route } from "./+types/artifacts";
 import { listArtifacts } from "./list.server";
 
-const WORKSPACE = "/workspace/";
 const CLOCK_TICK_MS = 60_000;
 
 export async function loader({ context, url }: Route.LoaderArgs) {
@@ -69,7 +69,7 @@ export default function BackofficeArtifacts({ loaderData }: Route.ComponentProps
             pages={listing.pages.map(({ sourcePath, editedAt }) => {
               const name = pageName(sourcePath);
               return {
-                path: sourcePath.slice(WORKSPACE.length),
+                path: workspaceFileKey(sourcePath),
                 name,
                 to: pagePath(selectedScope, name),
                 filesTo: filesExplorerPath(selectedScope, sourcePath),
@@ -77,7 +77,7 @@ export default function BackofficeArtifacts({ loaderData }: Route.ComponentProps
               };
             })}
             workflows={listing.workflows.map(({ sourcePath, editedAt }) => {
-              const path = sourcePath.slice(WORKSPACE.length);
+              const path = workspaceFileKey(sourcePath);
               return {
                 path,
                 name: artifactName(path, "workflow"),
@@ -93,8 +93,8 @@ export default function BackofficeArtifacts({ loaderData }: Route.ComponentProps
             sites={
               listing.sites?.map(
                 ({ sitePath, editedAt, serving }): ArtifactSite => ({
-                  path: sitePath.slice(WORKSPACE.length),
-                  name: sitePath.slice(WORKSPACE.length, -".site".length),
+                  path: workspaceFileKey(sitePath),
+                  name: workspaceFileKey(sitePath).slice(0, -".site".length),
                   filesTo: filesExplorerPath(selectedScope, sitePath),
                   edited: formatRelativeTime(new Date(editedAt), now),
                   serving,

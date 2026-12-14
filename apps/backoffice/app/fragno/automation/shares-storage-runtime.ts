@@ -1,10 +1,6 @@
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
-import {
-  SHARED_MOUNT_POINT,
-  type AcceptedShare,
-  type Share,
-  type SharedContents,
-} from "@leyway/api/v0/shares";
+import type { AcceptedShare, Share, SharedContents } from "@leyway/api/v0/shares";
 
 import type { DatabaseServiceContext } from "@fragno-dev/db";
 
@@ -62,7 +58,7 @@ function acceptedShareFromRow(row: AcceptedShareRow): AcceptedShare {
     name: row.name,
     from: row.source,
     of: sharedContentsFromRow(row),
-    path: `${SHARED_MOUNT_POINT}/${row.name}/`,
+    path: `${FILE_ROOTS.shared}/${row.name}/`,
     acceptedAt: row.createdAt.toISOString(),
   };
 }

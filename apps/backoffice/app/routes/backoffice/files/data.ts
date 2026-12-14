@@ -1,3 +1,4 @@
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import {
   type BackofficeContextScope,
   isBackofficeRoutableScope,
@@ -19,8 +20,8 @@ import {
   type FilesOverviewCollection,
 } from "./file-collections.server";
 
-const FILES_EXPLORER_ROOT_ORDER = ["/workspace", "/static", "/system"] as const;
-const FILES_EXPLORER_DEFAULT_PATH = "/workspace";
+const FILES_EXPLORER_ROOT_ORDER = [FILE_ROOTS.workspace, FILE_ROOTS.static, FILE_ROOTS.system];
+const FILES_EXPLORER_DEFAULT_PATH = FILE_ROOTS.workspace;
 const FILES_EXPLORER_MAX_TEXT_PREVIEW_BYTES = 1024 * 1024;
 
 export type FilesExplorerSourceSnapshot = FilesExplorerSource & {

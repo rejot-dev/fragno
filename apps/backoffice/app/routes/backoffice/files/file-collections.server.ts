@@ -1,3 +1,4 @@
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
@@ -23,12 +24,12 @@ export const filesOverviewRootPathsForScope = (
 ): readonly string[] => {
   switch (scope.kind) {
     case "system":
-      return ["/system"];
+      return [FILE_ROOTS.system];
     case "org":
     case "user":
     case "app":
     case "project":
-      return ["/static", "/workspace"];
+      return [FILE_ROOTS.static, FILE_ROOTS.workspace];
     default:
       throw new Error("Unsupported Backoffice file scope kind.", { cause: scope satisfies never });
   }
@@ -48,9 +49,9 @@ export async function createFilesOverviewCollections({
   const rootPaths = filesOverviewRootPathsForScope(execution.scope);
   const collections: FilesOverviewCollection[] = [];
 
-  if (rootPaths.includes("/system")) {
+  if (rootPaths.includes(FILE_ROOTS.system)) {
     collections.push({
-      rootPath: "/system",
+      rootPath: FILE_ROOTS.system,
       rootTitle: "System",
       rootDescription: "Admin-only system-scope automations and metadata.",
       rootKind: "static",
@@ -60,9 +61,9 @@ export async function createFilesOverviewCollections({
     });
   }
 
-  if (rootPaths.includes("/static")) {
+  if (rootPaths.includes(FILE_ROOTS.static)) {
     collections.push({
-      rootPath: "/static",
+      rootPath: FILE_ROOTS.static,
       rootTitle: "Static",
       rootDescription:
         "Immutable product-owned guidance, skills, codemode declarations, and static automations.",
@@ -73,10 +74,10 @@ export async function createFilesOverviewCollections({
     });
   }
 
-  if (rootPaths.includes("/workspace")) {
+  if (rootPaths.includes(FILE_ROOTS.workspace)) {
     const uploadObject = kernel.scoped("UPLOAD", execution.scope, runtime.objects.upload);
     collections.push({
-      rootPath: "/workspace",
+      rootPath: FILE_ROOTS.workspace,
       rootTitle: "Workspace",
       rootDescription: `Persistent ${execution.scope.kind}-scoped workspace files.`,
       rootKind: "upload",

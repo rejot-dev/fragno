@@ -4,13 +4,14 @@ import {
   marketplaceVersionSchema,
   type MarketplaceListingMetadata,
 } from "@leyway/api/v0/marketplace";
+import { workspacePath } from "@leyway/api/v0/shared/file-system";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
 import { BOOKKEEPER_AGENT_NAME, BOOKKEEPING_APP_SLUG } from "./connection";
 
 /** Where each agent package is installed in its project, beside the files people keep there. */
-export const AGENT_PACKAGE_ROOT = "/workspace/bookkeeping";
+export const AGENT_PACKAGE_ROOT = workspacePath("bookkeeping");
 
 /**
  * Where a release's files name Bookkeeping's event source, `app:<its app ID>`, which each Backoffice

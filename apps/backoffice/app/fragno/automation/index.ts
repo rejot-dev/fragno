@@ -39,13 +39,7 @@ export function createAutomationFragment<TRequestContext = never>(
 }
 
 export type { AutomationFragmentConfig, AutomationWorkflowsService };
-export {
-  AUTOMATION_STATIC_ROOT,
-  AUTOMATION_SYSTEM_ROOT,
-  AUTOMATION_WORKSPACE_ROOT,
-  getAutomationLayerForPath,
-  readAutomationScript,
-} from "./automation-source";
+export { getAutomationLayerForPath, readAutomationScript } from "./automation-source";
 export type { AutomationScriptLayer } from "./automation-source";
 export type { MarketplaceIngestionRequestResult } from "./marketplace-ingestions";
 export type { StarterAutomationRoutesSeedResult } from "./routing";

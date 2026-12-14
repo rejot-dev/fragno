@@ -7,7 +7,7 @@ import {
   createAssistantUiMessages,
   piConversationMessages,
 } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
-import { piAgentAttachmentsKeyPrefix } from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import { agentAttachmentsKeyPrefix } from "@leyway/api/v0/shared/file-system";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 
@@ -205,7 +205,7 @@ async function readView(ctx: BackofficeScenarioContext) {
 }
 
 test("files attached in the chat reach the agent where they were uploaded and show beside the message", async () => {
-  const prefix = piAgentAttachmentsKeyPrefix("assistant");
+  const prefix = agentAttachmentsKeyPrefix("assistant");
   const folder = `/workspace/${prefix}`;
   await runBackofficeScenario(
     defineBackofficeScenario({

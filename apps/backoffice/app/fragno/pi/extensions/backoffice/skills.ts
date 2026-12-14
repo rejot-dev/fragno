@@ -1,4 +1,5 @@
 import type { PiAgentDefinition, PiAgentSkillListing, PiAgentSkillReload } from "@leyway/api/v0/pi";
+import { STATIC_PATHS, WORKSPACE_SKILL_FOLDERS_GLOB } from "@leyway/api/v0/shared/file-system";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import { parseFrontmatter } from "@/lib/frontmatter";
@@ -90,9 +91,9 @@ async function scanBackofficePiSkills(
   problems: PiAgentSkillReload["problems"];
 }> {
   const [staticPaths, folderPaths, workspacePaths] = await Promise.all([
-    globSkills(state, "/static/skills/**/SKILL.md"),
+    globSkills(state, `${STATIC_PATHS.skills}/**/SKILL.md`),
     Promise.all(folders.map((folder) => globSkills(state, `${folder}/**/SKILL.md`))),
-    globSkills(state, "/workspace/**/skills/**/SKILL.md"),
+    globSkills(state, `${WORKSPACE_SKILL_FOLDERS_GLOB}/**/SKILL.md`),
   ]);
   const problems: PiAgentSkillReload["problems"] = [];
   // A folder the definition names may be a share this scope never accepted, or accepted under

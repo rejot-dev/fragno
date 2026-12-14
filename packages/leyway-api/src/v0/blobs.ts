@@ -3,8 +3,9 @@ import { z } from "zod";
 import type { BackofficeApiOperation } from "../api";
 import { base64BytesSchema } from "./shared/bytes";
 import { isoDateTimeOutputSchema } from "./shared/datetime";
+import { FILE_ROOTS } from "./shared/file-system";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
-import { SHARE_NAME_MAX_LENGTH, SHARED_MOUNT_POINT } from "./shares";
+import { SHARE_NAME_MAX_LENGTH } from "./shares";
 
 /** R2 accepts at most 5 GiB less 5 MiB in one PUT, and a blob uploads in one PUT. */
 export const BLOB_MAX_SIZE_BYTES = 5 * 1024 ** 3 - 5 * 1024 ** 2;
@@ -20,7 +21,7 @@ const BLOB_KEY_MAX_LENGTH = 512;
  * make it longer than the key itself, so it may hold that much more.
  */
 const SHARED_BLOB_KEY_MAX_LENGTH =
-  `${SHARED_MOUNT_POINT}/`.length + SHARE_NAME_MAX_LENGTH + "/".length + BLOB_KEY_MAX_LENGTH;
+  `${FILE_ROOTS.shared}/`.length + SHARE_NAME_MAX_LENGTH + "/".length + BLOB_KEY_MAX_LENGTH;
 
 export const blobKeySchema = z.lazy(() =>
   z
@@ -29,7 +30,7 @@ export const blobKeySchema = z.lazy(() =>
     .min(1)
     .max(SHARED_BLOB_KEY_MAX_LENGTH)
     .refine(
-      (key) => key.startsWith(`${SHARED_MOUNT_POINT}/`) || key.length <= BLOB_KEY_MAX_LENGTH,
+      (key) => key.startsWith(`${FILE_ROOTS.shared}/`) || key.length <= BLOB_KEY_MAX_LENGTH,
       `A blob's key holds at most ${BLOB_KEY_MAX_LENGTH} characters.`,
     )
     .describe(

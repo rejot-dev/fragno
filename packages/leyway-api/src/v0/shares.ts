@@ -2,11 +2,9 @@ import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
 import { isoDateTimeOutputSchema } from "./shared/datetime";
+import { FILE_ROOTS } from "./shared/file-system";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 import { backofficeRoutableScopeSchema } from "./shared/scope";
-
-/** Where a scope reads what other scopes share with it, as files or as blob keys. */
-export const SHARED_MOUNT_POINT = "/shared";
 
 const sharedContentsSchema = z.lazy(() =>
   z.discriminatedUnion("kind", [
@@ -65,7 +63,7 @@ const acceptedShareSchema = z.lazy(() =>
     path: z
       .string()
       .describe(
-        `Where this scope reads the share, read-only: ${SHARED_MOUNT_POINT}/<name>/. A folder's files are at this path, and search and glob enter it only when the pattern starts with it. Blobs are under it as keys, for blobs.get, blobs.list, blobs.read, and blobs.createDownloadUrl.`,
+        `Where this scope reads the share, read-only: ${FILE_ROOTS.shared}/<name>/. A folder's files are at this path, and search and glob enter it only when the pattern starts with it. Blobs are under it as keys, for blobs.get, blobs.list, blobs.read, and blobs.createDownloadUrl.`,
       ),
     acceptedAt: isoDateTimeOutputSchema,
   }),
@@ -76,7 +74,7 @@ export type AcceptedShare = z.output<typeof acceptedShareSchema>;
 
 export const sharesOperations = {
   "shares.create": {
-    description: `Share a /workspace folder, or the blobs under a key prefix, with another scope, read-only and without copying. The other scope reads it at ${SHARED_MOUNT_POINT}/<name>/ once it accepts the share with shares.accept, until either scope revokes it. A download URL created from a shared blob still works until it expires.`,
+    description: `Share a /workspace folder, or the blobs under a key prefix, with another scope, read-only and without copying. The other scope reads it at ${FILE_ROOTS.shared}/<name>/ once it accepts the share with shares.accept, until either scope revokes it. A download URL created from a shared blob still works until it expires.`,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -87,7 +85,7 @@ export const sharesOperations = {
     output: shareSchema,
   },
   "shares.accept": {
-    description: `Accept a folder or blobs another scope shared with this one, so this scope reads them at ${SHARED_MOUNT_POINT}/<name>/. Accepting a share again returns it under the name it has.`,
+    description: `Accept a folder or blobs another scope shared with this one, so this scope reads them at ${FILE_ROOTS.shared}/<name>/. Accepting a share again returns it under the name it has.`,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -114,7 +112,7 @@ export const sharesOperations = {
     ),
   },
   "shares.revoke": {
-    description: `End a share: revoking one this scope shared stops the other scope reading it, and revoking one this scope accepted removes it from ${SHARED_MOUNT_POINT}.`,
+    description: `End a share: revoking one this scope shared stops the other scope reading it, and revoking one this scope accepted removes it from ${FILE_ROOTS.shared}.`,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() => z.strictObject({ shareId: z.string().trim().min(1) })),
     output: z.void(),

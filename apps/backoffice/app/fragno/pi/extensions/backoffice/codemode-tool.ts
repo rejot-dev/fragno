@@ -1,6 +1,7 @@
 import { copyJson } from "@earendil-works/chord/json";
 import { formatCodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import { agentTaskOutputPath } from "@leyway/api/v0/shared/file-system";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { Type } from "typebox";
@@ -285,7 +286,7 @@ export function createCodemodeTool(agent: BackofficeAgentContext, images: ImageQ
       const output = await fitCodemodeOutput({
         text: renderText(0),
         fullText: () => renderText(2),
-        path: `/workspace/.pi/${agent.agentName}/outputs/${taskId}.txt`,
+        path: agentTaskOutputPath(agent.agentName, taskId),
         state: requirePiStateBackend(runtimeToolContext),
       });
       // Overflowing logs and results stay in the saved file rather than in the session history; the

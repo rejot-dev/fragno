@@ -1,9 +1,7 @@
+import { workspaceFileKey, WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
-
-const WORKSPACE = "/workspace/";
-const BUILD_DIRECTORY = "/workspace/.build/";
 
 /** A failed build is cached too, so a broken source shows its error without rebuilding. */
 export type ArtifactBuildOutcome =
@@ -17,10 +15,7 @@ type ArtifactBuildFile = { version: 1; key: string; outcome: ArtifactBuildOutcom
  * such as `/workspace/.build/reports/operations.page.json`. Deleting it only forces a rebuild.
  */
 export function artifactBuildPath(sourcePath: string): string {
-  if (!sourcePath.startsWith(WORKSPACE)) {
-    throw new Error(`Artifacts are built from workspace sources, not ${sourcePath}.`);
-  }
-  return `${BUILD_DIRECTORY}${sourcePath.slice(WORKSPACE.length).replace(/\.js$/u, "")}.json`;
+  return `${WORKSPACE_PATHS.builds}/${workspaceFileKey(sourcePath).replace(/\.js$/u, "")}.json`;
 }
 
 /** Names a build's inputs: the program that builds the source, and every module it imports. */

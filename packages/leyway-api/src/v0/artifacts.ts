@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { isNormalizedPathIn } from "./shared/file-system";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 export const artifactPageBuildInputSchema = z.lazy(() =>
@@ -27,11 +28,7 @@ const siteDirectorySchema = () =>
     .regex(/^\/workspace\/.+\.site$/u, "Expected a /workspace/**/<name>.site directory.")
     // A site's path names where its builds are kept, so `..` would name another scope's.
     .refine(
-      (path) =>
-        path
-          .slice("/workspace/".length)
-          .split("/")
-          .every((segment) => segment !== "" && segment !== "." && segment !== ".."),
+      (path) => isNormalizedPathIn("workspace", path),
       "Expected a normalized path, without empty, . or .. segments.",
     );
 

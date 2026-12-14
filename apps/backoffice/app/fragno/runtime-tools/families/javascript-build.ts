@@ -1,4 +1,5 @@
 import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import {
@@ -7,7 +8,10 @@ import {
 } from "@/fragno/codemode/built-javascript-module";
 import type { CodemodeRunner } from "@/fragno/codemode/codemode-object-execute";
 import { buildBackofficeJavaScriptModule } from "@/fragno/codemode/compiled-module-execute";
-import { readSavedModuleImports } from "@/fragno/codemode/saved-module-imports";
+import {
+  isSavedJavaScriptRootPath,
+  readSavedModuleImports,
+} from "@/fragno/codemode/saved-module-imports";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import type { JavaScriptBuildFileOutput } from "@/fragno/runtime-tools/families/javascript-runtime";
 
@@ -32,8 +36,8 @@ export async function buildJavaScriptModuleFile(input: {
       `JAVASCRIPT_BUILD_INVALID_SOURCE_PATH: ${input.path}`,
     );
   }
-  const path = input.state.resolvePath("/workspace", input.path);
-  if ((!path.startsWith("/workspace/") && !path.startsWith("/static/")) || !path.endsWith(".js")) {
+  const path = input.state.resolvePath(FILE_ROOTS.workspace, input.path);
+  if (!isSavedJavaScriptRootPath(path) || !path.endsWith(".js")) {
     throw new BackofficeOperationError(
       "invalid_request",
       `JAVASCRIPT_BUILD_INVALID_SOURCE_PATH: ${input.path}`,
@@ -42,7 +46,7 @@ export async function buildJavaScriptModuleFile(input: {
   if (!input.out.startsWith("/")) {
     throw new Error("JAVASCRIPT_BUILD_INVALID_OUTPUT_PATH: build output must be absolute.");
   }
-  const outputPath = resolveBuiltJavaScriptModulePath(input.out, input.state, "/workspace");
+  const outputPath = resolveBuiltJavaScriptModulePath(input.out, input.state, FILE_ROOTS.workspace);
   const source = await input.state.stat(path);
   if (source?.type !== "file") {
     throw new BackofficeOperationError("not_found", `JAVASCRIPT_BUILD_SOURCE_MISSING: ${path}`);

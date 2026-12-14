@@ -1,3 +1,4 @@
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import * as ts from "typescript";
 
 import { STATIC_CODEMODE_CONTENT } from "@/files/content/static-codemode";
@@ -9,7 +10,7 @@ import { STATIC_CODEMODE_CONTENT } from "@/files/content/static-codemode";
 export function checkPageSource(path: string, source: string): string[] {
   const files = new Map<string, string>([
     ...Object.entries(STATIC_CODEMODE_CONTENT).map(
-      ([staticPath, content]) => [`/static/${staticPath}`, String(content)] as const,
+      ([staticPath, content]) => [`${FILE_ROOTS.static}/${staticPath}`, String(content)] as const,
     ),
     [path, source] as const,
   ]);

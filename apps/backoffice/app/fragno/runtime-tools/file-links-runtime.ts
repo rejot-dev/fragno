@@ -1,4 +1,5 @@
 import { getStaticGlobPrefix } from "@fragno-dev/upload/text-index";
+import { FILE_ROOTS, pathBelowRoot, workspacePath } from "@leyway/api/v0/shared/file-system";
 import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import type { FileLink, FileLinkInput } from "@leyway/api/v0/state";
 import { z } from "zod";
@@ -12,7 +13,6 @@ export type FileLinkRuntime = {
   createUploadLink(input: FileLinkInput): Promise<FileLink>;
 };
 
-const WORKSPACE_ROOT = "/workspace/";
 const DEFAULT_FILE_LINK_SECONDS = 15 * 60;
 
 const uploadErrorPayloadSchema = z.object({
@@ -22,11 +22,13 @@ const uploadErrorPayloadSchema = z.object({
 
 /** Folders and wildcard paths link many files; any other path links exactly one file. */
 function workspaceFileLinkTarget(path: string) {
-  const workspacePath = path === "/workspace" ? WORKSPACE_ROOT : path;
-  if (!workspacePath.startsWith(WORKSPACE_ROOT)) {
-    throw new BackofficeOperationError("invalid_request", "File links address /workspace paths.");
+  const key = pathBelowRoot("workspace", path);
+  if (key === null) {
+    throw new BackofficeOperationError(
+      "invalid_request",
+      `File links address ${FILE_ROOTS.workspace} paths.`,
+    );
   }
-  const key = workspacePath.slice(WORKSPACE_ROOT.length);
   if (key === "" || key.endsWith("/")) {
     return { kind: "glob" as const, glob: `${key}**` };
   }
@@ -91,15 +93,15 @@ export function createFileLinkRuntime({
           format: "file",
           url,
           sandboxUrl,
-          path: `${WORKSPACE_ROOT}${target.fileKey}`,
+          path: workspacePath(target.fileKey),
           expiresAt,
         }
       : {
           format: "tar",
           url,
           sandboxUrl,
-          glob: `${WORKSPACE_ROOT}${target.glob}`,
-          root: `${WORKSPACE_ROOT}${getStaticGlobPrefix(target.glob)}`,
+          glob: workspacePath(target.glob),
+          root: workspacePath(getStaticGlobPrefix(target.glob)),
           expiresAt,
         };
   }

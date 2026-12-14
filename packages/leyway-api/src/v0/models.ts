@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
 import { blobKeySchema } from "./blobs";
+import { FILE_ROOTS, isNormalizedPathIn } from "./shared/file-system";
 import { jsonValueSchema } from "./shared/json";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
@@ -48,20 +49,9 @@ export const MODELS_CLASSIFY_IMAGE_LIMITS = {
 const workspaceFilePathSchema = z
   .string()
   .trim()
-  .refine(
-    (path) =>
-      (path.startsWith("/workspace/") || path.startsWith("/shared/")) &&
-      !path.includes("\\") &&
-      !path.includes("\0") &&
-      path
-        .slice(1)
-        .split("/")
-        .every((part) => part !== "" && part !== "." && part !== ".."),
-    {
-      message:
-        "Files use absolute file paths under /workspace or /shared without traversal segments.",
-    },
-  );
+  .refine((path) => isNormalizedPathIn("workspace", path) || isNormalizedPathIn("shared", path), {
+    message: `Files use absolute file paths under ${FILE_ROOTS.workspace} or ${FILE_ROOTS.shared} without traversal segments.`,
+  });
 
 /** A file a model reads: a workspace file by its path, or one of the scope's blobs by its key. */
 const modelsFileSchema = z.lazy(() =>

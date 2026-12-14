@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
 import { automationStewardSchema, type AutomationSteward } from "./automation";
+import { STATIC_PATHS } from "./shared/file-system";
 import {
   allBackofficePermissionRequirements,
   BACKOFFICE_PERMISSION,
@@ -147,8 +148,8 @@ const piAgentDisabledSkillSchema = z.lazy(() =>
   z
     .string()
     .regex(
-      /^\/static\/skills\/[^*?[\]{}]+\/SKILL\.md$/,
-      "Expected the location of a built-in skill, such as /static/skills/<name>/SKILL.md.",
+      new RegExp(`^${STATIC_PATHS.skills}/[^*?[\\]{}]+/SKILL\\.md$`),
+      `Expected the location of a built-in skill, such as ${STATIC_PATHS.skills}/<name>/SKILL.md.`,
     )
     .refine((path) => !path.split("/").includes(".."), "Expected a path without '..'."),
 );

@@ -1,3 +1,4 @@
+import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 import {
   type BackofficeRoutableScope,
   isBackofficeRoutableScope,
@@ -18,8 +19,6 @@ import {
   type SharedFolder,
   type SharedFolders,
 } from "./state-backend";
-
-const WORKSPACE_ROOT = "/workspace/";
 
 /** Selects shared state storage and reference collections for an established execution scope. */
 export function createRuntimeStateBackend({
@@ -70,7 +69,7 @@ function acceptedSharedFolders({
       return {
         collection: createWorkspaceFileCollection(
           kernel.scoped("UPLOAD", opened.from, runtime.objects.upload).http,
-          opened.path.slice(WORKSPACE_ROOT.length),
+          workspaceFileKey(opened.path),
         ),
         standing: async () => (await shares.openFolder(accepted)) !== null,
       };

@@ -3,9 +3,9 @@ import { z } from "zod";
 import type { BackofficeApiOperation } from "../api";
 import { base64BytesSchema } from "./shared/bytes";
 import { isoDateTimeOutputSchema } from "./shared/datetime";
+import { FILE_ROOTS } from "./shared/file-system";
 import { jsonValueSchema } from "./shared/json";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
-import { SHARED_MOUNT_POINT } from "./shares";
 
 /**
  * The most bytes one workspace file holds. Backoffice stores each file in one Durable Object SQLite
@@ -392,7 +392,7 @@ export const stateOperations = {
         static: fileSearchPageSchema,
         shared: fileSearchPageSchema
           .optional()
-          .describe(`Present when the pattern names a share: ${SHARED_MOUNT_POINT}/<name>/...`),
+          .describe(`Present when the pattern names a share: ${FILE_ROOTS.shared}/<name>/...`),
       }),
     ),
   },

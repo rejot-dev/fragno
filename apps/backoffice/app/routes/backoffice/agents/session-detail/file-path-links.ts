@@ -1,16 +1,24 @@
 import { absoluteFilePathSchema } from "@fragno-private/backoffice-ui/absolute-file-path";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import { parseBackofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import type { Element, Root as HastRoot } from "hast";
 import type { Link, PhrasingContent, Root as MdastRoot, Text } from "mdast";
 import { defaultRehypePlugins, defaultRemarkPlugins, type StreamdownProps } from "streamdown";
 import { CONTINUE, SKIP, visit } from "unist-util-visit";
 
-const FILE_ROOT = /^\/(?:workspace|static|system)\//u;
-const SCOPED_FILE_DESTINATION = /^\/([^/]+)(\/(?:workspace|static|system)\/.*)$/u;
+// The roots the files explorer opens, as a regular expression alternative: `/workspace` is
+// `\/workspace`. `/shared` is not one of them.
+const LINKED_ROOTS = `(?:${[FILE_ROOTS.workspace, FILE_ROOTS.static, FILE_ROOTS.system]
+  .map((root) => `\\${root}`)
+  .join("|")})`;
+const FILE_ROOT = new RegExp(`^${LINKED_ROOTS}\\/`, "u");
+const SCOPED_FILE_DESTINATION = new RegExp(`^\\/([^/]+)(${LINKED_ROOTS}\\/.*)$`, "u");
 // The lookbehind keeps URLs (`https://host/workspace/…`) and relative paths (`./workspace/…`) out.
 // A mention may name another scope first, as links do; `system` is left out as it is a file root.
-const BARE_FILE_PATH =
-  /(?<![\w/.~-])(?:\/(?:org|user|project|app):[^\s/`'"<>()[\]{}]+)?\/(?:workspace|static|system)\/[^\s`'"<>()[\]{}]+/gu;
+const BARE_FILE_PATH = new RegExp(
+  `(?<![\\w/.~-])(?:\\/(?:org|user|project|app):[^\\s/\`'"<>()[\\]{}]+)?${LINKED_ROOTS}\\/[^\\s\`'"<>()[\\]{}]+`,
+  "gu",
+);
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/u;
 const LINE_SUFFIX = /:\d+(?::\d+)?$/u;
 

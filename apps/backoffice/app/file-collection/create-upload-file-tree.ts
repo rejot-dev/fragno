@@ -1,3 +1,5 @@
+import { DIRECTORY_MARKER_NAME } from "@leyway/api/v0/shared/file-system";
+
 import { createFileTree } from "./create-file-tree";
 import type { FileTree, FileTreeEntry } from "./file-collection";
 
@@ -42,7 +44,7 @@ export function createUploadFileTreeEntries(
     const path = record.fileKey.slice(prefix.length);
 
     if (isUploadDirectoryMarker(record)) {
-      const directory = path.slice(0, -"/.fragno/dir-marker".length);
+      const directory = path.slice(0, -`/${DIRECTORY_MARKER_NAME}`.length);
       // The prefix's own folder is the tree's implicit root.
       if (!directory) {
         continue;
@@ -84,16 +86,18 @@ function serializeDate(value: string | Date | null | undefined): string | null {
   return value instanceof Date ? value.toISOString() : (value ?? null);
 }
 
+export const UPLOAD_DIRECTORY_MARKER_CONTENT_TYPE = "application/x.fragno-directory-marker";
+
 /** Recognizes persisted directory markers so upload consumers never present them as user files. */
 export function isUploadDirectoryMarker(
   record: Pick<UploadFileTreeRecord, "fileKey" | "contentType" | "metadata">,
 ): boolean {
-  if (!record.fileKey.endsWith("/.fragno/dir-marker")) {
+  if (!record.fileKey.endsWith(`/${DIRECTORY_MARKER_NAME}`)) {
     return false;
   }
 
   return (
-    record.contentType === "application/x.fragno-directory-marker" ||
+    record.contentType === UPLOAD_DIRECTORY_MARKER_CONTENT_TYPE ||
     record.metadata?.__docsDirectoryMarker === true
   );
 }

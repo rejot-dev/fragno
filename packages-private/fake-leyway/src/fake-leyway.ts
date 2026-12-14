@@ -35,6 +35,7 @@ import {
   backofficeAllocationRequestSchema,
   type BackofficeAllocationRequest,
 } from "@leyway/api/v0/shared/allocation";
+import { FILE_ROOTS, workspacePath } from "@leyway/api/v0/shared/file-system";
 import {
   backofficeContextScopeSchema,
   backofficeScopeRootOwner,
@@ -1902,7 +1903,7 @@ export class FakeBackoffice {
                 marketplace: { kind: "app" as const, appId: this.appId },
                 listingId,
                 version: installation.version,
-                installationRoot: `/workspace/${this.#app.slug}`,
+                installationRoot: workspacePath(this.#app.slug),
                 permissions: installation.declaration.permissions,
                 settings: {},
               }
@@ -1917,7 +1918,7 @@ export class FakeBackoffice {
           const identity = {
             listingId: run.listingId,
             version: run.version,
-            installationRoot: `/workspace/${this.#app.slug}`,
+            installationRoot: workspacePath(this.#app.slug),
             installer: null,
           };
           if (run.outcome === null) {
@@ -2247,7 +2248,7 @@ export class FakeBackoffice {
       name: accepted.name,
       from: accepted.from,
       of: { kind: "blobs" as const, prefix: accepted.prefix },
-      path: `/shared/${accepted.name}/`,
+      path: `${FILE_ROOTS.shared}/${accepted.name}/`,
       acceptedAt: accepted.acceptedAt,
     };
   }

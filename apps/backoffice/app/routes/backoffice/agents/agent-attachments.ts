@@ -7,10 +7,14 @@ import { BLOB_MAX_SIZE_BYTES } from "@leyway/api/v0/blobs";
 import { piAgentPermissionGrantRequirements } from "@leyway/api/v0/pi";
 import {
   PI_AGENT_MAX_ATTACHMENTS,
-  piAgentAttachmentsKeyPrefix,
   type PiAgentAttachment,
   type PiAgentAttachmentLocation,
 } from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import {
+  workspaceFileKey,
+  workspacePath,
+  agentAttachmentsKeyPrefix,
+} from "@leyway/api/v0/shared/file-system";
 import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -81,7 +85,7 @@ async function uploadAttachment(
   file: File,
   onProgress: (fraction: number | null) => void,
 ): Promise<PiAgentAttachmentLocation> {
-  const key = `${piAgentAttachmentsKeyPrefix(agentName)}${crypto.randomUUID()}/${workspaceFileName(file.name)}`;
+  const key = `${agentAttachmentsKeyPrefix(agentName)}${crypto.randomUUID()}/${workspaceFileName(file.name)}`;
   if (file.size > BLOB_MAX_SIZE_BYTES) {
     throw new Error(`Files hold at most ${formatBytes(BLOB_MAX_SIZE_BYTES)}.`);
   }
@@ -105,7 +109,7 @@ async function uploadAttachment(
   if (result.kind !== "published") {
     throw new Error("The upload was not saved to the workspace.");
   }
-  return { kind: "workspace", path: `/workspace/${result.file.fileKey}` };
+  return { kind: "workspace", path: workspacePath(result.file.fileKey) };
 }
 
 async function deleteAttachment(
@@ -114,7 +118,7 @@ async function deleteAttachment(
 ) {
   try {
     if (location.kind === "workspace") {
-      await createScopedUploadHelpers(scope).deleteFile(location.path.slice("/workspace/".length));
+      await createScopedUploadHelpers(scope).deleteFile(workspaceFileKey(location.path));
     } else {
       await discardLargeFile(largeFileUploadsPath(scope), location.key);
     }

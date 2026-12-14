@@ -1,4 +1,5 @@
 import type { IntegrationAction } from "@leyway/api/v0/integrations";
+import { FILE_ROOTS, pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
@@ -173,11 +174,11 @@ export async function writeIntegrationClientModule(input: {
   if (!input.out.startsWith("/")) {
     throw new BackofficeOperationError("invalid_request", "Client output path must be absolute.");
   }
-  const path = input.state.resolvePath("/workspace", input.out);
-  if (!path.startsWith("/workspace/") || !path.endsWith(".js") || path.endsWith(".workflow.js")) {
+  const path = input.state.resolvePath(FILE_ROOTS.workspace, input.out);
+  if (!pathBelowRoot("workspace", path) || !path.endsWith(".js") || path.endsWith(".workflow.js")) {
     throw new BackofficeOperationError(
       "invalid_request",
-      `Client output must be a .js module under /workspace, not ${input.out}.`,
+      `Client output must be a .js module under ${FILE_ROOTS.workspace}, not ${input.out}.`,
     );
   }
   const existing = await input.state.stat(path);

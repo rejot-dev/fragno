@@ -1,3 +1,5 @@
+import { STATIC_PATHS } from "@leyway/api/v0/shared/file-system";
+
 import { generatePageSchemaDeclarations } from "@/artifacts/pages/declarations-generation";
 import { generateBackofficeUiCatalogDeclarations } from "@/backoffice-ui/component-reference-generation";
 import { codemodeStateToolFamily } from "@/fragno/runtime-tools/codemode-state-runtime";
@@ -10,31 +12,22 @@ import {
 } from "@/fragno/runtime-tools/reference";
 import type { BackofficeRuntimeToolFamily } from "@/fragno/runtime-tools/runtime-tools";
 
-const CODEMODE_TYPES_DIR_PATH = "/static/codemode";
-export const CODEMODE_SYSTEM_DTS_PATH = `${CODEMODE_TYPES_DIR_PATH}/system.d.ts`;
-export const CODEMODE_WORKFLOW_AUTHORING_DTS_PATH = `${CODEMODE_TYPES_DIR_PATH}/workflow-authoring.d.ts`;
-const CODEMODE_UI_DTS_PATH = `${CODEMODE_TYPES_DIR_PATH}/ui.d.ts`;
-const CODEMODE_UI_CATALOG_DTS_PATH = `${CODEMODE_TYPES_DIR_PATH}/ui-catalog.d.ts`;
-const CODEMODE_PAGE_DTS_PATH = `${CODEMODE_TYPES_DIR_PATH}/page.d.ts`;
-const CODEMODE_PAGE_SCHEMA_DTS_PATH = `${CODEMODE_TYPES_DIR_PATH}/page-schema.d.ts`;
-const CODEMODE_PROVIDER_TYPES_DIR_PATH = `${CODEMODE_TYPES_DIR_PATH}/providers`;
-
 /**
  * Agents see these lines, not the files, until they read a file: like a skill description, each says
  * what its file declares, then when to read it. One per authored file and per visible provider.
  */
 const CODEMODE_AUTHORED_REFERENCES = [
   {
-    path: CODEMODE_WORKFLOW_AUTHORING_DTS_PATH,
+    path: STATIC_PATHS.codemode.workflowAuthoring,
     summary:
       "Workflow authoring: defineWorkflow, steps, sleeps, and waits. Read before defining a workflow.",
   },
   {
-    path: CODEMODE_UI_DTS_PATH,
+    path: STATIC_PATHS.codemode.ui,
     summary: "Interface builder for generated UIs. Read before returning a ui.",
   },
   {
-    path: CODEMODE_PAGE_DTS_PATH,
+    path: STATIC_PATHS.codemode.page,
     summary: "Page builder: live queries bound to a ui. Read before writing a .page.js page.",
   },
 ];
@@ -102,8 +95,8 @@ function typePathForNamespace(directory: string, namespace: string) {
 }
 
 function renderReference({ path, summary }: { path: string; summary: string }) {
-  if (!path.startsWith(`${CODEMODE_TYPES_DIR_PATH}/`)) {
-    throw new Error(`Codemode reference must live under ${CODEMODE_TYPES_DIR_PATH}: ${path}`);
+  if (!path.startsWith(`${STATIC_PATHS.codemode.root}/`)) {
+    throw new Error(`Codemode reference must live under ${STATIC_PATHS.codemode.root}: ${path}`);
   }
   return `// ${summary}\n/// <reference path="${path}" />`;
 }
@@ -183,7 +176,7 @@ export function createCodemodeStaticTypeFiles({
   const providers = [...runtimeReferencesByNamespace.entries()].map(
     ([namespace, namespaceReferences]) => ({
       namespace,
-      path: typePathForNamespace(CODEMODE_PROVIDER_TYPES_DIR_PATH, namespace),
+      path: typePathForNamespace(STATIC_PATHS.codemode.providers, namespace),
       summary: providerSummary(namespace),
       references: namespaceReferences,
     }),
@@ -197,7 +190,7 @@ export function createCodemodeStaticTypeFiles({
 
   return [
     {
-      path: CODEMODE_SYSTEM_DTS_PATH,
+      path: STATIC_PATHS.codemode.system,
       content: renderDtsContent(
         renderCodemodeSystemTypes({
           references: [...CODEMODE_AUTHORED_REFERENCES, ...providers]
@@ -207,8 +200,8 @@ export function createCodemodeStaticTypeFiles({
         }),
       ),
     },
-    { path: CODEMODE_UI_CATALOG_DTS_PATH, content: generateBackofficeUiCatalogDeclarations() },
-    { path: CODEMODE_PAGE_SCHEMA_DTS_PATH, content: generatePageSchemaDeclarations() },
+    { path: STATIC_PATHS.codemode.uiCatalog, content: generateBackofficeUiCatalogDeclarations() },
+    { path: STATIC_PATHS.codemode.pageSchema, content: generatePageSchemaDeclarations() },
     ...providerFiles,
   ];
 }
@@ -220,7 +213,7 @@ export function renderCodemodeGlobalsSummary(families: readonly BackofficeRuntim
   ];
   return (
     `Globals: context, ${providers.join(", ")}. ` +
-    `Each provider is declared in ${CODEMODE_PROVIDER_TYPES_DIR_PATH}/<name>.d.ts; read one with state.readFile({ path }).`
+    `Each provider is declared in ${STATIC_PATHS.codemode.providers}/<name>.d.ts; read one with state.readFile({ path }).`
   );
 }
 
@@ -236,9 +229,9 @@ export function createCodemodeTypeFiles({
   return [
     ...createCodemodeStaticTypeFiles({ families }),
     ...[
-      { path: CODEMODE_WORKFLOW_AUTHORING_DTS_PATH, content: authoredTypes.workflowAuthoring },
-      { path: CODEMODE_UI_DTS_PATH, content: authoredTypes.ui },
-      { path: CODEMODE_PAGE_DTS_PATH, content: authoredTypes.page },
+      { path: STATIC_PATHS.codemode.workflowAuthoring, content: authoredTypes.workflowAuthoring },
+      { path: STATIC_PATHS.codemode.ui, content: authoredTypes.ui },
+      { path: STATIC_PATHS.codemode.page, content: authoredTypes.page },
     ].map(({ path, content }) => ({ path, content: renderDtsContent(content.trimEnd()) })),
   ];
 }
@@ -257,7 +250,7 @@ export function renderCodemodeStateExcerpt() {
   });
   return renderCodemodeProviderNamespaceTypes({
     namespace: "state",
-    summary: `Excerpt of ${typePathForNamespace(CODEMODE_PROVIDER_TYPES_DIR_PATH, "state")}: finding, reading, and writing files. Read that file for the rest.`,
+    summary: `Excerpt of ${typePathForNamespace(STATIC_PATHS.codemode.providers, "state")}: finding, reading, and writing files. Read that file for the rest.`,
     references,
   });
 }

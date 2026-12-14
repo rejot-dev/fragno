@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { posix, resolve } from "node:path";
 
 import { FRAGNO_OUTBOX_PAGE_SIZE } from "@fragno-dev/db/outbox";
+import { FILE_ROOTS, pathBelowRoot, workspacePath } from "@leyway/api/v0/shared/file-system";
 import {
   type BackofficeContextScope,
   backofficeContextScopeSchema,
@@ -996,7 +997,7 @@ function requireSafeBackofficeWorkspaceFileKey(fileKey: string): string {
 
 function requireBackofficeWorkspaceScope(scope: LeywayCliScope): void {
   if (scope.kind === "system") {
-    throw new Error("Backoffice system scope does not have a /workspace filesystem.");
+    throw new Error(`Backoffice system scope does not have a ${FILE_ROOTS.workspace} filesystem.`);
   }
 }
 
@@ -1011,9 +1012,10 @@ export async function downloadBackofficeFile(options: {
     throw new Error("Backoffice download requires a safe absolute file path.");
   }
   const path = posix.normalize(options.path);
-  if (path.startsWith("/workspace/")) {
+  const workspaceKey = pathBelowRoot("workspace", path);
+  if (workspaceKey !== null) {
     requireBackofficeWorkspaceScope(options.scope);
-    const fileKey = requireSafeBackofficeWorkspaceFileKey(path.slice("/workspace/".length));
+    const fileKey = requireSafeBackofficeWorkspaceFileKey(workspaceKey);
     const query = new URLSearchParams({ provider: "database", key: fileKey });
     const response = await authedFetch(
       (runtimeScope) => backofficeScopedUploadPath(runtimeScope, `/by-key/content?${query}`),
@@ -1068,7 +1070,7 @@ export async function uploadBackofficeWorkspaceFile(options: {
 }): Promise<unknown> {
   requireBackofficeWorkspaceScope(options.scope);
   const fileKey = requireSafeBackofficeWorkspaceFileKey(options.fileKey);
-  const path = `/workspace/${fileKey}`;
+  const path = workspacePath(fileKey);
   const query = new URLSearchParams({ path });
   const response = await authedFetch(
     (runtimeScope) =>
