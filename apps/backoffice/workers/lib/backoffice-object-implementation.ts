@@ -117,6 +117,9 @@ export function createBackofficeObjectImplementation<TEnv>(
     record(signal) {
       options.telemetry.record({ ...signal, object: { host, scope } });
     },
+    async deliver(signal) {
+      await options.telemetry.deliver({ ...signal, object: { host, scope } });
+    },
   });
 
   return {
@@ -201,7 +204,8 @@ function reportHostObservations(
 
 /**
  * Records every committed hook attempt outcome, and every hook re-queued after its attempt died, on
- * top of the runtime's own instrumentation.
+ * top of the runtime's own instrumentation. Re-queued hooks are reported before they run again: a
+ * hook that took its runtime down likely does so again, and a background delivery dies with it.
  */
 function reportDurableHooks(
   instrumentation: DurableHooksInstrumentation,
@@ -213,9 +217,9 @@ function reportDurableHooks(
       instrumentation.observeAttemptOutcome?.(attempt, outcome);
       telemetry.record({ kind: "durable-hook-attempt", attempt, outcome });
     },
-    observeStuckProcessingHooks(stuck) {
-      instrumentation.observeStuckProcessingHooks?.(stuck);
-      telemetry.record({ kind: "durable-hooks-stuck-requeued", stuck });
+    async observeStuckProcessingHooks(stuck) {
+      await instrumentation.observeStuckProcessingHooks?.(stuck);
+      await telemetry.deliver({ kind: "durable-hooks-stuck-requeued", stuck });
     },
   };
 }

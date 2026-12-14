@@ -5094,6 +5094,9 @@ export const openBackofficeScenario = async <TVars extends ScenarioVars = Scenar
       record(signal) {
         telemetry.push(signal);
       },
+      async deliver(signal) {
+        telemetry.push(signal);
+      },
     },
     // Workspace files are read as production reads them, by the runtime's own reader.
     ...(filePreset.kind === "memory"

@@ -1095,12 +1095,19 @@ describe("Hook System", () => {
 
     it("should re-queue stuck processing hooks and call the handler", async () => {
       const namespace = "test-stuck-processing";
-      const hookFn = vi.fn();
+      const order: string[] = [];
+      const hookFn = vi.fn(() => {
+        order.push("hook ran");
+      });
       const hooks: HooksMap = {
         onStuck: defineDurableHook(hookFn),
       };
       const onStuckProcessingHooks = vi.fn();
-      const observeStuckProcessingHooks = vi.fn();
+      // A report delivered in the background would die with a runtime the hook takes down again.
+      const observeStuckProcessingHooks = vi.fn(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        order.push("stuck hooks reported");
+      });
 
       let eventId: FragnoId;
 
@@ -1151,6 +1158,7 @@ describe("Hook System", () => {
       expect(observeStuckProcessingHooks).toHaveBeenCalledExactlyOnceWith(
         onStuckProcessingHooks.mock.calls[0]?.[0],
       );
+      expect(order).toEqual(["stuck hooks reported", "hook ran"]);
 
       const result = await internalFragment.inContext(async function () {
         return await this.handlerTx()

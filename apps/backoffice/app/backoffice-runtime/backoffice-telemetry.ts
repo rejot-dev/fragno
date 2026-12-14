@@ -141,19 +141,26 @@ export type BackofficeTelemetrySignal = BackofficeHostSignal & {
   object: BackofficeTelemetryObject;
 };
 
-/** Delivery is best-effort: recording never throws and never changes the outcome it describes. */
+/**
+ * Delivery is best-effort: recording never throws and never changes the outcome it describes.
+ * `record` delivers in the background; `deliver` resolves once the signal is sent, for a signal
+ * whose runtime may die before a background delivery finishes. Neither rejects.
+ */
 export type BackofficeTelemetry = {
   record(signal: BackofficeTelemetrySignal): void;
+  deliver(signal: BackofficeTelemetrySignal): Promise<void>;
 };
 
 /** Records signals as one host of one object. */
 export type BackofficeHostTelemetry = {
   record(signal: BackofficeHostSignal): void;
+  deliver(signal: BackofficeHostSignal): Promise<void>;
 };
 
 /** For runtimes that report nowhere, such as Node deployments. */
 export const discardBackofficeTelemetry: BackofficeTelemetry = {
   record() {},
+  async deliver() {},
 };
 
 /**
