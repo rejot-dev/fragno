@@ -147,7 +147,7 @@ export async function requestAutomationReplicaSource(
     );
   }
   // The server describes the source it is about to serve.
-  return (await response.json()) as AutomationReplicaSource;
+  return await response.json<AutomationReplicaSource>();
 }
 
 /**

@@ -205,15 +205,14 @@ export function createCodemodeTool(agent: BackofficeAgentContext, images: ImageQ
           ? (workflowRuntime as Pick<InternalAutomationWorkflowRuntime, "createInternalInstance">)
           : undefined;
       const viewedImages = createViewedImages(images);
-      const shownRuns = createShownWorkflowRuns(turn.execution.scope);
+      const programContext = createBackofficeToolContext({
+        ...runtimeToolContext,
+        workflow: workflowRuntime ? { runtime: workflowRuntime } : null,
+      });
+      // The program's own scope is the one its conversation reads runs from.
+      const shownRuns = createShownWorkflowRuns(programContext.execution.scope);
       const toolContext = withImageViewer(
-        withWorkflowRunPresenter(
-          createBackofficeToolContext({
-            ...runtimeToolContext,
-            workflow: workflowRuntime ? { runtime: workflowRuntime } : null,
-          }),
-          shownRuns.presenterIn,
-        ),
+        withWorkflowRunPresenter(programContext, shownRuns.presenterIn),
         viewedImages.viewer,
       );
 
