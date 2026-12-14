@@ -525,7 +525,7 @@ test("each person keeps one random email address that only support replaces", as
           async (ctx) => {
             const bash = await supportTerminal(ctx);
             const replaced = await bash.exec(
-              `admin.email.replace-address --user ${alice.userId} --format json`,
+              `admin.email.assign-address --user ${alice.userId} --format json`,
             );
             assert(replaced.exitCode === 0, replaced.stderr);
             addresses.replaced = (JSON.parse(replaced.stdout) as { address: string }).address;
@@ -591,6 +591,94 @@ test("each person keeps one random email address that only support replaces", as
             mailbox: { address: addresses.replaced, paused: true, sendingSuspended: false },
             sending: { used: 0, limit: 100 },
           });
+        }),
+      ],
+    }),
+  );
+});
+
+test("support gives people addresses with names it chooses, each issued once", async () => {
+  const resend = createResendProvider();
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "Email addresses with names support chooses",
+      env: { INBOUND_EMAIL_DOMAIN: "ley.run" },
+      objects: {
+        ...scenarioObjects,
+        RESEND: (input) => new ResendObject({ ...input, createClient: resend.createClient }),
+      },
+      setup: ({ given }) => [
+        given.auth.user({ id: alice.userId }),
+        given.auth.user({ id: bob.userId }),
+        given.auth.user({ id: "support-1", role: "admin" }),
+      ],
+      steps: ({ then, runner }) => [
+        then.assert("support gives a person without an address one at a name", async (ctx) => {
+          await ctx.runtime.objects.resend.for({ kind: "system" }).commands.setAdminConfig(
+            {
+              apiKey: "re_platform_key",
+              defaultFrom: "Leyway <noreply@leyway.com>",
+              webhookBaseUrl: "https://example.com",
+            },
+            { kind: "system" },
+            "https://example.com",
+          );
+          const bash = await supportTerminal(ctx);
+          const assigned = await bash.exec(
+            `admin.email.assign-address --user ${alice.userId} --name Receipts`,
+          );
+          assert(assigned.exitCode === 0, assigned.stderr);
+          expect(assigned.stdout).toBe(`${alice.userId} now receives email at receipts@ley.run.\n`);
+
+          // Setup finds the address ready, and keeps it.
+          const setup = await ctx.runCodemode({
+            scope: alice,
+            code: `async () => await integrations.setup({ connectionId: "backoffice#email", kind: "input", input: {} })`,
+          });
+          expect(setup.result).toMatchObject({ status: "ready" });
+          assert((await currentAddress(ctx, alice)) === "receipts@ley.run");
+          await resend.deliver(ctx, { id: "re_named", envelopeTo: "receipts@ley.run", ...receipt });
+        }),
+        runner.drain(),
+        then.assert("email to the name arrives in the person's scope", async (ctx) => {
+          const events = await receivedEmailEvents(ctx, alice);
+          expect(events.map(({ payload }) => (payload as { address: string }).address)).toEqual([
+            "receipts@ley.run",
+          ]);
+        }),
+        then.assert("support renames the address, and no one gets the old name", async (ctx) => {
+          const bash = await supportTerminal(ctx);
+          const renamed = await bash.exec(
+            `admin.email.assign-address --user ${alice.userId} --name finance --format json`,
+          );
+          assert(renamed.exitCode === 0, renamed.stderr);
+          expect(JSON.parse(renamed.stdout)).toEqual({
+            userId: alice.userId,
+            address: "finance@ley.run",
+          });
+          assert((await currentAddress(ctx, alice)) === "finance@ley.run");
+
+          const reissued = await bash.exec(
+            `admin.email.assign-address --user ${bob.userId} --name receipts`,
+          );
+          expect(reissued.exitCode).not.toBe(0);
+          expect(reissued.stderr).toContain("receipts@ley.run was issued before");
+
+          const reserved = await bash.exec(
+            `admin.email.assign-address --user ${bob.userId} --name postmaster`,
+          );
+          expect(reserved.exitCode).not.toBe(0);
+          expect(reserved.stderr).toContain("reserved");
+
+          // An empty name, such as an unset script variable, keeps the address.
+          for (const empty of [`--name ""`, `--name "   "`, `--name=`]) {
+            const refused = await bash.exec(
+              `admin.email.assign-address --user ${alice.userId} ${empty}`,
+            );
+            expect(refused.exitCode).not.toBe(0);
+            expect(refused.stderr).toContain("The name is empty");
+          }
+          assert((await currentAddress(ctx, alice)) === "finance@ley.run");
         }),
       ],
     }),

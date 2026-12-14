@@ -121,11 +121,11 @@ export type ResendOpenMailboxResult =
   | { status: "taken" }
   | { status: "invalid"; message: string };
 
-export type ResendReplaceMailboxAddressResult =
-  | { status: "replaced"; mailbox: ResendMailbox }
+export type ResendAssignMailboxAddressResult =
+  | { status: "assigned"; mailbox: ResendMailbox }
+  /** Issued before, to this owner or another; an address is never issued twice. */
   | { status: "taken" }
-  | { status: "invalid"; message: string }
-  | { status: "not-found" };
+  | { status: "invalid"; message: string };
 
 export type ResendPauseMailboxResult = { status: "paused" } | { status: "not-found" };
 
@@ -482,6 +482,33 @@ const createResendServiceMethods = (config: ResendFragmentConfig) => {
     }
   };
 
+  type MailboxUnitOfWork = Pick<
+    TypedUnitOfWork<typeof resendSchema, [], unknown, ResendHooksMap>,
+    "checkAbsent" | "create" | "triggerHook"
+  >;
+
+  /**
+   * Issues an address the caller read as never issued. A concurrent issue that commits first fails
+   * the check, so the retry reads it as taken instead of breaking the unique index.
+   */
+  const issueMailboxAddress = (uow: MailboxUnitOfWork, owner: string, address: string) => {
+    uow.checkAbsent("mailboxAddress", "idx_mailboxAddress_address", { address });
+    uow.create("mailboxAddress", { address, owner });
+  };
+
+  /**
+   * Opens a mailbox at a fresh address for an owner the caller read as without one. A concurrent
+   * open for the owner that commits first fails the check, so the retry reads its mailbox.
+   */
+  const createMailbox = (uow: MailboxUnitOfWork, owner: string, address: string): ResendMailbox => {
+    uow.checkAbsent("mailbox", "idx_mailbox_owner", { owner });
+    issueMailboxAddress(uow, owner, address);
+    uow.create("mailbox", { owner, address, pausedAt: null, sendingSuspendedAt: null });
+    const mailbox = { owner, address, paused: false, sendingSuspended: false };
+    announceMailboxChange(uow, mailbox);
+    return mailbox;
+  };
+
   /**
    * Stores an email from the mailbox and queues it for Resend. Replies come back to the mailbox,
    * whatever the account's default Reply-To.
@@ -724,27 +751,7 @@ const createResendServiceMethods = (config: ResendFragmentConfig) => {
           if (issued) {
             return { status: "taken" };
           }
-          // A concurrent open for this owner or address that commits first fails these checks, so
-          // the retry reads its mailbox or issued address instead of breaking a unique index.
-          uow.checkAbsent("mailbox", "idx_mailbox_owner", { owner });
-          uow.checkAbsent("mailboxAddress", "idx_mailboxAddress_address", {
-            address: parsed.address,
-          });
-          uow.create("mailboxAddress", { address: parsed.address, owner });
-          uow.create("mailbox", {
-            owner,
-            address: parsed.address,
-            pausedAt: null,
-            sendingSuspendedAt: null,
-          });
-          const opened = {
-            owner,
-            address: parsed.address,
-            paused: false,
-            sendingSuspended: false,
-          };
-          announceMailboxChange(uow, opened);
-          return { status: "opened", mailbox: opened };
+          return { status: "opened", mailbox: createMailbox(uow, owner, parsed.address) };
         })
         .build();
     },
@@ -770,13 +777,16 @@ const createResendServiceMethods = (config: ResendFragmentConfig) => {
         .build();
     },
 
-    /** Moves the owner's mailbox to a new address; the old one is never issued again. */
-    replaceMailboxAddress: function ({ owner, address }: { owner: string; address: string }) {
+    /**
+     * Puts the owner's mailbox at `address`, opening one for an owner without it. A moved mailbox
+     * keeps whether it is paused, and its old address is never issued again.
+     */
+    assignMailboxAddress: function ({ owner, address }: { owner: string; address: string }) {
       const parsed = parseMailboxAddress(address);
       if (!parsed.ok) {
         return this.serviceTx(resendSchema)
           .mutate(
-            (): ResendReplaceMailboxAddressResult => ({
+            (): ResendAssignMailboxAddressResult => ({
               status: "invalid",
               message: parsed.message,
             }),
@@ -796,21 +806,18 @@ const createResendServiceMethods = (config: ResendFragmentConfig) => {
               ),
             ),
         )
-        .mutate(({ uow, retrieveResult: [mailbox, issued] }): ResendReplaceMailboxAddressResult => {
-          if (!mailbox) {
-            return { status: "not-found" };
-          }
+        .mutate(({ uow, retrieveResult: [mailbox, issued] }): ResendAssignMailboxAddressResult => {
           if (issued) {
             return { status: "taken" };
           }
-          uow.checkAbsent("mailboxAddress", "idx_mailboxAddress_address", {
-            address: parsed.address,
-          });
-          uow.create("mailboxAddress", { address: parsed.address, owner });
+          if (!mailbox) {
+            return { status: "assigned", mailbox: createMailbox(uow, owner, parsed.address) };
+          }
+          issueMailboxAddress(uow, owner, parsed.address);
           uow.update("mailbox", mailbox.id, (b) => b.set({ address: parsed.address }).check());
-          const replaced = { ...toMailbox(mailbox), address: parsed.address };
-          announceMailboxChange(uow, replaced);
-          return { status: "replaced", mailbox: replaced };
+          const moved = { ...toMailbox(mailbox), address: parsed.address };
+          announceMailboxChange(uow, moved);
+          return { status: "assigned", mailbox: moved };
         })
         .build();
     },

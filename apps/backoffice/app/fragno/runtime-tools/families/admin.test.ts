@@ -138,7 +138,7 @@ describe("admin runtime tools", () => {
       listOrganizationMembers: async () => {
         throw new Error("Member listing is not configured in this fixture.");
       },
-      replaceEmailAddress: async () => {
+      assignEmailAddress: async () => {
         throw new Error("Email addresses are not configured in this fixture.");
       },
       setEmailSending: async () => {

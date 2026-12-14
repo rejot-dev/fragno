@@ -1812,15 +1812,21 @@
     ]
   },
   {
-    "command": "admin.email.replace-address",
-    "summary": "admin.email.replace-address gives a person a new email address.",
+    "command": "admin.email.assign-address",
+    "summary": "admin.email.assign-address gives a person an email address, or a new one.",
     "options": [
       {
         "name": "user",
         "required": true,
         "valueRequired": true,
         "valueName": "id",
-        "description": "ID of the user whose address is replaced"
+        "description": "ID of the user who gets the address"
+      },
+      {
+        "name": "name",
+        "valueRequired": true,
+        "valueName": "name",
+        "description": "The part before @, such as wilco; three random words without it"
       },
       {
         "name": "help",

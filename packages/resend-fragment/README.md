@@ -178,7 +178,8 @@ const result = await resendFragment.callServices(() =>
 - `openMailbox` gives an owner without a mailbox one at `address`. An owner with one gets it back,
   resumed if paused, and `address` is ignored, so an owner keeps one address.
 - `pauseMailbox(owner)` stops delivery; the mailbox keeps its address.
-- `replaceMailboxAddress({ owner, address })` moves a mailbox to a new address.
+- `assignMailboxAddress({ owner, address })` moves a mailbox to a new address, or opens one there
+  for an owner without it. A moved mailbox stays paused if it was.
 - `getMailbox(owner)` and `findMailbox(address)` read mailboxes.
 - `onMailboxChanged(mailbox, context)` receives each change, as
   `{ owner, address, paused, sendingSuspended }`: a mailbox opened, resumed, paused, moved, or its

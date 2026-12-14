@@ -287,34 +287,41 @@ function sentEmail(result: ResendReplyFromMailboxResult, repliedTo?: string) {
 }
 
 /**
- * Support's way to give a person a new address, such as after spam; people cannot replace their
- * own, so nobody gathers addresses. The old address is never issued again.
+ * Support's way to give a person an address, or a new one, such as after spam: at `name`, or three
+ * random words when it is null. People cannot pick or replace their own, so nobody claims names or
+ * gathers addresses. A replaced address is never issued again.
  */
-export async function replaceEmailAddress({
+export async function assignEmailAddress({
   runtime,
   owner,
+  name,
 }: {
   runtime: MailboxRuntime;
   owner: BackofficeUserContextScope;
+  name: string | null;
 }): Promise<{ address: string }> {
   const domain = runtime.config.mailboxDomain;
   if (domain === null) {
     throw new Error("This deployment has no inbound email domain (INBOUND_EMAIL_DOMAIN).");
   }
   const mailboxes = runtime.objects.mailboxes.system().commands;
-  const result = await claimRandomMailboxAddress(domain, (address) =>
-    mailboxes.replaceMailboxAddress(owner, address),
-  );
+  const assign = (address: string) => mailboxes.assignMailboxAddress(owner, address);
+  const result =
+    name === null
+      ? await claimRandomMailboxAddress(domain, assign)
+      : await assign(`${name}@${domain}`);
   switch (result.status) {
-    case "replaced":
+    case "assigned":
       // A paused mailbox moves too, but stays disconnected until its owner sets it up again.
       return { address: result.mailbox.address };
-    case "not-found":
-      throw new Error("This person has no email address to replace.");
+    case "taken":
+      throw new Error(
+        `${name}@${domain} was issued before. An address is issued once, so choose another name.`,
+      );
     case "invalid":
-      throw new Error(`A generated email address is invalid: ${result.message}`);
+      throw new Error(`${name ?? "A generated name"} is not a valid address: ${result.message}`);
     default:
-      throw new Error("Email address replacement result is unsupported.", {
+      throw new Error("Email address assignment result is unsupported.", {
         cause: result satisfies never,
       });
   }
@@ -343,9 +350,9 @@ export async function setEmailSending({
 }
 
 /**
- * A person's one address at the email domain, three random words registered with the
- * platform Resend account. It is theirs for good: disconnecting pauses it, and only support
- * replaces it.
+ * A person's one address at the email domain, registered with the platform Resend account:
+ * three random words, or a name support chose. It is theirs for good: disconnecting pauses it, and
+ * only support replaces it.
  */
 export function createEmailIntegration({
   runtime,
@@ -626,7 +633,7 @@ export function createEmailIntegration({
     reconfigure: {
       kind: "unsupported",
       reason:
-        "A person keeps one address for good, so nobody gathers addresses. To get a new one, such as after spam, they contact support.",
+        "A person keeps one address for good, so nobody gathers addresses. To get a new one, such as after spam, or one with a name they choose, they contact support.",
     },
     disconnect: {
       kind: "supported",
@@ -648,7 +655,7 @@ export function createEmailIntegration({
         {
           id: emailIntegrationId,
           label: "Email address",
-          description: `A person's own address at ${domain}, three random words such as quiet-amber-falcon@${domain}, that receives email, such as forwarded receipts, as email.message.received events. It also sends: replies to verified senders, and email to the person's own account email. It is theirs for good: disconnecting pauses delivery, setup resumes it, and only support replaces it.`,
+          description: `A person's own address at ${domain}, three random words such as quiet-amber-falcon@${domain} or a name support chose, that receives email, such as forwarded receipts, as email.message.received events. It also sends: replies to verified senders, and email to the person's own account email. It is theirs for good: disconnecting pauses delivery, setup resumes it, and only support replaces it or gives it a chosen name.`,
           iconUrl: null,
           categories: [INTEGRATION_CATEGORY.communication],
           connectionCardinality: "singleton",

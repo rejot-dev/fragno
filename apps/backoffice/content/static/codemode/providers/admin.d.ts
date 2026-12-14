@@ -193,12 +193,10 @@ type AdminCodemodeProvider = {
    */
   entitlementsList(input: AdminEntitlementsListInput): Promise<AdminEntitlementsListOutput>;
   /**
-   * Give a person a new email address, three random words, such as after their address gets spam. People keep one address for good and cannot replace it themselves. The old address stops receiving at once and is never issued again.
+   * Give a person an email address at the name you choose, such as wilco for wilco@ley.run, or three random words without a name. A person without an address gets one, ready to receive; a person with one moves to the new address, such as after spam, and the old one stops receiving at once. People keep one address for good and cannot choose or replace it themselves. An address is issued once: a replaced one never comes back, to anyone.
    * Requires `admin.users.manage`.
    */
-  emailReplaceAddress(
-    input: AdminEmailReplaceAddressInput,
-  ): Promise<AdminEmailReplaceAddressOutput>;
+  emailAssignAddress(input: AdminEmailAssignAddressInput): Promise<AdminEmailAssignAddressOutput>;
   /**
    * Stop a person sending from their email address, such as after spam complaints. It still receives. A recipient marking their email as spam does this on its own.
    * Requires `admin.users.manage`.
@@ -986,10 +984,12 @@ type AdminEntitlementsListOutput = {
     value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   }[];
 }[];
-type AdminEmailReplaceAddressInput = {
+type AdminEmailAssignAddressInput = {
   userId: string;
+  /** The part before @: letters, digits, '.', '_' and '-'. Null for three random words. */
+  name?: string | null;
 };
-type AdminEmailReplaceAddressOutput = {
+type AdminEmailAssignAddressOutput = {
   userId: string;
   address: string;
 };

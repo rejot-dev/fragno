@@ -20,7 +20,7 @@ import type {
   ResendMailbox,
   ResendOpenMailboxResult,
   ResendPauseMailboxResult,
-  ResendReplaceMailboxAddressResult,
+  ResendAssignMailboxAddressResult,
   ResendReplyFromMailboxResult,
   ResendResumeMailboxSendingResult,
   ResendSendEmailInput,
@@ -725,13 +725,13 @@ export class ResendObject implements ResendCommands, MailboxCommands {
     return await fragment.callServices(() => fragment.services.pauseMailbox(mailboxOwner(owner)));
   }
 
-  async replaceMailboxAddress(
+  async assignMailboxAddress(
     owner: BackofficeUserContextScope,
     address: string,
-  ): Promise<ResendReplaceMailboxAddressResult> {
+  ): Promise<ResendAssignMailboxAddressResult> {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
-      fragment.services.replaceMailboxAddress({ owner: mailboxOwner(owner), address }),
+      fragment.services.assignMailboxAddress({ owner: mailboxOwner(owner), address }),
     );
   }
 

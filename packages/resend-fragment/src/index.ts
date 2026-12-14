@@ -62,7 +62,7 @@ export type {
   ResendMailbox,
   ResendOpenMailboxResult,
   ResendPauseMailboxResult,
-  ResendReplaceMailboxAddressResult,
+  ResendAssignMailboxAddressResult,
   ResendReplyFromMailboxResult,
   ResendResumeMailboxSendingResult,
   ResendSendFromMailboxResult,

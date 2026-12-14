@@ -1,48 +1,76 @@
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
-import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";
+import { defineCliArgsParser, readOpaqueStringOption } from "@/fragno/runtime-tools/bash-cli";
 
 import { defineBackofficeRuntimeTool, type BackofficeToolContext } from "../runtime-tools";
 import type { AdminRuntime } from "./admin";
 
 type AdminEmailToolContext = BackofficeToolContext<Partial<{ admin: AdminRuntime }>>;
 
-const replaceEmailAddressTool = defineBackofficeRuntimeTool({
-  id: "admin.email.replace-address",
+const assignEmailAddressTool = defineBackofficeRuntimeTool({
+  id: "admin.email.assign-address",
   namespace: "admin",
-  name: "emailReplaceAddress",
-  activity: { label: "Replace email address", target: (input) => input.userId },
+  name: "emailAssignAddress",
+  activity: { label: "Assign email address", target: (input) => input.userId },
   description:
-    "Give a person a new email address, three random words, such as after their address gets spam. People keep one address for good and cannot replace it themselves. The old address stops receiving at once and is never issued again.",
+    "Give a person an email address at the name you choose, such as wilco for wilco@ley.run, or three random words without a name. A person without an address gets one, ready to receive; a person with one moves to the new address, such as after spam, and the old one stops receiving at once. People keep one address for good and cannot choose or replace it themselves. An address is issued once: a replaced one never comes back, to anyone.",
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.usersManage],
-  inputSchema: z.strictObject({ userId: z.string().trim().min(1) }),
+  inputSchema: z.strictObject({
+    userId: z.string().trim().min(1),
+    name: z
+      .string()
+      .trim()
+      .min(1, "The name is empty. Leave it out for three random words.")
+      .nullable()
+      .default(null)
+      .describe(
+        "The part before @: letters, digits, '.', '_' and '-'. Null for three random words.",
+      ),
+  }),
   outputSchema: z.strictObject({ userId: z.string(), address: z.string() }),
   execute: async (input, context: AdminEmailToolContext) => {
     const admin = context.runtimes.admin;
     if (!admin) {
       throw new Error("Admin runtime is not available in this execution context.");
     }
-    return await admin.replaceEmailAddress(input);
+    return await admin.assignEmailAddress(input);
   },
   adapters: {
     bash: {
-      command: "admin.email.replace-address",
+      command: "admin.email.assign-address",
       help: {
-        summary: "admin.email.replace-address gives a person a new email address.",
+        summary: "admin.email.assign-address gives a person an email address, or a new one.",
         options: [
           {
             name: "user",
             required: true,
             valueRequired: true,
             valueName: "id",
-            description: "ID of the user whose address is replaced",
+            description: "ID of the user who gets the address",
+          },
+          {
+            name: "name",
+            valueRequired: true,
+            valueName: "name",
+            description: "The part before @, such as wilco; three random words without it",
           },
         ],
-        examples: ["admin.email.replace-address --user user_123"],
+        examples: [
+          "admin.email.assign-address --user user_123 --name wilco",
+          "admin.email.assign-address --user user_123",
+        ],
       },
-      parse: defineCliArgsParser("admin.email.replace-address", {
+      parse: defineCliArgsParser("admin.email.assign-address", {
         userId: { kind: "string", option: "user", required: true },
+        name: {
+          option: "name",
+          defaultValue: null,
+          // An empty --name, such as an unset script variable, reaches the schema, which refuses it:
+          // read as no name, it would retire the person's address for random words.
+          read: (parsed, option) =>
+            parsed.options.has(option) ? (readOpaqueStringOption(parsed, option) ?? "") : undefined,
+        },
       }),
       format: (result, options) =>
         options.format === "json" || options.print
@@ -135,7 +163,7 @@ const resumeEmailSendingTool = defineEmailSendingTool({
 });
 
 export const adminEmailRuntimeTools = [
-  replaceEmailAddressTool,
+  assignEmailAddressTool,
   suspendEmailSendingTool,
   resumeEmailSendingTool,
 ] as const;

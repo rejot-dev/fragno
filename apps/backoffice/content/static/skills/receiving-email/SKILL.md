@@ -148,4 +148,4 @@ An address receives only email sent after its setup.
   meanwhile reaches no one.
 - **Resume** with setup, which brings back the same address.
 - **Replace** only through support: a person keeps one address so nobody gathers them. When the user
-  wants a new one, such as after spam, tell them to contact support.
+  wants a new one, such as after spam, or one with a name they choose, tell them to contact support.

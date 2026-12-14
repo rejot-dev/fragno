@@ -25,10 +25,8 @@ describe("resend-fragment mailboxes", () => {
     ctx.fragment.callServices(() => ctx.fragment.services.openMailbox({ owner, address }));
   const pause = (owner: string) =>
     ctx.fragment.callServices(() => ctx.fragment.services.pauseMailbox(owner));
-  const replace = (owner: string, address: string) =>
-    ctx.fragment.callServices(() =>
-      ctx.fragment.services.replaceMailboxAddress({ owner, address }),
-    );
+  const assign = (owner: string, address: string) =>
+    ctx.fragment.callServices(() => ctx.fragment.services.assignMailboxAddress({ owner, address }));
   const find = (address: string) =>
     ctx.fragment.callServices(() => ctx.fragment.services.findMailbox(address));
 
@@ -150,7 +148,7 @@ describe("resend-fragment mailboxes", () => {
     expect(await announced()).toEqual([{ ...alice, paused: true, sendingSuspended: false }]);
     await open(alice.owner, "other@mail.example");
     expect(await announced()).toEqual([{ ...alice, paused: false, sendingSuspended: false }]);
-    await replace(alice.owner, "new@mail.example");
+    await assign(alice.owner, "new@mail.example");
     expect(await announced()).toEqual([
       { owner: alice.owner, address: "new@mail.example", paused: false, sendingSuspended: false },
     ]);
@@ -179,8 +177,8 @@ describe("resend-fragment mailboxes", () => {
 
   test("a replaced address receives nothing and is never issued again", async () => {
     await open("user:alice", "receipts@mail.example");
-    expect(await replace("user:alice", "fresh@mail.example")).toEqual({
-      status: "replaced",
+    expect(await assign("user:alice", "fresh@mail.example")).toEqual({
+      status: "assigned",
       mailbox: {
         owner: "user:alice",
         address: "fresh@mail.example",
@@ -194,8 +192,27 @@ describe("resend-fragment mailboxes", () => {
       owner: "user:alice",
     });
     expect(await open("user:bob", "receipts@mail.example")).toEqual({ status: "taken" });
-    expect(await replace("user:alice", "receipts@mail.example")).toEqual({ status: "taken" });
-    expect(await replace("user:carol", "new@mail.example")).toEqual({ status: "not-found" });
+    expect(await assign("user:alice", "receipts@mail.example")).toEqual({ status: "taken" });
+  });
+
+  test("assigning an address opens a mailbox for an owner without one", async () => {
+    expect(await assign("user:carol", "carol@mail.example")).toEqual({
+      status: "assigned",
+      mailbox: {
+        owner: "user:carol",
+        address: "carol@mail.example",
+        paused: false,
+        sendingSuspended: false,
+      },
+    });
+    expect(await find("carol@mail.example")).toEqual({
+      address: "carol@mail.example",
+      owner: "user:carol",
+    });
+    // Opening keeps the assigned address.
+    expect(await open("user:carol", "other@mail.example")).toMatchObject({
+      mailbox: { address: "carol@mail.example" },
+    });
   });
 
   test("refuses addresses that domain roles or thread replies need", async () => {

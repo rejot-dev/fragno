@@ -84,7 +84,7 @@ import type {
   ResendMailbox,
   ResendOpenMailboxResult,
   ResendPauseMailboxResult,
-  ResendReplaceMailboxAddressResult,
+  ResendAssignMailboxAddressResult,
   ResendReplyFromMailboxResult,
   ResendResumeMailboxSendingResult,
   ResendSendEmailInput,
@@ -1097,10 +1097,11 @@ export type MailboxCommands = {
   /** Resumes the owner's mailbox; only an owner without one gets `address`. */
   openMailbox(owner: BackofficeUserContextScope, address: string): Promise<ResendOpenMailboxResult>;
   pauseMailbox(owner: BackofficeUserContextScope): Promise<ResendPauseMailboxResult>;
-  replaceMailboxAddress(
+  /** Moves the owner's mailbox to `address`, or opens one there for an owner without it. */
+  assignMailboxAddress(
     owner: BackofficeUserContextScope,
     address: string,
-  ): Promise<ResendReplaceMailboxAddressResult>;
+  ): Promise<ResendAssignMailboxAddressResult>;
   /** Null unless the email arrived at one of the owner's addresses. */
   getMailboxEmail(
     owner: BackofficeUserContextScope,
