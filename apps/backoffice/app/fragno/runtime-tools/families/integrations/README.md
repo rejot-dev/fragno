@@ -141,16 +141,16 @@ the read-only live checks require `connections.read`.
 
 `backoffice#email` is a person's one address at `INBOUND_EMAIL_DOMAIN`, in user scopes only: three
 random words, such as quiet-amber-falcon@ley.run. Backoffice draws the words
-(`app/fragno/inbound-email-address.ts`), so nobody can claim a name like `support` or guess an
-address to spam. The platform Resend account, in System's Resend object, receives mail for the whole
-domain, and its Resend Fragment keeps a mailbox per owner: the user scope's current address, unique
-per owner, and every address ever issued, so none is issued twice. Discovery reports the service
+(`app/fragno/mailbox-address.ts`), so nobody can claim a name like `support` or guess an address to
+spam. The platform Resend account, in System's Resend object, receives mail for the whole domain,
+and its Resend Fragment keeps a mailbox per owner: the user scope's current address, unique per
+owner, and every address ever issued, so none is issued twice. Discovery reports the service
 unavailable outside a user scope or without the domain setting.
 
 A person keeps one address for good, so nobody can gather addresses. Setup with `{}` draws an
 address the first time, drawing again when one was issued before, and afterwards resumes the same
 one. Disconnect pauses delivery. Reconfigure is unsupported: support replaces an address with
-`admin.inbound-email.replace --user <id>`, which issues a new one and leaves the old one receiving
+`admin.email.replace-address --user <id>`, which issues a new one and leaves the old one receiving
 nothing. The Resend Fragment announces each mailbox change through a durable hook, triggered in the
 transaction that makes the change, and System's Resend object records it as the connection's state
 event, so a failed recording retries instead of leaving the Integrations views behind. The
@@ -178,8 +178,8 @@ Both check the owner's monthly `email.sent` limit first; the fragment's durable 
 queued email on the owner's ledger. Mail goes out as "Name via Leyway" from the address, with a
 footer naming Leyway, in plain text. Delivered, bounced, and complained statuses become `email`
 events in the owner's scope. A complaint suspends the address's sending, not its receiving, until
-support runs `admin.inbound-email.resume-sending --user <id>`; `admin.inbound-email.suspend-sending`
-stops it by hand.
+support runs `admin.email.resume-sending --user <id>`; `admin.email.suspend-sending` stops it by
+hand.
 
 ### Workers AI address
 

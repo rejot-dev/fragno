@@ -15,7 +15,7 @@ export type ResendConfig = Pick<
 >;
 
 /**
- * The callbacks are null for accounts without people's inbound addresses, whose received mail
+ * The callbacks are null for accounts without people's email addresses, whose received mail
  * reaches no one but their threads.
  */
 export function createResendServer(

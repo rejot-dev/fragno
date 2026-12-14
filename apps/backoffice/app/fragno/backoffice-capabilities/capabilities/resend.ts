@@ -9,9 +9,9 @@ import type {
 } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
 import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
-/** Mail users receive at their inbound addresses, through the platform Resend account. */
-export const INBOUND_EMAIL_AUTOMATION_SOURCE = "email" as const;
-export const INBOUND_EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED = "message.received" as const;
+/** Mail people receive at their email addresses, through the platform Resend account. */
+export const EMAIL_AUTOMATION_SOURCE = "email" as const;
+export const EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED = "message.received" as const;
 /** What became of email a person sent from their address, by the receiving server's account. */
 export const MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS = {
   delivered: {
@@ -33,18 +33,18 @@ export const MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS = {
   },
 } as const;
 // Events keep a bounded body; message.get reads the whole message.
-export const INBOUND_EMAIL_MAX_EVENT_TEXT_LENGTH = 16_000;
+export const RECEIVED_EMAIL_MAX_EVENT_TEXT_LENGTH = 16_000;
 
-export const inboundEmailSenderEntity = {
+export const emailSenderEntity = {
   scope: "external",
-  source: INBOUND_EMAIL_AUTOMATION_SOURCE,
+  source: EMAIL_AUTOMATION_SOURCE,
   type: "sender",
   label: "Email sender",
   description:
     "The address in a received email's From header. Anyone can write any From address, so a sender never links to a Backoffice user.",
-} as const satisfies AutomationExternalEntityDefinition<typeof INBOUND_EMAIL_AUTOMATION_SOURCE>;
+} as const satisfies AutomationExternalEntityDefinition<typeof EMAIL_AUTOMATION_SOURCE>;
 
-const inboundEmailAuthenticationResultSchema = z.enum([
+const emailAuthenticationResultSchema = z.enum([
   "pass",
   "fail",
   "gray",
@@ -52,7 +52,7 @@ const inboundEmailAuthenticationResultSchema = z.enum([
   "unknown",
 ]);
 
-export const inboundEmailReceivedPayloadSchema = z.object({
+export const emailReceivedPayloadSchema = z.object({
   emailId: z
     .string()
     .min(1)
@@ -85,9 +85,9 @@ export const inboundEmailReceivedPayloadSchema = z.object({
     ),
   authentication: z
     .object({
-      spf: inboundEmailAuthenticationResultSchema,
-      dkim: inboundEmailAuthenticationResultSchema,
-      dmarc: inboundEmailAuthenticationResultSchema,
+      spf: emailAuthenticationResultSchema,
+      dkim: emailAuthenticationResultSchema,
+      dmarc: emailAuthenticationResultSchema,
     })
     .nullable()
     .describe(
@@ -106,7 +106,7 @@ export const inboundEmailReceivedPayloadSchema = z.object({
     .string()
     .nullable()
     .describe(
-      `Plain-text body, at most ${INBOUND_EMAIL_MAX_EVENT_TEXT_LENGTH} characters; null for HTML-only email.`,
+      `Plain-text body, at most ${RECEIVED_EMAIL_MAX_EVENT_TEXT_LENGTH} characters; null for HTML-only email.`,
     ),
   textTruncated: z.boolean().describe("Whether text was cut short; message.get reads all of it."),
   attachments: z
@@ -138,10 +138,10 @@ export const mailboxEmailStatusPayloadSchema = z.object({
   occurredAt: z.iso.datetime(),
 });
 
-export const inboundEmailReceivedActorSchema = z.object({
+export const emailReceivedActorSchema = z.object({
   scope: z.literal("external"),
-  source: z.literal(INBOUND_EMAIL_AUTOMATION_SOURCE),
-  type: z.literal(inboundEmailSenderEntity.type),
+  source: z.literal(EMAIL_AUTOMATION_SOURCE),
+  type: z.literal(emailSenderEntity.type),
   id: z.string().min(1).describe("The From address, lowercased."),
   role: z.literal("initiator"),
 });
@@ -217,10 +217,10 @@ export const resendCapability: BackofficeCapability = {
     },
     eventSources: [
       {
-        source: INBOUND_EMAIL_AUTOMATION_SOURCE,
+        source: EMAIL_AUTOMATION_SOURCE,
         label: "Email",
         description:
-          "Email received at a person's inbound address, such as forwarded receipts, and what became of email they sent from it.",
+          "Email received at a person's email address, such as forwarded receipts, and what became of email they sent from it.",
       },
     ],
     actionProviders: ["integrations"],
@@ -233,16 +233,16 @@ export const resendCapability: BackofficeCapability = {
       },
     ],
     skillPaths: ["skills/receiving-email/SKILL.md", "skills/sending-email/SKILL.md"],
-    externalEntities: [inboundEmailSenderEntity],
+    externalEntities: [emailSenderEntity],
     automationEvents: [
       {
-        source: INBOUND_EMAIL_AUTOMATION_SOURCE,
-        eventType: INBOUND_EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED,
+        source: EMAIL_AUTOMATION_SOURCE,
+        eventType: EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED,
         label: "Email received",
         description:
-          "An email arrived at the person's inbound address, recorded in their personal scope. Forwarded email names the person who forwarded it in From only when they forwarded it by hand.",
-        payloadSchema: inboundEmailReceivedPayloadSchema,
-        actorSchema: inboundEmailReceivedActorSchema,
+          "An email arrived at the person's email address, recorded in their personal scope. Forwarded email names the person who forwarded it in From only when they forwarded it by hand.",
+        payloadSchema: emailReceivedPayloadSchema,
+        actorSchema: emailReceivedActorSchema,
         example: {
           emailId: "0198f6e2-7c41-7000-8000-000000000001",
           connectionId: "backoffice#email",
@@ -267,7 +267,7 @@ export const resendCapability: BackofficeCapability = {
       },
       ...Object.values(MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS).map(
         ({ eventType, label, description }) => ({
-          source: INBOUND_EMAIL_AUTOMATION_SOURCE,
+          source: EMAIL_AUTOMATION_SOURCE,
           eventType,
           label,
           description,

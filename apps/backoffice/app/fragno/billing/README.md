@@ -160,7 +160,7 @@ nodes, keeps working while a release activates the object host first (`getAlloca
 ## Usage limits
 
 Each root owner, an organization or a user's personal account, has limits per UTC month on its
-`ai.cost.total` and on `email.sent`, the emails a person sends from their inbound address.
+`ai.cost.total` and on `email.sent`, the emails a person sends from their email address.
 `usage-limits.ts` holds the deployment defaults: $10, and 100 emails, which are free but spend the
 shared domain's reputation. Workers AI counts toward the cost by its neurons, and `web.search` by
 its search engine's list price, so neither has a limit of its own. The owner's Billing object keeps

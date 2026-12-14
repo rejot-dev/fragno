@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { BlobsR2Access } from "@/fragno/blobs-r2-buckets";
-import { generateRandomWords } from "@/fragno/inbound-email-address";
+import { generateRandomWords } from "@/fragno/mailbox-address";
 
 import { r2SiteObjects } from "./site-store.server";
 

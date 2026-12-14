@@ -9,7 +9,7 @@ description:
 
 # Receiving Email
 
-A person's email address is the integration `backoffice#email`: three random words at the inbound
+A person's email address is the integration `backoffice#email`: three random words at the email
 domain, such as `quiet-amber-falcon@ley.run`. Each person has one, theirs for good. Every email
 delivered there becomes an `email` `message.received` event in their scope, where routes act on it.
 Take the steps in order.

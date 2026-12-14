@@ -78,12 +78,10 @@ type AdminRuntimeDependencies = {
         owner: BackofficeRootOwner<BackofficeScopeIdNames>,
       ) => Pick<BillingCommands, "getUsageLimits" | "setUsageLimit" | "getScopeUsage">)
     | null;
-  /** Gives a person a new inbound address; null without the inbound email domain. */
-  replaceInboundEmailAddress:
-    | ((owner: BackofficeUserContextScope) => Promise<{ address: string }>)
-    | null;
-  /** Stops or resumes a person's sending; null without the inbound email domain. */
-  setInboundEmailSending:
+  /** Gives a person a new email address; null without the email domain. */
+  replaceEmailAddress: ((owner: BackofficeUserContextScope) => Promise<{ address: string }>) | null;
+  /** Stops or resumes a person's sending; null without the email domain. */
+  setEmailSending:
     | ((owner: BackofficeUserContextScope, suspended: boolean) => Promise<void>)
     | null;
   publicBaseUrl: string | null;
@@ -123,8 +121,8 @@ export function createAdminRuntime({
   automationsFor,
   billingFor,
   overrides,
-  replaceInboundEmailAddress,
-  setInboundEmailSending,
+  replaceEmailAddress,
+  setEmailSending,
   publicBaseUrl,
 }: AdminRuntimeDependencies): AdminRuntime {
   async function requireAdminScope(scope: BackofficePublicScope): Promise<BackofficeContextScope> {
@@ -402,20 +400,20 @@ export function createAdminRuntime({
       }),
     setUsageLimit: async ({ owner, ...limit }) =>
       await (await requireBillingFor(owner)).setUsageLimit(limit),
-    replaceInboundEmailAddress: async ({ userId }) => {
-      if (!replaceInboundEmailAddress) {
+    replaceEmailAddress: async ({ userId }) => {
+      if (!replaceEmailAddress) {
         throw new Error(
-          "Admin inbound email replacement requires INBOUND_EMAIL_DOMAIN and the RESEND binding.",
+          "Admin email address replacement requires INBOUND_EMAIL_DOMAIN and the RESEND binding.",
         );
       }
       const owner = await requireAdminUserScope(auth, userId);
       if (owner.kind !== "user") {
         throw new Error(`Admin user command resolved user '${userId}' to an organization.`);
       }
-      return { userId, ...(await replaceInboundEmailAddress(owner)) };
+      return { userId, ...(await replaceEmailAddress(owner)) };
     },
-    setInboundEmailSending: async ({ userId, suspended }) => {
-      if (!setInboundEmailSending) {
+    setEmailSending: async ({ userId, suspended }) => {
+      if (!setEmailSending) {
         throw new Error(
           "Admin inbound email sending requires INBOUND_EMAIL_DOMAIN and the RESEND binding.",
         );
@@ -424,7 +422,7 @@ export function createAdminRuntime({
       if (owner.kind !== "user") {
         throw new Error(`Admin user command resolved user '${userId}' to an organization.`);
       }
-      await setInboundEmailSending(owner, suspended);
+      await setEmailSending(owner, suspended);
       return { userId, sendingSuspended: suspended };
     },
     setOrganizationManager: async ({ organizationSlug, managingOrganizationSlug }) =>

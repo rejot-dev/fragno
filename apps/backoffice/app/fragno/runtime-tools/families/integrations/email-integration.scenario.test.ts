@@ -60,8 +60,8 @@ const scenarioObjects = {
   UPLOAD: (input) => new UploadObject(input),
 } satisfies LocalBackofficeObjects;
 
-const alice = { kind: "user", userId: "inbound-alice", jurisdiction: null } as const;
-const bob = { kind: "user", userId: "inbound-bob", jurisdiction: null } as const;
+const alice = { kind: "user", userId: "mailbox-alice", jurisdiction: null } as const;
+const bob = { kind: "user", userId: "mailbox-bob", jurisdiction: null } as const;
 const webhookSecret = "whsec_c2VjcmV0";
 
 type ReceivedEmail = {
@@ -243,7 +243,7 @@ const receipt = {
   authentication: { spf: "fail", dkim: "pass", dmarc: "pass" },
 };
 
-/** Three words from the address list, at the inbound domain. */
+/** Three words from the address list, at the email domain. */
 const generatedAddress = /^[a-z]+-[a-z]+-[a-z]+@ley\.run$/;
 
 /** Support's terminal: a signed-in administrator in System. */
@@ -319,13 +319,13 @@ async function currentAddress(ctx: BackofficeScenarioContext, scope: BackofficeU
   return run.result as string;
 }
 
-test("each person keeps one random inbound address that only support replaces", async () => {
+test("each person keeps one random email address that only support replaces", async () => {
   const resend = createResendProvider();
   // Each address is drawn at setup, so later steps read the one a step was given.
   const addresses = { alice: "", bob: "", replaced: "" };
   await runBackofficeScenario(
     defineBackofficeScenario({
-      name: "Inbound email addresses through the integrations facade",
+      name: "Email addresses through the integrations facade",
       env: { INBOUND_EMAIL_DOMAIN: "ley.run" },
       objects: {
         ...scenarioObjects,
@@ -525,7 +525,7 @@ test("each person keeps one random inbound address that only support replaces", 
           async (ctx) => {
             const bash = await supportTerminal(ctx);
             const replaced = await bash.exec(
-              `admin.inbound-email.replace --user ${alice.userId} --format json`,
+              `admin.email.replace-address --user ${alice.userId} --format json`,
             );
             assert(replaced.exitCode === 0, replaced.stderr);
             addresses.replaced = (JSON.parse(replaced.stdout) as { address: string }).address;
@@ -533,9 +533,9 @@ test("each person keeps one random inbound address that only support replaces", 
             expect(addresses.replaced).not.toBe(addresses.alice);
             expect(await currentAddress(ctx, alice)).toBe(addresses.replaced);
 
-            const inbound = ctx.runtime.objects.inboundEmail.system().commands;
-            const carol = { kind: "user", userId: "inbound-carol", jurisdiction: null } as const;
-            expect(await inbound.openMailbox(carol, addresses.alice)).toEqual({
+            const mailboxes = ctx.runtime.objects.mailboxes.system().commands;
+            const carol = { kind: "user", userId: "mailbox-carol", jurisdiction: null } as const;
+            expect(await mailboxes.openMailbox(carol, addresses.alice)).toEqual({
               status: "taken",
             });
             await resend.deliver(ctx, { id: "re_old", envelopeTo: addresses.alice, ...receipt });
@@ -710,7 +710,7 @@ test("an email to two people's addresses reaches each of them once", async () =>
   const people = { alice, bob };
   await runBackofficeScenario(
     defineBackofficeScenario({
-      name: "One email to two inbound addresses",
+      name: "One email to two email addresses",
       env: { INBOUND_EMAIL_DOMAIN: "ley.run" },
       objects: {
         ...scenarioObjects,
@@ -863,7 +863,7 @@ test("a person sends from their address: to themselves, to verified senders, and
     `async () => await integrations.execute({ connectionId: "backoffice#email", actionId: ${JSON.stringify(actionId)}, input: ${JSON.stringify(input)} })`;
   await runBackofficeScenario(
     defineBackofficeScenario({
-      name: "Sending from an inbound address",
+      name: "Sending from an email address",
       env: { INBOUND_EMAIL_DOMAIN: "ley.run" },
       objects: {
         ...scenarioObjects,
@@ -1038,9 +1038,7 @@ test("a person sends from their address: to themselves, to verified senders, and
             `email:${await emailIdOf(ctx, "re_third")}`,
           );
           const bash = await supportTerminal(ctx);
-          const resumed = await bash.exec(
-            `admin.inbound-email.resume-sending --user ${alice.userId}`,
-          );
+          const resumed = await bash.exec(`admin.email.resume-sending --user ${alice.userId}`);
           assert(resumed.exitCode === 0, resumed.stderr);
           const limited = await bash.exec(
             `admin.usage-limits.set --user ${alice.userId} --meter email.sent --limit 4`,

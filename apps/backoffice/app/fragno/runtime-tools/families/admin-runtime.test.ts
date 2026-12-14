@@ -80,8 +80,8 @@ function createAdminRuntimeDependencies() {
         throw new Error("unexpected override clearing");
       },
     },
-    replaceInboundEmailAddress: null,
-    setInboundEmailSending: null,
+    replaceEmailAddress: null,
+    setEmailSending: null,
     publicBaseUrl: "https://backoffice.example/",
   } satisfies Parameters<typeof createAdminRuntime>[0];
 }

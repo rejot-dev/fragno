@@ -66,8 +66,8 @@ export type BackofficeRuntimeConfig = {
   sitesDomain: string | null;
   /** Whether PiManager runs Workers AI models, through the `AI` binding. */
   workersAi: boolean;
-  /** The domain people's inbound addresses are on, such as ley.run; null when they have none. */
-  inboundEmailDomain: string | null;
+  /** The domain people's email addresses are on, such as ley.run; null when they have none. */
+  mailboxDomain: string | null;
   bindings: {
     api: boolean;
     auth: boolean;
@@ -159,8 +159,8 @@ const parsePublicHttpUrl = (name: string, value: string | undefined): string => 
   return url.toString();
 };
 
-/** Empty means the deployment gives no one inbound addresses. */
-export const parseInboundEmailDomain = (value: string | undefined): string | null =>
+/** Empty means the deployment gives no one email addresses. */
+export const parseMailboxDomain = (value: string | undefined): string | null =>
   value?.trim().toLowerCase() || null;
 
 /** A host name, with a port where one is given, under which each scope gets a subdomain. */
@@ -213,7 +213,7 @@ const createCloudflareBackofficeRuntimeConfig = (env: CloudflareEnv): Backoffice
   sites: parseBooleanEnv("SITES_ENABLED", env.SITES_ENABLED),
   sitesDomain: parseSitesDomain(env.SITES_DOMAIN),
   workersAi: Boolean(env.AI),
-  inboundEmailDomain: parseInboundEmailDomain(env.INBOUND_EMAIL_DOMAIN),
+  mailboxDomain: parseMailboxDomain(env.INBOUND_EMAIL_DOMAIN),
   bindings: {
     api: Boolean(env.API),
     auth: Boolean(env.AUTH),

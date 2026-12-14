@@ -138,11 +138,11 @@ describe("admin runtime tools", () => {
       listOrganizationMembers: async () => {
         throw new Error("Member listing is not configured in this fixture.");
       },
-      replaceInboundEmailAddress: async () => {
-        throw new Error("Inbound email is not configured in this fixture.");
+      replaceEmailAddress: async () => {
+        throw new Error("Email addresses are not configured in this fixture.");
       },
-      setInboundEmailSending: async () => {
-        throw new Error("Inbound email is not configured in this fixture.");
+      setEmailSending: async () => {
+        throw new Error("Email addresses are not configured in this fixture.");
       },
     };
     const context = createTrustedSystemBackofficeToolContext({ runtimes: { admin: runtime } });

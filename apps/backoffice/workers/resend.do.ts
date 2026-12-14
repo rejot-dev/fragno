@@ -3,14 +3,14 @@ import { DurableObject } from "cloudflare:workers";
 
 import type { ResendSendEmailInput } from "@fragno-dev/resend-fragment";
 
-import type { InboundEmailCommands, ResendCommands } from "@/backoffice-runtime/object-registry";
+import type { MailboxCommands, ResendCommands } from "@/backoffice-runtime/object-registry";
 import type { DurableHookQueueOptions } from "@/fragno/durable-hooks";
 
 import type { ResendObject, ConfigResponse, ResendConfigScope } from "./resend-object";
 
 export class Resend
   extends DurableObject<CloudflareEnv>
-  implements ResendCommands, InboundEmailCommands
+  implements ResendCommands, MailboxCommands
 {
   #object!: ResendObject;
 
@@ -86,14 +86,14 @@ export class Resend
 
   async sendFromMailbox(
     owner: BackofficeUserContextScope,
-    email: Parameters<InboundEmailCommands["sendFromMailbox"]>[1],
+    email: Parameters<MailboxCommands["sendFromMailbox"]>[1],
   ) {
     return await this.#object.sendFromMailbox(owner, email);
   }
 
   async replyFromMailbox(
     owner: BackofficeUserContextScope,
-    reply: Parameters<InboundEmailCommands["replyFromMailbox"]>[1],
+    reply: Parameters<MailboxCommands["replyFromMailbox"]>[1],
   ) {
     return await this.#object.replyFromMailbox(owner, reply);
   }
