@@ -1735,9 +1735,10 @@ export function describeQueryEngineSuite(harness: QueryEngineSuiteHarness): void
         );
         await descSecondUow.executeRetrieve();
         const [descSecondPage] = await descSecondUow.retrievalPhase;
+        // The first page ended inside the tie on "Encoded Composite"; the rest of it comes next.
         expect(descSecondPage.items.map((user: { name: string }) => user.name)).toEqual([
-          "Encoded C",
-          "Encoded B",
+          "Encoded Composite",
+          "Encoded Composite",
         ]);
         assert(descSecondPage.hasNextPage);
 
@@ -1988,6 +1989,101 @@ export function describeQueryEngineSuite(harness: QueryEngineSuiteHarness): void
           .executeRetrieve();
         expect(first).toMatchObject({ age: 10, id: expect.objectContaining({ version: 0 }) });
         expect(second).toMatchObject({ age: 21, id: expect.objectContaining({ version: 1 }) });
+      } finally {
+        await close?.();
+      }
+    });
+
+    it("pages through rows that tie on the index or lack a value in it", async () => {
+      const { adapter, close } = await createContext();
+      try {
+        const create = createSuiteUnitOfWork(adapter, "create-tied-age-users");
+        for (const [id, age] of [
+          ["tied-a", null],
+          ["tied-b", 1],
+          ["tied-c", null],
+          ["tied-d", 1],
+          ["tied-e", 2],
+        ] as const) {
+          create.create("users", { id, name: id, email: `${id}@example.com`, age });
+        }
+        await create.executeMutations();
+
+        for (const direction of ["asc", "desc"] as const) {
+          const [ordered] = await createSuiteUnitOfWork(adapter, `read-tied-ages-${direction}`)
+            .find("users", (b) =>
+              b.whereIndex("users_age_idx").orderByIndex("users_age_idx", direction),
+            )
+            .executeRetrieve();
+
+          const paged: string[] = [];
+          let cursor: string | undefined;
+          for (let page = 0; page < ordered.length + 1; page += 1) {
+            const pageUow = createSuiteUnitOfWork(
+              adapter,
+              `page-tied-ages-${direction}-${page}`,
+            ).findWithCursor("users", (b) => {
+              const first = b
+                .whereIndex("users_age_idx")
+                .orderByIndex("users_age_idx", direction)
+                .pageSize(1);
+              return cursor ? first.after(cursor) : first;
+            });
+            await pageUow.executeRetrieve();
+            const [result] = await pageUow.retrievalPhase;
+            paged.push(...result.items.map((user: { name: string }) => user.name));
+            if (!result.hasNextPage) {
+              break;
+            }
+            cursor = result.cursor!.encode();
+          }
+
+          expect(paged).toEqual(ordered.map((user) => user.name));
+          assert.equal(new Set(paged).size, 5);
+        }
+      } finally {
+        await close?.();
+      }
+    });
+
+    it("pages a selection without the ID through rows that tie on the index", async () => {
+      const { adapter, close } = await createContext();
+      try {
+        const create = createSuiteUnitOfWork(adapter, "create-tied-name-users");
+        for (const id of ["tied-name-a", "tied-name-b", "tied-name-c"] as const) {
+          create.create("users", { id, name: "Tied", email: `${id}@example.com`, age: 1 });
+        }
+        await create.executeMutations();
+
+        const emails: string[] = [];
+        let cursor: string | undefined;
+        for (let page = 0; page < 4; page += 1) {
+          const pageUow = createSuiteUnitOfWork(adapter, `page-tied-names-${page}`).findWithCursor(
+            "users",
+            (b) => {
+              const first = b
+                .whereIndex("users_name_idx", (eb) => eb("name", "=", "Tied"))
+                .orderByIndex("users_name_idx", "asc")
+                .select(["name", "email"])
+                .pageSize(1);
+              return cursor ? first.after(cursor) : first;
+            },
+          );
+          await pageUow.executeRetrieve();
+          const [result] = await pageUow.retrievalPhase;
+          emails.push(...result.items.map((user: { email: string }) => user.email));
+          if (!result.hasNextPage) {
+            break;
+          }
+          cursor = result.cursor!.encode();
+        }
+
+        // Tied rows keep the order they were created in.
+        expect(emails).toEqual([
+          "tied-name-a@example.com",
+          "tied-name-b@example.com",
+          "tied-name-c@example.com",
+        ]);
       } finally {
         await close?.();
       }

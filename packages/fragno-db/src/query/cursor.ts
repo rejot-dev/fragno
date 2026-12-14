@@ -1,6 +1,7 @@
 import type { DriverConfig } from "../adapters/generic-sql/driver-config";
 import type { SQLiteStorageMode } from "../adapters/generic-sql/sqlite-storage";
-import type { AnyColumn } from "../schema/create";
+import type { NamingResolver } from "../naming/sql-naming";
+import { FragnoId, type AnyColumn, type AnyTable } from "../schema/create";
 import { createSQLSerializer } from "./serialize/create-sql-serializer";
 import { resolveFragnoIdValue } from "./value-encoding";
 
@@ -67,6 +68,30 @@ export class Cursor {
     };
     return encodeCursorData(data);
   }
+}
+
+/**
+ * The columns a query ordered by an index sorts and resumes by: the index's own, then the internal
+ * ID, unless the index already orders every row uniquely. Without a tie-breaker, rows that tie on
+ * the index would sit on both sides of a cursor, and a cursor taken from one would skip the rest.
+ * The internal ID keeps tied rows in the order they were created, which SQLite and MySQL already
+ * give them.
+ */
+export function cursorColumns(table: AnyTable, indexName: string): AnyColumn[] {
+  const idColumn = table.getIdColumn();
+  if (indexName === "_primary") {
+    return [idColumn];
+  }
+  const index = table.indexes[indexName];
+  if (!index) {
+    throw new Error(`Index "${indexName}" not found on table "${table.name}".`);
+  }
+  // A unique index still admits any number of rows with a null in it.
+  const ordersUniquely = index.unique && index.columns.every((column) => !column.isNullable);
+  if (ordersUniquely || index.columns.some((column) => column.name === idColumn.name)) {
+    return index.columns;
+  }
+  return [...index.columns, table.getInternalIdColumn()];
 }
 
 /**
@@ -214,7 +239,11 @@ export function createCursorFromRecord(
   const indexValues: Record<string, unknown> = {};
 
   for (const col of indexColumns) {
-    const value = record[col.name];
+    // A decoded record carries its internal ID inside its FragnoId, when it selected the ID.
+    const value =
+      record[col.name] === undefined && col.role === "internal-id"
+        ? Object.values(record).find((field) => field instanceof FragnoId)
+        : record[col.name];
     if (value === undefined) {
       throw new Error(`Record is missing value for index column "${col.name}".`);
     }
@@ -230,6 +259,25 @@ export function createCursorFromRecord(
     pageSize: metadata.pageSize,
     indexValues,
   });
+}
+
+/**
+ * The record a cursor is made from, with the internal ID read from its row as the database
+ * returned it. Decoding hides the internal ID, and keeps it only in the record's FragnoId when the
+ * query selected the ID; every query fetches it, so the tie-breaker never depends on the selection.
+ */
+export function withRowInternalId(
+  record: Record<string, unknown>,
+  row: Record<string, unknown>,
+  table: AnyTable,
+  resolver: NamingResolver | undefined,
+): Record<string, unknown> {
+  const internalId = table.getInternalIdColumn().name;
+  const value =
+    row[internalId] ?? (resolver ? row[resolver.getColumnName(table.name, internalId)] : undefined);
+  return value === undefined || value === null
+    ? record
+    : { ...record, [internalId]: BigInt(value as bigint | number | string) };
 }
 
 /**

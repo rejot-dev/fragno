@@ -510,7 +510,7 @@ describe("text index search", () => {
           },
         ],
         "cursor": {
-          "indexCursor": "eyJ2IjoxLCJpbmRleE5hbWUiOiJpZHhfZmlsZV90ZXh0X3Rlcm1fdGVybV9rZXkiLCJvcmRlckRpcmVjdGlvbiI6ImFzYyIsInBhZ2VTaXplIjoyLCJpbmRleFZhbHVlcyI6eyJ0ZXJtIjoiY3JlYXRld29ya2Zsb3ciLCJrZXkiOiJ3b3Jrc3BhY2Uvc3JjL2IudHMifX0=",
+          "indexCursor": "eyJ2IjoxLCJpbmRleE5hbWUiOiJpZHhfZmlsZV90ZXh0X3Rlcm1fdGVybV9rZXkiLCJvcmRlckRpcmVjdGlvbiI6ImFzYyIsInBhZ2VTaXplIjoyLCJpbmRleFZhbHVlcyI6eyJ0ZXJtIjoiY3JlYXRld29ya2Zsb3ciLCJrZXkiOiJ3b3Jrc3BhY2Uvc3JjL2IudHMiLCJfaW50ZXJuYWxJZCI6IjM1In19",
           "pass": 0,
         },
         "excludedTerms": [],

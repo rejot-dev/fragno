@@ -1,5 +1,6 @@
 import type { NamingResolver } from "../../naming/sql-naming";
 import type { Condition } from "../../query/condition-builder";
+import { cursorColumns } from "../../query/cursor";
 import { getDbNowOffsetMs, isDbNow } from "../../query/db-now";
 import type {
   CompiledQueryTreeChildNode,
@@ -318,19 +319,6 @@ export const evaluateQueryTreeCondition = (
   }
 };
 
-const resolveOrderByColumns = (table: AnyTable, indexName: string): AnyColumn[] => {
-  if (indexName === "_primary") {
-    return [table.getIdColumn()];
-  }
-
-  const index = table.indexes[indexName];
-  if (!index) {
-    throw new Error(`Index "${indexName}" not found on table "${table.name}".`);
-  }
-
-  return index.columns;
-};
-
 const orderRows = (
   rows: InMemoryRow[],
   table: AnyTable,
@@ -341,7 +329,7 @@ const orderRows = (
     return rows;
   }
 
-  const columns = resolveOrderByColumns(table, orderByIndex.indexName);
+  const columns = cursorColumns(table, orderByIndex.indexName);
   return rows.slice().sort((left, right) => {
     for (const column of columns) {
       const columnName = getPhysicalColumnName(table, column.name, resolver);

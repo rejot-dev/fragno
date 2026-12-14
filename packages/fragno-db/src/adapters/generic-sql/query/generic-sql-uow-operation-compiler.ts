@@ -3,6 +3,7 @@ import type { CompiledQuery } from "kysely";
 import type { NamingResolver } from "../../../naming/sql-naming";
 import { buildCondition } from "../../../query/condition-builder";
 import type { Condition } from "../../../query/condition-builder";
+import { cursorColumns } from "../../../query/cursor";
 import { buildFindOptions } from "../../../query/find-options";
 import { buildCheckAbsentCondition } from "../../../query/unit-of-work/check-absent";
 import type { MutationOperation } from "../../../query/unit-of-work/mutation-recorder";
@@ -144,27 +145,8 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
     const sqlCompiler = this.getSQLCompiler(op.schema, op.namespace);
 
     // Get index columns for ordering and cursor pagination
-    let indexColumns: AnyColumn[] = [];
-    let orderDirection: "asc" | "desc" = "asc";
-
-    if (orderByIndex) {
-      const index = op.table.indexes[orderByIndex.indexName];
-      orderDirection = orderByIndex.direction;
-
-      if (!index) {
-        // If _primary index doesn't exist, fall back to internal ID column
-        if (orderByIndex.indexName === "_primary") {
-          indexColumns = [op.table.getIdColumn()];
-        } else {
-          throw new Error(
-            `Index "${orderByIndex.indexName}" not found on table "${op.table.name}"`,
-          );
-        }
-      } else {
-        // Order by all columns in the index with the specified direction
-        indexColumns = index.columns;
-      }
-    }
+    const indexColumns = orderByIndex ? cursorColumns(op.table, orderByIndex.indexName) : [];
+    const orderDirection = orderByIndex?.direction ?? "asc";
 
     // Convert orderByIndex to orderBy format
     let orderBy: [AnyColumn, "asc" | "desc"][] | undefined;

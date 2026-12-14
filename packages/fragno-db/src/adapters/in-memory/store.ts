@@ -1,4 +1,5 @@
 import type { NamingResolver } from "../../naming/sql-naming";
+import { cursorColumns } from "../../query/cursor";
 import { createSQLSerializer } from "../../query/serialize/create-sql-serializer";
 import type { AnyColumn, AnySchema, AnyTable } from "../../schema/create";
 import { SQLocalDriverConfig } from "../generic-sql/driver-config";
@@ -99,8 +100,10 @@ const createTableIndexes = (
     indexes.set(name, {
       definition: {
         name,
-        columnNames: index.columnNames.map((columnName) =>
-          resolver ? resolver.getColumnName(table.name, columnName) : columnName,
+        // A non-unique index keys its rows by the columns queries order it by, internal ID last, so
+        // a cursor resumes between rows that tie on the index. A unique index keeps its own key, which it enforces.
+        columnNames: (index.unique ? index.columns : cursorColumns(table, name)).map((column) =>
+          resolver ? resolver.getColumnName(table.name, column.name) : column.name,
         ),
         unique: index.unique,
       },
