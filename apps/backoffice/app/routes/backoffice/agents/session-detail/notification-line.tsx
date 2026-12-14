@@ -2,22 +2,16 @@ import { NotificationEventDetails } from "@fragno-private/backoffice-chat/extens
 import { ResultContent } from "@fragno-private/backoffice-chat/tools/result-content";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
 import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
-import {
-  backofficeContextScopesEqual,
-  type BackofficeContextScope,
-} from "@leyway/api/v0/shared/scope";
-import type { ReactNode } from "react";
+import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { ChatEventDisclosure, ChatEventLink } from "@leyway/design-system/agents/chat-divider";
 
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { FileScopeProvider } from "@/components/backoffice/file-scope";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
-import { useScopeAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { workflowCompletionFromNotification } from "@/fragno/automation/workflow-reply";
-import type { WorkflowRunReference } from "@/routes/backoffice/automations/script-view/workflow-run-presentation";
 
-import { SessionWorkflow, SessionWorkflowsProvider, useSessionRun } from "./session-workflow";
+import { OtherScopeRun, useSessionRun } from "./session-workflow";
 
 /**
  * An event delivered to the agent; expanding it shows the event's subject and payload. A
@@ -33,9 +27,8 @@ export function NotificationLine({
   const { resolvedScope, resolveScope } = useCurrentBackofficeContext();
   const agentScope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);
   const completion = workflowCompletionFromNotification(notification.event, agentScope);
-  // The conversation's runs are the agent's scope's; a run elsewhere may share an instance ID.
   const local = completion !== null && backofficeContextScopesEqual(completion.scope, agentScope);
-  const run = useSessionRun(local ? completion.instanceId : null);
+  const run = useSessionRun(completion);
   const completionUi = completion === null ? null : parseBackofficeUiResult(completion.output);
   const output =
     completion !== null && completionUi !== null && completionUi.kind !== "ordinary"
@@ -87,7 +80,8 @@ export function NotificationLine({
       )}
     </ChatEventDisclosure>
   );
-  // A run in another scope has no card above: its card shows here, from that scope's replica.
+  // A run in another scope that no card above shows, such as one a workflow started there, shows
+  // its card here, from that scope's replica.
   return completion !== null && !local ? (
     <OtherScopeRun
       scope={completion.scope}
@@ -96,30 +90,5 @@ export function NotificationLine({
     />
   ) : (
     disclosure
-  );
-}
-
-/**
- * The card of a run the agent's work started in another scope, such as an organization's project
- * the person can reach. `unavailable` stands in while the scope is described, when the person
- * cannot read it, and when its replica lacks the run.
- */
-function OtherScopeRun({
-  scope,
-  run,
-  unavailable,
-}: {
-  scope: BackofficeContextScope;
-  run: WorkflowRunReference;
-  unavailable: ReactNode;
-}) {
-  const { resolvedScope, replica, syncError } = useScopeAutomationReplica(scope);
-  if (resolvedScope === null) {
-    return unavailable;
-  }
-  return (
-    <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={{ replica, syncError }}>
-      <SessionWorkflow run={run} absent={unavailable} />
-    </SessionWorkflowsProvider>
   );
 }

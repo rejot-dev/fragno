@@ -10,6 +10,10 @@ import {
 } from "@leyway/design-system/agents/chat-workflow";
 import { WorkflowRunTimeline } from "@leyway/design-system/workflow-runs/workflow-run-timeline";
 import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
+import {
   createContext,
   useCallback,
   useContext,
@@ -27,6 +31,7 @@ import {
 import { terminateBackofficeWorkflowRun } from "@/backoffice-ui/workflow-events.client";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { WorkflowRunGeneratedInterface } from "@/components/backoffice/workflow-run-generated-interface";
+import { useScopeAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { useWorkflowRunRecords } from "@/routes/backoffice/automations/script-view/use-script-workflow-runs";
 import {
   latestWorkflowRunGeneratedUi,
@@ -50,7 +55,8 @@ import {
 type SessionRun = {
   /** Stays with the card while its element changes, such as when it turns into a link. */
   cardId: string;
-  instanceId: string;
+  /** The run's scope and instance: runs in different scopes may share an instance ID. */
+  runKey: string;
   name: string;
   /** The step whose interface waits for the reader; null while the run does not ask. */
   inputStep: string | null;
@@ -67,7 +73,7 @@ type SessionWorkflows = {
   replica: LofiSqliteClient | null;
   /** Why the replica's synchronization fails now, which explains a run that has not arrived. */
   replicaError: string | null;
-  /** Each run's newest card, keyed by instance id. */
+  /** Each run's newest card in the thread, whichever scope it ran in, keyed by `sessionRunKey`. */
   runs: ReadonlyMap<string, SessionRun>;
   /** Puts a card in the thread, or takes it out with null. */
   setCard: (cardId: string, run: SessionRun | null) => void;
@@ -75,9 +81,15 @@ type SessionWorkflows = {
 
 const SessionWorkflowsContext = createContext<SessionWorkflows | null>(null);
 
+/** Names a run in the thread: its scope, then its instance. */
+function sessionRunKey(scope: BackofficeContextScope, instanceId: string) {
+  return JSON.stringify([backofficeScopePathSegment(scope), instanceId]);
+}
+
 /**
  * The runs of one scope that a thread shows: the agent's own, or, inside it, those of a run its work
- * started in another scope, which that scope's replica serves.
+ * started in another scope, which that scope's replica serves. The thread's cards are one list, so
+ * a run in another scope also leads to its newest card.
  */
 export function SessionWorkflowsProvider({
   resolvedScope,
@@ -103,10 +115,13 @@ export function SessionWorkflowsProvider({
       return next;
     });
   }, []);
-  const runs = useMemo(() => newestCards(cards), [cards]);
+  const ownRuns = useMemo(() => newestCards(cards), [cards]);
+  const thread = useContext(SessionWorkflowsContext);
+  const runs = thread?.runs ?? ownRuns;
+  const putCard = thread?.setCard ?? setCard;
   const value = useMemo(
-    () => ({ resolvedScope, replica, replicaError: syncError, runs, setCard }),
-    [resolvedScope, replica, syncError, runs, setCard],
+    () => ({ resolvedScope, replica, replicaError: syncError, runs, setCard: putCard }),
+    [resolvedScope, replica, syncError, runs, putCard],
   );
   return (
     <SessionWorkflowsContext.Provider value={value}>{children}</SessionWorkflowsContext.Provider>
@@ -117,12 +132,12 @@ export function SessionWorkflowsProvider({
 function newestCards(cards: ReadonlyMap<string, SessionRun>) {
   const newest = new Map<string, SessionRun>();
   for (const run of cards.values()) {
-    const current = newest.get(run.instanceId);
+    const current = newest.get(run.runKey);
     if (
       current === undefined ||
       current.card.compareDocumentPosition(run.card) & Node.DOCUMENT_POSITION_FOLLOWING
     ) {
-      newest.set(run.instanceId, run);
+      newest.set(run.runKey, run);
     }
   }
   return newest;
@@ -137,9 +152,11 @@ function useSessionWorkflows() {
 }
 
 /** The run's card when it is in the thread; null while it is not, such as in unloaded history. */
-export function useSessionRun(instanceId: string | null): SessionRun | null {
+export function useSessionRun(
+  run: { scope: BackofficeContextScope; instanceId: string } | null,
+): SessionRun | null {
   const { runs } = useSessionWorkflows();
-  return instanceId === null ? null : (runs.get(instanceId) ?? null);
+  return run === null ? null : (runs.get(sessionRunKey(run.scope, run.instanceId)) ?? null);
 }
 
 /**
@@ -157,6 +174,8 @@ export function SessionWorkflow({
 }) {
   const cardId = useId();
   const { resolvedScope, replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
+  const runtimeScope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);
+  const runKey = sessionRunKey(runtimeScope, reference.instanceId);
   const records = useWorkflowRunRecords({
     replica,
     selector: { type: "instance", ...reference },
@@ -200,7 +219,7 @@ export function SessionWorkflow({
     }
     putCard(cardId, {
       cardId,
-      instanceId: reference.instanceId,
+      runKey,
       name,
       inputStep,
       visible,
@@ -214,7 +233,7 @@ export function SessionWorkflow({
     return () => {
       putCard(cardId, null);
     };
-  }, [card, cardId, inputStep, name, putCard, reference.instanceId, visible]);
+  }, [card, cardId, inputStep, name, putCard, runKey, visible]);
 
   // The run's row arrives after the tool call returns; until then, what stands in for it shows.
   if (run === null && syncError === null && !records.isLoading && replica !== null) {
@@ -223,7 +242,7 @@ export function SessionWorkflow({
 
   // Which card is newest goes by the card rather than its element: turning into a link or back
   // replaces the element before the card registers the new one.
-  const newest = runs.get(reference.instanceId);
+  const newest = runs.get(runKey);
   if (newest !== undefined && newest.cardId !== cardId) {
     return (
       <ChatEventLink
@@ -238,7 +257,6 @@ export function SessionWorkflow({
     );
   }
 
-  const runtimeScope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);
   return (
     <ChatWorkflow
       nameTo={null}
@@ -462,8 +480,8 @@ function useVisible(element: HTMLElement | null) {
 export function SessionWorkflowInputRequests() {
   const { runs } = useSessionWorkflows();
   const waiting = [...runs]
-    .flatMap(([instanceId, run]) =>
-      run.inputStep !== null && !run.visible ? [{ instanceId, run, step: run.inputStep }] : [],
+    .flatMap(([runKey, run]) =>
+      run.inputStep !== null && !run.visible ? [{ runKey, run, step: run.inputStep }] : [],
     )
     .sort((left, right) =>
       left.run.card.compareDocumentPosition(right.run.card) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -472,14 +490,39 @@ export function SessionWorkflowInputRequests() {
     );
   return (
     <ChatWorkflowInputRequest
-      requests={waiting.map(({ instanceId, run, step }) => ({
-        id: instanceId,
+      requests={waiting.map(({ runKey, run, step }) => ({
+        id: runKey,
         name: run.name,
         step,
       }))}
-      onShow={(instanceId) => {
-        runs.get(instanceId)?.show();
+      onShow={(runKey) => {
+        runs.get(runKey)?.show();
       }}
     />
+  );
+}
+
+/**
+ * The card of a run in another scope than the agent's, such as an organization's project the person
+ * can reach, read from that scope's replica. `unavailable` stands in while the scope is described,
+ * when the person cannot read it, and when its replica lacks the run.
+ */
+export function OtherScopeRun({
+  scope,
+  run,
+  unavailable,
+}: {
+  scope: BackofficeContextScope;
+  run: WorkflowRunReference;
+  unavailable: ReactNode;
+}) {
+  const { resolvedScope, replica, syncError } = useScopeAutomationReplica(scope);
+  if (resolvedScope === null) {
+    return unavailable;
+  }
+  return (
+    <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={{ replica, syncError }}>
+      <SessionWorkflow run={run} absent={unavailable} />
+    </SessionWorkflowsProvider>
   );
 }

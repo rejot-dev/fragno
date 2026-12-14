@@ -54,26 +54,21 @@ const keySecret = {
   description: "Create one on the GIFs developer dashboard: https://gifs.provider.test/dashboard",
 };
 
-/** The agent asks for the key with one codemode call, then ends its turn. */
-function agentAskingForTheKey(requests: string[]): LocalBackofficeObjects {
+const keyRequest = {
+  ...target,
+  operation: "setup",
+  input: knownInput,
+  title: "Connect GIFs",
+  secrets: [keySecret],
+} as const;
+
+/** The agent asks for the key with one codemode call, `code`, then ends its turn. */
+function agentAskingForTheKey(requests: string[], code: string): LocalBackofficeObjects {
   return {
     PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
       const faux = fauxProvider();
       faux.setResponses([
-        fauxAssistantMessage(
-          [
-            fauxToolCall("codemode", {
-              code: `async () => await integrations.requestInput(${JSON.stringify({
-                ...target,
-                operation: "setup",
-                input: knownInput,
-                title: "Connect GIFs",
-                secrets: [keySecret],
-              })})`,
-            }),
-          ],
-          { stopReason: "toolUse" },
-        ),
+        fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }),
         fauxAssistantMessage([fauxText("The form asks for your GIFs key.")]),
       ]);
       const models = createModels();
@@ -139,7 +134,13 @@ test("an agent collects a connection's key in a form card, and the key reaches o
   await runBackofficeScenario(
     defineBackofficeScenario({
       name: "integrations.requestInput collects secrets outside the conversation",
-      objects: { ...allLocalObjects, ...agentAskingForTheKey(requests) },
+      objects: {
+        ...allLocalObjects,
+        ...agentAskingForTheKey(
+          requests,
+          `async () => await integrations.requestInput(${JSON.stringify(keyRequest)})`,
+        ),
+      },
       piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
       // The form is a static workflow, read from the product's files.
       files: backofficeFiles.systemOnly(),
@@ -387,6 +388,60 @@ test("an agent collects a connection's key in a form card, and the key reaches o
               `${providerOrigin}/v1/events?api_key=demio-key&api_secret=demio-secret`,
               `${providerOrigin}/v1/events Basic ${btoa("close-key:")}`,
             ]);
+          },
+        ),
+      ],
+    }),
+  );
+});
+
+test("the person's assistant asks for an organization's key in a form that waits there", async () => {
+  const acme = { kind: "org", orgId: "acme", jurisdiction: null } as const;
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "integrations.requestInput in another scope shows its form from that scope",
+      objects: {
+        ...allLocalObjects,
+        ...agentAskingForTheKey(
+          [],
+          `async () => await context.org("acme").integrations.requestInput(${JSON.stringify(keyRequest)})`,
+        ),
+      },
+      piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
+      files: backofficeFiles.systemOnly(),
+      setup: ({ given }) => [
+        given.auth.user({ id: "alice" }),
+        given.auth.organization({
+          id: "acme",
+          name: "Acme",
+          ownerUserId: "alice",
+          ownerRoles: ["owner"],
+        }),
+        given.organization.exists({ id: "acme", name: "Acme", ownerUserId: "alice" }),
+      ],
+      steps: ({ then }) => [
+        then.assert(
+          "the conversation shows the form's run in Acme, where it waits for the key",
+          async (ctx) => {
+            await promptAgent(ctx);
+            await ctx.runtime.drain();
+            const [toolResult] = JSON.parse(await agentConversation(alice, ctx))
+              .entries.flatMap((entry: { model?: { role: string }[] }) => entry.model ?? [])
+              .filter((message: { role: string }) => message.role === "toolResult") as {
+              details: { shownRuns: unknown };
+            }[];
+            assert(toolResult);
+            const { shownRuns } = toolResult.details;
+            expect(shownRuns).toEqual([{ instanceId: expect.any(String), scope: acme }]);
+            const [{ instanceId }] = shownRuns as { instanceId: string }[];
+            const read = await ctx.runCodemode({
+              scope: acme,
+              code: `async () => await workflow.getInstance({ instanceId: ${JSON.stringify(instanceId)} })`,
+            });
+            expect(read.result).toMatchObject({
+              meta: { name: "integration-input" },
+              waitingFor: [expect.any(String)],
+            });
           },
         ),
       ],
