@@ -1,11 +1,11 @@
 import { copyJson } from "@earendil-works/chord/json";
 import { formatCodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import { codemodeRunKey, type CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
 import { agentTaskOutputPath } from "@leyway/api/v0/shared/file-system";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import {
   backofficeContextScopesEqual,
-  backofficeScopePathSegment,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
 import { Type } from "typebox";
@@ -93,15 +93,16 @@ function withWorkflowRunPresenter(
  * scope names none; the conversation reads a run elsewhere from that scope.
  */
 function createShownWorkflowRuns(ownScope: BackofficeContextScope) {
-  const runs = new Map<string, { instanceId: string; scope: BackofficeContextScope | null }>();
+  const runs = new Map<string, CodemodeRun>();
   return {
     presenterIn: (scope: BackofficeContextScope): WorkflowRunPresenter => {
       const own = backofficeContextScopesEqual(scope, ownScope);
       return {
         show: (instanceId) => {
-          const key = JSON.stringify([own ? null : backofficeScopePathSegment(scope), instanceId]);
+          const run = { instanceId, scope: own ? null : scope };
+          const key = codemodeRunKey(run);
           if (!runs.has(key)) {
-            runs.set(key, { instanceId, scope: own ? null : scope });
+            runs.set(key, run);
           }
         },
       };

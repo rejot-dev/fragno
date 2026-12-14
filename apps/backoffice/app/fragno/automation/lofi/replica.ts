@@ -18,6 +18,7 @@ import {
 import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-codec";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import type { AutomationReplicaSourceState } from "@/components/backoffice/current-context-state";
+import { backofficeFetch } from "@/fragno/auth/browser-auth.client";
 import { getWorkerReplica, retainWorkerReplica } from "@/fragno/lofi/browser-replica";
 import { useLofiView } from "@/fragno/lofi/use-lofi-view";
 
@@ -137,7 +138,8 @@ export async function requestAutomationReplicaSource(
   scope: BackofficeContextScope,
   signal: AbortSignal | null,
 ): Promise<AutomationReplicaSource> {
-  const response = await fetch(
+  // Refreshes an expiring token first, as the replica's own requests do.
+  const response = await backofficeFetch(
     `/api/automation-replica-source/${backofficeContextScopeRoutePath(scope)}`,
     { headers: { accept: "application/json" }, signal },
   );
