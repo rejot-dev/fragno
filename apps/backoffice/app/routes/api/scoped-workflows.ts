@@ -5,7 +5,7 @@ import {
 } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
-import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContextThroughMembership } from "@/fragno/auth/backoffice-principal.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 export type ScopedWorkflowsRouteParams = {
@@ -35,7 +35,13 @@ export async function forwardScopedWorkflowsRequest({
     }
     throw error;
   }
-  const execution = await requireBackofficeContext(request, context, scope);
+  // A run's card beside the page, such as one the assistant showed, takes input for organizations
+  // other than the one the browser's token acts in.
+  const authorization = await authorizeBackofficeContextThroughMembership(request, context, scope);
+  if (!authorization.ok) {
+    return authorization.response;
+  }
+  const { execution } = authorization;
 
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
   const automationsObject = kernel.scoped("AUTOMATIONS", scope, runtime.objects.automations);

@@ -1,10 +1,14 @@
 import { assert, expect, test } from "vitest";
 
-import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-codec";
+import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import {
   defineBackofficeScenario,
   runBackofficeScenario,
@@ -20,6 +24,7 @@ import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-c
 
 import { loader } from "./automation-replica-source";
 import { loader as automationsScopedLoader } from "./automations-scoped";
+import { action as workflowsAction } from "./workflows";
 
 const ORIGIN = "https://backoffice.example";
 
@@ -73,6 +78,35 @@ async function requestAsAda(
   }
 }
 
+/** Answers a run's form in `scope` from its card, as the drawer does, with Ada's credential. */
+async function answerForm(ctx: Ctx, scope: BackofficeContextScope, instanceId: string) {
+  const scopeSegment = backofficeScopePathSegment(scope);
+  const path = `${CODEMODE_WORKFLOW}/instances/${instanceId}/events`;
+  const url = new URL(`${ORIGIN}/api/workflows/${encodeURIComponent(scopeSegment)}/${path}`);
+  const request = new Request(url, {
+    method: "POST",
+    headers: { cookie: ctx.vars.adaCookie, "content-type": "application/json" },
+    body: JSON.stringify({ id: `answer-${instanceId}`, type: "answer", payload: { ok: true } }),
+  });
+  try {
+    return await workflowsAction({
+      request,
+      url,
+      pattern: "/api/workflows/:scopeSegment/*",
+      params: { scopeSegment, "*": path },
+      context: createBackofficeRouterContextProvider(request, {
+        runtime: ctx.runtime.services,
+        kernel: new BackofficeKernel(ctx.runtime.services),
+        env: ctx.runtime.env as unknown as CloudflareEnv,
+        ctx: {} as ExecutionContext,
+      }),
+    });
+  } catch (thrown) {
+    assert(thrown instanceof Response, String(thrown));
+    return thrown;
+  }
+}
+
 /** Asks for a scope's replica as the drawer does. */
 async function describeReplica(ctx: Ctx, scope: BackofficeContextScope) {
   const response = await requestAsAda(ctx, scope, "automation-replica-source");
@@ -86,7 +120,7 @@ async function readReplica(ctx: Ctx, scope: BackofficeContextScope) {
   return (await requestAsAda(ctx, scope, "automations-scoped")).status;
 }
 
-test("the assistant's conversation reads its runs in every scope Ada can reach, and no other", async () => {
+test("the assistant's conversation reads and answers its runs in every scope Ada can reach, and no other", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario<Vars>({
       name: "Automation replica sources for the person's assistant",
@@ -203,12 +237,42 @@ test("the assistant's conversation reads its runs in every scope Ada can reach, 
             assert.equal(await readReplica(ctx, ventures), 200);
           },
         ),
+        then.assert(
+          "she answers a form waiting in her other organization, though her credential acts in Ada Labs",
+          async (ctx) => {
+            const ventures = {
+              kind: "org",
+              orgId: ctx.vars.venturesId,
+              jurisdiction: null,
+            } as const;
+            await ctx.runCodemode({
+              scope: ventures,
+              code: `async () => {
+                await state.writeFile({
+                  path: "/workspace/automations/ask.workflow.js",
+                  content: 'export default defineWorkflow({ name: "ask" }, async (event, step) => await step.waitForEvent("answer", { type: "answer", timeout: "1 day" }));',
+                });
+                await workflow.createInstance({ path: "/workspace/automations/ask.workflow.js", instanceId: "ventures-form" });
+              }`,
+            });
+            await ctx.runtime.drain();
+            const answered = await answerForm(ctx, ventures, "ventures-form");
+            assert(answered.ok, `${answered.status} ${await answered.clone().text()}`);
+            await ctx.runtime.drain();
+            const done = await ctx.runCodemode({
+              scope: ventures,
+              code: `async () => await workflow.getInstance({ instanceId: "ventures-form" })`,
+            });
+            expect(done.result).toMatchObject({ details: { status: "complete" } });
+          },
+        ),
         then.assert("scopes Ada cannot reach are neither described nor read", async (ctx) => {
           const bobs = { kind: "user", userId: ctx.vars.bobId, jurisdiction: null } as const;
           const bakery = { kind: "org", orgId: ctx.vars.bobOrgId, jurisdiction: null } as const;
           expect(await describeReplica(ctx, bobs)).toEqual({ status: 403 });
           expect(await describeReplica(ctx, bakery)).toEqual({ status: 403 });
           assert.equal(await readReplica(ctx, bakery), 403);
+          assert.equal((await answerForm(ctx, bakery, "any-run")).status, 403);
         }),
       ],
     }),
