@@ -510,7 +510,9 @@ describe("createEventRuntime.emitEvent", () => {
       }),
     ).rejects.toThrow("payload failed schema validation");
 
-    const events = await fragment.callServices(() => fragment.services.listEvents({ limit: 10 }));
+    const events = await fragment.callServices(() =>
+      fragment.services.listEvents({ limit: 10, ofType: null }),
+    );
     expect(events.events).toHaveLength(1);
     expect(events.events[0]).toMatchObject({
       source: "custom",

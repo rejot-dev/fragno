@@ -9,8 +9,36 @@ type AutomationEventServiceContext = DatabaseServiceContext<Record<string, never
 
 const EVENTS_OF_TYPE_INDEX = "idx_automation_event_source_type_occurredAt";
 const EVENTS_OF_TYPE_PAGE_SIZE = 100;
-/** Cursors of `listEvents` name the index their page was read from. */
-export const EVENTS_BY_TIME_INDEX = "idx_automation_event_occurredAt_id";
+const EVENTS_BY_TIME_INDEX = "idx_automation_event_occurredAt_id";
+
+/** One source's events of one type. */
+type EventsOfType = { source: string; eventType: string };
+
+/** Whether a cursor was read from one type's events in `orderDirection`. */
+function isEventsOfTypeCursor(
+  cursor: Cursor,
+  { source, eventType }: EventsOfType,
+  orderDirection: "asc" | "desc",
+): boolean {
+  return (
+    cursor.indexName === EVENTS_OF_TYPE_INDEX &&
+    cursor.orderDirection === orderDirection &&
+    cursor.indexValues.source === source &&
+    cursor.indexValues.eventType === eventType
+  );
+}
+
+/**
+ * Whether a cursor continues a `listEvents` listing of `ofType`, within the page size callers may
+ * ask for. Cursors come back through callers.
+ */
+export function isEventsListCursor(cursor: Cursor, ofType: EventsOfType | null): boolean {
+  const continuesListing =
+    ofType === null
+      ? cursor.indexName === EVENTS_BY_TIME_INDEX && cursor.orderDirection === "desc"
+      : isEventsOfTypeCursor(cursor, ofType, "desc");
+  return continuesListing && cursor.pageSize > 0 && cursor.pageSize <= 500;
+}
 
 /**
  * Sources whose events ingestion keeps in agent and connection states. Events stored before it did
@@ -31,12 +59,7 @@ function decodeEventsOfTypeCursor(input: {
   orderDirection: "asc" | "desc";
 }) {
   const cursor = decodeCursor(input.cursor);
-  if (
-    cursor.indexName !== EVENTS_OF_TYPE_INDEX ||
-    cursor.orderDirection !== input.orderDirection ||
-    cursor.indexValues.source !== input.source ||
-    cursor.indexValues.eventType !== input.eventType
-  ) {
+  if (!isEventsOfTypeCursor(cursor, input, input.orderDirection)) {
     throw new Error("Cursor is not valid for these automation events.");
   }
   return cursor;
@@ -82,17 +105,27 @@ export const createAutomationEventServices = (
         }))
         .build();
     },
-    listEvents(input: { limit?: number; cursor?: Cursor } = {}) {
+    /** Events newest first, all of them or one source's of one type, with their matched routes. */
+    listEvents(input: { limit?: number; cursor?: Cursor; ofType: EventsOfType | null }) {
       const { limit = 100 } = automationEventListInputSchema.parse({ limit: input.limit });
-      const cursor = input.cursor;
+      const { cursor, ofType } = input;
       const effectiveLimit = cursor?.pageSize ?? limit;
 
       return this.serviceTx(automationFragmentSchema)
         .retrieve((uow) =>
           uow.findWithCursor("automation_event", (b) => {
-            const query = b
-              .whereIndex(EVENTS_BY_TIME_INDEX)
-              .orderByIndex(EVENTS_BY_TIME_INDEX, "desc")
+            const ordered =
+              ofType === null
+                ? b.whereIndex(EVENTS_BY_TIME_INDEX).orderByIndex(EVENTS_BY_TIME_INDEX, "desc")
+                : b
+                    .whereIndex(EVENTS_OF_TYPE_INDEX, (eb) =>
+                      eb.and(
+                        eb("source", "=", ofType.source),
+                        eb("eventType", "=", ofType.eventType),
+                      ),
+                    )
+                    .orderByIndex(EVENTS_OF_TYPE_INDEX, "desc");
+            const query = ordered
               .pageSize(effectiveLimit)
               // Each event's matched routes come with it, so one read lists both.
               .joinMany("routes", "automation_route_dispatch", (route) =>

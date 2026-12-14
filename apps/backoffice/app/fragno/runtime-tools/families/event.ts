@@ -203,6 +203,15 @@ function readEventOutputOptions(args: string[]) {
   return readOutputOptions(parseCliTokens(args));
 }
 
+const parseEventListArgs = defineCliArgsParser<
+  Omit<EventListInput, "ofType"> & { source?: string; eventType?: string }
+>("events.list", {
+  limit: { kind: "integer" },
+  cursor: {},
+  source: {},
+  eventType: {},
+});
+
 const listEventsTool = defineBackofficeRuntimeTool({
   ...backofficeApiOperationToolFields("events.list"),
   namespace: "events",
@@ -229,17 +238,36 @@ const listEventsTool = defineBackofficeRuntimeTool({
             valueName: "cursor",
             description: "Cursor returned by the previous page.",
           },
+          {
+            name: "source",
+            valueRequired: true,
+            valueName: "source",
+            description: "Only this source's events of --event-type.",
+          },
+          {
+            name: "event-type",
+            valueRequired: true,
+            valueName: "type",
+            description: "Only --source's events of this type.",
+          },
         ],
         examples: [
           "events.list",
           "events.list --limit 10 --format json",
           "events.list --cursor '<cursor>'",
+          "events.list --source feedback --event-type feedback.reported",
         ],
       },
-      parse: defineCliArgsParser<EventListInput>("events.list", {
-        limit: { kind: "integer" },
-        cursor: {},
-      }),
+      parse: (args) => {
+        const { source, eventType, ...input } = parseEventListArgs(args);
+        if ((source === undefined) !== (eventType === undefined)) {
+          throw new Error("--source and --event-type must be passed together.");
+        }
+        return {
+          ...input,
+          ofType: source === undefined || eventType === undefined ? null : { source, eventType },
+        };
+      },
       outputOptions: readEventOutputOptions,
       format: (result, options) => {
         if (options.format === "json" || options.print) {

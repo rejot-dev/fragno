@@ -95,13 +95,17 @@ export function createEventRuntime(options: CreateEventRuntimeOptions): EventRun
     context: { execution: options.execution },
   });
   return {
-    listEvents: async ({ limit, cursor }) => {
+    listEvents: async ({ limit, cursor, ofType }) => {
       const query: Record<string, string> = {};
       if (limit !== undefined) {
         query.limit = limit.toString();
       }
       if (cursor !== undefined) {
         query.cursor = cursor;
+      }
+      if (ofType !== null) {
+        query.source = ofType.source;
+        query.eventType = ofType.eventType;
       }
       const response = await callRoute("GET", "/events", { query });
       if (response.type === "json") {
