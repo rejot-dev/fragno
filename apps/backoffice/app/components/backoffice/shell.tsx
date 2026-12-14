@@ -486,6 +486,7 @@ function BackofficeShellFrame({
           <div className="hidden desktop:contents">
             <BackofficeSidebarNav
               sections={sections}
+              feedbackScope={resolvedScope}
               collapsed={sidebarShownCollapsed}
               onCollapsedChange={sidebarRail ? null : setSidebarCollapsed}
             />

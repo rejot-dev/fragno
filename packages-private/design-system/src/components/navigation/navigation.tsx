@@ -5,7 +5,9 @@ import { IconButton } from "../controls/button";
 import { Icon } from "../icon";
 import {
   MobileNavigationItem,
+  SidebarNavigationButton,
   SidebarNavigationItem,
+  type NavigationAction,
   type NavigationItem,
 } from "./navigation-item";
 import { sidebarNavigationWidth } from "./sidebar-navigation-width";
@@ -17,17 +19,20 @@ import { sidebarNavigationWidth } from "./sidebar-navigation-width";
 export type NavigationSection = { label: string | null; items: NavigationItem[] };
 
 // `secondaryItems` sit in the sidebar's footer, for places about the current context rather than
-// work in it, such as its settings. The last one shares its row with the collapse toggle, which
+// work in it, such as its settings, after `footerActions`, which open something, such as a dialog
+// to send feedback. The last secondary item shares its row with the collapse toggle, which
 // `onCollapsedChange: null` leaves out where the sidebar stays as it is. The consumer hides the
 // sidebar where it does not apply.
 export function SidebarNavigation({
   sections,
+  footerActions,
   secondaryItems,
   ariaLabel,
   collapsed,
   onCollapsedChange,
 }: {
   sections: readonly NavigationSection[];
+  footerActions: readonly NavigationAction[];
   secondaryItems: NavigationItem[];
   ariaLabel: string;
   collapsed: boolean;
@@ -69,6 +74,9 @@ export function SidebarNavigation({
             inset,
           )}
         >
+          {footerActions.map((action) => (
+            <SidebarNavigationButton key={action.label} action={action} collapsed={collapsed} />
+          ))}
           {footerItems.map((item) => (
             <SidebarNavigationItem key={item.label} item={item} collapsed={collapsed} />
           ))}

@@ -69,6 +69,7 @@ export function AppShell({
         <div className="hidden min-[960px]:contents">
           <SidebarNavigation
             sections={sections}
+            footerActions={[]}
             secondaryItems={[]}
             ariaLabel={ariaLabel}
             collapsed={collapsed}
