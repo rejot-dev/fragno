@@ -53,7 +53,7 @@ function randomIndex(length: number): number {
 
 /**
  * Words such as `quiet-amber-falcon`: two different adjectives and an animal, about 24 bits. They
- * name inbound addresses and the subdomains sites are served at, which need to stop guessing, not
+ * name email addresses and the subdomains sites are served at, which need to stop guessing, not
  * keep secrets.
  */
 export function generateRandomWords(): string {
@@ -67,7 +67,7 @@ export function generateRandomWords(): string {
 const MAX_ADDRESS_DRAWS = 5;
 
 /** Offers random addresses at `domain` to `claim` until it gets one that was never issued. */
-export async function claimRandomInboundAddress<TResult extends { status: string }>(
+export async function claimRandomMailboxAddress<TResult extends { status: string }>(
   domain: string,
   claim: (address: string) => Promise<TResult>,
 ): Promise<Exclude<TResult, { status: "taken" }>> {
@@ -77,5 +77,5 @@ export async function claimRandomInboundAddress<TResult extends { status: string
       return result as Exclude<TResult, { status: "taken" }>;
     }
   }
-  throw new Error(`No unissued inbound address at ${domain} after ${MAX_ADDRESS_DRAWS} draws.`);
+  throw new Error(`No unissued email address at ${domain} after ${MAX_ADDRESS_DRAWS} draws.`);
 }

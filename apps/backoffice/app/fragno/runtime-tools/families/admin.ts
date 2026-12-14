@@ -68,7 +68,7 @@ import {
 } from "../runtime-tools";
 import { adminAccessCodesRuntimeTools } from "./admin-access-codes";
 import { adminAppsRuntimeTools } from "./admin-apps";
-import { adminInboundEmailRuntimeTools } from "./admin-inbound-email";
+import { adminEmailRuntimeTools } from "./admin-email";
 import { adminOAuthClientsRuntimeTools } from "./admin-oauth-clients";
 import { adminOverrideRuntimeTools, type AdminOverride } from "./admin-overrides";
 import { adminUsageRuntimeTools } from "./admin-usage";
@@ -183,12 +183,12 @@ export type AdminRuntime = {
     meter: UsageLimitedMeter;
     setting: UsageLimitSetting;
   }): Promise<UsageLimits>;
-  replaceInboundEmailAddress(input: { userId: string }): Promise<{
+  replaceEmailAddress(input: { userId: string }): Promise<{
     userId: string;
     address: string;
   }>;
-  /** Stops or resumes sending from a person's inbound address; it receives either way. */
-  setInboundEmailSending(input: { userId: string; suspended: boolean }): Promise<{
+  /** Stops or resumes sending from a person's email address; it receives either way. */
+  setEmailSending(input: { userId: string; suspended: boolean }): Promise<{
     userId: string;
     sendingSuspended: boolean;
   }>;
@@ -775,7 +775,7 @@ export const adminRuntimeTools = [
   ...adminUsageLimitsRuntimeTools,
   ...adminUsageRuntimeTools,
   ...adminOverrideRuntimeTools,
-  ...adminInboundEmailRuntimeTools,
+  ...adminEmailRuntimeTools,
 ] as const;
 
 export const adminToolFamily = defineBackofficeRuntimeToolFamily({

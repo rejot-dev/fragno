@@ -55,7 +55,7 @@ import { encodeBackofficeObjectAddress } from "./object-registry";
 import {
   parseAuthEmailVerificationRuntimeConfig,
   parseBooleanEnv,
-  parseInboundEmailDomain,
+  parseMailboxDomain,
   parseSitesDomain,
   parseSignUpAccessCodesRequired,
   type BackofficeRuntimeConfig,
@@ -422,7 +422,7 @@ export class LocalObjectFactory implements BackofficeObjectFactory {
       sites: parseBooleanEnv("SITES_ENABLED", this.env.SITES_ENABLED),
       sitesDomain: parseSitesDomain(this.env.SITES_DOMAIN),
       workersAi: this.#workersAi,
-      inboundEmailDomain: parseInboundEmailDomain(this.env.INBOUND_EMAIL_DOMAIN),
+      mailboxDomain: parseMailboxDomain(this.env.INBOUND_EMAIL_DOMAIN),
       bindings: {
         api: this.#isConfigured("API"),
         auth: this.#isConfigured("AUTH"),

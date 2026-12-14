@@ -18,28 +18,28 @@ import { AUTOMATION_SYSTEM_INITIATOR } from "./automation/actors";
 import type { AutomationKnownEvent } from "./automation/contracts";
 import { AUTOMATION_SOURCES, AUTOMATION_SOURCE_EVENT_TYPES } from "./automation/contracts";
 import {
-  INBOUND_EMAIL_MAX_EVENT_TEXT_LENGTH,
-  inboundEmailSenderEntity,
-  type inboundEmailReceivedPayloadSchema,
+  RECEIVED_EMAIL_MAX_EVENT_TEXT_LENGTH,
+  emailSenderEntity,
+  type emailReceivedPayloadSchema,
   type mailboxEmailStatusPayloadSchema,
 } from "./backoffice-capabilities/capabilities/resend";
 
-/** The Resend fragment's opaque owner of an inbound address: the user scope it delivers to. */
-export function inboundEmailOwner(scope: BackofficeUserContextScope): string {
+/** The Resend fragment's opaque owner of an email address: the user scope it delivers to. */
+export function mailboxOwner(scope: BackofficeUserContextScope): string {
   return backofficeScopePathSegment(scope);
 }
 
 /** Reads an owner Backoffice registered, so anything but a user scope is a bug. */
-export function inboundEmailOwnerScope(owner: string): BackofficeUserContextScope {
+export function mailboxOwnerScope(owner: string): BackofficeUserContextScope {
   const scope = parseBackofficeScopePathSegment(owner);
   if (scope.kind !== "user") {
-    throw new Error(`Inbound address owner ${owner} is not a user scope.`);
+    throw new Error(`Mailbox owner ${owner} is not a user scope.`);
   }
   return scope;
 }
 
-/** A person's inbound address, whichever it is now, in their own scope. */
-export const INBOUND_EMAIL_CONNECTION_ID = "backoffice#email";
+/** A person's email address, whichever it is now, in their own scope. */
+export const EMAIL_CONNECTION_ID = "backoffice#email";
 
 /** The mailbox of a From header such as `Shop <orders@shop.example>`, lowercased. */
 function senderMailbox(from: string): string {
@@ -47,25 +47,25 @@ function senderMailbox(from: string): string {
 }
 
 /** A From header's address, lowercased; null when it names no address. */
-export function inboundEmailSenderAddress(from: string): string | null {
+export function receivedEmailSenderAddress(from: string): string | null {
   const mailbox = senderMailbox(from);
   const at = mailbox.lastIndexOf("@");
   return at > 0 && at < mailbox.length - 1 ? mailbox : null;
 }
 
 /** The domain of a From header's mailbox, lowercased; null when it names no address. */
-export function inboundEmailSenderDomain(from: string): string | null {
-  const address = inboundEmailSenderAddress(from);
+export function receivedEmailSenderDomain(from: string): string | null {
+  const address = receivedEmailSenderAddress(from);
   return address === null ? null : address.slice(address.lastIndexOf("@") + 1);
 }
 
 /** Whether the From domain sent the email, as the Resend fragment decides it before a reply. */
-export function inboundEmailSenderVerified(authentication: ResendEmailAuthentication | null) {
+export function receivedEmailSenderVerified(authentication: ResendEmailAuthentication | null) {
   return isSenderVerified(authentication);
 }
 
 /** One event per received message, in the scope of the user whose address it arrived at. */
-export function buildInboundEmailAutomationEvent(
+export function buildEmailReceivedAutomationEvent(
   scope: BackofficeUserContextScope,
   email: ResendMailboxEmail,
 ): AutomationKnownEvent<typeof AUTOMATION_SOURCES.email> {
@@ -74,22 +74,22 @@ export function buildInboundEmailAutomationEvent(
   if (from === null) {
     throw new Error(`Received email ${email.id} has no From header.`);
   }
-  const payload: z.input<typeof inboundEmailReceivedPayloadSchema> = {
+  const payload: z.input<typeof emailReceivedPayloadSchema> = {
     emailId: email.id,
-    connectionId: INBOUND_EMAIL_CONNECTION_ID,
+    connectionId: EMAIL_CONNECTION_ID,
     address: email.recipientMailbox.address,
     from,
-    senderAddress: inboundEmailSenderAddress(from),
-    senderDomain: inboundEmailSenderDomain(from),
-    senderVerified: inboundEmailSenderVerified(email.authentication),
+    senderAddress: receivedEmailSenderAddress(from),
+    senderDomain: receivedEmailSenderDomain(from),
+    senderVerified: receivedEmailSenderVerified(email.authentication),
     authentication: email.authentication,
     to: email.to,
     cc: email.cc,
     replyTo: email.replyTo,
     subject: email.subject,
     messageId: email.messageId,
-    text: text === null ? null : text.slice(0, INBOUND_EMAIL_MAX_EVENT_TEXT_LENGTH),
-    textTruncated: text !== null && text.length > INBOUND_EMAIL_MAX_EVENT_TEXT_LENGTH,
+    text: text === null ? null : text.slice(0, RECEIVED_EMAIL_MAX_EVENT_TEXT_LENGTH),
+    textTruncated: text !== null && text.length > RECEIVED_EMAIL_MAX_EVENT_TEXT_LENGTH,
     attachments: email.attachments.map(({ id, filename, contentType, size }) => ({
       id,
       filename,
@@ -113,7 +113,7 @@ export function buildInboundEmailAutomationEvent(
       initiator: {
         scope: "external",
         source: AUTOMATION_SOURCES.email,
-        type: inboundEmailSenderEntity.type,
+        type: emailSenderEntity.type,
         id: senderMailbox(from),
         role: "initiator",
       },
@@ -154,7 +154,7 @@ export function buildMailboxEmailStatusAutomationEvent(
   const eventType = MAILBOX_EMAIL_STATUS_EVENT_TYPES[event.type];
   const payload: z.input<typeof mailboxEmailStatusPayloadSchema> = {
     emailId: emailMessageId,
-    connectionId: INBOUND_EMAIL_CONNECTION_ID,
+    connectionId: EMAIL_CONNECTION_ID,
     address: senderMailbox.address,
     to: event.data.to,
     subject: event.data.subject ?? null,

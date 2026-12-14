@@ -32,8 +32,8 @@ import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runti
 import { createBackofficeFragmentHttpTransport } from "@/backoffice-runtime/fragment-http-transport";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import {
-  type InboundEmailAttachment,
-  type InboundEmailCommands,
+  type MailboxEmailAttachment,
+  type MailboxCommands,
   type ResendCommands,
   type WebhookRegistrationCheck,
   requireBackofficeContextScopeFromDurableObjectId,
@@ -45,11 +45,11 @@ import { usageBillingForScope } from "@/fragno/billing/usage-billing";
 import { MAILBOX_EMAIL_SENT_METER } from "@/fragno/billing/usage-limits";
 import { type DurableHookQueueOptions } from "@/fragno/durable-hooks";
 import {
-  buildInboundEmailAutomationEvent,
+  buildEmailReceivedAutomationEvent,
   buildMailboxEmailStatusAutomationEvent,
-  inboundEmailOwner,
-  inboundEmailOwnerScope,
-} from "@/fragno/inbound-email";
+  mailboxOwner,
+  mailboxOwnerScope,
+} from "@/fragno/mailbox";
 import { createResendServer, type ResendConfig, type ResendFragment } from "@/fragno/resend";
 import { recordMailboxChange } from "@/fragno/runtime-tools/families/integrations/email-integration";
 import {
@@ -351,7 +351,7 @@ const updateWebhook = async (
   }
 };
 
-export class ResendObject implements ResendCommands, InboundEmailCommands {
+export class ResendObject implements ResendCommands, MailboxCommands {
   readonly #httpTransport: ReturnType<typeof createBackofficeFragmentHttpTransport>;
   readonly #state: BackofficeObjectState;
   readonly #runtimeServices: BackofficeRuntimeServices;
@@ -415,10 +415,10 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
           config,
           {
             client: this.#createClient(config.apiKey),
-            // Only the platform account receives mail at people's inbound addresses.
+            // Only the platform account receives mail at people's email addresses.
             onEmailReceived:
               this.#scope.kind === "system"
-                ? (payload) => this.#deliverInboundEmail(payload)
+                ? (payload) => this.#deliverReceivedEmail(payload)
                 : null,
             onMailboxChanged:
               this.#scope.kind === "system"
@@ -632,20 +632,23 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
     }
   }
 
-  async #deliverInboundEmail({ emailMessageId, recipientMailbox }: ResendEmailReceivedHookPayload) {
-    // Replies to the platform's own email, for example, reach no inbound address.
+  async #deliverReceivedEmail({
+    emailMessageId,
+    recipientMailbox,
+  }: ResendEmailReceivedHookPayload) {
+    // Replies to the platform's own email, for example, reach no email address.
     if (recipientMailbox === null) {
-      console.info("Received email reached no inbound address", { emailMessageId });
+      console.info("Received email reached no email address", { emailMessageId });
       return;
     }
-    const email = await this.#inboundEmail(recipientMailbox.owner, emailMessageId);
+    const email = await this.#mailboxEmail(recipientMailbox.owner, emailMessageId);
     if (email === null) {
-      throw new Error(`Received email ${emailMessageId} is not stored for its inbound address.`);
+      throw new Error(`Received email ${emailMessageId} is not stored for its email address.`);
     }
-    const scope = inboundEmailOwnerScope(recipientMailbox.owner);
+    const scope = mailboxOwnerScope(recipientMailbox.owner);
     await this.#runtimeServices.objects.automations
       .for(scope)
-      .commands.triggerIngestEvent(buildInboundEmailAutomationEvent(scope, email));
+      .commands.triggerIngestEvent(buildEmailReceivedAutomationEvent(scope, email));
   }
 
   /** Counts an email a person's address sent toward their monthly limit, once per email. */
@@ -653,7 +656,7 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
     { emailMessageId, senderMailbox }: ResendMailboxEmailQueuedPayload,
     context: HookContext,
   ) {
-    const owner = inboundEmailOwnerScope(senderMailbox.owner);
+    const owner = mailboxOwnerScope(senderMailbox.owner);
     const billing = usageBillingForScope(this.#runtimeServices, owner);
     if (billing.kind === "system") {
       return;
@@ -679,7 +682,7 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
     if (senderMailbox === null) {
       return;
     }
-    const scope = inboundEmailOwnerScope(senderMailbox.owner);
+    const scope = mailboxOwnerScope(senderMailbox.owner);
     const event = buildMailboxEmailStatusAutomationEvent(scope, { ...payload, senderMailbox });
     if (event !== null) {
       await this.#runtimeServices.objects.automations.for(scope).commands.triggerIngestEvent(event);
@@ -688,14 +691,14 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
 
   #mailboxes() {
     if (this.#scope.kind !== "system") {
-      throw new Error("Only the platform Resend account has inbound addresses.");
+      throw new Error("Only the platform Resend account has email addresses.");
     }
     return this.#host.requireConfigured(
-      "Inbound email needs the platform Resend account configured.",
+      "Email addresses need the platform Resend account configured.",
     );
   }
 
-  async #inboundEmail(owner: string, emailMessageId: string) {
+  async #mailboxEmail(owner: string, emailMessageId: string) {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
       fragment.services.getMailboxEmail({ emailMessageId, owner }),
@@ -704,9 +707,7 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
 
   async getMailbox(owner: BackofficeUserContextScope): Promise<ResendMailbox | null> {
     const { runtime: fragment } = this.#mailboxes();
-    return await fragment.callServices(() =>
-      fragment.services.getMailbox(inboundEmailOwner(owner)),
-    );
+    return await fragment.callServices(() => fragment.services.getMailbox(mailboxOwner(owner)));
   }
 
   async openMailbox(
@@ -715,15 +716,13 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
   ): Promise<ResendOpenMailboxResult> {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
-      fragment.services.openMailbox({ owner: inboundEmailOwner(owner), address }),
+      fragment.services.openMailbox({ owner: mailboxOwner(owner), address }),
     );
   }
 
   async pauseMailbox(owner: BackofficeUserContextScope): Promise<ResendPauseMailboxResult> {
     const { runtime: fragment } = this.#mailboxes();
-    return await fragment.callServices(() =>
-      fragment.services.pauseMailbox(inboundEmailOwner(owner)),
-    );
+    return await fragment.callServices(() => fragment.services.pauseMailbox(mailboxOwner(owner)));
   }
 
   async replaceMailboxAddress(
@@ -732,7 +731,7 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
   ): Promise<ResendReplaceMailboxAddressResult> {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
-      fragment.services.replaceMailboxAddress({ owner: inboundEmailOwner(owner), address }),
+      fragment.services.replaceMailboxAddress({ owner: mailboxOwner(owner), address }),
     );
   }
 
@@ -740,27 +739,27 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
     owner: BackofficeUserContextScope,
     emailMessageId: string,
   ): Promise<ResendMailboxEmail | null> {
-    return await this.#inboundEmail(inboundEmailOwner(owner), emailMessageId);
+    return await this.#mailboxEmail(mailboxOwner(owner), emailMessageId);
   }
 
   async sendFromMailbox(
     owner: BackofficeUserContextScope,
-    email: Parameters<InboundEmailCommands["sendFromMailbox"]>[1],
+    email: Parameters<MailboxCommands["sendFromMailbox"]>[1],
   ): Promise<ResendSendFromMailboxResult> {
     const { runtime: fragment } = this.#mailboxes();
     const { to, ...rest } = prefixDevelopmentEmailSubject(email, this.#runtimeMode);
     return await fragment.callServices(() =>
-      fragment.services.sendFromMailbox({ owner: inboundEmailOwner(owner), to: [to], ...rest }),
+      fragment.services.sendFromMailbox({ owner: mailboxOwner(owner), to: [to], ...rest }),
     );
   }
 
   async replyFromMailbox(
     owner: BackofficeUserContextScope,
-    reply: Parameters<InboundEmailCommands["replyFromMailbox"]>[1],
+    reply: Parameters<MailboxCommands["replyFromMailbox"]>[1],
   ): Promise<ResendReplyFromMailboxResult> {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
-      fragment.services.replyFromMailbox({ owner: inboundEmailOwner(owner), ...reply }),
+      fragment.services.replyFromMailbox({ owner: mailboxOwner(owner), ...reply }),
     );
   }
 
@@ -769,7 +768,7 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
   ): Promise<ResendSuspendMailboxSendingResult> {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
-      fragment.services.suspendMailboxSending(inboundEmailOwner(owner)),
+      fragment.services.suspendMailboxSending(mailboxOwner(owner)),
     );
   }
 
@@ -778,7 +777,7 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
   ): Promise<ResendResumeMailboxSendingResult> {
     const { runtime: fragment } = this.#mailboxes();
     return await fragment.callServices(() =>
-      fragment.services.resumeMailboxSending(inboundEmailOwner(owner)),
+      fragment.services.resumeMailboxSending(mailboxOwner(owner)),
     );
   }
 
@@ -787,8 +786,8 @@ export class ResendObject implements ResendCommands, InboundEmailCommands {
     owner: BackofficeUserContextScope,
     emailMessageId: string,
     attachmentId: string,
-  ): Promise<InboundEmailAttachment | null> {
-    const email = await this.#inboundEmail(inboundEmailOwner(owner), emailMessageId);
+  ): Promise<MailboxEmailAttachment | null> {
+    const email = await this.#mailboxEmail(mailboxOwner(owner), emailMessageId);
     const attachment = email?.attachments.find(({ id }) => id === attachmentId);
     if (!email?.providerEmailId || !attachment) {
       return null;

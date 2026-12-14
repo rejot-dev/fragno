@@ -52,7 +52,7 @@ describe("createOtpRuntime", () => {
         sites: false,
         sitesDomain: null,
         workersAi: false,
-        inboundEmailDomain: null,
+        mailboxDomain: null,
         bindings: {
           api: false,
           auth: false,
@@ -101,7 +101,7 @@ describe("createOtpRuntime", () => {
         sites: false,
         sitesDomain: null,
         workersAi: false,
-        inboundEmailDomain: null,
+        mailboxDomain: null,
         bindings: {
           api: false,
           auth: false,

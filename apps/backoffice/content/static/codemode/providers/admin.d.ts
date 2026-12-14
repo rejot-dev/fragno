@@ -193,26 +193,24 @@ type AdminCodemodeProvider = {
    */
   entitlementsList(input: AdminEntitlementsListInput): Promise<AdminEntitlementsListOutput>;
   /**
-   * Give a person a new inbound email address, three random words, such as after their address gets spam. People keep one address for good and cannot replace it themselves. The old address stops receiving at once and is never issued again.
+   * Give a person a new email address, three random words, such as after their address gets spam. People keep one address for good and cannot replace it themselves. The old address stops receiving at once and is never issued again.
    * Requires `admin.users.manage`.
    */
-  inboundEmailReplace(
-    input: AdminInboundEmailReplaceInput,
-  ): Promise<AdminInboundEmailReplaceOutput>;
+  emailReplaceAddress(
+    input: AdminEmailReplaceAddressInput,
+  ): Promise<AdminEmailReplaceAddressOutput>;
   /**
-   * Stop a person sending from their inbound email address, such as after spam complaints. It still receives. A recipient marking their email as spam does this on its own.
+   * Stop a person sending from their email address, such as after spam complaints. It still receives. A recipient marking their email as spam does this on its own.
    * Requires `admin.users.manage`.
    */
-  inboundEmailSuspendSending(
-    input: AdminInboundEmailSuspendSendingInput,
-  ): Promise<AdminInboundEmailSuspendSendingOutput>;
+  emailSuspendSending(
+    input: AdminEmailSuspendSendingInput,
+  ): Promise<AdminEmailSuspendSendingOutput>;
   /**
-   * Let a person send from their inbound email address again, after support suspended it or a recipient marked their email as spam.
+   * Let a person send from their email address again, after support suspended it or a recipient marked their email as spam.
    * Requires `admin.users.manage`.
    */
-  inboundEmailResumeSending(
-    input: AdminInboundEmailResumeSendingInput,
-  ): Promise<AdminInboundEmailResumeSendingOutput>;
+  emailResumeSending(input: AdminEmailResumeSendingInput): Promise<AdminEmailResumeSendingOutput>;
   /**
    * Feature a published Marketplace listing, optionally scheduled with startsAt and ending at until, ordered by priority (higher first) with an optional curator note. Featuring an already featured listing replaces its settings. Expired and unpublished entries are removed to make room. System scope curates the public Marketplace (System administrators); organization scope curates that organization's Marketplace (owners and admins).
    * Requires `marketplace.read`.
@@ -988,24 +986,24 @@ type AdminEntitlementsListOutput = {
     value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
   }[];
 }[];
-type AdminInboundEmailReplaceInput = {
+type AdminEmailReplaceAddressInput = {
   userId: string;
 };
-type AdminInboundEmailReplaceOutput = {
+type AdminEmailReplaceAddressOutput = {
   userId: string;
   address: string;
 };
-type AdminInboundEmailSuspendSendingInput = {
+type AdminEmailSuspendSendingInput = {
   userId: string;
 };
-type AdminInboundEmailSuspendSendingOutput = {
+type AdminEmailSuspendSendingOutput = {
   userId: string;
   sendingSuspended: boolean;
 };
-type AdminInboundEmailResumeSendingInput = {
+type AdminEmailResumeSendingInput = {
   userId: string;
 };
-type AdminInboundEmailResumeSendingOutput = {
+type AdminEmailResumeSendingOutput = {
   userId: string;
   sendingSuspended: boolean;
 };

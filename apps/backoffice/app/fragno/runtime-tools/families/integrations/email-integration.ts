@@ -19,8 +19,8 @@ import { BackofficeForbiddenError, BackofficeUnavailableError } from "@/backoffi
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import {
-  INBOUND_EMAIL_AUTOMATION_SOURCE,
-  inboundEmailReceivedPayloadSchema,
+  EMAIL_AUTOMATION_SOURCE,
+  emailReceivedPayloadSchema,
 } from "@/fragno/backoffice-capabilities/capabilities/resend";
 import { checkUsageLimits, usageBillingForScope } from "@/fragno/billing/usage-billing";
 import { MAILBOX_EMAIL_SENT_METER } from "@/fragno/billing/usage-limits";
@@ -28,13 +28,13 @@ import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backe
 import { StateFileReadLimitError } from "@/fragno/codemode/state-backend";
 import { entitlementInScope } from "@/fragno/entitlements/entitlements.server";
 import {
-  INBOUND_EMAIL_CONNECTION_ID,
-  inboundEmailOwnerScope,
-  inboundEmailSenderAddress,
-  inboundEmailSenderDomain,
-  inboundEmailSenderVerified,
-} from "@/fragno/inbound-email";
-import { claimRandomInboundAddress } from "@/fragno/inbound-email-address";
+  EMAIL_CONNECTION_ID,
+  mailboxOwnerScope,
+  receivedEmailSenderAddress,
+  receivedEmailSenderDomain,
+  receivedEmailSenderVerified,
+} from "@/fragno/mailbox";
+import { claimRandomMailboxAddress } from "@/fragno/mailbox-address";
 import { bytesToBase64 } from "@/lib/base64";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
@@ -56,10 +56,10 @@ const messageGetOutputSchema = z.strictObject({
   emailId: z.string(),
   address: z.string().describe("The address it arrived at, which may since have been replaced."),
   from: z.string().nullable(),
-  senderAddress: inboundEmailReceivedPayloadSchema.shape.senderAddress,
-  senderDomain: inboundEmailReceivedPayloadSchema.shape.senderDomain,
-  senderVerified: inboundEmailReceivedPayloadSchema.shape.senderVerified,
-  authentication: inboundEmailReceivedPayloadSchema.shape.authentication,
+  senderAddress: emailReceivedPayloadSchema.shape.senderAddress,
+  senderDomain: emailReceivedPayloadSchema.shape.senderDomain,
+  senderVerified: emailReceivedPayloadSchema.shape.senderVerified,
+  authentication: emailReceivedPayloadSchema.shape.authentication,
   to: z.array(z.string()),
   cc: z.array(z.string()),
   replyTo: z.array(z.string()),
@@ -222,7 +222,7 @@ function inspectMailbox(mailbox: ResendMailbox | null): IntegrationInspection {
       };
 }
 
-type InboundEmailRuntime = Pick<BackofficeRuntimeServices, "objects" | "config">;
+type MailboxRuntime = Pick<BackofficeRuntimeServices, "objects" | "config">;
 
 /**
  * Records a change the Resend fragment announced, in the transaction that made it, as the state of
@@ -233,12 +233,12 @@ export async function recordMailboxChange(
   mailbox: ResendMailbox,
   context: Pick<HookContext, "hookId" | "createdAt" | "order" | "capturePropagationContext">,
 ) {
-  const owner = inboundEmailOwnerScope(mailbox.owner);
+  const owner = mailboxOwnerScope(mailbox.owner);
   const change = {
     id: context.hookId.toString(),
     scope: owner,
     service: emailIntegrationId,
-    connectionId: INBOUND_EMAIL_CONNECTION_ID,
+    connectionId: EMAIL_CONNECTION_ID,
     occurredAt: context.createdAt,
     sequence: context.order,
   };
@@ -290,31 +290,31 @@ function sentEmail(result: ResendReplyFromMailboxResult, repliedTo?: string) {
  * Support's way to give a person a new address, such as after spam; people cannot replace their
  * own, so nobody gathers addresses. The old address is never issued again.
  */
-export async function replaceInboundEmailAddress({
+export async function replaceEmailAddress({
   runtime,
   owner,
 }: {
-  runtime: InboundEmailRuntime;
+  runtime: MailboxRuntime;
   owner: BackofficeUserContextScope;
 }): Promise<{ address: string }> {
-  const domain = runtime.config.inboundEmailDomain;
+  const domain = runtime.config.mailboxDomain;
   if (domain === null) {
     throw new Error("This deployment has no inbound email domain (INBOUND_EMAIL_DOMAIN).");
   }
-  const inbound = runtime.objects.inboundEmail.system().commands;
-  const result = await claimRandomInboundAddress(domain, (address) =>
-    inbound.replaceMailboxAddress(owner, address),
+  const mailboxes = runtime.objects.mailboxes.system().commands;
+  const result = await claimRandomMailboxAddress(domain, (address) =>
+    mailboxes.replaceMailboxAddress(owner, address),
   );
   switch (result.status) {
     case "replaced":
       // A paused mailbox moves too, but stays disconnected until its owner sets it up again.
       return { address: result.mailbox.address };
     case "not-found":
-      throw new Error("This person has no inbound address to replace.");
+      throw new Error("This person has no email address to replace.");
     case "invalid":
-      throw new Error(`A generated inbound address is invalid: ${result.message}`);
+      throw new Error(`A generated email address is invalid: ${result.message}`);
     default:
-      throw new Error("Inbound address replacement result is unsupported.", {
+      throw new Error("Email address replacement result is unsupported.", {
         cause: result satisfies never,
       });
   }
@@ -324,39 +324,39 @@ export async function replaceInboundEmailAddress({
  * Support stops a person's sending, such as after spam complaints, or resumes it. Their address
  * still receives either way.
  */
-export async function setInboundEmailSending({
+export async function setEmailSending({
   runtime,
   owner,
   suspended,
 }: {
-  runtime: InboundEmailRuntime;
+  runtime: MailboxRuntime;
   owner: BackofficeUserContextScope;
   suspended: boolean;
 }): Promise<void> {
-  const inbound = runtime.objects.inboundEmail.system().commands;
+  const mailboxes = runtime.objects.mailboxes.system().commands;
   const result = suspended
-    ? await inbound.suspendMailboxSending(owner)
-    : await inbound.resumeMailboxSending(owner);
+    ? await mailboxes.suspendMailboxSending(owner)
+    : await mailboxes.resumeMailboxSending(owner);
   if (result.status === "not-found") {
-    throw new Error("This person has no inbound address.");
+    throw new Error("This person has no email address.");
   }
 }
 
 /**
- * A person's one address at the inbound email domain, three random words registered with the
+ * A person's one address at the email domain, three random words registered with the
  * platform Resend account. It is theirs for good: disconnecting pauses it, and only support
  * replaces it.
  */
 export function createEmailIntegration({
   runtime,
 }: {
-  runtime: InboundEmailRuntime;
+  runtime: MailboxRuntime;
 }): IntegrationImplementation {
   function unavailableReason(context: IntegrationContext): string | null {
     if (context.execution.scope.kind !== "user") {
-      return "Inbound email addresses belong to a person's own scope.";
+      return "Email addresses belong to a person's own scope.";
     }
-    if (runtime.config.inboundEmailDomain === null) {
+    if (runtime.config.mailboxDomain === null) {
       return "This deployment has no inbound email domain (INBOUND_EMAIL_DOMAIN).";
     }
     return runtime.config.bindings.resend ? null : "The Resend object binding is unavailable.";
@@ -365,12 +365,12 @@ export function createEmailIntegration({
   function createMailboxAccess(context: IntegrationContext) {
     const reason = unavailableReason(context);
     const { scope } = context.execution;
-    const domain = runtime.config.inboundEmailDomain;
+    const domain = runtime.config.mailboxDomain;
     if (reason !== null || scope.kind !== "user" || domain === null) {
-      throw new BackofficeUnavailableError(reason ?? "Inbound email is unavailable.");
+      throw new BackofficeUnavailableError(reason ?? "Email addresses are unavailable.");
     }
     const owner: BackofficeUserContextScope = scope;
-    const inbound = runtime.objects.inboundEmail.system().commands;
+    const mailboxes = runtime.objects.mailboxes.system().commands;
     function invoke<T>(
       operation: BackofficePermissionRequirement,
       resource: Record<string, string>,
@@ -469,7 +469,7 @@ export function createEmailIntegration({
     }
     return {
       read: () =>
-        invoke(BACKOFFICE_PERMISSION.connections.read, {}, () => inbound.getMailbox(owner)),
+        invoke(BACKOFFICE_PERMISSION.connections.read, {}, () => mailboxes.getMailbox(owner)),
       /** Only the person's own verified account email can receive it. */
       sendToSelf: (input: z.output<typeof messageSendToSelfInputSchema>) =>
         invoke(BACKOFFICE_PERMISSION.integrations.execute, {}, async () => {
@@ -483,7 +483,7 @@ export function createEmailIntegration({
           }
           const attachments = await readAttachments(input.attachments ?? []);
           return sentEmail(
-            await inbound.sendFromMailbox(owner, {
+            await mailboxes.sendFromMailbox(owner, {
               to: email,
               subject: input.subject,
               text: withFooter(input.text),
@@ -520,7 +520,7 @@ export function createEmailIntegration({
           const { name } = await profile();
           const attachments = await readAttachments(input.attachments ?? []);
           return sentEmail(
-            await inbound.sendFromMailbox(owner, {
+            await mailboxes.sendFromMailbox(owner, {
               to: input.to,
               subject: input.subject,
               text: withFooter(input.text),
@@ -535,7 +535,7 @@ export function createEmailIntegration({
           await admitSend();
           const { name } = await profile();
           return sentEmail(
-            await inbound.replyFromMailbox(owner, {
+            await mailboxes.replyFromMailbox(owner, {
               emailMessageId: input.emailId,
               text: withFooter(input.text),
               subject: input.subject ?? null,
@@ -547,26 +547,26 @@ export function createEmailIntegration({
       /** Resumes the person's mailbox, or gives them one at a fresh address. */
       open: () =>
         invoke(BACKOFFICE_PERMISSION.connections.manage, {}, async () => {
-          const result = await claimRandomInboundAddress(domain, (address) =>
-            inbound.openMailbox(owner, address),
+          const result = await claimRandomMailboxAddress(domain, (address) =>
+            mailboxes.openMailbox(owner, address),
           );
           if (result.status === "invalid") {
-            throw new Error(`A generated inbound address is invalid: ${result.message}`);
+            throw new Error(`A generated email address is invalid: ${result.message}`);
           }
           return result.mailbox;
         }),
       pause: () =>
         invoke(BACKOFFICE_PERMISSION.connections.manage, {}, async () => {
-          await inbound.pauseMailbox(owner);
+          await mailboxes.pauseMailbox(owner);
         }),
       /** Null unless the email arrived at one of the person's addresses, current or replaced. */
       message: (emailId: string) =>
         invoke(BACKOFFICE_PERMISSION.integrations.execute, { emailId }, () =>
-          inbound.getMailboxEmail(owner, emailId),
+          mailboxes.getMailboxEmail(owner, emailId),
         ),
       attachment: (emailId: string, attachmentId: string) =>
         invoke(BACKOFFICE_PERMISSION.integrations.execute, { emailId, attachmentId }, () =>
-          inbound.getMailboxEmailAttachment(owner, emailId, attachmentId),
+          mailboxes.getMailboxEmailAttachment(owner, emailId, attachmentId),
         ),
     };
   }
@@ -581,7 +581,7 @@ export function createEmailIntegration({
     context: IntegrationContext,
     operation: IntegrationSetupOperation,
   ): Promise<IntegrationSetupProgress> {
-    const connectionId = INBOUND_EMAIL_CONNECTION_ID;
+    const connectionId = EMAIL_CONNECTION_ID;
     const reason = unavailableReason(context);
     if (reason !== null) {
       return { connectionId, status: "blocked", reason };
@@ -599,7 +599,7 @@ export function createEmailIntegration({
     if (mailbox !== null && !mailbox.paused) {
       return { connectionId, status: "ready" };
     }
-    const domain = runtime.config.inboundEmailDomain;
+    const domain = runtime.config.mailboxDomain;
     if (operation.kind === "check") {
       return {
         connectionId,
@@ -618,7 +618,7 @@ export function createEmailIntegration({
   }
 
   return {
-    connectionIds: [{ kind: "exact", connectionId: INBOUND_EMAIL_CONNECTION_ID }],
+    connectionIds: [{ kind: "exact", connectionId: EMAIL_CONNECTION_ID }],
     setup: {
       kind: "supported",
       run: (context, { operation }) => setup(context, operation),
@@ -631,7 +631,7 @@ export function createEmailIntegration({
     disconnect: {
       kind: "supported",
       async run(context) {
-        const connectionId = INBOUND_EMAIL_CONNECTION_ID;
+        const connectionId = EMAIL_CONNECTION_ID;
         const access = createMailboxAccess(context);
         const mailbox = await access.read();
         if (mailbox === null || mailbox.paused) {
@@ -643,7 +643,7 @@ export function createEmailIntegration({
     },
     async discover(context) {
       const reason = unavailableReason(context);
-      const domain = runtime.config.inboundEmailDomain ?? "the inbound email domain";
+      const domain = runtime.config.mailboxDomain ?? "the email domain";
       return [
         {
           id: emailIntegrationId,
@@ -654,10 +654,8 @@ export function createEmailIntegration({
           connectionCardinality: "singleton",
           availability:
             reason === null ? { status: "available" } : { status: "unavailable", reason },
-          setupTargets: [{ kind: "connection", connectionId: INBOUND_EMAIL_CONNECTION_ID }],
-          automationEvents: [
-            { source: INBOUND_EMAIL_AUTOMATION_SOURCE, eventType: "message.received" },
-          ],
+          setupTargets: [{ kind: "connection", connectionId: EMAIL_CONNECTION_ID }],
+          automationEvents: [{ source: EMAIL_AUTOMATION_SOURCE, eventType: "message.received" }],
         },
       ];
     },
@@ -674,7 +672,7 @@ export function createEmailIntegration({
           mailbox !== null && !mailbox.paused
             ? [
                 {
-                  connectionId: INBOUND_EMAIL_CONNECTION_ID,
+                  connectionId: EMAIL_CONNECTION_ID,
                   integrationId: emailIntegrationId,
                   name: mailbox.address,
                   authMethod: "none" as const,
@@ -702,7 +700,7 @@ export function createEmailIntegration({
       }
       return {
         identity: {
-          connectionId: INBOUND_EMAIL_CONNECTION_ID,
+          connectionId: EMAIL_CONNECTION_ID,
           integrationId: emailIntegrationId,
           name: mailbox?.address ?? "Email address",
           authMethod: "none",
@@ -738,9 +736,10 @@ export function createEmailIntegration({
                   emailId: email.id,
                   address: email.recipientMailbox.address,
                   from: email.from,
-                  senderAddress: email.from === null ? null : inboundEmailSenderAddress(email.from),
-                  senderDomain: email.from === null ? null : inboundEmailSenderDomain(email.from),
-                  senderVerified: inboundEmailSenderVerified(email.authentication),
+                  senderAddress:
+                    email.from === null ? null : receivedEmailSenderAddress(email.from),
+                  senderDomain: email.from === null ? null : receivedEmailSenderDomain(email.from),
+                  senderVerified: receivedEmailSenderVerified(email.authentication),
                   authentication: email.authentication,
                   to: email.to,
                   cc: email.cc,

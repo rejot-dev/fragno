@@ -1079,7 +1079,7 @@ export type ResendCommands = DurableHookCommands &
     checkWebhook(): Promise<WebhookRegistrationCheck>;
   };
 /** An attachment of a received email, with a Resend download URL that expires at expiresAt. */
-export type InboundEmailAttachment = {
+export type MailboxEmailAttachment = {
   id: string;
   filename: string | null;
   contentType: string;
@@ -1089,10 +1089,10 @@ export type InboundEmailAttachment = {
 };
 
 /**
- * People's inbound addresses, which only the platform Resend account, in System's Resend object,
+ * People's email addresses, which only the platform Resend account, in System's Resend object,
  * has. Each operation acts for the owner it names, so callers pass an authorized user scope.
  */
-export type InboundEmailCommands = {
+export type MailboxCommands = {
   getMailbox(owner: BackofficeUserContextScope): Promise<ResendMailbox | null>;
   /** Resumes the owner's mailbox; only an owner without one gets `address`. */
   openMailbox(owner: BackofficeUserContextScope, address: string): Promise<ResendOpenMailboxResult>;
@@ -1111,7 +1111,7 @@ export type InboundEmailCommands = {
     owner: BackofficeUserContextScope,
     emailMessageId: string,
     attachmentId: string,
-  ): Promise<InboundEmailAttachment | null>;
+  ): Promise<MailboxEmailAttachment | null>;
   /** Sends from the owner's address to `to`, which the caller has checked the owner may reach. */
   sendFromMailbox(
     owner: BackofficeUserContextScope,
@@ -1592,8 +1592,8 @@ export const createBackofficeObjectRegistry = (factory: BackofficeObjectFactory)
   telegram: scoped(factory, binding<TelegramCommands>("TELEGRAM")),
   otp: scoped(factory, binding<OtpCommands>("OTP")),
   resend: scoped(factory, binding<ResendCommands>("RESEND")),
-  inboundEmail: {
-    system: () => scoped(factory, binding<InboundEmailCommands>("RESEND")).singleton(),
+  mailboxes: {
+    system: () => scoped(factory, binding<MailboxCommands>("RESEND")).singleton(),
   },
   mcp: scoped(factory, binding<McpCommands>("MCP")),
   projectConnector: scoped(factory, binding<ProjectConnectorCommands>("PROJECT_CONNECTOR")),

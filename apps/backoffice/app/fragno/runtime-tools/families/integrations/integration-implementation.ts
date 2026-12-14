@@ -92,7 +92,7 @@ export type IntegrationConnectionDetails =
       connectionName: string;
       accountId: string | null;
     }
-  // A person's inbound address; a paused one stays theirs and receives nothing. `sending` is this
+  // A person's email address; a paused one stays theirs and receives nothing. `sending` is this
   // month's emails against the person's limit, null without Billing.
   | {
       kind: "email";

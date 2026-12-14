@@ -29,9 +29,9 @@ import { otpCapability } from "./capabilities/otp";
 import { piCapability } from "./capabilities/pi";
 import { connectorCapability } from "./capabilities/project-connector";
 import {
-  INBOUND_EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED,
+  EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED,
   MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS,
-  INBOUND_EMAIL_AUTOMATION_SOURCE,
+  EMAIL_AUTOMATION_SOURCE,
   resendCapability,
 } from "./capabilities/resend";
 import { sandboxCapability } from "./capabilities/sandbox";
@@ -255,7 +255,7 @@ export function getHookScope(id: string) {
 export const AUTOMATION_SOURCES = {
   auth: AUTH_AUTOMATION_SOURCE,
   telegram: "telegram",
-  email: INBOUND_EMAIL_AUTOMATION_SOURCE,
+  email: EMAIL_AUTOMATION_SOURCE,
   otp: "otp",
   pi: "pi",
 } as const;
@@ -269,7 +269,7 @@ export const AUTOMATION_SOURCE_EVENT_TYPES = {
     messageReceived: "message.received",
   },
   [AUTOMATION_SOURCES.email]: {
-    messageReceived: INBOUND_EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED,
+    messageReceived: EMAIL_AUTOMATION_EVENT_MESSAGE_RECEIVED,
     messageDelivered: MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS.delivered.eventType,
     messageBounced: MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS.bounced.eventType,
     messageComplained: MAILBOX_EMAIL_STATUS_AUTOMATION_EVENTS.complained.eventType,

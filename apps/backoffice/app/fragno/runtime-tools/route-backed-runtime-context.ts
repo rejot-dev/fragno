@@ -77,8 +77,8 @@ import {
   type EventEmitter,
 } from "@/fragno/runtime-tools/families/event-runtime";
 import {
-  replaceInboundEmailAddress,
-  setInboundEmailSending,
+  replaceEmailAddress,
+  setEmailSending,
 } from "@/fragno/runtime-tools/families/integrations/email-integration";
 import { createIntegrationsRuntime } from "@/fragno/runtime-tools/families/integrations/integrations-runtime";
 import {
@@ -423,13 +423,13 @@ const createRuntimeContext = ({
               billingFor: runtime.config.bindings.billing
                 ? (owner) => runtime.objects.billing.for(owner).commands
                 : null,
-              replaceInboundEmailAddress:
-                runtime.config.inboundEmailDomain !== null && runtime.config.bindings.resend
-                  ? (owner) => replaceInboundEmailAddress({ runtime, owner })
+              replaceEmailAddress:
+                runtime.config.mailboxDomain !== null && runtime.config.bindings.resend
+                  ? (owner) => replaceEmailAddress({ runtime, owner })
                   : null,
-              setInboundEmailSending:
-                runtime.config.inboundEmailDomain !== null && runtime.config.bindings.resend
-                  ? (owner, suspended) => setInboundEmailSending({ runtime, owner, suspended })
+              setEmailSending:
+                runtime.config.mailboxDomain !== null && runtime.config.bindings.resend
+                  ? (owner, suspended) => setEmailSending({ runtime, owner, suspended })
                   : null,
               publicBaseUrl: runtime.config.docsPublicBaseUrl ?? null,
             }),

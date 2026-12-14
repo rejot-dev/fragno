@@ -1812,8 +1812,8 @@
     ]
   },
   {
-    "command": "admin.inbound-email.replace",
-    "summary": "admin.inbound-email.replace gives a person a new inbound email address.",
+    "command": "admin.email.replace-address",
+    "summary": "admin.email.replace-address gives a person a new email address.",
     "options": [
       {
         "name": "user",
@@ -1844,8 +1844,8 @@
     ]
   },
   {
-    "command": "admin.inbound-email.suspend-sending",
-    "summary": "admin.inbound-email.suspend-sending stops a person sending from their inbound address.",
+    "command": "admin.email.suspend-sending",
+    "summary": "admin.email.suspend-sending stops a person sending from their email address.",
     "options": [
       {
         "name": "user",
@@ -1876,8 +1876,8 @@
     ]
   },
   {
-    "command": "admin.inbound-email.resume-sending",
-    "summary": "admin.inbound-email.resume-sending lets a person send from their inbound address again.",
+    "command": "admin.email.resume-sending",
+    "summary": "admin.email.resume-sending lets a person send from their email address again.",
     "options": [
       {
         "name": "user",
