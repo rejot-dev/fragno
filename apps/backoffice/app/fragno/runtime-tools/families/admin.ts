@@ -1,3 +1,4 @@
+import type { DurableHookStatus } from "@fragno-dev/db/durable-hooks";
 import type { BillingScopeUsage } from "@leyway/api/v0/billing";
 import {
   organizationRoleSchema,
@@ -58,6 +59,11 @@ import type {
   UsageLimitedMeter,
   UsageLimits,
 } from "@/fragno/billing/usage-limits";
+import type {
+  DurableHookFailResult,
+  DurableHookQueueEntry,
+  DurableHookSummary,
+} from "@/fragno/durable-hooks";
 import type { OverrideKind } from "@/fragno/overrides/definition";
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";
 
@@ -69,6 +75,7 @@ import {
 import { adminAccessCodesRuntimeTools } from "./admin-access-codes";
 import { adminAppsRuntimeTools } from "./admin-apps";
 import { adminEmailRuntimeTools } from "./admin-email";
+import { adminHooksRuntimeTools, type AdminDurableHooksAddress } from "./admin-hooks";
 import { adminOAuthClientsRuntimeTools } from "./admin-oauth-clients";
 import { adminOverrideRuntimeTools, type AdminOverride } from "./admin-overrides";
 import { adminUsageRuntimeTools } from "./admin-usage";
@@ -193,6 +200,20 @@ export type AdminRuntime = {
     userId: string;
     sendingSuspended: boolean;
   }>;
+  listDurableHooks(
+    input: AdminDurableHooksAddress & {
+      status: DurableHookStatus | null;
+      cursor: string | null;
+      pageSize: number;
+    },
+  ): Promise<{ items: DurableHookSummary[]; nextCursor: string | null; hasNextPage: boolean }>;
+  getDurableHook(
+    input: AdminDurableHooksAddress & { hookId: string },
+  ): Promise<DurableHookQueueEntry | null>;
+  failDurableHook(
+    input: AdminDurableHooksAddress & { hookId: string },
+  ): Promise<DurableHookFailResult>;
+  wakeDurableHooks(input: AdminDurableHooksAddress): Promise<void>;
 };
 
 type AdminToolContext = BackofficeToolContext<{ admin?: AdminRuntime }>;
@@ -777,6 +798,7 @@ export const adminRuntimeTools = [
   ...adminUsageRuntimeTools,
   ...adminOverrideRuntimeTools,
   ...adminEmailRuntimeTools,
+  ...adminHooksRuntimeTools,
 ] as const;
 
 export const adminToolFamily = defineBackofficeRuntimeToolFamily({

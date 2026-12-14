@@ -294,9 +294,7 @@ const exampleDefinition = {
 export const piCapability: BackofficeCapability = {
   id: "pi",
   label: "Pi",
-  objectBinding: "PI_MANAGER",
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: PI_AUTOMATION_SOURCE,
@@ -306,7 +304,6 @@ export const piCapability: BackofficeCapability = {
       },
     ],
     actionProviders: ["pi"],
-    hookScopes: [],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

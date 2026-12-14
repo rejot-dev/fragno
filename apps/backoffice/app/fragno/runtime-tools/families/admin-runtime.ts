@@ -15,6 +15,7 @@ import type {
   AuthCommands,
   AutomationsCommands,
   BillingCommands,
+  DurableHookCommands,
   OtpCommands,
 } from "@/backoffice-runtime/object-registry";
 import {
@@ -26,10 +27,16 @@ import type { AccessCodeRecord } from "@/fragno/access-codes/contracts";
 import { assertAppActionContractsEnforceable } from "@/fragno/apps/action-contracts";
 import type { BackofficeAppsCommands } from "@/fragno/apps/contracts";
 import { requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
+import {
+  durableHookObject,
+  isDurableHookObjectInScope,
+  type DurableHookObjectId,
+} from "@/fragno/durable-hook-objects";
 import type { OverrideAddress, OverrideKind } from "@/fragno/overrides/definition";
 import { overrideScopeChain, type OverrideStatus } from "@/fragno/overrides/resolve";
 
 import type { AdminAccessCode, AdminRuntime } from "./admin";
+import type { AdminDurableHooksAddress } from "./admin-hooks";
 import type { AdminOverride } from "./admin-overrides";
 import type { AdminUsageLimitOwner } from "./admin-usage-limits";
 
@@ -90,7 +97,18 @@ type AdminRuntimeDependencies = {
     | ((owner: BackofficeUserContextScope, suspended: boolean) => Promise<void>)
     | null;
   publicBaseUrl: string | null;
+  /** The hook commands of an object in a scope it exists in. */
+  durableHooksIn: (
+    object: DurableHookObjectId,
+    scope: BackofficeContextScope,
+  ) => DurableHookCommands;
 };
+
+function noDurableHooksError({ scope, object }: AdminDurableHooksAddress) {
+  return new Error(
+    `${durableHookObject(object).label} has no durable hooks in ${formatBackofficeScopeSegment(scope, backofficePublicScopeCodec)}.`,
+  );
+}
 
 async function requireAdminOrganization(auth: AdminAuthCommands, organizationSlug: string) {
   const organization = await auth.getOrganizationBySlug(organizationSlug);
@@ -129,6 +147,7 @@ export function createAdminRuntime({
   assignEmailAddress,
   setEmailSending,
   publicBaseUrl,
+  durableHooksIn,
 }: AdminRuntimeDependencies): AdminRuntime {
   async function requireAdminScope(scope: BackofficePublicScope): Promise<BackofficeContextScope> {
     if (scope.kind === "system") {
@@ -205,6 +224,14 @@ export function createAdminRuntime({
       throw new Error("System work is paid by no one, so it has no usage ledger.");
     }
     return { ledger: billing(owner), scope: runtimeScope };
+  }
+
+  async function requireDurableHooks(address: AdminDurableHooksAddress) {
+    const runtimeScope = await requireAdminScope(address.scope);
+    if (!isDurableHookObjectInScope(address.object, runtimeScope)) {
+      throw noDurableHooksError(address);
+    }
+    return durableHooksIn(address.object, runtimeScope);
   }
 
   async function requireBillingFor(owner: AdminUsageLimitOwner) {
@@ -438,5 +465,31 @@ export function createAdminRuntime({
             ? null
             : await requireAdminOrganizationId(auth, managingOrganizationSlug),
       }),
+    listDurableHooks: async ({ status, cursor, pageSize, ...address }) => {
+      const queue = await (
+        await requireDurableHooks(address)
+      ).getDurableHookQueue({
+        pageSize,
+        ...(cursor === null ? {} : { cursor }),
+        ...(status === null ? {} : { status }),
+      });
+      // An object the scope has but has not set up, such as Telegram without a bot, has no hooks
+      // there either: both read the same, so checking a scope's objects needs no second case.
+      if (!queue.configured || !queue.hooksEnabled) {
+        throw noDurableHooksError(address);
+      }
+      return {
+        items: queue.items,
+        nextCursor: queue.hasNextPage ? (queue.cursor ?? null) : null,
+        hasNextPage: queue.hasNextPage,
+      };
+    },
+    getDurableHook: async ({ hookId, ...address }) =>
+      await (await requireDurableHooks(address)).getDurableHook(hookId),
+    failDurableHook: async ({ hookId, ...address }) =>
+      await (await requireDurableHooks(address)).failDurableHook(hookId),
+    wakeDurableHooks: async (address) => {
+      await (await requireDurableHooks(address)).wakeDurableHooks();
+    },
   };
 }

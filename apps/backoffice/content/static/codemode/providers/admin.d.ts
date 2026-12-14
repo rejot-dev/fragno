@@ -1,4 +1,4 @@
-// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage. Read in System scope.
+// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage and durable hooks. Read in System scope.
 type AdminCodemodeProvider = {
   /**
    * Create an organization and assign its owner.
@@ -210,6 +210,26 @@ type AdminCodemodeProvider = {
    */
   emailResumeSending(input: AdminEmailResumeSendingInput): Promise<AdminEmailResumeSendingOutput>;
   /**
+   * List one object's durable hooks in any scope, without their payloads: all of them newest first, or those of one status most recently attempted first. Fails with `<Object> has no durable hooks in <scope>` for an object the scope does not have or has not set up.
+   * Requires `admin.organizations.manage` and `admin.users.manage`.
+   */
+  hooksList(input: AdminHooksListInput): Promise<AdminHooksListOutput>;
+  /**
+   * Read one durable hook, with its error and payload. An Automations ingest hook's payload is the event envelope, so the event's own payload is at payload.payload.
+   * Requires `admin.organizations.manage` and `admin.users.manage`.
+   */
+  hooksGet(input: AdminHooksGetInput): Promise<AdminHooksGetOutput>;
+  /**
+   * Mark a pending or processing durable hook failed, so it never runs again, such as a hook that takes its object down whenever it runs. Its own failure handling does not run, and an attempt still running loses its outcome. Reports `failed`, `not_active` for a hook that already settled, or `not_found`.
+   * Requires `admin.organizations.manage` and `admin.users.manage`.
+   */
+  hooksFail(input: AdminHooksFailInput): Promise<AdminHooksFailOutput>;
+  /**
+   * Fire an object's alarm now, which runs its due hooks and schedules its next alarm: recovers an object whose alarm was lost. Firing it early is harmless.
+   * Requires `admin.organizations.manage` and `admin.users.manage`.
+   */
+  hooksWake(input: AdminHooksWakeInput): Promise<AdminHooksWakeOutput>;
+  /**
    * Feature a published Marketplace listing, optionally scheduled with startsAt and ending at until, ordered by priority (higher first) with an optional curator note. Featuring an already featured listing replaces its settings. Expired and unpublished entries are removed to make room. System scope curates the public Marketplace (System administrators); organization scope curates that organization's Marketplace (owners and admins).
    * Requires `marketplace.read`.
    */
@@ -307,10 +327,6 @@ type BackofficePermissionRequirement =
   | {
       namespace: "events";
       permission: "emit" | "manage" | "read" | "route";
-    }
-  | {
-      namespace: "hooks";
-      permission: "read";
     }
   | {
       namespace: "identity";
@@ -1006,6 +1022,116 @@ type AdminEmailResumeSendingInput = {
 type AdminEmailResumeSendingOutput = {
   userId: string;
   sendingSuspended: boolean;
+};
+type AdminHooksListInput = {
+  /** system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId> */
+  scope: string;
+  /** The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both. */
+  object:
+    | "api"
+    | "auth"
+    | "automations"
+    | "telegram"
+    | "otp"
+    | "resend"
+    | "mcp"
+    | "upload"
+    | "github"
+    | "workflows"
+    | "codemode"
+    | "blobs";
+  status?: "pending" | "processing" | "failed" | "completed" | null;
+  cursor?: string | null;
+  pageSize?: number;
+};
+type AdminHooksListOutput = {
+  items: {
+    id: string;
+    hookName: string;
+    status: "pending" | "processing" | "failed" | "completed";
+    attempts: number;
+    maxAttempts: number;
+    lastAttemptAt: string | null;
+    nextRetryAt: string | null;
+    createdAt: string | null;
+    error: string | null;
+  }[];
+  nextCursor: string | null;
+  hasNextPage: boolean;
+};
+type AdminHooksGetInput = {
+  /** system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId> */
+  scope: string;
+  /** The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both. */
+  object:
+    | "api"
+    | "auth"
+    | "automations"
+    | "telegram"
+    | "otp"
+    | "resend"
+    | "mcp"
+    | "upload"
+    | "github"
+    | "workflows"
+    | "codemode"
+    | "blobs";
+  hookId: string;
+};
+type AdminHooksGetOutput = {
+  id: string;
+  hookName: string;
+  status: "pending" | "processing" | "failed" | "completed";
+  attempts: number;
+  maxAttempts: number;
+  lastAttemptAt: string | null;
+  nextRetryAt: string | null;
+  createdAt: string | null;
+  error: string | null;
+  payload: unknown;
+} | null;
+type AdminHooksFailInput = {
+  /** system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId> */
+  scope: string;
+  /** The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both. */
+  object:
+    | "api"
+    | "auth"
+    | "automations"
+    | "telegram"
+    | "otp"
+    | "resend"
+    | "mcp"
+    | "upload"
+    | "github"
+    | "workflows"
+    | "codemode"
+    | "blobs";
+  hookId: string;
+};
+type AdminHooksFailOutput = {
+  result: "failed" | "not_active" | "not_found";
+};
+type AdminHooksWakeInput = {
+  /** system, org:<slug>, user:<userId>, app:<org:<slug> | user:<userId>>:<appId>, or project:<org:<slug> | app:…>:<projectId> */
+  scope: string;
+  /** The object whose hooks to read: api, auth, automations, telegram, otp, resend, mcp, upload, github, workflows, codemode, blobs. automations and workflows are two separate queues of the Automations object: its event hooks, and its workflows' hooks; check both. */
+  object:
+    | "api"
+    | "auth"
+    | "automations"
+    | "telegram"
+    | "otp"
+    | "resend"
+    | "mcp"
+    | "upload"
+    | "github"
+    | "workflows"
+    | "codemode"
+    | "blobs";
+};
+type AdminHooksWakeOutput = {
+  woke: true;
 };
 type AdminMarketplaceFeatureInput = {
   listingId: string;

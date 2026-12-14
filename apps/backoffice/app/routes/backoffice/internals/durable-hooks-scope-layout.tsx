@@ -1,3 +1,4 @@
+import type { DurableHookStatus } from "@fragno-dev/db/durable-hooks";
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
@@ -12,27 +13,27 @@ import {
   type SurfaceTableColumn,
 } from "@leyway/design-system/layout/surface-panel";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
-import { useEffect } from "react";
 import {
   Form,
   Link,
   Outlet,
+  useFormAction,
   useLocation,
-  useNavigate,
   useNavigation,
   useParams,
 } from "react-router";
 
-import type { DurableHookCommands } from "@/backoffice-runtime/object-registry";
 import {
   backofficeRouteScopeFromResolvedScope,
   backofficeRuntimeScopeFromResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
-import type { DurableHookQueueEntry, DurableHookQueueResponse } from "@/fragno/durable-hooks";
-import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
-import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
+import type { DurableHookQueueResponse } from "@/fragno/durable-hooks";
 
 import type { Route } from "./+types/durable-hooks-scope-layout";
+import {
+  selectedDurableHookCommands,
+  resolveRequestedSelection,
+} from "./durable-hooks-objects.server";
 import {
   createDurableHooksObjectOptions,
   defaultDurableHooksObjectForScope,
@@ -44,14 +45,20 @@ import {
   type DurableHooksObjectOption,
   type DurableHooksScopeSelection,
 } from "./durable-hooks-scope";
-import { durableHookStatusTone, formatTimestamp } from "./durable-hooks-shared";
+import {
+  DURABLE_HOOK_STATUSES,
+  durableHookStatusLabel,
+  durableHookStatusTone,
+  formatTimestamp,
+} from "./durable-hooks-shared";
 
 export type DurableHooksScopeOutletContext = {
-  hooks: DurableHookQueueEntry[];
   objectBasePath: string;
 };
 
 type DurableHooksScopeLoaderData = DurableHookQueueResponse & {
+  /** The status the queue lists; null lists every hook. */
+  status: DurableHookStatus | null;
   error: string | null;
   selection: DurableHooksScopeSelection;
   objectOptions: DurableHooksObjectOption[];
@@ -76,63 +83,6 @@ const parsePageSize = (value: string | null) => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-/** The hook commands of the object a selection names; Workflows' hooks live in Automations. */
-function durableHookObjectCommands({
-  context,
-  selection,
-}: {
-  context: Route.LoaderArgs["context"];
-  selection: DurableHooksScopeSelection;
-}): DurableHookCommands {
-  const objects = getBackofficeObjects(context);
-  const runtimeScope = backofficeRuntimeScopeFromResolvedScope(selection.resolvedScope);
-
-  switch (selection.objectId) {
-    case "api":
-      return objects.api.for(runtimeScope).commands;
-    case "auth":
-      return objects.auth.for(runtimeScope).commands;
-    case "telegram":
-      return objects.telegram.for(runtimeScope).commands;
-    case "otp":
-      return objects.otp.for(runtimeScope).commands;
-    case "resend":
-      return objects.resend.for(runtimeScope).commands;
-    case "mcp":
-      return objects.mcp.for(runtimeScope).commands;
-    case "upload":
-      return objects.upload.for(runtimeScope).commands;
-    case "github":
-      return objects.github.for(runtimeScope).commands;
-    case "automations":
-    case "workflows": {
-      const automations = objects.automations.for(runtimeScope).commands;
-      const fragment = selection.objectId === "automations" ? "automation" : "workflows";
-      return {
-        getDurableHookQueue: async (options) =>
-          await automations.getDurableHookQueue(fragment, options),
-        getDurableHook: async (hookId) => await automations.getDurableHook(fragment, hookId),
-        wakeDurableHooks: async () => {
-          await automations.wakeDurableHooks();
-        },
-      };
-    }
-  }
-
-  throw new Error("Unsupported durable hooks object.");
-}
-
-function resolveRequestedSelection(
-  context: Route.LoaderArgs["context"],
-  objectId: string | undefined,
-) {
-  const scope = requireScopeSelection(context);
-  return {
-    scope,
-    requestedSelection: resolveDurableHooksScopeSelection({ scope, objectId }),
-  };
-}
-
 export async function loader({ params, context, url }: Route.LoaderArgs) {
   const { scope, requestedSelection } = resolveRequestedSelection(context, params.objectId);
   const selection =
@@ -147,7 +97,10 @@ export async function loader({ params, context, url }: Route.LoaderArgs) {
 
   const cursor = url.searchParams.get("cursor") ?? undefined;
   const pageSize = parsePageSize(url.searchParams.get("pageSize"));
+  const requestedStatus = url.searchParams.get("status");
+  const status = DURABLE_HOOK_STATUSES.find((value) => value === requestedStatus) ?? null;
   const inspectorData = {
+    status,
     selection,
     objectOptions: createDurableHooksObjectOptions(selection),
     objectNotFound: requestedSelection === null,
@@ -167,9 +120,10 @@ export async function loader({ params, context, url }: Route.LoaderArgs) {
   }
 
   try {
-    const queue = await durableHookObjectCommands({ context, selection }).getDurableHookQueue({
+    const queue = await selectedDurableHookCommands({ context, selection }).getDurableHookQueue({
       cursor,
       pageSize,
+      ...(status ? { status } : {}),
     });
     return {
       ...queue,
@@ -199,7 +153,7 @@ export async function action({ params, context }: Route.ActionArgs) {
   if (!requestedSelection) {
     throw new Response("Not Found", { status: 404 });
   }
-  await durableHookObjectCommands({ context, selection: requestedSelection }).wakeDurableHooks();
+  await selectedDurableHookCommands({ context, selection: requestedSelection }).wakeDurableHooks();
   return { woke: true };
 }
 
@@ -245,13 +199,16 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
     error,
     cursor,
     hasNextPage,
+    status,
     selection,
     objectOptions,
     objectNotFound,
   } = loaderData;
   const location = useLocation();
-  const navigate = useNavigate();
-  const waking = useNavigation().state === "submitting";
+  const navigation = useNavigation();
+  const wakeAction = useFormAction();
+  // The detail panel submits its own form; only this one's submission is waking.
+  const waking = navigation.state === "submitting" && navigation.formAction === wakeAction;
   const params = useParams();
   const selectedHookId = params.hookId ?? null;
   const objectBasePath = durableHooksSelectionPath(selection);
@@ -279,14 +236,18 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
   newestSearchParams.delete("cursor");
   const newestSearch = newestSearchParams.toString();
   const newestPageHref = newestSearch ? `${objectBasePath}?${newestSearch}` : objectBasePath;
-
-  useEffect(() => {
-    if (!selectedHookId || items.some((item) => item.id === selectedHookId)) {
-      return;
+  const statusFilterHref = (filter: DurableHookStatus | null) => {
+    const filterSearchParams = new URLSearchParams(searchParams);
+    // A cursor continues only the listing it came from.
+    filterSearchParams.delete("cursor");
+    if (filter) {
+      filterSearchParams.set("status", filter);
+    } else {
+      filterSearchParams.delete("status");
     }
-
-    void navigate(`${objectBasePath}${location.search}`, { replace: true });
-  }, [items, selectedHookId, objectBasePath, location.search, navigate]);
+    const filterSearch = filterSearchParams.toString();
+    return filterSearch ? `${objectBasePath}?${filterSearch}` : objectBasePath;
+  };
 
   return (
     <>
@@ -304,7 +265,20 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
         />
       ) : (
         <section className="grid min-w-0 items-start gap-space-150 lg:grid-cols-[1.5fr_1fr]">
-          <div className={`${listVisibility} min-w-0`}>
+          <div className={`${listVisibility} flex min-w-0 flex-col gap-space-100`}>
+            <BackofficeTabHeader
+              trail={[]}
+              items={[null, ...DURABLE_HOOK_STATUSES].map((filter) => ({
+                id: filter ?? "all",
+                icon: null,
+                label: filter ? durableHookStatusLabel(filter) : "All",
+                to: statusFilterHref(filter),
+                active: filter === status,
+              }))}
+              ariaLabel="Durable hook status"
+              trailing={null}
+              options={null}
+            />
             <SurfacePanel
               caption={`${objectLabel} queue · ${queueCount} shown`}
               actions={
@@ -353,7 +327,11 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
               ) : queueCount === 0 ? (
                 <BackofficeSystemState
                   tone="empty"
-                  title="No durable hooks are queued right now."
+                  title={
+                    status
+                      ? `No ${durableHookStatusLabel(status).toLowerCase()} durable hooks.`
+                      : "No durable hooks are queued right now."
+                  }
                   description="Hooks appear here while they wait, retry, or after they settle."
                   flush
                 />
@@ -421,7 +399,7 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
           </div>
 
           <div className={`${detailVisibility} min-w-0`}>
-            <Outlet context={{ hooks: items, objectBasePath }} />
+            <Outlet context={{ objectBasePath } satisfies DurableHooksScopeOutletContext} />
           </div>
         </section>
       )}

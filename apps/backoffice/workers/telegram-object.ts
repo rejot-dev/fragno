@@ -636,6 +636,11 @@ export class TelegramObject extends RpcTarget implements TelegramCommands {
     return await this.#host.getDurableHook(({ runtime }) => runtime, hookId);
   }
 
+  async failDurableHook(hookId: string) {
+    this.#requireScope();
+    return await this.#host.failDurableHook(({ runtime }) => runtime, hookId);
+  }
+
   async wakeDurableHooks() {
     await this.#host.wake();
   }

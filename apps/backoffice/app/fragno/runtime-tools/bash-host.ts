@@ -20,11 +20,9 @@ import type { AdminRuntime } from "./families/admin";
 import type { AppsRuntime } from "./families/apps-runtime";
 import type { ArtifactsRuntime } from "./families/artifacts";
 import type { AutomationStoreRuntime } from "./families/automations-bindings";
-import type { DurableHooksRuntime } from "./families/automations-durable-hooks";
 import type { AutomationIdentityRuntime } from "./families/automations-identities";
 import type { AutomationRouterRuntime } from "./families/automations-routing";
 import type { AutomationWorkflowRuntime } from "./families/automations-workflow";
-import type { BackofficeCapabilitiesRuntime } from "./families/backoffice-capabilities";
 import type { BillingRuntime } from "./families/billing";
 import type { BillingScopeUsageRuntime } from "./families/billing-usage";
 import type { BlobsRuntime } from "./families/blobs-runtime";
@@ -73,7 +71,6 @@ export type BashHostContext = {
   org?: { runtime: OrganizationRuntime } | null;
   apps: { runtime: AppsRuntime } | null;
   artifacts?: { runtime: ArtifactsRuntime } | null;
-  backoffice: { runtime: BackofficeCapabilitiesRuntime } | null;
   automation: RegisteredEventBashCommandContext | null;
   cloudflare?: { runtime: CloudflareRuntime } | null;
   event?: { runtime: EventRuntime } | null;
@@ -82,7 +79,6 @@ export type BashHostContext = {
   automations: RegisteredAutomationsBashCommandContext | null;
   identity?: { runtime: AutomationIdentityRuntime } | null;
   workflow?: { runtime: AutomationWorkflowRuntime } | null;
-  durableHooks?: { runtime: DurableHooksRuntime } | null;
   integrations: { runtime: IntegrationsRuntime } | null;
   marketplace: { runtime: MarketplaceRuntime } | null;
   packages: { runtime: PackagesRuntime } | null;
@@ -100,7 +96,6 @@ export type InteractiveRuntimeToolContext = Omit<BashHostContext, "automation"> 
   automation: null;
   automations: NonNullable<BashHostContext["automations"]>;
   workflow?: BashHostContext["workflow"];
-  durableHooks?: BashHostContext["durableHooks"];
   otp: NonNullable<BashHostContext["otp"]>;
   pi: NonNullable<BashHostContext["pi"]>;
   sandbox?: BashHostContext["sandbox"];

@@ -3,7 +3,6 @@ import { afterEach, assert, describe, expect, test } from "vitest";
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { createInMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
-import { createBackofficeCapabilitiesRuntime } from "@/fragno/runtime-tools/families/backoffice-capabilities";
 
 import { ApiObject } from "./api-object";
 import { AutomationsObject } from "./automations-object";
@@ -42,18 +41,5 @@ describe("API system capability", () => {
     );
     assert(response.ok);
     await expect(response.json()).resolves.toEqual({ connections: [], cursor: null });
-  });
-
-  test("does not advertise API or MCP in system scope", async () => {
-    const runtime = await createRuntime();
-    const backoffice = createBackofficeCapabilitiesRuntime({
-      objects: runtime.objects,
-      config: runtime.config,
-      scope: { kind: "system" },
-    });
-
-    const hookScopes = await backoffice.listHookScopes();
-    expect(hookScopes.map(({ id }) => id)).not.toContain("api");
-    expect(hookScopes.map(({ id }) => id)).not.toContain("mcp");
   });
 });

@@ -35,6 +35,10 @@ export class Api extends DurableObject<CloudflareEnv> implements ApiCommands {
     return await this.#object.getDurableHook(hookId);
   }
 
+  async failDurableHook(hookId: string) {
+    return await this.#object.failDurableHook(hookId);
+  }
+
   async wakeDurableHooks() {
     await this.#object.wakeDurableHooks();
   }

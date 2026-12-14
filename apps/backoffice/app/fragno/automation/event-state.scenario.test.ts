@@ -220,7 +220,7 @@ test("a keyed type keeps each key's latest event as its state, which agents tidy
               ]);
             },
           ),
-          then.hooks.noFailed({ orgId, fragments: ["automations"] }),
+          then.hooks.noFailed({ orgId, objects: ["automations"] }),
         ],
       }),
     );
@@ -286,7 +286,7 @@ test("a package's keyed type keeps its state after the package is uninstalled, u
             );
             expect(await stock(ctx)).toEqual([]);
           }),
-          then.hooks.noFailed({ orgId, fragments: ["automations"] }),
+          then.hooks.noFailed({ orgId, objects: ["automations"] }),
         ],
       }),
     );

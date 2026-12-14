@@ -13,6 +13,7 @@ import type { InMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-r
 import { BackofficeKernel, noopBackofficeKernelObserver } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
+import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
 import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createStateShellFileSystem } from "@/fragno/runtime-tools/state-shell-file-system";
@@ -255,8 +256,8 @@ describe("system automation scenarios", () => {
             await expect(fs.readFile("/workspace/notes.txt")).resolves.toBe("project notes");
           }),
           then.workflow.noErrored({ orgId: "org-1" }),
-          then.hooks.noPending({ orgId: "org-1", fragments: ["automations"] }),
-          then.hooks.noFailed({ orgId: "org-1", fragments: ["automations"] }),
+          then.hooks.noPending({ orgId: "org-1", objects: ["automations"] }),
+          then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
         ],
       }),
     );
@@ -392,76 +393,59 @@ describe("system automation scenarios", () => {
             include: [BACKOFFICE_PERMISSION.store.modify],
             exclude: [BACKOFFICE_PERMISSION.identity.bind],
           }),
-          then.assert(
-            "members can edit workspace files and inspect hooks through dashboard bash",
-            async (ctx) => {
-              const orgId = "org-1";
-              const kernel = new BackofficeKernel({
-                authorityResolver: ctx.runtime.services.authorityResolver,
-                kernelObserver: noopBackofficeKernelObserver,
-              });
-              const execution = createBackofficeUserExecution({
-                scope: { kind: "org", orgId, jurisdiction: null },
-                userId: "scenario-user",
-              });
-              const fs = createScopedTestFileSystem(ctx.runtime, execution);
-              const { bash } = await createInteractiveBashHost({
-                context: createCodemodeRouteBackedRuntimeContext({
-                  emitter: { kind: "caller" },
-                  runtime: ctx.runtime.services,
-                  kernel,
-                  execution,
-                }),
-              });
+          then.assert("members can edit workspace files through dashboard bash", async (ctx) => {
+            const orgId = "org-1";
+            const kernel = new BackofficeKernel({
+              authorityResolver: ctx.runtime.services.authorityResolver,
+              kernelObserver: noopBackofficeKernelObserver,
+            });
+            const execution = createBackofficeUserExecution({
+              scope: { kind: "org", orgId, jurisdiction: null },
+              userId: "scenario-user",
+            });
+            const fs = createScopedTestFileSystem(ctx.runtime, execution);
+            const { bash } = await createInteractiveBashHost({
+              context: createCodemodeRouteBackedRuntimeContext({
+                emitter: { kind: "caller" },
+                runtime: ctx.runtime.services,
+                kernel,
+                execution,
+              }),
+            });
 
-              const roots = await bash.exec("ls /", { cwd: "/" });
-              expect(roots.exitCode, roots.stderr).toBe(0);
-              expect(roots.stdout.trim().split(/\s+/u)).toEqual(["shared", "static", "workspace"]);
-              for (const path of [
-                "/events",
-                "/resend",
-                "/projects",
-                "/tmp",
-                "/r2",
-                "/r2-remote",
-                "/dev",
-              ]) {
-                await expect(fs.exists(path)).resolves.toBe(false);
-              }
+            const roots = await bash.exec("ls /", { cwd: "/" });
+            expect(roots.exitCode, roots.stderr).toBe(0);
+            expect(roots.stdout.trim().split(/\s+/u)).toEqual(["shared", "static", "workspace"]);
+            for (const path of [
+              "/events",
+              "/resend",
+              "/projects",
+              "/tmp",
+              "/r2",
+              "/r2-remote",
+              "/dev",
+            ]) {
+              await expect(fs.exists(path)).resolves.toBe(false);
+            }
 
-              const result = await bash.exec(
-                "echo 'writable: true' > /workspace/automations/writable-check.workflow.js",
-                { cwd: "/" },
-              );
-              assert(result.exitCode === 0);
-
-              const listResult = await bash.exec("hooks.list --fragment automations --format json");
-              assert(listResult.exitCode === 0, listResult.stderr);
-              const queue = JSON.parse(listResult.stdout) as {
-                items: Array<{ id: string; hookName: string }>;
-              };
-              expect(queue.items).toContainEqual(
-                expect.objectContaining({
-                  id: "org:auth:organization.created:org-1",
-                  hookName: "internalIngestEvent",
-                }),
-              );
-
-              const getResult = await bash.exec(
-                "hooks.get --fragment automations --hook-id org:auth:organization.created:org-1 --format json",
-              );
-              assert(getResult.exitCode === 0, getResult.stderr);
-              expect(JSON.parse(getResult.stdout)).toMatchObject({
-                id: "org:auth:organization.created:org-1",
-                hookName: "internalIngestEvent",
-                status: "completed",
-              });
-            },
-          ),
+            const result = await bash.exec(
+              "echo 'writable: true' > /workspace/automations/writable-check.workflow.js",
+              { cwd: "/" },
+            );
+            assert(result.exitCode === 0);
+          }),
           then.files.contains({
             orgId: "org-1",
             path: "/workspace/automations/writable-check.workflow.js",
             text: "writable: true",
+          }),
+          then.assert("the organization's automations ingested its creation", async (ctx) => {
+            const hook = await durableHookObjectCommands(ctx.runtime.objects, "automations", {
+              kind: "org",
+              orgId: "org-1",
+              jurisdiction: null,
+            }).getDurableHook("org:auth:organization.created:org-1");
+            expect(hook).toMatchObject({ hookName: "internalIngestEvent", status: "completed" });
           }),
         ],
       }),
@@ -757,8 +741,8 @@ describe("system automation scenarios", () => {
         steps: ({ then }) => [
           then.files.contains({
             orgId: "org-1",
-            path: "/static/codemode/providers/hooks.d.ts",
-            text: "declare const hooks",
+            path: "/static/codemode/providers/store.d.ts",
+            text: "declare const store",
           }),
           then.files.contains({
             orgId: "org-1",

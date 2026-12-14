@@ -264,31 +264,6 @@ describe("runtime tool reference generation", () => {
       ],
     },
     {
-      namespace: "hooks",
-      tools: [
-        {
-          id: "hooks.list",
-          namespace: "hooks",
-          codemodeProvider: "hooks",
-          codemodeTool: "list",
-          inputType: "HooksListInput",
-          outputType: "HooksListOutput",
-          bashCommand: "hooks.list",
-          bashOptions: ["fragment", "cursor", "page-size"],
-        },
-        {
-          id: "hooks.get",
-          namespace: "hooks",
-          codemodeProvider: "hooks",
-          codemodeTool: "get",
-          inputType: "HooksGetInput",
-          outputType: "HooksGetOutput",
-          bashCommand: "hooks.get",
-          bashOptions: ["fragment", "hook-id"],
-        },
-      ],
-    },
-    {
       namespace: "otp",
       tools: [
         {

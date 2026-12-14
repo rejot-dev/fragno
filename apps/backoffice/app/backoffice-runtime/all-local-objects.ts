@@ -75,6 +75,10 @@ class UnavailableLocalDurableObject {
     return null;
   }
 
+  async failDurableHook() {
+    return "not_found" as const;
+  }
+
   async wakeDurableHooks() {}
 
   async getUserAuthorityFacts() {

@@ -15,14 +15,12 @@
 /// <reference path="/static/codemode/providers/shares.d.ts" />
 // Your own account: profile, organizations, invitations, authorized apps. Read when the user asks about themselves.
 /// <reference path="/static/codemode/providers/account.d.ts" />
-// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage. Read in System scope.
+// System administration: organizations, sign-ups, app registrations, OAuth clients, Marketplace features, any scope's usage and durable hooks. Read in System scope.
 /// <reference path="/static/codemode/providers/admin.d.ts" />
 // Current organization: name, members, invitations. Read to rename it, list members, add or invite someone.
 /// <reference path="/static/codemode/providers/org.d.ts" />
 // Installed apps: review, install, grants, action approval, uninstall. Read to install or manage an app.
 /// <reference path="/static/codemode/providers/apps.d.ts" />
-// Durable hook queues. Read to debug stuck or retrying background delivery.
-/// <reference path="/static/codemode/providers/hooks.d.ts" />
 // External service connections: set up, inspect, run actions, generate typed clients. Read for any third-party service.
 /// <reference path="/static/codemode/providers/integrations.d.ts" />
 // Scope-owned key/value store. Read to keep small values across runs.
@@ -89,7 +87,6 @@ interface BackofficeCodemodeScopedProviders {
   admin: AdminCodemodeProvider;
   org: OrgCodemodeProvider;
   apps: AppsCodemodeProvider;
-  hooks: HooksCodemodeProvider;
   integrations: IntegrationsCodemodeProvider;
   store: StoreCodemodeProvider;
   identity: IdentityCodemodeProvider;

@@ -351,10 +351,6 @@ type BackofficePermissionRequirement =
       permission: "emit" | "manage" | "read" | "route";
     }
   | {
-      namespace: "hooks";
-      permission: "read";
-    }
-  | {
       namespace: "identity";
       permission: "link" | "bind" | "read" | "resolve" | "revoke";
     }

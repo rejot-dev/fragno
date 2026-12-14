@@ -1,16 +1,6 @@
-import type {
-  BackofficeContextScope,
-  BackofficeOrganizationContextScope,
-} from "@leyway/api/v0/shared/scope";
 import type { z } from "zod";
 
-import type {
-  BackofficeObjectBindingName,
-  BackofficeObjectRegistry,
-} from "@/backoffice-runtime/object-registry";
-import type { BackofficeRuntimeConfig } from "@/backoffice-runtime/runtime-services";
 import type { AutomationExternalEntityDefinition } from "@/fragno/automation/contracts";
-import type { DurableHookRepository } from "@/fragno/durable-hooks";
 import { zodSchemaToJsonSchema } from "@/lib/zod/zod-formatter";
 
 import { apiCapability } from "./capabilities/api";
@@ -37,7 +27,6 @@ import {
 } from "./capabilities/resend";
 import { sandboxCapability } from "./capabilities/sandbox";
 import { telegramCapability } from "./capabilities/telegram";
-import { uploadCapability } from "./capabilities/upload";
 
 export type BackofficeCapabilityKind = "connection" | "system";
 
@@ -57,37 +46,6 @@ export type BackofficeCapabilityId =
   | "sandbox"
   | "telegram"
   | "upload";
-
-export type ConnectionVerificationResult = {
-  ok: boolean;
-  message: string;
-};
-
-export type ConnectionStatus = {
-  id: BackofficeCapabilityId;
-  label: string;
-  kind: BackofficeCapabilityKind;
-  configured: boolean;
-  config?: Record<string, unknown>;
-  missing?: string[];
-  nextSteps?: string[];
-  verification?: ConnectionVerificationResult;
-};
-
-export type BackofficeCapabilityContext = {
-  objects: BackofficeObjectRegistry;
-  config: BackofficeRuntimeConfig;
-  scope: BackofficeContextScope;
-  organization: BackofficeOrganizationContextScope;
-};
-
-type BackofficeHookScope = {
-  id: string;
-  label: string;
-  getRepository(
-    input: BackofficeCapabilityContext,
-  ): Promise<DurableHookRepository> | DurableHookRepository;
-};
 
 type BackofficeAutomationEventDescriptor = {
   source: string;
@@ -114,17 +72,10 @@ type CapabilityEventSourceContribution = {
   description: string;
 };
 
-/** Reports a connection capability's configuration for hooks.scopes.list. */
-type BackofficeConnectionDescriptor = {
-  getStatus(input: BackofficeCapabilityContext): Promise<ConnectionStatus>;
-};
-
 /** Collects the independent product roles contributed by one Backoffice capability. */
 type CapabilityContributions = {
-  connection: BackofficeConnectionDescriptor | null;
   eventSources: readonly CapabilityEventSourceContribution[];
   actionProviders: readonly string[];
-  hookScopes: readonly BackofficeHookScope[];
   skillPaths: readonly string[];
   externalEntities: readonly AutomationExternalEntityDefinition[];
   automationEvents: readonly BackofficeAutomationEventDescriptor[];
@@ -133,12 +84,7 @@ type CapabilityContributions = {
 export type BackofficeCapability = {
   id: BackofficeCapabilityId;
   label: string;
-  objectBinding: BackofficeObjectBindingName | null;
   contributions: CapabilityContributions;
-};
-
-export type BackofficeSystemCapability = BackofficeCapability & {
-  contributions: CapabilityContributions & { connection: null };
 };
 
 export const backofficeCapabilities: readonly BackofficeCapability[] = [
@@ -147,7 +93,6 @@ export const backofficeCapabilities: readonly BackofficeCapability[] = [
   mcpCapability,
   connectorCapability,
   resendCapability,
-  uploadCapability,
   piCapability,
   sandboxCapability,
   otpCapability,
@@ -210,12 +155,6 @@ export const backofficeConnectionCatalog: readonly BackofficeConnectionCatalogEn
   },
 ];
 
-export function getBackofficeCapabilityKind(
-  capability: BackofficeCapability,
-): BackofficeCapabilityKind {
-  return capability.contributions.connection ? "connection" : "system";
-}
-
 export function listCapabilityEventSources() {
   return backofficeCapabilities.flatMap((capability) =>
     capability.contributions.eventSources.map((eventSource) => ({
@@ -235,24 +174,6 @@ export function listAutomationEventDescriptors() {
       subjectSchema: zodSchemaToJsonSchema(event.subjectSchema),
     })),
   );
-}
-
-export function listHookScopes() {
-  return backofficeCapabilities.flatMap((capability) =>
-    capability.contributions.hookScopes.map((hook) => ({
-      id: hook.id,
-      label: hook.label,
-      capabilityId: capability.id,
-      capabilityLabel: capability.label,
-      kind: getBackofficeCapabilityKind(capability),
-    })),
-  );
-}
-
-export function getHookScope(id: string) {
-  return backofficeCapabilities
-    .flatMap((capability) => capability.contributions.hookScopes)
-    .find((hook) => hook.id === id);
 }
 
 export const AUTOMATION_SOURCES = {

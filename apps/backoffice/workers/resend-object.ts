@@ -817,6 +817,10 @@ export class ResendObject implements ResendCommands, MailboxCommands {
     return await this.#host.getDurableHook(({ runtime }) => runtime, hookId);
   }
 
+  async failDurableHook(hookId: string) {
+    return await this.#host.failDurableHook(({ runtime }) => runtime, hookId);
+  }
+
   async wakeDurableHooks() {
     await this.#host.wake();
   }

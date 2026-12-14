@@ -15,28 +15,16 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
+import {
+  DURABLE_HOOK_OBJECTS,
+  isDurableHookObjectInScope,
+  type DurableHookObjectId,
+} from "@/fragno/durable-hook-objects";
 
 import { internalsScopeBasePath } from "./internals-scope";
 
-export const DURABLE_HOOK_OBJECT_DEFINITIONS = [
-  { id: "api", binding: "API", label: "API" },
-  { id: "auth", binding: "AUTH", label: "Auth" },
-  { id: "automations", binding: "AUTOMATIONS", label: "Automations" },
-  { id: "telegram", binding: "TELEGRAM", label: "Telegram" },
-  { id: "otp", binding: "OTP", label: "OTP" },
-  { id: "resend", binding: "RESEND", label: "Resend" },
-  { id: "mcp", binding: "MCP", label: "MCP" },
-  { id: "upload", binding: "UPLOAD", label: "Upload" },
-  { id: "github", binding: "GITHUB", label: "GitHub" },
-  { id: "workflows", binding: "AUTOMATIONS", label: "Workflows" },
-] as const satisfies readonly {
-  id: string;
-  binding: BackofficeObjectBindingName;
-  label: string;
-}[];
-
-export type DurableHooksObjectId = (typeof DURABLE_HOOK_OBJECT_DEFINITIONS)[number]["id"];
-export type DurableHooksObjectDefinition = (typeof DURABLE_HOOK_OBJECT_DEFINITIONS)[number];
+export type DurableHooksObjectId = DurableHookObjectId;
+type DurableHooksObjectDefinition = (typeof DURABLE_HOOK_OBJECTS)[number];
 
 export type DurableHooksScopeSelection =
   | {
@@ -83,20 +71,14 @@ const objectScopeKindFromRouteScope = (scope: BackofficeRouteScope): BackofficeO
 export const getDurableHooksObjectDefinition = (
   objectId: string | null | undefined,
 ): DurableHooksObjectDefinition | null =>
-  DURABLE_HOOK_OBJECT_DEFINITIONS.find((definition) => definition.id === objectId) ?? null;
+  DURABLE_HOOK_OBJECTS.find((definition) => definition.id === objectId) ?? null;
 
-export const isDurableHooksObjectAllowedForScope = (
-  objectId: DurableHooksObjectId,
-  scope: BackofficeContextScope,
-) => {
-  const definition = getDurableHooksObjectDefinition(objectId);
-  return Boolean(definition && isBackofficeObjectAvailableInContext(definition.binding, scope));
-};
+export const isDurableHooksObjectAllowedForScope = isDurableHookObjectInScope;
 
 export const defaultDurableHooksObjectForScope = (
   scope: BackofficeContextScope,
 ): DurableHooksObjectId => {
-  const definition = DURABLE_HOOK_OBJECT_DEFINITIONS.find(({ binding }) =>
+  const definition = DURABLE_HOOK_OBJECTS.find(({ binding }) =>
     isBackofficeObjectAvailableInContext(binding, scope),
   );
   if (!definition) {
@@ -173,7 +155,7 @@ export const createDurableHooksObjectOptions = (
 ): DurableHooksObjectOption[] => {
   const options: DurableHooksObjectOption[] = [];
   const runtimeScope = backofficeRuntimeScopeFromResolvedScope(selection.resolvedScope);
-  for (const definition of DURABLE_HOOK_OBJECT_DEFINITIONS) {
+  for (const definition of DURABLE_HOOK_OBJECTS) {
     if (!isBackofficeObjectAvailableInContext(definition.binding, runtimeScope)) {
       continue;
     }

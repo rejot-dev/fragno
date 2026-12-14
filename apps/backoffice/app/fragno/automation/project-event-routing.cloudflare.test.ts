@@ -21,6 +21,8 @@ import {
 import { BackofficeKernel, noopBackofficeKernelObserver } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
+import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { createEventRuntime } from "@/fragno/runtime-tools/families/event-runtime";
 import { createStateShellFileSystem } from "@/fragno/runtime-tools/state-shell-file-system";
 
@@ -296,11 +298,17 @@ describe("project automation event routing", () => {
     }
     const projectId = idValue(createProjectResponse.data.id);
 
-    const hookQueue = await orgAutomations.commands.getDurableHookQueue("automation");
-    expect(hookQueue.items).toEqual(
+    const ingested = await queuedHooksWithPayloads(
+      durableHookObjectCommands(runtime.objects, "automations", {
+        kind: "org",
+        orgId,
+        jurisdiction: null,
+      }),
+      "internalIngestEvent",
+    );
+    expect(ingested).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          hookName: "internalIngestEvent",
           payload: expect.objectContaining({
             event: expect.objectContaining({
               source: "automations",

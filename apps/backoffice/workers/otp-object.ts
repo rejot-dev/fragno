@@ -48,6 +48,7 @@ import {
 import { createAccessCodesServer, type AccessCodesFragment } from "@/fragno/access-codes/server";
 import { canLinkExternalIdentity } from "@/fragno/automation/external-identities";
 import {
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
   type DurableHookQueueOptions,
@@ -730,6 +731,10 @@ export class OtpObject implements OtpCommands {
 
   async getDurableHook(hookId: string) {
     return await loadDurableHook(this.#getFragment(), hookId);
+  }
+
+  async failDurableHook(hookId: string) {
+    return await failDurableHook(this.#getFragment(), hookId);
   }
 
   async wakeDurableHooks() {

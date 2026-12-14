@@ -2,7 +2,6 @@ import { assert, describe, expect, test } from "vitest";
 
 import {
   backofficeCapabilities,
-  getBackofficeCapabilityKind,
   listAutomationEventDescriptors,
   listCapabilityEventSources,
 } from "./backoffice-capabilities";
@@ -46,22 +45,5 @@ describe("Capability contributions", () => {
     expect(github.contributions.automationEvents.map((event) => event.eventType)).toEqual([
       "webhook.received",
     ]);
-  });
-
-  test("derives legacy system and connection kinds from connection contributions", () => {
-    expect(
-      Object.fromEntries(
-        backofficeCapabilities.map((capability) => [
-          capability.id,
-          getBackofficeCapabilityKind(capability),
-        ]),
-      ),
-    ).toMatchObject({
-      api: "system",
-      mcp: "system",
-      connector: "system",
-      pi: "system",
-      telegram: "connection",
-    });
   });
 });

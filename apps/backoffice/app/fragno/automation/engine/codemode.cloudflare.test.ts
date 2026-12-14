@@ -20,7 +20,6 @@ import { createTestStateBackend } from "@/fragno/codemode/state-backend.test-uti
 import { inlineWorkflowProgram } from "@/fragno/codemode/workflow-program";
 import { EMPTY_BASH_HOST_CONTEXT } from "@/fragno/runtime-tools/bash-host.test-utils";
 import { createUnavailableAutomationRouterRuntime } from "@/fragno/runtime-tools/families/automations-routing";
-import type { BackofficeCapabilitiesRuntime } from "@/fragno/runtime-tools/families/backoffice-capabilities";
 import { createUnavailableEventRuntime } from "@/fragno/runtime-tools/families/event-runtime";
 
 import { executeWorkflowCodemodeAutomation } from "./codemode";
@@ -40,7 +39,7 @@ describe("executeWorkflowCodemodeAutomation", () => {
   test("exposes Backoffice runtime tools to workflow codemode automations", async () => {
     const calls: unknown[] = [];
     const event: AutomationEvent = {
-      id: "event-workflow-list-hook-scopes",
+      id: "event-workflow-read-store",
       scopeRestriction: null,
       allocation: UNALLOCATED,
       scope: { kind: "org", orgId: "org-1", jurisdiction: null },
@@ -66,17 +65,23 @@ describe("executeWorkflowCodemodeAutomation", () => {
           remote,
           ...withRunContextInSteps(
             createAutomationContext(event, {
-              backofficeRuntime: createRecordingBackofficeRuntime(calls),
+              runtime: {
+                ...createUnusedAutomationRuntime(),
+                get: async (input) => {
+                  calls.push(input);
+                  return storedEntry;
+                },
+              },
             }),
           ),
           program: inlineWorkflowProgram({
             filename: "/workflow.js",
             modules: {},
             code: `defineWorkflow(
-            { name: "list-hook-scopes" },
+            { name: "read-store" },
             async (event, step) => {
-              return await step.do("list hook scopes", async () => ({
-                hookScopes: await hooks.scopesList(),
+              return await step.do("read the store", async () => ({
+                entry: await store.get({ key: "greeting" }),
                 eventId: event.id,
               }));
             },
@@ -93,7 +98,7 @@ describe("executeWorkflowCodemodeAutomation", () => {
 
     const instanceId = await harness.createInstance("WORKFLOW", {
       id: "codemode-workflow-capabilities-test-1",
-      remoteWorkflowName: "list-hook-scopes",
+      remoteWorkflowName: "read-store",
       params: { automationEvent: event },
     });
     await harness.runUntilIdle({
@@ -105,11 +110,11 @@ describe("executeWorkflowCodemodeAutomation", () => {
     await expect(harness.getStatus("WORKFLOW", instanceId)).resolves.toMatchObject({
       status: "complete",
       output: {
-        hookScopes: [uploadHookScope],
-        eventId: "event-workflow-list-hook-scopes",
+        entry: storedEntry,
+        eventId: "event-workflow-read-store",
       },
     });
-    expect(calls).toEqual(["listHookScopes"]);
+    expect(calls).toEqual([{ key: "greeting" }]);
   });
 
   test("rejects persisted capability grants outside the execution actor chain", async () => {
@@ -240,7 +245,6 @@ describe("executeWorkflowCodemodeAutomation", () => {
 
 type AutomationContextOptions = {
   runtime?: AutomationRuntime;
-  backofficeRuntime?: BackofficeCapabilitiesRuntime;
   otpRuntime?: AutomationRuntimeHostContext["otp"]["runtime"];
   piRuntime?: NonNullable<AutomationRuntimeHostContext["pi"]>["runtime"] | null;
   binding?: Partial<AutomationRuntimeHostContext["automation"]["binding"]>;
@@ -256,7 +260,6 @@ const createAutomationContext = (
   return {
     ...EMPTY_BASH_HOST_CONTEXT,
     stateBackend: createTestStateBackend(),
-    backoffice: options.backofficeRuntime ? { runtime: options.backofficeRuntime } : null,
     automation: {
       event,
       orgId: event.scope.kind === "org" ? event.scope.orgId : undefined,
@@ -303,32 +306,9 @@ const createUnusedAutomationRuntime = (): AutomationRuntime => ({
   },
 });
 
-const uploadHookScope = {
-  id: "upload",
-  label: "Upload",
-  capabilityId: "upload",
-  capabilityLabel: "Upload",
-  kind: "system" as const,
-  configured: true,
-  healthy: true,
+const storedEntry = {
+  key: "greeting",
+  value: "hello",
+  description: null,
+  category: [],
 };
-
-const createRecordingBackofficeRuntime = (calls: unknown[]): BackofficeCapabilitiesRuntime =>
-  new Proxy(
-    {
-      listHookScopes: async () => {
-        calls.push("listHookScopes");
-        return [uploadHookScope];
-      },
-    },
-    {
-      get(target, property: string) {
-        if (property in target) {
-          return target[property as keyof typeof target];
-        }
-        return async () => {
-          throw new Error(property + " should not be called in this test.");
-        };
-      },
-    },
-  ) as BackofficeCapabilitiesRuntime;

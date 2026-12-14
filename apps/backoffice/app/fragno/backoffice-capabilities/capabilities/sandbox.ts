@@ -37,18 +37,7 @@ const sandboxSubjectSchema = z.object({
 export const sandboxCapability: BackofficeCapability = {
   id: "sandbox",
   label: "Sandbox",
-  objectBinding: null,
   contributions: {
-    connection: {
-      getStatus: async ({ config }) => ({
-        id: "sandbox",
-        label: "Sandbox",
-        kind: "connection",
-        configured: config.bindings.sandbox && config.bindings.automations,
-        config: { configurationScope: "environment" },
-        nextSteps: ["Configure Cloudflare Sandbox and Automations bindings."],
-      }),
-    },
     eventSources: [
       {
         source: "sandbox",
@@ -57,7 +46,6 @@ export const sandboxCapability: BackofficeCapability = {
       },
     ],
     actionProviders: ["sandbox"],
-    hookScopes: [],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

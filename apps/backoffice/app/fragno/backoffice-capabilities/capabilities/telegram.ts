@@ -1,16 +1,8 @@
 import { telegramAttachmentSchema } from "@fragno-dev/telegram-fragment/types";
-import type { BackofficeOrganizationContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
-import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import type { AutomationExternalEntityDefinition } from "@/fragno/automation/contracts";
-import type {
-  BackofficeCapability,
-  ConnectionStatus,
-} from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
-
-import type { TelegramAdminConfigResponse } from "../../../../workers/telegram-object";
+import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
 
 const AUTOMATION_SOURCE = "telegram" as const;
 const AUTOMATION_EVENT_MESSAGE_RECEIVED = "message.received" as const;
@@ -87,42 +79,10 @@ const telegramMessageReceivedActorSchema = z.object({
   role: z.literal("initiator"),
 });
 
-const connectionStatusIdentity = {
+export const telegramCapability: BackofficeCapability = {
   id: "telegram",
   label: "Telegram",
-  kind: "connection",
-} as const;
-const getTelegramDo = (
-  objects: BackofficeObjectRegistry,
-  organization: BackofficeOrganizationContextScope,
-) => objects.telegram.for(organization);
-
-const toTelegramStatus = (response: TelegramAdminConfigResponse): ConnectionStatus => {
-  if (!response.configured) {
-    return {
-      ...connectionStatusIdentity,
-      configured: false,
-      missing: ["botToken"],
-    };
-  }
-
-  return {
-    ...connectionStatusIdentity,
-    configured: true,
-    config: response.config,
-    ...(response.webhook ? { verification: response.webhook } : {}),
-  };
-};
-
-export const telegramCapability: BackofficeCapability = {
-  id: connectionStatusIdentity.id,
-  label: connectionStatusIdentity.label,
-  objectBinding: null,
   contributions: {
-    connection: {
-      getStatus: async ({ objects, organization }) =>
-        toTelegramStatus(await getTelegramDo(objects, organization).commands.getAdminConfig()),
-    },
     eventSources: [
       {
         source: AUTOMATION_SOURCE,
@@ -131,14 +91,6 @@ export const telegramCapability: BackofficeCapability = {
       },
     ],
     actionProviders: ["integrations"],
-    hookScopes: [
-      {
-        id: "telegram",
-        label: "Telegram",
-        getRepository: ({ objects, organization }) =>
-          createDurableHookRepositoryFromCommands(getTelegramDo(objects, organization).commands),
-      },
-    ],
     skillPaths: [],
     externalEntities: [
       telegramAutomationExternalEntities.user,

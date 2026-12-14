@@ -9,11 +9,7 @@ import { entitlementDefinitions, entitlementKeySchema } from "@/fragno/entitleme
 import { featureFlagKeySchema } from "@/fragno/feature-flags/definitions";
 import type { OverrideKind } from "@/fragno/overrides/definition";
 
-import type {
-  AutomationCommandExecutionResult,
-  AutomationCommandOutputOptions,
-} from "../automation-types";
-import { defineCliArgsParser } from "../bash-cli";
+import { defineCliArgsParser, formatted } from "../bash-cli";
 import { defineBackofficeRuntimeTool } from "../runtime-tools";
 import { requireSystemAdminRuntime, type AdminSystemToolContext } from "./admin-system-runtime";
 
@@ -50,12 +46,6 @@ const keyOption = {
   description: "The key, as list shows it",
 };
 const stringArg = { kind: "string", required: true } as const;
-
-/** Terminal output reads as text unless JSON was asked for. */
-function formatted<TData>(render: (data: TData) => string) {
-  return (data: TData, options: AutomationCommandOutputOptions): AutomationCommandExecutionResult =>
-    options.format === "json" || options.print ? { data } : { data, stdout: `${render(data)}\n` };
-}
 
 function parseScope(scope: string) {
   return parseBackofficeScopeSegment(scope, backofficePublicScopeCodec);

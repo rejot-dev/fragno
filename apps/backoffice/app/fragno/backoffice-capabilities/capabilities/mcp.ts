@@ -2,7 +2,6 @@ import { backofficeRoutableScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
 const AUTOMATION_SOURCE = "mcp" as const;
 const AUTOMATION_EVENT_SERVER_CONFIGURATION_CHANGED = "server.configuration.changed" as const;
@@ -23,19 +22,9 @@ const mcpServerConfigurationSubjectSchema = z
 export const mcpCapability: BackofficeCapability = {
   id: "mcp",
   label: "MCP",
-  objectBinding: "MCP",
   contributions: {
-    connection: null,
     eventSources: [],
     actionProviders: ["integrations"],
-    hookScopes: [
-      {
-        id: "mcp",
-        label: "MCP",
-        getRepository: ({ objects, scope }) =>
-          createDurableHookRepositoryFromCommands(objects.mcp.for(scope).commands),
-      },
-    ],
     skillPaths: ["skills/configuring-integrations/SKILL.md"],
     externalEntities: [],
     automationEvents: [

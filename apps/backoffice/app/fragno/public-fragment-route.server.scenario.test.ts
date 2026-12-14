@@ -8,6 +8,7 @@ import {
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { apiPublicRoute } from "@/routes/api/api-route.server";
 import { mcpPublicRoute } from "@/routes/api/mcp-route.server";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
@@ -198,8 +199,8 @@ test("public API webhook scope aliases deliver to the same SQLite-backed endpoin
               assert.equal(denied.status, 401);
             }
 
-            const queue = await api.commands.getDurableHookQueue();
-            expect(queue.items.filter((hook) => hook.hookName === "onWebhookReceived")).toEqual(
+            const received = await queuedHooksWithPayloads(api.commands, "onWebhookReceived");
+            expect(received).toEqual(
               expect.arrayContaining(
                 scopeSpellings.map((_, index) =>
                   expect.objectContaining({
@@ -211,10 +212,7 @@ test("public API webhook scope aliases deliver to the same SQLite-backed endpoin
                 ),
               ),
             );
-            assert.equal(
-              queue.items.filter((hook) => hook.hookName === "onWebhookReceived").length,
-              scopeSpellings.length,
-            );
+            assert.equal(received.length, scopeSpellings.length);
           },
         ),
       ],

@@ -4,7 +4,6 @@ import { backofficeContextScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { createDurableHookRepositoryFromCommands } from "@/fragno/durable-hook-command-repository";
 
 export const CODEMODE_AUTOMATION_SOURCE = "codemode" as const;
 export const CODEMODE_AUTOMATION_EVENT_RUN_FAILED = "run.failed" as const;
@@ -30,9 +29,7 @@ const runSubjectSchema = z.object({
 export const codemodeCapability: BackofficeCapability = {
   id: "codemode",
   label: "Codemode",
-  objectBinding: "CODEMODE",
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: CODEMODE_AUTOMATION_SOURCE,
@@ -41,14 +38,6 @@ export const codemodeCapability: BackofficeCapability = {
       },
     ],
     actionProviders: [],
-    hookScopes: [
-      {
-        id: "codemode",
-        label: "Codemode",
-        getRepository: ({ objects, scope }) =>
-          createDurableHookRepositoryFromCommands(objects.codemode.for(scope).commands),
-      },
-    ],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

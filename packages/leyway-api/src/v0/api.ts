@@ -7,7 +7,6 @@ import { billingOperations } from "./billing";
 import { blobsOperations } from "./blobs";
 import { eventsOperations } from "./events";
 import { feedbackOperations } from "./feedback";
-import { hooksOperations } from "./hooks";
 import { identityOperations } from "./identity";
 import { integrationsOperations } from "./integrations";
 import { javascriptOperations } from "./javascript";
@@ -38,7 +37,6 @@ export const backofficeApiV0 = {
     ...blobsOperations,
     ...eventsOperations,
     ...feedbackOperations,
-    ...hooksOperations,
     ...identityOperations,
     ...integrationsOperations,
     ...javascriptOperations,

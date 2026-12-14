@@ -312,7 +312,7 @@ test("a webhook endpoint is set up, proves deliveries, and disconnects through i
             "connection.ready",
           ]);
         }),
-        then.hooks.noFailed({ orgId, fragments: ["api", "automations"] }),
+        then.hooks.noFailed({ orgId, objects: ["api", "automations"] }),
       ],
     }),
   );
@@ -420,8 +420,8 @@ test("an endpoint's deliveries are reclassified into its own cataloged events", 
             });
           },
         ),
-        then.hooks.noPending({ orgId, fragments: ["api", "automations"] }),
-        then.hooks.noFailed({ orgId, fragments: ["api", "automations"] }),
+        then.hooks.noPending({ orgId, objects: ["api", "automations"] }),
+        then.hooks.noFailed({ orgId, objects: ["api", "automations"] }),
       ],
     }),
   );

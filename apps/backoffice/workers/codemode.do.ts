@@ -73,6 +73,10 @@ export class Codemode extends DurableObject<CloudflareEnv> implements CodemodeCo
     return this.#object.getDurableHook(hookId);
   }
 
+  failDurableHook(hookId: string) {
+    return this.#object.failDurableHook(hookId);
+  }
+
   async wakeDurableHooks() {
     await this.#object.wakeDurableHooks();
   }

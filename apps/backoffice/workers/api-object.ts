@@ -20,6 +20,7 @@ import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-ser
 import { createApiServer, type ApiConfig, type ApiFragment } from "@/fragno/api";
 import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 import {
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
   type DurableHookQueueOptions,
@@ -249,6 +250,10 @@ export class ApiObject extends RpcTarget implements ApiCommands {
 
   async getDurableHook(hookId: string) {
     return await loadDurableHook(await this.#scopedRuntime.getRuntime(), hookId);
+  }
+
+  async failDurableHook(hookId: string) {
+    return await failDurableHook(await this.#scopedRuntime.getRuntime(), hookId);
   }
 
   async wakeDurableHooks() {

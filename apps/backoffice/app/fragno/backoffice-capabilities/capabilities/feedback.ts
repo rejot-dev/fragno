@@ -45,9 +45,7 @@ const example = {
 export const feedbackCapability: BackofficeCapability = {
   id: "feedback",
   label: "Feedback",
-  objectBinding: null,
   contributions: {
-    connection: null,
     eventSources: [
       {
         source: FEEDBACK_AUTOMATION_SOURCE,
@@ -57,7 +55,6 @@ export const feedbackCapability: BackofficeCapability = {
       },
     ],
     actionProviders: [],
-    hookScopes: [],
     skillPaths: [],
     externalEntities: [],
     automationEvents: [

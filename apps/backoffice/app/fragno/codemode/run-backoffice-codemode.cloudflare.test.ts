@@ -765,6 +765,7 @@ const createScopedMcpRuntimeServices = (
       commands: {
         getDurableHookQueue: async () => ({}) as never,
         getDurableHook: async () => null,
+        failDurableHook: async () => "not_found",
         wakeDurableHooks: async () => {},
       },
       http: {

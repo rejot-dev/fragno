@@ -127,7 +127,31 @@ type DurableHookRetry =
   | { status: "not_failed" }
   | { status: "not_found" };
 
+/**
+ * Whether `failHook` stopped a hook. `not_found` also covers a hook of another namespace, which the
+ * caller may not touch.
+ */
+type DurableHookFailure =
+  | { status: "failed"; hookId: FragnoId }
+  | { status: "not_active" }
+  | { status: "not_found" };
+
 const DEFAULT_HOOKS_PAGE_SIZE = 50;
+/** Every hook column but the payload, which can be large: pages list hooks to inspect them. */
+const HOOK_PAGE_COLUMNS = [
+  "id",
+  "namespace",
+  "hookName",
+  "status",
+  "attempts",
+  "maxAttempts",
+  "lastAttemptAt",
+  "nextRetryAt",
+  "error",
+  "createdAt",
+  "nonce",
+  "propagationContext",
+] as const;
 /** Each claim deletes at most this many expired hooks, so a backlog drains across claims. */
 const COMPLETED_HOOKS_DELETED_PER_CLAIM = 100;
 
@@ -576,6 +600,37 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
       },
 
       /**
+       * Stops a pending or processing hook for good, recording `error` as the reason, so it is not
+       * claimed again until `retryFailedHook` queues it. An attempt still running loses: its outcome
+       * no longer commits, and the hooks it was claimed with are recovered as stuck.
+       */
+      failHook(namespace: string, hookId: string, error: string) {
+        return this.serviceTx(internalSchema, { name: "internal.hooks.fail" })
+          .retrieve((uow) =>
+            uow.findFirst("fragno_hooks", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", hookId)),
+            ),
+          )
+          .transformRetrieve(([hook]): DurableHookFailure => {
+            if (!hook || hook.namespace !== namespace) {
+              return { status: "not_found" };
+            }
+            return hook.status === "pending" || hook.status === "processing"
+              ? { status: "failed", hookId: hook.id }
+              : { status: "not_active" };
+          })
+          .mutate(({ uow, retrieveResult: failure }): DurableHookFailure["status"] => {
+            if (failure.status === "failed") {
+              uow.update("fragno_hooks", failure.hookId, (b) =>
+                b.set({ status: "failed", nextRetryAt: null, error }).check(),
+              );
+            }
+            return failure.status;
+          })
+          .build();
+      },
+
+      /**
        * Get a hook event by ID (for testing/verification purposes).
        */
       getHookById(eventId: FragnoId) {
@@ -590,7 +645,8 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
       },
 
       /**
-       * Get hook events for a namespace in newest-first order with pagination.
+       * Get hook events for a namespace in newest-first order with pagination, without their
+       * payloads; `getHookById` reads one with its payload.
        */
       getHooksByNamespacePage(
         namespace: string,
@@ -604,6 +660,40 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
               const query = b
                 .whereIndex("idx_namespace_created_at", (eb) => eb("namespace", "=", namespace))
                 .orderByIndex("idx_namespace_created_at", "desc")
+                .select(HOOK_PAGE_COLUMNS)
+                .pageSize(pageSize);
+
+              return options.cursor ? query.after(options.cursor) : query;
+            }),
+          )
+          .transformRetrieve(([page]) => ({
+            items: page.items.map(mapHookRecord),
+            cursor: page.cursor,
+            hasNextPage: page.hasNextPage,
+          }))
+          .build();
+      },
+
+      /**
+       * Get hook events of one status for a namespace, most recently attempted first, with
+       * pagination, without their payloads; `getHookById` reads one with its payload.
+       */
+      getHooksByStatusPage(
+        namespace: string,
+        status: HookStatus,
+        options: { cursor?: Cursor | string; pageSize?: number } = {},
+      ) {
+        const pageSize = resolveHookPageSize(options.pageSize);
+
+        return this.serviceTx(internalSchema, { name: "internal.hooks.listStatusPage" })
+          .retrieve((uow) =>
+            uow.findWithCursor("fragno_hooks", (b) => {
+              const query = b
+                .whereIndex("idx_namespace_status_last_attempt", (eb) =>
+                  eb.and(eb("namespace", "=", namespace), eb("status", "=", status)),
+                )
+                .orderByIndex("idx_namespace_status_last_attempt", "desc")
+                .select(HOOK_PAGE_COLUMNS)
                 .pageSize(pageSize);
 
               return options.cursor ? query.after(options.cursor) : query;

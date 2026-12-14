@@ -8,6 +8,7 @@ import {
   type UploadCommands,
 } from "@/backoffice-runtime/object-registry";
 import {
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
   type DurableHookQueueOptions,
@@ -82,6 +83,11 @@ export class UploadObject implements UploadCommands {
   async getDurableHook(hookId: string) {
     await this.#initialization;
     return await loadDurableHook(this.#getFragment(), hookId);
+  }
+
+  async failDurableHook(hookId: string) {
+    await this.#initialization;
+    return await failDurableHook(this.#getFragment(), hookId);
   }
 
   async wakeDurableHooks() {

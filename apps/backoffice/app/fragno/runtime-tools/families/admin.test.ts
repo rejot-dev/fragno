@@ -77,6 +77,18 @@ describe("admin runtime tools", () => {
       listOverrides: async () => {
         throw new Error("unexpected override listing");
       },
+      listDurableHooks: async () => {
+        throw new Error("unexpected durable hook listing");
+      },
+      getDurableHook: async () => {
+        throw new Error("unexpected durable hook read");
+      },
+      failDurableHook: async () => {
+        throw new Error("unexpected durable hook failure");
+      },
+      wakeDurableHooks: async () => {
+        throw new Error("unexpected durable hook wake");
+      },
       getOverride: async () => {
         throw new Error("unexpected override read");
       },

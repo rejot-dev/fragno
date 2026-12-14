@@ -35,6 +35,7 @@ vi.mock("@/fragno/telegram", () => ({
 vi.mock("@/fragno/durable-hooks", () => ({
   loadDurableHookQueue: loadDurableHookQueueMock,
   loadDurableHook: loadDurableHookMock,
+  failDurableHook: vi.fn(),
   createUnconfiguredDurableHookQueueResponse: () => ({
     configured: false,
     hooksEnabled: false,

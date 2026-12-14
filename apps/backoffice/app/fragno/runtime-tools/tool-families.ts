@@ -17,7 +17,6 @@ import {
   automationStoreToolFamily,
   type AutomationStoreRuntime,
 } from "./families/automations-bindings";
-import { hooksToolFamily, type DurableHooksRuntime } from "./families/automations-durable-hooks";
 import {
   automationIdentityToolFamily,
   type AutomationIdentityRuntime,
@@ -31,10 +30,6 @@ import {
   type AutomationWorkflowRuntime,
   type WorkflowRunPresenter,
 } from "./families/automations-workflow";
-import {
-  backofficeCapabilitiesToolFamily,
-  type BackofficeCapabilitiesRuntime,
-} from "./families/backoffice-capabilities";
 import { billingToolFamily, type BillingRuntime } from "./families/billing";
 import {
   billingScopeUsageToolFamily,
@@ -98,12 +93,10 @@ export type CoreBackofficeRuntimeMap = {
   artifacts?: ArtifactsRuntime;
   billing?: BillingRuntime;
   billingScopeUsage?: BillingScopeUsageRuntime;
-  backoffice?: BackofficeCapabilitiesRuntime;
   integrations: IntegrationsRuntime | undefined;
   automations?: AutomationStoreRuntime & AutomationRouterRuntime;
   identity?: AutomationIdentityRuntime;
   workflow?: AutomationWorkflowRuntime;
-  durableHooks?: DurableHooksRuntime;
   event?: EventRuntime;
   eventCatalog?: EventCatalogRuntime;
   feedback?: FeedbackRuntime;
@@ -136,13 +129,11 @@ export const runtimeToolFamilies = [
   adminMarketplacePublicationToolFamily,
   organizationToolFamily,
   appsToolFamily,
-  backofficeCapabilitiesToolFamily,
   integrationsToolFamily,
   automationStoreToolFamily,
   automationIdentityToolFamily,
   automationRouterToolFamily,
   automationWorkflowToolFamily,
-  hooksToolFamily,
   eventFireToolFamily,
   eventReadToolFamily,
   eventRetryToolFamily,

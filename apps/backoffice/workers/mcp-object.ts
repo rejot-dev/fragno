@@ -18,6 +18,7 @@ import {
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 import {
+  failDurableHook,
   loadDurableHook,
   loadDurableHookQueue,
   type DurableHookQueueOptions,
@@ -187,6 +188,10 @@ export class McpObject extends RpcTarget implements McpCommands {
 
   async getDurableHook(hookId: string) {
     return await loadDurableHook(await this.#scopedRuntime.getRuntime(), hookId);
+  }
+
+  async failDurableHook(hookId: string) {
+    return await failDurableHook(await this.#scopedRuntime.getRuntime(), hookId);
   }
 
   async wakeDurableHooks() {

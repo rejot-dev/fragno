@@ -20,6 +20,8 @@ import {
 } from "@/fragno/automation/scenario";
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
 import { runBackofficeCodemode } from "@/fragno/codemode/execute";
+import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
+import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { executeBackofficeRuntimeTool } from "@/fragno/runtime-tools/runtime-tools";
@@ -116,10 +118,11 @@ describe("project runtime scenarios", () => {
                 archivedAt: null,
               },
             ]);
-            const queue = await ctx.runtime.objects.automations
-              .for(organization)
-              .commands.getDurableHookQueue("automation");
-            expect(queue.items).toEqual(
+            const ingested = await queuedHooksWithPayloads(
+              durableHookObjectCommands(ctx.runtime.objects, "automations", organization),
+              "internalIngestEvent",
+            );
+            expect(ingested).toEqual(
               expect.arrayContaining([
                 expect.objectContaining({
                   hookName: "internalIngestEvent",

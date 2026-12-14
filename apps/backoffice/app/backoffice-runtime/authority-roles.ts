@@ -92,7 +92,6 @@ const PERSONAL_WORKSPACE_PERMISSION_DECISIONS = {
   // Replies from the person's own address; routes that read their mail get it only when granted.
   email: { send: "grant" },
   events: { emit: "grant", manage: "grant", read: "grant", route: "deny" },
-  hooks: { read: "grant" },
   identity: { link: "deny", bind: "deny", read: "grant", resolve: "deny", revoke: "deny" },
   integrations: { read: "grant", manage: "grant", execute: "grant" },
   internal: { manage: "deny" },
@@ -149,7 +148,6 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
     connections: { manage: "grant", read: "grant" },
     email: { send: "grant" },
     events: { emit: "grant", manage: "grant", read: "grant", route: "grant" },
-    hooks: { read: "grant" },
     identity: { link: "grant", bind: "grant", read: "grant", resolve: "grant", revoke: "grant" },
     integrations: { read: "grant", manage: "grant", execute: "grant" },
     internal: { manage: "grant" },
@@ -193,7 +191,6 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
     connections: { manage: "grant", read: "grant" },
     email: { send: "grant" },
     events: { emit: "grant", manage: "grant", read: "grant", route: "grant" },
-    hooks: { read: "grant" },
     // Binding or revoking an external identity for an arbitrary user lets the caller act as them.
     identity: { link: "grant", bind: "deny", read: "grant", resolve: "grant", revoke: "deny" },
     integrations: { read: "grant", manage: "grant", execute: "grant" },
@@ -237,7 +234,6 @@ export const USER_AUTHORITY_ROLE_PERMISSION_DECISIONS = {
     connections: { manage: "deny", read: "deny" },
     email: { send: "deny" },
     events: { emit: "deny", manage: "deny", read: "grant", route: "deny" },
-    hooks: { read: "grant" },
     identity: { link: "deny", bind: "deny", read: "grant", resolve: "deny", revoke: "deny" },
     integrations: { read: "deny", manage: "deny", execute: "deny" },
     internal: { manage: "deny" },

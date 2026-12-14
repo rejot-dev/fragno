@@ -31,6 +31,10 @@ export class Mcp extends DurableObject<CloudflareEnv> implements McpCommands {
     return await this.#object.getDurableHook(hookId);
   }
 
+  async failDurableHook(hookId: string) {
+    return await this.#object.failDurableHook(hookId);
+  }
+
   async wakeDurableHooks() {
     await this.#object.wakeDurableHooks();
   }
