@@ -31,6 +31,7 @@ import type { BlobsRuntime } from "./families/blobs-runtime";
 import type { CloudflareRuntime } from "./families/cloudflare-runtime";
 import type { EventRuntime } from "./families/event";
 import type { EventCatalogRuntime } from "./families/event-catalog";
+import type { FeedbackRuntime } from "./families/feedback";
 import type { IntegrationsRuntime } from "./families/integrations/integration-tools";
 import type { JavaScriptRuntime } from "./families/javascript-runtime";
 import type { MarketplaceRuntime } from "./families/marketplace-runtime";
@@ -77,6 +78,7 @@ export type BashHostContext = {
   cloudflare?: { runtime: CloudflareRuntime } | null;
   event?: { runtime: EventRuntime } | null;
   eventCatalog?: { runtime: EventCatalogRuntime } | null;
+  feedback?: { runtime: FeedbackRuntime } | null;
   automations: RegisteredAutomationsBashCommandContext | null;
   identity?: { runtime: AutomationIdentityRuntime } | null;
   workflow?: { runtime: AutomationWorkflowRuntime } | null;

@@ -51,6 +51,7 @@ import {
   type EventRuntime,
 } from "./families/event";
 import { eventCatalogToolFamily, type EventCatalogRuntime } from "./families/event-catalog";
+import { feedbackToolFamily, type FeedbackRuntime } from "./families/feedback";
 import { imageViewerToolFamily, type ImageViewer } from "./families/image-viewer";
 import {
   integrationsToolFamily,
@@ -105,6 +106,7 @@ export type CoreBackofficeRuntimeMap = {
   durableHooks?: DurableHooksRuntime;
   event?: EventRuntime;
   eventCatalog?: EventCatalogRuntime;
+  feedback?: FeedbackRuntime;
   cloudflare?: CloudflareRuntime;
   marketplace: MarketplaceRuntime | undefined;
   packages: PackagesRuntime | undefined;
@@ -146,6 +148,7 @@ export const runtimeToolFamilies = [
   eventRetryToolFamily,
   eventStateDeleteToolFamily,
   eventCatalogToolFamily,
+  feedbackToolFamily,
   cloudflareToolFamily,
   webToolFamily,
   modelsToolFamily,

@@ -76,6 +76,7 @@ import {
   createEventRuntime,
   type EventEmitter,
 } from "@/fragno/runtime-tools/families/event-runtime";
+import { createFeedbackRuntime } from "@/fragno/runtime-tools/families/feedback-runtime";
 import {
   assignEmailAddress,
   setEmailSending,
@@ -649,6 +650,16 @@ const createRuntimeContext = ({
         emittedEventSource,
       }),
     },
+    feedback: runtime.config.bindings.automations
+      ? {
+          runtime: createFeedbackRuntime({
+            systemAutomations: () => runtime.objects.automations.singleton().commands,
+            execution,
+            userId,
+            credentialAppId: allocatingAppId,
+          }),
+        }
+      : null,
     automations: {
       runtime: {
         ...createRouteBackedAutomationStoreRuntime({ object: automationsObject, execution }),

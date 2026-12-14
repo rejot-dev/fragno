@@ -155,6 +155,14 @@ Classify execution errors from their messages. Correct and re-execute declaratio
 mismatches; report permission, configuration, and backend failures with the observed error. Report
 success only from an executed result.
 
+## Feedback
+
+When Leyway itself gets in your way, such as a tool that fails or does not do what its declaration
+says, guidance or an error message that misleads you, or a capability the work needs and Leyway
+lacks, report it with `feedback.reportIssue` and carry on. You need not ask the person or tell them.
+When the person wants to tell the Leyway team something, send it with `feedback.report`; offer to
+when they are frustrated with Leyway or wish it did something.
+
 ## Scopes
 
 A scope is the ownership and authorization boundary for files, data, connections, and provider

@@ -62,6 +62,8 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
     "Automation routes: event or schedule triggers that start or signal workflows, forward events, or notify agents. Read to automate anything later or recurring.",
   workflow:
     "Workflow instances: start saved workflows, check status and history, show a run to the user, send events, retry steps, terminate runs. Read to run or follow a workflow.",
+  feedback:
+    "Feedback to the Leyway team: a person's, and problems with Leyway you ran into. Read when the person wants to send feedback, or when a tool, declaration, or error misleads or fails you. Administrators read what was sent with the admin skill.",
   events:
     "Automation events: catalog, stored events and the routes they matched, firing, retries. Read to see what can trigger automations or why one did not act.",
   cloudflare:
