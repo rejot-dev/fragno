@@ -23,7 +23,7 @@ export function createCloudflarePostHogTelemetry(
   env: CloudflarePostHogTelemetryEnv,
   state: Pick<DurableObjectState, "waitUntil">,
 ): BackofficeTelemetry {
-  let batch: BackofficeTelemetrySignal[] | null = null;
+  let batch: { signals: BackofficeTelemetrySignal[]; delivery: Promise<void> } | null = null;
 
   async function deliver(signals: BackofficeTelemetrySignal[]) {
     let client: PostHog | null;
@@ -45,15 +45,27 @@ export function createCloudflarePostHogTelemetry(
     await shutdownCloudflarePostHog(client);
   }
 
+  /** Adds the signal to the batch being prepared, or starts one, and returns its delivery. */
+  function enqueue(signal: BackofficeTelemetrySignal): Promise<void> {
+    if (batch) {
+      batch.signals.push(signal);
+      return batch.delivery;
+    }
+    const signals = [signal];
+    const delivery = deliver(signals).catch(() => {
+      console.warn("PostHog telemetry delivery failed.");
+    });
+    batch = { signals, delivery };
+    state.waitUntil(delivery);
+    return delivery;
+  }
+
   return {
     record(signal) {
-      if (batch) {
-        batch.push(signal);
-        return;
-      }
-      const signals = [signal];
-      batch = signals;
-      state.waitUntil(deliver(signals));
+      void enqueue(signal);
+    },
+    async deliver(signal) {
+      await enqueue(signal);
     },
   };
 }

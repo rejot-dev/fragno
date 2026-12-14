@@ -201,9 +201,10 @@ export interface DurableHooksInstrumentation {
   /**
    * Observe hooks that sat in `processing` past the stuck-processing timeout, after they are moved
    * back to `pending`: their attempt died with its runtime, such as an alarm that ran out of memory.
-   * Errors thrown here are logged and do not change the recovery.
+   * The re-claimed hooks run once a returned promise settles, so an observer can report them before
+   * they take the runtime down again. Errors thrown here are logged and do not change the recovery.
    */
-  observeStuckProcessingHooks?(info: StuckHookProcessingInfo): void;
+  observeStuckProcessingHooks?(info: StuckHookProcessingInfo): void | Promise<void>;
 }
 
 /**
@@ -712,7 +713,7 @@ export async function processHooks<THooks extends HooksMap>(
       });
     }
     try {
-      config.instrumentation?.observeStuckProcessingHooks?.(info);
+      await config.instrumentation?.observeStuckProcessingHooks?.(info);
     } catch (error) {
       DurableHooksLogger.error("Error calling observeStuckProcessingHooks", {
         namespace,

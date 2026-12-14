@@ -56,7 +56,7 @@ const runOutboxHarness = async <TResult>(
     >({
       name: "OutboxHarness",
       configuredObjectLifecycle: noOpBackofficeConfiguredObjectLifecycle,
-      telemetry: { record() {} },
+      telemetry: { record() {}, async deliver() {} },
       state,
       env: env as unknown as CloudflareEnv,
       configKey: "outbox-harness-config",
