@@ -607,6 +607,7 @@ function ConnectCatalog({
       label="Sources to connect"
       items={items}
       leadingCategoryIds={LEADING_CATEGORY_IDS}
+      scrollsToExpanded
       expanded={
         open === null
           ? null

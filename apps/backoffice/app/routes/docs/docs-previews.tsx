@@ -1,4 +1,8 @@
 import {
+  ChatAssistantMessage,
+  ChatUserMessage,
+} from "@fragno-private/design-system/agents/chat-message";
+import {
   type AppPreviewAgentWork,
   AppPreviewTurn,
   type AppPreviewTurnProgress,
@@ -13,6 +17,7 @@ import {
   AppPreviewRecentActivityPanel,
 } from "@fragno-private/design-system/app-preview/app-preview-pages";
 import { AppPreviewPlayer } from "@fragno-private/design-system/app-preview/app-preview-player";
+import { AppPreviewPointer } from "@fragno-private/design-system/app-preview/app-preview-pointer";
 import {
   type AppPreviewDrawer,
   type AppPreviewFocus,
@@ -21,7 +26,15 @@ import {
   appPreviewOrganizationTopBar,
 } from "@fragno-private/design-system/app-preview/app-preview-shell";
 import { ScreenFrame } from "@fragno-private/design-system/app-preview/screen-frame";
+import asanaUrl from "@fragno-private/design-system/connection-icons/asana.svg?url";
+import notionUrl from "@fragno-private/design-system/connection-icons/notion.svg?url";
+import stripeUrl from "@fragno-private/design-system/connection-icons/stripe.svg?url";
+import { ActionItem } from "@fragno-private/design-system/controls/action-item";
 import { IconButton } from "@fragno-private/design-system/controls/button";
+import {
+  SourceCatalog,
+  type SourceCatalogItem,
+} from "@fragno-private/design-system/controls/source-catalog";
 import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
 import { Icon } from "@fragno-private/design-system/icon";
 import { type ReactNode, useState } from "react";
@@ -943,5 +956,387 @@ export function ManagedScopeMenuPreview() {
         <AppPreviewRecentActivityPanel activity={EARLIER_ACTIVITY} now={NOW} />
       </AppPreviewShell>
     </DocsScreen>
+  );
+}
+
+// The Integrations page's example: Acme connects its Stripe account. Stripe signs in with a key
+// rather than OAuth here, so the assistant sets it up, and the card then offers a workflow on it.
+
+const CONNECTED = { id: "connected", label: "Connected" };
+const POPULAR = { id: "popular", label: "Popular" };
+const DEVELOPER_TOOLS = { id: "developer_tools", label: "Developer Tools" };
+const FINANCE = { id: "finance", label: "Finance" };
+const PRODUCTIVITY = { id: "productivity", label: "Productivity" };
+
+// A few of Acme's sources, their descriptions cut short to fit the screen's narrow cards. The
+// services Leyway connects itself lead as Popular; the rest follow by category, alphabetically. The
+// screen shows little of a long catalog, so Stripe's Finance comes right after Popular, and its open
+// card stays in view.
+const OTHER_SOURCES: readonly SourceCatalogItem[] = [
+  {
+    id: "webhook",
+    label: "Inbound webhook",
+    description: "Receives webhooks.",
+    icon: { kind: "symbol", name: "zap" },
+    categories: [POPULAR, DEVELOPER_TOOLS],
+    status: null,
+    to: "#webhook",
+  },
+  {
+    id: "mcp",
+    label: "MCP server",
+    description: "Remote MCP tools.",
+    icon: { kind: "symbol", name: "cpu" },
+    categories: [POPULAR, DEVELOPER_TOOLS],
+    status: null,
+    to: "#mcp",
+  },
+  {
+    id: "notion",
+    label: "Notion",
+    description: "Docs and wikis.",
+    icon: { kind: "image", url: notionUrl },
+    categories: [PRODUCTIVITY],
+    status: null,
+    to: "#notion",
+  },
+  {
+    id: "asana",
+    label: "Asana",
+    description: "Tasks and projects.",
+    icon: { kind: "image", url: asanaUrl },
+    categories: [PRODUCTIVITY],
+    status: null,
+    to: "#asana",
+  },
+];
+
+function stripeSource(connected: boolean): SourceCatalogItem {
+  return {
+    id: "stripe",
+    label: "Stripe",
+    description: "Payments.",
+    icon: { kind: "image", url: stripeUrl },
+    // Once connected, it moves up into Connected, as the app's catalog lists it.
+    categories: connected ? [CONNECTED, FINANCE] : [FINANCE],
+    status: connected ? "Connected" : null,
+    to: "#stripe",
+  };
+}
+
+const STRIPE_REQUEST =
+  "Help me connect Stripe in this scope. Follow the configuring-integrations skill and choose the most appropriate way to connect it, then tell me which you chose and why.";
+
+const STRIPE_WORK: AppPreviewAgentWork = {
+  headline: "Connecting Stripe",
+  steps: [
+    {
+      icon: "search",
+      title: "Read Stripe's API docs",
+      detail: "Authentication",
+      durationMs: 1200,
+    },
+    { icon: "key", title: "Ask for a restricted key", detail: "Setup form", durationMs: 9400 },
+    { icon: "link", title: "Connect api#stripe", detail: null, durationMs: 300 },
+    { icon: "check", title: "Verify access", detail: "GET /v1/balance", durationMs: 500 },
+  ],
+};
+
+// Create a workflow names the connection and leaves the rest to the agent, which asks first. The
+// app's request goes on to the skill the agent follows; the preview shows how it starts.
+const WORKFLOW_REQUEST =
+  "I just connected Stripe (connection api#stripe) and want to build a workflow with it. Before building anything, ask me what it should do and how often it should run.";
+
+const CONNECT_COPY: Record<
+  Locale,
+  {
+    reply: ReactNode;
+    workflowReply: ReactNode;
+    chapters: readonly [string, string, string];
+    label: string;
+    caption: string;
+  }
+> = {
+  en: {
+    reply: (
+      <p>
+        Stripe is connected through its API, at{" "}
+        <code className="font-mono text-[12px]">api#stripe</code>, with the restricted key you
+        created. I chose the API because your workflows can call it directly.
+      </p>
+    ),
+    workflowReply: (
+      <p>
+        Happy to. What should it do with Stripe, for example remind customers about unpaid invoices?
+        Stripe can't tell me about new activity, so it runs on a schedule: I'd suggest every weekday
+        at 9:00, Amsterdam time.
+      </p>
+    ),
+    chapters: ["Choose a source", "The assistant connects it", "Create a workflow"],
+    label:
+      "On Acme's Integrations page, Stripe's card opens and offers Connect. The assistant opens beside the page, reads Stripe's API docs, asks for a restricted key, connects Stripe through its API, and verifies access. Stripe then moves to Connected, where its card lists the API connection and offers Create a workflow. Choosing it asks the assistant for a workflow on Stripe, and the assistant asks what it should do and suggests a schedule.",
+    caption:
+      "Connect hands the setup to the assistant, which asks only for what you have. Once connected, the card offers a workflow.",
+  },
+  nl: {
+    reply: (
+      <p>
+        Stripe is gekoppeld via de API, op <code className="font-mono text-[12px]">api#stripe</code>
+        , met de beperkte sleutel die je aanmaakte. Ik koos de API omdat je workflows die direct
+        kunnen aanroepen.
+      </p>
+    ),
+    workflowReply: (
+      <p>
+        Graag. Wat moet hij met Stripe doen, bijvoorbeeld klanten herinneren aan onbetaalde
+        facturen? Stripe kan me niet laten weten dat er iets nieuws is, dus hij draait op een
+        schema: ik stel elke werkdag om 9:00 voor, Amsterdamse tijd.
+      </p>
+    ),
+    chapters: ["Kies een bron", "De assistent koppelt hem", "Maak een workflow"],
+    label:
+      "Op de pagina Integrations van Acme opent de kaart van Stripe en biedt Connect aan. De assistent opent naast de pagina, leest de API-documentatie van Stripe, vraagt om een beperkte sleutel, koppelt Stripe via de API en controleert de toegang. Stripe verhuist dan naar Connected, waar de kaart de API-koppeling toont en Create a workflow aanbiedt. Dat vraagt de assistent om een workflow met Stripe, en de assistent vraagt wat hij moet doen en stelt een schema voor.",
+    caption:
+      "Connect geeft het opzetten aan de assistent, die alleen vraagt wat jij hebt. Eenmaal gekoppeld biedt de kaart een workflow aan.",
+  },
+};
+
+const CONNECT_CHAPTERS = [
+  { icon: "grid", durationMs: 5000 },
+  { icon: "message-square", durationMs: 8000 },
+  { icon: "share-2", durationMs: 8000 },
+] as const;
+
+// In the first chapter, when Stripe's card opens, the pointer arrives on Connect, and presses it.
+// In the second, when each of the agent's steps starts, and when it replies. In the third, when the
+// pointer arrives on Create a workflow, presses it, the request shows in the drawer, and the agent
+// answers.
+const CARD_OPENS = 1000;
+const CONNECT_POINTER = 2200;
+const CONNECT_PRESSED = 3800;
+const CONNECT_STEP_STARTS = [600, 1800, 3600, 4400];
+const CONNECT_REPLIED = 5200;
+const WORKFLOW_POINTER = 1000;
+const WORKFLOW_PRESSED = 2600;
+const WORKFLOW_ASKED = 3000;
+const WORKFLOW_ANSWERED = 4600;
+
+type ConnectScene = {
+  chapter: number;
+  /** Whether Stripe's card is open, which the first chapter starts without. */
+  open: boolean;
+  /** Whether Stripe is connected, and its card lists the connection. */
+  connected: boolean;
+  /** Where the pointer rests, on the open card's button, and whether it presses it. */
+  pointer: { pressed: boolean } | null;
+  progress: AppPreviewTurnProgress;
+  /** How far Create a workflow's request has come, after the connecting turn. */
+  workflow: "unsent" | "sent" | "answered";
+};
+
+function connectSceneAt(chapter: number, elapsed: number): ConnectScene {
+  switch (chapter) {
+    case 0:
+      return {
+        chapter,
+        open: elapsed >= CARD_OPENS,
+        connected: false,
+        pointer: elapsed >= CONNECT_POINTER ? { pressed: elapsed >= CONNECT_PRESSED } : null,
+        progress: { kind: "unsent" },
+        workflow: "unsent",
+      };
+    case 1: {
+      const replied = elapsed >= CONNECT_REPLIED;
+      return {
+        chapter,
+        open: true,
+        // The catalog reads the connection as soon as the agent saves it.
+        connected: replied,
+        pointer: null,
+        progress: replied
+          ? { kind: "answered" }
+          : elapsed >= CONNECT_STEP_STARTS[0]
+            ? { kind: "working", step: beatAt(elapsed, CONNECT_STEP_STARTS) }
+            : { kind: "sent" },
+        workflow: "unsent",
+      };
+    }
+    default:
+      return {
+        chapter,
+        open: true,
+        connected: true,
+        // The pointer leaves once the request is sent.
+        pointer:
+          elapsed >= WORKFLOW_POINTER && elapsed < WORKFLOW_ASKED
+            ? { pressed: elapsed >= WORKFLOW_PRESSED }
+            : null,
+        progress: { kind: "answered" },
+        workflow:
+          elapsed >= WORKFLOW_ANSWERED ? "answered" : elapsed >= WORKFLOW_ASKED ? "sent" : "unsent",
+      };
+  }
+}
+
+function sameConnectScene(a: ConnectScene, b: ConnectScene) {
+  return (
+    a.chapter === b.chapter &&
+    a.open === b.open &&
+    a.connected === b.connected &&
+    a.pointer?.pressed === b.pointer?.pressed &&
+    a.workflow === b.workflow &&
+    a.progress.kind === b.progress.kind &&
+    (a.progress.kind !== "working" ||
+      (b.progress.kind === "working" && a.progress.step === b.progress.step))
+  );
+}
+
+/** The button the open card offers, with the pointer on it when the scene has one. */
+function PointedAction({
+  icon,
+  pointer,
+  children,
+}: {
+  icon: "message-square" | "share-2";
+  pointer: ConnectScene["pointer"];
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <ActionItem icon={icon} emphasis="primary">
+        {children}
+      </ActionItem>
+      {pointer ? <AppPreviewPointer pressed={pointer.pressed} /> : null}
+    </div>
+  );
+}
+
+/** Stripe's open card, as the app's Connect page shows it before and after it is connected. */
+function StripeCard({ scene }: { scene: ConnectScene }) {
+  if (!scene.connected) {
+    return (
+      <div className="flex flex-col gap-space-100">
+        <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+          Needs details only you have, like a token. Your agent sets it up with you.
+        </p>
+        <PointedAction icon="message-square" pointer={scene.pointer}>
+          Connect
+        </PointedAction>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-space-200">
+      <section aria-label="Connected through" className="flex flex-col gap-space-100">
+        <h3 className="text-xs font-semibold text-[var(--bo-fg)]">Connected through</h3>
+        <div className="flex flex-col gap-space-050">
+          <h4 className="text-xs text-[var(--bo-muted)]">API</h4>
+          <p className="flex min-w-0 items-baseline gap-space-100 text-xs leading-5">
+            <span className="truncate font-semibold text-[var(--bo-fg)]">Stripe</span>
+            <span className="truncate font-mono text-[11px] text-[var(--bo-muted)]">
+              api#stripe
+            </span>
+          </p>
+        </div>
+      </section>
+      <div className="flex flex-col gap-space-100">
+        <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+          Your agents can use Stripe now. Next, put it to work in a workflow.
+        </p>
+        <PointedAction icon="share-2" pointer={scene.pointer}>
+          Create a workflow
+        </PointedAction>
+      </div>
+    </div>
+  );
+}
+
+function ConnectScreen({ scene }: { scene: ConnectScene }) {
+  const copy = CONNECT_COPY[useLocale()];
+  return (
+    <AppPreviewShell
+      topBar={ACME_TOP_BAR}
+      destination="Integrations"
+      tabs={[{ label: "Integrations", active: true }]}
+      tabsTrailing={null}
+      drawer={{
+        open: scene.chapter > 0,
+        draft: "",
+        conversation: (
+          <>
+            <AppPreviewTurn
+              request={STRIPE_REQUEST}
+              work={STRIPE_WORK}
+              reply={copy.reply}
+              progress={scene.progress}
+            />
+            {scene.workflow === "unsent" ? null : (
+              <ChatUserMessage time={null} attachments={null}>
+                <p>{WORKFLOW_REQUEST}</p>
+              </ChatUserMessage>
+            )}
+            {scene.workflow === "answered" ? (
+              <ChatAssistantMessage
+                running={false}
+                author={{ name: "Assistant", time: null }}
+                footer={null}
+              >
+                {copy.workflowReply}
+              </ChatAssistantMessage>
+            ) : null}
+          </>
+        ),
+      }}
+      // The drawer while the agent works on a request, the page while the card is what to look at.
+      focus={
+        scene.chapter === 1 || scene.workflow !== "unsent"
+          ? "drawer"
+          : scene.chapter === 2
+            ? "app"
+            : "none"
+      }
+      overlay={null}
+    >
+      <SourceCatalog
+        label="Sources to connect"
+        items={[...OTHER_SOURCES, stripeSource(scene.connected)]}
+        leadingCategoryIds={[CONNECTED.id, POPULAR.id]}
+        expanded={
+          scene.open
+            ? {
+                id: "stripe",
+                content: <StripeCard scene={scene} />,
+                action: scene.connected ? (
+                  <IconButton label="Stripe settings">
+                    <Icon name="settings" className="size-4" />
+                  </IconButton>
+                ) : null,
+              }
+            : null
+        }
+        // The preview opens Stripe's card as it plays, which must not scroll the docs.
+        scrollsToExpanded={false}
+      />
+    </AppPreviewShell>
+  );
+}
+
+/** Acme connecting Stripe: from its card, through the assistant, to a workflow on it. */
+export function IntegrationsConnectPreview() {
+  const copy = CONNECT_COPY[useLocale()];
+  return (
+    <DocsPreview caption={copy.caption}>
+      <AppPreviewPlayer
+        gloss={false}
+        label={copy.label}
+        chapters={CONNECT_CHAPTERS.map((chapter, index) => ({
+          ...chapter,
+          title: copy.chapters[index],
+        }))}
+        sceneAt={connectSceneAt}
+        sameScene={sameConnectScene}
+        render={(scene) => <ConnectScreen scene={scene} />}
+      />
+    </DocsPreview>
   );
 }

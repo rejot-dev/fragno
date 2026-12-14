@@ -193,6 +193,7 @@ export function SourceCatalog({
   items,
   leadingCategoryIds,
   expanded,
+  scrollsToExpanded,
 }: {
   /** Names the catalog for screen readers, e.g. "Sources to connect". */
   label: string;
@@ -200,6 +201,11 @@ export function SourceCatalog({
   /** The categories listed before all others, in this order, such as Connected and Popular. */
   leadingCategoryIds: readonly string[];
   expanded: SourceCatalogExpansion | null;
+  /**
+   * Whether opening an item scrolls the page to it. A preview that opens one as it plays says no,
+   * since it must not move the page under its reader.
+   */
+  scrollsToExpanded: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -234,10 +240,10 @@ export function SourceCatalog({
   const mountedCount = Math.max(visibleCount, expandedIndex + 1);
 
   useEffect(() => {
-    if (expandedId !== null) {
+    if (scrollsToExpanded && expandedId !== null) {
       expansionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-  }, [expandedId]);
+  }, [scrollsToExpanded, expandedId]);
 
   // Group headings stick just below the toolbar, whose height follows its wrapping content.
   useLayoutEffect(() => {
@@ -358,7 +364,7 @@ export function SourceCatalog({
               >
                 {group.label}
               </h3>
-              <div className="grid gap-space-100 sm:grid-cols-2 xl:grid-cols-3">
+              <SourceGrid>
                 {shown.map((item) =>
                   expanded !== null && item.id === expanded.id ? (
                     <ExpandedSourceCard
@@ -372,7 +378,7 @@ export function SourceCatalog({
                     <SourceCard key={item.id} item={item} />
                   ),
                 )}
-              </div>
+              </SourceGrid>
             </section>
           );
         })
@@ -380,6 +386,98 @@ export function SourceCatalog({
       <div ref={sentinelRef} aria-hidden="true" className="h-px" />
     </section>
   );
+}
+
+// How a card glides to its place when the grid's column count changes.
+const GLIDE: KeyframeAnimationOptions = { duration: 280, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+
+type CardPlace = { left: number; top: number };
+
+/**
+ * A group's cards, in as many columns as the grid's own width fits, not the window's: an open agent
+ * drawer narrows the page, and a preview draws it at a fixed size. A change in the column count would
+ * make every card jump, so each glides from where it was instead.
+ */
+function SourceGrid({ children }: { children: ReactNode }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const placesRef = useRef(new Map<HTMLElement, CardPlace>());
+  const columnsRef = useRef(0);
+
+  // Where the cards are after every render, such as a card opening, so a later change in the column
+  // count knows where each one came from.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (grid) {
+      columnsRef.current = columnCount(grid);
+      placesRef.current = cardPlaces(grid);
+    }
+  });
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) {
+      return undefined;
+    }
+    // A resize is observed after layout and before paint, so each card starts where it was.
+    const observer = new ResizeObserver(() => {
+      const previous = placesRef.current;
+      const places = cardPlaces(grid);
+      placesRef.current = places;
+      const columns = columnCount(grid);
+      if (columns === columnsRef.current) {
+        return;
+      }
+      columnsRef.current = columns;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+      for (const [card, place] of places) {
+        const from = previous.get(card);
+        if (from === undefined || (from.left === place.left && from.top === place.top)) {
+          continue;
+        }
+        card.animate(
+          [
+            { transform: `translate(${from.left - place.left}px, ${from.top - place.top}px)` },
+            { transform: "none" },
+          ],
+          GLIDE,
+        );
+      }
+    });
+    observer.observe(grid);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  return (
+    <div
+      ref={gridRef}
+      className="relative grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-space-100"
+    >
+      {children}
+    </div>
+  );
+}
+
+function columnCount(grid: HTMLElement): number {
+  return getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+}
+
+/**
+ * Each card's place in the grid, in the grid's own pixels (the grid is the cards' offset parent).
+ * Unlike the screen's, they ignore transforms: a preview scales the whole page, and a gliding card
+ * is still moving.
+ */
+function cardPlaces(grid: HTMLElement): Map<HTMLElement, CardPlace> {
+  const places = new Map<HTMLElement, CardPlace>();
+  for (const card of grid.children) {
+    if (card instanceof HTMLElement) {
+      places.set(card, { left: card.offsetLeft, top: card.offsetTop });
+    }
+  }
+  return places;
 }
 
 function sourceCount(count: number): string {

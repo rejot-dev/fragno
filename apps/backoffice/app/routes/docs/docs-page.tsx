@@ -22,6 +22,7 @@ import { VsCodeInstallButton } from "./docs-mcp-install";
 import { DOCS_SECTIONS, type DocsPage } from "./docs-pages";
 import {
   DashboardOverviewPreview,
+  IntegrationsConnectPreview,
   InvestigatePreview,
   ManagedScopeMenuPreview,
   RequestToWorkflowPreview,
@@ -65,6 +66,7 @@ const MDX_COMPONENTS: MDXComponents = {
   AssistantIntro,
   DashboardOverviewPreview,
   DocsScreenshot,
+  IntegrationsConnectPreview,
   InvestigatePreview,
   ManagedScopeMenuPreview,
   VsCodeInstallButton,

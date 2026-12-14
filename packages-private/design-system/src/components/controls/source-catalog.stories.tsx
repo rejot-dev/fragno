@@ -100,6 +100,7 @@ export function Sources() {
         label="Sources to connect"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
+        scrollsToExpanded
         expanded={null}
       />
     </div>
@@ -113,6 +114,7 @@ export function ExpandedSource() {
         label="Sources to connect"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
+        scrollsToExpanded
         expanded={{
           id: "gmail",
           content: (

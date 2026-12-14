@@ -2,10 +2,12 @@ import type { Locale } from "@fragno-private/design-system/i18n/locale";
 import type { MDXContent } from "mdx/types";
 
 import dashboardEn from "../../../content/docs/en/dashboard.mdx";
+import integrationsEn from "../../../content/docs/en/integrations.mdx";
 import introductionEn from "../../../content/docs/en/introduction.mdx";
 import mcpEn from "../../../content/docs/en/mcp.mdx";
 import scopesEn from "../../../content/docs/en/scopes.mdx";
 import dashboardNl from "../../../content/docs/nl/dashboard.mdx";
+import integrationsNl from "../../../content/docs/nl/integrations.mdx";
 import introductionNl from "../../../content/docs/nl/introduction.mdx";
 import mcpNl from "../../../content/docs/nl/mcp.mdx";
 import scopesNl from "../../../content/docs/nl/scopes.mdx";
@@ -65,6 +67,15 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
           nl: "Waar je workflows, bestanden en koppelingen staan: je persoonlijke workspace, organisaties en projecten, en wie er in elk kan handelen.",
         },
         Content: { en: scopesEn, nl: scopesNl },
+      },
+      {
+        slug: "integrations",
+        title: { en: "Integrations", nl: "Integraties" },
+        description: {
+          en: "Connect the services your business runs on, and put them to work in workflows.",
+          nl: "Koppel de diensten waarop je bedrijf draait, en zet ze aan het werk in workflows.",
+        },
+        Content: { en: integrationsEn, nl: integrationsNl },
       },
     ],
   },
