@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 
 import {
   defineExtension,
@@ -21,8 +22,6 @@ import type { ImageQueue } from "@/fragno/runtime-tools/families/image-viewer";
 import { createCodemodeTool } from "./codemode-tool";
 import { isUploadNotConfiguredError } from "./skills";
 import { buildBackofficePiSystemPrompt } from "./system-prompt";
-
-const WORKSPACE_INSTRUCTIONS_PATH = "/workspace/AGENTS.md";
 
 /** What one request preparation's sections render from; each part fails only its own section. */
 type PromptParts = {
@@ -115,10 +114,10 @@ async function readWorkspaceInstructions(
   state: BackofficeStateBackend,
 ): Promise<string | undefined> {
   try {
-    const instructions = await state.readFile(WORKSPACE_INSTRUCTIONS_PATH);
+    const instructions = await state.readFile(WORKSPACE_PATHS.instructions);
     return instructions.trim() === ""
       ? undefined
-      : `Workspace instructions from \`${WORKSPACE_INSTRUCTIONS_PATH}\`:\n\n${instructions}`;
+      : `Workspace instructions from \`${WORKSPACE_PATHS.instructions}\`:\n\n${instructions}`;
   } catch (error) {
     // Workspace guidance is optional, including in scopes without an Upload workspace.
     if (

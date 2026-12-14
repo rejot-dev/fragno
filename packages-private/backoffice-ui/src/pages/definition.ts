@@ -1,4 +1,5 @@
 import { DURABLE_OBJECT_MAX_BOUND_PARAMETERS } from "@fragno-dev/db/drivers";
+import { FILE_ROOTS, pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import { z } from "zod";
 
 import { absoluteFilePathSchema } from "../absolute-file-path";
@@ -163,7 +164,10 @@ const fileColumnsSchema = namedSchema(fileColumnSchema, PAGE_LIMITS.columns);
 
 const filePathSchema = absoluteFilePathSchema
   .max(2048)
-  .refine((path) => path.startsWith("/workspace/"), "Pages read files under /workspace.");
+  .refine(
+    (path) => pathBelowRoot("workspace", path) !== null,
+    `Pages read files under ${FILE_ROOTS.workspace}.`,
+  );
 
 const fileSchema = z.discriminatedUnion(
   "format",

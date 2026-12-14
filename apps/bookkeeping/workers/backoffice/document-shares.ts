@@ -1,4 +1,5 @@
 import { BackofficeApiRequestError, type BackofficeApiClient } from "@leyway/api/v0/client";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { Administration } from "../directory/directory";
@@ -45,7 +46,7 @@ export async function sharedDocumentKey(
   document: Document,
 ): Promise<string> {
   const filename = document.storageKey.slice(document.storageKey.lastIndexOf("/") + 1);
-  return `/shared/${await mountName(administrationId, document)}/${filename}`;
+  return `${FILE_ROOTS.shared}/${await mountName(administrationId, document)}/${filename}`;
 }
 
 async function sharesOf(administration: InstalledProject, document: Document) {

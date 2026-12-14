@@ -1,11 +1,11 @@
 import {
-  MARKETPLACE_LOCK_PATH,
   marketplaceLockSchema,
   packagesImportLegacyInputSchema,
   type PackageInstallation,
   type PackagesImportLegacyInput,
   type PackagesImportLegacyResult,
 } from "@leyway/api/v0/marketplace";
+import { workspaceFileKey, WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import { z } from "zod";
 
 import type { createAutomationFragment } from "./index";
@@ -22,7 +22,7 @@ export type LegacyPackageImportOutcome =
   | { ok: true; result: PackagesImportLegacyResult }
   | { ok: false; message: string };
 
-const LOCK_FILE_KEY = MARKETPLACE_LOCK_PATH.slice("/workspace/".length);
+const LOCK_FILE_KEY = workspaceFileKey(WORKSPACE_PATHS.marketplaceLock);
 
 function lockFileUrl(path: string) {
   const url = new URL(`https://upload.internal/api/upload${path}`);
@@ -44,7 +44,7 @@ async function readLegacyLock(upload: UploadHttp) {
     return null;
   }
   if (!metadata.ok) {
-    throw new Error(`${MARKETPLACE_LOCK_PATH} could not be read (${metadata.status}).`);
+    throw new Error(`${WORKSPACE_PATHS.marketplaceLock} could not be read (${metadata.status}).`);
   }
   const file = await metadata.json<{ status: string; revision: number }>();
   if (file.status === "deleted") {
@@ -55,7 +55,7 @@ async function readLegacyLock(upload: UploadHttp) {
     return null;
   }
   if (!content.ok) {
-    throw new Error(`${MARKETPLACE_LOCK_PATH} could not be read (${content.status}).`);
+    throw new Error(`${WORKSPACE_PATHS.marketplaceLock} could not be read (${content.status}).`);
   }
   return { source: await content.text(), revision: file.revision };
 }
@@ -84,7 +84,7 @@ async function deleteLegacyLock(upload: UploadHttp, revision: number) {
   if (error?.code === "FILE_PRECONDITION_FAILED") {
     return "changed" as const;
   }
-  throw new Error(`${MARKETPLACE_LOCK_PATH} could not be deleted (${response.status}).`);
+  throw new Error(`${WORKSPACE_PATHS.marketplaceLock} could not be deleted (${response.status}).`);
 }
 
 /**
@@ -114,7 +114,7 @@ export async function importLegacyPackageInstallations(
   if (!lock.success) {
     return {
       ok: false,
-      message: `${MARKETPLACE_LOCK_PATH} is invalid: ${z.prettifyError(lock.error)}. Fix or delete it, then import again.`,
+      message: `${WORKSPACE_PATHS.marketplaceLock} is invalid: ${z.prettifyError(lock.error)}. Fix or delete it, then import again.`,
     };
   }
 
@@ -133,7 +133,7 @@ export async function importLegacyPackageInstallations(
     ) {
       return {
         ok: false,
-        message: `${MARKETPLACE_LOCK_PATH} has no installation of '${kept.listingId}' at '${kept.installationRoot}' to keep.`,
+        message: `${WORKSPACE_PATHS.marketplaceLock} has no installation of '${kept.listingId}' at '${kept.installationRoot}' to keep.`,
       };
     }
   }

@@ -15,10 +15,10 @@ import {
   integrationSetupInputSchema,
   integrationSetupProgressSchema,
 } from "@leyway/api/v0/integrations";
+import { STATIC_PATHS } from "@leyway/api/v0/shared/file-system";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { z } from "zod";
 
-import { AUTOMATION_STATIC_ROOT } from "@/fragno/automation/automation-source";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import type { AutomationCommandOutputOptions } from "@/fragno/runtime-tools/automation-types";
 import {
@@ -108,7 +108,7 @@ function hasSecretPath(input: unknown, [head, ...rest]: string[]): boolean {
 }
 
 /** The form card integrations.requestInput starts; it submits the secrets once the user sends them. */
-const INTEGRATION_INPUT_WORKFLOW_PATH = `${AUTOMATION_STATIC_ROOT}/integration-input.workflow.js`;
+const INTEGRATION_INPUT_WORKFLOW_PATH = `${STATIC_PATHS.automations}/integration-input.workflow.js`;
 
 /**
  * Starts the form that asks the user for a connection's secrets. Only the check's secret fields can

@@ -1,13 +1,20 @@
+import {
+  FILE_ROOTS,
+  STATIC_PATHS,
+  SYSTEM_PATHS,
+  WORKSPACE_PATHS,
+} from "@leyway/api/v0/shared/file-system";
+
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import { isPathWithin, normalizeRelativePath } from "@/files/normalize-path";
 
-export const AUTOMATION_STATIC_ROOT = "/static/automations";
-export const AUTOMATION_SYSTEM_ROOT = "/system/automations";
-export const AUTOMATION_WORKSPACE_ROOT = "/workspace/automations";
-
 // Marketplace packages install into a chosen workspace folder, so workspace scripts may live
 // anywhere in the workspace. Static and system scripts stay in their automation folders.
-const AUTOMATION_SCRIPT_ROOTS = [AUTOMATION_STATIC_ROOT, AUTOMATION_SYSTEM_ROOT, "/workspace"];
+const AUTOMATION_SCRIPT_ROOTS = [
+  STATIC_PATHS.automations,
+  SYSTEM_PATHS.automations,
+  FILE_ROOTS.workspace,
+];
 
 export type AutomationSourceReader = (input: {
   execution: BackofficeExecutionContext;
@@ -47,14 +54,14 @@ export function resolveAutomationScriptPath(value: string): string {
 }
 
 export function toAbsoluteAutomationPath(relativePath: string): string {
-  return `${AUTOMATION_WORKSPACE_ROOT}/${normalizeRelativePath(relativePath)}`;
+  return `${WORKSPACE_PATHS.automations}/${normalizeRelativePath(relativePath)}`;
 }
 
 export function getAutomationLayerForPath(absolutePath: string): AutomationScriptLayer {
-  if (absolutePath.startsWith(`${AUTOMATION_STATIC_ROOT}/`)) {
+  if (absolutePath.startsWith(`${STATIC_PATHS.automations}/`)) {
     return "static";
   }
-  if (absolutePath.startsWith(`${AUTOMATION_SYSTEM_ROOT}/`)) {
+  if (absolutePath.startsWith(`${SYSTEM_PATHS.automations}/`)) {
     return "system";
   }
   return "workspace";

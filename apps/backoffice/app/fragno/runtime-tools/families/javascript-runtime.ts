@@ -6,12 +6,14 @@ import type {
 import type { WorkerBundle } from "@fragno-dev/codemode/compiler/worker-bundle";
 import type { CodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import type { javascriptOperations, JavaScriptRunsListInput } from "@leyway/api/v0/javascript";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import type { z } from "zod";
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
-import { isPathWithin, normalizeAbsolutePath } from "@/files/normalize-path";
+import { normalizeAbsolutePath } from "@/files/normalize-path";
 import { builtJavaScriptModuleSchema } from "@/fragno/codemode/built-javascript-module";
 import {
+  isSavedJavaScriptRootPath,
   readSavedModuleImports,
   SavedModuleImportError,
 } from "@/fragno/codemode/saved-module-imports";
@@ -19,8 +21,6 @@ import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import { savedWorkflowName, WorkflowModuleError } from "@/fragno/codemode/workflow-program";
 import type { CoreBackofficeToolContext } from "@/fragno/runtime-tools/tool-families";
 
-const JAVASCRIPT_FILE_ROOTS = ["/static", "/workspace"] as const;
-const JAVASCRIPT_DECLARATION_ROOT = "/static";
 const SAVED_MODULE_IMPORT_DIAGNOSTIC_CODE = 95001;
 const WORKFLOW_MODULE_DIAGNOSTIC_CODE = 95002;
 
@@ -115,10 +115,10 @@ function parseJavaScriptFilePath(path: string, kind: "source" | "run") {
     throw new BackofficeOperationError("invalid_request", "JavaScript file path must be absolute.");
   }
   const normalizedPath = normalizeAbsolutePath(path);
-  if (!JAVASCRIPT_FILE_ROOTS.some((root) => isPathWithin(normalizedPath, root))) {
+  if (!isSavedJavaScriptRootPath(normalizedPath)) {
     throw new BackofficeOperationError(
       "invalid_request",
-      "JavaScript file path must be under /static or /workspace.",
+      `JavaScript file path must be under ${FILE_ROOTS.static} or ${FILE_ROOTS.workspace}.`,
     );
   }
   if (!normalizedPath.endsWith(".js") && (kind === "source" || !normalizedPath.endsWith(".json"))) {
@@ -201,7 +201,7 @@ export function createJavaScriptRuntime({
 
           const declarationPaths = await listTypeScriptDeclarationPaths(
             stateBackend,
-            JAVASCRIPT_DECLARATION_ROOT,
+            FILE_ROOTS.static,
           );
           // Imported modules are checked too; their errors surface where they are written.
           const sourcePaths = Object.keys(modules).map(javaScriptVirtualPath);

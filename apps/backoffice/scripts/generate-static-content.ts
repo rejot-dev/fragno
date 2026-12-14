@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { pathBelowRoot, STATIC_PATHS } from "@leyway/api/v0/shared/file-system";
 import { format, type FormatOptions } from "oxfmt";
 import { createServer } from "vite";
 
@@ -15,18 +16,13 @@ const BACKOFFICE_DIRECTORY = resolve(SCRIPT_DIRECTORY, "..");
 const REPOSITORY_DIRECTORY = resolve(BACKOFFICE_DIRECTORY, "../..");
 const OXFMT_CONFIG_PATH = resolve(REPOSITORY_DIRECTORY, ".oxfmtrc.json");
 const STATIC_CONTENT_DIRECTORY = resolve(BACKOFFICE_DIRECTORY, "content/static");
-const CODEMODE_STATIC_DIRECTORY = resolve(STATIC_CONTENT_DIRECTORY, "codemode");
-const TERMINAL_COMMAND_SPECS_PATH = resolve(
-  STATIC_CONTENT_DIRECTORY,
-  "terminal/terminal-spec.json",
-);
 
 function backofficeStaticOutputPath(path: string) {
-  const staticPrefix = "/static/";
-  if (!path.startsWith(staticPrefix)) {
+  const relativePath = pathBelowRoot("static", path);
+  if (!relativePath) {
     throw new Error(`Backoffice static generation received an invalid path: ${path}`);
   }
-  return resolve(STATIC_CONTENT_DIRECTORY, path.slice(staticPrefix.length));
+  return resolve(STATIC_CONTENT_DIRECTORY, relativePath);
 }
 
 async function createExpectedBackofficeStaticFiles() {
@@ -75,12 +71,12 @@ async function createExpectedBackofficeStaticFiles() {
 
 async function findManagedBackofficeStaticFiles() {
   const managedFiles = new Set<string>([
-    resolve(CODEMODE_STATIC_DIRECTORY, "system.d.ts"),
-    resolve(CODEMODE_STATIC_DIRECTORY, "ui-catalog.d.ts"),
-    resolve(CODEMODE_STATIC_DIRECTORY, "page-schema.d.ts"),
-    TERMINAL_COMMAND_SPECS_PATH,
+    backofficeStaticOutputPath(STATIC_PATHS.codemode.system),
+    backofficeStaticOutputPath(STATIC_PATHS.codemode.uiCatalog),
+    backofficeStaticOutputPath(STATIC_PATHS.codemode.pageSchema),
+    backofficeStaticOutputPath(STATIC_PATHS.terminalSpec),
   ]);
-  const providerDirectory = resolve(CODEMODE_STATIC_DIRECTORY, "providers");
+  const providerDirectory = backofficeStaticOutputPath(STATIC_PATHS.codemode.providers);
 
   try {
     for (const entry of await readdir(providerDirectory, { withFileTypes: true })) {

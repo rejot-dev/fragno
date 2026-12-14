@@ -7,6 +7,7 @@ import {
   type FileTreeUnlistedRoot,
 } from "@fragno-private/design-system/files/file-tree-explorer";
 import { Icon, type IconName } from "@fragno-private/design-system/icon";
+import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import { useMemo, useState, type ReactNode } from "react";
 import { Form, Link, type To } from "react-router";
 
@@ -429,7 +430,7 @@ function ExplorerNodeDetailPanel({
   const selectedPageHref =
     pageHref !== null &&
     artifactKind(detail.node.path) === "page" &&
-    detail.node.path.startsWith("/workspace/")
+    pathBelowRoot("workspace", detail.node.path)
       ? pageHref(detail.node.path)
       : null;
   // Folder paths end in `/`; a site is named by its folder.

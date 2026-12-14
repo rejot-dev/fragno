@@ -4,6 +4,12 @@ import type { BackofficeApiOperation } from "../api";
 import { automationRouteCreateInputSchema } from "./automation";
 import { automationEventDefinitionCreateInputSchema } from "./events";
 import { piAgentDefinitionCreateSchema } from "./pi";
+import {
+  FILE_ROOTS,
+  isNormalizedPath,
+  isNormalizedPathIn,
+  WORKSPACE_PATHS,
+} from "./shared/file-system";
 import { BACKOFFICE_PERMISSION, backofficePermissionRequirementSchema } from "./shared/permissions";
 import {
   backofficeOrganizationScopeSchema,
@@ -133,12 +139,6 @@ export const MARKETPLACE_RELEASE_IDENTIFIER = String.raw`(?:0|[1-9]\d*)`;
 
 export const MARKETPLACE_PRERELEASE_IDENTIFIER = String.raw`(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)`;
 
-/**
- * Installations used to be recorded in this workspace file. Backoffice now keeps installation records
- * itself and only reads the file to import them with `packages.importLegacy`, which deletes it.
- */
-export const MARKETPLACE_LOCK_PATH = "/workspace/marketplace-lock.json";
-
 export const MARKETPLACE_CATEGORIES = [
   "communication",
   "developer-tools",
@@ -187,7 +187,10 @@ export type MarketplaceCategory = z.infer<typeof marketplaceCategorySchema>;
 
 /** The workspace lock reserves its file path, including attempts to use it as a directory. */
 export function isMarketplaceLockPath(path: string): boolean {
-  return path === MARKETPLACE_LOCK_PATH || path.startsWith(`${MARKETPLACE_LOCK_PATH}/`);
+  return (
+    path === WORKSPACE_PATHS.marketplaceLock ||
+    path.startsWith(`${WORKSPACE_PATHS.marketplaceLock}/`)
+  );
 }
 
 export const MARKETPLACE_VERSION_PATTERN = new RegExp(
@@ -301,14 +304,8 @@ export const marketplaceInstallationRootSchema = z.lazy(() =>
     // Declaration generation needs the transform's concrete output schema.
     .pipe(z.string())
     .refine(
-      (path) =>
-        (path === "/workspace" || path.startsWith("/workspace/")) &&
-        !/[\\\p{Cc}]/u.test(path) &&
-        path
-          .slice(1)
-          .split("/")
-          .every((part) => part !== "" && part !== "." && part !== ".."),
-      "Choose an absolute install path under /workspace without '.' or '..' segments.",
+      (path) => path === FILE_ROOTS.workspace || isNormalizedPathIn("workspace", path),
+      `Choose an absolute install path under ${FILE_ROOTS.workspace} without '.' or '..' segments.`,
     )
     .refine(
       (path) => !isMarketplaceLockPath(path),
@@ -491,12 +488,7 @@ export const marketplacePublishInputSchema = z.lazy(() =>
         (path) =>
           path.startsWith("/") &&
           path !== "/" &&
-          !/[\\\p{Cc}]/u.test(path) &&
-          path
-            .replace(/\/$/u, "")
-            .slice(1)
-            .split("/")
-            .every((segment) => segment && segment !== "." && segment !== ".."),
+          isNormalizedPath(path.replace(/\/$/u, "").slice(1)),
         "Marketplace package root must be an absolute directory path without traversal.",
       )
       .transform((path) => path.replace(/\/$/u, ""))
@@ -780,7 +772,7 @@ export const packagesOperations = {
     output: z.lazy(() => packageUninstallationSchema.nullable()),
   },
   "packages.importLegacy": {
-    description: `Import the installations recorded in the legacy workspace file ${MARKETPLACE_LOCK_PATH}, from before Backoffice kept installation records, then delete the file. Installing into a workspace that still has it is refused. Imported installations approve no permissions and have no settings until the package is installed again, and routes and agents their old install scripts wrote stay members' until then. A listing that already has an installation keeps it. A listing the file records in several folders is a conflict: it is not imported, and the file stays, until keep names the one folder to import; the other folders' files stay where they are. If the file changes while importing, it stays and lock is changed; import again to pick up the changes.`,
+    description: `Import the installations recorded in the legacy workspace file ${WORKSPACE_PATHS.marketplaceLock}, from before Backoffice kept installation records, then delete the file. Installing into a workspace that still has it is refused. Imported installations approve no permissions and have no settings until the package is installed again, and routes and agents their old install scripts wrote stay members' until then. A listing that already has an installation keeps it. A listing the file records in several folders is a conflict: it is not imported, and the file stays, until keep names the one folder to import; the other folders' files stay where they are. If the file changes while importing, it stays and lock is changed; import again to pick up the changes.`,
     permissions: [BACKOFFICE_PERMISSION.packages.install],
     input: packagesImportLegacyInputSchema,
     output: packagesImportLegacyResultSchema,

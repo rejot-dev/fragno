@@ -1,4 +1,5 @@
 import { codemodeWireErrorSchema } from "@fragno-dev/codemode/execution/codemode-error-contract";
+import { WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import { backofficeContextScopeSchema } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
@@ -62,7 +63,7 @@ export const codemodeCapability: BackofficeCapability = {
         example: {
           runId: "run-1",
           activationKind: "compiled",
-          origin: { kind: "file", path: "/workspace/.build/report.module.json" },
+          origin: { kind: "file", path: `${WORKSPACE_PATHS.builds}/report.module.json` },
           startedAt: "2026-01-01T00:00:00.000Z",
           finishedAt: "2026-01-01T00:00:01.000Z",
           status: "failed",

@@ -16,6 +16,7 @@ import {
   type BackofficeUiHostWidgets,
 } from "@fragno-private/backoffice-ui/render-context";
 import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
@@ -24,7 +25,7 @@ import { backofficeFetch } from "@/fragno/auth/browser-auth.client";
 import { AUTOMATION_PAGE_VIEWS } from "@/fragno/automation/lofi/replica-schemas";
 import { LofiReplicaGate } from "@/fragno/lofi/replica-gate";
 import type { UploadFileRecord } from "@/fragno/upload/file-record";
-import { useReadyUploadFiles, workspaceUploadKey } from "@/fragno/upload/lofi/replica";
+import { useReadyUploadFiles } from "@/fragno/upload/lofi/replica";
 import {
   ScopeOrchestration,
   type OrchestrationLoaderData,
@@ -250,7 +251,7 @@ function pageFileTarget(
       message: "Workspace files could not be read from this browser's copy.",
     };
   }
-  const record = records.data.find(({ fileKey }) => fileKey === workspaceUploadKey(file.path));
+  const record = records.data.find(({ fileKey }) => fileKey === workspaceFileKey(file.path));
   if (!record) {
     return { kind: "failed", message: `${file.path} does not exist.` };
   }

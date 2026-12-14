@@ -1,9 +1,13 @@
 import { absoluteFilePathSchema } from "@fragno-private/backoffice-ui/absolute-file-path";
 import {
   PI_AGENT_MAX_ATTACHMENTS,
-  piAgentAttachmentsKeyPrefix,
   type PiAgentAttachment,
 } from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import {
+  workspaceFileKey,
+  workspacePath,
+  agentAttachmentsKeyPrefix,
+} from "@leyway/api/v0/shared/file-system";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 import { z } from "zod";
@@ -52,11 +56,11 @@ export async function readPiAgentAttachments({
       error: `Attach at most ${PI_AGENT_MAX_ATTACHMENTS} files by where they were uploaded.`,
     };
   }
-  const prefix = piAgentAttachmentsKeyPrefix(agentName);
+  const prefix = agentAttachmentsKeyPrefix(agentName);
   if (
     locations.some((location) =>
       location.kind === "workspace"
-        ? !location.path.startsWith(`/workspace/${prefix}`)
+        ? !location.path.startsWith(workspacePath(prefix))
         : !location.key.startsWith(prefix),
     )
   ) {
@@ -78,7 +82,7 @@ export async function readPiAgentAttachments({
   for (const location of locations) {
     if (location.kind === "workspace") {
       const file = await routes("GET", "/files/by-key", {
-        query: { key: location.path.slice("/workspace/".length) },
+        query: { key: workspaceFileKey(location.path) },
       });
       if (
         (file.type === "error" && file.error.code === "FILE_NOT_FOUND") ||

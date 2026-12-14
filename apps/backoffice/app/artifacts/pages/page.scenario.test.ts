@@ -15,6 +15,7 @@ import { pageRows, pageValue, type PageData } from "@fragno-private/backoffice-u
 import { BackofficeUiStoreRenderer } from "@fragno-private/backoffice-ui/renderer";
 import type { AutomationEvent } from "@leyway/api/v0/events";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -34,7 +35,7 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { readScenarioReplicaView } from "@/fragno/lofi/scenario-replica-database";
-import { readyUploadFilesView, workspaceUploadKey } from "@/fragno/upload/lofi/replica";
+import { readyUploadFilesView } from "@/fragno/upload/lofi/replica";
 import { listPageSources } from "@/routes/backoffice/pages/load.server";
 
 import { loadPage, type LoadedPage } from "./build.server";
@@ -313,7 +314,7 @@ async function cachedOutcome(ctx: BackofficeScenarioContext): Promise<string> {
 async function replicaBuildUpdatedAt(ctx: BackofficeScenarioContext): Promise<number> {
   const upload = ctx.lofi.upload.forOrg(orgId);
   await upload.drain();
-  const key = workspaceUploadKey(artifactBuildPath(SOURCE_PATH));
+  const key = workspaceFileKey(artifactBuildPath(SOURCE_PATH));
   const build = (await readScenarioReplicaView(readyUploadFilesView(upload.replica))).find(
     ({ fileKey }) => fileKey === key,
   );

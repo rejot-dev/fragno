@@ -8,6 +8,7 @@ import {
   marketplaceInstallationRootSchema,
   type MarketplaceIngestionTargetScope,
 } from "@leyway/api/v0/marketplace";
+import { workspacePath } from "@leyway/api/v0/shared/file-system";
 import {
   backofficeScopeRootOwner,
   type BackofficeContextScope,
@@ -456,7 +457,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
   const navigationActionData = useActionData<IngestionActionData>();
   const actionData = installation.data ?? navigationActionData;
   const [installationRoot, setInstallationRoot] = useState(
-    installationReference?.installationRoot ?? `/workspace/${listing.slug}`,
+    installationReference?.installationRoot ?? workspacePath(listing.slug),
   );
   const [installationPathError, setInstallationPathError] = useState<string | null>(null);
   const navigate = useNavigate();

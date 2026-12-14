@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 
+import { WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
+
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 
-import { AUTOMATION_WORKSPACE_ROOT, readAutomationScript } from "./automation-source";
+import { readAutomationScript } from "./automation-source";
 import { createTestAutomationSourceReader } from "./test-automation-source-reader.test-utils";
 
 const execution = createBackofficeSystemExecution({ kind: "system" });
@@ -10,13 +12,13 @@ const execution = createBackofficeSystemExecution({ kind: "system" });
 describe("automation source", () => {
   test("reads a workspace automation by relative path", async () => {
     const sourceReader = createTestAutomationSourceReader({
-      [`${AUTOMATION_WORKSPACE_ROOT}/lazy.workflow.js`]: "export default async () => undefined;",
+      [`${WORKSPACE_PATHS.automations}/lazy.workflow.js`]: "export default async () => undefined;",
     });
 
     await expect(
       readAutomationScript(sourceReader, { execution, scriptPath: "lazy.workflow.js" }),
     ).resolves.toEqual({
-      absolutePath: `${AUTOMATION_WORKSPACE_ROOT}/lazy.workflow.js`,
+      absolutePath: `${WORKSPACE_PATHS.automations}/lazy.workflow.js`,
       body: "export default async () => undefined;",
     });
   });

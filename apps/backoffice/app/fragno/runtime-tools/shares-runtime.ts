@@ -1,3 +1,4 @@
+import { isNormalizedPath, pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import {
   type BackofficeRoutableScope,
   backofficeContextScopesEqual,
@@ -34,19 +35,9 @@ type ShareAutomations = Pick<
   | "resolveProjectForExecution"
 >;
 
-const WORKSPACE_ROOT = "/workspace/";
-
-/** Slash-separated segments, none empty, `.`, or `..`, without control characters or wildcards. */
+/** A normalized path without wildcards, which would make the folder a glob. */
 function isFolderLike(segments: string): boolean {
-  for (let index = 0; index < segments.length; index += 1) {
-    const code = segments.charCodeAt(index);
-    if (code <= 0x1f || code === 0x7f || "*?\\".includes(segments[index])) {
-      return false;
-    }
-  }
-  return segments
-    .split("/")
-    .every((segment) => segment !== "" && segment !== "." && segment !== "..");
+  return isNormalizedPath(segments) && !/[*?]/u.test(segments);
 }
 
 /**
@@ -56,10 +47,8 @@ function isFolderLike(segments: string): boolean {
 function sharedContents(of: SharedContents): SharedContents {
   if (of.kind === "folder") {
     const folder = of.path.endsWith("/") ? of.path : `${of.path}/`;
-    if (
-      !folder.startsWith(WORKSPACE_ROOT) ||
-      !isFolderLike(folder.slice(WORKSPACE_ROOT.length, -1))
-    ) {
+    const below = pathBelowRoot("workspace", folder);
+    if (below === null || !isFolderLike(below.slice(0, -1))) {
       throw new BackofficeOperationError(
         "invalid_request",
         "Shares name a /workspace folder, such as /workspace/reports/, without wildcards or traversal segments.",

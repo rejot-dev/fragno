@@ -13,14 +13,6 @@ export type PiAgentAttachment = PiAgentAttachmentLocation & {
 
 export const PI_AGENT_MAX_ATTACHMENTS = 16;
 
-/**
- * Where the chat uploads the files of messages to `agentName`, each in a folder of its own: the
- * key of a workspace file under /workspace/, or of a blob.
- */
-export function piAgentAttachmentsKeyPrefix(agentName: string) {
-  return `uploads/agents/${agentName}/`;
-}
-
 function renderAttachment(attachment: PiAgentAttachment) {
   const location =
     attachment.kind === "workspace"

@@ -1,4 +1,5 @@
 import { codemodeWorkerBundleSchema } from "@fragno-dev/codemode/execution/codemode-worker-bundle";
+import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import { z } from "zod";
 
 import type { BackofficeStateBackend } from "./state-backend";
@@ -19,7 +20,7 @@ export function resolveBuiltJavaScriptModulePath(
     throw new Error(`JAVASCRIPT_BUILD_INVALID_OUTPUT_PATH: ${path}`);
   }
   const absolutePath = state.resolvePath(basePath, path);
-  if (!absolutePath.startsWith("/workspace/") || !absolutePath.endsWith(".json")) {
+  if (!pathBelowRoot("workspace", absolutePath) || !absolutePath.endsWith(".json")) {
     throw new Error(`JAVASCRIPT_BUILD_INVALID_OUTPUT_PATH: ${path}`);
   }
   return absolutePath;

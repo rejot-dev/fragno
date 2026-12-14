@@ -4,6 +4,7 @@ import {
   javaScriptRunsGetInputSchema,
   type JavaScriptRunsListInput,
 } from "@leyway/api/v0/javascript";
+import { WORKSPACE_PATHS, workspacePath } from "@leyway/api/v0/shared/file-system";
 
 import {
   defineCliArgsParser,
@@ -171,7 +172,7 @@ const javaScriptBuildTool = defineBackofficeRuntimeTool({
           },
         ],
         examples: [
-          "js.build /workspace/scripts/example.js --out /workspace/.build/example.module.json",
+          `js.build ${workspacePath("scripts/example.js")} --out ${WORKSPACE_PATHS.builds}/example.module.json`,
         ],
       },
       parse: (args) => {
@@ -257,7 +258,7 @@ const javaScriptRunTool = defineBackofficeRuntimeTool({
         options: [],
         examples: [
           "js.run /workspace/scripts/example.js",
-          "js.run /workspace/.build/example.module.json",
+          `js.run ${WORKSPACE_PATHS.builds}/example.module.json`,
           "js.run .build/example.module.json",
         ],
       },

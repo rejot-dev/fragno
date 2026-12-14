@@ -1,5 +1,6 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { ClientOnly } from "@fragno-private/design-system/client-only";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import { Suspense, use, useMemo } from "react";
 import { useLoaderData, useOutletContext } from "react-router";
 
@@ -244,7 +245,7 @@ function FilesExplorerRouteView({
       selectedContent={selectedContent}
       loadError={loadError}
       contentSearch={{ query: searchQuery, groups: searchGroups }}
-      defaultCollapsedRootPaths={["/static", "/system"]}
+      defaultCollapsedRootPaths={[FILE_ROOTS.static, FILE_ROOTS.system]}
       buildNodeTo={(path) => ({ pathname: filesExplorerPath(selectedScope, path) })}
       buildFileHref={(path, disposition) => filesDownloadPath(selectedScope, path, disposition)}
       workflowRouting={workflowRouting}

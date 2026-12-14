@@ -1,3 +1,4 @@
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import {
   type BackofficeRoutableScope,
   backofficeRoutableScopeSchema,
@@ -15,7 +16,7 @@ export type GeneratedUiUploadScope = z.infer<typeof generatedUiUploadScopeSchema
 /** A file a generated UI uploaded into the workspace of `scope`, where workflows read it. */
 export const generatedUiUploadedFileSchema = z.strictObject({
   scope: backofficeRoutableScopeSchema,
-  path: z.string().startsWith("/workspace/").max(1_100),
+  path: z.string().startsWith(`${FILE_ROOTS.workspace}/`).max(1_100),
   filename: z.string().min(1).max(500),
   sizeBytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   contentType: z.string().min(1).max(240),

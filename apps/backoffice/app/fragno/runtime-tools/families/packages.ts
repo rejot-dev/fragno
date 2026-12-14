@@ -1,11 +1,11 @@
 import {
-  MARKETPLACE_LOCK_PATH,
   packagesImportLegacyInputSchema,
   packagesInstallInputSchema,
   packagesStatusInputSchema,
   type MarketplaceScope,
   type MarketplaceSourceVisibility,
 } from "@leyway/api/v0/marketplace";
+import { WORKSPACE_PATHS } from "@leyway/api/v0/shared/file-system";
 import { z } from "zod";
 
 import { defineCliArgsParser } from "@/fragno/runtime-tools/bash-cli";
@@ -264,7 +264,7 @@ const packagesImportLegacyTool = defineBackofficeRuntimeTool({
     bash: {
       command: "packages.importLegacy",
       help: {
-        summary: `Import the installations recorded in ${MARKETPLACE_LOCK_PATH} into the selected workspace, then delete the file.`,
+        summary: `Import the installations recorded in ${WORKSPACE_PATHS.marketplaceLock} into the selected workspace, then delete the file.`,
         options: [
           {
             name: "keep",

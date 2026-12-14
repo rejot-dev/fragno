@@ -12,6 +12,7 @@ import { type AutomationEvent, automationEventListResultSchema } from "@leyway/a
 import type { PiAgentConfig } from "@leyway/api/v0/pi";
 import { renderPiNotificationRequest } from "@leyway/api/v0/pi-conversation/notification-entry";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
+import { FILE_ROOTS, type FileRoot, workspacePath } from "@leyway/api/v0/shared/file-system";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import {
   type BackofficeContextScope,
@@ -1065,12 +1066,12 @@ export type BackofficeScenarioStepBuilders<TVars extends ScenarioVars = Scenario
 };
 
 const mapContentToMountedFiles = (
-  mountPoint: "/static" | "/system" | "/workspace",
+  root: Exclude<FileRoot, "shared">,
   files: Record<string, string | Uint8Array>,
 ) =>
   Object.fromEntries(
     Object.entries(files).map(([path, content]) => [
-      `${mountPoint}/${path.replace(/^\/+/u, "")}`,
+      `${FILE_ROOTS[root]}/${path.replace(/^\/+/u, "")}`,
       content,
     ]),
   );
@@ -1109,16 +1110,16 @@ export const backofficeFiles = {
   workspace: (): BackofficeScenarioFilePreset => ({ kind: "workspace" }),
   systemOnly: () =>
     createPreset({
-      ...mapContentToMountedFiles("/static", STATIC_FILE_CONTENT),
-      ...mapContentToMountedFiles("/system", SYSTEM_FILE_CONTENT),
+      ...mapContentToMountedFiles("static", STATIC_FILE_CONTENT),
+      ...mapContentToMountedFiles("system", SYSTEM_FILE_CONTENT),
     }),
   custom: (input: {
     system?: Record<string, string | Uint8Array>;
     workspace?: Record<string, string | Uint8Array>;
   }) =>
     createPreset({
-      ...mapContentToMountedFiles("/system", input.system ?? {}),
-      ...mapContentToMountedFiles("/workspace", input.workspace ?? {}),
+      ...mapContentToMountedFiles("system", input.system ?? {}),
+      ...mapContentToMountedFiles("workspace", input.workspace ?? {}),
     }),
 };
 
@@ -1935,7 +1936,7 @@ const createScenarioFileSystems = (
   const snapshot = preset.kind === "memory" ? preset.snapshot : {};
   // A workspace's file system also mounts the bundled /static and /shared files, which steps
   // do not write and the empty baseline does not hold.
-  const snapshotRoot = preset.kind === "memory" ? "/" : "/workspace";
+  const snapshotRoot = preset.kind === "memory" ? "/" : FILE_ROOTS.workspace;
 
   const openFileSystem = (scope: BackofficeContextScope) => {
     if (preset.kind === "memory") {
@@ -4960,7 +4961,7 @@ const collectDiagnostics = async (ctx: BackofficeScenarioContext): Promise<unkno
       filesByOrg[orgId] = {
         scenarioPaths: scenarioFs.getAllPaths(),
         scenarioDiff: await ctx.files.diff(orgId),
-        orgPaths: await state.glob("/workspace/**"),
+        orgPaths: await state.glob(workspacePath("**")),
       };
     } catch (cause) {
       filesByOrg[orgId] = cause instanceof Error ? cause.message : String(cause);

@@ -1,6 +1,7 @@
+import { STATIC_PATHS } from "@leyway/api/v0/shared/file-system";
+
 import { renderStaticGuidance, type StaticGuidanceAudience } from "@/files/content/static";
 import {
-  CODEMODE_SYSTEM_DTS_PATH,
   createCodemodeTypeFiles as createCodemodeTypeFilesFromTemplates,
   renderCodemodeStateExcerpt,
 } from "@/fragno/codemode/codemode-type-files";
@@ -19,7 +20,7 @@ export const renderCodemodeSystemPrompt = async ({
 }) =>
   renderStaticGuidance({
     audience,
-    codemodeDts: await state.readFile(CODEMODE_SYSTEM_DTS_PATH),
+    codemodeDts: await state.readFile(STATIC_PATHS.codemode.system),
     stateExcerpt: renderCodemodeStateExcerpt(),
   });
 
