@@ -1,4 +1,4 @@
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";

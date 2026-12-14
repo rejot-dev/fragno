@@ -1,5 +1,5 @@
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { SideDrawer } from "@fragno-private/design-system/overlays/side-drawer";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
 
 import {

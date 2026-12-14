@@ -1,10 +1,10 @@
-import { Icon } from "@fragno-private/design-system/icon";
 import type {
   AutomationActorMatcher,
   AutomationEventMatcher,
   AutomationRouteScopeTemplate,
   AutomationWorkflowEventTarget,
 } from "@leyway/api/v0/automation";
+import { Icon } from "@leyway/design-system/icon";
 import type { ReactNode } from "react";
 
 type AutomationRouteTarget = AutomationRouteScopeTemplate | AutomationWorkflowEventTarget;

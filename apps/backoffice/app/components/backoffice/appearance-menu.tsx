@@ -1,15 +1,15 @@
-import { cn } from "@fragno-private/design-system/cn";
-import { AppearanceOptions } from "@fragno-private/design-system/controls/appearance-menu";
+import { cn } from "@leyway/design-system/cn";
+import { AppearanceOptions } from "@leyway/design-system/controls/appearance-menu";
 import {
   appearanceThemeIcon,
   useAppearancePreferences,
-} from "@fragno-private/design-system/controls/appearance-preferences";
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
+} from "@leyway/design-system/controls/appearance-preferences";
+import { ButtonLink } from "@leyway/design-system/controls/button";
 import {
   SelectorMenu,
   SelectorMenuPopup,
   SelectorMenuTrigger,
-} from "@fragno-private/design-system/controls/selector-menu";
+} from "@leyway/design-system/controls/selector-menu";
 
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 

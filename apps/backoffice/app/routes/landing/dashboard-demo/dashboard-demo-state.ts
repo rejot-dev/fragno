@@ -2,7 +2,7 @@ import type {
   AppPreviewActivity,
   AppPreviewAttention,
   AppPreviewConnection,
-} from "@fragno-private/design-system/app-preview/app-preview-pages";
+} from "@leyway/design-system/app-preview/app-preview-pages";
 
 /**
  * Everything the landing page's dashboard shows, in the shapes the real dashboard's Overview

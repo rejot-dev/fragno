@@ -1,10 +1,9 @@
-import { Tabs } from "@base-ui/react/tabs";
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { CodeBlock } from "@fragno-private/design-system/data/code-block";
-import { DetailList } from "@fragno-private/design-system/data/detail-list";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { CodeBlock } from "@leyway/design-system/data/code-block";
+import { DetailList } from "@leyway/design-system/data/detail-list";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfaceFacts,
   SurfacePanel,
@@ -12,11 +11,8 @@ import {
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
-import {
-  UnderlineTab,
-  UnderlineTabList,
-} from "@fragno-private/design-system/navigation/underline-tabs";
+} from "@leyway/design-system/layout/surface-panel";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { useLoaderData, useSearchParams } from "react-router";
 
 import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
@@ -139,33 +135,27 @@ export default function BackofficeWorkflowsOrganizationDetail() {
           },
         ]}
       />
-      <Tabs.Root
-        value={activeTab}
-        onValueChange={(value: WorkflowDetailTab) => {
-          setActiveTab(value);
-        }}
-        className="border-t border-[color:var(--bo-border)]"
-      >
-        <UnderlineTabList aria-label="Workflow instance detail tabs" className="px-space-100">
-          {WORKFLOW_DETAIL_TABS.map((tab) => (
-            <UnderlineTab key={tab.id} value={tab.id}>
-              {tab.label}
-            </UnderlineTab>
-          ))}
-        </UnderlineTabList>
-        <Tabs.Panel value="overview">
-          <WorkflowOverviewTab detail={detail} />
-        </Tabs.Panel>
-        <Tabs.Panel value="steps">
-          <WorkflowStepsTab detail={detail} />
-        </Tabs.Panel>
-        <Tabs.Panel value="events">
-          <WorkflowEventsTab detail={detail} />
-        </Tabs.Panel>
-        <Tabs.Panel value="emissions">
-          <WorkflowEmissionsTab detail={detail} />
-        </Tabs.Panel>
-      </Tabs.Root>
+      <div className="border-t border-[color:var(--bo-border)]">
+        <BackofficeTabHeader
+          trail={[]}
+          items={WORKFLOW_DETAIL_TABS.map((tab) => ({
+            id: tab.id,
+            icon: null,
+            label: tab.label,
+            active: tab.id === activeTab,
+            onSelect: () => {
+              setActiveTab(tab.id);
+            },
+          }))}
+          ariaLabel="Workflow instance detail tabs"
+          trailing={null}
+          options={null}
+        />
+        {activeTab === "overview" ? <WorkflowOverviewTab detail={detail} /> : null}
+        {activeTab === "steps" ? <WorkflowStepsTab detail={detail} /> : null}
+        {activeTab === "events" ? <WorkflowEventsTab detail={detail} /> : null}
+        {activeTab === "emissions" ? <WorkflowEmissionsTab detail={detail} /> : null}
+      </div>
     </SurfacePanel>
   );
 }

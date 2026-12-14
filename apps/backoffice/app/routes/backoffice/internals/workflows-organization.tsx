@@ -1,12 +1,12 @@
-import { ListRow, RowList } from "@fragno-private/design-system/data/list-row";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { ListRow, RowList } from "@leyway/design-system/data/list-row";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
   SurfacePanelRows,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { Outlet, useLoaderData, useLocation, useParams } from "react-router";
 
 import { backofficeContextScopeLabel } from "@/backoffice-runtime/context";

@@ -1,4 +1,4 @@
-import { SurfacePanel } from "@fragno-private/design-system/layout/surface-panel";
+import { SurfacePanel } from "@leyway/design-system/layout/surface-panel";
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 

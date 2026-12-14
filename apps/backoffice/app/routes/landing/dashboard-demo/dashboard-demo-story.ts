@@ -4,8 +4,8 @@
  * first opens the drawer; the rest keep it open.
  * They follow each other: the tools connected first serve the automation last.
  */
-import type { Locale } from "@fragno-private/design-system/i18n/locale";
-import type { IconName } from "@fragno-private/design-system/icon";
+import type { Locale } from "@leyway/design-system/i18n/locale";
+import type { IconName } from "@leyway/design-system/icon";
 
 export type DashboardDemoId = "connect" | "page" | "automate";
 

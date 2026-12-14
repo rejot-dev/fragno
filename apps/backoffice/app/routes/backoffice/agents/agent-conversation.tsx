@@ -19,9 +19,9 @@ import {
 } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
 import { usePiPendingMessages } from "@fragno-private/backoffice-conversation/projection/pending-messages";
 import { usePiTranscript } from "@fragno-private/backoffice-conversation/projection/transcript";
-import { ChatComposerModel } from "@fragno-private/design-system/agents/chat-composer";
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import type { PiManagerAgent, PiPromptReceipt, PiThinkingLevel } from "@leyway/api/v0/pi";
+import { ChatComposerModel } from "@leyway/design-system/agents/chat-composer";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { usePostHog } from "@posthog/react/slim";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFetcher } from "react-router";

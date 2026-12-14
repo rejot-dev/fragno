@@ -1,13 +1,13 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { AuthorizationDecision } from "@fragno-private/design-system/authorization/authorization-decision";
+import { AuthorizationDecision } from "@leyway/design-system/authorization/authorization-decision";
 import {
   DeviceAuthorizationOutcome,
   type DeviceAuthorizationPermission,
   DeviceAuthorizationReview,
-} from "@fragno-private/design-system/authorization/device-authorization";
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { StandalonePageAccount } from "@fragno-private/design-system/layout/standalone-page";
+} from "@leyway/design-system/authorization/device-authorization";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { StandalonePageAccount } from "@leyway/design-system/layout/standalone-page";
 import {
   data,
   Form,

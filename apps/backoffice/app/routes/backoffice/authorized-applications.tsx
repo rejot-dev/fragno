@@ -1,13 +1,13 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { DetailList } from "@fragno-private/design-system/data/detail-list";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { oauthConsentPageSchema } from "@leyway/api/v0/account";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { DetailList } from "@leyway/design-system/data/detail-list";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
   SurfacePanelFooter,
-} from "@fragno-private/design-system/layout/surface-panel";
-import { oauthConsentPageSchema } from "@leyway/api/v0/account";
+} from "@leyway/design-system/layout/surface-panel";
 import { Form, data, redirect, useNavigation } from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";

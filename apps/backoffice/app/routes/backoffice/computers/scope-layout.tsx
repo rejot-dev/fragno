@@ -1,6 +1,6 @@
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { BackofficePageHeader } from "@fragno-private/design-system/layout/page-header";
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { isRouteErrorResponse, Outlet } from "react-router";
 
 import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
@@ -72,8 +72,15 @@ export default function BackofficeComputersScopeLayout({ loaderData }: Route.Com
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Computers for {selectedScope.label}</h1>
       <BackofficeTabHeader
+        trail={[]}
         items={[
-          { id: "sandboxes", label: "Sandboxes", to: sandboxesPath(routeScope), active: true },
+          {
+            id: "sandboxes",
+            label: "Sandboxes",
+            icon: null,
+            to: sandboxesPath(routeScope),
+            active: true,
+          },
         ]}
         ariaLabel="Computer kinds"
         trailing={null}

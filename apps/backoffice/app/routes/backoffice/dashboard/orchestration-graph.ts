@@ -1,12 +1,3 @@
-import type { IconName } from "@fragno-private/design-system/icon";
-import type {
-  OrchestrationEvent,
-  OrchestrationGraph,
-  OrchestrationInlet,
-  OrchestrationRoute,
-  OrchestrationSource,
-  OrchestrationTarget,
-} from "@fragno-private/design-system/orchestration/orchestration-graph-model";
 import type {
   AutomationEventMatcher,
   AutomationForwardAccept,
@@ -17,6 +8,15 @@ import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
+import type { IconName } from "@leyway/design-system/icon";
+import type {
+  OrchestrationEvent,
+  OrchestrationGraph,
+  OrchestrationInlet,
+  OrchestrationRoute,
+  OrchestrationSource,
+  OrchestrationTarget,
+} from "@leyway/design-system/orchestration/orchestration-graph-model";
 import { z } from "zod";
 
 import { formatTimestamp } from "../automations/formatting";

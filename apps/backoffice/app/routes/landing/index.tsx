@@ -1,28 +1,18 @@
 import "./landing.css";
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { ScreenFrame } from "@fragno-private/design-system/app-preview/screen-frame";
-import { headingFontLatinUrl } from "@fragno-private/design-system/brand-font";
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import {
-  PillArrow,
-  PillButtonLink,
-  PillLabel,
-} from "@fragno-private/design-system/controls/pill-button";
-import { LoadingBar } from "@fragno-private/design-system/feedback/loading-bar";
-import { isLocale, type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
-import { LandingHeroCopy } from "@fragno-private/design-system/landing/hero-copy";
-import {
-  LandingHeroDawn,
-  LandingHeroRange,
-} from "@fragno-private/design-system/landing/hero-range";
-import { LandingHomeSections } from "@fragno-private/design-system/landing/home";
-import { LANDING_GRID_CLASS_NAME } from "@fragno-private/design-system/landing/landing-section";
-import {
-  LandingColumnLines,
-  LandingHeader,
-} from "@fragno-private/design-system/layout/landing-header";
-import { useScrolled } from "@fragno-private/design-system/layout/use-scrolled";
+import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
+import { headingFontLatinUrl } from "@leyway/design-system/brand-font";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { PillArrow, PillButtonLink, PillLabel } from "@leyway/design-system/controls/pill-button";
+import { LoadingBar } from "@leyway/design-system/feedback/loading-bar";
+import { isLocale, type Locale, useLocale } from "@leyway/design-system/i18n/locale";
+import { LandingHeroCopy } from "@leyway/design-system/landing/hero-copy";
+import { LandingHeroDawn, LandingHeroRange } from "@leyway/design-system/landing/hero-range";
+import { LandingHomeSections } from "@leyway/design-system/landing/home";
+import { LANDING_GRID_CLASS_NAME } from "@leyway/design-system/landing/landing-section";
+import { LandingColumnLines, LandingHeader } from "@leyway/design-system/layout/landing-header";
+import { useScrolled } from "@leyway/design-system/layout/use-scrolled";
 import { lazy, Suspense } from "react";
 
 import type { Route } from "./+types/index";

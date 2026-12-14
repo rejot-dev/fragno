@@ -1,4 +1,4 @@
-import { isLocale, LocaleProvider } from "@fragno-private/design-system/i18n/locale";
+import { isLocale, LocaleProvider } from "@leyway/design-system/i18n/locale";
 import { Outlet } from "react-router";
 
 import type { Route } from "./+types/locale-layout";

@@ -1,7 +1,7 @@
 import "./app.css";
 
-import { brandFontLatinUrl } from "@fragno-private/design-system/brand-font";
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
+import { brandFontLatinUrl } from "@leyway/design-system/brand-font";
+import { ButtonLink } from "@leyway/design-system/controls/button";
 import {
   Links,
   Meta,

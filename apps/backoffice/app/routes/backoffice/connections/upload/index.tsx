@@ -1,5 +1,5 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { BackofficePageHeader } from "@fragno-private/design-system/layout/page-header";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import { redirect, useOutletContext, type LoaderFunctionArgs } from "react-router";
 
 import type { BackofficeLayoutContext } from "@/layouts/backoffice-layout";

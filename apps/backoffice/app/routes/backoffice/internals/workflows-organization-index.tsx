@@ -1,4 +1,4 @@
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 
 export default function BackofficeWorkflowsOrganizationIndex() {
   return (

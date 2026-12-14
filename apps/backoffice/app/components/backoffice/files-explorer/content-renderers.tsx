@@ -1,13 +1,9 @@
-import { Tabs } from "@base-ui/react/tabs";
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { SourceView } from "@fragno-private/design-system/data/source-view";
-import { Spinner } from "@fragno-private/design-system/feedback/spinner";
-import { Icon } from "@fragno-private/design-system/icon";
-import {
-  UnderlineTab,
-  UnderlineTabList,
-} from "@fragno-private/design-system/navigation/underline-tabs";
 import type { AutomationEventMatcher, AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { SourceView } from "@leyway/design-system/data/source-view";
+import { Spinner } from "@leyway/design-system/feedback/spinner";
+import { Icon } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { useState, type ReactNode } from "react";
 import { Streamdown } from "streamdown";
 
@@ -55,48 +51,61 @@ const WorkflowRenderer: FilesContentRenderer = {
   },
 };
 
+const WORKFLOW_PREVIEW_VIEWS = [
+  { id: "code", label: "Code", icon: "code" },
+  { id: "graph", label: "Graph", icon: "share-2" },
+] as const;
+
 /** Read-only workflow previews share Code/Graph tabs; unavailable routing omits runtime details. */
 export function WorkflowFilePreview({ preview }: { preview: FilesContentPreview }) {
+  const [view, setView] = useState<(typeof WORKFLOW_PREVIEW_VIEWS)[number]["id"]>("graph");
   const source = preview.textContent ?? "";
   const visualization = visualizeWorkflowSource(preview.title, source, {
     fallbackName: preview.title.replace(/\.workflow\.js$/iu, ""),
   });
 
   return (
-    <Tabs.Root defaultValue="graph" className="flex h-full min-h-0 flex-col">
-      <UnderlineTabList aria-label="Workflow preview views" className="shrink-0">
-        <UnderlineTab value="code">
-          <Icon name="code" />
-          Code
-        </UnderlineTab>
-        <UnderlineTab value="graph">
-          <Icon name="share-2" />
-          Graph
-        </UnderlineTab>
-      </UnderlineTabList>
+    <div className="flex h-full min-h-0 flex-col">
+      <BackofficeTabHeader
+        trail={[]}
+        items={WORKFLOW_PREVIEW_VIEWS.map((option) => ({
+          id: option.id,
+          label: option.label,
+          icon: option.icon,
+          active: option.id === view,
+          onSelect: () => {
+            setView(option.id);
+          },
+        }))}
+        ariaLabel="Workflow preview views"
+        trailing={null}
+        options={null}
+      />
 
       {/* The graph fills the panel, so the code scrolls inside the same height. */}
-      <Tabs.Panel
-        value="code"
-        tabIndex={0}
-        className="backoffice-scroll min-h-0 flex-1 overflow-auto overscroll-contain pt-space-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)]"
-      >
-        <SourceView source={source} label="Workflow code" />
-      </Tabs.Panel>
-      <Tabs.Panel value="graph" className="flex min-h-0 flex-1 flex-col pt-space-100">
-        <WorkflowStartRouteSummary routing={preview.workflowRouting} />
-        <div className="min-h-0 flex-1 [--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-4)_24%,var(--bo-panel))] [--bo-accent-fg:var(--bo-blue-1)] [--bo-accent:var(--bo-blue-2)] dark:[--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-1)_20%,var(--bo-panel))] dark:[--bo-accent-fg:var(--bo-blue-4)]">
-          <ScriptWorkflowGraph
-            visualization={visualization}
-            detailMode="simple"
-            runtimeToolCallsByStepId={EMPTY_WORKFLOW_RUNTIME_TOOL_CALLS}
-            selectedRun={null}
-            sourceCode={source}
-            fillHeight
-          />
+      {view === "code" ? (
+        <div
+          tabIndex={0}
+          className="backoffice-scroll min-h-0 flex-1 overflow-auto overscroll-contain pt-space-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)]"
+        >
+          <SourceView source={source} label="Workflow code" />
         </div>
-      </Tabs.Panel>
-    </Tabs.Root>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col pt-space-100">
+          <WorkflowStartRouteSummary routing={preview.workflowRouting} />
+          <div className="min-h-0 flex-1 [--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-4)_24%,var(--bo-panel))] [--bo-accent-fg:var(--bo-blue-1)] [--bo-accent:var(--bo-blue-2)] dark:[--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-1)_20%,var(--bo-panel))] dark:[--bo-accent-fg:var(--bo-blue-4)]">
+            <ScriptWorkflowGraph
+              visualization={visualization}
+              detailMode="simple"
+              runtimeToolCallsByStepId={EMPTY_WORKFLOW_RUNTIME_TOOL_CALLS}
+              selectedRun={null}
+              sourceCode={source}
+              fillHeight
+            />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -39,7 +39,7 @@ vi.mock("@/fragno/auth/backoffice-principal.server", () => ({
 vi.mock("@/fragno/automation/lofi/replica-source.server", () => ({
   fetchAutomationReplicaSource: fetchAutomationReplicaSourceMock,
 }));
-vi.mock("@fragno-private/design-system/client-only", () => ({
+vi.mock("@leyway/design-system/client-only", () => ({
   ClientOnly: ({ children }: { children: () => never }) => children(),
 }));
 vi.mock("./package-files.server", () => ({

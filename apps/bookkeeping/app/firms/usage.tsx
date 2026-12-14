@@ -1,4 +1,4 @@
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import { env } from "cloudflare:workers";
 
 import { requireOrganization } from "../organizations/access.server";

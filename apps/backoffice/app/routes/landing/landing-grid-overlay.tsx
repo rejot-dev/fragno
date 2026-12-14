@@ -1,4 +1,4 @@
-import { LANDING_GRID_CLASS_NAME } from "@fragno-private/design-system/landing/landing-section";
+import { LANDING_GRID_CLASS_NAME } from "@leyway/design-system/landing/landing-section";
 import { useEffect, useRef, useState } from "react";
 
 const STORAGE_KEY = "landing-grid-overlay";

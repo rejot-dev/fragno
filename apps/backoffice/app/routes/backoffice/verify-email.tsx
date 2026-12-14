@@ -1,9 +1,9 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { FormContainer } from "@fragno-private/design-system/forms/form-container";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
+import { FormContainer } from "@leyway/design-system/forms/form-container";
 import { useEffect, useRef } from "react";
 import { Form, useActionData, useFetcher, useLoaderData, useNavigation } from "react-router";
 import { z } from "zod";

@@ -1,7 +1,7 @@
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { Icon } from "@fragno-private/design-system/icon";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { Icon } from "@leyway/design-system/icon";
 import { Suspense, use, type ReactNode } from "react";
 import { Link, Outlet, redirect } from "react-router";
 

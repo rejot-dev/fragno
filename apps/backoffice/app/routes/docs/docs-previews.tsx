@@ -1,13 +1,10 @@
-import {
-  ChatAssistantMessage,
-  ChatUserMessage,
-} from "@fragno-private/design-system/agents/chat-message";
+import { ChatAssistantMessage, ChatUserMessage } from "@leyway/design-system/agents/chat-message";
 import {
   type AppPreviewAgentWork,
   AppPreviewTurn,
   type AppPreviewTurnProgress,
-} from "@fragno-private/design-system/app-preview/app-preview-conversation";
-import { AppPreviewHighlight } from "@fragno-private/design-system/app-preview/app-preview-highlight";
+} from "@leyway/design-system/app-preview/app-preview-conversation";
+import { AppPreviewHighlight } from "@leyway/design-system/app-preview/app-preview-highlight";
 import {
   type AppPreviewActivity,
   type AppPreviewAttention,
@@ -15,28 +12,28 @@ import {
   type AppPreviewComingUp,
   AppPreviewComingUpPanel,
   AppPreviewRecentActivityPanel,
-} from "@fragno-private/design-system/app-preview/app-preview-pages";
-import { AppPreviewPlayer } from "@fragno-private/design-system/app-preview/app-preview-player";
-import { AppPreviewPointer } from "@fragno-private/design-system/app-preview/app-preview-pointer";
+} from "@leyway/design-system/app-preview/app-preview-pages";
+import { AppPreviewPlayer } from "@leyway/design-system/app-preview/app-preview-player";
+import { AppPreviewPointer } from "@leyway/design-system/app-preview/app-preview-pointer";
 import {
   type AppPreviewDrawer,
   type AppPreviewFocus,
   AppPreviewShell,
   type AppPreviewTopBar,
   appPreviewOrganizationTopBar,
-} from "@fragno-private/design-system/app-preview/app-preview-shell";
-import { ScreenFrame } from "@fragno-private/design-system/app-preview/screen-frame";
-import asanaUrl from "@fragno-private/design-system/connection-icons/asana.svg?url";
-import notionUrl from "@fragno-private/design-system/connection-icons/notion.svg?url";
-import stripeUrl from "@fragno-private/design-system/connection-icons/stripe.svg?url";
-import { ActionItem } from "@fragno-private/design-system/controls/action-item";
-import { IconButton } from "@fragno-private/design-system/controls/button";
+} from "@leyway/design-system/app-preview/app-preview-shell";
+import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
+import asanaUrl from "@leyway/design-system/connection-icons/asana.svg?url";
+import notionUrl from "@leyway/design-system/connection-icons/notion.svg?url";
+import stripeUrl from "@leyway/design-system/connection-icons/stripe.svg?url";
+import { ActionItem } from "@leyway/design-system/controls/action-item";
+import { IconButton } from "@leyway/design-system/controls/button";
 import {
   SourceCatalog,
   type SourceCatalogItem,
-} from "@fragno-private/design-system/controls/source-catalog";
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
-import { Icon } from "@fragno-private/design-system/icon";
+} from "@leyway/design-system/controls/source-catalog";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
+import { Icon } from "@leyway/design-system/icon";
 import { type ReactNode, useState } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";

@@ -1,5 +1,5 @@
-import { AppPreviewPlayer } from "@fragno-private/design-system/app-preview/app-preview-player";
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
+import { AppPreviewPlayer } from "@leyway/design-system/app-preview/app-preview-player";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 
 import { DashboardDemo } from "./dashboard-demo";
 import type { DashboardDemoState } from "./dashboard-demo-state";

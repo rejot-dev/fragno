@@ -1,13 +1,9 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import {
-  type Locale,
-  useLocale,
-  useLocalizedPath,
-} from "@fragno-private/design-system/i18n/locale";
-import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/i18n/locale";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { Link } from "react-router";
 
 import {

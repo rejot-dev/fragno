@@ -10,7 +10,7 @@ import {
   ChatComposerAttachButton,
   ChatComposerAttachments,
   type ChatComposerAttachmentItem,
-} from "@fragno-private/design-system/agents/chat-attachment";
+} from "@leyway/design-system/agents/chat-attachment";
 import {
   ChatComposer,
   ChatComposerButton,
@@ -21,8 +21,8 @@ import {
   ChatComposerStatus,
   ChatComposerToolbar,
   chatComposerInputClassName,
-} from "@fragno-private/design-system/agents/chat-composer";
-import { ChatBoundaryDivider } from "@fragno-private/design-system/agents/chat-divider";
+} from "@leyway/design-system/agents/chat-composer";
+import { ChatBoundaryDivider } from "@leyway/design-system/agents/chat-divider";
 import {
   ChatColumn,
   ChatHistoryControls,
@@ -32,11 +32,11 @@ import {
   ChatThread,
   ChatViewport,
   ChatViewportFooter,
-} from "@fragno-private/design-system/agents/chat-thread";
-import { ContextUsageMeter } from "@fragno-private/design-system/agents/context-usage-meter";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { RadioMenu, type RadioMenuOption } from "@fragno-private/design-system/controls/radio-menu";
-import { OperationNotice } from "@fragno-private/design-system/feedback/operation-notice";
+} from "@leyway/design-system/agents/chat-thread";
+import { ContextUsageMeter } from "@leyway/design-system/agents/context-usage-meter";
+import { Button } from "@leyway/design-system/controls/button";
+import { RadioMenu, type RadioMenuOption } from "@leyway/design-system/controls/radio-menu";
+import { OperationNotice } from "@leyway/design-system/feedback/operation-notice";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import {

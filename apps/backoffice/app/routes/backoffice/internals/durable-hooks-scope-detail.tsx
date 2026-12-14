@@ -1,13 +1,13 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { CodeBlock } from "@fragno-private/design-system/data/code-block";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { CodeBlock } from "@leyway/design-system/data/code-block";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfaceFacts,
   SurfacePanel,
   SurfacePanelBody,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { useLocation, useOutletContext } from "react-router";
 
 import type { DurableHookQueueEntry } from "@/fragno/durable-hooks";

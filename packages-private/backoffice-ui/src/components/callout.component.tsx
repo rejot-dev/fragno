@@ -1,4 +1,4 @@
-import { Callout as CalloutView } from "@fragno-private/design-system/feedback/callout";
+import { Callout as CalloutView } from "@leyway/design-system/feedback/callout";
 
 import type { ComponentFn } from "@json-render/react";
 

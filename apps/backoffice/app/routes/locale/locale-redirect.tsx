@@ -1,4 +1,4 @@
-import { localizedPath } from "@fragno-private/design-system/i18n/locale";
+import { localizedPath } from "@leyway/design-system/i18n/locale";
 import { redirect } from "react-router";
 
 import type { Route } from "./+types/locale-redirect";

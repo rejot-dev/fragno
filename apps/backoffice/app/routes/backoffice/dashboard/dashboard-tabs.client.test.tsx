@@ -74,7 +74,7 @@ test("a pinned page stays a tab until a listing no longer has its source", async
     fireEvent.click(screen.getByRole("button", { name: "Add page" }));
   });
   await step(() => {
-    fireEvent.click(screen.getByRole("button", { name: "Pin Operations" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Pin Operations" }));
   });
   assert.deepEqual(pageTabs(), ["Operations"]);
 

@@ -13,9 +13,9 @@ Durable Objects hold Bookkeeping's state; no D1 database or external auth servic
 - `Books` (one per administration, named by its Backoffice project's ID): the administration's
   books.
 
-UI components, theme tokens, and the self-hosted brand font come from
-`@fragno-private/design-system`, shared with Backoffice. Tailwind processes the shared package's
-styles; Bookkeeping's own stylesheet only handles its page layout.
+UI components, theme tokens, and the self-hosted brand font come from `@leyway/design-system`,
+shared with Backoffice. Tailwind processes the shared package's styles; Bookkeeping's own stylesheet
+only handles its page layout.
 
 ## Local development
 

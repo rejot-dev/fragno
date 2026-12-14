@@ -1,5 +1,5 @@
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
-import { Icon } from "@fragno-private/design-system/icon";
+import { Icon } from "@leyway/design-system/icon";
 
 import type {
   BranchNode,

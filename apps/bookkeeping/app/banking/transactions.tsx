@@ -1,4 +1,4 @@
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { Link } from "react-router";
 
 import type { DescribedTransaction } from "../../workers/books/banking/banking";

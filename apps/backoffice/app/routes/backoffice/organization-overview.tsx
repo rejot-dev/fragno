@@ -1,13 +1,13 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { DetailList } from "@fragno-private/design-system/data/detail-list";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
+import { Button } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
+import { DetailList } from "@leyway/design-system/data/detail-list";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import {
   SurfaceFacts,
   SurfacePanel,
   SurfacePanelBody,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { Link, useOutletContext, useRevalidator } from "react-router";
 

@@ -1,6 +1,6 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { BackofficePageHeader } from "@fragno-private/design-system/layout/page-header";
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import { usePostHog } from "@posthog/react/slim";
 import { type ReactNode, useEffect } from "react";
 import { Outlet, isRouteErrorResponse, useRouteError, useRouteLoaderData } from "react-router";

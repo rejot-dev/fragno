@@ -1,5 +1,5 @@
-import type { NavigationItem } from "@fragno-private/design-system/navigation/navigation-item";
 import type { OrganizationRole } from "@leyway/api/v0/organization";
+import type { NavigationItem } from "@leyway/design-system/navigation/navigation-item";
 import { Outlet, useLocation } from "react-router";
 
 import type { SessionUser } from "../../workers/auth/auth";

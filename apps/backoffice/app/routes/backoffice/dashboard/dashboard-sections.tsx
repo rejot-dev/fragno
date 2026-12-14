@@ -1,11 +1,11 @@
-import { Button, ButtonLink, IconButton } from "@fragno-private/design-system/controls/button";
-import { ListRow, ListRowIcon, RowList } from "@fragno-private/design-system/data/list-row";
-import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
-import { SparkBars } from "@fragno-private/design-system/data/spark-bars";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
-import { Icon } from "@fragno-private/design-system/icon";
-import { Panel, PanelFooter } from "@fragno-private/design-system/layout/panel";
+import { Button, ButtonLink, IconButton } from "@leyway/design-system/controls/button";
+import { ListRow, ListRowIcon, RowList } from "@leyway/design-system/data/list-row";
+import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
+import { SparkBars } from "@leyway/design-system/data/spark-bars";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
+import { Icon } from "@leyway/design-system/icon";
+import { Panel, PanelFooter } from "@leyway/design-system/layout/panel";
 import { Link } from "react-router";
 
 import {

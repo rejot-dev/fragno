@@ -1,4 +1,4 @@
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { Outlet } from "react-router";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
@@ -67,6 +67,7 @@ function MarketplaceWorkspaceHeader({
   const tabs = marketplaceCatalogsForScope(selectedScope).map((catalog) => ({
     id: catalog,
     label: MARKETPLACE_CATALOG_LABELS[catalog],
+    icon: null,
     to: marketplaceScopeTabPath(selectedScope, catalog),
     active: activeTab === catalog,
   }));
@@ -75,6 +76,7 @@ function MarketplaceWorkspaceHeader({
     <>
       <h1 className="sr-only">Marketplace for {selectedScope.label}</h1>
       <BackofficeTabHeader
+        trail={[]}
         items={tabs}
         ariaLabel="Marketplace workspace sections"
         trailing={null}

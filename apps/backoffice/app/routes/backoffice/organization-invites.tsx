@@ -1,18 +1,18 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Checkbox } from "@fragno-private/design-system/controls/checkbox";
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { Button } from "@leyway/design-system/controls/button";
+import { Checkbox } from "@leyway/design-system/controls/checkbox";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { usePostHog } from "@posthog/react/slim";
 import { useEffect, useReducer, useState, type SubmitEvent } from "react";
 import { useLoaderData, useOutletContext, useRevalidator } from "react-router";

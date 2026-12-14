@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-30.96 -46.23 426.71 426.71">
-  <!-- The Leyway mark (LeywayMark in @fragno-private/design-system), centered in a square. It is
+  <!-- The Leyway mark (LeywayMark in @leyway/design-system), centered in a square. It is
        the favicon itself and the source of every other icon size: pnpm favicons:generate. -->
   <defs>
     <path id="back" d="M236 94.2Q250 70 264 94.2L360 260L140 260Z" />

@@ -12,21 +12,21 @@ import {
   piConversationMessages,
 } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
 import { usePiTranscript } from "@fragno-private/backoffice-conversation/projection/transcript";
-import { ChatEventDivider } from "@fragno-private/design-system/agents/chat-divider";
-import {
-  ChatSubagentGroup,
-  ChatSubagentsRunning,
-  type ChatSubagentRun,
-  type ChatSubagentRunStatus,
-} from "@fragno-private/design-system/agents/chat-subagent-group";
-import { ChatHistoryControls } from "@fragno-private/design-system/agents/chat-thread";
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import type { PiOlderSubagents, PiSubagentAsker, PiSubagentSummary } from "@leyway/api/v0/pi";
 import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
 import {
   backofficeContextScopeSchema,
   backofficeContextScopesEqual,
 } from "@leyway/api/v0/shared/scope";
+import { ChatEventDivider } from "@leyway/design-system/agents/chat-divider";
+import {
+  ChatSubagentGroup,
+  ChatSubagentsRunning,
+  type ChatSubagentRun,
+  type ChatSubagentRunStatus,
+} from "@leyway/design-system/agents/chat-subagent-group";
+import { ChatHistoryControls } from "@leyway/design-system/agents/chat-thread";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import {
   createContext,
   useCallback,

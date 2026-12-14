@@ -1,5 +1,5 @@
 import "./docs-page.css";
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
 import {
   isLocale,
@@ -7,9 +7,9 @@ import {
   localizedPath,
   useLocale,
   useLocalizedPath,
-} from "@fragno-private/design-system/i18n/locale";
-import { Icon } from "@fragno-private/design-system/icon";
-import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
+} from "@leyway/design-system/i18n/locale";
+import { Icon } from "@leyway/design-system/icon";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import type { MDXComponents } from "mdx/types";
 import type { ReactNode } from "react";
 import { Link, NavLink, redirect } from "react-router";

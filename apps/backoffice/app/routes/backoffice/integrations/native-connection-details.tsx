@@ -1,4 +1,4 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
+import { ButtonLink } from "@leyway/design-system/controls/button";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 

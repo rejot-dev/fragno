@@ -1,33 +1,26 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import {
-  PillArrow,
-  PillButton,
-  PillLabel,
-} from "@fragno-private/design-system/controls/pill-button";
-import {
-  isLocale,
-  type Locale,
-  useLocale,
-  useLocalizedPath,
-} from "@fragno-private/design-system/i18n/locale";
-import { Icon } from "@fragno-private/design-system/icon";
-import { LandingHeroDawn } from "@fragno-private/design-system/landing/hero-range";
-import {
-  LANDING_SECTION_INTRO_CLASS_NAME,
-  LANDING_SECTION_TITLE_CLASS_NAME,
-} from "@fragno-private/design-system/landing/landing-section";
-import {
-  LandingColumnLines,
-  LandingHeader,
-} from "@fragno-private/design-system/layout/landing-header";
-import { useScrolled } from "@fragno-private/design-system/layout/use-scrolled";
 import {
   MARKETPLACE_MAX_PAGE_SIZE,
   marketplaceSearchInputSchema,
   type MarketplaceListing,
 } from "@leyway/api/v0/marketplace";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { PillArrow, PillButton, PillLabel } from "@leyway/design-system/controls/pill-button";
+import {
+  isLocale,
+  type Locale,
+  useLocale,
+  useLocalizedPath,
+} from "@leyway/design-system/i18n/locale";
+import { Icon } from "@leyway/design-system/icon";
+import { LandingHeroDawn } from "@leyway/design-system/landing/hero-range";
+import {
+  LANDING_SECTION_INTRO_CLASS_NAME,
+  LANDING_SECTION_TITLE_CLASS_NAME,
+} from "@leyway/design-system/landing/landing-section";
+import { LandingColumnLines, LandingHeader } from "@leyway/design-system/layout/landing-header";
+import { useScrolled } from "@leyway/design-system/layout/use-scrolled";
 import { Form, Link } from "react-router";
 
 import { MarketplaceListingCard } from "@/components/marketplace/listing-card";

@@ -2,13 +2,13 @@ import {
   ChatAttachmentDropZone,
   ChatComposerAttachButton,
   ChatComposerAttachments,
-} from "@fragno-private/design-system/agents/chat-attachment";
+} from "@leyway/design-system/agents/chat-attachment";
 import {
   ChatPromptField,
   ChatStartFooter,
   ChatStartPanel,
-} from "@fragno-private/design-system/agents/chat-start";
-import { Button } from "@fragno-private/design-system/controls/button";
+} from "@leyway/design-system/agents/chat-start";
+import { Button } from "@leyway/design-system/controls/button";
 import { useEffect, useMemo, useState } from "react";
 import { useFetcher } from "react-router";
 

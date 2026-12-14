@@ -1,4 +1,4 @@
-import { BackofficePageHeader } from "@fragno-private/design-system/layout/page-header";
+import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 
 export default function BackofficeNotFound() {
   return (

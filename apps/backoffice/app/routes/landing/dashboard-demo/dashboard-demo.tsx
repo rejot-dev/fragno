@@ -2,23 +2,23 @@ import {
   AppPreviewTurn,
   type AppPreviewAgentWork,
   type AppPreviewTurnProgress,
-} from "@fragno-private/design-system/app-preview/app-preview-conversation";
+} from "@leyway/design-system/app-preview/app-preview-conversation";
 import {
   AppPreviewAttentionPanel,
   AppPreviewConnections,
   AppPreviewRecentActivityPanel,
-} from "@fragno-private/design-system/app-preview/app-preview-pages";
+} from "@leyway/design-system/app-preview/app-preview-pages";
 import {
   AppPreviewShell,
   appPreviewOrganizationTopBar,
-} from "@fragno-private/design-system/app-preview/app-preview-shell";
-import { DataTable } from "@fragno-private/design-system/data/data-table";
-import { Metric } from "@fragno-private/design-system/data/metric";
-import { StackedBarChart } from "@fragno-private/design-system/data/stacked-bar-chart";
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
-import { Icon } from "@fragno-private/design-system/icon";
-import { Panel } from "@fragno-private/design-system/layout/panel";
-import { TabPinMenu } from "@fragno-private/design-system/navigation/tab-pin-menu";
+} from "@leyway/design-system/app-preview/app-preview-shell";
+import { DataTable } from "@leyway/design-system/data/data-table";
+import { Metric } from "@leyway/design-system/data/metric";
+import { StackedBarChart } from "@leyway/design-system/data/stacked-bar-chart";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
+import { Icon } from "@leyway/design-system/icon";
+import { Panel } from "@leyway/design-system/layout/panel";
+import { TabPinMenu } from "@leyway/design-system/navigation/tab-pin-menu";
 import type { ReactNode } from "react";
 
 import type { DashboardDemoSignups, DashboardDemoState } from "./dashboard-demo-state";
@@ -154,7 +154,6 @@ export function DashboardDemo({
       tabsTrailing={
         onIntegrations ? null : (
           <TabPinMenu
-            title="Pages"
             label="Add page"
             loading="Loading pages…"
             icon="file-text"

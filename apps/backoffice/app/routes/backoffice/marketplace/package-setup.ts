@@ -1,14 +1,14 @@
 import type {
-  PackageSetup,
-  PackageSetupRoute,
-} from "@fragno-private/design-system/marketplace/package-setup";
-import type {
   AutomationActorMatcher,
   AutomationEventMatcher,
   AutomationRouteAction,
   AutomationRouteScopeTemplate,
 } from "@leyway/api/v0/automation";
 import type { MarketplacePackageDeclaration } from "@leyway/api/v0/marketplace";
+import type {
+  PackageSetup,
+  PackageSetupRoute,
+} from "@leyway/design-system/marketplace/package-setup";
 import type { ComponentProps } from "react";
 
 import { formatTimestamp } from "../automations/formatting";

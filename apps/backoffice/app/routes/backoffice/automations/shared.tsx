@@ -1,4 +1,4 @@
-import { OverflowTabRow } from "@fragno-private/design-system/navigation/overflow-tab-row";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 
 type AutomationSubpageTab = {
   id: string;
@@ -19,8 +19,17 @@ export function AutomationSubpageTabs({
 }) {
   const items = tabs.map((tab) => ({
     ...tab,
+    icon: null,
     active: activeTab === tab.id,
   }));
 
-  return <OverflowTabRow items={items} ariaLabel={ariaLabel} variant="underline" trailing={null} />;
+  return (
+    <BackofficeTabHeader
+      trail={[]}
+      items={items}
+      ariaLabel={ariaLabel}
+      trailing={null}
+      options={null}
+    />
+  );
 }

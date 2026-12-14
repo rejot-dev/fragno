@@ -1,4 +1,4 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
 import {
   backofficeScopeOrganization,

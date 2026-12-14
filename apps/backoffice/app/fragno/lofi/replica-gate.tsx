@@ -1,6 +1,6 @@
 import type { LofiSqliteClient, LofiSqliteReplicaStatus } from "@fragno-dev/lofi/sqlite";
-import { Callout } from "@fragno-private/design-system/feedback/callout";
-import { BackofficeDownloadState } from "@fragno-private/design-system/feedback/download-state";
+import { Callout } from "@leyway/design-system/feedback/callout";
+import { BackofficeDownloadState } from "@leyway/design-system/feedback/download-state";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 /** A connection to a replica worker, which reports the replica's status. */

@@ -1,4 +1,4 @@
-import type { Locale } from "@fragno-private/design-system/i18n/locale";
+import type { Locale } from "@leyway/design-system/i18n/locale";
 
 type AccessCodeErrorCode = "access_code_required" | "access_code_invalid" | "access_code_expired";
 

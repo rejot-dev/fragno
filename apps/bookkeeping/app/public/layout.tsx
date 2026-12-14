@@ -1,5 +1,5 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Icon } from "@fragno-private/design-system/icon";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { Icon } from "@leyway/design-system/icon";
 import { Link, Outlet } from "react-router";
 
 import { getSessionUser } from "../auth/session.server";

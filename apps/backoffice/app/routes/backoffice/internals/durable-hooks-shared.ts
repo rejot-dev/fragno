@@ -1,4 +1,4 @@
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
+import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
 
 import type { DurableHookQueueEntry } from "@/fragno/durable-hooks";
 

@@ -1,4 +1,4 @@
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { Outlet, useLocation } from "react-router";
 
 import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
@@ -52,15 +52,25 @@ export default function BackofficeFilesScopeLayout({ loaderData }: Route.Compone
       <h1 className="sr-only">Files for {selectedScope.label}</h1>
       {/* Large files sit in their own tab because the explorer's search never reaches them. */}
       <BackofficeTabHeader
+        trail={[]}
         items={[
           {
             id: "files",
+            icon: null,
             label: "Files",
             to: filesExplorerPath(selectedScope),
             active: !onLargeFiles,
           },
           ...(hasLargeFiles || onLargeFiles
-            ? [{ id: "large-files", label: "Large files", to: largeFilesTo, active: onLargeFiles }]
+            ? [
+                {
+                  id: "large-files",
+                  label: "Large files",
+                  icon: null,
+                  to: largeFilesTo,
+                  active: onLargeFiles,
+                },
+              ]
             : []),
         ]}
         ariaLabel="File storage"

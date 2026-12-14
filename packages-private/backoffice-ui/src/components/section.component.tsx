@@ -1,4 +1,4 @@
-import { TonedPanel } from "@fragno-private/design-system/layout/toned-panel";
+import { TonedPanel } from "@leyway/design-system/layout/toned-panel";
 
 import type { ComponentFn } from "@json-render/react";
 

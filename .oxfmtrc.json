@@ -46,7 +46,7 @@
       "files": [
         "apps/backoffice/**",
         "apps/bookkeeping/**",
-        "packages-private/design-system/**",
+        "packages/design-system/**",
         "packages-private/backoffice-ui/**",
         "packages-private/backoffice-chat/**",
         "packages-private/backoffice-conversation/**"

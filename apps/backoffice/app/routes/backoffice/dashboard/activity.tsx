@@ -1,22 +1,22 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { cn } from "@fragno-private/design-system/cn";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { Icon } from "@fragno-private/design-system/icon";
-import { underlineTabClassName } from "@fragno-private/design-system/navigation/underline-tab-class-name";
-import { CausalFlameGraph } from "@fragno-private/design-system/workflow-runs/causal-flame-graph";
+import type { AutomationEventCausation } from "@leyway/api/v0/events";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import { cn } from "@leyway/design-system/cn";
+import { Button } from "@leyway/design-system/controls/button";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { Icon } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
+import { CausalFlameGraph } from "@leyway/design-system/workflow-runs/causal-flame-graph";
 import {
   causalFlameNodeAt,
   causalFlamePath,
   type CausalFlameNode,
   type CausalFlameStatus,
-} from "@fragno-private/design-system/workflow-runs/causal-flame-graph-model";
-import type { AutomationEventCausation } from "@leyway/api/v0/events";
-import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+} from "@leyway/design-system/workflow-runs/causal-flame-graph-model";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useFetcher, useSearchParams } from "react-router";
 
@@ -465,22 +465,19 @@ function ActivityList({
   return (
     <section className="min-w-0">
       <h2 className="sr-only">What happened</h2>
-      <nav
-        aria-label="Show"
-        className="flex items-stretch gap-space-050 shadow-[inset_0_-1px_0_var(--bo-border)]"
-      >
-        {Object.entries(ACTIVITY_FILTERS).map(([id, { label }]) => (
-          <Link
-            key={id}
-            to={dashboardActivityPath(scope, { trace: null, filter: id as ActivityFilter })}
-            preventScrollReset
-            aria-current={id === filter ? "page" : undefined}
-            className={underlineTabClassName(id === filter ? "selected" : "idle")}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <BackofficeTabHeader
+        trail={[]}
+        items={Object.entries(ACTIVITY_FILTERS).map(([id, { label }]) => ({
+          id,
+          label,
+          icon: null,
+          to: dashboardActivityPath(scope, { trace: null, filter: id as ActivityFilter }),
+          active: id === filter,
+        }))}
+        ariaLabel="Show"
+        trailing={null}
+        options={null}
+      />
       <div className="backoffice-scroll max-h-[calc(100vh-14rem)] [scrollbar-gutter:stable] overflow-y-auto pb-space-050">
         {days.length === 0 ? (
           <p className="px-space-100 py-space-200 text-sm text-[var(--bo-muted)]">

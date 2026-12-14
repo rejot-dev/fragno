@@ -1,5 +1,5 @@
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
 import type { MarketplaceListing } from "@leyway/api/v0/marketplace";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { Link } from "react-router";
 
 function publishedAtFormatter(locale: string): Intl.DateTimeFormat {

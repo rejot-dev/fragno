@@ -1,7 +1,7 @@
 import type { ChatExtensions } from "@fragno-private/backoffice-chat/extensions";
-import { ChatMessageAttachments } from "@fragno-private/design-system/agents/chat-attachment";
 import type { CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
 import type { PiAgentAttachment } from "@leyway/api/v0/pi-conversation/prompt-attachments";
+import { ChatMessageAttachments } from "@leyway/design-system/agents/chat-attachment";
 
 import { useFileScope } from "@/components/backoffice/file-scope";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";

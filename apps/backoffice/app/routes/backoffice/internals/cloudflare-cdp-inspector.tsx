@@ -1,9 +1,9 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { SurfacePanel, SurfacePanelBody } from "@fragno-private/design-system/layout/surface-panel";
+import { Button } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { SurfacePanel, SurfacePanelBody } from "@leyway/design-system/layout/surface-panel";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { z } from "zod";
 

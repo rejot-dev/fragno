@@ -1,10 +1,10 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { AuthorizationDecision } from "@fragno-private/design-system/authorization/authorization-decision";
+import { AuthorizationDecision } from "@leyway/design-system/authorization/authorization-decision";
 import {
   OAuthConsentReview,
   OAuthConsentUnavailable,
-} from "@fragno-private/design-system/authorization/oauth-consent";
+} from "@leyway/design-system/authorization/oauth-consent";
 import {
   Form,
   data,

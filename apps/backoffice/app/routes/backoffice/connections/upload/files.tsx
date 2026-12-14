@@ -1,10 +1,10 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { BackofficeDownloadState } from "@fragno-private/design-system/feedback/download-state";
-import { formatBytes } from "@fragno-private/design-system/forms/units";
-import { Icon } from "@fragno-private/design-system/icon";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Input } from "@leyway/design-system/controls/input";
+import { BackofficeDownloadState } from "@leyway/design-system/feedback/download-state";
+import { formatBytes } from "@leyway/design-system/forms/units";
+import { Icon } from "@leyway/design-system/icon";
 import {
   Suspense,
   use,

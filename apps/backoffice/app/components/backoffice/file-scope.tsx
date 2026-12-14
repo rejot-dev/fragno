@@ -1,13 +1,13 @@
 import { absoluteFilePathSchema } from "@fragno-private/backoffice-ui/absolute-file-path";
 import { FileImageProvider } from "@fragno-private/backoffice-ui/file-image";
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { ImagePreview } from "@fragno-private/design-system/files/image-preview";
-import { ImagePreviewCard } from "@fragno-private/design-system/files/image-preview-card";
-import { Icon } from "@fragno-private/design-system/icon";
 import {
   type BackofficeContextScope,
   parseBackofficeScopePathSegment,
 } from "@leyway/api/v0/shared/scope";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { ImagePreview } from "@leyway/design-system/files/image-preview";
+import { ImagePreviewCard } from "@leyway/design-system/files/image-preview-card";
+import { Icon } from "@leyway/design-system/icon";
 import { createContext, useContext, type ReactNode } from "react";
 import { Link } from "react-router";
 

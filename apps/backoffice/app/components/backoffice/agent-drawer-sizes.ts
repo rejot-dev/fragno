@@ -1,5 +1,5 @@
-import { SIDE_DRAWER_MIN_WIDTH } from "@fragno-private/design-system/overlays/side-drawer";
-import { sideDrawerFitsBesidePage } from "@fragno-private/design-system/overlays/side-drawer-page-width";
+import { SIDE_DRAWER_MIN_WIDTH } from "@leyway/design-system/overlays/side-drawer";
+import { sideDrawerFitsBesidePage } from "@leyway/design-system/overlays/side-drawer-page-width";
 
 /**
  * Desktops; phones wide enough to keep the agent beside the page; and narrower phones, which cover

@@ -1,15 +1,15 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Select } from "@fragno-private/design-system/controls/select";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { Select } from "@leyway/design-system/controls/select";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import {
   SurfaceCard,
   SurfacePanelFooter,
   SurfaceTable,
   SurfaceTableGroupRow,
   SurfaceTableRow,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { Fragment } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router";
 

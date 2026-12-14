@@ -1,7 +1,7 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { underlineTabClassName } from "@fragno-private/design-system/navigation/underline-tab-class-name";
+import { Button } from "@leyway/design-system/controls/button";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useFetcher, useLocation } from "react-router";
+import { useFetcher, useLocation } from "react-router";
 import { Streamdown } from "streamdown";
 
 import {
@@ -227,35 +227,28 @@ function MarketplacePackageWorkflows({
 
   return (
     <div className="mt-space-200">
-      <div
-        role="tablist"
-        aria-label="Published workflows"
-        className="flex gap-space-150 overflow-x-auto shadow-[inset_0_-1px_0_var(--bo-border)]"
-      >
-        {workflowPaths.map((path) => {
-          const selected = selectedPath === path;
-          return (
-            <Link
-              key={path}
-              to={buildPackageSelectionPath(
-                location.pathname,
-                location.search,
-                "workflows",
-                path,
-                true,
-              )}
-              role="tab"
-              aria-selected={selected}
-              preventScrollReset
-              className={underlineTabClassName(selected ? "selected" : "idle")}
-            >
-              {path === installationWorkflowPath
-                ? MARKETPLACE_INSTALL_WORKFLOW_PATH
-                : path.split("/").at(-1)}
-            </Link>
-          );
-        })}
-      </div>
+      <BackofficeTabHeader
+        trail={[]}
+        items={workflowPaths.map((path) => ({
+          id: path,
+          icon: null,
+          label:
+            path === installationWorkflowPath
+              ? MARKETPLACE_INSTALL_WORKFLOW_PATH
+              : (path.split("/").at(-1) ?? path),
+          to: buildPackageSelectionPath(
+            location.pathname,
+            location.search,
+            "workflows",
+            path,
+            true,
+          ),
+          active: selectedPath === path,
+        }))}
+        ariaLabel="Published workflows"
+        trailing={null}
+        options={null}
+      />
 
       {!selectedPath ? (
         <MarketplacePackageMessage title="Select a workflow" />

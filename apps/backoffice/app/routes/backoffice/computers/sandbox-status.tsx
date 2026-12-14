@@ -1,6 +1,6 @@
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@fragno-private/design-system/feedback/status-tone";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
 
 import type { SandboxInstanceStatus } from "@/sandbox/contracts";
 

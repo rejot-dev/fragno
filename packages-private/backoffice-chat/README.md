@@ -2,7 +2,7 @@
 
 The chat with a Backoffice agent, as Backoffice shows it and as apps embed it. It renders the
 messages `@fragno-private/backoffice-conversation` projects from the conversation with assistant-ui,
-on the presentational chat components of `@fragno-private/design-system/agents`.
+on the presentational chat components of `@leyway/design-system/agents`.
 
 - `thread/`: the thread and its composer (`session-thread`), and the view options.
 - `messages/`: user messages, the agent's turns with their activity, compactions, and notifications

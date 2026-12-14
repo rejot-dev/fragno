@@ -1,7 +1,7 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Callout } from "@fragno-private/design-system/feedback/callout";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { Callout } from "@leyway/design-system/feedback/callout";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import {
   SurfaceCard,
   SurfaceFacts,
@@ -9,7 +9,7 @@ import {
   SurfaceSection,
   SurfaceTable,
   SurfaceTableRow,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { Link, useOutletContext } from "react-router";
 import { z } from "zod";
 

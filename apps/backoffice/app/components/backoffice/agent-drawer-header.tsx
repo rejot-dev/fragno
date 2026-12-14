@@ -1,9 +1,9 @@
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { BarButton } from "@fragno-private/design-system/controls/bar-button";
+import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { BarButton } from "@leyway/design-system/controls/bar-button";
 import {
   SideDrawerHeader,
   useSideDrawerFullWidth,
-} from "@fragno-private/design-system/overlays/side-drawer";
+} from "@leyway/design-system/overlays/side-drawer";
 
 /**
  * The agent drawer's toolbar, laid out as the top bar: full-height cells ruled off from each

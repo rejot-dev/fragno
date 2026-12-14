@@ -1,0 +1,116 @@
+{
+  "name": "@leyway/design-system",
+  "version": "0.0.0",
+  "description": "Leyway design system: theme tokens, component styles, and React components.",
+  "keywords": [
+    "design-system",
+    "leyway",
+    "react",
+    "tailwindcss"
+  ],
+  "homepage": "https://leyway.com",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rejot-dev/fragno.git",
+    "directory": "packages/design-system"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    "./theme.css": "./src/theme.css",
+    "./components.css": "./src/components.css",
+    "./cn": "./src/cn.ts",
+    "./brand-font": "./src/brand-font.ts",
+    "./controls/appearance-preferences": "./src/components/controls/appearance-preferences.ts",
+    "./data/relative-time": "./src/components/data/relative-time.ts",
+    "./feedback/status-tone": "./src/components/feedback/status-tone.ts",
+    "./forms/units": "./src/components/forms/units.ts",
+    "./navigation/sidebar-navigation-width": "./src/components/navigation/sidebar-navigation-width.ts",
+    "./overlays/side-drawer-page-width": "./src/components/overlays/side-drawer-page-width.ts",
+    "./layout/use-scrolled": "./src/components/layout/use-scrolled.ts",
+    "./i18n/language-options": "./src/components/i18n/language-options.ts",
+    "./overlays/on-screen-keyboard": "./src/components/overlays/on-screen-keyboard.ts",
+    "./orchestration/orchestration-graph-model": "./src/components/orchestration/orchestration-graph-model.ts",
+    "./orchestration/orchestration-graph-story-support": "./src/components/orchestration/orchestration-graph-story-support.ts",
+    "./orchestration/orchestration-universe-model": "./src/components/orchestration/orchestration-universe-model.ts",
+    "./workflow-runs/causal-flame-graph-model": "./src/components/workflow-runs/causal-flame-graph-model.ts",
+    "./workflow-runs/workflow-run-timeline-model": "./src/components/workflow-runs/workflow-run-timeline-model.ts",
+    "./workflow-runs/workflow-run-timeline-graph": "./src/components/workflow-runs/workflow-run-timeline-graph.ts",
+    "./connection-icons/*": "./src/connection-icons/*",
+    "./*": "./src/components/*.tsx"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./theme.css": "./dist/theme.css",
+      "./components.css": "./dist/components.css",
+      "./cn": {
+        "types": "./dist/cn.d.ts",
+        "default": "./dist/cn.js"
+      },
+      "./brand-font": {
+        "types": "./dist/brand-font.d.ts",
+        "default": "./dist/brand-font.js"
+      },
+      "./connection-icons/*": "./dist/connection-icons/*",
+      "./*": {
+        "types": "./dist/components/*.d.ts",
+        "default": "./dist/components/*.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "types:check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "storybook": "storybook dev --port 6006 --no-open --ci",
+    "storybook:build": "storybook build --output-dir build/storybook",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.2.0",
+    "@jsonforms/core": "^3.7.0",
+    "@jsonforms/react": "^3.7.0",
+    "@types/feather-icons": "^4.29.4",
+    "ajv": "^8.18.0",
+    "clsx": "^2.1.1",
+    "feather-icons": "^4.29.2",
+    "js-tokens": "catalog:",
+    "react-email": "^6.11.1",
+    "tailwind-merge": "^3.4.0",
+    "tw-animate-css": "^1.4.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/outfit": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@fragno-dev/workflow-visualizer-tokens": "workspace:*",
+    "@fragno-private/typescript-config": "workspace:*",
+    "@fragno-private/vitest-config": "workspace:*",
+    "@storybook/react-vite": "^10.6.0",
+    "@tailwindcss/vite": "^4.2.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "happy-dom": "^20.3.3",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "^8.2.0",
+    "storybook": "^10.6.0",
+    "tailwindcss": "^4.1.18",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router": "^8.0.0"
+  }
+}

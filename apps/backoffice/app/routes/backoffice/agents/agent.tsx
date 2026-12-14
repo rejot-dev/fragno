@@ -1,11 +1,11 @@
-import { AgentDetailHeader } from "@fragno-private/design-system/agents/agent-detail-header";
-import { AgentMonogram } from "@fragno-private/design-system/agents/agent-monogram";
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { Icon } from "@fragno-private/design-system/icon";
-import { BackofficeBreadcrumbBar } from "@fragno-private/design-system/navigation/breadcrumb-bar";
-import { backofficePageColumnClassName } from "@fragno-private/design-system/navigation/tab-header";
+import { AgentDetailHeader } from "@leyway/design-system/agents/agent-detail-header";
+import { AgentMonogram } from "@leyway/design-system/agents/agent-monogram";
+import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { Button } from "@leyway/design-system/controls/button";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { Icon } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
+import { backofficePageColumnClassName } from "@leyway/design-system/navigation/tab-header";
 import { useState } from "react";
 
 import {
@@ -128,31 +128,37 @@ function PiAgentPage({
 
   return (
     <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
-      <BackofficeBreadcrumbBar
+      <BackofficeTabHeader
         trail={[{ label: "Agents", to: agentsPath }]}
-        current={{
-          label: displayName,
-          // The menu switches between the agents the assistant hands work to; the assistant is
-          // written to in the drawer, so its own page has none.
-          siblings:
-            directory.status === "ready" && !assistant
-              ? directory.agents
-                  .filter((agent) => !isPiAssistant(agent))
-                  .map((agent) => ({
-                    id: agent.agentName,
-                    label: agent.displayName,
-                    to: piAgentPath(routeScope, agent.agentName),
-                    // Seeded like the agent's monogram, so each agent keeps its colour.
-                    tile: {
-                      mark: { kind: "letter", letter: agent.displayName.slice(0, 1) },
-                      color: { kind: "seeded", seed: agent.agentName },
-                    },
-                    description: null,
-                    current: agent.agentName === agentName,
-                  }))
-              : null,
-        }}
+        items={[
+          {
+            id: agentName,
+            icon: null,
+            label: displayName,
+            // The menu switches between the agents the assistant hands work to; the assistant is
+            // written to in the drawer, so its own page has none.
+            siblings:
+              directory.status === "ready" && !assistant
+                ? directory.agents
+                    .filter((agent) => !isPiAssistant(agent))
+                    .map((agent) => ({
+                      id: agent.agentName,
+                      label: agent.displayName,
+                      to: piAgentPath(routeScope, agent.agentName),
+                      // Seeded like the agent's monogram, so each agent keeps its colour.
+                      tile: {
+                        mark: { kind: "letter", letter: agent.displayName.slice(0, 1) },
+                        color: { kind: "seeded", seed: agent.agentName },
+                      },
+                      description: null,
+                      current: agent.agentName === agentName,
+                    }))
+                : null,
+          },
+        ]}
+        ariaLabel="Breadcrumb"
         trailing={null}
+        options={null}
       />
       <AgentDetailHeader
         mark={

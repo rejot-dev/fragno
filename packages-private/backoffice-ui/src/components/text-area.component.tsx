@@ -1,5 +1,5 @@
-import { Field } from "@fragno-private/design-system/controls/field";
-import { TextArea as TextAreaControl } from "@fragno-private/design-system/controls/text-area";
+import { Field } from "@leyway/design-system/controls/field";
+import { TextArea as TextAreaControl } from "@leyway/design-system/controls/text-area";
 
 import { useBoundProp, type ComponentFn } from "@json-render/react";
 
