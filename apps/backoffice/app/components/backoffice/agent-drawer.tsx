@@ -91,6 +91,7 @@ export function AgentDrawer({
   fullWidthInset,
   onCoverPageChange,
   assistant,
+  workGivenAt,
   onClose,
 }: {
   open: boolean;
@@ -105,6 +106,12 @@ export function AgentDrawer({
   onCoverPageChange: (covers: boolean) => void;
   /** Null where the shell knows no person, such as on an error page. */
   assistant: AgentDrawerAssistant | null;
+  /**
+   * When a page last gave the assistant work and opened the drawer, such as Connect handing it a
+   * setup; null until one does. The drawer may already show the assistant's first turn, so it
+   * looks again for the conversation the work started.
+   */
+  workGivenAt: number | null;
   onClose: () => void;
 }) {
   const [filledDraftId, setFilledDraftId] = useState<number | null>(null);
@@ -133,6 +140,7 @@ export function AgentDrawer({
             <AgentDrawerScope
               open={open}
               assistant={assistant}
+              workGivenAt={workGivenAt}
               screen={screen}
               draft={
                 draft !== null && draft.id !== filledDraftId

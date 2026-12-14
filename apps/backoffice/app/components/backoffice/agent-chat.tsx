@@ -31,6 +31,7 @@ export function AgentDrawerScope({
   assistant: { personalScope, agentPath, resolveScope, sitesDomain },
   screen,
   draft,
+  workGivenAt,
   onClose,
 }: {
   open: boolean;
@@ -38,9 +39,11 @@ export function AgentDrawerScope({
   screen: AgentDrawerScreen;
   /** A message a page asked the assistant, for its composer. */
   draft: ComposerDraft | null;
+  /** See `AgentDrawer`. */
+  workGivenAt: number | null;
   onClose: () => void;
 }) {
-  const { state, reload } = useAgentChatData(agentPath, open, null);
+  const { state, reload } = useAgentChatData(agentPath, open, workGivenAt);
   // The page describes only its own scope's replica, so the drawer asks for the personal scope's.
   const [automationReplicaSource] = useState(() =>
     requestAutomationReplicaSource(personalScope, null).then(

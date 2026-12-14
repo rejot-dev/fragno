@@ -337,8 +337,16 @@ function BackofficeShellFrame({
     }
     changeAgentDrawerOpen(true);
   }, [assistant, changeAgentDrawerOpen]);
+  const [agentWorkGivenAt, setAgentWorkGivenAt] = useState<number | null>(null);
   const openAgentDrawer = useMemo(
-    () => assistant && { personalScope: assistant.personalScope, open: showAgent },
+    () =>
+      assistant && {
+        personalScope: assistant.personalScope,
+        open: () => {
+          setAgentWorkGivenAt(Date.now());
+          showAgent();
+        },
+      },
     [assistant, showAgent],
   );
   const askAgent = useCallback(
@@ -550,6 +558,7 @@ function BackofficeShellFrame({
         fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
         onCoverPageChange={setAgentCoversPage}
         assistant={assistant}
+        workGivenAt={agentWorkGivenAt}
         onClose={() => {
           changeAgentDrawerOpen(false);
         }}

@@ -9,7 +9,10 @@ import {
   type BackofficeResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
 
-/** Opens the person's assistant, which works in their personal scope, in the agent drawer. */
+/**
+ * Opens the person's assistant, which works in their personal scope, in the agent drawer, after a
+ * page gave it work or to write to it; the drawer looks again for a conversation work started.
+ */
 export const OpenAgentDrawerContext = createContext<{
   personalScope: BackofficeUserContextScope;
   open: () => void;
