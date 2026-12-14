@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 import { codemodeCallsSchema, type CodemodeCalls } from "../pi";
-import { backofficeContextScopeSchema, type BackofficeContextScope } from "../shared/scope";
+import {
+  backofficeContextScopeSchema,
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "../shared/scope";
 
 /**
  * A workflow run a codemode program started or showed. Saved and inline workflows run on the same
@@ -19,6 +23,11 @@ export type CodemodeResultDetails = {
   /** Null for results recorded before calls were kept with them. */
   calls: CodemodeCalls | null;
 };
+
+/** Names a run: runs in different scopes may share an instance ID. */
+export function codemodeRunKey({ instanceId, scope }: CodemodeRun) {
+  return JSON.stringify([scope === null ? null : backofficeScopePathSegment(scope), instanceId]);
+}
 
 /** Conversations recorded before the tool was renamed to `codemode` call it `execCodeMode`. */
 export function isCodemodeTool(name: string) {

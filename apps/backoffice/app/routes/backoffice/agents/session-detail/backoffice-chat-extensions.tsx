@@ -28,9 +28,9 @@ function SentAttachments({ attachments }: { attachments: readonly PiAgentAttachm
 function CodemodeWorkflowRun({ run }: { run: CodemodeRun }) {
   const reference = { workflowName: CODEMODE_WORKFLOW, instanceId: run.instanceId };
   return run.scope === null ? (
-    <SessionWorkflow run={reference} absent={null} />
+    <SessionWorkflow run={reference} absent={null} inThread />
   ) : (
-    <OtherScopeRun scope={run.scope} run={reference} unavailable={null} />
+    <OtherScopeRun scope={run.scope} run={reference} unavailable={null} inThread />
   );
 }
 

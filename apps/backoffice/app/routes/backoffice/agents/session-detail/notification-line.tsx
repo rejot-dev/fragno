@@ -87,6 +87,7 @@ export function NotificationLine({
       scope={completion.scope}
       run={{ workflowName: CODEMODE_WORKFLOW, instanceId: completion.instanceId }}
       unavailable={disclosure}
+      inThread={false}
     />
   ) : (
     disclosure

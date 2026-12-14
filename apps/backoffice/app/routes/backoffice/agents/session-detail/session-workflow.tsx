@@ -167,10 +167,16 @@ export function useSessionRun(
 export function SessionWorkflow({
   run: reference,
   absent,
+  inThread,
 }: {
   run: WorkflowRunReference;
   /** What stands in for a run the replica does not have. */
   absent: ReactNode;
+  /**
+   * Whether the rest of the thread leads to this card. A completion's own card does not: the
+   * completion leads to a card elsewhere when there is one, and would otherwise find its own.
+   */
+  inThread: boolean;
 }) {
   const cardId = useId();
   const { resolvedScope, replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
@@ -214,7 +220,7 @@ export function SessionWorkflow({
   const visible = useVisible(card);
   const inputStep = status.kind === "waiting-for-input" ? status.step : null;
   useEffect(() => {
-    if (card === null) {
+    if (card === null || !inThread) {
       return undefined;
     }
     putCard(cardId, {
@@ -233,7 +239,7 @@ export function SessionWorkflow({
     return () => {
       putCard(cardId, null);
     };
-  }, [card, cardId, inputStep, name, putCard, runKey, visible]);
+  }, [card, cardId, inThread, inputStep, name, putCard, runKey, visible]);
 
   // The run's row arrives after the tool call returns; until then, what stands in for it shows.
   if (run === null && syncError === null && !records.isLoading && replica !== null) {
@@ -511,10 +517,13 @@ export function OtherScopeRun({
   scope,
   run,
   unavailable,
+  inThread,
 }: {
   scope: BackofficeContextScope;
   run: WorkflowRunReference;
   unavailable: ReactNode;
+  /** See `SessionWorkflow`. */
+  inThread: boolean;
 }) {
   const { resolvedScope, replica, syncError } = useScopeAutomationReplica(scope);
   if (resolvedScope === null) {
@@ -522,7 +531,7 @@ export function OtherScopeRun({
   }
   return (
     <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={{ replica, syncError }}>
-      <SessionWorkflow run={run} absent={unavailable} />
+      <SessionWorkflow run={run} absent={unavailable} inThread={inThread} />
     </SessionWorkflowsProvider>
   );
 }
