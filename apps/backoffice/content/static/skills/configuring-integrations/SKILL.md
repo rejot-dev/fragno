@@ -33,9 +33,8 @@ Receiving a provider's webhooks is not a rung but its own source: `webhook#<endp
 an organization, user, or project. It needs no outbound connection; when a provider is used in both
 directions, such as Slack, it has an `api#` and a `webhook#` connection. Follow
 `/static/skills/api-webhooks/SKILL.md` for its contract, events, and routes. Receiving email is
-another: `backoffice#email`, a person's one random address. Follow
-`/static/skills/receiving-email/SKILL.md` to set it up, hand it over, and route its email, and
-`/static/skills/sending-email/SKILL.md` to reply from it.
+another: `backoffice#email`, a person's one ley.run address. Follow `/static/skills/email/SKILL.md`
+to set it up, route its email, and reply from it.
 
 ## 1. Discover
 

@@ -32,6 +32,7 @@ const BUILT_IN_SKILLS: [string, string][] = [
     "configuring-integrations",
     "Connect any service the user names: MCP servers, HTTP APIs, webhooks.",
   ],
+  ["email", "Receive email at a person's ley.run address, and send from it."],
   ["extraction", "Read PDFs and images with models.extract into JSON that matches a schema."],
   ["file-links", "Temporary URLs that download or upload workspace files without credentials."],
   [
@@ -41,9 +42,7 @@ const BUILT_IN_SKILLS: [string, string][] = [
   ["javascript-runtime", "Check, build, and run saved JavaScript modules and read their runs."],
   ["marketplace-publishing", "Publish workspace packages to Marketplace."],
   ["pi-agents", "Define, change, and prompt agents, and delegate work to subagents."],
-  ["receiving-email", "Receive email at a workspace address and route it into automations."],
   ["sandbox", "Run shell work in sandboxed containers."],
-  ["sending-email", "Send email from a connected address."],
   ["web", "Search the web and read pages."],
   ["workflows", "Durable workflows with steps, retries, sleeps, and waits for events."],
 ];

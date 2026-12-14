@@ -693,7 +693,7 @@ async function emailIdAt(ctx: BackofficeScenarioContext, address: string) {
   return (event!.payload as { emailId: string }).emailId;
 }
 
-/** The grants the receiving-email skill gives a route that acts on email. */
+/** The grants the email skill's receiving reference gives a route that acts on email. */
 const receivingEmailSkillGrants = [
   {
     ...BACKOFFICE_PERMISSION.integrations.execute,
@@ -705,7 +705,7 @@ const receivingEmailSkillGrants = [
   BACKOFFICE_PERMISSION.models.extract,
 ];
 
-test("a route set up as the receiving-email skill describes reads the email", async () => {
+test("a route set up as the email skill describes reads the email", async () => {
   const resend = createResendProvider();
   let address = "";
   await runBackofficeScenario(

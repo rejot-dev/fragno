@@ -1,43 +1,8 @@
----
-name: receiving-email
-description:
-  "A person's email address that receives mail into Backoffice, such as quiet-amber-falcon@ley.run.
-  Use when the user wants an address to forward or send email to, wants to act on email they
-  forward, such as receipts or invoices, or asks about backoffice#email or email message.received
-  events."
----
+# Receiving
 
-# Receiving Email
+Take the steps in order, with the address from step 1 of `/static/skills/email/SKILL.md`.
 
-A person's email address is the integration `backoffice#email`: three random words at the email
-domain, such as `quiet-amber-falcon@ley.run`. Each person has one, theirs for good. Every email
-delivered there becomes an `email` `message.received` event in their scope, where routes act on it.
-Take the steps in order.
-
-The address lives in the person's own scope. From an organization or project scope, reach it through
-`context.user(userId)`, whose `integrations` and `router` act in the person's scope.
-
-To reply to email or email the person, read `/static/skills/sending-email/SKILL.md`.
-
-## 1. Get the address
-
-Set up `backoffice#email`, then read the address from the connection's `name`. Setup gives the
-person the address they already have, if any:
-
-```js
-async () => {
-  const target = { connectionId: "backoffice#email" };
-  await integrations.setup({ ...target, kind: "check" });
-  await integrations.setup({ ...target, kind: "input", input: {} });
-  return (await integrations.get(target)).name;
-};
-```
-
-Report a `blocked` reason as it stands.
-
-**Complete when** you have the address.
-
-## 2. Hand over the address
+## 1. Hand over the address
 
 Send one reply that opens with the address. Explain both ways in:
 
@@ -50,7 +15,7 @@ Send one reply that opens with the address. Explain both ways in:
 **Complete when** the user has the address and, for automatic forwarding, its confirmation code or
 link.
 
-## 3. Route the email
+## 2. Route the email
 
 Read `/static/skills/building-automations/SKILL.md` and follow it, with these choices:
 
@@ -111,7 +76,7 @@ lists the failures of `web.download`.
 **Complete when** each kind of email the user wants acted on has a route, and the route's grants
 cover every call its workflow makes.
 
-## 4. Verify
+## 3. Verify
 
 Ask the user to forward a test email. Find its event with `events.list`, then the route's workflow
 run, as building-automations describes for an automation that did not act.
@@ -140,12 +105,3 @@ Read it with these in mind:
   email that arrived at one of the person's addresses, including replaced ones.
 
 An address receives only email sent after its setup.
-
-## Pause, resume, or replace
-
-- **Pause** on the user's instruction:
-  `integrations.disconnect({ connectionId, confirm: connectionId })` stops delivery. Email sent
-  meanwhile reaches no one.
-- **Resume** with setup, which brings back the same address.
-- **Replace** only through support: a person keeps one address so nobody gathers them. When the user
-  wants a new one, such as after spam, or one with a name they choose, tell them to contact support.
