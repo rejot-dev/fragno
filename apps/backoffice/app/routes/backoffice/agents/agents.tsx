@@ -13,7 +13,7 @@ import {
   backofficeRuntimeScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
-import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
+import { useOpenScopeAssistant } from "@/components/backoffice/open-agent-drawer";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
@@ -105,7 +105,7 @@ function AgentRoster({
   now: number;
   selectedScope: BackofficeScopeSelection;
 }) {
-  const openAgentDrawer = useOpenAgentDrawer();
+  const openAssistant = useOpenScopeAssistant(selectedScope);
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const assistant = agents.find((agent) => isPiAssistant(agent)) ?? null;
   const categories = new Map<string, (AgentRosterAgent & { to: string })[]>();
@@ -131,7 +131,11 @@ function AgentRoster({
       {assistant === null ? null : (
         <AgentRosterAssistant
           agent={rosterAgent(assistant, now)}
-          onOpen={openAgentDrawer}
+          write={
+            openAssistant === null
+              ? { kind: "page", to: piAgentPath(routeScope, assistant.agentName) }
+              : { kind: "beside", onOpen: openAssistant }
+          }
           profileTo={piAgentPath(routeScope, assistant.agentName)}
         />
       )}

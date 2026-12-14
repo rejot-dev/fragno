@@ -153,12 +153,13 @@ async function followConnectorReturn(ctx: Ctx, returnUri: string): Promise<strin
   return response.headers.get("location");
 }
 
-/** What the person has said to the scope's main agent. */
+/** What the person asked their own assistant, which takes the conversation from every scope. */
 async function userMessages(ctx: Ctx): Promise<string[]> {
-  const scope: BackofficeContextScope =
-    ctx.vars.scope.kind === "user"
-      ? { kind: "user", userId: ctx.vars.userId, jurisdiction: null }
-      : { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null };
+  const scope: BackofficeContextScope = {
+    kind: "user",
+    userId: ctx.vars.userId,
+    jurisdiction: null,
+  };
   const response = await ctx.runtime.objects.piManager
     .for(scope)
     .http.fetchAuthorized(new Request(`${ORIGIN}/api/pi-manager/agents/assistant/view`), {
@@ -562,6 +563,7 @@ test("Connect in an organization offers only the catalog providers its agent set
         captureOrganizationIdAs: "orgId",
       }),
       then.assert("Ada works in Ada Labs", async (ctx) => {
+        ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session);
         ctx.vars.cookie = await withBackofficeAccessToken(ctx, ctx.vars.session, ctx.vars.orgId);
       }),
       then.assert(
@@ -604,7 +606,7 @@ test("Connect in an organization offers only the catalog providers its agent set
         },
       ),
       then.assert(
-        "connecting Airtable asks the organization's agent to set it up as an API integration",
+        "connecting Airtable asks the person's assistant to set it up as an API integration in the organization",
         async (ctx) => {
           expect(await submitConnect(ctx, { intent: "ask-agent", source: "airtable" })).toEqual({
             redirectsTo: `${connectPage(ctx)}/airtable?agent=opened`,
@@ -614,6 +616,8 @@ test("Connect in an organization offers only the catalog providers its agent set
           ).not.toHaveProperty("redirectsTo");
           expect(await userMessages(ctx)).toEqual([
             [
+              `In Ada Labs (\`context.org("${ctx.vars.orgId}")\`):`,
+              "",
               "Help me connect Airtable in this scope. Follow the configuring-integrations skill and choose the most appropriate way to connect it, then tell me which you chose and why. The ways it can connect:",
               "- As an API integration (integration api) at api#airtable: find in Airtable's API documentation how it authenticates, its base URL, and where I create its key or token, then ask me for the key with a setup form that says where to find it.",
               "- Through Airtable's remote MCP server (integration mcp) at mcp#airtable, if it offers one: find its endpoint URL and how it authenticates, then ask me for any token with a setup form that says where to find it.",

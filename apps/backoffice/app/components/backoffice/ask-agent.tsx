@@ -5,11 +5,11 @@ import { createContext, useContext } from "react";
  * again keeps it waiting. `id` tells one draft from the next, so asking the same thing twice fills
  * the composer again.
  */
-export type AgentDraft = { id: number; agentsPath: string; text: string };
+export type AgentDraft = { id: number; text: string };
 
 /**
  * A draft for a composer to fill once. The composer reports it filled, so a conversation that
- * mounts again, such as after switching scopes and back, does not put it back.
+ * mounts again, such as once the assistant starts, does not put it back.
  */
 export type ComposerDraft = { text: string; onFilled: () => void };
 

@@ -25,7 +25,12 @@ function SentAttachments({ attachments }: { attachments: readonly PiAgentAttachm
 }
 
 function CodemodeWorkflowRun({ run }: { run: CodemodeRun }) {
-  return <SessionWorkflow run={{ workflowName: CODEMODE_WORKFLOW, instanceId: run.instanceId }} />;
+  return (
+    <SessionWorkflow
+      run={{ workflowName: CODEMODE_WORKFLOW, instanceId: run.instanceId }}
+      absent={null}
+    />
+  );
 }
 
 /** The chat in Backoffice: the scope's files, the agent's workflow runs, and its subagents. */

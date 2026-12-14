@@ -20,11 +20,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
+import {
+  backofficeRuntimeScopeFromResolvedScope,
+  type BackofficeResolvedScope,
+} from "@/backoffice-runtime/resolved-scope";
 import { terminateBackofficeWorkflowRun } from "@/backoffice-ui/workflow-events.client";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { WorkflowRunGeneratedInterface } from "@/components/backoffice/workflow-run-generated-interface";
-import { useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { useWorkflowRunRecords } from "@/routes/backoffice/automations/script-view/use-script-workflow-runs";
 import {
   latestWorkflowRunGeneratedUi,
@@ -59,6 +61,8 @@ type SessionRun = {
 };
 
 type SessionWorkflows = {
+  /** The scope the runs are in. */
+  resolvedScope: BackofficeResolvedScope;
   /** The scope's Automations replica, which runs are read from; null until it opens. */
   replica: LofiSqliteClient | null;
   /** Why the replica's synchronization fails now, which explains a run that has not arrived. */
@@ -71,8 +75,19 @@ type SessionWorkflows = {
 
 const SessionWorkflowsContext = createContext<SessionWorkflows | null>(null);
 
-export function SessionWorkflowsProvider({ children }: { children: ReactNode }) {
-  const { replica, syncError } = useCurrentAutomationReplica();
+/**
+ * The runs of one scope that a thread shows: the agent's own, or, inside it, those of a run its work
+ * started in another scope, which that scope's replica serves.
+ */
+export function SessionWorkflowsProvider({
+  resolvedScope,
+  automation: { replica, syncError },
+  children,
+}: {
+  resolvedScope: BackofficeResolvedScope;
+  automation: { replica: LofiSqliteClient | null; syncError: string | null };
+  children: ReactNode;
+}) {
   const [cards, setCards] = useState<ReadonlyMap<string, SessionRun>>(() => new Map());
   const setCard = useCallback((cardId: string, run: SessionRun | null) => {
     setCards((current) => {
@@ -90,8 +105,8 @@ export function SessionWorkflowsProvider({ children }: { children: ReactNode }) 
   }, []);
   const runs = useMemo(() => newestCards(cards), [cards]);
   const value = useMemo(
-    () => ({ replica, replicaError: syncError, runs, setCard }),
-    [replica, syncError, runs, setCard],
+    () => ({ resolvedScope, replica, replicaError: syncError, runs, setCard }),
+    [resolvedScope, replica, syncError, runs, setCard],
   );
   return (
     <SessionWorkflowsContext.Provider value={value}>{children}</SessionWorkflowsContext.Provider>
@@ -132,10 +147,16 @@ export function useSessionRun(instanceId: string | null): SessionRun | null {
  * every interface its steps produced, and the output it ended with. Once the run is shown again
  * further down, this card leads there instead.
  */
-export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference }) {
+export function SessionWorkflow({
+  run: reference,
+  absent,
+}: {
+  run: WorkflowRunReference;
+  /** What stands in for a run the replica does not have. */
+  absent: ReactNode;
+}) {
   const cardId = useId();
-  const { replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
-  const { resolvedScope } = useCurrentBackofficeContext();
+  const { resolvedScope, replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
   const records = useWorkflowRunRecords({
     replica,
     selector: { type: "instance", ...reference },
@@ -195,9 +216,9 @@ export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference 
     };
   }, [card, cardId, inputStep, name, putCard, reference.instanceId, visible]);
 
-  // The run's row arrives after the tool call returns; until then there is nothing to show.
+  // The run's row arrives after the tool call returns; until then, what stands in for it shows.
   if (run === null && syncError === null && !records.isLoading && replica !== null) {
-    return null;
+    return absent;
   }
 
   // Which card is newest goes by the card rather than its element: turning into a link or back

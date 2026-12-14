@@ -13,7 +13,7 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { useAskAgent } from "@/components/backoffice/ask-agent";
-import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
+import { useOpenScopeAssistant } from "@/components/backoffice/open-agent-drawer";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 
 import {
@@ -209,7 +209,7 @@ function ConversationButton({
   run: AutomationWorkflowRun;
   selectedScope: BackofficeScopeSelection;
 }) {
-  const openAgentDrawer = useOpenAgentDrawer();
+  const openAssistant = useOpenScopeAssistant(selectedScope);
   const agentName = run.codemode?.agentName ?? null;
   if (agentName === null) {
     return null;
@@ -221,8 +221,9 @@ function ConversationButton({
       Conversation
     </>
   );
-  return isPiAssistant({ agentName }) ? (
-    <Button variant="ghost" onClick={openAgentDrawer} className={className}>
+  // The drawer holds only the person's own assistant; another scope's is on its page.
+  return isPiAssistant({ agentName }) && openAssistant !== null ? (
+    <Button variant="ghost" onClick={openAssistant} className={className}>
       {label}
     </Button>
   ) : (
@@ -414,7 +415,7 @@ function AgentsPanel({
   now: number;
   selectedScope: BackofficeScopeSelection;
 }) {
-  const openAgentDrawer = useOpenAgentDrawer();
+  const openAssistant = useOpenScopeAssistant(selectedScope);
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   return (
     <Panel title="Agents" leading={null} footer={null}>
@@ -425,7 +426,12 @@ function AgentsPanel({
           return (
             <ListRow
               key={agent.agentName}
-              to={isPiAssistant(agent) ? null : piAgentPath(routeScope, agent.agentName)}
+              // The drawer holds only the person's own assistant; another scope's is on its page.
+              to={
+                isPiAssistant(agent) && openAssistant !== null
+                  ? null
+                  : piAgentPath(routeScope, agent.agentName)
+              }
               leading={<ListRowIcon name="message-square" tone={null} />}
               title={agent.displayName}
               detail={
@@ -454,8 +460,8 @@ function AgentsPanel({
                 </>
               }
               actions={
-                isPiAssistant(agent) ? (
-                  <IconButton label={`Open ${agent.displayName}`} onClick={openAgentDrawer}>
+                isPiAssistant(agent) && openAssistant !== null ? (
+                  <IconButton label={`Open ${agent.displayName}`} onClick={openAssistant}>
                     <Icon name="message-square" className="size-4" />
                   </IconButton>
                 ) : null

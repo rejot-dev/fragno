@@ -91,7 +91,11 @@ function Page({ children }: { children: ReactNode }) {
 export function Overview() {
   return (
     <Page>
-      <AgentRosterAssistant agent={assistant} onOpen={() => {}} profileTo="#assistant" />
+      <AgentRosterAssistant
+        agent={assistant}
+        write={{ kind: "beside", onOpen: () => {} }}
+        profileTo="#assistant"
+      />
       <AgentRosterGroup title="Finance" agents={[bookkeeper, receiptFiler]} />
       <AgentRosterGroup title="Operations" agents={[triage]} />
       <AgentRosterGroup title="Sales" agents={[leadScorer]} />
@@ -105,7 +109,7 @@ export function OnlyTheBuiltInAssistant() {
     <Page>
       <AgentRosterAssistant
         agent={{ ...assistant, status: null, activity: "Not started", turns: null }}
-        onOpen={() => {}}
+        write={{ kind: "beside", onOpen: () => {} }}
         profileTo="#assistant"
       />
     </Page>

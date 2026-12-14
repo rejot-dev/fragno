@@ -1,54 +1,77 @@
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
+import type { Organization } from "@/fragno/auth/contracts";
+import { requestAutomationReplicaSource } from "@/fragno/automation/lofi/replica";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { AgentConversation } from "@/routes/backoffice/agents/agent-conversation";
 import { describeUnwritablePiAgent } from "@/routes/backoffice/agents/agent-labels";
 import { AgentStartComposer } from "@/routes/backoffice/agents/agent-start-composer";
 
 import {
-  assistantAgentPath,
   fetchAgentChatData,
   takePrefetchedAgentChatData,
   type AgentChatData,
 } from "./agent-chat-data";
+import type { AgentDrawerAssistant } from "./agent-drawer";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import type { AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { ComposerDraft } from "./ask-agent";
+import { CurrentBackofficeProvider } from "./current-context";
+import type { AutomationReplicaSourceState } from "./current-context-state";
 
 /**
- * The assistant's conversation in the agent drawer, under the drawer's toolbar. Its profile is on
- * its page; the drawer is for talking to it.
+ * The person's assistant's conversation in the agent drawer, under the drawer's toolbar. Its
+ * profile is on its page; the drawer is for talking to it. The conversation reads its personal
+ * scope, whichever scope the page shows.
  */
 export function AgentDrawerScope({
   open,
-  resolvedScope,
-  agentsPath,
+  assistant: { personalScope, agentPath, resolveScope, sitesDomain },
   screen,
   draft,
   onClose,
 }: {
   open: boolean;
-  resolvedScope: BackofficeResolvedScope;
-  agentsPath: string;
+  assistant: AgentDrawerAssistant;
   screen: AgentDrawerScreen;
   /** A message a page asked the assistant, for its composer. */
   draft: ComposerDraft | null;
   onClose: () => void;
 }) {
-  const agentPath = assistantAgentPath(agentsPath);
   const { state, reload } = useAgentChatData(agentPath, open, null);
+  // The page describes only its own scope's replica, so the drawer asks for the personal scope's.
+  const [automationReplicaSource] = useState(() =>
+    requestAutomationReplicaSource(personalScope, null).then(
+      ({ adapterIdentity }): AutomationReplicaSourceState<Organization> => ({
+        status: "ready",
+        source: { resolvedScope: personalScope, adapterIdentity },
+      }),
+      (error: unknown): AutomationReplicaSourceState<Organization> => ({
+        status: "unavailable",
+        resolvedScope: personalScope,
+        message:
+          error instanceof Error ? error.message : "Workflow synchronization is unavailable.",
+      }),
+    ),
+  );
+  const context = useMemo(
+    () => ({ resolvedScope: personalScope, automationReplicaSource, resolveScope, sitesDomain }),
+    [personalScope, automationReplicaSource, resolveScope, sitesDomain],
+  );
   return (
-    <AgentChat
-      state={state}
-      reload={reload}
-      // Narrow phones have only the full screen to give it.
-      header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
-      agentPath={agentPath}
-      resolvedScope={resolvedScope}
-      draft={draft}
-    />
+    <CurrentBackofficeProvider value={context}>
+      <AgentChat
+        state={state}
+        reload={reload}
+        // Narrow phones have only the full screen to give it.
+        header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
+        agentPath={agentPath}
+        resolvedScope={personalScope}
+        draft={draft}
+      />
+    </CurrentBackofficeProvider>
   );
 }
 

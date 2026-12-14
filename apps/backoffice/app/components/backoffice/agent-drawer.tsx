@@ -1,17 +1,26 @@
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
+import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
 
-import {
-  backofficeRouteScopeFromResolvedScope,
-  type BackofficeResolvedScope,
-} from "@/backoffice-runtime/resolved-scope";
-import { piAgentsPath } from "@/routes/backoffice/agents/path";
-
-import { assistantAgentPath, prefetchAgentChatData } from "./agent-chat-data";
+import { prefetchAgentChatData } from "./agent-chat-data";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import { AGENT_DRAWER_SIZES, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { AgentDraft } from "./ask-agent";
+import type { CurrentBackofficeContext } from "./current-context-state";
+
+/**
+ * The person's own assistant, in their personal scope, which the drawer shows on every page: it
+ * reaches the other scopes the person can, so switching scopes keeps the conversation.
+ */
+export type AgentDrawerAssistant = {
+  personalScope: BackofficeUserContextScope;
+  /** The assistant's agent path, under the personal scope's agents. */
+  agentPath: string;
+  /** Names the scopes the assistant's work ran in, for links and files. */
+  resolveScope: CurrentBackofficeContext["resolveScope"];
+  sitesDomain: string | null;
+};
 
 export const AGENT_DRAWER_ID = "agent-drawer";
 
@@ -62,18 +71,18 @@ export function preloadAgentDrawerWhenIdle(): () => void {
 }
 
 /**
- * Starts loading the conversation when the user reaches for the drawer, its code and, under
- * `agentsPath`, the assistant's chat data, which would otherwise be read only once the code runs.
- * Null reads no data: where the page has no agents, or where the drawer already read it.
+ * Starts loading the conversation when the user reaches for the drawer, its code and the chat data
+ * of the assistant at `agentPath`, which would otherwise be read only once the code runs. Null
+ * reads no data: where the shell knows no person, or where the drawer already read it.
  */
-export function preloadAgentDrawer(agentsPath: string | null) {
+export function preloadAgentDrawer(agentPath: string | null) {
   void loadAgentDrawerScope();
-  if (agentsPath !== null) {
-    prefetchAgentChatData(assistantAgentPath(agentsPath), Date.now());
+  if (agentPath !== null) {
+    prefetchAgentChatData(agentPath, Date.now());
   }
 }
 
-/** A conversation with the scope's assistant beside every page. */
+/** A conversation with the person's assistant beside every page. */
 export function AgentDrawer({
   open,
   screen,
@@ -81,7 +90,7 @@ export function AgentDrawer({
   halfScreenRequest,
   fullWidthInset,
   onCoverPageChange,
-  resolvedScope,
+  assistant,
   onClose,
 }: {
   open: boolean;
@@ -94,15 +103,11 @@ export function AgentDrawer({
   fullWidthInset: string;
   /** Called as the drawer starts and stops covering the page, which is inert meanwhile. */
   onCoverPageChange: (covers: boolean) => void;
-  /** Null where the page has no scope to hold agents. */
-  resolvedScope: BackofficeResolvedScope | null;
+  /** Null where the shell knows no person, such as on an error page. */
+  assistant: AgentDrawerAssistant | null;
   onClose: () => void;
 }) {
-  const agentsPath = resolvedScope
-    ? piAgentsPath(backofficeRouteScopeFromResolvedScope(resolvedScope))
-    : null;
   const [filledDraftId, setFilledDraftId] = useState<number | null>(null);
-  const scopeDraft = draft?.agentsPath === agentsPath ? draft : null;
 
   return (
     <SideDrawer
@@ -115,7 +120,7 @@ export function AgentDrawer({
       fullWidthInset={fullWidthInset}
       onCoverPageChange={onCoverPageChange}
     >
-      {resolvedScope && agentsPath ? (
+      {assistant ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <Suspense
             fallback={
@@ -126,17 +131,15 @@ export function AgentDrawer({
             }
           >
             <AgentDrawerScope
-              key={agentsPath}
               open={open}
-              resolvedScope={resolvedScope}
-              agentsPath={agentsPath}
+              assistant={assistant}
               screen={screen}
               draft={
-                scopeDraft !== null && scopeDraft.id !== filledDraftId
+                draft !== null && draft.id !== filledDraftId
                   ? {
-                      text: scopeDraft.text,
+                      text: draft.text,
                       onFilled: () => {
-                        setFilledDraftId(scopeDraft.id);
+                        setFilledDraftId(draft.id);
                       },
                     }
                   : null

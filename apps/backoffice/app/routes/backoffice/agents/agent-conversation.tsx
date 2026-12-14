@@ -39,6 +39,7 @@ import type { ConversationView } from "@earendil-works/pi-durable";
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { ComposerDraft } from "@/components/backoffice/ask-agent";
 import { FileScopeProvider } from "@/components/backoffice/file-scope";
+import { useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { isPiAssistant, piCurrentModel } from "@/fragno/pi/agent/agent-definitions";
 import { estimatePiContextTokens } from "@/fragno/pi/agent/context-usage";
 import type {
@@ -314,6 +315,7 @@ function AgentConversationThread({
   socket,
 }: AgentConversationProps & { socket: Extract<PiAgentViewSocket, { status: "ready" }> }) {
   const { view, queue: agentQueue } = socket;
+  const automation = useCurrentAutomationReplica();
   const posthog = usePostHog();
   const fetcher = useFetcher<PiAgentActionData>();
   const [composerAction, setComposerAction] = useState<ComposerAction>("message");
@@ -653,7 +655,7 @@ function AgentConversationThread({
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <FileScopeProvider scope={resolvedScope}>
-        <SessionWorkflowsProvider>
+        <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={automation}>
           <ChatExtensionsProvider value={chatExtensions}>
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               <h2 className="sr-only">{formatPiAgentName(agent.agentName)}</h2>
