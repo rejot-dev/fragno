@@ -191,10 +191,10 @@ export function useAgentChatData(
   const [seenActivityAt, setSeenActivityAt] = useState(activityAt);
   if (activityAt !== seenActivityAt) {
     setSeenActivityAt(activityAt);
+    // A read still loading may have started before the work did, so it is read again too.
     if (
-      state.status === "ready" &&
-      state.data.lookup.found &&
-      !state.data.lookup.agent.provisioned
+      state.status === "loading" ||
+      (state.status === "ready" && state.data.lookup.found && !state.data.lookup.agent.provisioned)
     ) {
       setReloads((count) => count + 1);
     }
