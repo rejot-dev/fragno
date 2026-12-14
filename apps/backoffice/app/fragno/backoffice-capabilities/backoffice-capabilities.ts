@@ -22,6 +22,7 @@ import {
 } from "./capabilities/auth";
 import { automationsCapability } from "./capabilities/automations";
 import { codemodeCapability } from "./capabilities/codemode";
+import { feedbackCapability } from "./capabilities/feedback";
 import { githubCapability } from "./capabilities/github";
 import { integrationsCapability } from "./capabilities/integrations";
 import { mcpCapability } from "./capabilities/mcp";
@@ -45,6 +46,7 @@ export type BackofficeCapabilityId =
   | "automations"
   | "auth"
   | "codemode"
+  | "feedback"
   | "github"
   | "integrations"
   | "mcp"
@@ -154,6 +156,7 @@ export const backofficeCapabilities: readonly BackofficeCapability[] = [
   integrationsCapability,
   authCapability,
   codemodeCapability,
+  feedbackCapability,
 ];
 
 export type BackofficeConnectionCatalogEntry = {

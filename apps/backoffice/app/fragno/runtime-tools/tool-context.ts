@@ -24,6 +24,7 @@ export const createBackofficeToolContext = (
     durableHooks: context.durableHooks?.runtime,
     event: context.automation?.runtime ?? context.event?.runtime,
     eventCatalog: context.eventCatalog?.runtime,
+    feedback: context.feedback?.runtime,
     integrations: context.integrations?.runtime,
     marketplace: context.marketplace?.runtime,
     packages: context.packages?.runtime,

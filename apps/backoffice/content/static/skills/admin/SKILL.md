@@ -2,7 +2,7 @@
 name: admin
 description: >
   Administer Backoffice. Use for admin.* tools, Marketplace curation, System-only publication
-  overrides, or bundled Marketplace seeding.
+  overrides, bundled Marketplace seeding, or reading the feedback people and agents sent.
 ---
 
 # Backoffice Administration
@@ -32,6 +32,29 @@ Entitlements have the same commands under `admin.entitlements`, and take any val
 accepts: `admin.entitlements.set --scope user:<userId> --key email.recipients --value anyone`. The
 JavaScript methods are `admin.featureFlagsList`, `admin.featureFlagsGet`, `admin.featureFlagsSet`,
 `admin.featureFlagsClear`, and the same for `admin.entitlements…`.
+
+## Feedback
+
+Feedback is kept as events in System scope, source `feedback`: `feedback.reported` for what people
+sent with `feedback.report` or the sidebar's Feedback dialog, and `issue.reported` for problems
+agents ran into and reported themselves with `feedback.reportIssue`. List each type newest first:
+
+```js
+async () => {
+  const [people, agents] = await Promise.all(
+    ["feedback.reported", "issue.reported"].map((eventType) =>
+      events.list({ ofType: { source: "feedback", eventType }, limit: 50 }),
+    ),
+  );
+  return { people: people.events, agents: agents.events };
+};
+```
+
+Each event's `payload` holds the `message`, its `tags`, the scope it was reported in (`reportedIn`),
+the `organizationId` that owns that scope, and the `reporter`: the person's `userId`, the
+`agentName` whose turn sent it, and the installed app's `appId`, each null where none was involved.
+Page further with each result's `nextCursor`. In the terminal:
+`events.list --source feedback --event-type feedback.reported`.
 
 ## Featuring listings
 

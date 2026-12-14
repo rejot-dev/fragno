@@ -18,6 +18,7 @@ describe("Capability contributions", () => {
       "automations",
       "codemode",
       "email",
+      "feedback",
       "github",
       "integrations",
       "otp",

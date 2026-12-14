@@ -4477,6 +4477,44 @@
     ]
   },
   {
+    "command": "feedback.report",
+    "summary": "feedback.report sends your feedback on Leyway to the Leyway team.",
+    "options": [
+      {
+        "name": "message",
+        "required": true,
+        "valueRequired": true,
+        "valueName": "text",
+        "description": "Your feedback, with what you were doing"
+      },
+      {
+        "name": "tag",
+        "valueRequired": true,
+        "valueName": "tag",
+        "description": "What it is about, such as feature-request or workflows; repeatable, up to 10"
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "cloudflare.browser-run.capture",
     "summary": "Capture a page and emit the PDF or image bytes to stdout.",
     "options": [

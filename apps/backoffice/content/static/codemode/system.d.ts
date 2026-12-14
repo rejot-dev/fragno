@@ -35,6 +35,8 @@
 /// <reference path="/static/codemode/providers/workflow.d.ts" />
 // Automation events: catalog, stored events and the routes they matched, firing, retries. Read to see what can trigger automations or why one did not act.
 /// <reference path="/static/codemode/providers/events.d.ts" />
+// Feedback to the Leyway team: a person's, and problems with Leyway you ran into. Read when the person wants to send feedback, or when a tool, declaration, or error misleads or fails you. Administrators read what was sent with the admin skill.
+/// <reference path="/static/codemode/providers/feedback.d.ts" />
 // Cloudflare Browser Run: screenshots, PDFs, crawls. Read to capture or crawl a page in a real browser.
 /// <reference path="/static/codemode/providers/cloudflare.d.ts" />
 // Web search, web pages as content or Markdown, and files downloaded from URLs into the workspace. Read to search the web, fetch a web page, or download a file.
@@ -94,6 +96,7 @@ interface BackofficeCodemodeScopedProviders {
   router: RouterCodemodeProvider;
   workflow: WorkflowCodemodeProvider;
   events: EventsCodemodeProvider;
+  feedback: FeedbackCodemodeProvider;
   cloudflare: CloudflareCodemodeProvider;
   web: WebCodemodeProvider;
   models: ModelsCodemodeProvider;
