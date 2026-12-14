@@ -23,7 +23,7 @@ import { decodeCursor } from "@fragno-dev/db";
 
 import { automationFragmentDefinition } from "./definition";
 import { STATE_INDEX } from "./event-state";
-import { EVENTS_BY_TIME_INDEX } from "./events-storage-runtime";
+import { isEventsListCursor } from "./events-storage-runtime";
 import { isProjectWiringStateType } from "./project-wiring";
 import { retiredPersonalProjectOwner } from "./retired-personal-projects";
 import {
@@ -324,7 +324,7 @@ export const automationEventRoutes = defineRoutes(automationFragmentDefinition).
     defineRoute({
       method: "GET",
       path: "/events",
-      queryParameters: ["limit", "cursor"],
+      queryParameters: ["limit", "cursor", "source", "eventType"],
       outputSchema: automationEventListResultSchema,
       handler: async function ({ query }, { json, error }) {
         const limitRaw = query.get("limit")?.trim();
@@ -354,18 +354,25 @@ export const automationEventRoutes = defineRoutes(automationFragmentDefinition).
           );
         }
 
+        const source = query.get("source")?.trim() || null;
+        const eventType = query.get("eventType")?.trim() || null;
+        if ((source === null) !== (eventType === null)) {
+          return error(
+            {
+              message: "Events are listed by source and event type together.",
+              code: "EVENTS_LIST_INPUT_INVALID",
+            },
+            400,
+          );
+        }
+        const ofType = source === null || eventType === null ? null : { source, eventType };
+
         const cursorRaw = query.get("cursor")?.trim();
         let cursor;
         try {
           cursor = cursorRaw ? decodeCursor(cursorRaw) : undefined;
-          if (
-            cursor &&
-            (cursor.indexName !== EVENTS_BY_TIME_INDEX ||
-              cursor.orderDirection !== "desc" ||
-              cursor.pageSize <= 0 ||
-              cursor.pageSize > 500)
-          ) {
-            throw new Error("Cursor is not valid for automation events.");
+          if (cursor && !isEventsListCursor(cursor, ofType)) {
+            throw new Error("Cursor is not valid for these automation events.");
           }
         } catch {
           return error(
@@ -378,7 +385,9 @@ export const automationEventRoutes = defineRoutes(automationFragmentDefinition).
         }
 
         const result = await this.handlerTx()
-          .withServiceCalls(() => [services.listEvents({ ...parsed.data, cursor })] as const)
+          .withServiceCalls(
+            () => [services.listEvents({ ...parsed.data, cursor, ofType })] as const,
+          )
           .transform(({ serviceResult: [result] }) => result)
           .execute();
 

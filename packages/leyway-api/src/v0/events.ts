@@ -544,6 +544,16 @@ export type AutomationEventStateDeleteResult = z.infer<
 const eventListInputSchema = z.lazy(() =>
   automationEventListInputSchema._zod.innerType.extend({
     cursor: z.string().trim().min(1).optional(),
+    ofType: z
+      .strictObject({
+        source: z.string().trim().min(1),
+        eventType: z.string().trim().min(1),
+      })
+      .nullable()
+      .default(null)
+      .describe(
+        "Only one source's events of one type, such as feedback/feedback.reported; null for all. A cursor continues the listing it came from.",
+      ),
   }),
 );
 
@@ -626,7 +636,7 @@ export const eventsOperations = {
   },
   "events.list": {
     description:
-      "List stored automation events in the current scope, newest first, each with the routes it matched and where they stand.",
+      "List stored automation events in the current scope, newest first, each with the routes it matched and where they stand. With ofType, only one source's events of one type.",
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: eventListInputSchema,
     output: automationEventListResultSchema,

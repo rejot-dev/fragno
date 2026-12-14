@@ -159,7 +159,7 @@ describe("runtime tool reference generation", () => {
           inputType: "EventsListInput",
           outputType: "EventsListOutput",
           bashCommand: "events.list",
-          bashOptions: ["limit", "cursor"],
+          bashOptions: ["limit", "cursor", "source", "event-type"],
         },
         {
           id: "events.get",

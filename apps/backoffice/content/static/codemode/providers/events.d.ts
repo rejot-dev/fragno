@@ -6,7 +6,7 @@ type EventsCodemodeProvider = {
    */
   fire(input: EventsFireInput): Promise<EventsFireOutput>;
   /**
-   * List stored automation events in the current scope, newest first, each with the routes it matched and where they stand.
+   * List stored automation events in the current scope, newest first, each with the routes it matched and where they stand. With ofType, only one source's events of one type.
    * Requires `events.read`.
    */
   list(input: EventsListInput): Promise<EventsListOutput>;
@@ -246,6 +246,11 @@ type EventsFireOutput = {
 type EventsListInput = {
   limit?: number;
   cursor?: string;
+  /** Only one source's events of one type, such as feedback/feedback.reported; null for all. A cursor continues the listing it came from. */
+  ofType?: {
+    source: string;
+    eventType: string;
+  } | null;
 };
 type EventsListOutput = {
   events: {
