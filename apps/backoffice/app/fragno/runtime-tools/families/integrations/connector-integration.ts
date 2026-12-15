@@ -145,6 +145,56 @@ function createConnectorActionValidator(schema: Record<string, unknown>) {
   return validator;
 }
 
+/** Keywords whose values are maps of named subschemas, not subschemas themselves. */
+const SUBSCHEMA_MAP_KEYWORDS = new Set([
+  "properties",
+  "patternProperties",
+  "dependentSchemas",
+  "$defs",
+  "definitions",
+]);
+
+/** Keywords whose values are data, which may look like schemas but are never read as one. */
+const DATA_KEYWORDS = new Set(["const", "enum", "default", "examples", "required"]);
+
+/**
+ * The schema without its bans on properties it does not declare. Catalogs pass the provider's
+ * answer through, and the provider answers with more than the catalog declares, such as Google
+ * Calendar's event `etag` and `hangoutLink`: a closed object would reject every real answer after
+ * the action has run. What the schema declares is still checked, and the rest passes as returned.
+ */
+function acceptingUndeclaredProperties(schema: unknown): Record<string, unknown> {
+  const open = (node: unknown): unknown => {
+    if (Array.isArray(node)) {
+      return node.map(open);
+    }
+    if (typeof node !== "object" || node === null) {
+      return node;
+    }
+    const opened: Record<string, unknown> = {};
+    for (const [keyword, value] of Object.entries(node)) {
+      if (
+        (keyword === "additionalProperties" || keyword === "unevaluatedProperties") &&
+        value === false
+      ) {
+        continue;
+      }
+      opened[keyword] = DATA_KEYWORDS.has(keyword)
+        ? value
+        : SUBSCHEMA_MAP_KEYWORDS.has(keyword) && typeof value === "object" && value !== null
+          ? Object.fromEntries(
+              Object.entries(value as Record<string, unknown>).map(([name, sub]) => [
+                name,
+                open(sub),
+              ]),
+            )
+          : open(value);
+    }
+    return opened;
+  };
+  return open(schema) as Record<string, unknown>;
+}
+
 /** The scope's Connector object, which in an organization serves only the catalog. */
 function createConnectorObjectAccess(runtime: ConnectorRuntime, context: IntegrationContext) {
   if (!runtime.config.bindings.projectConnector) {
@@ -725,7 +775,9 @@ export function createConnectorIntegration({
               throw new Error("Connector integration requires an object action input schema.");
             }
             const inputValidator = createConnectorActionValidator(action.inputSchema);
-            const outputValidator = createConnectorActionValidator(action.outputSchema);
+            const outputValidator = createConnectorActionValidator(
+              acceptingUndeclaredProperties(action.outputSchema),
+            );
             return {
               definition: {
                 id: action.id,

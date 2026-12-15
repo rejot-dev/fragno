@@ -310,6 +310,24 @@ test("Connector setup resumes consent across restarts and binds the account only
           ].sort((left, right) => left.connectionId.localeCompare(right.connectionId)),
         );
       }),
+      then.assert(
+        "an output with properties its catalog schema does not declare passes as returned",
+        async (ctx) => {
+          const action = gateway.catalogActions.get("gmail.search_threads");
+          assert(action);
+          action.outputSchema = {
+            type: "object",
+            properties: { threads: { type: "array", items: {} } },
+            required: ["threads"],
+            additionalProperties: false,
+          };
+          const executed = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await integrations.execute({ connectionId: ${JSON.stringify(target)}, actionId: "gmail.search_threads", input: { query: "is:unread" } })`,
+          });
+          expect(executed.result).toEqual({ threads: [], query: "is:unread" });
+        },
+      ),
       then.assert("an output that fails its catalog schema names what fails", async (ctx) => {
         const action = gateway.catalogActions.get("gmail.search_threads");
         assert(action);

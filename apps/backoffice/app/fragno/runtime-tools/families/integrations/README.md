@@ -487,8 +487,10 @@ Connector acquires only this provider configuration's allowed catalog actions. I
 both the native object's transport shape and the published input schema. Input contracts must
 explicitly declare an object root; unsupported transport shapes fail discovery instead of
 advertising an unusable action. Execution returns the validated provider payload, not the native
-execution-ID envelope, so its shape matches the published output schema exactly. Output failure
-happens after the action has run and must not trigger a retry.
+execution-ID envelope. Its declared properties match the published output schema; properties the
+schema does not declare pass as the provider returned them, as catalogs relay provider answers that
+carry more than they declare, such as Google Calendar's event `etag`. Output failure happens after
+the action has run and must not trigger a retry.
 
 API publishes a read-only `connection.describe` action returning the stored slug, name, base URL,
 auth mode, connection status, and sanitized auth status, so callers can build request paths relative
