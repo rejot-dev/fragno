@@ -22,6 +22,7 @@ export function DashboardDemoPlayer({ state }: { state: DashboardDemoState }) {
   return (
     <AppPreviewPlayer
       gloss
+      playButtonWidth="sidebar"
       label={COPY[locale].label}
       chapters={DASHBOARD_DEMOS.map((demo) => ({
         title: demo.title[locale],

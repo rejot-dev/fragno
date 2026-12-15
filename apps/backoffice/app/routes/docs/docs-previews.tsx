@@ -340,6 +340,7 @@ export function RequestToWorkflowPreview() {
     <DocsPreview caption={copy.caption}>
       <AppPreviewPlayer
         gloss={false}
+        playButtonWidth="square"
         label={copy.label}
         chapters={INTRO_CHAPTERS.map((chapter, index) => ({
           ...chapter,
@@ -616,6 +617,7 @@ export function InvestigatePreview() {
     <DocsPreview caption={copy.caption}>
       <AppPreviewPlayer
         gloss={false}
+        playButtonWidth="square"
         label={copy.label}
         chapters={INVESTIGATE_CHAPTERS.map((chapter, index) => ({
           ...chapter,
@@ -890,6 +892,7 @@ export function ScopeSwitchPreview() {
     <DocsPreview caption={copy.caption}>
       <AppPreviewPlayer
         gloss={false}
+        playButtonWidth="square"
         label={copy.label}
         chapters={SWITCH_CHAPTERS.map((chapter, index) => ({
           ...chapter,
@@ -1325,6 +1328,7 @@ export function IntegrationsConnectPreview() {
     <DocsPreview caption={copy.caption}>
       <AppPreviewPlayer
         gloss={false}
+        playButtonWidth="square"
         label={copy.label}
         chapters={CONNECT_CHAPTERS.map((chapter, index) => ({
           ...chapter,
