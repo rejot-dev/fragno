@@ -5,6 +5,8 @@ import { LandingHealthcareAdministration } from "@leyway/design-system/landing/h
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 
 import { LandingFooter } from "../landing/landing-footer";
+import iso27001Url from "../landing/logos/certifications/iso-27001.png?url";
+import iso42001Url from "../landing/logos/certifications/iso-42001.png?url";
 import type { Route } from "./+types/healthcare-administration";
 
 const COPY: Record<Locale, { title: string; description: string }> = {
@@ -39,7 +41,9 @@ export default function HealthcareAdministrationPage() {
     >
       <LandingHeader startsOverDark={true} nav="product" />
       <main className="flex-1">
-        <LandingHealthcareAdministration />
+        <LandingHealthcareAdministration
+          certificationMarks={{ "27001": iso27001Url, "42001": iso42001Url }}
+        />
       </main>
       <LandingFooter />
     </div>

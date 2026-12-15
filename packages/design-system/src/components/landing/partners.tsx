@@ -1,10 +1,15 @@
-import { VelocityLogo } from "./velocity-logo";
+import type { ReactNode } from "react";
 
 /**
  * The partners who set Leyway up with a business, as a strip of muted logo tiles under a short
  * heading. Each logo links to the partner's site and takes its own colors on hover.
  */
-export function LandingPartners() {
+export function LandingPartners({
+  velocityMark,
+}: {
+  /** Velocity's wordmark for its tile; it is theirs, so the app supplies it. */
+  velocityMark: ReactNode;
+}) {
   return (
     <section aria-labelledby="landing-partners">
       <h2
@@ -24,7 +29,7 @@ export function LandingPartners() {
             aria-label="Velocity"
             className="group flex h-24 items-center justify-center bg-[color-mix(in_srgb,var(--bo-fg)_3%,var(--bo-bg))] no-underline transition-colors duration-150 outline-none hover:bg-[color-mix(in_srgb,var(--bo-fg)_5%,var(--bo-bg))] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
           >
-            <VelocityLogo tone="muted" />
+            {velocityMark}
           </a>
         </li>
       </ul>
