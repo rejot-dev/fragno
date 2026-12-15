@@ -680,9 +680,10 @@ describe("webhook receiving", () => {
         "evt_replayed",
         "evt_later",
       ]);
+      // Every claim counts an attempt: the replayed hook's first, and the two replays.
       expect(await readHooks()).toMatchObject([
-        { status: "completed", attempts: 0 },
-        { status: "completed", attempts: 0 },
+        { status: "completed", attempts: 3 },
+        { status: "completed", attempts: 1 },
       ]);
 
       await setup.test.cleanup();

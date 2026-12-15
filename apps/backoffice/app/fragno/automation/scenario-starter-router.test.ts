@@ -891,8 +891,8 @@ describe("starter automation router scenarios", () => {
                 (hook.payload as AutomationRouteDispatchPayload).route.id ===
                 "fanout-forward-success",
             );
-            // The sibling's retry did not forward the event again.
-            expect(forwardHook).toMatchObject({ status: "completed", attempts: 0 });
+            // The sibling's retry did not forward the event again: its one attempt stands.
+            expect(forwardHook).toMatchObject({ status: "completed", attempts: 1 });
           }),
           then.workflow.noErrored({ orgId: "org-1" }),
           then.hooks.noPending({ orgId: "org-1", objects: ["automations"] }),

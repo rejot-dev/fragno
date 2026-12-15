@@ -1027,6 +1027,85 @@ describe("Hook System", () => {
       });
     });
 
+    it("fails a hook whose attempts keep not finishing, while its neighbours complete", async () => {
+      const namespace = "test-poison-hook";
+      const releasePoison = Promise.withResolvers<void>();
+      const neighbourRecorded = Promise.withResolvers<void>();
+      const poison = vi.fn(async () => await releasePoison.promise);
+      const hooks: HooksMap = {
+        onPoison: defineDurableHook(poison),
+        onNeighbour: defineDurableHook(async () => {}),
+      };
+      const longAgo = () => new Date(Date.now() - 20 * 60_000);
+      const stuckError =
+        "The previous attempt did not finish: its runtime stopped, or it ran past the stuck timeout.";
+      // Claimed once already by a runtime that died: that claim counted its attempt.
+      const poisonId = await internalFragment.inContext(async function () {
+        return await this.handlerTx()
+          .mutate(({ forSchema }) =>
+            forSchema(internalSchema).create("fragno_hooks", {
+              namespace,
+              hookName: "onPoison",
+              payload: {},
+              status: "processing",
+              attempts: 1,
+              maxAttempts: 2,
+              lastAttemptAt: longAgo(),
+              nextRetryAt: null,
+              error: null,
+              nonce: "nonce-poison",
+            }),
+          )
+          .execute();
+      });
+      const neighbourId = await createPendingHook(namespace, "onNeighbour");
+      const config: HookProcessorConfig = {
+        hooks,
+        namespace,
+        internalFragment,
+        handlerTx,
+        stuckProcessingTimeoutMinutes: 1,
+        instrumentation: {
+          captureContext: () => null,
+          runAttempt: async (_attempt, execute) => await execute(),
+          observeAttemptOutcome: (attempt) => {
+            if (attempt.hookName === "onNeighbour") {
+              neighbourRecorded.resolve();
+            }
+          },
+        },
+      };
+
+      // Claimed again as stuck, with its neighbour; its runtime dies again, mid-attempt.
+      const firstRun = await processHooks(config);
+      await neighbourRecorded.promise;
+      expect(await getHook(neighbourId)).toMatchObject({ status: "completed" });
+      expect(await getHook(poisonId)).toMatchObject({
+        status: "processing",
+        attempts: 2,
+        error: stuckError,
+      });
+      await internalFragment.inContext(async function () {
+        await this.handlerTx()
+          .mutate(({ forSchema }) =>
+            forSchema(internalSchema).update("fragno_hooks", poisonId.externalId, (b) =>
+              b.set({ lastAttemptAt: longAgo() }),
+            ),
+          )
+          .execute();
+      });
+
+      // Out of attempts, it fails instead of running again.
+      await processHooksToCompletion(config);
+      expect(poison).toHaveBeenCalledOnce();
+      expect(await getHook(poisonId)).toMatchObject({ status: "failed", error: stuckError });
+
+      // The attempt that never finished cannot record over that.
+      releasePoison.resolve();
+      await firstRun.completion;
+      expect(await getHook(poisonId)).toMatchObject({ status: "failed", error: stuckError });
+    });
+
     it("should mark failed hooks for retry", async () => {
       const namespace = "test-failure";
       const hookFn = vi.fn().mockRejectedValue(new Error("Hook failed"));
