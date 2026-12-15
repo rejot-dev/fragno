@@ -11,12 +11,12 @@ const COPY: Record<Locale, { title: string; ogTitle: string; description: string
   en: {
     title: "About us · Leyway",
     ogTitle: "About us",
-    description: "Who builds Leyway, what we believe about automation, and who backs us.",
+    description: "Who builds Leyway, and why.",
   },
   nl: {
     title: "Over ons · Leyway",
     ogTitle: "Over ons",
-    description: "Wie Leyway bouwt, wat we geloven over automatisering en wie ons steunt.",
+    description: "Wie Leyway bouwt, en waarom.",
   },
 };
 
@@ -36,8 +36,8 @@ export default function AboutPage() {
       data-backoffice-root
       className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
-      <LandingHeader startsOverDark={false} nav="product" />
-      <main className="mx-auto w-full max-w-landing flex-1 px-space-300 pt-space-600 pb-space-800 sm:px-space-300 lg:px-space-500 lg:pt-space-800">
+      <LandingHeader startsOverDark={true} nav="product" />
+      <main className="flex-1">
         <LandingAbout />
       </main>
       <LandingFooter />

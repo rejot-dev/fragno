@@ -1,6 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
 
-import { LandingAbout } from "./about";
 import { LandingAgencyClients } from "./agency-clients";
 import { LandingAgentsWrite } from "./agents-write";
 import { LandingAppsPlatform } from "./apps-platform";
@@ -196,14 +195,6 @@ export function GenerativeUi() {
   return (
     <Column>
       <LandingGenerativeUi />
-    </Column>
-  );
-}
-
-export function About() {
-  return (
-    <Column>
-      <LandingAbout />
     </Column>
   );
 }

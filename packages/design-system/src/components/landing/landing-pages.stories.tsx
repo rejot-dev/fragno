@@ -1,3 +1,4 @@
+import { LandingAbout } from "./about";
 import { LandingAppsPlatform } from "./apps-platform";
 import { LandingComputers } from "./computers";
 import { LandingGenerativeUi } from "./generative-ui";
@@ -60,6 +61,11 @@ export function Developers() {
       <LandingGenerativeUi />
     </LandingPageColumn>
   );
+}
+
+/** Who builds Leyway, at /en/about and /nl/about. */
+export function About() {
+  return <LandingAbout />;
 }
 
 /**
