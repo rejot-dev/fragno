@@ -202,6 +202,12 @@ the public address once it is private again.
 - **Address:** the scope's public sites share their address, and with it cookies and browser
   storage, with each other but not with its other sites. Show what visitors send as text, such as
   with `textContent`, never as HTML, so no visitor's script runs in another's browser.
+- **Embedding:** only the site itself may show its pages in a frame. To show a public site on
+  another website, such as a booking form in a popup, list that website's origins in `site.json`,
+  such as `{ "public": true, "embedOrigins": ["https://example.com"] }`, and build again. Each is a
+  scheme and host alone; a private site names none. Give the user a snippet for their website that
+  opens the site's `url` in an `<iframe>`; the page in the frame asks the website to close it with
+  `parent.postMessage`, which the snippet accepts only from the site's origin.
 
 ## Writing data
 

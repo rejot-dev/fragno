@@ -72,12 +72,26 @@ const SITE_MAX_BYTES = 50 * 1024 * 1024;
 const SITE_FILES_AT_ONCE = 8;
 
 /** A site's settings, which its `site.json` holds when it has them. */
-const siteSettingsSchema = z.strictObject({
-  /** Anyone may open a public site, without signing in to Backoffice. */
-  public: z.boolean().default(false),
-  /** The npm packages the Worker imports, each with its version, as `package.json` lists them. */
-  dependencies: z.record(z.string().trim().min(1), z.string().trim().min(1)).default({}),
-});
+const siteSettingsSchema = z
+  .strictObject({
+    /** Anyone may open a public site, without signing in to Backoffice. */
+    public: z.boolean().default(false),
+    /** Origins of other websites that may show the site in a frame, such as a booking popup. */
+    embedOrigins: z
+      .array(
+        z.url({ protocol: /^https?$/u }).refine((value) => new URL(value).origin === value, {
+          message: "An embed origin is a scheme and host alone, such as https://example.com.",
+        }),
+      )
+      .default([]),
+    /** The npm packages the Worker imports, each with its version, as `package.json` lists them. */
+    dependencies: z.record(z.string().trim().min(1), z.string().trim().min(1)).default({}),
+  })
+  // A private site signs its viewers in with cookies that other websites' frames do not send.
+  .refine((settings) => settings.public || settings.embedOrigins.length === 0, {
+    message: "Only a public site may name embedOrigins.",
+    path: ["embedOrigins"],
+  });
 
 type SiteSettings = z.output<typeof siteSettingsSchema>;
 
@@ -204,6 +218,7 @@ export async function buildSite({
     build,
     sources,
     public: settings.public,
+    embedOrigins: settings.embedOrigins,
   });
   return published.kind === "built" ? built : published;
 }
