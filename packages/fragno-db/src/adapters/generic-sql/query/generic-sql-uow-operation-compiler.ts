@@ -13,7 +13,7 @@ import type {
   CompiledMutationResult,
 } from "../../../query/unit-of-work/unit-of-work";
 import { materializeRuntimeCreateValues } from "../../../query/value-encoding";
-import type { AnyColumn, AnySchema } from "../../../schema/create";
+import type { AnyColumn, AnySchema, AnyTable, FragnoId } from "../../../schema/create";
 import { UOWOperationCompiler } from "../../shared/uow-operation-compiler";
 import type { DriverConfig } from "../driver-config";
 import { createColdKysely } from "../migration/cold-kysely";
@@ -247,9 +247,10 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
     // Build WHERE clause that filters by ID and optionally by version
     const conditionsResult =
       versionToCheck !== undefined
-        ? buildCondition(table.columns, (eb) =>
-            eb.and(eb(idColumn.name, "=", externalId), eb(versionColumn.name, "=", versionToCheck)),
-          )
+        ? buildCondition(table.columns, (eb) => {
+            const [column, value] = checkedRowIdentity(table, op.id);
+            return eb.and(eb(column, "=", value), eb(versionColumn.name, "=", versionToCheck));
+          })
         : buildCondition(table.columns, (eb) => eb(idColumn.name, "=", externalId));
 
     if (conditionsResult === false) {
@@ -295,9 +296,10 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
     // Build WHERE clause that filters by ID and optionally by version
     const conditionsResult =
       versionToCheck !== undefined
-        ? buildCondition(table.columns, (eb) =>
-            eb.and(eb(idColumn.name, "=", externalId), eb(versionColumn.name, "=", versionToCheck)),
-          )
+        ? buildCondition(table.columns, (eb) => {
+            const [column, value] = checkedRowIdentity(table, op.id);
+            return eb.and(eb(column, "=", value), eb(versionColumn.name, "=", versionToCheck));
+          })
         : buildCondition(table.columns, (eb) => eb(idColumn.name, "=", externalId));
 
     if (conditionsResult === false) {
@@ -377,16 +379,22 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
       const ids = op.ids.slice(offset, offset + maxIdsPerStatement);
       const conditionsResult =
         sharedVersion !== null
-          ? buildCondition(table.columns, (eb) =>
-              eb.and(
+          ? buildCondition(table.columns, (eb) => {
+              // One list, so it names rows by internal ID only when every ID carries one.
+              const internalIds = ids.map((id) =>
+                typeof id === "string" ? undefined : id.internalId,
+              );
+              return eb.and(
                 eb(versionColumn.name, "=", sharedVersion),
-                eb(
-                  idColumn.name,
-                  "in",
-                  ids.map((id) => this.getExternalId(id)),
-                ),
-              ),
-            )
+                internalIds.every((internalId): internalId is bigint => internalId !== undefined)
+                  ? eb(table.getInternalIdColumn().name, "in", internalIds)
+                  : eb(
+                      idColumn.name,
+                      "in",
+                      ids.map((id) => this.getExternalId(id)),
+                    ),
+              );
+            })
           : op.checkVersion
             ? buildCondition(table.columns, (eb) =>
                 eb.or(
@@ -395,10 +403,8 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
                     if (version === undefined) {
                       throw new Error("Checked bulk deletes require versioned FragnoIds.");
                     }
-                    return eb.and(
-                      eb(idColumn.name, "=", this.getExternalId(id)),
-                      eb(versionColumn.name, "=", version),
-                    );
+                    const [column, value] = checkedRowIdentity(table, id);
+                    return eb.and(eb(column, "=", value), eb(versionColumn.name, "=", version));
                   }),
                 ),
               )
@@ -438,15 +444,14 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
   ): CompiledMutation<CompiledQuery> {
     const sqlCompiler = this.getSQLCompiler(op.schema, op.namespace);
     const table = this.getTable(op.schema, op.table);
-    const idColumn = table.getIdColumn();
     const versionColumn = table.getVersionColumn();
 
-    const externalId = op.id.externalId;
     const version = op.id.version;
+    const [column, value] = checkedRowIdentity(table, op.id);
 
     // Build a SELECT 1 query to check if the row exists with the correct version
     const condition = buildCondition(table.columns, (eb) =>
-      eb.and(eb(idColumn.name, "=", externalId), eb(versionColumn.name, "=", version)),
+      eb.and(eb(column, "=", value), eb(versionColumn.name, "=", version)),
     );
 
     if (typeof condition === "boolean") {
@@ -481,4 +486,15 @@ export class GenericSQLUOWOperationCompiler extends UOWOperationCompiler<Compile
       expectedReturnedRows: 0,
     };
   }
+}
+
+/**
+ * The column and value a checked write finds its row by: the internal ID when the ID carries one,
+ * since a row deleted and replaced under the same external ID can reach the version a writer read.
+ */
+function checkedRowIdentity(table: AnyTable, id: FragnoId | string): [string, string | bigint] {
+  if (typeof id !== "string" && id.internalId !== undefined) {
+    return [table.getInternalIdColumn().name, id.internalId];
+  }
+  return [table.getIdColumn().name, typeof id === "string" ? id : id.externalId];
 }

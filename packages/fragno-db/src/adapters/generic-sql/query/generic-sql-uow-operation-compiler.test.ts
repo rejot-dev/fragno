@@ -323,7 +323,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
 
     expect(result).not.toBeNull();
     expect(result!.query.sql).toMatchInlineSnapshot(
-      `"update "users" set "name" = ?, "_version" = coalesce("_version", 0) + 1 where ("users"."id" = ? and "users"."_version" = ?)"`,
+      `"update "users" set "name" = ?, "_version" = coalesce("_version", 0) + 1 where ("users"."_internalId" = ? and "users"."_version" = ?)"`,
     );
     assert(result!.expectedAffectedRows === 1n);
   });
@@ -380,7 +380,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
 
     const [compiled] = Array.isArray(result) ? result : result ? [result] : [];
     expect(compiled?.query.sql).toMatchInlineSnapshot(
-      `"delete from "users" where (("users"."id" = ? and "users"."_version" = ?) or ("users"."id" = ? and "users"."_version" = ?))"`,
+      `"delete from "users" where (("users"."_internalId" = ? and "users"."_version" = ?) or ("users"."_internalId" = ? and "users"."_version" = ?))"`,
     );
     assert(compiled?.expectedAffectedRows === 2n);
   });
@@ -462,7 +462,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
 
     expect(result).not.toBeNull();
     expect(result!.query.sql).toMatchInlineSnapshot(
-      `"select 1 as "exists" from "users" where ("users"."id" = ? and "users"."_version" = ?) limit ?"`,
+      `"select 1 as "exists" from "users" where ("users"."_internalId" = ? and "users"."_version" = ?) limit ?"`,
     );
     assert(result!.expectedReturnedRows === 1);
   });
@@ -669,7 +669,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
 
       expect(result).not.toBeNull();
       expect(result!.query.sql).toMatchInlineSnapshot(
-        `"delete from "users" where ("users"."id" = ? and "users"."_version" = ?)"`,
+        `"delete from "users" where ("users"."_internalId" = ? and "users"."_version" = ?)"`,
       );
       assert(result!.expectedAffectedRows === 1n);
     });
@@ -1387,7 +1387,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
 
       expect(result).not.toBeNull();
       expect(result!.query.sql).toMatchInlineSnapshot(
-        `"update \`users\` set \`name\` = ?, \`_version\` = coalesce(\`_version\`, 0) + 1 where (\`users\`.\`id\` = ? and \`users\`.\`_version\` = ?)"`,
+        `"update \`users\` set \`name\` = ?, \`_version\` = coalesce(\`_version\`, 0) + 1 where (\`users\`.\`_internalId\` = ? and \`users\`.\`_version\` = ?)"`,
       );
       assert(result!.expectedAffectedRows === 1n);
     });
@@ -1433,7 +1433,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
 
       expect(result).not.toBeNull();
       expect(result!.query.sql).toMatchInlineSnapshot(
-        `"select 1 as \`exists\` from \`users\` where (\`users\`.\`id\` = ? and \`users\`.\`_version\` = ?) limit ?"`,
+        `"select 1 as \`exists\` from \`users\` where (\`users\`.\`_internalId\` = ? and \`users\`.\`_version\` = ?) limit ?"`,
       );
       assert(result!.expectedReturnedRows === 1);
     });

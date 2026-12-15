@@ -179,6 +179,16 @@ const getVersionToCheck = (id: FragnoId | string, checkVersion: boolean): number
   return id.version;
 };
 
+/**
+ * A checked write's row is the one its ID was read from: a row deleted and replaced under the same
+ * external ID can reach the version a writer read, but not its internal ID.
+ */
+const assertSameRow = (id: FragnoId | string, internalId: bigint): void => {
+  if (typeof id !== "string" && id.internalId !== undefined && id.internalId !== internalId) {
+    throw new VersionConflictError(`Version conflict: row "${id.externalId}" was replaced.`);
+  }
+};
+
 const resolveReferenceSubqueriesOrThrow = (
   namespaceStore: InMemoryNamespaceStore,
   table: AnyTable,
@@ -702,6 +712,9 @@ const updateRow = (
   if (versionToCheck !== undefined && currentVersion !== versionToCheck) {
     throw new VersionConflictError(`Version conflict: row "${externalId}" has changed.`);
   }
+  if (versionToCheck !== undefined) {
+    assertSameRow(op.id, existing.internalId);
+  }
 
   const encoded = encodeValues(op.set, table, false, {}, resolver);
   const resolvedValues = options.enforceConstraints
@@ -792,6 +805,9 @@ const deleteRow = (
   const currentVersion = Number(existing.row[versionColumnName] ?? 0);
   if (versionToCheck !== undefined && currentVersion !== versionToCheck) {
     throw new VersionConflictError(`Version conflict: row "${externalId}" has changed.`);
+  }
+  if (versionToCheck !== undefined) {
+    assertSameRow(op.id, existing.internalId);
   }
 
   if (options.enforceConstraints) {
@@ -885,6 +901,7 @@ const checkRow = (
   if (currentVersion !== op.id.version) {
     throw new VersionConflictError(`Version conflict: row "${op.id.externalId}" has changed.`);
   }
+  assertSameRow(op.id, existing.internalId);
 };
 
 const checkAbsent = (
