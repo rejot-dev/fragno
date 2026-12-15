@@ -766,6 +766,8 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             scope: OWNER,
             code: `async () => {
               await store.set({ key: "google-meet/booking/hours", value: ${JSON.stringify(JSON.stringify(hours))} });
+              // As the skill does, the slots are published at once for the new hours.
+              await router.triggerNow({ id: "google-meet-booking-slots" });
               const settingsPath = ${JSON.stringify(`${SITE_PATH}/site.json`)};
               const settings = await state.readJson({ path: settingsPath });
               await state.writeFile({ path: settingsPath, content: JSON.stringify({ ...settings, embedOrigins: ["https://clinic.example"] }) });
@@ -786,8 +788,6 @@ test("visitors book free slots on the booking site, one upcoming call per email"
           expect(script).toMatchObject({ status: 200 });
           expect(script.text).toMatch(/^\S/u);
         }),
-        // The slots refresh on the route's schedule.
-        when.time.advance("10 minutes"),
         runner.drain(),
         then.assert("the site offers the free slots", async (ctx) => {
           await expect
@@ -873,8 +873,8 @@ test("visitors book free slots on the booking site, one upcoming call per email"
           assert(adas);
           adas.status = "cancelled";
         }),
-        // The next refresh forgets the cancelled booking.
-        when.time.advance("10 minutes"),
+        // The hourly refresh catches up with the change in Google Calendar.
+        when.time.advance("1 hour"),
         runner.drain(),
         then.assert("Ada books the same slot again", async (ctx) => {
           await expect

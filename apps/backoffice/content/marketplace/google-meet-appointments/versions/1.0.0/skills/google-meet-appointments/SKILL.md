@@ -174,8 +174,15 @@ and the visitor is invited; each email address holds one upcoming booking at a t
    });
    ```
 
-   `BOOKING_HOURS_SCHEMA` is the schema below. The free slots refresh every ten minutes, so the page
-   offers them within ten minutes of storing the hours.
+   `BOOKING_HOURS_SCHEMA` is the schema below. Then publish the free slots for the new hours at
+   once, rather than at the hourly refresh, which only catches up with changes made in Google
+   Calendar itself:
+
+   ```js
+   await router.triggerNow({ id: "google-meet-booking-slots" });
+   ```
+
+   Do both every time the hours change.
 
    ```js
    const window = {

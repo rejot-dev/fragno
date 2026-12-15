@@ -539,14 +539,14 @@
     {
       "id": "google-meet-booking-slots",
       "name": "Find the booking site's free slots",
-      "description": "Every ten minutes, publishes the opening hours' slots the Google Calendar has free.",
+      "description": "Every hour, publishes the opening hours' slots the Google Calendar has free. Changing the opening hours refreshes them at once with router.triggerNow.",
       "enabled": true,
       "priority": 1000,
       "trigger": {
         "kind": "schedule",
         "cadence": {
           "kind": "cron",
-          "expression": "*/10 * * * *",
+          "expression": "0 * * * *",
           "timeZone": "UTC"
         }
       },

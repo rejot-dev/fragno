@@ -7,7 +7,8 @@ book a call with you.
   name, email, optionally their company and what they would like to discuss. It can open in a popup
   on your website. Each email address can hold one upcoming call at a time.
 - **Free times from your calendar.** The page offers the times within your opening hours when your
-  calendar is free, and refreshes them every ten minutes. Two visitors can't book the same time.
+  calendar is free. A booked time disappears at once, and events you add in Google Calendar within
+  the hour. Two visitors can't book the same time.
 - **Invites with a Meet link.** A booked call lands in your Google Calendar with a Google Meet link,
   and the visitor gets an invitation.
 - **Ask the assistant.** Ask it to schedule, move, or cancel a call, or to add or remove people;
@@ -35,7 +36,7 @@ book a call with you.
    - how much notice a booking needs;
    - how far ahead visitors may book.
 
-   It then builds the page and gives you its link. Free times appear within ten minutes.
+   It then builds the page and gives you its link, with your free times on it.
 
 4. **Put it on your website (optional).** Tell the assistant your website's address, such as
    `https://www.example.com`. It allows that website to show the page, and gives you a snippet that
@@ -44,7 +45,9 @@ book a call with you.
 ## Using it
 
 - **Booked calls** appear in your Google Calendar. Move or cancel them there, or ask the assistant.
-- **Changing your hours:** ask the assistant. New free times show up within ten minutes.
+- **Changing your hours:** ask the assistant. The new free times show up right away.
+- **Busy in Google Calendar:** events you add there take up to an hour to hide those times; a
+  visitor can still never book a time that's taken.
 - **Another Google account:** connect it, then install the package again, so it books through the
   new account.
 - **The page shows no times:** check that your opening hours are set and that Google Calendar is
