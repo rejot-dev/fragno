@@ -21,6 +21,7 @@ import { createInMemoryAuthDatabase } from "../../workers/in-memory-auth-databas
 import { noOpBackofficeConfiguredObjectLifecycle } from "../../workers/lib/backoffice-fragment-durable-object";
 import type { BackofficeObjectImplementation } from "../../workers/lib/backoffice-object-implementation";
 import type { PiObject } from "../../workers/pi-object";
+import type { SiteReplicaObject } from "../../workers/site-replica-object";
 import type { BackofficeRuntimeEnv } from "./backoffice-runtime-env";
 import type { BackofficeTelemetry } from "./backoffice-telemetry";
 import { createDurableObjectDatabaseAdapterScope } from "./database-adapters";
@@ -380,7 +381,14 @@ export class LocalObjectFactory implements BackofficeObjectFactory {
   }
 
   async cleanup(): Promise<void> {
+    // Running operations finish first: an alarm catching a site replica up waits on its stream.
     await this.#executionCoordinator.waitForIdle();
+    // A site replica follows its scope's outbox for a minute after a read; left open, its stream
+    // outlives the runtime and reconnects to Automations that are gone.
+    const siteReplicas = this.#namespaces.SITE_REPLICA as
+      | LocalDurableObjectNamespace<SiteReplicaObject>
+      | undefined;
+    await Promise.all((siteReplicas?.instances() ?? []).map(({ object }) => object.close()));
     await this.#sqliteCoordination?.waitForIdle();
     const agents = this.#namespaces.PI as LocalDurableObjectNamespace<PiObject> | undefined;
     await Promise.all((agents?.instances() ?? []).map(({ object }) => object.close()));

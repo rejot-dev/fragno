@@ -237,6 +237,26 @@ export class SiteReplicaObject implements SiteReplicaCommands {
     }
   }
 
+  /**
+   * Stops following the outbox and waits for the stream to end. Cloudflare evicts an object without
+   * telling it; the local runtime closes it before closing the Automations it streams from.
+   */
+  async close(): Promise<void> {
+    let replica: Replica | null;
+    try {
+      replica = await this.#replica;
+    } catch (error) {
+      // Opening failed, was recorded, and set the next attempt; there is no stream to stop.
+      if (error instanceof SiteReplicaOpenFailed) {
+        return;
+      }
+      throw error;
+    }
+    if (replica) {
+      await this.#stop(replica);
+    }
+  }
+
   #claim(scope: BackofficeContextScope) {
     if (this.#scope !== null) {
       if (JSON.stringify(this.#scope) !== JSON.stringify(scope)) {
@@ -306,18 +326,19 @@ export class SiteReplicaObject implements SiteReplicaCommands {
       clearTimeout(replica.idle);
     }
     replica.idle = setTimeout(() => {
-      this.#stop(replica);
+      void this.#stop(replica);
     }, STREAM_IDLE_MS);
   }
 
-  #stop(replica: Replica) {
+  /** Stops following the outbox; resolves once the stream has ended. */
+  async #stop(replica: Replica) {
     if (replica.idle !== null) {
       clearTimeout(replica.idle);
       replica.idle = null;
     }
     replica.streaming = false;
     replica.live = false;
-    replica.client.stop();
+    await replica.client.close();
   }
 
   async #open(scope: BackofficeContextScope): Promise<Replica> {
