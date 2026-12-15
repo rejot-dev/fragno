@@ -102,6 +102,8 @@ export class LofiClient {
   private inFlightController?: AbortController;
   private streamController?: AbortController;
   private streamPromise?: Promise<void>;
+  /** Stream loops `stop()` aborted that have not ended yet, which `close()` waits for. */
+  private readonly endingStreams = new Set<Promise<void>>();
   private loopSignal?: AbortSignal;
   private loopSignalListener?: () => void;
   private running = false;
@@ -233,12 +235,33 @@ export class LofiClient {
     }
 
     const streamController = this.streamController;
+    const streamPromise = this.streamPromise;
     this.streamController = undefined;
     this.streamPromise = undefined;
+    if (streamPromise) {
+      this.endingStreams.add(streamPromise);
+      const ended = () => {
+        this.endingStreams.delete(streamPromise);
+      };
+      void streamPromise.then(ended, ended);
+    }
 
     this.loopSignal = undefined;
     this.inFlightController?.abort();
     streamController?.abort();
+  }
+
+  /**
+   * Stops syncing, as `stop()` does, and resolves once every sync loop this client ran has ended,
+   * including loops an earlier `stop()` aborted.
+   */
+  async close(): Promise<void> {
+    this.stop();
+    // A failed `syncOnce()` rejects to its own caller, and the stream loop reports to `onError`;
+    // closing waits for them without reporting their failures a second time.
+    await Promise.allSettled(
+      [...this.endingStreams, this.inFlight].filter((promise) => promise !== undefined),
+    );
   }
 
   async syncOnce(options?: LofiSyncOptions): Promise<LofiSyncResult> {
