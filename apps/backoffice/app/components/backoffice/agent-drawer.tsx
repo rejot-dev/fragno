@@ -1,6 +1,6 @@
+import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
-import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
 
 import { prefetchAgentChatData } from "./agent-chat-data";

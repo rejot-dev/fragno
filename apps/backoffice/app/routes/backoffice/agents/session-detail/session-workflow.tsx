@@ -1,6 +1,10 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { pendingWaitEventTypes } from "@fragno-dev/workflows/pending-waits";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { ChatEventLink } from "@leyway/design-system/agents/chat-divider";
 import {
   ChatWorkflow,
@@ -9,10 +13,6 @@ import {
   type ChatWorkflowStatus,
 } from "@leyway/design-system/agents/chat-workflow";
 import { WorkflowRunTimeline } from "@leyway/design-system/workflow-runs/workflow-run-timeline";
-import {
-  backofficeScopePathSegment,
-  type BackofficeContextScope,
-} from "@leyway/api/v0/shared/scope";
 import {
   createContext,
   useCallback,
