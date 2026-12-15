@@ -1,30 +1,77 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, assert } from "vitest";
 
 import { instantiate } from "@fragno-dev/core";
+import { getInternalFragment } from "@fragno-dev/db";
 import { buildDatabaseFragmentsTest, drainDurableHooks } from "@fragno-dev/test";
 
 import { uploadFragmentDefinition } from "../definition";
 import { uploadSchema } from "../schema";
-import { MAX_SEARCH_LINE_TEXT_LENGTH } from "../text-index";
+import { MAX_SEARCH_LINE_TEXT_LENGTH, type TextIndexOptions } from "../text-index";
 import { uploadRoutes } from "./index";
 
-const createSearchTestBuild = () =>
+const createSearchTestBuild = (textIndex: TextIndexOptions) =>
   buildDatabaseFragmentsTest()
     .withTestAdapter({ type: "drizzle-pglite" })
     .withDbRoundtripGuard(true)
     .withFragment(
       "upload",
       instantiate(uploadFragmentDefinition)
-        .withConfig({ maxFileBytes: 1024 * 1024, textIndex: { enabled: true } })
+        .withConfig({ maxFileBytes: 1024 * 1024, textIndex })
         .withRoutes(uploadRoutes),
     )
     .build();
+
+type SearchTestFragment = Awaited<
+  ReturnType<typeof createSearchTestBuild>
+>["fragments"]["upload"]["fragment"];
+
+async function writeTextFile(
+  fragment: SearchTestFragment,
+  fileKey: string,
+  content: string,
+  contentType: string,
+) {
+  const form = new FormData();
+  form.set("fileKey", fileKey);
+  form.set("file", new File([content], fileKey.split("/").at(-1)!, { type: contentType }));
+  const response = await fragment.callRoute("POST", "/files", { body: form });
+  assert(response.type === "json");
+  assert(response.data.status === "ready");
+}
+
+/** Every match of a search, as `path:text`, through every candidate page. */
+async function searchMatches(fragment: SearchTestFragment, glob: string, keywords: string[]) {
+  const matches: string[] = [];
+  let cursor: { pass: number; indexCursor?: string } | undefined;
+  do {
+    const candidatePage = await fragment.callRoute("POST", "/files/search", {
+      body: { glob, keywords, ...(cursor ? { cursor } : {}) },
+    });
+    assert(candidatePage.type === "json");
+    cursor = candidatePage.data.cursor;
+    // A term page can hold only files the index no longer holds, which the last pass finds.
+    if (candidatePage.data.candidates.length === 0) {
+      continue;
+    }
+    const hydrated = await fragment.callRoute("POST", "/files/search/hydrate", {
+      body: {
+        candidateKeys: candidatePage.data.candidates.map((candidate) => candidate.key),
+        keywords,
+        excludedTerms: candidatePage.data.excludedTerms,
+        maxBytes: 1024 * 1024,
+      },
+    });
+    assert(hydrated.type === "json");
+    matches.push(...hydrated.data.matches.map((match) => `${match.path}:${match.text}`));
+  } while (cursor);
+  return matches;
+}
 
 describe("text index search", () => {
   let build!: Awaited<ReturnType<typeof createSearchTestBuild>>;
 
   beforeAll(async () => {
-    build = await createSearchTestBuild();
+    build = await createSearchTestBuild({ enabled: true });
   });
 
   beforeEach(async () => {
@@ -125,19 +172,8 @@ describe("text index search", () => {
   it("indexes uploaded text and searches through the inverted index", async () => {
     const { fragment } = build.fragments.upload;
 
-    const uploadTextFile = async (fileKey: string, content: string, contentType = "text/plain") => {
-      const form = new FormData();
-      form.set("fileKey", fileKey);
-      form.set(
-        "file",
-        new File([content], fileKey.split("/").at(-1) ?? "file.txt", { type: contentType }),
-      );
-      const response = await fragment.callRoute("POST", "/files", { body: form });
-      assert(response.type === "json");
-      assert(response.data.status === "ready");
-    };
-
-    await uploadTextFile(
+    await writeTextFile(
+      fragment,
       "workspace/src/workflows.ts",
       [
         "import { workflow } from './runtime';",
@@ -146,12 +182,14 @@ describe("text index search", () => {
       ].join("\n"),
       "application/typescript",
     );
-    await uploadTextFile(
+    await writeTextFile(
+      fragment,
       "workspace/src/users.ts",
       "export const createUser = () => {};",
       "application/typescript",
     );
-    await uploadTextFile(
+    await writeTextFile(
+      fragment,
       "workspace/README.md",
       "createWorkflow is documented here",
       "text/markdown",
@@ -181,10 +219,6 @@ describe("text index search", () => {
             "byteLength": 103,
             "count": 2,
             "key": "workspace/src/workflows.ts",
-            "positions": [
-              51,
-              86,
-            ],
           },
         ],
         "excludedTerms": [],
@@ -270,7 +304,6 @@ describe("text index search", () => {
     expect(candidateResponse.data.candidates).toEqual([
       {
         key: "workspace/src/operator.ts",
-        positions: [],
         count: 0,
         byteLength: new TextEncoder().encode(content).byteLength,
       },
@@ -496,17 +529,11 @@ describe("text index search", () => {
             "byteLength": 52,
             "count": 1,
             "key": "workspace/src/a.ts",
-            "positions": [
-              13,
-            ],
           },
           {
             "byteLength": 52,
             "count": 1,
             "key": "workspace/src/b.ts",
-            "positions": [
-              13,
-            ],
           },
         ],
         "cursor": {
@@ -539,9 +566,6 @@ describe("text index search", () => {
             "byteLength": 52,
             "count": 1,
             "key": "workspace/src/c.ts",
-            "positions": [
-              13,
-            ],
           },
         ],
         "excludedTerms": [],
@@ -635,39 +659,11 @@ describe("text index search", () => {
       "workspace/src/c.ts": "export const alpha = 2;\n",
     };
     for (const [fileKey, content] of Object.entries(files)) {
-      const form = new FormData();
-      form.set("fileKey", fileKey);
-      form.set(
-        "file",
-        new File([content], fileKey.split("/").at(-1)!, { type: "application/typescript" }),
-      );
-      const uploadResponse = await fragment.callRoute("POST", "/files", { body: form });
-      assert(uploadResponse.type === "json");
+      await writeTextFile(fragment, fileKey, content, "application/typescript");
     }
     await drainDurableHooks(fragment);
 
-    const keywords = ["alpha", "beta"];
-    const matches: string[] = [];
-    let cursor: { pass: number; indexCursor?: string } | undefined;
-    do {
-      const candidatePage = await fragment.callRoute("POST", "/files/search", {
-        body: { glob: "workspace/**/*.ts", keywords, cursor },
-      });
-      assert(candidatePage.type === "json");
-      const hydrated = await fragment.callRoute("POST", "/files/search/hydrate", {
-        body: {
-          candidateKeys: candidatePage.data.candidates.map((candidate) => candidate.key),
-          keywords,
-          excludedTerms: candidatePage.data.excludedTerms,
-          maxBytes: 1024 * 1024,
-        },
-      });
-      assert(hydrated.type === "json");
-      matches.push(...hydrated.data.matches.map((match) => `${match.path}:${match.text}`));
-      cursor = candidatePage.data.cursor;
-    } while (cursor);
-
-    expect(matches).toEqual([
+    expect(await searchMatches(fragment, "workspace/**/*.ts", ["alpha", "beta"])).toEqual([
       "workspace/src/a.ts:alpha",
       "workspace/src/a.ts:beta",
       "workspace/src/c.ts:alpha",
@@ -1124,5 +1120,185 @@ describe("text index search", () => {
       skippedCandidates: [{ key: "workspace/src/deleted.ts", reason: "not_found" }],
       truncated: false,
     });
+  });
+});
+
+describe("text index limits", () => {
+  const maxTerms = 4;
+  let build!: Awaited<ReturnType<typeof createSearchTestBuild>>;
+
+  beforeAll(async () => {
+    build = await createSearchTestBuild({ enabled: true, maxTerms });
+  });
+
+  beforeEach(async () => {
+    await build.test.resetDatabase();
+  });
+
+  afterAll(async () => {
+    await build.test.cleanup();
+  });
+
+  const writeFile = (fileKey: string, content: string) =>
+    writeTextFile(build.fragments.upload.fragment, fileKey, content, "text/plain");
+  const search = (glob: string, keywords: string[]) =>
+    searchMatches(build.fragments.upload.fragment, glob, keywords);
+
+  const indexedTerms = async () => {
+    const uow = build.fragments.upload.db
+      .createUnitOfWork("read-terms")
+      .forSchema(uploadSchema)
+      .find("file_text_term", (b) => b.whereIndex("primary"));
+    await uow.executeRetrieve();
+    const [terms] = await uow.retrievalPhase;
+    return terms.map((term) => term.term).sort();
+  };
+
+  const countIndexRuns = async () => {
+    const internalFragment = getInternalFragment(build.test.adapter);
+    const hooks = await internalFragment.inContext(async function () {
+      return await this.handlerTx()
+        .withServiceCalls(
+          () => [internalFragment.services.hookService.getHooksByNamespace("upload")] as const,
+        )
+        .transform(({ serviceResult: [result] }) => result)
+        .execute();
+    });
+    return hooks.filter((hook) => hook.hookName === "onFileTextIndexRequested").length;
+  };
+
+  it("finds files with more distinct terms than the index holds", async () => {
+    const { fragment } = build.fragments.upload;
+    await writeFile("logs/run-1.txt", "id=a1 id=b2 id=c3 id=d4 needle\n");
+    await writeFile("logs/run-2.txt", "found the needle\n");
+    await drainDurableHooks(fragment);
+
+    // Only the file within the limit has terms; the other is scanned.
+    expect(await indexedTerms()).toEqual(["found", "needle", "the"]);
+    expect(await search("logs/**", ["needle"])).toEqual([
+      "logs/run-2.txt:needle",
+      "logs/run-1.txt:needle",
+    ]);
+    expect(await search("logs/**", ["needle", "found"])).toEqual([
+      "logs/run-2.txt:found",
+      "logs/run-2.txt:needle",
+      "logs/run-1.txt:needle",
+    ]);
+
+    // Terms an older index left for the unindexed file go when its index is next requested.
+    await fragment.inContext(async function () {
+      await this.handlerTx()
+        .retrieve(({ forSchema }) =>
+          forSchema(uploadSchema)
+            .findFirst("file", (b) =>
+              b.whereIndex("idx_file_key", (eb) => eb("key", "=", "logs/run-1.txt")),
+            )
+            .findFirst("file_text_document", (b) =>
+              b.whereIndex("idx_file_text_document_key", (eb) => eb("key", "=", "logs/run-1.txt")),
+            ),
+        )
+        .mutate(({ forSchema, retrieveResult: [file, document] }) => {
+          assert(file && document);
+          const uow = forSchema(uploadSchema);
+          uow.create("file_text_term", {
+            documentId: document.id,
+            key: document.key,
+            term: "legacy",
+            positions: [],
+            count: 1,
+          });
+          uow.triggerHook("onFileTextIndexRequested", {
+            fileKey: file.key,
+            objectKey: file.objectKey,
+            sizeBytes: Number(file.sizeBytes),
+            contentType: file.contentType,
+          });
+        })
+        .execute();
+    });
+    await drainDurableHooks(fragment);
+    expect(await indexedTerms()).toEqual(["found", "needle", "the"]);
+  });
+
+  it("applies one diff when index runs for a file overlap", async () => {
+    const { fragment } = build.fragments.upload;
+    await writeFile("notes/today.txt", "alpha beta\n");
+    await drainDurableHooks(fragment);
+    await writeFile("notes/today.txt", "beta gamma\n");
+
+    // A second run for the same content, which the hook processor runs alongside the first: both
+    // read the index as it was, and the later to commit retries against what the first wrote.
+    await fragment.inContext(async function () {
+      await this.handlerTx()
+        .retrieve(({ forSchema }) =>
+          forSchema(uploadSchema).findFirst("file", (b) =>
+            b.whereIndex("idx_file_key", (eb) => eb("key", "=", "notes/today.txt")),
+          ),
+        )
+        .mutate(({ forSchema, retrieveResult: [file] }) => {
+          assert(file);
+          forSchema(uploadSchema).triggerHook("onFileTextIndexRequested", {
+            fileKey: file.key,
+            objectKey: file.objectKey,
+            sizeBytes: Number(file.sizeBytes),
+            contentType: file.contentType,
+          });
+        })
+        .execute();
+    });
+    await drainDurableHooks(fragment);
+
+    expect(await indexedTerms()).toEqual(["beta", "gamma"]);
+  });
+
+  it("deletes an index larger than the limit over several runs, scanning the file meanwhile", async () => {
+    const { fragment } = build.fragments.upload;
+    await writeFile("logs/old.txt", "needle\n");
+    await drainDurableHooks(fragment);
+
+    // Mid-deletion: an index from before the limit, with more rows than one run deletes, and a
+    // document that a first run marked unindexed.
+    await fragment.inContext(async function () {
+      await this.handlerTx()
+        .retrieve(({ forSchema }) =>
+          forSchema(uploadSchema).findFirst("file_text_document", (b) =>
+            b.whereIndex("idx_file_text_document_key", (eb) => eb("key", "=", "logs/old.txt")),
+          ),
+        )
+        .mutate(({ forSchema, retrieveResult: [document] }) => {
+          assert(document);
+          const uow = forSchema(uploadSchema);
+          uow.update("file_text_document", document.id, (b) => b.set({ indexState: "unindexed" }));
+          for (let index = 0; index < 2 * maxTerms; index += 1) {
+            uow.create("file_text_term", {
+              documentId: document.id,
+              key: document.key,
+              term: `legacy${index}`,
+              positions: [],
+              count: 1,
+            });
+          }
+        })
+        .execute();
+    });
+    // Found once, by the scan, though its leftover terms still include the keyword.
+    expect(await search("logs/**", ["needle"])).toEqual(["logs/old.txt:needle"]);
+
+    const indexRunsBefore = await countIndexRuns();
+    await writeFile("logs/old.txt", "needle in a haystack\n");
+    await drainDurableHooks(fragment);
+
+    // 9 rows: the first run deletes a page of 5, the second the other 4 and indexes the file.
+    assert((await countIndexRuns()) - indexRunsBefore === 2);
+    expect(await indexedTerms()).toEqual(["haystack", "in", "needle"]);
+    expect(await search("logs/**", ["haystack"])).toEqual(["logs/old.txt:haystack"]);
+
+    const deleted = await fragment.callRoute("DELETE", "/files/by-key", {
+      query: { key: "logs/old.txt" },
+    });
+    assert(deleted.type === "json");
+    await drainDurableHooks(fragment);
+    expect(await indexedTerms()).toEqual([]);
+    expect(await search("logs/**", ["needle"])).toEqual([]);
   });
 });

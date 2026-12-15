@@ -152,11 +152,7 @@ const MAX_SEARCH_KEYWORDS = 8;
 
 // Candidates come from one index pass per keyword; `indexCursor` resumes within `pass`.
 const searchCandidateCursorSchema = z.object({
-  pass: z
-    .number()
-    .int()
-    .nonnegative()
-    .max(MAX_SEARCH_KEYWORDS - 1),
+  pass: z.number().int().nonnegative().max(MAX_SEARCH_KEYWORDS),
   indexCursor: z.string().optional(),
 });
 
@@ -170,7 +166,6 @@ const searchFilesSchema = z.object({
 
 const searchFileCandidateSchema = z.object({
   key: z.string(),
-  positions: z.array(z.number()),
   count: z.number(),
   /** The indexed content's size, so callers can hydrate as many candidates as their budget scans. */
   byteLength: z.number(),
@@ -252,13 +247,6 @@ const parseMetadata = (value: FormDataEntryValue | null): Record<string, unknown
     return parsed as Record<string, unknown>;
   }
   return undefined;
-};
-
-const toSearchPositions = (value: unknown): number[] => {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.filter((position): position is number => Number.isSafeInteger(position));
 };
 
 type DirectoryMetadata = z.infer<typeof directoryMetadataSchema>;
@@ -654,12 +642,14 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
             selectSearchCandidateTerm(keyword, config.textIndex),
           );
           // A keyword without an indexable term can occur in any file, so one full-document pass
-          // then covers every keyword.
+          // then covers every keyword. Otherwise a pass per term, then one over the files the index
+          // does not hold, which hydration scans whole.
           const passTerms = candidateTerms.every((term): term is string => term !== null)
             ? [...new Set(candidateTerms)]
             : null;
+          const passCount = passTerms ? passTerms.length + 1 : 1;
           const cursor = payload.cursor ?? { pass: 0 };
-          if (cursor.pass >= (passTerms?.length ?? 1)) {
+          if (cursor.pass >= passCount) {
             return handleServiceError(
               new UploadServiceError("INVALID_REQUEST", "The search cursor has no such pass."),
               error,
@@ -670,91 +660,118 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
           const globPattern = globToRegExp(payload.glob);
           const maxCandidateFiles = payload.maxCandidateFiles ?? 200;
 
-          const candidatePage = searchTerm
-            ? await (async () => {
-                const [page] = await this.handlerTx()
-                  .retrieve(({ forSchema }) =>
-                    forSchema(uploadSchema).findWithCursor("file_text_term", (b) => {
-                      const query = b
-                        .whereIndex("idx_file_text_term_term_key", (eb) =>
-                          eb.and(eb("term", "=", searchTerm), eb("key", "starts with", globPrefix)),
-                        )
-                        .orderByIndex("idx_file_text_term_term_key", "asc")
-                        .pageSize(maxCandidateFiles)
-                        .joinOne("document", "file_text_document", (document) =>
-                          document.onIndex("primary", (eb) =>
-                            eb("id", "=", eb.parent("documentId")),
-                          ),
-                        );
+          const pageTermCandidates = async (term: string) => {
+            const [page, unindexed] = await this.handlerTx()
+              .retrieve(({ forSchema }) =>
+                forSchema(uploadSchema)
+                  .findWithCursor("file_text_term", (b) => {
+                    const query = b
+                      .whereIndex("idx_file_text_term_term_key", (eb) =>
+                        eb.and(eb("term", "=", term), eb("key", "starts with", globPrefix)),
+                      )
+                      .orderByIndex("idx_file_text_term_term_key", "asc")
+                      .pageSize(maxCandidateFiles)
+                      .select(["documentId", "term", "key", "count"])
+                      .joinOne("document", "file_text_document", (document) =>
+                        document
+                          .onIndex("primary", (eb) => eb("id", "=", eb.parent("documentId")))
+                          .select(["key", "byteLength", "indexState"]),
+                      );
 
-                      return cursor.indexCursor ? query.after(cursor.indexCursor) : query;
-                    }),
-                  )
-                  .execute();
-
-                return {
-                  candidates: page.items.flatMap((candidate) => {
-                    const document = candidate.document;
-                    if (!document || !globPattern.test(document.key)) {
-                      return [];
-                    }
-                    return [
-                      {
-                        key: document.key,
-                        positions: toSearchPositions(candidate.positions),
-                        count: candidate.count,
-                        byteLength: Number(document.byteLength),
-                      },
-                    ];
-                  }),
-                  cursor: page.cursor?.encode(),
-                  hasMoreCandidates: page.hasNextPage,
-                };
-              })()
-            : await (async () => {
-                const [page] = await this.handlerTx()
-                  .retrieve(({ forSchema }) =>
-                    forSchema(uploadSchema).findWithCursor("file_text_document", (b) => {
-                      const query = b
-                        .whereIndex("idx_file_text_document_key", (eb) =>
+                    return cursor.indexCursor ? query.after(cursor.indexCursor) : query;
+                  })
+                  // Whether the pass over files the index does not hold has any to find, so a
+                  // search without them ends with its last term.
+                  .find("file_text_document", (b) =>
+                    b
+                      .whereIndex("idx_file_text_document_index_state_key", (eb) =>
+                        eb.and(
+                          eb("indexState", "=", "unindexed"),
                           eb("key", "starts with", globPrefix),
-                        )
-                        .orderByIndex("idx_file_text_document_key", "asc")
-                        .pageSize(maxCandidateFiles);
-                      return cursor.indexCursor ? query.after(cursor.indexCursor) : query;
-                    }),
-                  )
-                  .execute();
-
-                return {
-                  candidates: page.items.flatMap((document) =>
-                    globPattern.test(document.key)
-                      ? [
-                          {
-                            key: document.key,
-                            positions: [],
-                            count: 0,
-                            byteLength: Number(document.byteLength),
-                          },
-                        ]
-                      : [],
+                        ),
+                      )
+                      .select(["key"])
+                      .pageSize(1),
                   ),
-                  cursor: page.cursor?.encode(),
-                  hasMoreCandidates: page.hasNextPage,
-                };
-              })();
+              )
+              .execute();
+
+            return {
+              unindexedFiles: unindexed.length > 0,
+              candidates: page.items.flatMap((candidate) => {
+                const document = candidate.document;
+                // An unindexed document's leftover terms are being deleted; the last pass has it.
+                if (document?.indexState !== "indexed" || !globPattern.test(document.key)) {
+                  return [];
+                }
+                return [
+                  {
+                    key: document.key,
+                    count: candidate.count,
+                    byteLength: Number(document.byteLength),
+                  },
+                ];
+              }),
+              cursor: page.cursor?.encode(),
+              hasMoreCandidates: page.hasNextPage,
+            };
+          };
+
+          const pageDocumentCandidates = async (documents: "all" | "unindexed") => {
+            const [page] = await this.handlerTx()
+              .retrieve(({ forSchema }) =>
+                forSchema(uploadSchema).findWithCursor("file_text_document", (b) => {
+                  const query =
+                    documents === "all"
+                      ? b
+                          .whereIndex("idx_file_text_document_key", (eb) =>
+                            eb("key", "starts with", globPrefix),
+                          )
+                          .orderByIndex("idx_file_text_document_key", "asc")
+                      : b
+                          .whereIndex("idx_file_text_document_index_state_key", (eb) =>
+                            eb.and(
+                              eb("indexState", "=", "unindexed"),
+                              eb("key", "starts with", globPrefix),
+                            ),
+                          )
+                          .orderByIndex("idx_file_text_document_index_state_key", "asc");
+                  const page = query.pageSize(maxCandidateFiles);
+                  return cursor.indexCursor ? page.after(cursor.indexCursor) : page;
+                }),
+              )
+              .execute();
+
+            return {
+              unindexedFiles: false,
+              candidates: page.items.flatMap((document) =>
+                globPattern.test(document.key)
+                  ? [{ key: document.key, count: 0, byteLength: Number(document.byteLength) }]
+                  : [],
+              ),
+              cursor: page.cursor?.encode(),
+              hasMoreCandidates: page.hasNextPage,
+            };
+          };
+
+          const candidatePage = searchTerm
+            ? await pageTermCandidates(searchTerm)
+            : await pageDocumentCandidates(passTerms ? "unindexed" : "all");
 
           const candidates = candidatePage.candidates;
+          const nextPass = cursor.pass + 1;
           const nextCursor = candidatePage.hasMoreCandidates
             ? { pass: cursor.pass, indexCursor: candidatePage.cursor }
-            : passTerms && cursor.pass + 1 < passTerms.length
-              ? { pass: cursor.pass + 1 }
+            : nextPass < passCount &&
+                (nextPass !== passTerms?.length || candidatePage.unindexedFiles)
+              ? { pass: nextPass }
               : undefined;
 
           return json({
             candidates,
             candidateFiles: candidates.length,
-            excludedTerms: passTerms?.slice(0, cursor.pass) ?? [],
+            // Files the index does not hold were no term pass's candidates, so none are excluded.
+            excludedTerms: searchTerm ? (passTerms?.slice(0, cursor.pass) ?? []) : [],
             ...(nextCursor ? { cursor: nextCursor } : {}),
             hasMoreCandidates: nextCursor !== undefined,
           });

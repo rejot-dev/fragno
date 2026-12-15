@@ -580,7 +580,6 @@ export class MemoryUploadObject implements FetchCommands {
     return Response.json({
       candidates: page.map((record) => ({
         key: record.fileKey,
-        positions: [0],
         count: 1,
         byteLength: record.content.byteLength,
       })),

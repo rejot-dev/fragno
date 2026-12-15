@@ -280,9 +280,13 @@ Durable hooks are persisted with the database transaction and run out of band:
 
 - `onUploadTimeout`: expires unfinished and prepared uploads, deleting prepared content;
 - `onFileReady`: notification after immediate or batch publication;
-- `onFileTextIndexRequested`: indexes the published content;
+- `onFileTextIndexRequested`: brings the file's text index in line with its current content. A file
+  with more distinct terms than `textIndex.maxTerms` (2,000 by default) is not indexed, and search
+  scans it instead. One run deletes at most `maxTerms` + 1 term rows and writes at most `maxTerms`;
+  with indexing disabled, it still removes the index of a file that is gone;
 - `onUploadFailed`: notification after expiry, replacement, or abort;
-- `onFileDeleted`: clears the file's text index and invokes the configured deletion callback.
+- `onFileDeleted`: requests the index hook to clear the file's text index and invokes the configured
+  deletion callback.
 
 ## CLI
 
