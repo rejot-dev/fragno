@@ -168,6 +168,8 @@ export function SessionWorkflow({
   run: reference,
   absent,
   inThread,
+  finished,
+  onFinished,
 }: {
   run: WorkflowRunReference;
   /** What stands in for a run the replica does not have. */
@@ -177,6 +179,10 @@ export function SessionWorkflow({
    * completion leads to a card elsewhere when there is one, and would otherwise find its own.
    */
   inThread: boolean;
+  /** The run as it finished, read before its replica was released; null to read it live. */
+  finished: AutomationWorkflowRun | null;
+  /** Called once the live run has finished, which changes no more; null where no one asks. */
+  onFinished: ((run: AutomationWorkflowRun) => void) | null;
 }) {
   const cardId = useId();
   const { resolvedScope, replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
@@ -184,9 +190,15 @@ export function SessionWorkflow({
   const runKey = sessionRunKey(runtimeScope, reference.instanceId);
   const records = useWorkflowRunRecords({
     replica,
-    selector: { type: "instance", ...reference },
+    selector: finished === null ? { type: "instance", ...reference } : null,
   });
-  const run = records.instances[0] ?? null;
+  const run = finished ?? records.instances[0] ?? null;
+  const finishedLive = finished === null && run !== null && !stoppable(run) ? run : null;
+  useEffect(() => {
+    if (finishedLive !== null && onFinished !== null) {
+      onFinished(finishedLive);
+    }
+  }, [finishedLive, onFinished]);
   const steps = useMemo(() => (run === null ? [] : orderedSteps(run)), [run]);
   const timeline = useWorkflowRunTimelineProjection(run);
   // A replica can open, or have caught up, and still serve nothing, as while a frozen page holds its
@@ -525,13 +537,77 @@ export function OtherScopeRun({
   /** See `SessionWorkflow`. */
   inThread: boolean;
 }) {
+  // A finished run changes no more, so its card shows it as it ended and lets go of its scope's
+  // replica, whose stream then closes, rather than keep a stream per scope open for the tab.
+  const [finished, setFinished] = useState<{
+    resolvedScope: BackofficeResolvedScope;
+    run: AutomationWorkflowRun;
+  } | null>(null);
+  if (finished !== null) {
+    return (
+      <SessionWorkflowsProvider
+        resolvedScope={finished.resolvedScope}
+        automation={{ replica: null, syncError: null }}
+      >
+        <SessionWorkflow
+          run={run}
+          absent={unavailable}
+          inThread={inThread}
+          finished={finished.run}
+          onFinished={null}
+        />
+      </SessionWorkflowsProvider>
+    );
+  }
+  return (
+    <LiveOtherScopeRun
+      scope={scope}
+      run={run}
+      unavailable={unavailable}
+      inThread={inThread}
+      onFinished={setFinished}
+    />
+  );
+}
+
+/** Another scope's run while it goes on, read live from that scope's replica, which it holds. */
+function LiveOtherScopeRun({
+  scope,
+  run,
+  unavailable,
+  inThread,
+  onFinished,
+}: {
+  scope: BackofficeContextScope;
+  run: WorkflowRunReference;
+  unavailable: ReactNode;
+  inThread: boolean;
+  onFinished: (finished: {
+    resolvedScope: BackofficeResolvedScope;
+    run: AutomationWorkflowRun;
+  }) => void;
+}) {
   const { resolvedScope, replica, syncError } = useScopeAutomationReplica(scope);
+  const finish = useCallback(
+    (finishedRun: AutomationWorkflowRun) => {
+      if (resolvedScope !== null) {
+        onFinished({ resolvedScope, run: finishedRun });
+      }
+    },
+    [resolvedScope, onFinished],
+  );
   if (resolvedScope === null) {
     return unavailable;
   }
   return (
     <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={{ replica, syncError }}>
-      <SessionWorkflow run={run} absent={unavailable} inThread={inThread} />
+      <SessionWorkflow
+        run={run}
+        absent={unavailable}
+        inThread={inThread}
+        finished={null}
+        onFinished={finish}
+      />
     </SessionWorkflowsProvider>
   );
 }
