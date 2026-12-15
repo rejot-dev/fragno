@@ -394,6 +394,7 @@ type MarketplaceViewOutput = {
   nextVersionCursor?: string;
   hasNextVersionPage: boolean;
   release: {
+    installsIn: ("personal" | "organization" | "project")[];
     permissions: BackofficePermissionRequirement[];
     routes: {
       id: string;
