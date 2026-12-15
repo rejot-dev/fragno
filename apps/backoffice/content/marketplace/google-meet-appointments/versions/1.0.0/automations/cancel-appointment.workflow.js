@@ -1,9 +1,4 @@
-import {
-  CALENDAR_STEP_RETRIES,
-  calendarEventPath,
-  calendarRequest,
-  refuse,
-} from "./google-calendar.js";
+import { CALENDAR_STEP_RETRIES, calendar } from "./google-calendar.js";
 
 /**
  * @typedef {{
@@ -16,17 +11,13 @@ import {
 export default defineWorkflow({ name: "google-meet-cancel-appointment" }, async (event, step) => {
   const request = /** @type {WorkflowEvent<CancelRequest>} */ (event).payload;
   return await step.do("delete calendar event", CALENDAR_STEP_RETRIES, async () => {
-    const deleted = await calendarRequest({
-      method: "DELETE",
-      path: calendarEventPath(request.calendarId, request.calendarEventId),
-      query: { sendUpdates: request.sendUpdates },
-      headers: {},
-      body: { type: "empty" },
+    // The connector answers success for an event already gone, such as by a retry whose first
+    // answer was lost.
+    await calendar("delete_event", {
+      calendarId: request.calendarId,
+      eventId: request.calendarEventId,
+      sendUpdates: request.sendUpdates,
     });
-    // 410 means it is already cancelled, such as by a retry whose first answer was lost.
-    if (deleted.status !== 204 && deleted.status !== 410) {
-      throw refuse(deleted);
-    }
     return { calendarId: request.calendarId, calendarEventId: request.calendarEventId };
   });
 });

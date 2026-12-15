@@ -1,5 +1,5 @@
-/** The connection every route of this package grants; its skill sets it up. */
-const CONNECTION_ID = "api#google-calendar";
+/** The listing whose installation names the Google Calendar connection, as its install found it. */
+const LISTING_ID = "system#google-meet-appointments";
 
 /**
  * Google answers 429 and 5xx for load and outages, which pass; a step retries them.
@@ -11,7 +11,6 @@ export const CALENDAR_STEP_RETRIES = {
 };
 
 /**
- * @typedef {{ status: number; body: any }} CalendarResponse
  * @typedef {{
  *   calendarId: string;
  *   calendarEventId: string;
@@ -31,57 +30,90 @@ export function nonRetryable(/** @type {string} */ message) {
   return error;
 }
 
-/**
- * Sends one Calendar API request and answers Google's response. Throws, so the step retries, when
- * Google answers 429 or 5xx or the request got no answer.
- *
- * @param {{
- *   method: "GET" | "POST" | "PATCH" | "DELETE";
- *   path: string;
- *   query: Record<string, string>;
- *   headers: Record<string, string>;
- *   body: { type: "empty" } | { type: "json"; value: unknown };
- * }} request
- * @returns {Promise<CalendarResponse>}
- */
-export async function calendarRequest(request) {
-  const result = /** @type {any} */ (
-    await integrations.execute({
-      connectionId: CONNECTION_ID,
-      actionId: "request",
-      input: /** @type {any} */ ({
-        ...request,
-        headers: { Accept: "application/json", ...request.headers },
-        timeoutMs: 30000,
-      }),
-    })
-  );
-  const response = result.response;
-  if (response === null) {
-    if (result.error.code === "REQUEST_ERROR") {
-      throw new Error(`Google Calendar did not answer: ${result.error.message}`);
+/** @type {string | null} */
+let connectionId = null;
+
+/** The person's Google Calendar connection, which the package's install found and recorded. */
+async function calendarConnection() {
+  if (connectionId === null) {
+    const installation = await packages.get({ listingId: LISTING_ID });
+    const recorded = installation?.settings.calendarConnectionId;
+    if (typeof recorded !== "string") {
+      throw nonRetryable(
+        "This installation names no Google Calendar connection; install the package again once Google Calendar is connected.",
+      );
     }
-    throw nonRetryable(
-      `${CONNECTION_ID} cannot be used (${result.error.code}): ${result.error.message} Set it up with the google-meet-appointments skill.`,
-    );
+    connectionId = recorded;
   }
-  if (response.status === 429 || response.status >= 500) {
-    throw new Error(`Google Calendar answered ${response.status}; retrying.`);
-  }
-  return { status: response.status, body: response.body.value };
+  return connectionId;
 }
 
-/** Fails the run with Google's own explanation of a response the workflow cannot act on. */
-export function refuse(/** @type {CalendarResponse} */ response) {
-  const message = response.body?.error?.message ?? JSON.stringify(response.body);
-  return nonRetryable(`Google Calendar answered ${response.status}: ${message}`);
+/**
+ * Runs one Google Calendar action, such as `create_event`, through the person's connection, and
+ * answers its output: Google's resource, with the fields the connector declares checked. A failure
+ * that load or an outage explains throws an error the step retries; any other throws one that ends
+ * the run, carrying Google's HTTP status, such as 404 for an event that is gone.
+ *
+ * @param {string} action
+ * @param {Record<string, unknown>} input
+ * @returns {Promise<any>}
+ */
+export async function calendar(action, input) {
+  const connection = await calendarConnection();
+  try {
+    return await integrations.execute({
+      connectionId: connection,
+      actionId: `googlecalendar.${action}`,
+      input: /** @type {any} */ (input),
+    });
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    // The connector names Google's own status only in its message, as `provider_error (HTTP 404)`.
+    const googleStatus = /provider_error \(HTTP (\d{3})\)/u.exec(message)?.[1];
+    const status = googleStatus === undefined ? null : Number(googleStatus);
+    const passes =
+      status === null
+        ? // The connector's gateway itself failed, before Google answered.
+          /returned 5\d\d/u.test(message) && !message.includes("must not be automatically retried")
+        : status === 429 || status >= 500;
+    const error = passes
+      ? new Error(`Google Calendar ${action} failed; retrying: ${message}`)
+      : nonRetryable(`Google Calendar ${action} failed: ${message}`);
+    throw Object.assign(error, { googleStatus: status });
+  }
 }
 
-export function calendarEventPath(
+/** Google's HTTP status of a failed `calendar` action, or null when Google gave none. */
+export function googleStatusOf(/** @type {unknown} */ error) {
+  const status = /** @type {{ googleStatus?: unknown }} */ (error).googleStatus;
+  return typeof status === "number" ? status : null;
+}
+
+/**
+ * Google takes no event ID from the creator through the connector, so an event created for a
+ * request carries the request's ID as a private property, and an insert retried after its answer
+ * was lost finds the event it already made.
+ */
+export const REQUEST_PROPERTY = "leywayRequest";
+
+/**
+ * The event created for the request, if an earlier attempt made one. Events around `startsAt` are
+ * searched, as Google finds private properties only within a time range.
+ */
+export async function eventOfRequest(
   /** @type {string} */ calendarId,
-  /** @type {string} */ calendarEventId,
+  /** @type {string} */ requestId,
+  /** @type {number} */ startsAt,
 ) {
-  return `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(calendarEventId)}`;
+  const day = 24 * 60 * 60 * 1000;
+  const listed = await calendar("list_events", {
+    calendarId,
+    timeMin: new Date(startsAt - day).toISOString(),
+    timeMax: new Date(startsAt + day).toISOString(),
+    singleEvents: true,
+    privateExtendedProperty: `${REQUEST_PROPERTY}=${requestId}`,
+  });
+  return /** @type {any[]} */ (listed.items ?? [])[0] ?? null;
 }
 
 /** What the run records about an appointment, as values for pages and agents to format. */
@@ -114,24 +146,15 @@ export async function withMeetLink(
     return appointmentOf(calendarId, event);
   }
   return await step.do("wait for the Meet link", CALENDAR_STEP_RETRIES, async () => {
-    const current = await calendarRequest({
-      method: "GET",
-      path: calendarEventPath(calendarId, event.id),
-      query: {},
-      headers: {},
-      body: { type: "empty" },
-    });
-    if (current.status !== 200) {
-      throw refuse(current);
-    }
-    const statusCode = conferenceStatus(current.body);
+    const current = await calendar("get_event", { calendarId, eventId: event.id });
+    const statusCode = conferenceStatus(current);
     if (statusCode === "pending") {
       throw new Error("Google is still creating the Meet conference.");
     }
     if (statusCode === "failure") {
       throw nonRetryable("Google could not create the Meet conference.");
     }
-    return appointmentOf(calendarId, current.body);
+    return appointmentOf(calendarId, current);
   });
 }
 
@@ -150,30 +173,18 @@ export async function busyTimes(
   /** @type {number} */ from,
   /** @type {number} */ to,
 ) {
-  const answer = await calendarRequest({
-    method: "POST",
-    path: "/freeBusy",
-    query: {},
-    headers: { "Content-Type": "application/json" },
-    body: {
-      type: "json",
-      value: {
-        timeMin: new Date(from).toISOString(),
-        timeMax: new Date(to).toISOString(),
-        items: [{ id: calendarId }],
-      },
-    },
+  const answer = await calendar("free_busy_query", {
+    timeMin: new Date(from).toISOString(),
+    timeMax: new Date(to).toISOString(),
+    items: [{ id: calendarId }],
   });
-  if (answer.status !== 200) {
-    throw refuse(answer);
-  }
-  const calendar = answer.body.calendars[calendarId];
-  if (calendar.errors !== undefined) {
+  const busy = answer.calendars?.[calendarId];
+  if (busy === undefined || busy.errors !== undefined) {
     throw nonRetryable(
-      `Google Calendar cannot read when ${calendarId} is busy: ${JSON.stringify(calendar.errors)}`,
+      `Google Calendar cannot read when ${calendarId} is busy: ${JSON.stringify(busy?.errors ?? null)}`,
     );
   }
-  return calendar.busy.map((/** @type {{ start: string; end: string }} */ time) => ({
+  return busy.busy.map((/** @type {{ start: string; end: string }} */ time) => ({
     start: Date.parse(time.start),
     end: Date.parse(time.end),
   }));

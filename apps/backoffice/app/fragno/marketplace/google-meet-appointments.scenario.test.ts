@@ -1,6 +1,16 @@
 import { assert, expect, test } from "vitest";
 
-import { packagesInstallResultSchema } from "@leyway/api/v0/marketplace";
+import {
+  startProjectConnectorTestGateway,
+  type ProjectConnectorTestActionResult,
+} from "@fragno-dev/project-connector-fragment/testing";
+import { integrationSetupProgressSchema } from "@leyway/api/v0/integrations";
+import {
+  packageInstallStatusSchema,
+  packagesInstallResultSchema,
+} from "@leyway/api/v0/marketplace";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
+import type { z } from "zod";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import {
@@ -13,22 +23,50 @@ import {
   defineBackofficeScenario,
   runBackofficeScenario,
   type BackofficeScenarioContext,
+  type BackofficeScenarioDefinitionInput,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
+import { encodeConnectorConnectionId } from "@/fragno/runtime-tools/families/integrations/connector-connection-id";
+import { projectConnectorScenarioEnv } from "@/fragno/runtime-tools/families/project-connector-scenario.test-utils";
 import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
-import { ApiObject } from "../../../workers/api-object";
+type TestGateway = Awaited<ReturnType<typeof startProjectConnectorTestGateway>>;
+type Installation = z.output<typeof packagesInstallResultSchema>;
 
+/** The package installs only in personal workspaces; this is its owner's. */
+const OWNER = { kind: "user", userId: "user-1", jurisdiction: null } as const;
 const ORG_SCOPE = { kind: "org", orgId: "org-1", jurisdiction: null } as const;
-const OWNER_ID = "user-1";
 const LISTING_ID = "system#google-meet-appointments";
 const INSTALLATION_ROOT = "/workspace/google-meet";
 const SITE_PATH = `${INSTALLATION_ROOT}/booking.site`;
-const CALENDAR_API = "https://www.googleapis.com/calendar/v3";
-const EVENTS_PATH = "/calendar/v3/calendars/primary/events";
+const PERMISSIONS = [
+  "connections.read",
+  "integrations.read",
+  "integrations.execute",
+  "packages.read",
+  "store.read",
+  "store.modify",
+];
+const CALENDAR_PROVIDER = "googlecalendar-provider";
+const CALENDAR_ACCOUNT = "calendar-account";
+// Discovery preassigns the service as the name for the gateway's only Google Calendar provider.
+const CALENDAR_CONNECTION = encodeConnectorConnectionId([
+  "named",
+  "project-1",
+  CALENDAR_PROVIDER,
+  "googlecalendar",
+]);
 const MEET_URL = "https://meet.google.com/abc-defg-hij";
+const ROUTE_IDS = [
+  "google-meet-schedule",
+  "google-meet-reschedule",
+  "google-meet-attendees",
+  "google-meet-cancel",
+  "google-meet-booking",
+];
 
 type CalendarEvent = {
+  kind: "calendar#event";
   id: string;
   status: "confirmed" | "cancelled";
   etag: string;
@@ -42,23 +80,69 @@ type CalendarEvent = {
   end: { dateTime: string; timeZone: string };
   attendees?: { email: string; responseStatus?: string }[];
   extendedProperties?: { private: Record<string, string> };
-  // Google answers the creation request until the conference exists, then only the conference.
-  conferenceData:
-    | { createRequest: { status: { statusCode: "pending" } } }
-    | { conferenceId: string };
+  conferenceData: {
+    createRequest: {
+      requestId: string;
+      conferenceSolutionKey: { type: string };
+      status: { statusCode: "pending" | "success" };
+    };
+    conferenceId?: string;
+    entryPoints?: { entryPointType: string; uri: string; label: string }[];
+  };
 };
 
+type NewCalendarEvent = Omit<
+  CalendarEvent,
+  "kind" | "id" | "status" | "etag" | "created" | "htmlLink" | "hangoutLink" | "conferenceData"
+> & {
+  conferenceData: {
+    createRequest: Omit<CalendarEvent["conferenceData"]["createRequest"], "status">;
+  };
+};
+
+/** What each Google Calendar action takes, as the connector's catalog publishes it. */
+const CALENDAR_ACTION_INPUTS = {
+  create_event: ["calendarId", "event"],
+  list_events: ["calendarId"],
+  get_event: ["calendarId", "eventId"],
+  patch_event: ["calendarId", "eventId", "event"],
+  delete_event: ["calendarId", "eventId"],
+  free_busy_query: ["timeMin", "timeMax", "items"],
+} as const;
+
 /**
- * Google Calendar as the workflows use it. Its first insert answers 503 after storing the event, as
- * when an answer is lost, and Meet conferences finish after the insert answers. Like Google, it
- * keeps a deleted event as cancelled, under an ID no insert may take again, and lists only
- * uncancelled events.
+ * Google Calendar behind the connector, as the workflows use it: the gateway offers its actions to
+ * the account the owner connects. Its first create answers 503 after storing the event, as when an
+ * answer is lost, and Meet conferences finish after the create answers. Like Google, it assigns
+ * event IDs, keeps a deleted event as cancelled, and lists only uncancelled events.
  */
-function createGoogleCalendar() {
+function connectableGoogleCalendar(gateway: TestGateway) {
+  gateway.providerConfigs.push({
+    id: CALENDAR_PROVIDER,
+    service: "googlecalendar",
+    displayName: "Google Calendar",
+    callbackUrl: "https://connector.example/oauth/callback",
+    effectiveScopes: ["https://www.googleapis.com/auth/calendar"],
+    actionIds: Object.keys(CALENDAR_ACTION_INPUTS).map((action) => `googlecalendar.${action}`),
+    proxyAvailable: false,
+  });
+  gateway.catalogProviders.set("googlecalendar", {
+    service: "googlecalendar",
+    displayName: "Google Calendar",
+    description: "Events, calendars, and availability",
+    searchAliases: ["gcal"],
+    iconUrl: "https://static.example/logo/GoogleCalendar.svg",
+    homepageUrl: "https://calendar.google.com/",
+    categories: [{ id: "productivity", displayName: "Productivity" }],
+    authTypes: ["oauth2"],
+  });
+
   const events = new Map<string, CalendarEvent>();
-  const requests: string[] = [];
+  const calls: { action: string; input: Record<string, unknown> }[] = [];
+  let created = 0;
   let version = 0;
-  let loseNextInsertAnswer = true;
+  let loseNextCreateAnswer = true;
+  const notFound = { providerStatus: 404 };
 
   function save(event: Omit<CalendarEvent, "etag">) {
     const saved = { ...event, etag: `"${++version}"` };
@@ -66,118 +150,171 @@ function createGoogleCalendar() {
     return saved;
   }
 
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url);
-    assert(url.href.startsWith(CALENDAR_API), `Unexpected request to ${url.href}`);
-    assert(request.headers.get("authorization") === "Bearer google-token");
-    requests.push(`${request.method} ${url.pathname}${url.search}`);
+  function overlaps(event: CalendarEvent, timeMin: string, timeMax: string | undefined) {
+    return (
+      Date.parse(event.start.dateTime) < Date.parse(timeMax ?? "9999-12-31T00:00:00Z") &&
+      Date.parse(event.end.dateTime) > Date.parse(timeMin)
+    );
+  }
 
-    if (request.method === "POST" && url.pathname === "/calendar/v3/freeBusy") {
-      const { timeMin, timeMax } = (await request.json()) as { timeMin: string; timeMax: string };
+  const actions: Record<
+    keyof typeof CALENDAR_ACTION_INPUTS,
+    (input: Record<string, unknown>) => ProjectConnectorTestActionResult
+  > = {
+    create_event(input) {
+      const { calendarId, event } = input as { calendarId: string; event: NewCalendarEvent };
+      assert(calendarId === "primary");
+      created += 1;
+      const id = `event${created}`;
+      const saved = save({
+        ...event,
+        kind: "calendar#event",
+        id,
+        status: "confirmed",
+        // Google stamps each event when it stores it; here one second apart.
+        created: new Date(Date.UTC(2026, 0, 1) + created * 1000).toISOString(),
+        htmlLink: `https://calendar.google.com/event?eid=${id}`,
+        conferenceData: {
+          createRequest: {
+            ...event.conferenceData.createRequest,
+            status: { statusCode: "pending" },
+          },
+        },
+      });
+      if (loseNextCreateAnswer) {
+        loseNextCreateAnswer = false;
+        return { providerStatus: 503 };
+      }
+      return { output: saved };
+    },
+    list_events(input) {
+      const query = input as {
+        timeMin: string;
+        timeMax?: string;
+        privateExtendedProperty?: string;
+      };
+      const [key, value] = query.privateExtendedProperty?.split("=") ?? [];
+      const items = [...events.values()].filter(
+        (event) =>
+          event.status === "confirmed" &&
+          overlaps(event, query.timeMin, query.timeMax) &&
+          (key === undefined || event.extendedProperties?.private[key] === value),
+      );
+      return { output: { kind: "calendar#events", items } };
+    },
+    get_event(input) {
+      const event = events.get(input.eventId as string);
+      if (!event) {
+        return notFound;
+      }
+      // A pending conference is ready by the time anyone looks again.
+      if (event.conferenceData.createRequest.status.statusCode === "pending") {
+        return {
+          output: save({
+            ...event,
+            hangoutLink: MEET_URL,
+            conferenceData: {
+              createRequest: {
+                ...event.conferenceData.createRequest,
+                status: { statusCode: "success" },
+              },
+              conferenceId: "abc-defg-hij",
+              entryPoints: [
+                { entryPointType: "video", uri: MEET_URL, label: "meet.google.com/abc-defg-hij" },
+              ],
+            },
+          }),
+        };
+      }
+      return { output: event };
+    },
+    patch_event(input) {
+      const { eventId, event: patch } = input as { eventId: string; event: Partial<CalendarEvent> };
+      const event = events.get(eventId);
+      if (!event) {
+        return notFound;
+      }
+      return { output: save({ ...event, ...patch }) };
+    },
+    delete_event(input) {
+      const event = events.get(input.eventId as string);
+      if (!event) {
+        return notFound;
+      }
+      // The connector answers success for an event already deleted.
+      save({ ...event, status: "cancelled" });
+      return { output: { success: true } };
+    },
+    free_busy_query(input) {
+      const query = input as { timeMin: string; timeMax: string; items: { id: string }[] };
       const busy = [...events.values()]
         .filter(
           (event) =>
             event.status === "confirmed" &&
-            Date.parse(event.start.dateTime) < Date.parse(timeMax) &&
-            Date.parse(event.end.dateTime) > Date.parse(timeMin),
+            event.transparency !== "transparent" &&
+            overlaps(event, query.timeMin, query.timeMax),
         )
         .map((event) => ({ start: event.start.dateTime, end: event.end.dateTime }));
-      return Response.json({ calendars: { primary: { busy } } });
-    }
-
-    if (request.method === "GET" && url.pathname === EVENTS_PATH) {
-      const timeMin = Date.parse(url.searchParams.get("timeMin") ?? "");
-      const timeMax = Date.parse(url.searchParams.get("timeMax") ?? "9999-12-31T00:00:00Z");
-      const property = url.searchParams.get("privateExtendedProperty")?.split("=");
-      const items = [...events.values()].filter(
-        (event) =>
-          event.status === "confirmed" &&
-          Date.parse(event.start.dateTime) < timeMax &&
-          Date.parse(event.end.dateTime) > timeMin &&
-          (property === undefined ||
-            event.extendedProperties?.private[property[0]!] === property[1]),
-      );
-      return Response.json({ items });
-    }
-
-    if (request.method === "POST" && url.pathname === EVENTS_PATH) {
-      assert(url.searchParams.get("conferenceDataVersion") === "1");
-      const body = (await request.json()) as Omit<CalendarEvent, "etag" | "status" | "created">;
-      if (events.has(body.id)) {
-        return Response.json(
-          { error: { message: "The requested identifier already exists." } },
-          { status: 409 },
-        );
-      }
-      const event = save({
-        ...body,
-        status: "confirmed",
-        // Google stamps each event when it stores it; here one second apart.
-        created: new Date(Date.UTC(2026, 0, 1) + version * 1000).toISOString(),
-        htmlLink: `https://calendar.google.com/event?eid=${body.id}`,
-        conferenceData: { createRequest: { status: { statusCode: "pending" } } },
-      });
-      if (loseNextInsertAnswer) {
-        loseNextInsertAnswer = false;
-        return Response.json({ error: { message: "Backend Error" } }, { status: 503 });
-      }
-      return Response.json(event);
-    }
-
-    const id = decodeURIComponent(url.pathname.slice(`${EVENTS_PATH}/`.length));
-    const event = events.get(id);
-    if (!event) {
-      return Response.json({ error: { message: "Not Found" } }, { status: 404 });
-    }
-    switch (request.method) {
-      case "GET": {
-        // A pending conference is ready by the time anyone looks again.
-        if ("createRequest" in event.conferenceData) {
-          save({
-            ...event,
-            hangoutLink: MEET_URL,
-            conferenceData: { conferenceId: "abc-defg-hij" },
-          });
-        }
-        return Response.json(event);
-      }
-      case "PATCH": {
-        const ifMatch = request.headers.get("if-match");
-        if (ifMatch !== null && ifMatch !== event.etag) {
-          return Response.json({ error: { message: "Precondition Failed" } }, { status: 412 });
-        }
-        const { conferenceData: _, ...patch } = (await request.json()) as Partial<CalendarEvent>;
-        return Response.json(save({ ...event, ...patch }));
-      }
-      case "DELETE":
-        if (event.status === "cancelled") {
-          return Response.json(
-            { error: { message: "Resource has been deleted" } },
-            { status: 410 },
-          );
-        }
-        save({ ...event, status: "cancelled" });
-        return new Response(null, { status: 204 });
-    }
-    throw new Error(`Unexpected ${request.method} ${url.pathname}`);
+      return {
+        output: {
+          kind: "calendar#freeBusy",
+          calendars: Object.fromEntries(query.items.map(({ id }) => [id, { busy }])),
+        },
+      };
+    },
   };
+  for (const [action, required] of Object.entries(CALENDAR_ACTION_INPUTS)) {
+    const actionId = `googlecalendar.${action}`;
+    gateway.catalogActions.set(actionId, {
+      id: actionId,
+      service: "googlecalendar",
+      name: action,
+      description: null,
+      inputSchema: {
+        type: "object",
+        properties: Object.fromEntries(required.map((property) => [property, {}])),
+        required: [...required],
+      },
+      outputSchema: { type: "object" },
+    });
+    gateway.actionHandlers.set(actionId, (input, connectedAccountId) => {
+      assert(connectedAccountId === CALENDAR_ACCOUNT);
+      calls.push({ action, input });
+      return actions[action as keyof typeof CALENDAR_ACTION_INPUTS](input);
+    });
+  }
 
   return {
-    requests,
-    fetch,
+    calls,
     all: () => [...events.values()],
     confirmed: () => [...events.values()].filter((event) => event.status === "confirmed"),
     event: (calendarEventId: string) => events.get(calendarEventId),
   };
 }
 
-function scenarioObjects(google: ReturnType<typeof createGoogleCalendar>) {
-  return {
-    ...allLocalObjects,
-    API: (input: ConstructorParameters<typeof ApiObject>[0]) =>
-      new ApiObject({ ...input, fetch: google.fetch }),
-  };
+/**
+ * Runs the scenario against the connector's test gateway, whose Google Calendar the owner may
+ * connect. Its runtime keeps data in memory, as workflow retries and the slots' schedule need
+ * scenario time to bring their durable hooks due.
+ */
+async function runGoogleCalendarScenario<TVars extends Record<string, unknown>>(
+  defineScenario: (
+    google: ReturnType<typeof connectableGoogleCalendar>,
+    gateway: TestGateway,
+  ) => BackofficeScenarioDefinitionInput<TVars>,
+) {
+  const gateway = await startProjectConnectorTestGateway();
+  try {
+    const scenario = defineScenario(connectableGoogleCalendar(gateway), gateway);
+    await runBackofficeScenario(
+      defineBackofficeScenario({
+        ...scenario,
+        env: { ...projectConnectorScenarioEnv(gateway), ...scenario.env },
+      }),
+    );
+  } finally {
+    await gateway.close();
+  }
 }
 
 async function shellFor(
@@ -197,18 +334,59 @@ async function publishPackage(ctx: BackofficeScenarioContext) {
   await ctx.runtime.objects.automations.singleton().commands.requestStaticMarketplacePublications();
 }
 
-/** Connects Google Calendar with a token and installs the package, approving what it declares. */
-async function connectAndInstall(ctx: BackofficeScenarioContext) {
-  await ctx.runCodemode({
-    scope: ORG_SCOPE,
-    code: `async () => await integrations.setup({ kind: "input", connectionId: "api#google-calendar", input: { type: "bearer", name: "Google Calendar", baseUrl: ${JSON.stringify(CALENDAR_API)}, token: "google-token" } })`,
+/** The owner connects their Google Calendar through the connector, consenting at the gateway. */
+async function connectGoogleCalendar(ctx: BackofficeScenarioContext, gateway: TestGateway) {
+  const started = await ctx.runCodemode({
+    scope: OWNER,
+    code: `async () => {
+      const calendar = (await integrations.discover()).find((service) => service.id === "googlecalendar");
+      return await integrations.setup({ kind: "input", connectionId: calendar.setupTargets[0].connectionId, input: { start: true } });
+    }`,
   });
-  const bash = await shellFor(ctx, createBackofficeSystemExecution(ORG_SCOPE));
+  const progress = integrationSetupProgressSchema.parse(started.result);
+  assert(progress.status === "needs-authorization", JSON.stringify(progress));
+  assert(progress.connectionId === CALENDAR_CONNECTION);
+  const requestId = new URL(progress.authorizationUrl).pathname.split("/").at(-1);
+  assert(requestId);
+  gateway.authorize(requestId, CALENDAR_ACCOUNT);
+  const checked = await ctx.runCodemode({
+    scope: OWNER,
+    code: `async () => await integrations.setup({ kind: "check", connectionId: ${JSON.stringify(CALENDAR_CONNECTION)} })`,
+  });
+  expect(checked.result).toEqual({ connectionId: CALENDAR_CONNECTION, status: "ready" });
+}
+
+/** Starts installing the package into the workspace, approving what it declares. */
+async function install(ctx: BackofficeScenarioContext, scope: BackofficeContextScope) {
+  const bash = await shellFor(ctx, createBackofficeSystemExecution(scope));
   const installed = await bash.exec(
-    `packages.install --listing-id '${LISTING_ID}' --version 1.0.0 --installation-root ${INSTALLATION_ROOT} --permission connections.read --permission integrations.execute --permission store.read --permission store.modify --format json`,
+    `packages.install --listing-id '${LISTING_ID}' --version 1.0.0 --installation-root ${INSTALLATION_ROOT} ${PERMISSIONS.map((permission) => `--permission ${permission}`).join(" ")} --format json`,
   );
   assert(installed.exitCode === 0, installed.stderr);
-  packagesInstallResultSchema.parse(JSON.parse(installed.stdout));
+  return packagesInstallResultSchema.parse(JSON.parse(installed.stdout));
+}
+
+/** Where an installation `install` started stands, as packages.status answers. */
+async function installStatus(
+  ctx: BackofficeScenarioContext,
+  scope: BackofficeContextScope,
+  installation: Installation | null,
+) {
+  assert(installation !== null);
+  const run = await ctx.runCodemode({
+    scope,
+    code: `async () => await packages.status(${JSON.stringify({
+      workflowInstanceId: installation.workflowInstanceId,
+      workflowScope: installation.workflowScope,
+    })})`,
+  });
+  return packageInstallStatusSchema.parse(run.result);
+}
+
+/** Connects Google Calendar and installs the package into the owner's personal workspace. */
+async function connectAndInstall(ctx: BackofficeScenarioContext, gateway: TestGateway) {
+  await connectGoogleCalendar(ctx, gateway);
+  return await install(ctx, OWNER);
 }
 
 /** The owner asks for a change, as an agent acting for them would; answers the run it starts. */
@@ -218,7 +396,7 @@ async function request(
 ) {
   const bash = await shellFor(
     ctx,
-    createBackofficeUserExecution({ scope: ORG_SCOPE, userId: OWNER_ID }),
+    createBackofficeUserExecution({ scope: OWNER, userId: OWNER.userId }),
   );
   const fired = await bash.exec(
     `events.fire --source google-meet --event-type ${change.eventType} --payload-json '${JSON.stringify(change.payload)}' --format json`,
@@ -230,7 +408,7 @@ async function request(
 
 async function readRun(ctx: BackofficeScenarioContext, instanceId: string) {
   const run = await ctx.runCodemode({
-    scope: ORG_SCOPE,
+    scope: OWNER,
     code: `async () => (await workflow.getInstance({ instanceId: ${JSON.stringify(instanceId)} })).details`,
   });
   return run.result as { status: string; output: unknown; error: { message: string } };
@@ -248,6 +426,17 @@ type BookingSiteAnswer = {
   meetUrl: string;
 };
 
+/** One of the booking site's files, as a browser receives it. */
+async function openFile(ctx: BackofficeScenarioContext, url: string) {
+  const run = await ctx.runCodemode({
+    scope: OWNER,
+    code: `async () => await artifacts.requestSite(${JSON.stringify({ path: SITE_PATH, url })})`,
+  });
+  const response = run.result as { status: number; body: { text: string } | null };
+  assert(response.body !== null && "text" in response.body, JSON.stringify(response.status));
+  return { status: response.status, text: response.body.text };
+}
+
 /**
  * A visitor's request to the booking site, whose events fire as theirs do. The site reads a copy of
  * the scope's data that follows it within moments, so reads after a change poll; `json` is null
@@ -259,7 +448,7 @@ async function visit(
   body: Record<string, unknown> | null = null,
 ) {
   const run = await ctx.runCodemode({
-    scope: ORG_SCOPE,
+    scope: OWNER,
     code: `async () => await artifacts.requestSite(${JSON.stringify({
       path: SITE_PATH,
       url,
@@ -282,24 +471,74 @@ async function visit(
 }
 
 test("a member schedules, moves, re-invites, and cancels a Google Meet appointment through the installed workflows", async () => {
-  const google = createGoogleCalendar();
-  await runBackofficeScenario(
-    defineBackofficeScenario<{ run: string; calendarEventId: string }>({
-      objects: scenarioObjects(google),
+  await runGoogleCalendarScenario<{
+    run: string;
+    calendarEventId: string;
+    installation: Installation | null;
+  }>((google, gateway) => {
+    return {
+      objects: allLocalObjects,
       name: "Google Meet appointments run through the package's routes",
       // Routes run the workflow files the package installed.
       files: backofficeFiles.workspace(),
-      // Moving an appointment Google does not know errors, as it should.
+      // Refused installs and moving an appointment Google does not know error, as they should.
       options: { allowErroredWorkflows: true },
-      vars: () => ({ run: "", calendarEventId: "" }),
+      vars: () => ({ run: "", calendarEventId: "", installation: null }),
       setup: ({ given }) => [
         given.organization.exists({ id: ORG_SCOPE.orgId, name: "Ada Clinic" }),
       ],
       steps: ({ when, then, runner }) => [
         then.assert("publish the package", publishPackage),
         runner.drain(),
-        then.assert("connect Google Calendar and install the package", connectAndInstall),
+        then.assert("an organization starts installing the package", async (ctx) => {
+          ctx.vars.installation = await install(ctx, ORG_SCOPE);
+        }),
         runner.drain(),
+        then.assert("the package refuses organizations", async (ctx) => {
+          expect(await installStatus(ctx, ORG_SCOPE, ctx.vars.installation)).toMatchObject({
+            status: "errored",
+            error: { message: "This release installs only in personal workspaces." },
+          });
+        }),
+        then.assert("the owner installs it before connecting Google Calendar", async (ctx) => {
+          ctx.vars.installation = await install(ctx, OWNER);
+        }),
+        runner.drain(),
+        then.assert("the install asks for Google Calendar first", async (ctx) => {
+          const status = await installStatus(ctx, OWNER, ctx.vars.installation);
+          assert(status.status === "errored", JSON.stringify(status));
+          expect(status.error.message).toContain(
+            "Connect Google Calendar first, with the configuring-integrations skill, then install this package again.",
+          );
+        }),
+        then.assert("connect Google Calendar and install the package", async (ctx) => {
+          ctx.vars.installation = await connectAndInstall(ctx, gateway);
+        }),
+        runner.drain(),
+        then.assert(
+          "the installation's routes grant the owner's own Google Calendar connection",
+          async (ctx) => {
+            expect(await installStatus(ctx, OWNER, ctx.vars.installation)).toMatchObject({
+              status: "complete",
+            });
+            const automations = ctx.runtime.objects.automations.for(OWNER);
+            for (const routeId of ROUTE_IDS) {
+              const response = await automations.http.fetch(
+                new Request(`https://automations.test/api/automations/routes/${routeId}`),
+              );
+              assert(response.ok, routeId);
+              const route = (await response.json()) as {
+                action: { authority: { grants: { connections?: { connectionId: string }[] }[] } };
+              };
+              expect(
+                route.action.authority.grants.flatMap((grant) =>
+                  (grant.connections ?? []).map((connection) => connection.connectionId),
+                ),
+              ).toEqual([CALENDAR_CONNECTION]);
+            }
+            expect(CALENDAR_CONNECTION).toMatch(/^connector#n_/u);
+          },
+        ),
         then.assert("the owner asks for an appointment", async (ctx) => {
           ctx.vars.run = await request(ctx, {
             eventType: "appointment.schedule_requested",
@@ -324,6 +563,7 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
           const [event, ...others] = google.confirmed();
           assert(event !== undefined && others.length === 0, "one appointment");
           ctx.vars.calendarEventId = event.id;
+          expect(google.calls.filter((call) => call.action === "create_event")).toHaveLength(1);
           const run = await readRun(ctx, ctx.vars.run);
           assert(run.status === "complete", JSON.stringify(run));
           expect(run.output).toEqual({
@@ -357,9 +597,18 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
             status: "complete",
             output: { startsAt: Date.parse("2027-01-13T13:00:00Z") },
           });
-          expect(google.requests.at(-1)).toBe(
-            `PATCH ${EVENTS_PATH}/${ctx.vars.calendarEventId}?sendUpdates=none`,
-          );
+          expect(google.calls.at(-1)).toEqual({
+            action: "patch_event",
+            input: {
+              calendarId: "primary",
+              eventId: ctx.vars.calendarEventId,
+              sendUpdates: "none",
+              event: {
+                start: { dateTime: "2027-01-13T14:00:00+01:00", timeZone: "Europe/Amsterdam" },
+                end: { dateTime: "2027-01-13T14:30:00+01:00", timeZone: "Europe/Amsterdam" },
+              },
+            },
+          });
         }),
         then.assert("the owner invites a colleague in the client's place", async (ctx) => {
           google.event(ctx.vars.calendarEventId)!.attendees![0]!.responseStatus = "accepted";
@@ -439,22 +688,20 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
         then.assert(
           "moving an appointment Google does not know fails with its answer, untried again",
           async (ctx) => {
-            expect(await readRun(ctx, ctx.vars.run)).toMatchObject({
-              status: "errored",
-              error: { message: "Google Calendar answered 404: Not Found" },
-            });
-            expect(
-              google.requests.filter((line) => line.startsWith(`PATCH ${EVENTS_PATH}/`)),
-            ).toHaveLength(4);
+            const run = await readRun(ctx, ctx.vars.run);
+            assert(run.status === "errored", JSON.stringify(run));
+            expect(run.error.message).toMatch(
+              /^Google Calendar patch_event failed: .*provider_error \(HTTP 404\)/u,
+            );
+            expect(google.calls.filter((call) => call.action === "patch_event")).toHaveLength(4);
           },
         ),
       ],
-    }),
-  );
+    };
+  });
 }, 60_000);
 
 test("visitors book free slots on the booking site, one upcoming call per email", async () => {
-  const google = createGoogleCalendar();
   const visitor = (firstName: string, email: string) => ({
     firstName,
     lastName: "Lovelace",
@@ -482,20 +729,23 @@ test("visitors book free slots on the booking site, one upcoming call per email"
     (await Promise.all(requests.map(async (id) => (await statusOf(ctx, id))?.outcome))).sort(
       (a, b) => String(a).localeCompare(String(b)),
     );
-  await runBackofficeScenario(
-    defineBackofficeScenario<{ slots: number[]; requests: string[] }>({
-      objects: scenarioObjects(google),
+  await runGoogleCalendarScenario<{ slots: number[]; requests: string[] }>((google, gateway) => {
+    return {
+      objects: allLocalObjects,
       env: { SITES_ENABLED: "true" },
       name: "Visitors book Google Meet calls through the package's booking site",
       files: backofficeFiles.workspace(),
       vars: () => ({ slots: [], requests: [] }),
+      // Installing runs in an organization the owner belongs to, even into a personal workspace.
       setup: ({ given }) => [
         given.organization.exists({ id: ORG_SCOPE.orgId, name: "Ada Clinic" }),
       ],
       steps: ({ when, then, runner }) => [
         then.assert("publish the package", publishPackage),
         runner.drain(),
-        then.assert("connect Google Calendar and install the package", connectAndInstall),
+        then.assert("connect Google Calendar and install the package", async (ctx) => {
+          await connectAndInstall(ctx, gateway);
+        }),
         runner.drain(),
         then.assert("the owner sets opening hours and builds the public site", async (ctx) => {
           const open = [{ start: "09:00", end: "17:00" }];
@@ -513,14 +763,28 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             ),
           };
           const built = await ctx.runCodemode({
-            scope: ORG_SCOPE,
+            scope: OWNER,
             code: `async () => {
               await store.set({ key: "google-meet/booking/hours", value: ${JSON.stringify(JSON.stringify(hours))} });
-              await state.writeFile({ path: ${JSON.stringify(`${SITE_PATH}/site.json`)}, content: ${JSON.stringify(JSON.stringify({ public: true, embedOrigins: ["https://clinic.example"] }))} });
+              const settingsPath = ${JSON.stringify(`${SITE_PATH}/site.json`)};
+              const settings = await state.readJson({ path: settingsPath });
+              await state.writeFile({ path: settingsPath, content: JSON.stringify({ ...settings, embedOrigins: ["https://clinic.example"] }) });
               return await artifacts.buildSite({ path: ${JSON.stringify(SITE_PATH)} });
             }`,
           });
           expect(built.result).toMatchObject({ status: "built", firesEvents: true });
+        }),
+        then.assert("the page is built on the design system", async (ctx) => {
+          const page = await openFile(ctx, "/");
+          expect(page).toMatchObject({ status: 200 });
+          expect(page.text).toContain("data-backoffice-root");
+          const css = await openFile(ctx, "/app.css");
+          expect(css).toMatchObject({ status: 200 });
+          expect(css.text).toContain("--bo-accent");
+          // requestSite answers a body's first 64 KB, which the bundled packages fill.
+          const script = await openFile(ctx, "/main.js");
+          expect(script).toMatchObject({ status: 200 });
+          expect(script.text).toMatch(/^\S/u);
         }),
         // The slots refresh on the route's schedule.
         when.time.advance("10 minutes"),
@@ -531,8 +795,9 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             .toMatchObject({ timeZone: "Europe/Amsterdam", slotMinutes: 30 });
           const { json } = await visit(ctx, "/api/slots");
           assert(json !== null);
-          // Every opening hour of 7 days holds 16 slots, less what has begun today.
-          expect(json.slots.length).toBeGreaterThan(16 * 6);
+          // Every opening hour of 7 days holds 16 slots, less what has begun today: all of them
+          // after closing time.
+          expect(json.slots.length).toBeGreaterThanOrEqual(16 * 6);
           // The latest slots, which no advance of the scenario's clock reaches.
           ctx.vars.slots = json.slots.slice(-4).reverse();
         }),
@@ -600,9 +865,7 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             expect(google.confirmed().map((event) => event.attendees?.length)).toEqual([1, 1, 1]);
             const released = google.all().filter((event) => event.status === "cancelled");
             expect(released.map((event) => event.attendees)).toEqual([undefined, undefined]);
-            expect(google.requests.filter((line) => line.includes("sendUpdates=all"))).toHaveLength(
-              3,
-            );
+            expect(google.calls.filter((call) => call.input.sendUpdates === "all")).toHaveLength(3);
           },
         ),
         then.assert("the owner cancels Ada's call in Google Calendar", async () => {
@@ -630,6 +893,6 @@ test("visitors book free slots on the booking site, one upcoming call per email"
           expect(adas.map((event) => event.attendees)).toEqual([[{ email: "Ada@Example.com" }]]);
         }),
       ],
-    }),
-  );
+    };
+  });
 }, 120_000);

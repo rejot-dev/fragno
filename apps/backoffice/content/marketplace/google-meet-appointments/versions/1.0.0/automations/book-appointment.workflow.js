@@ -2,10 +2,10 @@ import { BOOKING_EMAIL_KEY_PREFIX } from "./booking-keys.js";
 import { readBookingHours } from "./booking.js";
 import {
   CALENDAR_STEP_RETRIES,
-  calendarEventPath,
-  calendarRequest,
+  REQUEST_PROPERTY,
+  calendar,
+  eventOfRequest,
   nonRetryable,
-  refuse,
   withMeetLink,
 } from "./google-calendar.js";
 
@@ -43,57 +43,37 @@ export default defineWorkflow({ name: "google-meet-book-appointment" }, async (e
     );
   }
   const endsAt = request.startsAt + hours.slotMinutes * 60 * 1000;
-  // Made from the request, so a claim retried after its answer was lost finds itself.
-  const calendarEventId = Array.from(event.id, (char) =>
-    char.charCodeAt(0).toString(16).padStart(2, "0"),
-  ).join("");
-  const path = calendarEventPath(hours.calendarId, calendarEventId);
 
   const claim = await step.do("claim the slot", CALENDAR_STEP_RETRIES, async () => {
-    const created = await calendarRequest({
-      method: "POST",
-      path: `/calendars/${encodeURIComponent(hours.calendarId)}/events`,
-      query: { conferenceDataVersion: "1", sendUpdates: "none" },
-      headers: { "Content-Type": "application/json" },
-      body: {
-        type: "json",
-        value: {
-          id: calendarEventId,
-          summary: `${hours.title}: ${request.firstName} ${request.lastName}`,
-          description: [
-            `Name: ${request.firstName} ${request.lastName}`,
-            `Email: ${request.email}`,
-            ...(request.company === null ? [] : [`Company: ${request.company}`]),
-            ...(request.description === null ? [] : ["", request.description]),
-          ].join("\n"),
-          start: { dateTime: new Date(request.startsAt).toISOString(), timeZone: hours.timeZone },
-          end: { dateTime: new Date(endsAt).toISOString(), timeZone: hours.timeZone },
-          transparency: "opaque",
-          extendedProperties: { private: { bookingEmailKey: request.emailKey } },
-          conferenceData: {
-            createRequest: { requestId: event.id, conferenceSolutionKey: { type: "hangoutsMeet" } },
-          },
+    // A claim retried after its answer was lost finds itself.
+    const existing = await eventOfRequest(hours.calendarId, event.id, request.startsAt);
+    if (existing !== null) {
+      return existing;
+    }
+    return await calendar("create_event", {
+      calendarId: hours.calendarId,
+      sendUpdates: "none",
+      event: {
+        summary: `${hours.title}: ${request.firstName} ${request.lastName}`,
+        description: [
+          `Name: ${request.firstName} ${request.lastName}`,
+          `Email: ${request.email}`,
+          ...(request.company === null ? [] : [`Company: ${request.company}`]),
+          ...(request.description === null ? [] : ["", request.description]),
+        ].join("\n"),
+        start: { dateTime: new Date(request.startsAt).toISOString(), timeZone: hours.timeZone },
+        end: { dateTime: new Date(endsAt).toISOString(), timeZone: hours.timeZone },
+        transparency: "opaque",
+        extendedProperties: {
+          private: { bookingEmailKey: request.emailKey, [REQUEST_PROPERTY]: event.id },
+        },
+        conferenceData: {
+          createRequest: { requestId: event.id, conferenceSolutionKey: { type: "hangoutsMeet" } },
         },
       },
     });
-    if (created.status === 200) {
-      return created.body;
-    }
-    if (created.status !== 409) {
-      throw refuse(created);
-    }
-    const existing = await calendarRequest({
-      method: "GET",
-      path,
-      query: {},
-      headers: {},
-      body: { type: "empty" },
-    });
-    if (existing.status !== 200) {
-      throw refuse(existing);
-    }
-    return existing.body;
   });
+  const calendarEventId = /** @type {string} */ (claim.id);
 
   const outcome = await step.do("check for earlier claims", CALENDAR_STEP_RETRIES, async () => {
     const [slot, email] = await Promise.all([
@@ -119,33 +99,27 @@ export default defineWorkflow({ name: "google-meet-book-appointment" }, async (e
   });
   if (outcome !== "booked") {
     await step.do("release the slot", CALENDAR_STEP_RETRIES, async () => {
-      const released = await calendarRequest({
-        method: "DELETE",
-        path,
-        query: { sendUpdates: "none" },
-        headers: {},
-        body: { type: "empty" },
+      // The connector answers success for an event already gone.
+      await calendar("delete_event", {
+        calendarId: hours.calendarId,
+        eventId: calendarEventId,
+        sendUpdates: "none",
       });
-      if (released.status !== 204 && released.status !== 410) {
-        throw refuse(released);
-      }
     });
     return { outcome };
   }
 
-  const invited = await step.do("invite the visitor", CALENDAR_STEP_RETRIES, async () => {
-    const answer = await calendarRequest({
-      method: "PATCH",
-      path,
-      query: { conferenceDataVersion: "1", sendUpdates: "all" },
-      headers: { "Content-Type": "application/json" },
-      body: { type: "json", value: { attendees: [{ email: request.email }] } },
-    });
-    if (answer.status !== 200) {
-      throw refuse(answer);
-    }
-    return answer.body;
-  });
+  const invited = await step.do(
+    "invite the visitor",
+    CALENDAR_STEP_RETRIES,
+    async () =>
+      await calendar("patch_event", {
+        calendarId: hours.calendarId,
+        eventId: calendarEventId,
+        sendUpdates: "all",
+        event: { attendees: [{ email: request.email }] },
+      }),
+  );
   const appointment = await withMeetLink(step, hours.calendarId, invited);
   await step.do("record the booking", async () => {
     await store.set({
@@ -169,18 +143,14 @@ async function listEvents(
   /** @type {string} */ calendarId,
   /** @type {Record<string, string>} */ query,
 ) {
-  const answer = await calendarRequest({
-    method: "GET",
-    path: `/calendars/${encodeURIComponent(calendarId)}/events`,
-    query: { ...query, singleEvents: "true", maxResults: "250" },
-    headers: {},
-    body: { type: "empty" },
+  const answer = await calendar("list_events", {
+    ...query,
+    calendarId,
+    singleEvents: true,
+    maxResults: 250,
   });
-  if (answer.status !== 200) {
-    throw refuse(answer);
-  }
-  return /** @type {{ id: string; created: string; transparency?: string }[]} */ (
-    answer.body.items
+  return (
+    /** @type {{ id: string; created: string; transparency?: string }[]} */ (answer.items ?? [])
   );
 }
 

@@ -1,4 +1,5 @@
 {
+  "installsIn": ["personal"],
   "permissions": [
     {
       "namespace": "connections",
@@ -6,7 +7,15 @@
     },
     {
       "namespace": "integrations",
+      "permission": "read"
+    },
+    {
+      "namespace": "integrations",
       "permission": "execute"
+    },
+    {
+      "namespace": "packages",
+      "permission": "read"
     },
     {
       "namespace": "store",
@@ -326,6 +335,10 @@
               "permission": "read"
             },
             {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
               "namespace": "integrations",
               "permission": "execute",
               "connections": [
@@ -333,7 +346,7 @@
                   "scope": {
                     "kind": "current"
                   },
-                  "connectionId": "api#google-calendar"
+                  "connectionId": "settings#calendarConnectionId"
                 }
               ]
             }
@@ -365,6 +378,10 @@
               "permission": "read"
             },
             {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
               "namespace": "integrations",
               "permission": "execute",
               "connections": [
@@ -372,7 +389,7 @@
                   "scope": {
                     "kind": "current"
                   },
-                  "connectionId": "api#google-calendar"
+                  "connectionId": "settings#calendarConnectionId"
                 }
               ]
             }
@@ -404,6 +421,10 @@
               "permission": "read"
             },
             {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
               "namespace": "integrations",
               "permission": "execute",
               "connections": [
@@ -411,7 +432,7 @@
                   "scope": {
                     "kind": "current"
                   },
-                  "connectionId": "api#google-calendar"
+                  "connectionId": "settings#calendarConnectionId"
                 }
               ]
             }
@@ -443,6 +464,10 @@
               "permission": "read"
             },
             {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
               "namespace": "integrations",
               "permission": "execute",
               "connections": [
@@ -450,7 +475,7 @@
                   "scope": {
                     "kind": "current"
                   },
-                  "connectionId": "api#google-calendar"
+                  "connectionId": "settings#calendarConnectionId"
                 }
               ]
             }
@@ -482,6 +507,10 @@
               "permission": "read"
             },
             {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
               "namespace": "integrations",
               "permission": "execute",
               "connections": [
@@ -489,7 +518,7 @@
                   "scope": {
                     "kind": "current"
                   },
-                  "connectionId": "api#google-calendar"
+                  "connectionId": "settings#calendarConnectionId"
                 }
               ]
             },
@@ -531,6 +560,10 @@
               "permission": "read"
             },
             {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
               "namespace": "integrations",
               "permission": "execute",
               "connections": [
@@ -538,7 +571,7 @@
                   "scope": {
                     "kind": "current"
                   },
-                  "connectionId": "api#google-calendar"
+                  "connectionId": "settings#calendarConnectionId"
                 }
               ]
             },

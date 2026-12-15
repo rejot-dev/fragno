@@ -24,12 +24,7 @@ export async function runProjectConnectorScenario<TVars extends Record<string, u
       await runBackofficeScenario(
         defineBackofficeScenario({
           ...scenario,
-          env: {
-            OOMOL_CONNECTOR_BASE_URL: gateway.baseUrl,
-            OOMOL_PROJECT_API_KEY: "test-project-key",
-            OOMOL_CONNECTOR_CATALOG_API_KEY: "test-catalog-key",
-            ...scenario.env,
-          },
+          env: { ...projectConnectorScenarioEnv(gateway), ...scenario.env },
           options: { ...scenario.options, sqliteDataDirectory: directory },
         }),
       );
@@ -39,4 +34,19 @@ export async function runProjectConnectorScenario<TVars extends Record<string, u
   } finally {
     await gateway.close();
   }
+}
+
+/**
+ * Points a scenario's runtime at the test gateway. Scenarios that advance time use it without
+ * `runProjectConnectorScenario`: durable hooks in SQLite follow the database's clock, which scenario
+ * time does not move, so their retries and schedules never come due.
+ */
+export function projectConnectorScenarioEnv(
+  gateway: Awaited<ReturnType<typeof startProjectConnectorTestGateway>>,
+) {
+  return {
+    OOMOL_CONNECTOR_BASE_URL: gateway.baseUrl,
+    OOMOL_PROJECT_API_KEY: "test-project-key",
+    OOMOL_CONNECTOR_CATALOG_API_KEY: "test-catalog-key",
+  };
 }

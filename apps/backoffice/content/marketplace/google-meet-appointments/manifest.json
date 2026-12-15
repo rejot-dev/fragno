@@ -1,13 +1,15 @@
 {
   "owner": {
-    "scope": { "kind": "system" },
+    "scope": {
+      "kind": "system"
+    },
     "publisherName": "Fragno"
   },
   "slug": "google-meet-appointments",
   "metadata": {
     "name": "Google Meet appointments",
-    "summary": "Schedule, reschedule, and cancel Google Meet appointments from automations.",
-    "description": "Installs a skill that connects Google Calendar with OAuth, and workflows that schedule appointments with a Google Meet link, move them, change who attends, and cancel them, each started by an event that agents, pages, and automations fire.",
+    "summary": "Schedule Google Meet appointments in your own Google Calendar, and let website visitors book calls.",
+    "description": "For a personal workspace: books through your Google Calendar, connected through Leyway's connector. Installs workflows that schedule appointments with a Google Meet link, move them, change who attends, and cancel them, each started by an event that agents, pages, and automations fire, and a booking page visitors book calls on.",
     "category": "productivity",
     "tags": ["google", "google-meet", "google-calendar", "appointments", "scheduling"]
   },

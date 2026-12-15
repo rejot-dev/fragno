@@ -1,10 +1,4 @@
-import {
-  CALENDAR_STEP_RETRIES,
-  appointmentOf,
-  calendarEventPath,
-  calendarRequest,
-  refuse,
-} from "./google-calendar.js";
+import { CALENDAR_STEP_RETRIES, appointmentOf, calendar } from "./google-calendar.js";
 
 /**
  * @typedef {{
@@ -22,23 +16,16 @@ export default defineWorkflow(
   async (event, step) => {
     const request = /** @type {WorkflowEvent<RescheduleRequest>} */ (event).payload;
     return await step.do("move calendar event", CALENDAR_STEP_RETRIES, async () => {
-      const moved = await calendarRequest({
-        method: "PATCH",
-        path: calendarEventPath(request.calendarId, request.calendarEventId),
-        query: { sendUpdates: request.sendUpdates },
-        headers: { "Content-Type": "application/json" },
-        body: {
-          type: "json",
-          value: {
-            start: { dateTime: request.start, timeZone: request.timeZone },
-            end: { dateTime: request.end, timeZone: request.timeZone },
-          },
+      const moved = await calendar("patch_event", {
+        calendarId: request.calendarId,
+        eventId: request.calendarEventId,
+        sendUpdates: request.sendUpdates,
+        event: {
+          start: { dateTime: request.start, timeZone: request.timeZone },
+          end: { dateTime: request.end, timeZone: request.timeZone },
         },
       });
-      if (moved.status !== 200) {
-        throw refuse(moved);
-      }
-      return appointmentOf(request.calendarId, moved.body);
+      return appointmentOf(request.calendarId, moved);
     });
   },
 );

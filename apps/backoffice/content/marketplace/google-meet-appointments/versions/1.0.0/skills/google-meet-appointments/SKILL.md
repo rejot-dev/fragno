@@ -10,112 +10,66 @@ description:
 
 # Google Meet appointments
 
-This package schedules appointments as Google Calendar events with a Google Meet link. Its four
-workflows do the changes; you **connect → request → read the result**.
+This package schedules appointments as Google Calendar events with a Google Meet link, in the
+person's own Google Calendar. Its four workflows do the changes; you **connect → request → read the
+result**.
 
-Each workflow starts from an event of source `google-meet` and acts as the person who fired it,
-through the Google Calendar connection `api#google-calendar` in the scope the package is installed
-in. Work in that scope: the routes use no other connection.
+It installs only in a personal workspace: it books through the person's Google Calendar account,
+connected through Leyway's connector, the `googlecalendar` service. Each workflow starts from an
+event of source `google-meet` and uses the connection the installation's `calendarConnectionId`
+setting names. Work in that personal workspace.
 
-## 1. Inspect the connection
+## 1. Connect Google Calendar
+
+Find the `googlecalendar` service and its connection, and check its setup:
 
 ```js
-const setup = await integrations.setup({ kind: "check", connectionId: "api#google-calendar" });
+const calendar = (await integrations.discover()).find(({ id }) => id === "googlecalendar");
+const { connectionId } = calendar.setupTargets[0];
+const setup = await integrations.setup({ kind: "check", connectionId });
 ```
 
-`ready` means Google Calendar is connected; continue at step 4 to prove it. Otherwise the check's
-`instructions` name this scope's OAuth callback URL; keep it for step 2.
+No `googlecalendar` service means this deployment's connector offers no Google Calendar: tell the
+person, and stop. `ready` means it is connected. Otherwise start consent with
+`integrations.setup({ kind: "input", connectionId, input: { start: true } })`, give the person its
+`authorizationUrl`, and check again once they have agreed. Connecting is covered in full by
+`/static/skills/configuring-integrations/SKILL.md`.
 
-**Complete when** the connection's setup status and, when it is not ready, the callback URL are
-known.
+**Complete when** the check reports `ready`.
 
-## 2. Have the person create a Google OAuth client
+## 2. Install, or install again
 
-Google Calendar connects with OAuth through the person's own Google Cloud OAuth client. In one
-message, ask them to:
-
-1. In the Google Cloud console (https://console.cloud.google.com), pick or create a project and
-   enable the **Google Calendar API**
-   (https://console.cloud.google.com/apis/library/calendar-json.googleapis.com).
-2. Configure the OAuth consent screen (https://console.cloud.google.com/auth/overview) and add the
-   scopes `https://www.googleapis.com/auth/calendar.events` and
-   `https://www.googleapis.com/auth/calendar.freebusy`. Choose **Internal** for a Google Workspace
-   organization. For **External**, publish the app to production: while it is in testing, Google
-   expires its refresh tokens after seven days and the connection stops working.
-3. Create an OAuth client of type **Web application**
-   (https://console.cloud.google.com/auth/clients) whose authorized redirect URI is exactly the
-   callback URL from step 1.
-4. Send you the client ID. The client secret goes in the form in step 3, never in chat.
-
-**Complete when** the person has sent the client ID.
-
-## 3. Connect Google Calendar
-
-Ask for the client secret with a setup form. The form starts Google's consent when submitted:
+The package's install finds the connected Google Calendar connection and records it as the
+installation's `calendarConnectionId` setting, which its routes may use and nothing else. Install
+the package in the personal workspace once Google Calendar is connected, and install it again after
+connecting another account. Read what it recorded:
 
 ```js
-await integrations.requestInput({
-  connectionId: "api#google-calendar",
-  operation: "setup",
-  title: "Connect Google Calendar",
-  input: {
-    name: "Google Calendar",
-    baseUrl: "https://www.googleapis.com/calendar/v3",
-    type: "oauth",
-    authorizationEndpoint: "https://accounts.google.com/o/oauth2/v2/auth",
-    tokenEndpoint: "https://oauth2.googleapis.com/token",
-    clientId,
-    scopes: [
-      "https://www.googleapis.com/auth/calendar.events",
-      // The booking site's free slots come from Google's free/busy query.
-      "https://www.googleapis.com/auth/calendar.freebusy",
-    ],
-    tokenEndpointAuthMethod: "client_secret_post",
-    // Google issues a refresh token only for offline access, and again only on renewed consent.
-    extraAuthorizationParams: { access_type: "offline", prompt: "consent" },
-  },
-  secrets: [
-    {
-      field: "clientSecret",
-      label: "OAuth client secret",
-      description:
-        "Shown beside the client ID on the client's page: https://console.cloud.google.com/auth/clients",
-    },
-  ],
+const installation = await packages.get({ listingId: "system#google-meet-appointments" });
+const connectionId = installation.settings.calendarConnectionId;
+```
+
+An install before connecting fails with "Connect Google Calendar first"; an install in an
+organization fails, as the package installs only in personal workspaces.
+
+**Complete when** the installation names the connection, and it is the one step 1 found ready.
+
+## 3. Prove access
+
+```js
+const events = await integrations.execute({
+  connectionId,
+  actionId: "googlecalendar.list_events",
+  input: { calendarId: "primary", maxResults: 1 },
 });
 ```
 
-The form's setup progress links to Google's consent page. Give the person that link and check setup
-again once they have agreed. Google's `redirect_uri_mismatch` means the client does not list the
-callback URL exactly; `access_denied` means they declined, or, for an External app in testing, that
-their account is not a test user.
+An answer with `items` proves access. An error with HTTP 401 or 403 means consent lapsed or lacks
+Calendar access: connect again as in step 1.
 
-**Complete when** the setup check reports `ready`.
+**Complete when** the action answers.
 
-## 4. Prove access
-
-```js
-const result = await integrations.execute({
-  connectionId: "api#google-calendar",
-  actionId: "request",
-  input: {
-    method: "GET",
-    path: "/calendars/primary/events",
-    query: { maxResults: "1" },
-    headers: { Accept: "application/json" },
-    body: { type: "empty" },
-  },
-});
-```
-
-Require `result.ok`. HTTP 401 means consent lapsed: reauthorize with
-`integrations.reconfigure({ kind: "input", connectionId: "api#google-calendar", input: { reauthorize: true } })`
-and give the person the new link. HTTP 403 naming the API means the Google Calendar API is not
-enabled in the client's project.
-
-**Complete when** the request answers HTTP 200.
-
-## 5. Request a change
+## 4. Request a change
 
 Fire one event per change with `events.fire`. Its payload's schema is the event type's catalog entry
 (`events.catalogGet({ source: "google-meet", eventType })`); every field is required.
@@ -151,12 +105,12 @@ const fired = await events.fire({
   (`none`) or only outside guests (`externalOnly`).
 - Use attendee addresses exactly as the person gave them; ask for one you do not have instead of
   guessing it.
-- Take `calendarEventId` from the schedule run's result (step 6). Google's event ID is not the Meet
+- Take `calendarEventId` from the schedule run's result (step 5). Google's event ID is not the Meet
   code in the link.
 
 **Complete when** `events.fire` returned the event's `eventId`.
 
-## 6. Read the result
+## 5. Read the result
 
 Each request starts the run `google-meet-<change>-<eventId>`: `schedule`, `reschedule`, `attendees`,
 or `cancel`. Read it with `workflow.getInstance`:
@@ -174,18 +128,18 @@ the Meet link.
 A run that is `errored` carries Google's explanation in `error.message`, such as an unknown event ID
 or an end before the start. Google's load and outages are retried before a run errors. When no run
 exists, read the event with `events.get({ id: eventId })`: its route says why it did not start, such
-as a person without access to `api#google-calendar`.
+as an installation whose Google Calendar connection is gone: connect again and install again.
 
 **Complete when** the run is complete and its result is reported, or the error is reported with what
 the person can do about it.
 
-## 7. Set up the booking page
+## 6. Set up the booking page
 
 The package installs a booking site, `booking.site` under its installation root, which
 `packages.get({ listingId: "system#google-meet-appointments" })` names. Visitors pick a free slot
 and give their first and last name, email, and optionally their company and what they would like to
-discuss. The organization books the call with `api#google-calendar` and invites them; each email
-address holds one upcoming booking at a time.
+discuss. The call is booked in the person's Google Calendar, through the installation's connection,
+and the visitor is invited; each email address holds one upcoming booking at a time.
 
 1. **Opening hours.** Ask for the person's time zone, opening hours per weekday, call length, how
    far ahead visitors may book, and the notice a booking needs, then store them. The schema rejects
@@ -267,13 +221,10 @@ address holds one upcoming booking at a time.
    };
    ```
 
-2. **Make it public, for the person's website.** The page is for visitors, so it is public. Ask
-   first, and tell the person anyone with its URL can book. Ask for the website that shows it, and
-   write `booking.site/site.json` with its origins, its scheme and host alone:
-
-   ```json
-   { "public": true, "embedOrigins": ["https://www.example.com"] }
-   ```
+2. **Name the person's website.** The page is for visitors, so the package ships it public: tell the
+   person anyone with its URL can book. Ask for the website that shows it, and set `embedOrigins` in
+   `booking.site/site.json` to its origins, each its scheme and host alone, such as
+   `["https://www.example.com"]`. Keep the rest of the file, which builds the page.
 
 3. **Build it** with `artifacts.buildSite({ path: "<installation root>/booking.site" })`, as someone
    allowed `events.emit`: require `status: "built"` and `firesEvents: true`, and keep its `url`.

@@ -1,5 +1,5 @@
 import { BOOKING_HOURS_KEY } from "./booking-keys.js";
-import { calendarEventPath, calendarRequest, refuse } from "./google-calendar.js";
+import { calendar, googleStatusOf } from "./google-calendar.js";
 
 /**
  * @typedef {{ start: string; end: string }} OpeningWindow
@@ -124,22 +124,19 @@ export async function isStillBooked(
   /** @type {{ calendarEventId: string }} */ booking,
   /** @type {string} */ emailKey,
 ) {
-  const current = await calendarRequest({
-    method: "GET",
-    path: calendarEventPath(calendarId, booking.calendarEventId),
-    query: {},
-    headers: {},
-    body: { type: "empty" },
-  });
-  if (current.status === 404 || current.status === 410) {
-    return false;
-  }
-  if (current.status !== 200) {
-    throw refuse(current);
+  let current;
+  try {
+    current = await calendar("get_event", { calendarId, eventId: booking.calendarEventId });
+  } catch (error) {
+    const status = googleStatusOf(error);
+    if (status === 404 || status === 410) {
+      return false;
+    }
+    throw error;
   }
   // A cancelled slot may since hold another visitor's booking.
   return (
-    current.body.status !== "cancelled" &&
-    current.body.extendedProperties?.private?.bookingEmailKey === emailKey
+    current.status !== "cancelled" &&
+    current.extendedProperties?.private?.bookingEmailKey === emailKey
   );
 }
