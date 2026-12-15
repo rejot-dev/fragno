@@ -70,8 +70,17 @@ export function assertPackagePermissionsApproved({
   }
 }
 
-/** Points declared workflow routes at the installed copies of the package's files. */
-export function resolveDeclaredPackageRoutes({
+/**
+ * Written in a declared event source, such as `site:{{installationRoot}}/booking.site`, it names
+ * where the package was installed, so a route can trigger on what the package's own site fires.
+ */
+const INSTALLATION_ROOT_PLACEHOLDER = "{{installationRoot}}";
+
+/**
+ * Points declared workflow routes at the installed copies of the package's files, and resolves the
+ * installation root in the sources of routes' triggers and event definitions.
+ */
+export function resolveDeclaredPackage({
   declaration,
   installationRoot,
   installedPaths,
@@ -79,10 +88,19 @@ export function resolveDeclaredPackageRoutes({
   declaration: MarketplacePackageDeclaration;
   installationRoot: string;
   installedPaths: ReadonlySet<string>;
-}): AutomationRouteCreateInput[] {
-  return declaration.routes.map((route) => {
+}): {
+  routes: AutomationRouteCreateInput[];
+  eventDefinitions: MarketplacePackageDeclaration["eventDefinitions"];
+} {
+  const resolveSource = (source: string) =>
+    source.replaceAll(INSTALLATION_ROOT_PLACEHOLDER, installationRoot);
+  const routes = declaration.routes.map((route): AutomationRouteCreateInput => {
+    const trigger =
+      route.trigger.kind === "event"
+        ? { ...route.trigger, source: resolveSource(route.trigger.source) }
+        : route.trigger;
     if (route.action.kind !== "start_workflow") {
-      return route;
+      return { ...route, trigger };
     }
     const relativePath = route.action.workflowScriptPath;
     if (relativePath.startsWith("/") || !installedPaths.has(relativePath)) {
@@ -92,12 +110,18 @@ export function resolveDeclaredPackageRoutes({
     }
     return {
       ...route,
+      trigger,
       action: {
         ...route.action,
         workflowScriptPath: `${installationRoot}/${normalizeMarketplacePackagePath(relativePath)}`,
       },
     };
   });
+  const eventDefinitions = declaration.eventDefinitions.map((definition) => ({
+    ...definition,
+    source: resolveSource(definition.source),
+  }));
+  return { routes, eventDefinitions };
 }
 
 /** Reads a published release's declaration; a release without one declares nothing. */

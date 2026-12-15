@@ -38,7 +38,7 @@ import {
   MARKETPLACE_DECLARATION_PATH,
   MarketplacePackageDeclarationError,
   parseMarketplacePackageDeclaration,
-  resolveDeclaredPackageRoutes,
+  resolveDeclaredPackage,
 } from "@/fragno/marketplace/package-declaration";
 import {
   isMarketplaceInternalPackagePath,
@@ -511,12 +511,11 @@ export function defineMarketplacePackageInstallWorkflow(
               approved: input.permissions,
             });
             return {
-              routes: resolveDeclaredPackageRoutes({
+              ...resolveDeclaredPackage({
                 declaration,
                 installationRoot: input.installationRoot,
                 installedPaths: new Set(sourceFiles.map((file) => file.relativePath)),
               }),
-              eventDefinitions: declaration.eventDefinitions,
               agents: declaration.agents,
             };
           } catch (error) {
