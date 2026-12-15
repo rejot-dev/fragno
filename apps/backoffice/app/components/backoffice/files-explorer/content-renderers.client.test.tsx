@@ -26,16 +26,13 @@ describe("workflow file preview", () => {
 
     render(renderer.render(preview));
 
-    assert.equal(
-      screen.getByRole("button", { name: "Graph" }).getAttribute("aria-pressed"),
-      "true",
-    );
+    assert.equal(screen.getByRole("tab", { name: "Graph" }).getAttribute("aria-selected"), "true");
     assert(screen.getByLabelText("Workflow graph"));
     assert.equal(screen.queryByLabelText("Workflow code"), null);
 
-    fireEvent.click(screen.getByRole("button", { name: "Code" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Code" }));
 
-    assert.equal(screen.getByRole("button", { name: "Code" }).getAttribute("aria-pressed"), "true");
+    assert.equal(screen.getByRole("tab", { name: "Code" }).getAttribute("aria-selected"), "true");
     assert(screen.getByLabelText("Workflow code").textContent?.includes("defineWorkflow"));
     assert.equal(screen.queryByLabelText("Workflow graph"), null);
   });
