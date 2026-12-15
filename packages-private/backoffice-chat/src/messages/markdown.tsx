@@ -1,4 +1,4 @@
-import { ImagePreview } from "@fragno-private/design-system/files/image-preview";
+import { ImagePreview } from "@leyway/design-system/files/image-preview";
 import type { ComponentProps } from "react";
 import { Streamdown, type StreamdownProps } from "streamdown";
 

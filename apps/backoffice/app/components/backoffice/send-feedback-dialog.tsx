@@ -1,12 +1,12 @@
 import {
-  FeedbackDialog,
-  type FeedbackDialogStatus,
-} from "@fragno-private/design-system/overlays/feedback-dialog";
-import {
   backofficeScopePathSegment,
   encodeBackofficeScopeForPath,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
+import {
+  FeedbackDialog,
+  type FeedbackDialogStatus,
+} from "@leyway/design-system/overlays/feedback-dialog";
 import { useState } from "react";
 
 const SEND_FAILED = "Your feedback could not be sent. Please try again.";

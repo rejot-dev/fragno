@@ -1,13 +1,13 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { IconButton } from "@fragno-private/design-system/controls/button";
-import { Icon } from "@fragno-private/design-system/icon";
+import type { AutomationForwardAccept, AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import { IconButton } from "@leyway/design-system/controls/button";
+import { Icon } from "@leyway/design-system/icon";
 import {
   ORCHESTRATION_TARGET_KIND_LABEL,
   type OrchestrationInlet,
   type OrchestrationTarget,
-} from "@fragno-private/design-system/orchestration/orchestration-graph-model";
-import type { AutomationForwardAccept, AutomationRouteDefinition } from "@leyway/api/v0/automation";
-import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+} from "@leyway/design-system/orchestration/orchestration-graph-model";
 import { useMemo, type ReactNode } from "react";
 
 import {

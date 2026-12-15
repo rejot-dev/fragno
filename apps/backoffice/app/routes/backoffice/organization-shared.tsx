@@ -1,6 +1,6 @@
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { isRouteErrorResponse } from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
@@ -54,10 +54,11 @@ export function OrganizationTabs({
 
   return (
     <BackofficeTabHeader
+      trail={[]}
       items={tabs
         .filter((tab) => !managed || tab.id !== "invites")
         .filter((tab) => showsClients || activeTab === "clients" || tab.id !== "clients")
-        .map((tab) => ({ ...tab, active: tab.id === activeTab }))}
+        .map((tab) => ({ ...tab, icon: null, active: tab.id === activeTab }))}
       ariaLabel="Organization management tabs"
       trailing={null}
       options={null}

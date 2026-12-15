@@ -1,11 +1,7 @@
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import {
-  type Locale,
-  useLocale,
-  useLocalizedPath,
-} from "@fragno-private/design-system/i18n/locale";
-import { Icon, type IconName } from "@fragno-private/design-system/icon";
+import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/i18n/locale";
+import { Icon, type IconName } from "@leyway/design-system/icon";
 import type { ReactNode } from "react";
 
 /**

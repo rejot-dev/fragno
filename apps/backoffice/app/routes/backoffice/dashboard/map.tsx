@@ -1,5 +1,4 @@
-import { underlineTabClassName } from "@fragno-private/design-system/navigation/underline-tab-class-name";
-import { Link } from "react-router";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 
 import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
@@ -47,25 +46,22 @@ export default function BackofficeDashboardMap({ loaderData }: Route.ComponentPr
       <div className={pageClassName}>
         <h1 className="sr-only">How {selectedScope.label} is wired</h1>
         {selectedScope.kind === "org" ? (
-          <nav
-            aria-label="Map view"
-            className="flex items-stretch gap-space-050 shadow-[inset_0_-1px_0_var(--bo-border)]"
-          >
-            {Object.entries(MAP_VIEWS).map(([id, label]) => (
-              <Link
-                key={id}
-                to={dashboardMapViewPath(
-                  backofficeRouteScopeFromResolvedScope(selectedScope),
-                  id as DashboardMapView,
-                )}
-                preventScrollReset
-                aria-current={id === view ? "page" : undefined}
-                className={underlineTabClassName(id === view ? "selected" : "idle")}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
+          <BackofficeTabHeader
+            trail={[]}
+            items={Object.entries(MAP_VIEWS).map(([id, label]) => ({
+              id,
+              label,
+              icon: null,
+              to: dashboardMapViewPath(
+                backofficeRouteScopeFromResolvedScope(selectedScope),
+                id as DashboardMapView,
+              ),
+              active: id === view,
+            }))}
+            ariaLabel="Map view"
+            trailing={null}
+            options={null}
+          />
         ) : null}
         <DashboardReplica>
           {(replica) =>

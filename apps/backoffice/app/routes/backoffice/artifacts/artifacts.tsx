@@ -1,11 +1,8 @@
-import {
-  ArtifactsView,
-  type ArtifactSite,
-} from "@fragno-private/design-system/artifacts/artifacts-view";
-import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
 import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
+import { ArtifactsView, type ArtifactSite } from "@leyway/design-system/artifacts/artifacts-view";
+import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 
 import { artifactName } from "@/artifacts/kinds";
 import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
@@ -52,7 +49,8 @@ export default function BackofficeArtifacts({ loaderData }: Route.ComponentProps
     <>
       <h1 className="sr-only">Artifacts for {selectedScope.label}</h1>
       <BackofficeTabHeader
-        items={[{ id: "artifacts", label: "Artifacts", to: path, active: true }]}
+        trail={[]}
+        items={[{ id: "artifacts", label: "Artifacts", icon: null, to: path, active: true }]}
         ariaLabel="Artifacts"
         trailing={null}
         options={null}

@@ -1,4 +1,4 @@
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
 
 import type { IntegrationConnectionDetails } from "@/fragno/runtime-tools/families/integrations/integration-implementation";
 

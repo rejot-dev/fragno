@@ -1,14 +1,14 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { Button } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation, useOutletContext } from "react-router";
 import { z } from "zod";

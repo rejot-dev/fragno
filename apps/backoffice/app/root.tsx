@@ -1,7 +1,7 @@
 import "./app.css";
 
-import { brandFontLatinUrl } from "@fragno-private/design-system/brand-font";
-import { isLocale, type Locale } from "@fragno-private/design-system/i18n/locale";
+import { brandFontLatinUrl } from "@leyway/design-system/brand-font";
+import { isLocale, type Locale } from "@leyway/design-system/i18n/locale";
 import {
   isRouteErrorResponse,
   Links,

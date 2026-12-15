@@ -2,7 +2,7 @@ import type { WorkflowInstanceStatus } from "@fragno-dev/workflows/workflow";
 import type {
   WorkflowHealthRun,
   WorkflowHealthRunStep,
-} from "@fragno-private/design-system/workflow-runs/workflow-health";
+} from "@leyway/design-system/workflow-runs/workflow-health";
 
 import { AUTOMATION_SCHEDULE_SOURCE } from "@/fragno/automation/route-triggers";
 

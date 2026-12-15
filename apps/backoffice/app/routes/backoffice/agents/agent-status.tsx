@@ -1,4 +1,4 @@
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import type { ReactNode } from "react";
 
 import type { PiAgentRecord } from "@/fragno/pi/agent/pi-agent-records";

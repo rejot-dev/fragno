@@ -189,14 +189,14 @@ for large files. See [Release](apps/backoffice/README.md#release) in the applica
 
 ## Repository
 
-| Path                                                               | Contents                                               |
-| ------------------------------------------------------------------ | ------------------------------------------------------ |
-| [`apps/backoffice`](apps/backoffice)                               | The Leyway application                                 |
-| [`apps/cf-sandbox-bridge`](apps/cf-sandbox-bridge)                 | Code execution and sandboxed computers                 |
-| [`apps/bookkeeping`](apps/bookkeeping)                             | An accounting app built on Leyway                      |
-| [`apps/leyway-cli`](apps/leyway-cli)                               | The command-line client                                |
-| [`packages-private/design-system`](packages-private/design-system) | UI components and their Storybook                      |
-| [`packages`](packages)                                             | Fragno, and the Fragno libraries Leyway's features use |
+| Path                                               | Contents                                               |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| [`apps/backoffice`](apps/backoffice)               | The Leyway application                                 |
+| [`apps/cf-sandbox-bridge`](apps/cf-sandbox-bridge) | Code execution and sandboxed computers                 |
+| [`apps/bookkeeping`](apps/bookkeeping)             | An accounting app built on Leyway                      |
+| [`apps/leyway-cli`](apps/leyway-cli)               | The command-line client                                |
+| [`packages/design-system`](packages/design-system) | UI components and their Storybook                      |
+| [`packages`](packages)                             | Fragno, and the Fragno libraries Leyway's features use |
 
 ### Looking for Fragno?
 

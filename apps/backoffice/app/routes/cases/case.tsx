@@ -1,8 +1,8 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { isLocale } from "@fragno-private/design-system/i18n/locale";
-import { LANDING_CASES, LandingCase } from "@fragno-private/design-system/landing/cases";
-import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
+import { isLocale } from "@leyway/design-system/i18n/locale";
+import { LANDING_CASES, LandingCase } from "@leyway/design-system/landing/cases";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 
 import { LandingFooter } from "../landing/landing-footer";
 import type { Route } from "./+types/case";

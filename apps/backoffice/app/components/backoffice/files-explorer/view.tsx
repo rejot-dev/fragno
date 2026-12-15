@@ -1,13 +1,13 @@
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { Input } from "@leyway/design-system/controls/input";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   FileTreeExplorer,
   type FileTreeExplorerNode,
   type FileTreeUnlistedRoot,
-} from "@fragno-private/design-system/files/file-tree-explorer";
-import { Icon, type IconName } from "@fragno-private/design-system/icon";
-import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
+} from "@leyway/design-system/files/file-tree-explorer";
+import { Icon, type IconName } from "@leyway/design-system/icon";
 import { useMemo, useState, type ReactNode } from "react";
 import { Form, Link, type To } from "react-router";
 

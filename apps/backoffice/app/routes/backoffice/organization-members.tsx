@@ -1,15 +1,15 @@
-import { cn } from "@fragno-private/design-system/cn";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Checkbox } from "@fragno-private/design-system/controls/checkbox";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { cn } from "@leyway/design-system/cn";
+import { Button } from "@leyway/design-system/controls/button";
+import { Checkbox } from "@leyway/design-system/controls/checkbox";
+import { Input } from "@leyway/design-system/controls/input";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelFooter,
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { usePostHog } from "@posthog/react/slim";
 import { useEffect, useMemo, useState } from "react";
 import {

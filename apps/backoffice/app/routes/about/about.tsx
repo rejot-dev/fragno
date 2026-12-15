@@ -1,8 +1,8 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { isLocale, type Locale } from "@fragno-private/design-system/i18n/locale";
-import { LandingAbout } from "@fragno-private/design-system/landing/about";
-import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
+import { isLocale, type Locale } from "@leyway/design-system/i18n/locale";
+import { LandingAbout } from "@leyway/design-system/landing/about";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 
 import { LandingFooter } from "../landing/landing-footer";
 import type { Route } from "./+types/about";

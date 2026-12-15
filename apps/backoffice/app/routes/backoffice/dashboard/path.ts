@@ -1,8 +1,8 @@
 import type {
   OrchestrationGraphItem,
   OrchestrationGraphItemKind,
-} from "@fragno-private/design-system/orchestration/orchestration-graph-model";
-import type { WorkflowHealthFilter } from "@fragno-private/design-system/workflow-runs/workflow-health";
+} from "@leyway/design-system/orchestration/orchestration-graph-model";
+import type { WorkflowHealthFilter } from "@leyway/design-system/workflow-runs/workflow-health";
 import type { ShouldRevalidateFunctionArgs } from "react-router";
 
 import {

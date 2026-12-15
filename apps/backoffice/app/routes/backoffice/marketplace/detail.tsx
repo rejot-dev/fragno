@@ -1,9 +1,3 @@
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { Icon } from "@fragno-private/design-system/icon";
-import { PackageSetup } from "@fragno-private/design-system/marketplace/package-setup";
 import {
   marketplaceInstallationRootSchema,
   type MarketplaceIngestionTargetScope,
@@ -14,6 +8,12 @@ import {
   type BackofficeContextScope,
   type BackofficeOrganizationContextScope,
 } from "@leyway/api/v0/shared/scope";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Input } from "@leyway/design-system/controls/input";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { Icon } from "@leyway/design-system/icon";
+import { PackageSetup } from "@leyway/design-system/marketplace/package-setup";
 import { usePostHog } from "@posthog/react/slim";
 import { Suspense, useState } from "react";
 import {

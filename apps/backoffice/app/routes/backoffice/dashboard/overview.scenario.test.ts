@@ -13,7 +13,6 @@ import {
 } from "@fragno-private/backoffice-ui/pages/definition";
 import { pageRows, pageValue, type PageData } from "@fragno-private/backoffice-ui/pages/rows";
 import { BackofficeUiStoreRenderer } from "@fragno-private/backoffice-ui/renderer";
-import { layoutUniverse } from "@fragno-private/design-system/orchestration/orchestration-universe-model";
 import type {
   AutomationAuthorityMode,
   AutomationGrantedConnection,
@@ -24,6 +23,7 @@ import type { AutomationEvent } from "@leyway/api/v0/events";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
+import { layoutUniverse } from "@leyway/design-system/orchestration/orchestration-universe-model";
 import Database from "better-sqlite3";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -1,11 +1,11 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Checkbox } from "@fragno-private/design-system/controls/checkbox";
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Checkbox } from "@leyway/design-system/controls/checkbox";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -13,7 +13,7 @@ import {
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { Form, useActionData, useLoaderData, useLocation, useNavigation } from "react-router";
 import { z } from "zod";
 

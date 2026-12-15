@@ -18,8 +18,8 @@
   },
   "dependencies": {
     "@fragno-dev/db": "workspace:*",
-    "@fragno-private/design-system": "workspace:*",
     "@leyway/api": "workspace:*",
+    "@leyway/design-system": "workspace:*",
     "better-auth": "1.7.1",
     "isbot": "^5.1.32",
     "kysely": "^0.28.17",

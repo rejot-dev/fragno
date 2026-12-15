@@ -32,8 +32,8 @@
     "@earendil-works/pi-durable": "1.8.0",
     "@fragno-private/backoffice-conversation": "workspace:*",
     "@fragno-private/backoffice-ui": "workspace:*",
-    "@fragno-private/design-system": "workspace:*",
     "@leyway/api": "workspace:*",
+    "@leyway/design-system": "workspace:*",
     "streamdown": "^2.5.0"
   },
   "devDependencies": {

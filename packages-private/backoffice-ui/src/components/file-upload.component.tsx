@@ -1,7 +1,7 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { FileInput } from "@fragno-private/design-system/controls/file-input";
-import { Icon } from "@fragno-private/design-system/icon";
+import { Button } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { FileInput } from "@leyway/design-system/controls/file-input";
+import { Icon } from "@leyway/design-system/icon";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { UploadProgress } from "@fragno-dev/upload";

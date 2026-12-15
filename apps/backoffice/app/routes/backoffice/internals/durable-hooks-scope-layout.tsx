@@ -1,7 +1,8 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -9,9 +10,8 @@ import {
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
-import { OverflowTabRow } from "@fragno-private/design-system/navigation/overflow-tab-row";
-import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
+} from "@leyway/design-system/layout/surface-panel";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { useEffect } from "react";
 import {
   Form,
@@ -220,16 +220,18 @@ function DurableHooksObjectPicker({
 }) {
   return (
     // The scope policy in the Backoffice object registry decides which objects are listed.
-    <OverflowTabRow
+    <BackofficeTabHeader
+      trail={[]}
       items={options.map((option) => ({
         id: option.id,
+        icon: null,
         label: option.label,
         to: option.to,
         active: option.id === selectedObjectId,
       }))}
       ariaLabel="Durable hook objects"
-      variant="underline"
       trailing={null}
+      options={null}
     />
   );
 }

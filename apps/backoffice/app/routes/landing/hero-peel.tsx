@@ -1,5 +1,5 @@
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
+import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { Link } from "react-router";
 
 /**

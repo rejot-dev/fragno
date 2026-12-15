@@ -3,13 +3,10 @@ import {
   PillButton,
   PillButtonLink,
   PillLabel,
-} from "@fragno-private/design-system/controls/pill-button";
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
-import {
-  LandingHeroDawn,
-  LandingHeroRange,
-} from "@fragno-private/design-system/landing/hero-range";
-import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
+} from "@leyway/design-system/controls/pill-button";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
+import { LandingHeroDawn, LandingHeroRange } from "@leyway/design-system/landing/hero-range";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import type { ReactNode } from "react";
 
 import { LandingFooter } from "../landing/landing-footer";

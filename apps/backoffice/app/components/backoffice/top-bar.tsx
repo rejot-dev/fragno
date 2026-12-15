@@ -1,6 +1,6 @@
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { BarButtonLink } from "@fragno-private/design-system/controls/bar-button";
 import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
+import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { BarButtonLink } from "@leyway/design-system/controls/bar-button";
 import { useLocation } from "react-router";
 
 import {

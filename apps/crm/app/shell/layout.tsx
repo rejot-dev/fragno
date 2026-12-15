@@ -1,4 +1,4 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { Link, Outlet, useNavigate } from "react-router";
 
 import { authClient } from "../auth/auth-client";

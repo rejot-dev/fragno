@@ -15,8 +15,8 @@ import {
   useMinuteClock,
   type BackofficeUiHostWidgets,
 } from "@fragno-private/backoffice-ui/render-context";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
 import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";

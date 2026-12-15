@@ -6,32 +6,32 @@ import {
   type PiUserMessageMetadata,
 } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
 import { useMarkdownText } from "@fragno-private/backoffice-ui/markdown-text";
+import type { CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
+import type {
+  PiAgentNotification,
+  PiNotificationReference,
+} from "@leyway/api/v0/pi-conversation/notification-entry";
 import {
   ChatActivity,
   ChatActivityStep,
   type ChatActivityStatus,
-} from "@fragno-private/design-system/agents/chat-activity";
+} from "@leyway/design-system/agents/chat-activity";
 import {
   ChatEventDisclosure,
   ChatEventDivider,
   ChatEventLink,
-} from "@fragno-private/design-system/agents/chat-divider";
-import { ChatInterface } from "@fragno-private/design-system/agents/chat-interface";
+} from "@leyway/design-system/agents/chat-divider";
+import { ChatInterface } from "@leyway/design-system/agents/chat-interface";
 import {
   ChatAssistantMessage,
   ChatMessageActions,
   ChatStoppedNotice,
   ChatTokenUsage,
   ChatUserMessage,
-} from "@fragno-private/design-system/agents/chat-message";
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { WorkingIndicator } from "@fragno-private/design-system/feedback/working-indicator";
-import type { CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
-import type {
-  PiAgentNotification,
-  PiNotificationReference,
-} from "@leyway/api/v0/pi-conversation/notification-entry";
+} from "@leyway/design-system/agents/chat-message";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { WorkingIndicator } from "@leyway/design-system/feedback/working-indicator";
 import { Fragment } from "react";
 
 import { MessagePrimitive, useAuiState } from "@assistant-ui/react";

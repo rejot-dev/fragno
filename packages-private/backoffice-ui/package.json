@@ -44,10 +44,10 @@
     "@fragno-dev/codemode": "workspace:*",
     "@fragno-dev/db": "workspace:*",
     "@fragno-dev/upload": "workspace:*",
-    "@fragno-private/design-system": "workspace:*",
     "@json-render/core": "0.20.0",
     "@json-render/react": "0.20.0",
     "@leyway/api": "workspace:*",
+    "@leyway/design-system": "workspace:*",
     "zod": "^4.5.4"
   },
   "devDependencies": {

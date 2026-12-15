@@ -1,9 +1,9 @@
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import {
   TabPinMenu,
   TabPinMenuCode,
   type TabPinMenuItems,
-} from "@fragno-private/design-system/navigation/tab-pin-menu";
+} from "@leyway/design-system/navigation/tab-pin-menu";
 import { useEffect, useMemo } from "react";
 
 import {
@@ -89,9 +89,11 @@ export function DashboardTabs({
 
   return (
     <BackofficeTabHeader
+      trail={[]}
       items={[
         {
           id: "overview",
+          icon: null,
           label: "Overview",
           to: dashboardPath(scope),
           groupId: "dashboard",
@@ -99,6 +101,7 @@ export function DashboardTabs({
         },
         {
           id: "activity",
+          icon: null,
           label: "Activity",
           to: dashboardActivityPath(scope, { trace: null, filter: "all" }),
           groupId: "dashboard",
@@ -106,6 +109,7 @@ export function DashboardTabs({
         },
         {
           id: "workflows",
+          icon: null,
           label: "Workflows",
           to: dashboardWorkflowsPath(scope, {
             scriptPath: null,
@@ -117,6 +121,7 @@ export function DashboardTabs({
         },
         {
           id: "map",
+          icon: null,
           label: "Map",
           to: dashboardMapPath(scope),
           groupId: "dashboard",
@@ -124,6 +129,7 @@ export function DashboardTabs({
         },
         ...pageTabs.map((name) => ({
           id: `page:${name}`,
+          icon: null,
           label: pageLabel(name),
           to: pagePath(selectedScope, name),
           groupId: "pages",
@@ -133,7 +139,6 @@ export function DashboardTabs({
       ariaLabel="Dashboard"
       trailing={
         <TabPinMenu
-          title="Pages"
           label="Add page"
           loading="Loading pages…"
           icon="file-text"

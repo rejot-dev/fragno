@@ -1,0 +1,616 @@
+/* Imported by the consumer's Tailwind entry after `@import "tailwindcss"`, so @theme, @apply and
+   the layers below join that stylesheet. The @source lets Tailwind see classes used inside this
+   package, which automatic detection skips because it lives outside the consumer's root. */
+@import "tw-animate-css";
+
+@source "./";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Motion follows the appearance menu's choice, which sets data-reduced-motion on the root, and the
+   system's preference until one is made, like the reduced-motion rule in components.css. */
+@custom-variant motion-reduce {
+  :root[data-reduced-motion="reduce"] & {
+    @slot;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-reduced-motion]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant motion-safe {
+  :root[data-reduced-motion="no-preference"] & {
+    @slot;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduced-motion]) & {
+      @slot;
+    }
+  }
+}
+
+/* Self-hosted so consumers can preload the latin file via brand-font.ts and the brand font is
+   there for the first paint. The ranges mirror the fontsource subsets. The urls are relative
+   because Tailwind inlines this file into the consumer's stylesheet and only rebases relative
+   urls; a bare specifier would be resolved from the consumer, which lacks this dependency. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 200 800;
+  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 200 800;
+  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: italic;
+  font-display: optional;
+  font-weight: 200 800;
+  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-italic.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: italic;
+  font-display: optional;
+  font-weight: 200 800;
+  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-italic.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/* The heading face: Outfit, the geometric sans the Leyway wordmark is drawn from, so headings
+   speak in the logo's voice. Self-hosted and preloaded like the brand font, by the pages that set
+   headings in it. */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/outfit/files/outfit-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@theme {
+  /* The content column of the public pages under the landing header, so the header, the landing
+     page's sections, and the other public pages line up. Ultra-wide screens widen it below. */
+  --container-landing: 1180px;
+  /* The shell (sidebar, top bar) is the typographic reference: brand sans for all UI text,
+     mono only for code, identifiers, and terminal output. */
+  --font-sans:
+    "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    sans-serif;
+  --font-heading:
+    "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+
+  /* The spacing scale: fixed steps on an 8px base, named for their multiple of it (space-100 is
+     8px, space-050 half of that), as Atlassian names its scale. Below 16px it steps by 4px for
+     controls and text; above it, layout steps grow by half or a whole step. Fixed in px, unlike
+     the numeric utilities, which follow the app's 3.2px --spacing unit and land between pixels.
+     New work spaces with these (`p-space-200`, `gap-space-300`) or the layout tokens below. */
+  --spacing-space-025: 2px;
+  --spacing-space-050: 4px;
+  --spacing-space-100: 8px;
+  --spacing-space-150: 12px;
+  --spacing-space-200: 16px;
+  --spacing-space-300: 24px;
+  --spacing-space-400: 32px;
+  --spacing-space-500: 40px;
+  --spacing-space-600: 48px;
+  --spacing-space-800: 64px;
+  --spacing-space-1200: 96px;
+  --spacing-space-1600: 128px;
+
+  /* Layout tokens: what a space is for, each a step of the scale that grows at sm and lg (below).
+     page: the content column's inline padding, which the header, sections, and footer share.
+     section: between a page's sections, and a band's padding above and below its content.
+     heading: between a section's heading and the content it introduces.
+     stack: between a heading and the text under it.
+     cards: between the cards or columns of a section's grid.
+     card: inside a card, from its edge to its content.
+   No token may be named for a display value, such as block, grid, or flex: Tailwind's inline-size
+   utility would then turn inline-block, inline-grid, or inline-flex into a width as well. */
+  --spacing-page: var(--spacing-space-300);
+  --spacing-section: var(--spacing-space-800);
+  --spacing-heading: var(--spacing-space-400);
+  --spacing-stack: var(--spacing-space-300);
+  --spacing-cards: var(--spacing-space-200);
+  --spacing-card: var(--spacing-space-300);
+}
+
+/* The layout tokens grow with the screen at Tailwind's sm and lg breakpoints. Unlayered, so they
+   override the theme's values. */
+@media (min-width: 40rem) {
+  :root {
+    --spacing-page: var(--spacing-space-400);
+    --spacing-section: var(--spacing-space-1200);
+    --spacing-heading: var(--spacing-space-600);
+    --spacing-cards: var(--spacing-space-300);
+    --spacing-card: var(--spacing-space-400);
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --spacing-page: var(--spacing-space-600);
+    --spacing-section: var(--spacing-space-1600);
+  }
+}
+
+/* On ultra-wide screens the public pages' column takes some of the extra room. Unlayered, so it
+   overrides the theme's value. */
+@media (min-width: 1920px) {
+  :root {
+    --container-landing: 1400px;
+  }
+}
+
+@theme inline {
+  /* The standard gap between adjacent controls, and the sidebar's inset from its edge to the
+     navigation items. A step of the spacing scale (above). */
+  --spacing-gutter: var(--spacing-space-150);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  --spacing: 0.2rem;
+
+  /* The brand's monochrome: near-black ink, the charcoal of the public pages' hero and footer, and
+     the stone of light bands and secondary buttons. The same in both themes, because the public
+     pages always render light. */
+  --bo-ink: #0b0b0a;
+  --bo-charcoal: #232322;
+  --bo-charcoal-border: #3a3a38;
+  --bo-stone: #ececea;
+  --bo-stone-button: #e6e3df;
+  --bo-stone-button-hover: #dcd8d3;
+
+  /* The logo's colors, which the brand's gradients and the public pages' charts draw from. The
+     same in both themes, like the monochrome above. Yellow is too light to draw data in on either
+     surface, so charts draw in the purple and leave the yellow to decoration. */
+  --bo-brand-pink: #ff2d87;
+  --bo-brand-yellow: #ffd60a;
+  --bo-brand-purple: #7a3cff;
+
+  /* Light theme: warm paper + navy text, with the ink as the brand's primary and white labels on
+     it. */
+  --background: #fbf9f8;
+  --foreground: #111827;
+  --card: oklch(0.995 0.006 255);
+  --card-foreground: #111827;
+  --popover: oklch(0.995 0.006 255);
+  --popover-foreground: #111827;
+
+  --primary: var(--bo-ink);
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.965 0.01 255);
+  --secondary-foreground: oklch(0.23 0.04 265);
+  --muted: oklch(0.965 0.01 255);
+  --muted-foreground: oklch(0.54 0.04 265);
+  --accent: var(--bo-stone);
+  --accent-foreground: #111827;
+
+  --destructive: oklch(0.6 0.23 25);
+  --border: #ece9e6;
+  --input: #ece9e6;
+  --ring: var(--bo-ink);
+
+  /* Charts: slightly more vibrant (still accessible on light bg) */
+  --chart-1: oklch(0.55 0.22 295);
+  --chart-2: oklch(0.6 0.14 185);
+  --chart-3: oklch(0.5 0.14 230);
+  --chart-4: oklch(0.74 0.2 85);
+  --chart-5: oklch(0.7 0.2 15);
+
+  /* Sidebar: a tiny contrast step to feel “layered” */
+  --sidebar: oklch(0.985 0.008 255);
+  --sidebar-foreground: #111827;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--bo-stone);
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: #ece9e6;
+  --sidebar-ring: var(--bo-ink);
+}
+
+.dark {
+  /* Dark theme: navy surfaces, with the primary inverted to near-white and ink labels on it. */
+  --background: #0b111d;
+  --foreground: oklch(0.97 0.01 255);
+  --card: #111827;
+  --card-foreground: oklch(0.97 0.01 255);
+  --popover: #111827;
+  --popover-foreground: oklch(0.97 0.01 255);
+
+  --primary: #f4f4f2;
+  --primary-foreground: var(--bo-ink);
+  --secondary: oklch(0.26 0.03 265);
+  --secondary-foreground: oklch(0.97 0.01 255);
+  --muted: oklch(0.26 0.03 265);
+  --muted-foreground: oklch(0.75 0.02 255);
+  --accent: #1c2536;
+  --accent-foreground: oklch(0.97 0.01 255);
+
+  --destructive: oklch(0.72 0.2 25);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: var(--primary);
+
+  --chart-1: oklch(0.7 0.2 264);
+  --chart-2: oklch(0.78 0.16 165);
+  --chart-3: oklch(0.82 0.16 75);
+  --chart-4: oklch(0.74 0.22 310);
+  --chart-5: oklch(0.76 0.2 15);
+
+  --sidebar: #0b111d;
+  --sidebar-foreground: oklch(0.97 0.01 255);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #1c2536;
+  --sidebar-accent-foreground: oklch(0.97 0.01 255);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: var(--primary);
+}
+
+/* Backoffice + landing palette. Both surfaces render inside [data-backoffice-root];
+   this file is the single source of truth for all theme tokens. The accent resolves --primary per
+   theme, so the brand colour is defined once above. */
+[data-backoffice-root] {
+  --bo-bg: #fbf9f8;
+  /* Resolved here, so surfaces that redefine --bo-bg (the side drawer) still match the top bar. */
+  --bo-top-bar-bg: var(--bo-bg);
+  --bo-sidebar-bg: #f8f5f2;
+  --bo-selected-bg: #ffffff;
+  --bo-selected-border: #ece9e6;
+  --bo-selected-shadow-color: rgba(207, 207, 207, 0.25);
+  --bo-selected-shadow: 2px 2px 0 0 var(--bo-selected-shadow-color);
+  /* The same shadow as a filter, which follows a shape's outline, such as a tab's curved corners. */
+  --bo-selected-shadow-filter: drop-shadow(2px 2px 0 var(--bo-selected-shadow-color));
+  --bo-panel: #ffffff;
+  --bo-panel-2: #fbf9f8;
+  --bo-header-bg: #f8f5f2;
+  --bo-fg: #111827;
+  --bo-muted: #56647a;
+  --bo-muted-2: #7a889d;
+  --bo-border: #ece9e6;
+  --bo-border-strong: #ece9e6;
+  --bo-accent: var(--primary);
+  --bo-accent-strong: var(--bo-ink);
+  --bo-accent-bg: var(--bo-stone);
+  --bo-accent-fg: var(--bo-ink);
+  --bo-accent-text: var(--bo-ink);
+  /* rgba() needs channels, so this mirrors --primary and must change with it. */
+  --bo-accent-rgb: 11, 11, 10;
+  /* Buttons are ink with white labels, like the public pages' calls to action. Hover lifts the ink
+     to charcoal. */
+  --bo-btn-bg: var(--bo-ink);
+  --bo-btn-bg-hover: var(--bo-charcoal);
+  --bo-btn-fg: #ffffff;
+  --bo-blue-1: #1f4ecc;
+  --bo-blue-2: #2b5ce6;
+  --bo-blue-3: #6f91ed;
+  --bo-blue-4: #adc2fb;
+  /* The brand's violet, the first of the mark's colors, for what a model does: the landing's bands
+     and sky use it too. */
+  --bo-violet: #463c96;
+  --bo-violet-bg: #ecebf7;
+  --bo-live: #12856f;
+  --bo-live-bg: #e1f5ef;
+  --bo-waiting: #a7650c;
+  --bo-waiting-bg: #fff2d8;
+  --bo-failed: #c74444;
+  --bo-failed-bg: #fde9e7;
+  /* A chart's series colors, in order (StackedBarChart). They avoid the failure red, so a series never
+     reads as an error. Named in both themes through the colors they alias; a surface with its own
+     palette, such as the landing page's preview, sets them itself. */
+  --bo-series-1: var(--bo-blue-1);
+  --bo-series-2: var(--bo-live);
+  --bo-series-3: var(--bo-waiting);
+  --bo-series-4: var(--bo-blue-3);
+  --bo-series-5: var(--bo-accent-strong);
+  --bo-series-6: var(--bo-muted-2);
+  --bo-series-7: var(--bo-blue-4);
+  --bo-grid: 180, 190, 210;
+  --bo-overlay: 251, 249, 248;
+  --bo-control-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --bo-control-shadow-hover:
+    0 0 0 1px rgba(0, 0, 0, 0.09), 0 1px 2px -1px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --bo-panel-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 3px 8px rgba(0, 0, 0, 0.05);
+  --bo-popover-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.09), 0 12px 28px -8px rgba(15, 23, 42, 0.22),
+    0 24px 48px -16px rgba(15, 23, 42, 0.16);
+}
+
+.dark [data-backoffice-root] {
+  --bo-bg: #0b111d;
+  --bo-sidebar-bg: #0b111d;
+  --bo-selected-bg: #111827;
+  --bo-selected-border: #273145;
+  --bo-selected-shadow-color: rgba(0, 0, 0, 0.35);
+  --bo-selected-shadow: 2px 2px 0 0 var(--bo-selected-shadow-color);
+  /* The same shadow as a filter, which follows a shape's outline, such as a tab's curved corners. */
+  --bo-selected-shadow-filter: drop-shadow(2px 2px 0 var(--bo-selected-shadow-color));
+  --bo-panel: #111827;
+  --bo-panel-2: #0e1522;
+  --bo-header-bg: #111827;
+  --bo-fg: #f8fbff;
+  --bo-muted: #c1ccdc;
+  --bo-muted-2: #8f9bb2;
+  --bo-border: #273145;
+  --bo-border-strong: #4a5a78;
+  --bo-accent-strong: #ffffff;
+  --bo-accent-bg: #1c2536;
+  --bo-accent-fg: #f8fbff;
+  --bo-accent-text: var(--primary);
+  --bo-accent-rgb: 244, 244, 242;
+  --bo-btn-bg: var(--primary);
+  --bo-btn-bg-hover: #ffffff;
+  --bo-btn-fg: var(--bo-ink);
+  --bo-blue-1: #6e9cff;
+  --bo-blue-2: #8eb2ff;
+  --bo-blue-3: #abc7ff;
+  --bo-blue-4: #d0deff;
+  --bo-violet: #b4abff;
+  --bo-violet-bg: #27234a;
+  --bo-live: #63d7be;
+  --bo-live-bg: #0e2d2a;
+  --bo-waiting: #f0b55c;
+  --bo-waiting-bg: #302410;
+  --bo-failed: #ff8b85;
+  --bo-failed-bg: #32191c;
+  --bo-grid: 43, 58, 82;
+  --bo-overlay: 8, 10, 16;
+  --bo-control-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --bo-control-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.13);
+  --bo-panel-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --bo-popover-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 20px 44px -12px rgba(0, 0, 0, 0.7);
+}
+
+@layer components {
+  .bo-session-markdown {
+    color: var(--bo-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .bo-session-markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .bo-session-markdown > :last-child {
+    margin-bottom: 0;
+  }
+
+  .bo-session-markdown :where(p, ul, ol, blockquote, pre, table) {
+    margin-top: 0.5rem;
+  }
+
+  .bo-session-markdown :where(h1, h2, h3, h4) {
+    margin-top: 0.75rem;
+    color: var(--bo-fg);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .bo-session-markdown h1 {
+    font-size: 1.15rem;
+  }
+
+  .bo-session-markdown h2 {
+    font-size: 1.05rem;
+  }
+
+  .bo-session-markdown h3,
+  .bo-session-markdown h4 {
+    font-size: 0.95rem;
+  }
+
+  .bo-session-markdown :where(strong, th) {
+    color: var(--bo-fg);
+    font-weight: 700;
+  }
+
+  .bo-session-markdown a {
+    color: var(--bo-accent-fg);
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+  }
+
+  .bo-session-markdown :where(ul, ol) {
+    padding-left: 1.25rem;
+  }
+
+  .bo-session-markdown ul {
+    list-style-type: disc;
+  }
+
+  .bo-session-markdown ol {
+    list-style-type: decimal;
+  }
+
+  .bo-session-markdown li + li {
+    margin-top: 0.25rem;
+  }
+
+  .bo-session-markdown blockquote {
+    border-left: 2px solid var(--bo-border-strong);
+    padding-left: 0.75rem;
+    color: var(--bo-muted-2);
+  }
+
+  .bo-session-markdown :not(pre) > code {
+    border: 1px solid var(--bo-border);
+    background: var(--bo-panel-2);
+    padding: 0.05rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+
+  .bo-session-markdown pre {
+    max-width: 100%;
+    overflow: auto;
+    border: 1px solid var(--bo-border);
+    background: var(--bo-panel-2);
+    padding: 0.5rem;
+    color: var(--bo-fg);
+  }
+
+  .bo-session-markdown table {
+    width: max-content;
+    max-width: 100%;
+    border-collapse: collapse;
+    overflow: auto;
+    display: block;
+  }
+
+  .bo-session-markdown :where(th, td) {
+    border: 1px solid var(--bo-border);
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+  }
+
+  .bo-file-markdown [data-streamdown="code-block"] {
+    gap: 0;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--bo-panel-2);
+    padding: 0;
+  }
+
+  .bo-file-markdown [data-streamdown="code-block-header"] {
+    border-bottom: 1px solid var(--bo-border);
+    padding-inline: 0.75rem;
+  }
+
+  .bo-file-markdown [data-streamdown="code-block-body"] {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0.75rem;
+  }
+
+  .bo-file-markdown [data-streamdown="code-block-body"] pre {
+    margin: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Tailwind v4's preflight resets buttons to `cursor: default`. Being in the base layer, this
+     yields to any utility, so `disabled:cursor-not-allowed` and friends still win. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Solid, unlike the body's gradients, because Safari fills the space around the page with it: its
+     bars, overscroll, and the iPhone Duo's control strip, where pages cannot draw. */
+  html {
+    background-color: var(--background);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      radial-gradient(1200px 600px at 20% -10%, oklch(0.92 0.06 264 / 35%), transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, oklch(0.9 0.08 200 / 25%), transparent 55%);
+  }
+  .dark body {
+    background-image:
+      radial-gradient(1200px 600px at 20% -10%, oklch(0.55 0.18 264 / 22%), transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, oklch(0.6 0.16 200 / 14%), transparent 55%);
+  }
+
+  ::selection {
+    background: oklch(0.72 0.14 264 / 35%);
+  }
+  .dark ::selection {
+    background: oklch(0.75 0.16 264 / 35%);
+  }
+}

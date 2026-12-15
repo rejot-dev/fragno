@@ -1,5 +1,5 @@
-import { Button } from "@fragno-private/design-system/controls/button";
 import { BackofficeApiRequestError } from "@leyway/api/v0/client";
+import { Button } from "@leyway/design-system/controls/button";
 import { env } from "cloudflare:workers";
 import { Form, Link, redirect, useNavigation } from "react-router";
 

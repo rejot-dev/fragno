@@ -1,13 +1,13 @@
-import { IconButton } from "@fragno-private/design-system/controls/button";
+import type { IntegrationConnection, IntegrationOverview } from "@leyway/api/v0/integrations";
+import { IconButton } from "@leyway/design-system/controls/button";
 import {
   SourceCatalog,
   type SourceCatalogItem,
-} from "@fragno-private/design-system/controls/source-catalog";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { Icon, type IconName } from "@fragno-private/design-system/icon";
-import { BackofficeBreadcrumbBar } from "@fragno-private/design-system/navigation/breadcrumb-bar";
-import type { IntegrationConnection, IntegrationOverview } from "@leyway/api/v0/integrations";
+} from "@leyway/design-system/controls/source-catalog";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { Icon, type IconName } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { Suspense, useEffect, useRef } from "react";
 import {
   Await,
@@ -499,10 +499,12 @@ export default function BackofficeIntegrationsConnect({
   const { selectedScope, catalog } = loaderData;
   return (
     <>
-      <BackofficeBreadcrumbBar
+      <BackofficeTabHeader
         trail={[]}
-        current={{ label: "Integrations", siblings: null }}
+        items={[{ id: "integrations", label: "Integrations", icon: null, siblings: null }]}
+        ariaLabel="Breadcrumb"
         trailing={null}
+        options={null}
       />
       <div className={`${backofficePageBodyClassName} flex flex-col gap-space-200`}>
         <h1 className="sr-only">Connect a source in {selectedScope.label}</h1>

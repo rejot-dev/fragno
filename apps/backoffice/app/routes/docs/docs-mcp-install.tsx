@@ -1,5 +1,5 @@
-import { PillLabel, pillClassName } from "@fragno-private/design-system/controls/pill-button";
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
+import { PillLabel, pillClassName } from "@leyway/design-system/controls/pill-button";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 
 // Microsoft's VS Code icon, from code.visualstudio.com/brand, whose guidelines ask for it in its
 // own blue everywhere.

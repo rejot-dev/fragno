@@ -1,7 +1,7 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { Button } from "@fragno-private/design-system/controls/button";
-import { AuthorizationScreen } from "@fragno-private/design-system/layout/authorization-screen";
+import { Button } from "@leyway/design-system/controls/button";
+import { AuthorizationScreen } from "@leyway/design-system/layout/authorization-screen";
 import {
   Form,
   data,

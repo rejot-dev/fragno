@@ -1,4 +1,4 @@
-import { RowList as RowListView } from "@fragno-private/design-system/data/list-row";
+import { RowList as RowListView } from "@leyway/design-system/data/list-row";
 
 import type { ComponentFn } from "@json-render/react";
 

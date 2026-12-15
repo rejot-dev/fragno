@@ -1,15 +1,15 @@
-import { AgentFace } from "@fragno-private/design-system/brand/agent-face";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Icon } from "@fragno-private/design-system/icon";
-import { BottomNavigation } from "@fragno-private/design-system/navigation/navigation";
+import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
+import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { Button } from "@leyway/design-system/controls/button";
+import { Icon } from "@leyway/design-system/icon";
+import { BottomNavigation } from "@leyway/design-system/navigation/navigation";
 import {
   BottomNavigationButton,
   BottomNavigationItem,
   SidebarNavigationItem,
   type NavigationItem,
-} from "@fragno-private/design-system/navigation/navigation-item";
-import { Sheet, SheetSection } from "@fragno-private/design-system/overlays/sheet";
-import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
+} from "@leyway/design-system/navigation/navigation-item";
+import { Sheet, SheetSection } from "@leyway/design-system/overlays/sheet";
 import { useState } from "react";
 import { useLocation } from "react-router";
 

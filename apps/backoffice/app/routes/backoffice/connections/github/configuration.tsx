@@ -1,6 +1,6 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { FormContainer } from "@fragno-private/design-system/forms/form-container";
 import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { FormContainer } from "@leyway/design-system/forms/form-container";
 import { useEffect } from "react";
 import {
   Form,

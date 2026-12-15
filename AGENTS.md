@@ -17,8 +17,8 @@ find the optimal API for our users.
 
 ## Components
 
-Add UI components to the private design system package (`packages-private/design-system`,
-`@fragno-private/design-system`) when they are reusable or need to be designed in Storybook,
+Add UI components to the design system package (`packages/design-system`,
+`@leyway/design-system`) when they are reusable or need to be designed in Storybook,
 including landing page sections. Move an existing component there when Storybook work needs it.
 Components that depend on Backoffice runtime data or routes stay in `apps/backoffice`.
 
@@ -28,7 +28,7 @@ Always use the design system's spacing system for margin, padding, gap, and spac
 Backoffice, Bookkeeping, and every package on the design system's theme. Never use numeric Tailwind
 spacing (`p-4`, `mt-2.5`, `gap-6`): the theme's `--spacing` unit is 3.2px, so those land between
 pixels. The `design-system-spacing/use-spacing-scale` lint rule rejects them. The tokens are defined
-in `packages-private/design-system/src/theme.css` and shown in Storybook under Foundations → Spacing.
+in `packages/design-system/src/theme.css` and shown in Storybook under Foundations → Spacing.
 
 - **Layout tokens first**, named for what the space is for. They grow at `sm` and `lg`:
   - `page`: the content column's inline padding (`px-page`).

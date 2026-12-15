@@ -1,5 +1,5 @@
-import { type Locale, useLocale } from "@fragno-private/design-system/i18n/locale";
-import { Icon } from "@fragno-private/design-system/icon";
+import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
+import { Icon } from "@leyway/design-system/icon";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 
 const CONFIRMATION_MS = 1_500;

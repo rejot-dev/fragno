@@ -1,4 +1,4 @@
-import { isLocale, LOCALE_COOKIE, type Locale } from "@fragno-private/design-system/i18n/locale";
+import { isLocale, LOCALE_COOKIE, type Locale } from "@leyway/design-system/i18n/locale";
 
 /**
  * The language to show a visitor whose URL names none: the one they chose with the switcher, else

@@ -1,4 +1,4 @@
-import type { Locale } from "@fragno-private/design-system/i18n/locale";
+import type { Locale } from "@leyway/design-system/i18n/locale";
 import type { MDXContent } from "mdx/types";
 
 import dashboardEn from "../../../content/docs/en/dashboard.mdx";

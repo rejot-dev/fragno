@@ -1,9 +1,9 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Input } from "@fragno-private/design-system/controls/input";
-import { Select } from "@fragno-private/design-system/controls/select";
-import { Callout } from "@fragno-private/design-system/feedback/callout";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Input } from "@leyway/design-system/controls/input";
+import { Select } from "@leyway/design-system/controls/select";
+import { Callout } from "@leyway/design-system/feedback/callout";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import {
   SurfaceCard,
   SurfaceFacts,
@@ -12,7 +12,7 @@ import {
   SurfaceSection,
   SurfaceTable,
   SurfaceTableRow,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { Form, Link, redirect, useNavigation, useOutletContext } from "react-router";
 
 import { describeTransaction } from "../../workers/books/banking/detail";

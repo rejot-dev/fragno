@@ -1,4 +1,4 @@
-import { ActionItem } from "@fragno-private/design-system/controls/action-item";
+import { ActionItem } from "@leyway/design-system/controls/action-item";
 import { useEffect, useState, type ReactNode } from "react";
 import { Form } from "react-router";
 

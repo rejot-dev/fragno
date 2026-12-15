@@ -1,7 +1,7 @@
 import { useMarkdownText } from "@fragno-private/backoffice-ui/markdown-text";
-import { AgentProfile } from "@fragno-private/design-system/agents/agent-profile";
-import { AgentSkillList } from "@fragno-private/design-system/agents/agent-skill-list";
 import type { PiAgentDefinition } from "@leyway/api/v0/pi";
+import { AgentProfile } from "@leyway/design-system/agents/agent-profile";
+import { AgentSkillList } from "@leyway/design-system/agents/agent-skill-list";
 import { useEffect, useState } from "react";
 
 import { piDefinedAgentModel } from "@/fragno/pi/agent/agent-definitions";

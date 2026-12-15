@@ -1,7 +1,7 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { CopyButton } from "@fragno-private/design-system/controls/copy-button";
-import { BackofficeStatusLight } from "@fragno-private/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfaceFacts,
   SurfacePanel,
@@ -9,7 +9,7 @@ import {
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { useLoaderData, useLocation } from "react-router";
 
 import { buildAccessCodeSignUpUrl } from "@/fragno/access-codes/access-code";

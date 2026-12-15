@@ -1,4 +1,4 @@
-import { Button } from "@fragno-private/design-system/controls/button";
+import { Button } from "@leyway/design-system/controls/button";
 import { useState } from "react";
 
 import { authClient } from "./auth-client";

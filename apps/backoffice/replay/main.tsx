@@ -1,10 +1,10 @@
 // The universe replay app: Backoffice's universe panel, drawing organizations recorded from a Leyway
 // server by `universe-replay:capture`. vite.replay.config.ts serves it, and the recordings.
 import "./replay.css";
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { BackofficeDownloadState } from "@fragno-private/design-system/feedback/download-state";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { BackofficeDownloadState } from "@leyway/design-system/feedback/download-state";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { StrictMode, Suspense, use, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 

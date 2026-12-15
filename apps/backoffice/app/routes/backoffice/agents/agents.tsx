@@ -2,10 +2,10 @@ import {
   AgentRosterAssistant,
   AgentRosterGroup,
   type AgentRosterAgent,
-} from "@fragno-private/design-system/agents/agent-roster";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { BackofficeBreadcrumbBar } from "@fragno-private/design-system/navigation/breadcrumb-bar";
+} from "@leyway/design-system/agents/agent-roster";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 
 import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
 import {
@@ -50,10 +50,12 @@ export default function BackofficeAgents({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <h1 className="sr-only">Agents for {selectedScope.label}</h1>
-      <BackofficeBreadcrumbBar
+      <BackofficeTabHeader
         trail={[]}
-        current={{ label: "Agents", siblings: null }}
+        items={[{ id: "agents", label: "Agents", icon: null, siblings: null }]}
+        ariaLabel="Breadcrumb"
         trailing={null}
+        options={null}
       />
       <div className={backofficePageBodyClassName}>
         {hasAgents ? (

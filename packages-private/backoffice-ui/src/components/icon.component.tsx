@@ -1,4 +1,4 @@
-import { Icon as IconView } from "@fragno-private/design-system/icon";
+import { Icon as IconView } from "@leyway/design-system/icon";
 
 import type { ComponentFn } from "@json-render/react";
 

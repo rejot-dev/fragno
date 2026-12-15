@@ -1,5 +1,5 @@
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
 
 import { useBoundProp, type ComponentFn } from "@json-render/react";
 

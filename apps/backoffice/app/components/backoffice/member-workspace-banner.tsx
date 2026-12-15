@@ -1,5 +1,5 @@
-import { backofficePageColumnClassName } from "@fragno-private/design-system/navigation/tab-header";
 import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
+import { backofficePageColumnClassName } from "@leyway/design-system/navigation/tab-header";
 import { Link } from "react-router";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";

@@ -1,5 +1,5 @@
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import { useMemo } from "react";
 import { useOutletContext, useRevalidator } from "react-router";
 

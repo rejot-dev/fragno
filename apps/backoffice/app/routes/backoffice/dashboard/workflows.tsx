@@ -1,15 +1,15 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { cn } from "@fragno-private/design-system/cn";
-import { formatRelativeTime } from "@fragno-private/design-system/data/relative-time";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { Icon } from "@fragno-private/design-system/icon";
+import { cn } from "@leyway/design-system/cn";
+import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { Icon } from "@leyway/design-system/icon";
 import {
   WorkflowHealth,
   WorkflowRunStatusLight,
   type WorkflowHealthFilter,
   type WorkflowHealthPaths,
-} from "@fragno-private/design-system/workflow-runs/workflow-health";
+} from "@leyway/design-system/workflow-runs/workflow-health";
 import { Suspense, use, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 

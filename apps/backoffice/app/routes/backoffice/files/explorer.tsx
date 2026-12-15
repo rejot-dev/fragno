@@ -1,6 +1,6 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { ClientOnly } from "@fragno-private/design-system/client-only";
 import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
+import { ClientOnly } from "@leyway/design-system/client-only";
 import { Suspense, use, useMemo } from "react";
 import { useLoaderData, useOutletContext } from "react-router";
 

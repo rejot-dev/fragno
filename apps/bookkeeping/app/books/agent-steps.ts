@@ -1,6 +1,6 @@
-import type { ChatCodemodeCallSubject } from "@fragno-private/design-system/agents/chat-codemode-step";
-import type { IconName } from "@fragno-private/design-system/icon";
 import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
+import type { ChatCodemodeCallSubject } from "@leyway/design-system/agents/chat-codemode-step";
+import type { IconName } from "@leyway/design-system/icon";
 import { z } from "zod";
 
 import { BOOKKEEPING_CONNECTION_ID } from "../../workers/backoffice/connection";

@@ -1,5 +1,5 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Callout } from "@fragno-private/design-system/feedback/callout";
+import { Button } from "@leyway/design-system/controls/button";
+import { Callout } from "@leyway/design-system/feedback/callout";
 import { env } from "cloudflare:workers";
 import { useState } from "react";
 import { Form, redirect } from "react-router";

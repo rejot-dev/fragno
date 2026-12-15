@@ -1,12 +1,9 @@
 import { NotificationEventDetails } from "@fragno-private/backoffice-chat/extensions";
 import { ResultContent } from "@fragno-private/backoffice-chat/tools/result-content";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
-import {
-  ChatEventDisclosure,
-  ChatEventLink,
-} from "@fragno-private/design-system/agents/chat-divider";
 import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
 import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
+import { ChatEventDisclosure, ChatEventLink } from "@leyway/design-system/agents/chat-divider";
 
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";

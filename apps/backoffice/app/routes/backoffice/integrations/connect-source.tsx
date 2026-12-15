@@ -1,6 +1,6 @@
-import { ActionItem, ActionItemLink } from "@fragno-private/design-system/controls/action-item";
-import { InlineAlert } from "@fragno-private/design-system/feedback/inline-alert";
 import type { IntegrationOverview, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { ActionItem, ActionItemLink } from "@leyway/design-system/controls/action-item";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { useEffect } from "react";
 import {
   Form,

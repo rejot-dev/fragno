@@ -4,7 +4,7 @@ import {
   type ToolResultMessage,
 } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
 import type { BackofficeUiParseResult } from "@fragno-private/backoffice-ui/result";
-import { ScrollablePre } from "@fragno-private/design-system/data/scrollable-pre";
+import { ScrollablePre } from "@leyway/design-system/data/scrollable-pre";
 
 import { MessageImage } from "../messages/markdown";
 import { RawValueDisclosure, ResultContent } from "./result-content";

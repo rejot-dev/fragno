@@ -25,16 +25,16 @@ import {
   type PiEntryPageReader,
 } from "@fragno-private/backoffice-conversation/projection/transcript";
 import { MarkdownTextProvider } from "@fragno-private/backoffice-ui/markdown-text";
-import { ChatActivityStep } from "@fragno-private/design-system/agents/chat-activity";
-import { ChatMessageAttachments } from "@fragno-private/design-system/agents/chat-attachment";
+import { ChatActivityStep } from "@leyway/design-system/agents/chat-activity";
+import { ChatMessageAttachments } from "@leyway/design-system/agents/chat-attachment";
 import {
   ChatPromptField,
   ChatStartFooter,
   ChatStartPanel,
   ChatStartSuggestions,
-} from "@fragno-private/design-system/agents/chat-start";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { PaneMessage, PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
+} from "@leyway/design-system/agents/chat-start";
+import { Button } from "@leyway/design-system/controls/button";
+import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import {
   useCallback,
   useEffect,

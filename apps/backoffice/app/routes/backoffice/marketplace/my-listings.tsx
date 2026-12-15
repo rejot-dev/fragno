@@ -1,10 +1,10 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Select } from "@fragno-private/design-system/controls/select";
 import {
   marketplaceVisibilitySchema,
   type MarketplaceVisibility,
 } from "@leyway/api/v0/marketplace";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { Select } from "@leyway/design-system/controls/select";
 import { Form, Link } from "react-router";
 
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";

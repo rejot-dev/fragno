@@ -1,19 +1,19 @@
-import type {
-  OrchestrationEvent,
-  OrchestrationGraph,
-  OrchestrationRoute,
-  OrchestrationSource,
-} from "@fragno-private/design-system/orchestration/orchestration-graph-model";
-import type {
-  OrchestrationForward as UniverseForward,
-  OrchestrationUniverse,
-  OrchestrationUniverseScopeStatus,
-} from "@fragno-private/design-system/orchestration/orchestration-universe-model";
 import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
 import {
   backofficeScopePathSegment,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
+import type {
+  OrchestrationEvent,
+  OrchestrationGraph,
+  OrchestrationRoute,
+  OrchestrationSource,
+} from "@leyway/design-system/orchestration/orchestration-graph-model";
+import type {
+  OrchestrationForward as UniverseForward,
+  OrchestrationUniverse,
+  OrchestrationUniverseScopeStatus,
+} from "@leyway/design-system/orchestration/orchestration-universe-model";
 
 import { scopeIdentity } from "@/fragno/automation/forward-accepts";
 import type { ProjectWiring } from "@/fragno/automation/project-wiring";

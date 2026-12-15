@@ -1,4 +1,4 @@
-import { LoadingLine } from "@fragno-private/design-system/feedback/loading-bar";
+import { LoadingLine } from "@leyway/design-system/feedback/loading-bar";
 import { useNavigation } from "react-router";
 
 /**

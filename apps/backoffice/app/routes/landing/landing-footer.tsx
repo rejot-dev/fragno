@@ -1,13 +1,9 @@
-import { LeywayLockup } from "@fragno-private/design-system/brand/leyway-lockup";
-import discordUrl from "@fragno-private/design-system/connection-icons/discord.svg?url";
-import githubUrl from "@fragno-private/design-system/connection-icons/github.svg?url";
-import xUrl from "@fragno-private/design-system/connection-icons/x.svg?url";
-import { useLanguageOptions } from "@fragno-private/design-system/i18n/language-options";
-import {
-  type Locale,
-  useLocale,
-  useLocalizedPath,
-} from "@fragno-private/design-system/i18n/locale";
+import { LeywayLockup } from "@leyway/design-system/brand/leyway-lockup";
+import discordUrl from "@leyway/design-system/connection-icons/discord.svg?url";
+import githubUrl from "@leyway/design-system/connection-icons/github.svg?url";
+import xUrl from "@leyway/design-system/connection-icons/x.svg?url";
+import { useLanguageOptions } from "@leyway/design-system/i18n/language-options";
+import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/i18n/locale";
 import { Link } from "react-router";
 
 // Like the header's links, these rest a shade softer than the ink and brighten to it on hover.

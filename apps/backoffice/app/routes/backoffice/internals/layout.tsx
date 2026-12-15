@@ -1,5 +1,5 @@
-import { BackofficeTabHeader } from "@fragno-private/design-system/navigation/tab-header";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { Outlet, useLocation, useOutletContext } from "react-router";
 
 import {
@@ -62,8 +62,10 @@ export default function BackofficeInternalsLayout({ loaderData }: Route.Componen
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Internals</h1>
       <BackofficeTabHeader
+        trail={[]}
         items={INTERNALS_TABS.map((tab) => ({
           id: tab.id,
+          icon: null,
           label: tab.label,
           to: `${basePath}${tab.path}`,
           active:

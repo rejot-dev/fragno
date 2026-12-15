@@ -1,9 +1,9 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { TextArea } from "@fragno-private/design-system/controls/text-area";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
-import { SurfaceCard, SurfacePanelBody } from "@fragno-private/design-system/layout/surface-panel";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { TextArea } from "@leyway/design-system/controls/text-area";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
+import { SurfaceCard, SurfacePanelBody } from "@leyway/design-system/layout/surface-panel";
 import { env } from "cloudflare:workers";
 import { Form, Link, useNavigation } from "react-router";
 import { z } from "zod";

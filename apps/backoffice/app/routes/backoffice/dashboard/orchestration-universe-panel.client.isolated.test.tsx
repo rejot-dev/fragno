@@ -2,8 +2,8 @@
 
 import { afterEach, assert, beforeEach, test, vi } from "vitest";
 
-import type { OrchestrationGraph } from "@fragno-private/design-system/orchestration/orchestration-graph-model";
-import type { OrchestrationUniverse } from "@fragno-private/design-system/orchestration/orchestration-universe-model";
+import type { OrchestrationGraph } from "@leyway/design-system/orchestration/orchestration-graph-model";
+import type { OrchestrationUniverse } from "@leyway/design-system/orchestration/orchestration-universe-model";
 
 import { cleanup, render, screen } from "@testing-library/react";
 
@@ -39,7 +39,7 @@ vi.mock("./scope-orchestration-graph", () => ({
     (replica && graphReads.get(replica)) ?? { status: "loading" },
 }));
 // The universe's drawing is the design system's; this names the planets it was given.
-vi.mock("@fragno-private/design-system/orchestration/orchestration-universe", () => ({
+vi.mock("@leyway/design-system/orchestration/orchestration-universe", () => ({
   OrchestrationUniverseGraph: ({ universe }: { universe: OrchestrationUniverse }) => (
     <ul>
       {universe.scopes.map((scope) => (

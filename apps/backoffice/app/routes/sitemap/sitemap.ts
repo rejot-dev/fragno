@@ -1,6 +1,6 @@
-import { LOCALES, localizedPath } from "@fragno-private/design-system/i18n/locale";
-import { LANDING_CASES } from "@fragno-private/design-system/landing/cases";
 import { MARKETPLACE_MAX_PAGE_SIZE } from "@leyway/api/v0/marketplace";
+import { LOCALES, localizedPath } from "@leyway/design-system/i18n/locale";
+import { LANDING_CASES } from "@leyway/design-system/landing/cases";
 
 import type { MarketplaceCommands } from "@/backoffice-runtime/object-registry";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";

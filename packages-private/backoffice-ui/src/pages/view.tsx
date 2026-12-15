@@ -1,6 +1,6 @@
-import { Callout } from "@fragno-private/design-system/feedback/callout";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { Callout } from "@leyway/design-system/feedback/callout";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { Component, useEffect, useLayoutEffect, useMemo, type ReactNode } from "react";
 
 import { createStateStore } from "@json-render/react";

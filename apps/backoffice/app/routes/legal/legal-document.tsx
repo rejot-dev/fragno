@@ -1,8 +1,8 @@
 import "./legal-document.css";
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { LocaleProvider } from "@fragno-private/design-system/i18n/locale";
-import { LandingHeader } from "@fragno-private/design-system/layout/landing-header";
+import { LocaleProvider } from "@leyway/design-system/i18n/locale";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { Link } from "react-router";
 import rehypeSlug from "rehype-slug";
 import { type Components, defaultRehypePlugins, Streamdown } from "streamdown";

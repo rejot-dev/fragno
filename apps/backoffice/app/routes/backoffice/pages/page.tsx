@@ -1,11 +1,11 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import type { PageDefinition, PageLoad } from "@fragno-private/backoffice-ui/pages/definition";
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import { Button } from "@fragno-private/design-system/controls/button";
-import { Callout } from "@fragno-private/design-system/feedback/callout";
-import { PaneSpinner } from "@fragno-private/design-system/feedback/pane-message";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
 import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { Button } from "@leyway/design-system/controls/button";
+import { Callout } from "@leyway/design-system/feedback/callout";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import { data, useRevalidator, type ShouldRevalidateFunctionArgs } from "react-router";
 

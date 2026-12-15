@@ -6,8 +6,8 @@ import {
   SelectorMenuOption,
   SelectorMenuPopup,
   SelectorMenuTrigger,
-} from "@fragno-private/design-system/controls/selector-menu";
-import { SheetOption, SheetSection } from "@fragno-private/design-system/overlays/sheet";
+} from "@leyway/design-system/controls/selector-menu";
+import { SheetOption, SheetSection } from "@leyway/design-system/overlays/sheet";
 import { Suspense, use, type ReactNode } from "react";
 import { useLocation } from "react-router";
 

@@ -1,6 +1,6 @@
-import { ButtonLink } from "@fragno-private/design-system/controls/button";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import { env } from "cloudflare:workers";
 
 import { requireOperator } from "../organizations/access.server";

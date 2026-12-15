@@ -1,8 +1,8 @@
-import { Button, ButtonLink } from "@fragno-private/design-system/controls/button";
-import { Field } from "@fragno-private/design-system/controls/field";
-import { FileInput } from "@fragno-private/design-system/controls/file-input";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
-import { PageHeading } from "@fragno-private/design-system/layout/page-heading";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Field } from "@leyway/design-system/controls/field";
+import { FileInput } from "@leyway/design-system/controls/file-input";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { PageHeading } from "@leyway/design-system/layout/page-heading";
 import {
   SurfaceCard,
   SurfaceFacts,
@@ -11,7 +11,7 @@ import {
   SurfaceSection,
   SurfaceTable,
   SurfaceTableRow,
-} from "@fragno-private/design-system/layout/surface-panel";
+} from "@leyway/design-system/layout/surface-panel";
 import { Form, Link, useNavigation, useOutletContext } from "react-router";
 import { z } from "zod";
 

@@ -1,7 +1,7 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { ClientOnly } from "@fragno-private/design-system/client-only";
-import { BackofficeDownloadState } from "@fragno-private/design-system/feedback/download-state";
-import { BackofficeSystemState } from "@fragno-private/design-system/feedback/system-state";
+import { ClientOnly } from "@leyway/design-system/client-only";
+import { BackofficeDownloadState } from "@leyway/design-system/feedback/download-state";
+import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { Fragment, Suspense, use, type ReactNode } from "react";
 
 import { backofficeResolvedScopeId } from "@/backoffice-runtime/resolved-scope";

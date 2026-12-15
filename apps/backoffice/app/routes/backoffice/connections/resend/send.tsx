@@ -1,5 +1,5 @@
-import { Button } from "@fragno-private/design-system/controls/button";
-import { FormContainer } from "@fragno-private/design-system/forms/form-container";
+import { Button } from "@leyway/design-system/controls/button";
+import { FormContainer } from "@leyway/design-system/forms/form-container";
 import { useEffect, useRef } from "react";
 import { useFetcher, useOutletContext } from "react-router";
 

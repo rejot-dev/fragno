@@ -1,5 +1,5 @@
 import { normalizePiContent } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
-import { formatActivityDuration } from "@fragno-private/design-system/agents/chat-activity";
+import { formatActivityDuration } from "@leyway/design-system/agents/chat-activity";
 
 import { formatJson, formatResultValue, getCodeArgument } from "../tools/tool-arguments";
 import { toolCallPresentation } from "../tools/tool-call";

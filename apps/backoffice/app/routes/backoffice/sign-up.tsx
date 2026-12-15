@@ -1,14 +1,14 @@
-import "@fragno-private/design-system/components.css";
+import "@leyway/design-system/components.css";
 
-import { Field } from "@fragno-private/design-system/controls/field";
-import { Input } from "@fragno-private/design-system/controls/input";
+import { Field } from "@leyway/design-system/controls/field";
+import { Input } from "@leyway/design-system/controls/input";
 import {
   PillArrow,
   PillButton,
   PillButtonLink,
   PillLabel,
-} from "@fragno-private/design-system/controls/pill-button";
-import { type Locale, LocaleProvider, useLocale } from "@fragno-private/design-system/i18n/locale";
+} from "@leyway/design-system/controls/pill-button";
+import { type Locale, LocaleProvider, useLocale } from "@leyway/design-system/i18n/locale";
 import { useState } from "react";
 import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import { z } from "zod";
