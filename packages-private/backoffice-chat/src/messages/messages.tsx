@@ -6,7 +6,7 @@ import {
   type PiUserMessageMetadata,
 } from "@fragno-private/backoffice-conversation/projection/assistant-runtime";
 import { useMarkdownText } from "@fragno-private/backoffice-ui/markdown-text";
-import type { CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
+import { codemodeRunKey, type CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
 import type {
   PiAgentNotification,
   PiNotificationReference,
@@ -217,7 +217,7 @@ export function AssistantMessage({
       // A run shown more than once in a turn is one card, after the work that showed it last.
       workflowRuns: lastShownRuns(
         segment.tools.flatMap((tool) => tool.presentation.codemodeDetails?.runs ?? []),
-      ).filter((run) => callIds.has(lastShowing.get(run.instanceId) ?? "")),
+      ).filter((run) => callIds.has(lastShowing.get(codemodeRunKey(run)) ?? "")),
     };
   });
   const lastShown = shownTurn.at(-1);
@@ -298,7 +298,7 @@ export function AssistantMessage({
                 {WorkflowRun === null
                   ? null
                   : segment.workflowRuns.map((run) => (
-                      <WorkflowRun key={run.instanceId} run={run} />
+                      <WorkflowRun key={codemodeRunKey(run)} run={run} />
                     ))}
                 {ToolCallFollowUps === null
                   ? null
@@ -328,12 +328,12 @@ function turnTools(steps: readonly AgentTurnStep[]) {
   );
 }
 
-/** The tool call that showed each run last, by run instance. */
+/** The tool call that showed each run last, by `codemodeRunKey`. */
 function runsLastShowing(tools: readonly TurnTool[]) {
   const last = new Map<string, string>();
   for (const tool of tools) {
     for (const run of tool.presentation.codemodeDetails?.runs ?? []) {
-      last.set(run.instanceId, tool.part.toolCallId);
+      last.set(codemodeRunKey(run), tool.part.toolCallId);
     }
   }
   return last;
@@ -343,8 +343,8 @@ function runsLastShowing(tools: readonly TurnTool[]) {
 function lastShownRuns(runs: readonly CodemodeRun[]) {
   const last = new Map<string, CodemodeRun>();
   for (const run of runs) {
-    last.delete(run.instanceId);
-    last.set(run.instanceId, run);
+    last.delete(codemodeRunKey(run));
+    last.set(codemodeRunKey(run), run);
   }
   return [...last.values()];
 }

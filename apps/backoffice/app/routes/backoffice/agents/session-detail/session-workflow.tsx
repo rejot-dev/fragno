@@ -1,6 +1,10 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { pendingWaitEventTypes } from "@fragno-dev/workflows/pending-waits";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import {
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { ChatEventLink } from "@leyway/design-system/agents/chat-divider";
 import {
   ChatWorkflow,
@@ -20,11 +24,14 @@ import {
   type ReactNode,
 } from "react";
 
-import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
+import {
+  backofficeRuntimeScopeFromResolvedScope,
+  type BackofficeResolvedScope,
+} from "@/backoffice-runtime/resolved-scope";
 import { terminateBackofficeWorkflowRun } from "@/backoffice-ui/workflow-events.client";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { WorkflowRunGeneratedInterface } from "@/components/backoffice/workflow-run-generated-interface";
-import { useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
+import { useScopeAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { useWorkflowRunRecords } from "@/routes/backoffice/automations/script-view/use-script-workflow-runs";
 import {
   latestWorkflowRunGeneratedUi,
@@ -48,7 +55,8 @@ import {
 type SessionRun = {
   /** Stays with the card while its element changes, such as when it turns into a link. */
   cardId: string;
-  instanceId: string;
+  /** The run's scope and instance: runs in different scopes may share an instance ID. */
+  runKey: string;
   name: string;
   /** The step whose interface waits for the reader; null while the run does not ask. */
   inputStep: string | null;
@@ -59,11 +67,13 @@ type SessionRun = {
 };
 
 type SessionWorkflows = {
+  /** The scope the runs are in. */
+  resolvedScope: BackofficeResolvedScope;
   /** The scope's Automations replica, which runs are read from; null until it opens. */
   replica: LofiSqliteClient | null;
   /** Why the replica's synchronization fails now, which explains a run that has not arrived. */
   replicaError: string | null;
-  /** Each run's newest card, keyed by instance id. */
+  /** Each run's newest card in the thread, whichever scope it ran in, keyed by `sessionRunKey`. */
   runs: ReadonlyMap<string, SessionRun>;
   /** Puts a card in the thread, or takes it out with null. */
   setCard: (cardId: string, run: SessionRun | null) => void;
@@ -71,8 +81,25 @@ type SessionWorkflows = {
 
 const SessionWorkflowsContext = createContext<SessionWorkflows | null>(null);
 
-export function SessionWorkflowsProvider({ children }: { children: ReactNode }) {
-  const { replica, syncError } = useCurrentAutomationReplica();
+/** Names a run in the thread: its scope, then its instance. */
+function sessionRunKey(scope: BackofficeContextScope, instanceId: string) {
+  return JSON.stringify([backofficeScopePathSegment(scope), instanceId]);
+}
+
+/**
+ * The runs of one scope that a thread shows: the agent's own, or, inside it, those of a run its work
+ * started in another scope, which that scope's replica serves. The thread's cards are one list, so
+ * a run in another scope also leads to its newest card.
+ */
+export function SessionWorkflowsProvider({
+  resolvedScope,
+  automation: { replica, syncError },
+  children,
+}: {
+  resolvedScope: BackofficeResolvedScope;
+  automation: { replica: LofiSqliteClient | null; syncError: string | null };
+  children: ReactNode;
+}) {
   const [cards, setCards] = useState<ReadonlyMap<string, SessionRun>>(() => new Map());
   const setCard = useCallback((cardId: string, run: SessionRun | null) => {
     setCards((current) => {
@@ -88,10 +115,13 @@ export function SessionWorkflowsProvider({ children }: { children: ReactNode }) 
       return next;
     });
   }, []);
-  const runs = useMemo(() => newestCards(cards), [cards]);
+  const ownRuns = useMemo(() => newestCards(cards), [cards]);
+  const thread = useContext(SessionWorkflowsContext);
+  const runs = thread?.runs ?? ownRuns;
+  const putCard = thread?.setCard ?? setCard;
   const value = useMemo(
-    () => ({ replica, replicaError: syncError, runs, setCard }),
-    [replica, syncError, runs, setCard],
+    () => ({ resolvedScope, replica, replicaError: syncError, runs, setCard: putCard }),
+    [resolvedScope, replica, syncError, runs, putCard],
   );
   return (
     <SessionWorkflowsContext.Provider value={value}>{children}</SessionWorkflowsContext.Provider>
@@ -102,12 +132,12 @@ export function SessionWorkflowsProvider({ children }: { children: ReactNode }) 
 function newestCards(cards: ReadonlyMap<string, SessionRun>) {
   const newest = new Map<string, SessionRun>();
   for (const run of cards.values()) {
-    const current = newest.get(run.instanceId);
+    const current = newest.get(run.runKey);
     if (
       current === undefined ||
       current.card.compareDocumentPosition(run.card) & Node.DOCUMENT_POSITION_FOLLOWING
     ) {
-      newest.set(run.instanceId, run);
+      newest.set(run.runKey, run);
     }
   }
   return newest;
@@ -122,9 +152,11 @@ function useSessionWorkflows() {
 }
 
 /** The run's card when it is in the thread; null while it is not, such as in unloaded history. */
-export function useSessionRun(instanceId: string | null): SessionRun | null {
+export function useSessionRun(
+  run: { scope: BackofficeContextScope; instanceId: string } | null,
+): SessionRun | null {
   const { runs } = useSessionWorkflows();
-  return instanceId === null ? null : (runs.get(instanceId) ?? null);
+  return run === null ? null : (runs.get(sessionRunKey(run.scope, run.instanceId)) ?? null);
 }
 
 /**
@@ -132,15 +164,41 @@ export function useSessionRun(instanceId: string | null): SessionRun | null {
  * every interface its steps produced, and the output it ended with. Once the run is shown again
  * further down, this card leads there instead.
  */
-export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference }) {
+export function SessionWorkflow({
+  run: reference,
+  absent,
+  inThread,
+  finished,
+  onFinished,
+}: {
+  run: WorkflowRunReference;
+  /** What stands in for a run the replica does not have. */
+  absent: ReactNode;
+  /**
+   * Whether the rest of the thread leads to this card. A completion's own card does not: the
+   * completion leads to a card elsewhere when there is one, and would otherwise find its own.
+   */
+  inThread: boolean;
+  /** The run as it finished, read before its replica was released; null to read it live. */
+  finished: AutomationWorkflowRun | null;
+  /** Called once the live run can change no more; null where no one asks. */
+  onFinished: ((run: AutomationWorkflowRun) => void) | null;
+}) {
   const cardId = useId();
-  const { replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
-  const { resolvedScope } = useCurrentBackofficeContext();
+  const { resolvedScope, replica, replicaError, runs, setCard: putCard } = useSessionWorkflows();
+  const runtimeScope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);
+  const runKey = sessionRunKey(runtimeScope, reference.instanceId);
   const records = useWorkflowRunRecords({
     replica,
-    selector: { type: "instance", ...reference },
+    selector: finished === null ? { type: "instance", ...reference } : null,
   });
-  const run = records.instances[0] ?? null;
+  const run = finished ?? records.instances[0] ?? null;
+  const finishedLive = finished === null && run !== null && changesNoMore(run) ? run : null;
+  useEffect(() => {
+    if (finishedLive !== null && onFinished !== null) {
+      onFinished(finishedLive);
+    }
+  }, [finishedLive, onFinished]);
   const steps = useMemo(() => (run === null ? [] : orderedSteps(run)), [run]);
   const timeline = useWorkflowRunTimelineProjection(run);
   // A replica can open, or have caught up, and still serve nothing, as while a frozen page holds its
@@ -174,12 +232,12 @@ export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference 
   const visible = useVisible(card);
   const inputStep = status.kind === "waiting-for-input" ? status.step : null;
   useEffect(() => {
-    if (card === null) {
+    if (card === null || !inThread) {
       return undefined;
     }
     putCard(cardId, {
       cardId,
-      instanceId: reference.instanceId,
+      runKey,
       name,
       inputStep,
       visible,
@@ -193,16 +251,16 @@ export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference 
     return () => {
       putCard(cardId, null);
     };
-  }, [card, cardId, inputStep, name, putCard, reference.instanceId, visible]);
+  }, [card, cardId, inThread, inputStep, name, putCard, runKey, visible]);
 
-  // The run's row arrives after the tool call returns; until then there is nothing to show.
+  // The run's row arrives after the tool call returns; until then, what stands in for it shows.
   if (run === null && syncError === null && !records.isLoading && replica !== null) {
-    return null;
+    return absent;
   }
 
   // Which card is newest goes by the card rather than its element: turning into a link or back
   // replaces the element before the card registers the new one.
-  const newest = runs.get(reference.instanceId);
+  const newest = runs.get(runKey);
   if (newest !== undefined && newest.cardId !== cardId) {
     return (
       <ChatEventLink
@@ -217,7 +275,6 @@ export function SessionWorkflow({ run: reference }: { run: WorkflowRunReference 
     );
   }
 
-  const runtimeScope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);
   return (
     <ChatWorkflow
       nameTo={null}
@@ -406,6 +463,14 @@ function workflowStatus(
   throw new Error("Unsupported workflow run status.", { cause: run.status satisfies never });
 }
 
+/**
+ * Whether the run can change no more: complete or stopped. An errored run can still change, as
+ * retrying its failed step resumes the same instance.
+ */
+function changesNoMore(run: AutomationWorkflowRun) {
+  return run.status === "complete" || run.status === "terminated";
+}
+
 function stoppable(run: AutomationWorkflowRun) {
   return run.status === "active" || run.status === "waiting" || run.status === "paused";
 }
@@ -441,8 +506,8 @@ function useVisible(element: HTMLElement | null) {
 export function SessionWorkflowInputRequests() {
   const { runs } = useSessionWorkflows();
   const waiting = [...runs]
-    .flatMap(([instanceId, run]) =>
-      run.inputStep !== null && !run.visible ? [{ instanceId, run, step: run.inputStep }] : [],
+    .flatMap(([runKey, run]) =>
+      run.inputStep !== null && !run.visible ? [{ runKey, run, step: run.inputStep }] : [],
     )
     .sort((left, right) =>
       left.run.card.compareDocumentPosition(right.run.card) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -451,14 +516,107 @@ export function SessionWorkflowInputRequests() {
     );
   return (
     <ChatWorkflowInputRequest
-      requests={waiting.map(({ instanceId, run, step }) => ({
-        id: instanceId,
+      requests={waiting.map(({ runKey, run, step }) => ({
+        id: runKey,
         name: run.name,
         step,
       }))}
-      onShow={(instanceId) => {
-        runs.get(instanceId)?.show();
+      onShow={(runKey) => {
+        runs.get(runKey)?.show();
       }}
     />
+  );
+}
+
+/**
+ * The card of a run in another scope than the agent's, such as an organization's project the person
+ * can reach, read from that scope's replica. `unavailable` stands in while the scope is described,
+ * when the person cannot read it, and when its replica lacks the run.
+ */
+export function OtherScopeRun({
+  scope,
+  run,
+  unavailable,
+  inThread,
+}: {
+  scope: BackofficeContextScope;
+  run: WorkflowRunReference;
+  unavailable: ReactNode;
+  /** See `SessionWorkflow`. */
+  inThread: boolean;
+}) {
+  // A complete or stopped run changes no more, so its card shows it as it ended and lets go of its
+  // scope's replica, whose stream then closes, rather than keep a stream per scope open for the tab.
+  // An errored run stays read live: retrying its failed step resumes it.
+  const [finished, setFinished] = useState<{
+    resolvedScope: BackofficeResolvedScope;
+    run: AutomationWorkflowRun;
+  } | null>(null);
+  if (finished !== null) {
+    return (
+      <SessionWorkflowsProvider
+        resolvedScope={finished.resolvedScope}
+        automation={{ replica: null, syncError: null }}
+      >
+        <SessionWorkflow
+          run={run}
+          absent={unavailable}
+          inThread={inThread}
+          finished={finished.run}
+          onFinished={null}
+        />
+      </SessionWorkflowsProvider>
+    );
+  }
+  return (
+    <LiveOtherScopeRun
+      scope={scope}
+      run={run}
+      unavailable={unavailable}
+      inThread={inThread}
+      onFinished={setFinished}
+    />
+  );
+}
+
+/** Another scope's run while it goes on, read live from that scope's replica, which it holds. */
+function LiveOtherScopeRun({
+  scope,
+  run,
+  unavailable,
+  inThread,
+  onFinished,
+}: {
+  scope: BackofficeContextScope;
+  run: WorkflowRunReference;
+  unavailable: ReactNode;
+  inThread: boolean;
+  onFinished: (finished: {
+    resolvedScope: BackofficeResolvedScope;
+    run: AutomationWorkflowRun;
+  }) => void;
+}) {
+  const { resolvedScope, replica, syncError } = useScopeAutomationReplica(scope);
+  const finish = useCallback(
+    (finishedRun: AutomationWorkflowRun) => {
+      if (resolvedScope !== null) {
+        onFinished({ resolvedScope, run: finishedRun });
+      }
+    },
+    [resolvedScope, onFinished],
+  );
+  if (resolvedScope === null) {
+    return unavailable;
+  }
+  return (
+    <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={{ replica, syncError }}>
+      <SessionWorkflow
+        run={run}
+        absent={unavailable}
+        inThread={inThread}
+        finished={null}
+        onFinished={finish}
+      />
+    </SessionWorkflowsProvider>
   );
 }

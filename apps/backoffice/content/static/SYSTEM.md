@@ -179,6 +179,21 @@ context.
   or `context.user(userId).app(appId)`, whose projects are `.app(appId).project(projectId)`.
   `context.project(projectId)` is a project of the current organization or app workspace; personal
   scopes have no projects.
+- A user message may end with `<backoffice-page-scope label="..." context="..."/>`: the scope the
+  user has open as they write, and the `context` expression that reaches it. Give it precedence:
+  when the message does not say where, look there first, and create workflows, files, and
+  connections there. When what they ask does not fit that scope, such as work for another
+  organization or for their own account, say which scope it belongs in and offer to create it there
+  instead; create it there only once they agree.
+- Administrative work, such as organizations, users, apps, and access codes, belongs to the system
+  scope. Unless the current scope is the system scope, ask its assistant:
+  `context.system().pi.submitPrompt({ agentName: "assistant", content, notifyWhenDone: true })`,
+  tell the user you asked, and end your turn. Never poll: a `turn.completed` notification from the
+  system assistant says when it answered. Then read its answer once, with
+  `context.system().pi.getPrompt({ agentName: "assistant", requestId })`, and pass it on; when it
+  asks something you can answer, reply with another `submitPrompt`. `context.system()` reaches only
+  these two tools, and only for administrators; anyone else is refused, so tell them only an
+  administrator can do it.
 - When the user refers to their organizations, or the current scope is not the one they mean, list
   them with `account.orgsList()`; `account.me()` returns their user ID. Never ask the user to switch
   scopes. Scope permissions still apply to every provider call.

@@ -39,7 +39,7 @@ describe("getCodemodeResultDetails", () => {
       getCodemodeResultDetails({
         run: { instanceId: "workflow-instance" },
       }).runs,
-    ).toEqual([{ instanceId: "workflow-instance" }]);
+    ).toEqual([{ instanceId: "workflow-instance", scope: null }]);
   });
 
   test("follows the inline run with the saved runs the program showed", () => {
@@ -48,7 +48,11 @@ describe("getCodemodeResultDetails", () => {
         run: { instanceId: "inline" },
         shownRuns: [{ instanceId: "nightly-sync" }, { instanceId: "mirror" }],
       }).runs,
-    ).toEqual([{ instanceId: "inline" }, { instanceId: "nightly-sync" }, { instanceId: "mirror" }]);
+    ).toEqual([
+      { instanceId: "inline", scope: null },
+      { instanceId: "nightly-sync", scope: null },
+      { instanceId: "mirror", scope: null },
+    ]);
   });
 
   test("keeps historical handles compatible without trusting their workflow name", () => {
@@ -56,7 +60,7 @@ describe("getCodemodeResultDetails", () => {
       getCodemodeResultDetails({
         run: { workflowName: "legacy-host", instanceId: "workflow-instance" },
       }).runs,
-    ).toEqual([{ instanceId: "workflow-instance" }]);
+    ).toEqual([{ instanceId: "workflow-instance", scope: null }]);
   });
 
   test.each([

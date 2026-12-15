@@ -4,11 +4,21 @@ import {
   type LofiSqliteReadArgs,
   type LofiSqliteViewResult,
 } from "@fragno-dev/lofi/sqlite";
+import {
+  backofficeScopePathSegment,
+  parseBackofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { backofficeResolvedScopeId } from "@/backoffice-runtime/resolved-scope";
+import {
+  backofficeResolvedScopeId,
+  type BackofficeResolvedScope,
+} from "@/backoffice-runtime/resolved-scope";
+import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-codec";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import type { AutomationReplicaSourceState } from "@/components/backoffice/current-context-state";
+import { backofficeFetch } from "@/fragno/auth/browser-auth.client";
 import { getWorkerReplica, retainWorkerReplica } from "@/fragno/lofi/browser-replica";
 import { useLofiView } from "@/fragno/lofi/use-lofi-view";
 
@@ -117,6 +127,74 @@ function useSettledReplicaSource(): AutomationReplicaSourceState | null {
     backofficeResolvedScopeId(settledScope) === backofficeResolvedScopeId(resolvedScope)
     ? settled
     : null;
+}
+
+/**
+ * Describes a scope's Automations replica, from the server, for a view that does not get it from
+ * its page: the drawer's assistant, or a run its work started elsewhere. Rejects with the server's
+ * reason, such as a scope the viewer cannot reach.
+ */
+export async function requestAutomationReplicaSource(
+  scope: BackofficeContextScope,
+  signal: AbortSignal | null,
+): Promise<AutomationReplicaSource> {
+  // Refreshes an expiring token first, as the replica's own requests do.
+  const response = await backofficeFetch(
+    `/api/automation-replica-source/${backofficeContextScopeRoutePath(scope)}`,
+    { headers: { accept: "application/json" }, signal },
+  );
+  if (!response.ok) {
+    throw new Error(
+      (await response.text()) || `Workflow synchronization failed (${response.status}).`,
+    );
+  }
+  // The server describes the source it is about to serve.
+  return await response.json<AutomationReplicaSource>();
+}
+
+/**
+ * Another scope's Automations replica, described by the server for this view and held while the
+ * calling component is mounted, with the scope as pages name it once described. `error` says why
+ * the scope cannot be read, such as a scope the viewer cannot reach.
+ */
+export function useScopeAutomationReplica(
+  scope: BackofficeContextScope,
+): CurrentAutomationReplica & { resolvedScope: BackofficeResolvedScope | null } {
+  const scopeKey = backofficeScopePathSegment(scope);
+  const [described, setDescribed] = useState<{
+    scopeKey: string;
+    source: AutomationReplicaSource | null;
+    error: string | null;
+  } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    requestAutomationReplicaSource(
+      parseBackofficeScopePathSegment(scopeKey),
+      controller.signal,
+    ).then(
+      (source) => {
+        if (!controller.signal.aborted) {
+          setDescribed({ scopeKey, source, error: null });
+        }
+      },
+      (cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setDescribed({
+            scopeKey,
+            source: null,
+            error: cause instanceof Error ? cause.message : "Workflow synchronization failed.",
+          });
+        }
+      },
+    );
+    return () => {
+      controller.abort();
+    };
+  }, [scopeKey]);
+  // A description of another scope is not this one's.
+  const current = described?.scopeKey === scopeKey ? described : null;
+  const opened = useAutomationReplica(current?.source ?? null, current?.error ?? null);
+  return { ...opened, resolvedScope: current?.source?.resolvedScope ?? null };
 }
 
 /**

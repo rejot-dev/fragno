@@ -18,6 +18,7 @@ import {
   isBackofficeObjectAvailableInContext,
   type CodemodeCommands,
 } from "@/backoffice-runtime/object-registry";
+import type { BackofficeRootOwnerResolver } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
 import { backofficeStaticFileCollection } from "@/files/content/static";
@@ -253,6 +254,23 @@ export function createAgentRouteBackedRuntimeContext(
   return createRuntimeContext(options);
 }
 
+/**
+ * Asks Auth where a root owner's objects are kept. On Cloudflare its answer crosses an RPC boundary,
+ * which gives the object a disposer under a symbol key, so it is copied as data: scopes built from
+ * it are recorded, such as the scope of a run a program shows, and strict JSON refuses symbol keys.
+ */
+function rootOwnerResolver(runtime: BackofficeRuntimeServices): BackofficeRootOwnerResolver {
+  return async (owner) => {
+    const found = await runtime.objects.auth.singleton().commands.findRootOwnerScope(owner);
+    if (found === null) {
+      return null;
+    }
+    return found.kind === "org"
+      ? { kind: "org", orgId: found.orgId, jurisdiction: found.jurisdiction }
+      : { kind: "user", userId: found.userId, jurisdiction: found.jurisdiction };
+  };
+}
+
 const createRuntimeContext = ({
   runtime,
   kernel,
@@ -343,8 +361,7 @@ const createRuntimeContext = ({
             runtime: createShareRuntime({
               scope: execution.scope,
               automationsFor: automationsOf,
-              resolveRootOwner: async (owner) =>
-                await runtime.objects.auth.singleton().commands.findRootOwnerScope(owner),
+              resolveRootOwner: rootOwnerResolver(runtime),
             }),
           }
         : null,
@@ -452,8 +469,7 @@ const createRuntimeContext = ({
               : null;
           })()
         : null,
-    resolveRootOwner: async (owner) =>
-      await runtime.objects.auth.singleton().commands.findRootOwnerScope(owner),
+    resolveRootOwner: rootOwnerResolver(runtime),
     createBackofficeScopedContext: (scope) => {
       kernel.assertScopedContextHandle(execution, scope);
       return createRuntimeContext({

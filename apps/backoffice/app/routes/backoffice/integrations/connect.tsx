@@ -30,10 +30,12 @@ import {
   type IntegrationConnectionKind,
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 import {
+  getBackofficeShellRequest,
   requireRouteScope,
   requireScopeSelection,
 } from "@/layouts/backoffice-shell-request.server";
 
+import { assistantRequest } from "../agents/assistant-request";
 import { submitPiManagerPrompt } from "../agents/data";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/connect";
@@ -470,10 +472,16 @@ export async function action({ request, context }: Route.ActionArgs) {
     continueAt = `${integrationsConnectPath(selectedScope)}/${encodeURIComponent(sourceId)}?${search}`;
   }
 
-  const { scope } = requireRouteScope(context).execution;
-  const result = await submitPiManagerPrompt(request, context, scope, MAIN_PI_AGENT_NAME, {
+  // The person's own assistant takes the conversation, as the drawer holds it on every page.
+  const { personalScope } = getBackofficeShellRequest(context);
+  const result = await submitPiManagerPrompt(request, context, personalScope, MAIN_PI_AGENT_NAME, {
     requestId: crypto.randomUUID(),
-    content,
+    content: assistantRequest({
+      personalScope,
+      pageScope: requireRouteScope(context).execution.scope,
+      pageLabel: selectedScope.label,
+      request: content,
+    }),
     whenBusy: "steer",
     whenPaused: "resume",
     model: null,

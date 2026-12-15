@@ -528,9 +528,7 @@ const workflowShowInstanceTool = defineAutomationWorkflowTool({
   execute: async (input, context) => {
     const { workflow, workflowRunPresenter } = context.runtimes;
     if (!workflowRunPresenter) {
-      throw new Error(
-        "Only an agent's codemode call can show a workflow run, and only a run in the agent's own scope.",
-      );
+      throw new Error("Only an agent's codemode call can show a workflow run.");
     }
     // A run that does not exist fails here rather than leaving an empty card.
     const instance = await getAutomationWorkflowRuntime(workflow).getInstance(input);
@@ -540,7 +538,7 @@ const workflowShowInstanceTool = defineAutomationWorkflowTool({
   reference: {
     codemode: {
       description:
-        "Show a run of a saved workflow in this scope as a card in your reply: its steps, every interface they return, such as a form it waits on, and its output, live, as an inline workflow shows. Only from an agent's turn, for a run in its own scope.",
+        "Show a run of a saved workflow in this scope as a card in your reply: its steps, every interface they return, such as a form it waits on, and its output, live, as an inline workflow shows. Only from an agent's turn; show a run in another scope through its context handle, such as `context.org(orgId).workflow.showInstance(...)`.",
     },
   },
 });

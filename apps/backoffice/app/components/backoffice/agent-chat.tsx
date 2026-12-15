@@ -1,54 +1,85 @@
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
+import type { Organization } from "@/fragno/auth/contracts";
+import { requestAutomationReplicaSource } from "@/fragno/automation/lofi/replica";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { AgentConversation } from "@/routes/backoffice/agents/agent-conversation";
 import { describeUnwritablePiAgent } from "@/routes/backoffice/agents/agent-labels";
 import { AgentStartComposer } from "@/routes/backoffice/agents/agent-start-composer";
 
 import {
-  assistantAgentPath,
   fetchAgentChatData,
   takePrefetchedAgentChatData,
   type AgentChatData,
 } from "./agent-chat-data";
+import type { AgentDrawerAssistant } from "./agent-drawer";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import type { AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { ComposerDraft } from "./ask-agent";
+import { CurrentBackofficeProvider } from "./current-context";
+import type { AutomationReplicaSourceState } from "./current-context-state";
+import { PageScopeContext, type PageScope } from "./page-scope";
 
 /**
- * The assistant's conversation in the agent drawer, under the drawer's toolbar. Its profile is on
- * its page; the drawer is for talking to it.
+ * The person's assistant's conversation in the agent drawer, under the drawer's toolbar. Its
+ * profile is on its page; the drawer is for talking to it. The conversation reads its personal
+ * scope, whichever scope the page shows.
  */
 export function AgentDrawerScope({
   open,
-  resolvedScope,
-  agentsPath,
+  assistant: { personalScope, agentPath, resolveScope, sitesDomain },
   screen,
   draft,
+  pageScope,
+  workGivenAt,
   onClose,
 }: {
   open: boolean;
-  resolvedScope: BackofficeResolvedScope;
-  agentsPath: string;
+  assistant: AgentDrawerAssistant;
   screen: AgentDrawerScreen;
   /** A message a page asked the assistant, for its composer. */
   draft: ComposerDraft | null;
+  pageScope: PageScope | null;
+  /** See `AgentDrawer`. */
+  workGivenAt: number | null;
   onClose: () => void;
 }) {
-  const agentPath = assistantAgentPath(agentsPath);
-  const { state, reload } = useAgentChatData(agentPath, open, null);
+  const { state, reload } = useAgentChatData(agentPath, open, workGivenAt);
+  // The page describes only its own scope's replica, so the drawer asks for the personal scope's.
+  const [automationReplicaSource] = useState(() =>
+    requestAutomationReplicaSource(personalScope, null).then(
+      ({ adapterIdentity }): AutomationReplicaSourceState<Organization> => ({
+        status: "ready",
+        source: { resolvedScope: personalScope, adapterIdentity },
+      }),
+      (error: unknown): AutomationReplicaSourceState<Organization> => ({
+        status: "unavailable",
+        resolvedScope: personalScope,
+        message:
+          error instanceof Error ? error.message : "Workflow synchronization is unavailable.",
+      }),
+    ),
+  );
+  const context = useMemo(
+    () => ({ resolvedScope: personalScope, automationReplicaSource, resolveScope, sitesDomain }),
+    [personalScope, automationReplicaSource, resolveScope, sitesDomain],
+  );
   return (
-    <AgentChat
-      state={state}
-      reload={reload}
-      // Narrow phones have only the full screen to give it.
-      header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
-      agentPath={agentPath}
-      resolvedScope={resolvedScope}
-      draft={draft}
-    />
+    <CurrentBackofficeProvider value={context}>
+      <PageScopeContext value={pageScope}>
+        <AgentChat
+          state={state}
+          reload={reload}
+          // Narrow phones have only the full screen to give it.
+          header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
+          agentPath={agentPath}
+          resolvedScope={personalScope}
+          draft={draft}
+        />
+      </PageScopeContext>
+    </CurrentBackofficeProvider>
   );
 }
 
@@ -163,12 +194,14 @@ export function useAgentChatData(
   const [state, setState] = useState<AgentChatDataState>({ status: "loading" });
   const [reloads, setReloads] = useState(0);
   const [seenActivityAt, setSeenActivityAt] = useState(activityAt);
+  // Work handed over before the chat mounted, such as by Connect, which a prefetch may predate.
+  const [mountedAfterActivityAt] = useState(activityAt);
   if (activityAt !== seenActivityAt) {
     setSeenActivityAt(activityAt);
+    // A read still loading may have started before the work did, so it is read again too.
     if (
-      state.status === "ready" &&
-      state.data.lookup.found &&
-      !state.data.lookup.agent.provisioned
+      state.status === "loading" ||
+      (state.status === "ready" && state.data.lookup.found && !state.data.lookup.agent.provisioned)
     ) {
       setReloads((count) => count + 1);
     }
@@ -195,7 +228,12 @@ export function useAgentChatData(
       try {
         // A reload follows a change, such as the agent starting, which an earlier read missed.
         const data = await ((reloads === 0
-          ? takePrefetchedAgentChatData(agentPath, Date.now(), controller.signal)
+          ? takePrefetchedAgentChatData(
+              agentPath,
+              Date.now(),
+              mountedAfterActivityAt,
+              controller.signal,
+            )
           : null) ?? fetchAgentChatData(agentPath, controller.signal));
         if (!ignore) {
           setState({ status: "ready", data });
@@ -214,7 +252,7 @@ export function useAgentChatData(
       ignore = true;
       controller.abort();
     };
-  }, [agentPath, reloads]);
+  }, [agentPath, reloads, mountedAfterActivityAt]);
 
   const reload = useCallback(() => {
     setReloads((count) => count + 1);

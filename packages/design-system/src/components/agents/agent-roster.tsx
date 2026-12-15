@@ -29,12 +29,15 @@ export type AgentRosterAgent = {
  */
 export function AgentRosterAssistant({
   agent,
-  onOpen,
+  write,
   profileTo,
 }: {
   agent: AgentRosterAgent;
-  /** Opens the conversation with the assistant. */
-  onOpen: () => void;
+  /**
+   * Where to write to it: the conversation beside the page, or the assistant's page, for one that
+   * is not the reader's own.
+   */
+  write: { kind: "beside"; onOpen: () => void } | { kind: "page"; to: string };
   /** The assistant's page, with its profile: model, permissions, instructions, and skills. */
   profileTo: string;
 }) {
@@ -61,14 +64,25 @@ export function AgentRosterAssistant({
           <Icon name="user" className="size-4" />
           Profile
         </ButtonLink>
-        <Button
-          variant="secondary"
-          onClick={onOpen}
-          className="border border-[color:var(--bo-border)] px-space-200"
-        >
-          <Icon name="message-square" className="size-4" />
-          Write to the assistant
-        </Button>
+        {write.kind === "beside" ? (
+          <Button
+            variant="secondary"
+            onClick={write.onOpen}
+            className="border border-[color:var(--bo-border)] px-space-200"
+          >
+            <Icon name="message-square" className="size-4" />
+            Write to the assistant
+          </Button>
+        ) : (
+          <ButtonLink
+            variant="secondary"
+            to={write.to}
+            className="border border-[color:var(--bo-border)] px-space-200"
+          >
+            <Icon name="message-square" className="size-4" />
+            Write to the assistant
+          </ButtonLink>
+        )}
       </div>
     </section>
   );

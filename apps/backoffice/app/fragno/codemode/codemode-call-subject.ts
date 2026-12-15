@@ -28,6 +28,8 @@ function scopeLabel(scope: CodemodeToolCall["scope"]) {
   switch (scope.kind) {
     case "current":
       return null;
+    case "system":
+      return "system";
     case "org":
     case "user":
     case "app":

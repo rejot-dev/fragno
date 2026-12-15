@@ -8,9 +8,10 @@ import { ChatEventDisclosure, ChatEventLink } from "@leyway/design-system/agents
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
 import { FileScopeProvider } from "@/components/backoffice/file-scope";
+import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { workflowCompletionFromNotification } from "@/fragno/automation/workflow-reply";
 
-import { useSessionRun } from "./session-workflow";
+import { OtherScopeRun, useSessionRun } from "./session-workflow";
 
 /**
  * An event delivered to the agent; expanding it shows the event's subject and payload. A
@@ -26,9 +27,8 @@ export function NotificationLine({
   const { resolvedScope, resolveScope } = useCurrentBackofficeContext();
   const agentScope = backofficeRuntimeScopeFromResolvedScope(resolvedScope);
   const completion = workflowCompletionFromNotification(notification.event, agentScope);
-  // The conversation's runs are the agent's scope's; a run elsewhere may share an instance ID.
   const local = completion !== null && backofficeContextScopesEqual(completion.scope, agentScope);
-  const run = useSessionRun(local ? completion.instanceId : null);
+  const run = useSessionRun(completion);
   const completionUi = completion === null ? null : parseBackofficeUiResult(completion.output);
   const output =
     completion !== null && completionUi !== null && completionUi.kind !== "ordinary"
@@ -55,7 +55,7 @@ export function NotificationLine({
     );
   }
 
-  return (
+  const disclosure = (
     <ChatEventDisclosure
       defaultOpen={output !== null}
       marker="notification"
@@ -79,5 +79,17 @@ export function NotificationLine({
         <NotificationEventDetails notification={notification} />
       )}
     </ChatEventDisclosure>
+  );
+  // A run in another scope that no card above shows, such as one a workflow started there, shows
+  // its card here, from that scope's replica.
+  return completion !== null && !local ? (
+    <OtherScopeRun
+      scope={completion.scope}
+      run={{ workflowName: CODEMODE_WORKFLOW, instanceId: completion.instanceId }}
+      unavailable={disclosure}
+      inThread={false}
+    />
+  ) : (
+    disclosure
   );
 }

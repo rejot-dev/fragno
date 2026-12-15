@@ -127,7 +127,7 @@ type JsRunsGetOutput =
         | {
             scope:
               | {
-                  kind: "current";
+                  kind: "current" | "system";
                 }
               | {
                   kind: "org";
@@ -184,7 +184,7 @@ type JsRunsGetOutput =
         | {
             scope:
               | {
-                  kind: "current";
+                  kind: "current" | "system";
                 }
               | {
                   kind: "org";
@@ -267,7 +267,7 @@ type JsRunsGetOutput =
         | {
             scope:
               | {
-                  kind: "current";
+                  kind: "current" | "system";
                 }
               | {
                   kind: "org";
@@ -324,7 +324,7 @@ type JsRunsGetOutput =
         | {
             scope:
               | {
-                  kind: "current";
+                  kind: "current" | "system";
                 }
               | {
                   kind: "org";
@@ -412,7 +412,7 @@ type JsRunsGetOutput =
         | {
             scope:
               | {
-                  kind: "current";
+                  kind: "current" | "system";
                 }
               | {
                   kind: "org";
@@ -469,7 +469,7 @@ type JsRunsGetOutput =
         | {
             scope:
               | {
-                  kind: "current";
+                  kind: "current" | "system";
                 }
               | {
                   kind: "org";

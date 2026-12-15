@@ -385,6 +385,10 @@ export default [
     route("upload-scoped/:scopeKind/:scopeId/*", "routes/api/upload-scoped.ts"),
     route("workflows/:scopeSegment/*", "routes/api/workflows.ts"),
     route("automations-scoped/:scopeKind/:scopeId/*", "routes/api/automations-scoped.ts"),
+    route(
+      "automation-replica-source/:scopeKind/:scopeId",
+      "routes/api/automation-replica-source.ts",
+    ),
     route("marketplace/*", "routes/api/marketplace.ts"),
   ]),
 ] satisfies RouteConfig;

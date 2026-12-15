@@ -790,6 +790,17 @@ export class BackofficeKernel {
     if (mayReachMemberWorkspace(execution, targetScope)) {
       return;
     }
+    // A user reaches the system scope through a handle, as `context.system()` does, for its agents:
+    // the system scope grants permissions to administrators only, so every call through it is
+    // refused to anyone else. A credential restricted to a scope still reaches only that scope.
+    if (
+      targetScope.kind === "system" &&
+      execution.actors.principal?.scope === "internal" &&
+      execution.actors.principal.type === "user" &&
+      backofficeExecutionScopeRestriction(execution) === null
+    ) {
+      return;
+    }
     this.assertScopedContextAccess(execution, targetScope);
   }
 

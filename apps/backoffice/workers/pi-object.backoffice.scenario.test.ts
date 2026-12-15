@@ -3363,6 +3363,79 @@ test("durable Pi scoped codemode handles prompt the selected scope's agent", asy
   );
 });
 
+test("an administrator's assistant asks the system assistant for administrative work, and no one else's can", async () => {
+  const personal = (userId: string) => ({ kind: "user", userId, jurisdiction: null }) as const;
+  const ada = createBackofficeUserExecution({ scope: personal("ada"), userId: "ada" });
+  const bob = createBackofficeUserExecution({ scope: personal("bob"), userId: "bob" });
+  const system = createBackofficeUserExecution({ scope: { kind: "system" }, userId: "ada" });
+  const respond: FauxResponseStep = (context) => {
+    const asked = lastUserText(context);
+    if (asked === "List the organizations.") {
+      return fauxAssistantMessage("There are two organizations.");
+    }
+    if (asked === "Ask the system assistant.") {
+      const result = toolResults(context).at(-1);
+      if (result !== undefined) {
+        return fauxAssistantMessage(`Asked: ${JSON.stringify(result.content)}`);
+      }
+      return fauxAssistantMessage(
+        [
+          fauxToolCall("codemode", {
+            code: `async () => {
+              const handle = context.system();
+              const asked = await handle.pi
+                .submitPrompt({ agentName: "assistant", content: "List the organizations.", notifyWhenDone: true })
+                .then((receipt) => receipt.status, (error) => "refused: " + error.message);
+              const admin = await handle.admin.orgList({}).then(() => "allowed", (error) => error.message);
+              return { asked, admin };
+            }`,
+          }),
+        ],
+        { stopReason: "toolUse" },
+      );
+    }
+    return fauxAssistantMessage("Heard back from the system assistant.");
+  };
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "asking the system assistant",
+      options: { drain: false },
+      objects: {
+        ...scenarioObjects,
+        ...scriptedAgents(Array.from({ length: 12 }, () => respond)),
+      },
+      piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
+      setup: ({ given }) => [
+        given.auth.user({ id: "ada", role: "admin" }),
+        given.auth.user({ id: "bob", role: "user" }),
+      ],
+      steps: ({ then }) => [
+        then.assert(
+          "Ada's assistant asks the system assistant, which answers her, and reaches no admin tool itself",
+          async ({ runtime }) => {
+            await prompt(runtime, ada, { content: "Ask the system assistant." });
+            await runtime.drain();
+            const asked = JSON.stringify((await view(runtime, ada)).entries);
+            expect(asked).toContain(String.raw`\"asked\":\"queued\"`);
+            expect(asked).toContain("context.system() reaches only pi.submitPrompt");
+            expect(asked).toContain("Heard back from the system assistant.");
+            expect(JSON.stringify((await view(runtime, system)).entries)).toContain(
+              "There are two organizations.",
+            );
+          },
+        ),
+        then.assert("Bob's assistant cannot ask the system assistant", async ({ runtime }) => {
+          await prompt(runtime, bob, { content: "Ask the system assistant." });
+          await runtime.drain();
+          const asked = JSON.stringify((await view(runtime, bob)).entries);
+          expect(asked).toContain(String.raw`\"asked\":\"refused: `);
+          expect(asked).not.toContain("Heard back from the system assistant.");
+        }),
+      ],
+    }),
+  );
+});
+
 test("an agent an app's installation prompts calls the app's actions as the installation", async () => {
   const org = { kind: "org", orgId: "org-1", jurisdiction: null } as const;
   const endpointUrl = "https://ledger.example/backoffice/actions";

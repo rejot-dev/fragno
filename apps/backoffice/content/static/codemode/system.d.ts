@@ -124,6 +124,10 @@ interface BackofficeCodemodeOrgContext extends BackofficeCodemodeScopedProviders
   /** Providers bound to an app workspace installed in this organization. */
   app(appId: string): BackofficeCodemodeAppContext;
 }
+/** The system scope, for administrators: only its agents, to ask them for administrative work. */
+interface BackofficeCodemodeSystemContext {
+  pi: Pick<PiCodemodeProvider, "submitPrompt" | "getPrompt">;
+}
 declare const context: {
   /** Return the exact scope governing this codemode execution. */
   getCurrentScope(): Promise<BackofficeCodemodeScope>;
@@ -135,4 +139,6 @@ declare const context: {
   user(userId: string): BackofficeCodemodeUserContext;
   /** Providers bound to a project of the current organization or app workspace. */
   project(projectId: string): BackofficeCodemodeScopedProviders;
+  /** For administrators: the system scope's agents, such as its assistant, which does administrative work. */
+  system(): BackofficeCodemodeSystemContext;
 };

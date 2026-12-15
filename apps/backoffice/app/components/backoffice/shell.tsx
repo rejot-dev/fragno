@@ -10,6 +10,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -27,9 +28,16 @@ import {
 import { scheduleBackofficeTokenRefresh } from "@/fragno/auth/browser-auth.client";
 import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contracts";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
+import { assistantRequest } from "@/routes/backoffice/agents/assistant-request";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 
-import { AgentDrawer, preloadAgentDrawer, preloadAgentDrawerWhenIdle } from "./agent-drawer";
+import { assistantAgentPath } from "./agent-chat-data";
+import {
+  AgentDrawer,
+  preloadAgentDrawer,
+  preloadAgentDrawerWhenIdle,
+  type AgentDrawerAssistant,
+} from "./agent-drawer";
 import { agentDrawerFitsBesidePage, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import { AGENT_BESIDE_PHONE_QUERY, AskAgentContext, type AgentDraft } from "./ask-agent";
 import { BackofficeClsDebugger } from "./cls-debugger";
@@ -38,6 +46,7 @@ import type { CurrentBackofficeContext } from "./current-context-state";
 import { GlobalHotkeysProvider, useGlobalHotkey } from "./global-hotkeys";
 import { MemberWorkspaceBanner } from "./member-workspace-banner";
 import { OpenAgentDrawerContext } from "./open-agent-drawer";
+import type { PageScope } from "./page-scope";
 import { BackofficePhoneHeader, BackofficePhoneTabBar } from "./phone-chrome";
 import type { ScopeProbe } from "./scope-probe";
 import { BackofficeSidebarNav, useBackofficeSections } from "./sidebar-nav";
@@ -265,9 +274,9 @@ function BackofficeShellFrame({
   resolvedScope,
   administeredMember,
   accessTokenExpiresAt,
-  automationReplicaSource,
   projectList,
   scopeProbe,
+  sitesDomain,
   isLoading,
 }: BackofficeShellProps) {
   const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
@@ -280,26 +289,36 @@ function BackofficeShellFrame({
       ? "desktop"
       : "narrow-phone";
   const agentDrawerClosedKey = AGENT_DRAWER_CLOSED_STORAGE_KEYS[agentDrawerScreen];
-  const agentsPath = resolvedScope
-    ? piAgentsPath(backofficeRouteScopeFromResolvedScope(resolvedScope))
-    : null;
-  // Agents read their directory from the scope's Automations replica.
-  const drawerAgentsPath = automationReplicaSource ? agentsPath : null;
-  // The agents the drawer's conversation already read its data under: it stays mounted while
+  // The drawer always holds the person's own assistant, whichever scope the page is in.
+  const personalScope = me?.user.personalScope ?? null;
+  const assistant = useMemo(
+    (): AgentDrawerAssistant | null =>
+      me && personalScope
+        ? {
+            personalScope,
+            agentPath: assistantAgentPath(
+              piAgentsPath(backofficeRouteScopeFromResolvedScope(personalScope)),
+            ),
+            resolveScope: resolveScopeFor(me, personalScope),
+            sitesDomain,
+          }
+        : null,
+    [me, personalScope, sitesDomain],
+  );
+  const drawerAgentPath = assistant?.agentPath ?? null;
+  // The assistant the drawer's conversation already read its data for: it stays mounted while
   // closed, so reaching for it again reads nothing.
-  const drawerReadAgentsPathRef = useRef<string | null>(null);
+  const drawerReadAgentPathRef = useRef<string | null>(null);
   useEffect(() => {
     if (agentDrawerOpen) {
-      drawerReadAgentsPathRef.current = drawerAgentsPath;
+      drawerReadAgentPathRef.current = drawerAgentPath;
     }
-  }, [agentDrawerOpen, drawerAgentsPath]);
+  }, [agentDrawerOpen, drawerAgentPath]);
   const reachAgentDrawer = useCallback(() => {
-    preloadAgentDrawer(
-      drawerAgentsPath === drawerReadAgentsPathRef.current ? null : drawerAgentsPath,
-    );
-  }, [drawerAgentsPath]);
-  const hasDrawerAgents = drawerAgentsPath !== null;
-  useEffect(() => (hasDrawerAgents ? preloadAgentDrawerWhenIdle() : undefined), [hasDrawerAgents]);
+    preloadAgentDrawer(drawerAgentPath === drawerReadAgentPathRef.current ? null : drawerAgentPath);
+  }, [drawerAgentPath]);
+  const hasAssistant = assistant !== null;
+  useEffect(() => (hasAssistant ? preloadAgentDrawerWhenIdle() : undefined), [hasAssistant]);
   // Every way of opening or closing the assistant goes through here, so the screen keeps it.
   const changeAgentDrawerOpen = useCallback(
     (open: boolean) => {
@@ -314,20 +333,38 @@ function BackofficeShellFrame({
     [agentDrawerClosedKey, reachAgentDrawer],
   );
   const showAgent = useCallback(() => {
-    if (agentsPath === null) {
+    if (assistant === null) {
       return;
     }
     changeAgentDrawerOpen(true);
-  }, [agentsPath, changeAgentDrawerOpen]);
+  }, [assistant, changeAgentDrawerOpen]);
+  const [agentWorkGivenAt, setAgentWorkGivenAt] = useState<number | null>(null);
+  const openAgentDrawer = useMemo(
+    () =>
+      assistant && {
+        personalScope: assistant.personalScope,
+        open: () => {
+          setAgentWorkGivenAt(Date.now());
+          showAgent();
+        },
+      },
+    [assistant, showAgent],
+  );
   const askAgent = useCallback(
-    (text: string) => {
-      if (agentsPath === null) {
+    (request: string, scope: BackofficeScopeSelection) => {
+      if (assistant === null) {
         return;
       }
       showAgent();
-      setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, agentsPath, text }));
+      const text = assistantRequest({
+        personalScope: assistant.personalScope,
+        pageScope: backofficeRuntimeScopeFromResolvedScope(scope),
+        pageLabel: scope.label,
+        request,
+      });
+      setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text }));
     },
-    [agentsPath, showAgent],
+    [assistant, showAgent],
   );
   const sections = useBackofficeSections(resolvedScope, me);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -343,9 +380,22 @@ function BackofficeShellFrame({
   const [sidebarRestoring, setSidebarRestoring] = useState(true);
   const shellRef = useRef<HTMLDivElement>(null);
   useKeyboardClosingMark(shellRef);
-  const terminalScope = resolvedScope
-    ? backofficeTerminalScopeSelection(resolvedScope, me, administeredMember)
-    : null;
+  const terminalScope = useMemo(
+    () =>
+      resolvedScope
+        ? backofficeTerminalScopeSelection(resolvedScope, me, administeredMember)
+        : null,
+    [resolvedScope, me, administeredMember],
+  );
+  // The scope the page shows, which the assistant's messages name so it works there by default.
+  const pageScope = useMemo(
+    (): PageScope | null =>
+      terminalScope && {
+        scope: backofficeRuntimeScopeFromResolvedScope(terminalScope),
+        label: terminalScope.label,
+      },
+    [terminalScope],
+  );
   useEffect(() => {
     if (!accessTokenExpiresAt) {
       return undefined;
@@ -497,7 +547,7 @@ function BackofficeShellFrame({
               resolvedScope={resolvedScope}
               administeredMember={administeredMember}
             />
-            <OpenAgentDrawerContext value={showAgent}>
+            <OpenAgentDrawerContext value={openAgentDrawer}>
               <div className="flex min-w-0 flex-1 flex-col">
                 <AskAgentContext.Provider value={askAgent}>{children}</AskAgentContext.Provider>
               </div>
@@ -521,7 +571,9 @@ function BackofficeShellFrame({
         halfScreenRequest={agentHalfScreenRequest}
         fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
         onCoverPageChange={setAgentCoversPage}
-        resolvedScope={drawerAgentsPath === null ? null : resolvedScope}
+        assistant={assistant}
+        pageScope={pageScope}
+        workGivenAt={agentWorkGivenAt}
         onClose={() => {
           changeAgentDrawerOpen(false);
         }}

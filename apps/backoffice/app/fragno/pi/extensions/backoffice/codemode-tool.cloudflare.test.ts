@@ -805,7 +805,10 @@ describe("Pi codemode tool", () => {
 
     expect(result.details).toMatchObject({
       result: { missing: expect.stringContaining("missing not found"), status: "waiting" },
-      shownRuns: [{ instanceId: "nightly" }, { instanceId: "mirror" }],
+      shownRuns: [
+        { instanceId: "nightly", scope: null },
+        { instanceId: "mirror", scope: null },
+      ],
     });
     expect(result.details).not.toHaveProperty("run");
   });

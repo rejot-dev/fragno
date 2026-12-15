@@ -16,7 +16,7 @@ type WorkflowCodemodeProvider = {
    */
   getInstance(input: WorkflowGetInstanceInput): Promise<WorkflowGetInstanceOutput>;
   /**
-   * Show a run of a saved workflow in this scope as a card in your reply: its steps, every interface they return, such as a form it waits on, and its output, live, as an inline workflow shows. Only from an agent's turn, for a run in its own scope.
+   * Show a run of a saved workflow in this scope as a card in your reply: its steps, every interface they return, such as a form it waits on, and its output, live, as an inline workflow shows. Only from an agent's turn; show a run in another scope through its context handle, such as `context.org(orgId).workflow.showInstance(...)`.
    * Requires `workflow.read`.
    */
   showInstance(input: WorkflowShowInstanceInput): Promise<WorkflowShowInstanceOutput>;

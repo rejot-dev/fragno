@@ -2,16 +2,15 @@ import { assert, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { BACKOFFICE_INTERNAL_CONTEXT_HEADER } from "@/backoffice-runtime/internal-object-request";
 
-const { requireBackofficeContextMock, automationsFetchMock, automationsForScopeMock } = vi.hoisted(
-  () => ({
-    requireBackofficeContextMock: vi.fn(),
+const { authorizeBackofficeContextMock, automationsFetchMock, automationsForScopeMock } =
+  vi.hoisted(() => ({
+    authorizeBackofficeContextMock: vi.fn(),
     automationsFetchMock: vi.fn(),
     automationsForScopeMock: vi.fn(),
-  }),
-);
+  }));
 
 vi.mock("@/fragno/auth/backoffice-principal.server", () => ({
-  requireBackofficeContext: requireBackofficeContextMock,
+  authorizeBackofficeContextThroughMembership: authorizeBackofficeContextMock,
 }));
 
 import { action, loader } from "./automations-scoped";
@@ -33,11 +32,11 @@ const context = {
 } as never;
 
 beforeEach(() => {
-  requireBackofficeContextMock.mockReset();
+  authorizeBackofficeContextMock.mockReset();
   automationsFetchMock.mockReset();
   automationsForScopeMock.mockReset();
 
-  requireBackofficeContextMock.mockResolvedValue({});
+  authorizeBackofficeContextMock.mockResolvedValue({ ok: true });
   automationsFetchMock.mockResolvedValue(new Response("ok"));
   automationsForScopeMock.mockReturnValue(automationsObject);
 });
@@ -56,7 +55,7 @@ describe("scoped Automations outbox proxy", () => {
     });
 
     assert.equal(response.status, 200);
-    expect(requireBackofficeContextMock).toHaveBeenCalledWith(request, context, {
+    expect(authorizeBackofficeContextMock).toHaveBeenCalledWith(request, context, {
       kind: "org",
       orgId: "org-1",
       jurisdiction: null,
@@ -104,7 +103,7 @@ describe("scoped Automations outbox proxy", () => {
     });
 
     assert.equal(response.status, 404);
-    expect(requireBackofficeContextMock).toHaveBeenCalledOnce();
+    expect(authorizeBackofficeContextMock).toHaveBeenCalledOnce();
     expect(automationsFetchMock).not.toHaveBeenCalled();
   });
 });

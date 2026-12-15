@@ -1,9 +1,13 @@
 import { copyJson } from "@earendil-works/chord/json";
 import { formatCodemodeLogLine } from "@fragno-dev/codemode/runtime-api";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import { codemodeRunKey, type CodemodeRun } from "@leyway/api/v0/pi-conversation/codemode-result";
 import { agentTaskOutputPath } from "@leyway/api/v0/shared/file-system";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
-import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
+import {
+  backofficeContextScopesEqual,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { Type } from "typebox";
 
 import { defineTool } from "@earendil-works/pi-durable";
@@ -69,35 +73,41 @@ function withImageViewer(
 }
 
 /**
- * The context with `presenter` in the run's own scope, however the program reaches it. The
- * conversation reads its runs from that scope, so a run elsewhere could not show.
+ * The context with a presenter in every scope the program reaches, each showing runs in its own
+ * scope, such as a form for an organization's connection that the person's assistant asks for.
  */
 function withWorkflowRunPresenter(
   context: CoreBackofficeToolContext,
-  presenter: WorkflowRunPresenter,
+  presenterIn: (scope: BackofficeContextScope) => WorkflowRunPresenter,
 ): CoreBackofficeToolContext {
   return {
     ...context,
-    runtimes: { ...context.runtimes, workflowRunPresenter: presenter },
-    createScopedContext: (scope) => {
-      const scoped = context.createScopedContext(scope);
-      return backofficeContextScopesEqual(scope, context.execution.scope)
-        ? withWorkflowRunPresenter(scoped, presenter)
-        : scoped;
-    },
+    runtimes: { ...context.runtimes, workflowRunPresenter: presenterIn(context.execution.scope) },
+    createScopedContext: (scope) =>
+      withWorkflowRunPresenter(context.createScopedContext(scope), presenterIn),
   };
 }
 
-/** The runs a program shows, in the order it first showed them. */
-function createShownWorkflowRuns() {
-  const instanceIds = new Set<string>();
+/**
+ * The runs a program shows, in the order it first showed them. A run in the conversation's own
+ * scope names none; the conversation reads a run elsewhere from that scope.
+ */
+function createShownWorkflowRuns(ownScope: BackofficeContextScope) {
+  const runs = new Map<string, CodemodeRun>();
   return {
-    presenter: {
-      show: (instanceId: string) => {
-        instanceIds.add(instanceId);
-      },
-    } satisfies WorkflowRunPresenter,
-    runs: () => [...instanceIds].map((instanceId) => ({ instanceId })),
+    presenterIn: (scope: BackofficeContextScope): WorkflowRunPresenter => {
+      const own = backofficeContextScopesEqual(scope, ownScope);
+      return {
+        show: (instanceId) => {
+          const run = { instanceId, scope: own ? null : scope };
+          const key = codemodeRunKey(run);
+          if (!runs.has(key)) {
+            runs.set(key, run);
+          }
+        },
+      };
+    },
+    runs: () => [...runs.values()],
   };
 }
 
@@ -196,15 +206,14 @@ export function createCodemodeTool(agent: BackofficeAgentContext, images: ImageQ
           ? (workflowRuntime as Pick<InternalAutomationWorkflowRuntime, "createInternalInstance">)
           : undefined;
       const viewedImages = createViewedImages(images);
-      const shownRuns = createShownWorkflowRuns();
+      const programContext = createBackofficeToolContext({
+        ...runtimeToolContext,
+        workflow: workflowRuntime ? { runtime: workflowRuntime } : null,
+      });
+      // The program's own scope is the one its conversation reads runs from.
+      const shownRuns = createShownWorkflowRuns(programContext.execution.scope);
       const toolContext = withImageViewer(
-        withWorkflowRunPresenter(
-          createBackofficeToolContext({
-            ...runtimeToolContext,
-            workflow: workflowRuntime ? { runtime: workflowRuntime } : null,
-          }),
-          shownRuns.presenter,
-        ),
+        withWorkflowRunPresenter(programContext, shownRuns.presenterIn),
         viewedImages.viewer,
       );
 

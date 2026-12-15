@@ -1,12 +1,18 @@
 import { z } from "zod";
 
 import { codemodeCallsSchema, type CodemodeCalls } from "../pi";
+import {
+  backofficeContextScopeSchema,
+  backofficeScopePathSegment,
+  type BackofficeContextScope,
+} from "../shared/scope";
 
 /**
  * A workflow run a codemode program started or showed. Saved and inline workflows run on the same
- * codemode host, so a run is only its instance.
+ * codemode host, so a run is its instance, in the scope it ran in: null for the conversation's own,
+ * another for a run the program showed there, such as a form for an organization's connection.
  */
-export type CodemodeRun = { instanceId: string };
+export type CodemodeRun = { instanceId: string; scope: BackofficeContextScope | null };
 
 export type CodemodeResultDetails = {
   hasResult: boolean;
@@ -17,6 +23,11 @@ export type CodemodeResultDetails = {
   /** Null for results recorded before calls were kept with them. */
   calls: CodemodeCalls | null;
 };
+
+/** Names a run: runs in different scopes may share an instance ID. */
+export function codemodeRunKey({ instanceId, scope }: CodemodeRun) {
+  return JSON.stringify([scope === null ? null : backofficeScopePathSegment(scope), instanceId]);
+}
 
 /** Conversations recorded before the tool was renamed to `codemode` call it `execCodeMode`. */
 export function isCodemodeTool(name: string) {
@@ -30,10 +41,14 @@ const resultDetailsSchema = z.looseObject({
   shownRuns: z.unknown().optional(),
 });
 
-// Older records name the run's workflow too; the instance alone names the run.
-const workflowRunSchema = z.object({
-  instanceId: z.string().refine((instanceId) => instanceId.trim() !== ""),
-});
+// Older records name the run's workflow too; the instance alone names the run. Runs in the
+// conversation's own scope, and every run recorded before others could be shown, name no scope.
+const workflowRunSchema = z
+  .object({
+    instanceId: z.string().refine((instanceId) => instanceId.trim() !== ""),
+    scope: backofficeContextScopeSchema.nullish(),
+  })
+  .transform(({ instanceId, scope }): CodemodeRun => ({ instanceId, scope: scope ?? null }));
 
 export function getCodemodeResultDetails(details: unknown): CodemodeResultDetails {
   const parsed = resultDetailsSchema.safeParse(details);

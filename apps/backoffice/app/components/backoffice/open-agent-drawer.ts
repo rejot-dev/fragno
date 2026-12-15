@@ -1,12 +1,39 @@
+import {
+  backofficeContextScopesEqual,
+  type BackofficeUserContextScope,
+} from "@leyway/api/v0/shared/scope";
 import { createContext, useContext } from "react";
 
-/** Opens the assistant in the agent drawer beside the page. */
-export const OpenAgentDrawerContext = createContext<(() => void) | null>(null);
+import {
+  backofficeRuntimeScopeFromResolvedScope,
+  type BackofficeResolvedScope,
+} from "@/backoffice-runtime/resolved-scope";
 
-export function useOpenAgentDrawer(): () => void {
-  const open = useContext(OpenAgentDrawerContext);
-  if (!open) {
-    throw new Error("useOpenAgentDrawer must be used inside the Backoffice shell.");
-  }
-  return open;
+/**
+ * Opens the person's assistant, which works in their personal scope, in the agent drawer, after a
+ * page gave it work or to write to it; the drawer looks again for a conversation work started.
+ */
+export const OpenAgentDrawerContext = createContext<{
+  personalScope: BackofficeUserContextScope;
+  open: () => void;
+} | null>(null);
+
+/** Opens the person's assistant in the agent drawer beside the page; null where no person is known. */
+export function useOpenAgentDrawer(): (() => void) | null {
+  return useContext(OpenAgentDrawerContext)?.open ?? null;
+}
+
+/**
+ * Opens the assistant of `scope` in the drawer when it is the person's own; null for another
+ * scope's assistant, which the drawer does not hold and its page shows instead.
+ */
+export function useOpenScopeAssistant(scope: BackofficeResolvedScope): (() => void) | null {
+  const context = useContext(OpenAgentDrawerContext);
+  return context !== null &&
+    backofficeContextScopesEqual(
+      backofficeRuntimeScopeFromResolvedScope(scope),
+      context.personalScope,
+    )
+    ? context.open
+    : null;
 }

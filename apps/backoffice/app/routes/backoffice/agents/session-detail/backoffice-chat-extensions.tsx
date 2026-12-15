@@ -14,7 +14,7 @@ import {
   useSubagentReports,
 } from "../agent-subagent-batches";
 import { NotificationLine } from "./notification-line";
-import { SessionWorkflow, SessionWorkflowInputRequests } from "./session-workflow";
+import { OtherScopeRun, SessionWorkflow, SessionWorkflowInputRequests } from "./session-workflow";
 
 /** The files a message carried, from the scope the conversation's files are in. */
 function SentAttachments({ attachments }: { attachments: readonly PiAgentAttachment[] }) {
@@ -24,8 +24,14 @@ function SentAttachments({ attachments }: { attachments: readonly PiAgentAttachm
   );
 }
 
+/** A run the agent's program started or showed, in the scope it ran in. */
 function CodemodeWorkflowRun({ run }: { run: CodemodeRun }) {
-  return <SessionWorkflow run={{ workflowName: CODEMODE_WORKFLOW, instanceId: run.instanceId }} />;
+  const reference = { workflowName: CODEMODE_WORKFLOW, instanceId: run.instanceId };
+  return run.scope === null ? (
+    <SessionWorkflow run={reference} absent={null} inThread finished={null} onFinished={null} />
+  ) : (
+    <OtherScopeRun scope={run.scope} run={reference} unavailable={null} inThread />
+  );
 }
 
 /** The chat in Backoffice: the scope's files, the agent's workflow runs, and its subagents. */

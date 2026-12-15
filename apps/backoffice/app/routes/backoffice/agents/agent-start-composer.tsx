@@ -14,6 +14,7 @@ import { useFetcher } from "react-router";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { ComposerDraft } from "@/components/backoffice/ask-agent";
+import { usePageScopeFormFields } from "@/components/backoffice/page-scope";
 import type { PiAvailableModel } from "@/fragno/pi/agent/pi-agent-contract";
 import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
 
@@ -61,6 +62,7 @@ export function AgentStartComposer({
   onStarted,
 }: AgentStartComposerProps) {
   const fetcher = useFetcher<{ ok: boolean; error?: string }>();
+  const pageScopeFields = usePageScopeFormFields();
   const [pickedModel, setPickedModel] = useState<AgentModelChoice | null>(null);
   const model = builtIn ? (pickedModel ?? defaultAgentModelChoice(availableModelOptions)) : null;
   const [draftPrompt, setDraftPrompt] = useState("");
@@ -127,6 +129,9 @@ export function AgentStartComposer({
               }
               if (locations.length > 0) {
                 formData.set("attachments", JSON.stringify(locations));
+              }
+              for (const [name, value] of Object.entries(pageScopeFields)) {
+                formData.set(name, value);
               }
               await fetcher.submit(formData, { method: "post", action });
             })();

@@ -2,7 +2,7 @@ import type { RouterContextProvider } from "react-router";
 
 import { removeBackofficeInternalContextHeader } from "@/backoffice-runtime/internal-object-request";
 import { requireBackofficeContextScopeFromRouteParams } from "@/backoffice-runtime/scope-codec";
-import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContextThroughMembership } from "@/fragno/auth/backoffice-principal.server";
 import { isAutomationOutboxPath } from "@/fragno/automation/route-callers";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
@@ -24,7 +24,12 @@ export const forwardToScopedAutomationsFragment = async ({
   mountRoute: "/api/automations";
 }) => {
   const scope = requireBackofficeContextScopeFromRouteParams(params);
-  await requireBackofficeContext(request, context, scope);
+  // Replicas beside the page, such as those of the assistant's runs, read organizations other than
+  // the one the browser's token acts in.
+  const authorization = await authorizeBackofficeContextThroughMembership(request, context, scope);
+  if (!authorization.ok) {
+    return authorization.response;
+  }
 
   const suffix = params["*"] ? `/${params["*"]}` : "";
   if (mountRoute === "/api/automations" && !isAutomationOutboxPath(suffix)) {

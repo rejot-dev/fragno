@@ -10,6 +10,7 @@ import type { z } from "zod";
 
 import type { NpmDependencyMap } from "@/backoffice-runtime/dynamic-workers/npm-dependencies";
 import type { BackofficeRootOwnerResolver } from "@/backoffice-runtime/resolved-scope";
+import { CODEMODE_SYSTEM_HANDLE_TOOLS } from "@/fragno/runtime-tools/reference";
 import { BackofficeToolUnavailableError } from "@/fragno/runtime-tools/runtime-errors";
 import {
   createBackofficeCodemodeProviders,
@@ -106,6 +107,8 @@ async function codemodeCallScope(
   switch (requested.kind) {
     case "current":
       return current;
+    case "system":
+      return { kind: "system" };
     case "org":
     case "user":
       return await requireRootOwner(requested, resolveRootOwner);
@@ -177,6 +180,14 @@ function resolveRootOwnersOnce(resolve: BackofficeRootOwnerResolver): Backoffice
   };
 }
 
+/** Whether a call through `context.system()` is to one of the tools that handle reaches. */
+function reachesSystemHandle({ namespace, toolName }: ScopedCodemodeCallInput) {
+  return (
+    namespace === CODEMODE_SYSTEM_HANDLE_TOOLS.namespace &&
+    (CODEMODE_SYSTEM_HANDLE_TOOLS.names as readonly string[]).includes(toolName)
+  );
+}
+
 const createBackofficeScopedCodemodeProvider = ({
   families,
   context,
@@ -191,6 +202,11 @@ const createBackofficeScopedCodemodeProvider = ({
       getCurrentScope: async () => context.execution.scope,
       callScoped: async (rawInput: unknown) => {
         const input = codemodeScopedCallSchema.parse(rawInput);
+        if (input.scope.kind === "system" && !reachesSystemHandle(input)) {
+          throw new Error(
+            `context.system() reaches only ${CODEMODE_SYSTEM_HANDLE_TOOLS.names.map((name) => `${CODEMODE_SYSTEM_HANDLE_TOOLS.namespace}.${name}`).join(", ")}: ask the system scope's assistant for administrative work.`,
+          );
+        }
         const scope = await codemodeCallScope(
           input.scope,
           context.execution.scope,

@@ -131,7 +131,7 @@ export default function BackofficeIntegrationsConnectSource({ loaderData }: Rout
     if (searchParams.get("agent") !== "opened") {
       return;
     }
-    openAgentDrawer();
+    openAgentDrawer?.();
     const next = new URLSearchParams(searchParams);
     next.delete("agent");
     setSearchParams(next, { replace: true, preventScrollReset: true });

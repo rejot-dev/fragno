@@ -39,6 +39,8 @@ import type { ConversationView } from "@earendil-works/pi-durable";
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { ComposerDraft } from "@/components/backoffice/ask-agent";
 import { FileScopeProvider } from "@/components/backoffice/file-scope";
+import { usePageScopeFormFields } from "@/components/backoffice/page-scope";
+import { useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { isPiAssistant, piCurrentModel } from "@/fragno/pi/agent/agent-definitions";
 import { estimatePiContextTokens } from "@/fragno/pi/agent/context-usage";
 import type {
@@ -314,6 +316,7 @@ function AgentConversationThread({
   socket,
 }: AgentConversationProps & { socket: Extract<PiAgentViewSocket, { status: "ready" }> }) {
   const { view, queue: agentQueue } = socket;
+  const automation = useCurrentAutomationReplica();
   const posthog = usePostHog();
   const fetcher = useFetcher<PiAgentActionData>();
   const [composerAction, setComposerAction] = useState<ComposerAction>("message");
@@ -414,6 +417,7 @@ function AgentConversationThread({
   const [messageError, setMessageError] = useState<string | null>(null);
   const actionError = fetcher.data?.ok === false ? fetcher.data.error : null;
   const model = useConversationModel({ agent, view, availableModelOptions });
+  const pageScopeFields = usePageScopeFormFields();
   // The agent's route owns its actions, wherever its conversation is shown.
   const submitAction = useCallback(
     (data: Record<string, string>) => {
@@ -452,6 +456,7 @@ function AgentConversationThread({
       const error = await postPiAgentMessage(`${agentPath}/messages`, {
         requestId,
         content: text,
+        ...pageScopeFields,
         ...(locations.length === 0 ? {} : { attachments: JSON.stringify(locations) }),
         ...(model.sent ? agentModelChoiceFormFields(model.sent) : {}),
       }).then(
@@ -479,6 +484,7 @@ function AgentConversationThread({
       running,
       agent.agentName,
       model.sent,
+      pageScopeFields,
     ],
   );
   const handleSend = useCallback(
@@ -653,7 +659,7 @@ function AgentConversationThread({
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <FileScopeProvider scope={resolvedScope}>
-        <SessionWorkflowsProvider>
+        <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={automation}>
           <ChatExtensionsProvider value={chatExtensions}>
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               <h2 className="sr-only">{formatPiAgentName(agent.agentName)}</h2>
