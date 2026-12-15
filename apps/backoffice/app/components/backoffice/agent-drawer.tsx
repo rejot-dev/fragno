@@ -8,6 +8,7 @@ import { AgentDrawerHeader } from "./agent-drawer-header";
 import { AGENT_DRAWER_SIZES, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { AgentDraft } from "./ask-agent";
 import type { CurrentBackofficeContext } from "./current-context-state";
+import type { PageScope } from "./page-scope";
 
 /**
  * The person's own assistant, in their personal scope, which the drawer shows on every page: it
@@ -91,6 +92,7 @@ export function AgentDrawer({
   fullWidthInset,
   onCoverPageChange,
   assistant,
+  pageScope,
   workGivenAt,
   onClose,
 }: {
@@ -106,6 +108,8 @@ export function AgentDrawer({
   onCoverPageChange: (covers: boolean) => void;
   /** Null where the shell knows no person, such as on an error page. */
   assistant: AgentDrawerAssistant | null;
+  /** The scope of the page beside the drawer, which messages name; null without one. */
+  pageScope: PageScope | null;
   /**
    * When a page last gave the assistant work and opened the drawer, such as Connect handing it a
    * setup; null until one does. The drawer may already show the assistant's first turn, so it
@@ -140,6 +144,7 @@ export function AgentDrawer({
             <AgentDrawerScope
               open={open}
               assistant={assistant}
+              pageScope={pageScope}
               workGivenAt={workGivenAt}
               screen={screen}
               draft={

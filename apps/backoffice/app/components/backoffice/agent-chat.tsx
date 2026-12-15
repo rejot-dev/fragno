@@ -20,6 +20,7 @@ import type { AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { ComposerDraft } from "./ask-agent";
 import { CurrentBackofficeProvider } from "./current-context";
 import type { AutomationReplicaSourceState } from "./current-context-state";
+import { PageScopeContext, type PageScope } from "./page-scope";
 
 /**
  * The person's assistant's conversation in the agent drawer, under the drawer's toolbar. Its
@@ -31,6 +32,7 @@ export function AgentDrawerScope({
   assistant: { personalScope, agentPath, resolveScope, sitesDomain },
   screen,
   draft,
+  pageScope,
   workGivenAt,
   onClose,
 }: {
@@ -39,6 +41,7 @@ export function AgentDrawerScope({
   screen: AgentDrawerScreen;
   /** A message a page asked the assistant, for its composer. */
   draft: ComposerDraft | null;
+  pageScope: PageScope | null;
   /** See `AgentDrawer`. */
   workGivenAt: number | null;
   onClose: () => void;
@@ -65,15 +68,17 @@ export function AgentDrawerScope({
   );
   return (
     <CurrentBackofficeProvider value={context}>
-      <AgentChat
-        state={state}
-        reload={reload}
-        // Narrow phones have only the full screen to give it.
-        header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
-        agentPath={agentPath}
-        resolvedScope={personalScope}
-        draft={draft}
-      />
+      <PageScopeContext value={pageScope}>
+        <AgentChat
+          state={state}
+          reload={reload}
+          // Narrow phones have only the full screen to give it.
+          header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
+          agentPath={agentPath}
+          resolvedScope={personalScope}
+          draft={draft}
+        />
+      </PageScopeContext>
     </CurrentBackofficeProvider>
   );
 }

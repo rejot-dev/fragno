@@ -46,6 +46,7 @@ import type { CurrentBackofficeContext } from "./current-context-state";
 import { GlobalHotkeysProvider, useGlobalHotkey } from "./global-hotkeys";
 import { MemberWorkspaceBanner } from "./member-workspace-banner";
 import { OpenAgentDrawerContext } from "./open-agent-drawer";
+import type { PageScope } from "./page-scope";
 import { BackofficePhoneHeader, BackofficePhoneTabBar } from "./phone-chrome";
 import type { ScopeProbe } from "./scope-probe";
 import { BackofficeSidebarNav, useBackofficeSections } from "./sidebar-nav";
@@ -379,9 +380,22 @@ function BackofficeShellFrame({
   const [sidebarRestoring, setSidebarRestoring] = useState(true);
   const shellRef = useRef<HTMLDivElement>(null);
   useKeyboardClosingMark(shellRef);
-  const terminalScope = resolvedScope
-    ? backofficeTerminalScopeSelection(resolvedScope, me, administeredMember)
-    : null;
+  const terminalScope = useMemo(
+    () =>
+      resolvedScope
+        ? backofficeTerminalScopeSelection(resolvedScope, me, administeredMember)
+        : null,
+    [resolvedScope, me, administeredMember],
+  );
+  // The scope the page shows, which the assistant's messages name so it works there by default.
+  const pageScope = useMemo(
+    (): PageScope | null =>
+      terminalScope && {
+        scope: backofficeRuntimeScopeFromResolvedScope(terminalScope),
+        label: terminalScope.label,
+      },
+    [terminalScope],
+  );
   useEffect(() => {
     if (!accessTokenExpiresAt) {
       return undefined;
@@ -558,6 +572,7 @@ function BackofficeShellFrame({
         fullWidthInset={desktop ? sidebarNavigationWidth(sidebarShownCollapsed) : "0px"}
         onCoverPageChange={setAgentCoversPage}
         assistant={assistant}
+        pageScope={pageScope}
         workGivenAt={agentWorkGivenAt}
         onClose={() => {
           changeAgentDrawerOpen(false);

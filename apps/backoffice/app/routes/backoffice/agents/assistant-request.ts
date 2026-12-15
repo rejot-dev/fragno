@@ -30,7 +30,7 @@ export function assistantRequest({
 }
 
 /** The codemode expression for a scope's providers; see `renderCodemodeScopedContextTypes`. */
-function contextHandle(scope: Exclude<BackofficeContextScope, { kind: "system" }>): string {
+export function contextHandle(scope: Exclude<BackofficeContextScope, { kind: "system" }>): string {
   switch (scope.kind) {
     case "org":
       return `context.org(${JSON.stringify(scope.orgId)})`;

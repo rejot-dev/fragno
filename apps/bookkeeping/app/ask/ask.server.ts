@@ -119,7 +119,7 @@ async function withDocuments(
       sizeBytes: document.sizeBytes,
     });
   }
-  return renderPiAgentPrompt(text, attachments);
+  return renderPiAgentPrompt(text, attachments, null);
 }
 
 /**

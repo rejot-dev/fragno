@@ -22,25 +22,45 @@ function renderAttachment(attachment: PiAgentAttachment) {
 }
 
 /**
- * What the agent reads for a message: its text, then the files it carried by path or blob key. The
- * model sees only where they are and reads the files with its tools, so a file never enters the
- * conversation.
+ * The scope a person had open as they wrote: its name, and the codemode expression that reaches it.
+ * The agent works there by default.
  */
-export function renderPiAgentPrompt(text: string, attachments: readonly PiAgentAttachment[]) {
-  if (attachments.length === 0) {
-    return text;
-  }
-  const block = `<backoffice-attachments>\n${attachments.map(renderAttachment).join("")}</backoffice-attachments>`;
-  return text === "" ? block : `${text}\n\n${block}`;
+export type PiAgentPageScope = { label: string; context: string };
+
+/**
+ * What the agent reads for a message: its text, the scope the person wrote it from, then the files
+ * it carried by path or blob key. The model sees only where the files are and reads them with its
+ * tools, so a file never enters the conversation.
+ */
+export function renderPiAgentPrompt(
+  text: string,
+  attachments: readonly PiAgentAttachment[],
+  pageScope: PiAgentPageScope | null,
+) {
+  const blocks = [
+    ...(pageScope === null
+      ? []
+      : [
+          `<backoffice-page-scope label="${escapeAttribute(pageScope.label)}" context="${escapeAttribute(pageScope.context)}"/>`,
+        ]),
+    ...(attachments.length === 0
+      ? []
+      : [
+          `<backoffice-attachments>\n${attachments.map(renderAttachment).join("")}</backoffice-attachments>`,
+        ]),
+  ];
+  return [...(text === "" ? [] : [text]), ...blocks].join("\n\n");
 }
+
+const PAGE_SCOPE_PATTERN = /(?:^|\n\n)<backoffice-page-scope label="[^"]*" context="[^"]*"\/>$/u;
 
 const ATTACHMENTS_PATTERN =
   /(?:^|\n\n)<backoffice-attachments>\n((?:<(?:file path|blob key)="[^"]*" type="[^"]*" size="\d+"\/>\n)+)<\/backoffice-attachments>$/u;
 const ATTACHMENT_PATTERN = /<(file path|blob key)="([^"]*)" type="([^"]*)" size="(\d+)"\/>/gu;
 
 /**
- * A message's text and the files it carried. Typing the block by hand only restyles the typist's
- * own message, like a notification request.
+ * A message's text and the files it carried; the scope it was written from is for the agent alone.
+ * Typing the blocks by hand only restyles the typist's own message, like a notification request.
  */
 export function parsePiAgentPrompt(prompt: string): {
   text: string;
@@ -48,10 +68,10 @@ export function parsePiAgentPrompt(prompt: string): {
 } {
   const match = ATTACHMENTS_PATTERN.exec(prompt);
   if (match === null) {
-    return { text: prompt, attachments: [] };
+    return { text: withoutPageScope(prompt), attachments: [] };
   }
   return {
-    text: prompt.slice(0, match.index),
+    text: withoutPageScope(prompt.slice(0, match.index)),
     attachments: [...match[1].matchAll(ATTACHMENT_PATTERN)].map(
       ([, location, name, contentType, size]): PiAgentAttachment => {
         const file = { contentType: unescapeAttribute(contentType), sizeBytes: Number(size) };
@@ -61,4 +81,9 @@ export function parsePiAgentPrompt(prompt: string): {
       },
     ),
   };
+}
+
+function withoutPageScope(text: string) {
+  const match = PAGE_SCOPE_PATTERN.exec(text);
+  return match === null ? text : text.slice(0, match.index);
 }
