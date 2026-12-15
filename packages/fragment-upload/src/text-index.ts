@@ -1,4 +1,8 @@
 export type TextIndexOptions = {
+  /**
+   * Turning indexing off freezes the index: writes no longer index files, while deleting a file
+   * still removes its index. Turning it back on indexes files as they are next written.
+   */
   enabled?: boolean;
   minTermLength?: number;
   maxTermLength?: number;

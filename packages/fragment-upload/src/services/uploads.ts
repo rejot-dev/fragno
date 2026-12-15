@@ -248,7 +248,7 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
           );
           return {
             kind: "published" as const,
-            file: publishFileContent(uow, file, {
+            file: publishFileContent(config, uow, file, {
               ...upload,
               sizeBytes,
               uploadId: upload.id.toString(),
@@ -519,7 +519,7 @@ export const createUploadServices = (config: UploadFragmentConfig) => {
             mutation.update("upload", plan.upload.id, (b) =>
               b.set({ status: "completed", updatedAt: databaseNow }).check(),
             );
-            return publishFileContent(mutation, plan.file, {
+            return publishFileContent(config, mutation, plan.file, {
               ...plan.upload,
               sizeBytes: plan.upload.bytesUploaded,
               uploadId: plan.upload.id.toString(),

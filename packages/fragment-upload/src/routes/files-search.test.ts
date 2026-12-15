@@ -39,6 +39,21 @@ async function writeTextFile(
   assert(response.data.status === "ready");
 }
 
+type SearchTestBuild = Awaited<ReturnType<typeof createSearchTestBuild>>;
+
+/** The durable hooks the upload fragment has queued, oldest first. */
+async function listUploadHooks(build: SearchTestBuild) {
+  const internalFragment = getInternalFragment(build.test.adapter);
+  return await internalFragment.inContext(async function () {
+    return await this.handlerTx()
+      .withServiceCalls(
+        () => [internalFragment.services.hookService.getHooksByNamespace("upload")] as const,
+      )
+      .transform(({ serviceResult: [result] }) => result)
+      .execute();
+  });
+}
+
 /** Every match of a search, as `path:text`, through every candidate page. */
 async function searchMatches(fragment: SearchTestFragment, glob: string, keywords: string[]) {
   const matches: string[] = [];
@@ -68,7 +83,7 @@ async function searchMatches(fragment: SearchTestFragment, glob: string, keyword
 }
 
 describe("text index search", () => {
-  let build!: Awaited<ReturnType<typeof createSearchTestBuild>>;
+  let build!: SearchTestBuild;
 
   beforeAll(async () => {
     build = await createSearchTestBuild({ enabled: true });
@@ -1125,7 +1140,7 @@ describe("text index search", () => {
 
 describe("text index limits", () => {
   const maxTerms = 4;
-  let build!: Awaited<ReturnType<typeof createSearchTestBuild>>;
+  let build!: SearchTestBuild;
 
   beforeAll(async () => {
     build = await createSearchTestBuild({ enabled: true, maxTerms });
@@ -1154,18 +1169,9 @@ describe("text index limits", () => {
     return terms.map((term) => term.term).sort();
   };
 
-  const countIndexRuns = async () => {
-    const internalFragment = getInternalFragment(build.test.adapter);
-    const hooks = await internalFragment.inContext(async function () {
-      return await this.handlerTx()
-        .withServiceCalls(
-          () => [internalFragment.services.hookService.getHooksByNamespace("upload")] as const,
-        )
-        .transform(({ serviceResult: [result] }) => result)
-        .execute();
-    });
-    return hooks.filter((hook) => hook.hookName === "onFileTextIndexRequested").length;
-  };
+  const countIndexRuns = async () =>
+    (await listUploadHooks(build)).filter((hook) => hook.hookName === "onFileTextIndexRequested")
+      .length;
 
   it("finds files with more distinct terms than the index holds", async () => {
     const { fragment } = build.fragments.upload;
@@ -1300,5 +1306,24 @@ describe("text index limits", () => {
     await drainDurableHooks(fragment);
     expect(await indexedTerms()).toEqual([]);
     expect(await search("logs/**", ["needle"])).toEqual([]);
+  });
+});
+
+describe("text index disabled", () => {
+  let build!: SearchTestBuild;
+
+  beforeAll(async () => {
+    build = await createSearchTestBuild({ enabled: false });
+  });
+
+  afterAll(async () => {
+    await build.test.cleanup();
+  });
+
+  it("queues no index work, which would read the file's content back", async () => {
+    const { fragment } = build.fragments.upload;
+    await writeTextFile(fragment, "notes/today.txt", "alpha beta\n", "text/plain");
+
+    expect((await listUploadHooks(build)).map((hook) => hook.hookName)).toEqual(["onFileReady"]);
   });
 });
