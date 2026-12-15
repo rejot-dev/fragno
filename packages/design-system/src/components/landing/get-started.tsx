@@ -66,9 +66,8 @@ const COPY: Record<
 };
 
 /**
- * The two ways in, as two open columns split by a line, like the how-it-works grid above: start in
- * the app for free straight away, or have the agency partner set Leyway up with you. Under them, the
- * businesses already running on it.
+ * The two ways in, as two open columns: start in the app for free straight away, or have the agency
+ * partner set Leyway up with you. Under them, the businesses already running on it.
  */
 export function LandingGetStarted({
   customerLogos,
@@ -85,7 +84,7 @@ export function LandingGetStarted({
   const copy = COPY[useLocale()];
   return (
     // A full-width band in the hero sky's violet, in both themes. It redefines the page's colors, as
-    // the footer does, so the columns, their separator, and the pills take white ink without saying so.
+    // the footer does, so the rule, the text, and the pills take white ink without saying so.
     // Padded less than a section apart: it holds two short columns, not a section's visual.
     <section
       aria-labelledby="landing-get-started"
@@ -95,8 +94,7 @@ export function LandingGetStarted({
         <h2 id="landing-get-started" className={LANDING_SECTION_TITLE_CLASS_NAME}>
           {copy.title}
         </h2>
-        {/* The gap is the separator: the grid's background shows through it. */}
-        <div className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-px bg-[var(--bo-border)] md:grid-cols-[repeat(2,minmax(0,1fr))]">
+        <div className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-x-cards gap-y-0 md:grid-cols-[repeat(2,minmax(0,1fr))]">
           <GetStartedPath
             title={copy.app.title}
             body={copy.app.body}
@@ -167,13 +165,10 @@ function GetStartedPath({
   action: ReactNode;
 }) {
   return (
-    // Side by side, padded only towards the separator, both by a card's padding, so the line sits
-    // in the middle of a gutter as wide on either side as a card's inset. Unpadded above and below, so the separator runs from the titles' tops to the
-    // actions' feet, and the heading's gap above is the heading token alone. Stacked, they span the
-    // column, padded only on either side of the line between them.
+    // Stacked, the second is set a heading's gap below the first.
     // The title, text, and action are rows of the parent's grid, so side by side columns share them:
     // their text and actions start level however their titles and text wrap.
-    <div className="row-span-3 grid grid-rows-subgrid gap-y-0 bg-[var(--bo-bg)] max-md:first:pb-card max-md:last:pt-card md:odd:pr-card md:even:pl-card">
+    <div className="row-span-3 grid grid-rows-subgrid gap-y-0 max-md:last:pt-heading">
       <h3 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.1] font-medium tracking-[-0.02em] text-balance">
         {title}
       </h3>
