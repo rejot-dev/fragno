@@ -1,7 +1,7 @@
 // The Workers test pool loads the main module on first Durable Object access; load it untimed.
 import "../../../../../workers/vitest-env";
 
-import { afterAll, describe, expect, test, assert, vi } from "vitest";
+import { describe, expect, test, assert, vi } from "vitest";
 
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createCloudflarePiImages } from "@earendil-works/pi-durable/images/pi-images/cloudflare";
@@ -21,7 +21,6 @@ import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-regis
 import type { BackofficeRuntimeConfig } from "@/backoffice-runtime/runtime-services";
 import { codemodeWorkflowParamsSchema } from "@/fragno/automation/engine/codemode-invocation";
 import { AutomationWorkflowRuntimeRequestError } from "@/fragno/automation/workflow-route-runtime";
-import { drainCodemodeAlarms } from "@/fragno/codemode/codemode-alarms.test-support";
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
 import {
   MemoryUploadObject,
@@ -140,8 +139,6 @@ const createPiWorkflowRuntime = (
 });
 
 describe("Pi codemode tool", () => {
-  afterAll(drainCodemodeAlarms);
-
   test("its parameter schema rejects empty programs and accepts immediate and durable ones", () => {
     const validate = new Ajv().compile(codemodeParametersSchema);
 
