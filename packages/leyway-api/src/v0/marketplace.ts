@@ -340,6 +340,13 @@ export const packagePermissionsSchema = z.lazy(() =>
     ),
 );
 
+/** A kind of workspace a package may be installed into. */
+export const packageWorkspaceKindSchema = z.lazy(() =>
+  z.enum(["personal", "organization", "project"]),
+);
+
+export type PackageWorkspaceKind = z.infer<typeof packageWorkspaceKindSchema>;
+
 /**
  * What installing a release sets up beyond copying its files: the permissions its routes and install
  * workflow use, and the routes, event definitions, and agents Backoffice keeps in sync for each
@@ -348,6 +355,18 @@ export const packagePermissionsSchema = z.lazy(() =>
  */
 export const marketplacePackageDeclarationSchema = z.lazy(() =>
   z.strictObject({
+    /**
+     * The workspaces the release installs into, such as only personal ones for a package that
+     * works with its installer's own accounts. Installing anywhere else is refused.
+     */
+    installsIn: z
+      .array(packageWorkspaceKindSchema)
+      .min(1)
+      .refine(
+        (kinds) => new Set(kinds).size === kinds.length,
+        "Package workspace kinds must be unique.",
+      )
+      .default(["personal", "organization", "project"]),
     permissions: packagePermissionsSchema.default([]),
     routes: z
       .array(automationRouteCreateInputSchema)

@@ -1,9 +1,15 @@
-import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
+import type {
+  AutomationAuthorityMode,
+  AutomationRouteCreateInput,
+} from "@leyway/api/v0/automation";
+import { integrationConnectionIdSchema } from "@leyway/api/v0/integrations";
 import {
   marketplacePackageDeclarationSchema,
   type MarketplacePackageDeclaration,
+  type PackageWorkspaceKind,
 } from "@leyway/api/v0/marketplace";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { normalizeMarketplacePackagePath } from "./package-files";
@@ -12,6 +18,7 @@ import { normalizeMarketplacePackagePath } from "./package-files";
 export const MARKETPLACE_DECLARATION_PATH = ".marketplace/installation.json";
 
 export const EMPTY_MARKETPLACE_PACKAGE_DECLARATION: MarketplacePackageDeclaration = {
+  installsIn: ["personal", "organization", "project"],
   permissions: [],
   routes: [],
   eventDefinitions: [],
@@ -49,6 +56,38 @@ function permissionKey({ namespace, permission }: BackofficePermissionRequiremen
 
 export function formatPackagePermissions(permissions: readonly BackofficePermissionRequirement[]) {
   return permissions.length ? permissions.map(permissionKey).join(", ") : "none";
+}
+
+const WORKSPACE_KIND_LABELS: Record<PackageWorkspaceKind, string> = {
+  personal: "personal workspaces",
+  organization: "organizations",
+  project: "projects",
+};
+
+/** Refuses a workspace the release does not install into, before anything is written to it. */
+export function assertPackageInstallsIn({
+  declaration,
+  targetScope,
+}: {
+  declaration: MarketplacePackageDeclaration;
+  targetScope: BackofficeRoutableScope;
+}) {
+  if (targetScope.kind === "app") {
+    throw new MarketplacePackageDeclarationError(
+      "Packages cannot be installed into an app's workspace.",
+    );
+  }
+  const kind: PackageWorkspaceKind =
+    targetScope.kind === "user"
+      ? "personal"
+      : targetScope.kind === "org"
+        ? "organization"
+        : "project";
+  if (!declaration.installsIn.includes(kind)) {
+    throw new MarketplacePackageDeclarationError(
+      `This release installs only in ${declaration.installsIn.map((allowed) => WORKSPACE_KIND_LABELS[allowed]).join(" and ")}.`,
+    );
+  }
 }
 
 /** An installer approves exactly what a release declares, so a release can't gain more unnoticed. */
@@ -122,6 +161,62 @@ export function resolveDeclaredPackage({
     source: resolveSource(definition.source),
   }));
   return { routes, eventDefinitions };
+}
+
+/**
+ * Written as a granted connection's ID, such as `settings#calendarConnectionId`, it names the
+ * connection an installation setting holds: one the package's install workflow found in the
+ * workspace, as a personal account's connection has an ID no package can know beforehand.
+ */
+const SETTINGS_CONNECTION_PREFIX = "settings#";
+
+/** Grants routes the connections their `settings#` IDs name, from the installation's settings. */
+export function resolveSettingsConnections({
+  routes,
+  settings,
+}: {
+  routes: readonly AutomationRouteCreateInput[];
+  settings: Readonly<Record<string, unknown>>;
+}): AutomationRouteCreateInput[] {
+  const connectionId = (id: string) => {
+    if (!id.startsWith(SETTINGS_CONNECTION_PREFIX)) {
+      return id;
+    }
+    const key = id.slice(SETTINGS_CONNECTION_PREFIX.length);
+    const setting = settings[key];
+    const parsed = integrationConnectionIdSchema.safeParse(setting);
+    if (!parsed.success || parsed.data.startsWith(SETTINGS_CONNECTION_PREFIX)) {
+      throw new MarketplacePackageDeclarationError(
+        `A route grants the connection in the setting '${key}', but the install workflow set ${setting === undefined ? "none" : "no connection ID"} there.`,
+      );
+    }
+    return parsed.data;
+  };
+  const resolveAuthority = (authority: AutomationAuthorityMode): AutomationAuthorityMode =>
+    authority.grants === "inherit"
+      ? authority
+      : {
+          ...authority,
+          grants: authority.grants.map((grant) =>
+            "connections" in grant
+              ? {
+                  ...grant,
+                  connections: grant.connections.map((connection) => ({
+                    ...connection,
+                    connectionId: connectionId(connection.connectionId),
+                  })),
+                }
+              : grant,
+          ),
+        };
+  return routes.map((route) =>
+    route.action.kind === "start_workflow" || route.action.kind === "notify_agent"
+      ? {
+          ...route,
+          action: { ...route.action, authority: resolveAuthority(route.action.authority) },
+        }
+      : route,
+  );
 }
 
 /** Reads a published release's declaration; a release without one declares nothing. */
