@@ -53,7 +53,6 @@ export type HydrateSearchMatchesOptions = StateSearchOptions & {
 
 export type SearchFileCandidate = {
   key: string;
-  positions: number[];
   count: number;
   /** The indexed content's size, so callers can hydrate as many candidates as their budget scans. */
   byteLength: number;

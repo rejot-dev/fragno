@@ -13,7 +13,6 @@ export type {
   StateSearchOptions,
   StateTextMatch,
   TextIndexOptions,
-  TextIndexTerm,
 } from "./text-index";
 export type { FileKey, FileKeyValidationResult } from "./file-key";
 export type { FileLinksConfig } from "./file-links";

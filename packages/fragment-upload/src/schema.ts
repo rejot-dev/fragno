@@ -221,5 +221,12 @@ export const uploadSchema = schema("upload", (s) => {
           .dropColumn("provider")
           .createIndex("idx_file_text_term_term_key", ["term", "key"]),
       )
+      .alterTable("file_text_document", (t) => {
+        // "indexed" | "unindexed": an unindexed document has more terms than the index holds, or
+        // its old terms are still being deleted, and search scans its file instead.
+        return t
+          .addColumn("indexState", column("string").defaultTo("indexed"))
+          .createIndex("idx_file_text_document_index_state_key", ["indexState", "key"]);
+      })
   );
 });

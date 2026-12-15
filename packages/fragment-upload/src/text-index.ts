@@ -2,18 +2,19 @@ export type TextIndexOptions = {
   enabled?: boolean;
   minTermLength?: number;
   maxTermLength?: number;
-};
-
-export type TextIndexTerm = {
-  term: string;
-  positions: number[];
-  count: number;
+  /**
+   * Most distinct terms a file's index holds; defaults to 2,000. A file with more is not indexed,
+   * and search scans it instead. One indexing run writes and deletes up to this many rows, so it
+   * bounds the memory indexing takes.
+   */
+  maxTerms?: number;
 };
 
 export type BuiltTextIndex = {
   contentHash: string;
   byteLength: number;
-  terms: TextIndexTerm[];
+  /** Each distinct term's number of occurrences, or null when the file has more than `maxTerms`. */
+  termCounts: Map<string, number> | null;
 };
 
 export type StateSearchOptions = {
@@ -43,6 +44,11 @@ export type StateTextMatch = {
 
 const DEFAULT_MIN_TERM_LENGTH = 2;
 const DEFAULT_MAX_TERM_LENGTH = 128;
+const DEFAULT_MAX_TERMS = 2_000;
+
+export function textIndexMaxTerms(options: TextIndexOptions) {
+  return options.maxTerms ?? DEFAULT_MAX_TERMS;
+}
 export const MAX_SEARCH_LINE_TEXT_LENGTH = 2048;
 export const MAX_SEARCH_CONTEXT_LINE_LENGTH = 256;
 const TEXT_CONTENT_TYPES = [
@@ -137,7 +143,9 @@ export const buildTextIndex = (
   const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   const minTermLength = options.minTermLength ?? DEFAULT_MIN_TERM_LENGTH;
   const maxTermLength = options.maxTermLength ?? DEFAULT_MAX_TERM_LENGTH;
-  const terms = new Map<string, number[]>();
+  const maxTerms = textIndexMaxTerms(options);
+  const index = { contentHash: hashBytes(bytes), byteLength: bytes.byteLength };
+  const termCounts = new Map<string, number>();
 
   for (const match of text.matchAll(tokenPattern)) {
     const rawTerm = match[0];
@@ -146,24 +154,16 @@ export const buildTextIndex = (
     }
 
     const term = normalizeTextIndexTerm(rawTerm);
-    const positions = terms.get(term);
-    if (positions) {
-      positions.push(match.index ?? 0);
-      continue;
+    const count = termCounts.get(term) ?? 0;
+    // Stops at the first term past the limit, so a file of countless distinct terms, such as a
+    // log of IDs, never holds them all in memory.
+    if (count === 0 && termCounts.size === maxTerms) {
+      return { ...index, termCounts: null };
     }
-
-    terms.set(term, [match.index ?? 0]);
+    termCounts.set(term, count + 1);
   }
 
-  return {
-    contentHash: hashBytes(bytes),
-    byteLength: bytes.byteLength,
-    terms: Array.from(terms.entries()).map(([term, positions]) => ({
-      term,
-      positions,
-      count: positions.length,
-    })),
-  };
+  return { ...index, termCounts };
 };
 
 const isWordCharacter = (value: string) => /[\p{L}\p{N}_$]/u.test(value);
