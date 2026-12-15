@@ -73,7 +73,7 @@ export function LandingHero() {
         <br />
         <span className="text-[var(--bo-muted-2)]">{copy.heroTitleMuted}</span>
       </h1>
-      <p className="mt-space-400 max-w-2xl text-[clamp(0.95rem,1.4vw,1.1rem)] leading-7 text-pretty text-[var(--bo-muted)]">
+      <p className="mt-space-400 max-w-2xl text-[clamp(0.95rem,1.4vw,1.1rem)] leading-relaxed text-pretty text-[var(--bo-muted)]">
         {copy.heroBody}
       </p>
       <LandingCallsToAction className="mt-space-400" />

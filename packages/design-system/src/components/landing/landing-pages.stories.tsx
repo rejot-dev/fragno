@@ -49,7 +49,7 @@ export function Developers() {
         <h1 className="max-w-4xl text-[clamp(3rem,7vw,6.5rem)] leading-[0.9] font-[560] tracking-[-0.07em] text-balance">
           Build on Leyway
         </h1>
-        <p className="mt-space-300 max-w-2xl text-base leading-7 text-pretty text-[var(--bo-muted)]">
+        <p className="mt-space-300 max-w-2xl text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
           Sign people in with Leyway, give agents your app&rsquo;s actions, and run real code when a
           workflow is not enough.
         </p>
