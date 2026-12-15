@@ -352,6 +352,48 @@ export function describeQueryEngineSuite(harness: QueryEngineSuiteHarness): void
       }
     });
 
+    it("fails checked writes to a row replaced under the same ID at the version read", async () => {
+      const { adapter, close } = await createContext();
+      try {
+        const createUser = async (name: string) => {
+          const create = createSuiteUnitOfWork(adapter, `create-${name}`);
+          create.create("users", {
+            id: "user-replaced",
+            name,
+            email: `${name}@example.com`,
+            age: 30,
+          });
+          await create.executeMutations();
+          return create.getCreatedIds()[0];
+        };
+        const originalId = await createUser("original");
+        const remove = createSuiteUnitOfWork(adapter, "delete-original");
+        remove.delete("users", originalId, (b) => b.check());
+        assert((await remove.executeMutations()).success);
+        // The replacement has the original's external ID and version, but not its internal ID.
+        await createUser("replacement");
+
+        const update = createSuiteUnitOfWork(adapter, "update-original");
+        update.update("users", originalId, (b) => b.set({ name: "stale" }).check());
+        assert(!(await update.executeMutations()).success);
+        const check = createSuiteUnitOfWork(adapter, "check-original");
+        check.check("users", originalId);
+        assert(!(await check.executeMutations()).success);
+        const removeAgain = createSuiteUnitOfWork(adapter, "delete-original-again");
+        removeAgain.deleteMany("users", [originalId], (b) => b.check());
+        assert(!(await removeAgain.executeMutations()).success);
+
+        const [users] = await createSuiteUnitOfWork(adapter, "read-replacement")
+          .find("users", (b) =>
+            b.whereIndex("users_email_idx", (eb) => eb("email", "=", "replacement@example.com")),
+          )
+          .executeRetrieve();
+        expect(users.map((user) => user.name)).toEqual(["replacement"]);
+      } finally {
+        await close?.();
+      }
+    });
+
     it("bulk deletes rows atomically with per-row version enforcement", async () => {
       const { adapter, close } = await createContext();
       try {
