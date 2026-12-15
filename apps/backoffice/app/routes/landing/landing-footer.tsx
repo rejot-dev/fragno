@@ -15,6 +15,8 @@ const COPY: Record<
   {
     home: string;
     tagline: string;
+    company: string;
+    about: string;
     connect: string;
     legal: string;
     privacy: string;
@@ -26,6 +28,8 @@ const COPY: Record<
   en: {
     home: "Leyway home",
     tagline: "Accelerated automation, without the risk.",
+    company: "Company",
+    about: "About us",
     connect: "Connect",
     legal: "Legal",
     privacy: "Privacy policy",
@@ -36,6 +40,8 @@ const COPY: Record<
   nl: {
     home: "Leyway home",
     tagline: "Sneller automatiseren, zonder risico.",
+    company: "Bedrijf",
+    about: "Over ons",
     connect: "Volg ons",
     legal: "Juridisch",
     privacy: "Privacybeleid",
@@ -59,7 +65,7 @@ export function LandingFooter() {
       className="bg-[#121211] [--bo-accent:#ffffff] [--bo-border:#2a2a28] [--bo-fg:#f1f4f9] [--bo-muted-2:#7d899c] [--bo-muted:#a8b3c5]"
     >
       <div className="mx-auto max-w-landing px-page py-space-800">
-        <div className="grid gap-space-400 md:grid-cols-[1.3fr_0.7fr_0.7fr_0.7fr]">
+        <div className="grid gap-space-400 md:grid-cols-[1.3fr_0.7fr_0.7fr_0.7fr_0.7fr]">
           <div className="space-y-space-200">
             <Link
               to={localized("/")}
@@ -72,6 +78,22 @@ export function LandingFooter() {
               {copy.tagline}
             </p>
           </div>
+
+          <nav aria-labelledby="landing-footer-company">
+            <h2
+              id="landing-footer-company"
+              className="text-[11px] font-semibold text-[var(--bo-muted-2)]"
+            >
+              {copy.company}
+            </h2>
+            <ul className="mt-space-100">
+              <li>
+                <Link className={footerLinkClassName} to={localized("/about")}>
+                  {copy.about}
+                </Link>
+              </li>
+            </ul>
+          </nav>
 
           <nav aria-labelledby="landing-footer-connect">
             <h2

@@ -582,7 +582,7 @@ function CasePanel({
             <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em] text-[var(--bo-muted)]">
               {copy.before}
             </h4>
-            <p className="col-start-2 mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
+            <p className="col-start-2 mt-space-150 text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
               {story.before}
             </p>
           </li>
@@ -595,7 +595,7 @@ function CasePanel({
             </h4>
             <ul className="col-start-2 mt-space-150 space-y-space-100">
               {story.outcomes.map((outcome) => (
-                <li key={outcome} className="flex gap-space-100 text-base leading-7">
+                <li key={outcome} className="flex gap-space-100 text-base leading-relaxed">
                   {/* As tall as a line of the text, so the check centers on the first line. */}
                   <span className="flex h-7 shrink-0 items-center">
                     <Icon name="check" className="size-4 text-[var(--bo-live)]" strokeWidth={2.5} />
@@ -669,7 +669,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
         <h1 className="mt-space-200 max-w-4xl font-heading text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.98] font-medium tracking-[-0.03em] text-balance">
           {story.headline}
         </h1>
-        <p className="mt-space-300 max-w-2xl text-lg leading-8 text-pretty text-[var(--bo-muted)]">
+        <p className="mt-space-300 max-w-2xl text-lg leading-relaxed text-pretty text-[var(--bo-muted)]">
           {story.business} {story.summary}
         </p>
       </header>
@@ -679,7 +679,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
           <h2 id="case-before" className="font-heading text-2xl font-medium tracking-[-0.02em]">
             {copy.before}
           </h2>
-          <p className="mt-space-150 text-base leading-7 text-pretty text-[var(--bo-muted)]">
+          <p className="mt-space-150 text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
             {story.before}
           </p>
         </section>
@@ -689,7 +689,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
           </h2>
           <ul className="mt-space-150 space-y-space-100">
             {story.outcomes.map((outcome) => (
-              <li key={outcome} className="flex gap-space-100 text-base leading-7">
+              <li key={outcome} className="flex gap-space-100 text-base leading-relaxed">
                 <Icon
                   name="check"
                   className="mt-space-050 size-4 shrink-0 text-[var(--bo-accent-strong)]"
@@ -708,7 +708,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
         >
           {copy.workflowsHeading}
         </h2>
-        <p className="mt-space-150 max-w-2xl text-base leading-7 text-pretty text-[var(--bo-muted)]">
+        <p className="mt-space-150 max-w-2xl text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
           {copy.workflowsBody}
         </p>
         <div className="mt-space-400 grid gap-space-200 lg:grid-cols-2">
@@ -853,7 +853,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                 <span className="block font-heading text-2xl leading-[1.15] font-medium tracking-[-0.02em] text-balance">
                   {story.headline}
                 </span>
-                <span className="mt-space-100 block text-base leading-7 text-pretty text-white/85">
+                <span className="mt-space-100 block text-base leading-relaxed text-pretty text-white/85">
                   {story.summary}
                 </span>
                 {/* The apps the case's workflows connect, frosted over the photo. */}

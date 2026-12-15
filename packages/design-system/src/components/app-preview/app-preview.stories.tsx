@@ -164,6 +164,7 @@ export function Player() {
     <Column>
       <AppPreviewPlayer
         gloss={false}
+        playButtonWidth="square"
         label="The agent writes a workflow, then the Overview shows its run."
         chapters={[
           { title: "The agent works", icon: "file-text", durationMs: 4000 },

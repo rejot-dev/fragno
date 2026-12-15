@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-
 import { cn } from "../../cn";
 import { LeywayMark } from "../brand/leyway-mark";
 import { PillArrow, PillButtonLink, PillLabel } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
+import { LandingCyclingWord } from "./cycling-word";
 import { LandingDemo } from "./demo";
 
 // What the closing promises about where the tools run, each a short fact rather than a feature.
@@ -73,7 +72,7 @@ export function LandingHero() {
         <br />
         <span className="text-[var(--bo-muted-2)]">{copy.heroTitleMuted}</span>
       </h1>
-      <p className="mt-space-400 max-w-2xl text-[clamp(0.95rem,1.4vw,1.1rem)] leading-7 text-pretty text-[var(--bo-muted)]">
+      <p className="mt-space-400 max-w-2xl text-[clamp(0.95rem,1.4vw,1.1rem)] leading-relaxed text-pretty text-[var(--bo-muted)]">
         {copy.heroBody}
       </p>
       <LandingCallsToAction className="mt-space-400" />
@@ -101,7 +100,9 @@ export function LandingClosing() {
         {copy.closingTitle}{" "}
         {/* Its own line, kept whole, so a verb of another width never moves a line break. */}
         <span className="block whitespace-nowrap">
-          {copy.closingTitleStart} <TaglineVerb /> {copy.closingTitleEnd}
+          {copy.closingTitleStart}{" "}
+          <LandingCyclingWord words={copy.taglineVerbs} spoken={copy.taglineVerbsSpoken} />{" "}
+          {copy.closingTitleEnd}
         </span>
       </h2>
       <ul className="mt-heading flex flex-wrap gap-x-space-500 gap-y-space-300">
@@ -122,67 +123,6 @@ export function LandingClosing() {
         ))}
       </ul>
     </section>
-  );
-}
-
-const TAGLINE_VERB_MS = 2800;
-
-/**
- * The tagline's verb, cross-fading to the next every few seconds in the ring's colors: the old one
- * blurs out in place as the new one sharpens in, and the room they take eases to the new one's
- * width, so the rest of the line glides rather than jumps. The shown verb sits in the text flow and the
- * others lie over it, so the line is set right before any script runs; once measured, the width is
- * fixed and transitions. Screen readers get every verb at once instead, since a heading that keeps
- * changing would be read again and again, and a copy of the heading gets that sentence, since
- * the drawn verbs cannot be selected.
- */
-function TaglineVerb() {
-  const copy = COPY[useLocale()];
-  const [index, setIndex] = useState(0);
-  const [width, setWidth] = useState<number | null>(null);
-  const verbRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setIndex((current) => (current + 1) % copy.taglineVerbs.length);
-    }, TAGLINE_VERB_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [copy.taglineVerbs.length]);
-  // Measured before paint, so the width starts easing in the frame the verbs swap.
-  useLayoutEffect(() => {
-    setWidth(verbRefs.current[index]?.offsetWidth ?? null);
-  }, [index]);
-  return (
-    <>
-      <span className="sr-only">{copy.taglineVerbsSpoken}</span>
-      <span
-        aria-hidden="true"
-        className="relative inline-block transition-[width] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] select-none motion-reduce:transition-none"
-        style={width === null ? undefined : { width }}
-      >
-        {copy.taglineVerbs.map((verb, verbIndex) => (
-          <span
-            key={verb}
-            ref={(element) => {
-              verbRefs.current[verbIndex] = element;
-            }}
-            // The ink is a background clipped to the text, painted only inside the verb's box,
-            // which the heading's tight leading ends above a descender's tail (the g of
-            // "beveiligen"). Padding reaches the box down to it; the margin takes the room back, so
-            // the line stays put.
-            className={cn(
-              "bo-ring-ink -mb-space-200 inline-block pb-space-200 whitespace-nowrap transition-[opacity,filter] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
-              verbIndex === index
-                ? "relative opacity-100 blur-0"
-                : "absolute top-0 left-0 opacity-0 blur-[6px]",
-            )}
-          >
-            {verb}
-          </span>
-        ))}
-      </span>
-    </>
   );
 }
 

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export const LANDING_SECTION_TITLE_CLASS_NAME =
   "font-heading max-w-4xl text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.05] font-medium tracking-[-0.03em] text-balance";
 export const LANDING_SECTION_INTRO_CLASS_NAME =
-  "mt-stack max-w-2xl text-base leading-7 text-pretty text-[var(--bo-muted)]";
+  "mt-stack max-w-2xl text-base leading-relaxed text-pretty text-[var(--bo-muted)]";
 
 /**
  * A landing page section: its heading, its explanation underneath, and the visual that shows the

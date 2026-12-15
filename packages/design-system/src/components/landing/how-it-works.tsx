@@ -182,7 +182,7 @@ function HowItWorksStep({
       <h2 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.1] font-medium tracking-[-0.02em] text-balance">
         {title}
       </h2>
-      <p className="mt-space-150 max-w-md text-base leading-7 text-pretty text-[var(--bo-muted)]">
+      <p className="mt-space-150 max-w-md text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
         {body}
       </p>
       {/* The visuals are illustrations of the app, so they stay out of the reading order. */}

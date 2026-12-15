@@ -13,6 +13,13 @@ const COPY: Record<Locale, { play: string; pause: string }> = {
   nl: { play: "Afspelen", pause: "Pauzeren" },
 };
 
+const PLAY_BUTTON_WIDTHS = {
+  // As wide as it is tall.
+  square: "w-12",
+  // As wide as the collapsed sidebar above it, w-16 on the scaled screen.
+  sidebar: "w-[calc(var(--spacing)*16*var(--screen-scale))]",
+} as const;
+
 // Longer than any frame of a playing page, shorter than any chapter.
 const MAX_FRAME_GAP_MS = 100;
 
@@ -22,12 +29,14 @@ const MAX_FRAME_GAP_MS = 100;
  * milliseconds in, and `render` draws a scene; the screen redraws only when `sameScene` says the
  * scene changed, so a scene should hold just what the screen shows. Along the screen's bottom runs
  * the timeline, a segment per chapter; choosing one plays it from its start. A button before the
- * timeline pauses and resumes it. For viewers who prefer reduced motion it waits, paused, until they
- * play it or choose a chapter.
+ * timeline pauses and resumes it: square, or with `playButtonWidth` "sidebar" as wide as the
+ * screen's collapsed sidebar above it, as on the homepage. For viewers who prefer reduced motion it
+ * waits, paused, until they play it or choose a chapter.
  */
 export function AppPreviewPlayer<Scene>({
   label,
   gloss,
+  playButtonWidth,
   chapters,
   sceneAt,
   sameScene,
@@ -35,6 +44,7 @@ export function AppPreviewPlayer<Scene>({
 }: {
   label: string;
   gloss: boolean;
+  playButtonWidth: keyof typeof PLAY_BUTTON_WIDTHS;
   chapters: readonly AppPreviewChapter[];
   sceneAt: (index: number, elapsed: number) => Scene;
   sameScene: (a: Scene, b: Scene) => boolean;
@@ -121,8 +131,8 @@ export function AppPreviewPlayer<Scene>({
               onClick={() => {
                 setPlaying(!playing);
               }}
-              // Square, as tall as the chapters, with their inset focus outline.
-              className="flex min-h-12 w-12 shrink-0 items-center justify-center text-(--bo-muted) transition-colors duration-150 ease-out hover:text-(--bo-fg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--bo-fg)"
+              // As tall as the chapters, with their inset focus outline.
+              className={`flex min-h-12 ${PLAY_BUTTON_WIDTHS[playButtonWidth]} shrink-0 items-center justify-center text-(--bo-muted) transition-colors duration-150 ease-out hover:text-(--bo-fg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--bo-fg)`}
             >
               <Icon name={playing ? "pause" : "play"} className="size-4" />
             </button>

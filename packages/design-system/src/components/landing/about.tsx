@@ -1,111 +1,285 @@
+import { LeywayMark } from "../brand/leyway-mark";
+import { pillClassName, PillArrow, PillLabel } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
-import { LandingSection } from "./landing-section";
+import { LandingCyclingWord } from "./cycling-word";
+import { LandingHeroDawn, LandingHeroRange } from "./hero-range";
+import { LandingFrame } from "./landing-frame";
+import {
+  LANDING_SECTION_INTRO_CLASS_NAME,
+  LANDING_SECTION_TITLE_CLASS_NAME,
+  LandingColumn,
+  LandingPageColumn,
+} from "./landing-section";
+import { LandingTeamMember } from "./team-member";
 
-type Belief = { title: string; body: string };
+const FOUNDERS_EMAIL = "founders@leyway.com";
 
-// Placeholder copy for the About page, drawn from what the product already says about itself;
-// replace it with the team's own words.
+// The team, in the order the page shows them.
+const TEAM = ["wilco-kruijer", "niklas-kors"] as const;
+
+// The two kinds of work, and the four steps of the argument, in the order Copywriting/Philosophy
+// gives them.
+type Kind = { name: string; traits: readonly [string, string, string] };
+type Step = { title: string; body: string };
+
 const COPY: Record<
   Locale,
   {
-    eyebrow: string;
     headline: string;
     lede: string;
-    beliefsTitle: string;
-    beliefsIntro: string;
-    beliefs: readonly Belief[];
-    backingTitle: string;
-    backingBody: string;
+    // Copywriting/Philosophy, as it is written there.
+    philosophyTitle: string;
+    philosophyIntro: string;
+    kinds: readonly [Kind, Kind];
+    argument: readonly [Step, Step, Step, Step];
+    teamTitle: string;
+    roles: Record<(typeof TEAM)[number], string>;
+    closingTitleStart: string;
+    // The kinds of work a business runs, one at a time in the closing's title.
+    closingProcesses: readonly string[];
+    closingProcessesSpoken: string;
+    closingTitleEnd: string;
+    contactUs: string;
   }
 > = {
   en: {
-    eyebrow: "About us",
     headline: "We build automation that businesses can trust.",
     lede: "Leyway turns how a business runs into workflows. You describe the process, agents write it, and it runs the same way every time: deterministic, auditable, and in your control.",
-    beliefsTitle: "What we believe.",
-    beliefsIntro: "Three ideas shape everything we make.",
-    beliefs: [
+    philosophyTitle: "Why we build it this way.",
+    philosophyIntro:
+      "There is a fundamental distinction between deterministic and probabilistic work. Leyway is built on keeping them apart, and on using each for what it does best.",
+    kinds: [
       {
-        title: "Describe it, don't build it",
-        body: "People know how their business runs. They should be able to say it in their own words and have it run, without learning a workflow tool first.",
+        name: "Deterministic work",
+        traits: [
+          "The same input gives the same result, every time.",
+          "Most of a business, and for good reasons.",
+          "What workflows do.",
+        ],
       },
       {
-        title: "The same way every time",
-        body: "AI writes the workflow; the workflow does the work. What runs is code you can read, so it behaves the same on the hundredth run as on the first.",
-      },
-      {
-        title: "Ask before acting, record every step",
-        body: "Automations stop for a person when it matters and keep a trail of everything they did, so you can trust them with real work.",
+        name: "Probabilistic work",
+        traits: [
+          "Flexible: finds patterns in chaotic environments.",
+          "Can give a different result each time.",
+          "What agents, in essence LLMs with memory, do.",
+        ],
       },
     ],
-    backingTitle: "Backed by Y Combinator.",
-    backingBody:
-      "Leyway is built by a small team and backed by Y Combinator. We build it on Fragno, our open source framework for full-stack libraries.",
+    argument: [
+      {
+        title: "Most of a business is deterministic, and should be.",
+        body: "Invoices, approvals, handoffs: the work a business depends on has to happen the same way every time. That isn't a limitation to engineer away; it's why the business can be trusted.",
+      },
+      {
+        title: "Automation exists to remove the random.",
+        body: "The original idea of automating a process is to run it reliably, eliminating the chance of doing random things. Making everything agentic brings that chance back, so it doesn't solve the problem automation was for.",
+      },
+      {
+        title: "Agents find the deterministic workflows.",
+        body: "Agents are probabilistic, and that is their strength: they are flexible and find the fixed patterns in chaotic work. In Leyway they capture those patterns and turn them into deterministic workflows.",
+      },
+      {
+        title: "Agents evolve the workflows with the business.",
+        body: "Businesses change, and the environment a workflow runs in changes with them. Agents observe the workflows as they run and make sure they evolve with it, so each one stays deterministic as the business moves.",
+      },
+    ],
+    teamTitle: "The team",
+    roles: { "wilco-kruijer": "Co-founder", "niklas-kors": "Founding engineer" },
+    closingTitleStart: "Tell us how your",
+    closingProcesses: ["invoicing", "onboarding", "support", "planning", "sales"],
+    closingProcessesSpoken: "invoicing, onboarding, support, planning, or sales",
+    closingTitleEnd: "runs.",
+    contactUs: "Contact us",
   },
   nl: {
-    eyebrow: "Over ons",
     headline: "We bouwen automatisering waar bedrijven op kunnen vertrouwen.",
     lede: "Leyway maakt workflows van de manier waarop een bedrijf draait. Jij beschrijft het proces, agents schrijven het uit, en het draait elke keer op dezelfde manier: voorspelbaar, controleerbaar en onder jouw regie.",
-    beliefsTitle: "Waar we in geloven.",
-    beliefsIntro: "Drie ideeën bepalen alles wat we maken.",
-    beliefs: [
+    philosophyTitle: "Waarom we het zo bouwen.",
+    philosophyIntro:
+      "Er is een fundamenteel verschil tussen deterministisch en probabilistisch werk. Leyway is gebouwd op het uit elkaar houden van die twee, en op het inzetten van elk voor waar het het beste in is.",
+    kinds: [
       {
-        title: "Beschrijf het, bouw het niet",
-        body: "Mensen weten hoe hun bedrijf draait. Ze moeten dat in hun eigen woorden kunnen zeggen en het zo laten draaien, zonder eerst een workflowtool te leren.",
+        name: "Deterministisch werk",
+        traits: [
+          "Dezelfde invoer geeft elke keer hetzelfde resultaat.",
+          "Het grootste deel van een bedrijf, en met goede redenen.",
+          "Wat workflows doen.",
+        ],
       },
       {
-        title: "Elke keer op dezelfde manier",
-        body: "AI schrijft de workflow; de workflow doet het werk. Wat draait is code die je kunt lezen, dus het werkt bij de honderdste run precies zoals bij de eerste.",
-      },
-      {
-        title: "Eerst vragen, elke stap vastleggen",
-        body: "Automatiseringen wachten op een mens als het ertoe doet en houden bij wat ze allemaal hebben gedaan, zodat je ze echt werk kunt toevertrouwen.",
+        name: "Probabilistisch werk",
+        traits: [
+          "Flexibel: vindt patronen in chaotische omgevingen.",
+          "Kan elke keer een ander resultaat geven.",
+          "Wat agents, in wezen LLM's met geheugen, doen.",
+        ],
       },
     ],
-    backingTitle: "Gesteund door Y Combinator.",
-    backingBody:
-      "Leyway wordt gebouwd door een klein team en gesteund door Y Combinator. We bouwen het op Fragno, ons opensourceframework voor full-stack libraries.",
+    argument: [
+      {
+        title: "Het grootste deel van een bedrijf is deterministisch, en hoort dat te zijn.",
+        body: "Facturen, goedkeuringen, overdrachten: het werk waar een bedrijf op draait, moet elke keer op dezelfde manier gebeuren. Dat is geen beperking om weg te werken; het is waarom je het bedrijf kunt vertrouwen.",
+      },
+      {
+        title: "Automatisering is er om het toeval weg te nemen.",
+        body: "Het oorspronkelijke idee van een proces automatiseren is het betrouwbaar laten draaien, zonder kans op willekeur. Alles agentisch maken brengt die kans terug, en lost dus niet het probleem op waar automatisering voor was.",
+      },
+      {
+        title: "Agents vinden de deterministische workflows.",
+        body: "Agents zijn probabilistisch, en daar zit hun kracht: ze zijn flexibel en vinden de vaste patronen in chaotisch werk. In Leyway leggen ze die patronen vast en maken ze er deterministische workflows van.",
+      },
+      {
+        title: "Agents laten de workflows meegroeien met het bedrijf.",
+        body: "Bedrijven veranderen, en de omgeving waarin een workflow draait verandert mee. Agents volgen de workflows terwijl ze draaien en zorgen dat ze meebewegen, zodat elke workflow deterministisch blijft terwijl het bedrijf verandert.",
+      },
+    ],
+    teamTitle: "Het team",
+    roles: { "wilco-kruijer": "Medeoprichter", "niklas-kors": "Founding engineer" },
+    closingTitleStart: "Vertel ons hoe jouw",
+    closingProcesses: ["facturatie", "onboarding", "klantenservice", "planning", "verkoop"],
+    closingProcessesSpoken: "facturatie, onboarding, klantenservice, planning of verkoop",
+    closingTitleEnd: "draait.",
+    contactUs: "Neem contact op",
   },
 };
 
-/** The About page: what Leyway is for, what it believes, and who backs it. */
+/** The About page: what Leyway is for, why it is built the way it is, and who builds it. */
 export function LandingAbout() {
   const copy = COPY[useLocale()];
   return (
-    <div className="space-y-space-800">
-      <header>
-        <p className="text-sm font-semibold text-[var(--bo-muted)]">{copy.eyebrow}</p>
-        <h1 className="mt-space-150 max-w-4xl font-heading text-[clamp(2.5rem,5.5vw,4.75rem)] leading-[1] font-medium tracking-[-0.03em] text-balance">
-          {copy.headline}
-        </h1>
-        <p className="mt-space-300 max-w-2xl text-lg leading-8 text-pretty text-[var(--bo-muted)]">
-          {copy.lede}
-        </p>
-      </header>
-      <LandingSection
-        id="landing-about-beliefs"
-        title={copy.beliefsTitle}
-        visual={
-          <ul className="grid gap-space-150 md:grid-cols-3">
-            {copy.beliefs.map((belief) => (
-              <li
-                key={belief.title}
-                className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-200"
-              >
-                <h3 className="text-base font-semibold">{belief.title}</h3>
-                <p className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
-                  {belief.body}
-                </p>
+    <>
+      <AboutHero />
+      <LandingPageColumn>
+        <AboutPhilosophy />
+
+        {/* The two of them side by side, centered under the philosophy. Unheaded, so the
+            section is named for screen readers alone. */}
+        <section aria-label={copy.teamTitle} className="flex justify-center">
+          <ul className="grid w-full max-w-lg grid-cols-2 gap-space-1200">
+            {TEAM.map((person) => (
+              <li key={person}>
+                <LandingTeamMember person={person} role={copy.roles[person]} />
               </li>
             ))}
           </ul>
-        }
-      >
-        {copy.beliefsIntro}
-      </LandingSection>
-      <LandingSection id="landing-about-backing" title={copy.backingTitle} visual={null}>
-        {copy.backingBody}
-      </LandingSection>
-    </div>
+        </section>
+      </LandingPageColumn>
+
+      {/* Closes on the homepage's light gray band, in the light theme's ink in both themes, as the
+          sales pages do. */}
+      <div className="overflow-hidden bg-[var(--bo-stone)] py-section text-[#111827] [--bo-bg:var(--bo-stone)] [--bo-fg:#111827] [--bo-muted:#56647a]">
+        <LandingColumn>
+          {/* The homepage closing's watermark: the mark oversized behind the text, in light grays a
+              step apart on the band, standing on its bottom edge and sunk 30% below it. */}
+          <section aria-labelledby="landing-about-closing" className="relative isolate">
+            <LeywayMark className="pointer-events-none absolute -right-[24%] -bottom-section -z-10 h-[clamp(14rem,32vw,30rem)] translate-y-[30%] [--leyway-mark-back:#e6e6e2] [--leyway-mark-front:#dcdcd8] [--leyway-mark-ground:#cdcdc9]" />
+            <h2
+              id="landing-about-closing"
+              className="max-w-4xl font-heading text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1] font-[560] tracking-[-0.03em] text-balance"
+            >
+              {copy.closingTitleStart}{" "}
+              {/* Its own line, kept whole, so a word of another width never moves a line break. */}
+              <span className="block whitespace-nowrap">
+                <LandingCyclingWord
+                  words={copy.closingProcesses}
+                  spoken={copy.closingProcessesSpoken}
+                />{" "}
+                {copy.closingTitleEnd}
+              </span>
+            </h2>
+            {/* A white pill on the gray band: the band's ink swapped, so the filled pill draws white
+                with the ink as its label. */}
+            <div className="mt-heading [--bo-bg:#111827] [--bo-fg:#ffffff]">
+              <a
+                href={`mailto:${FOUNDERS_EMAIL}`}
+                className={pillClassName({ variant: "filled", size: "default", ring: true })}
+              >
+                <PillLabel>{copy.contactUs}</PillLabel>
+                <PillArrow />
+              </a>
+            </div>
+          </section>
+        </LandingColumn>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Why Leyway is built the way it is, as Copywriting/Philosophy sets it out: the distinction between
+ * the two kinds of work, side by side so the two are never blurred, then the argument built on it,
+ * numbered, two steps to a row from sm.
+ */
+function AboutPhilosophy() {
+  const copy = COPY[useLocale()];
+  return (
+    <section aria-labelledby="landing-about-philosophy">
+      <h2 id="landing-about-philosophy" className={LANDING_SECTION_TITLE_CLASS_NAME}>
+        {copy.philosophyTitle}
+      </h2>
+      <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.philosophyIntro}</p>
+      <div className="mt-heading grid gap-cards sm:grid-cols-2">
+        {copy.kinds.map((kind) => (
+          <LandingFrame key={kind.name} className="bg-[var(--bo-panel)] p-card">
+            <h3 className="text-lg font-semibold">{kind.name}</h3>
+            <ul className="mt-space-150 flex list-disc flex-col gap-space-050 pl-space-300 text-base leading-relaxed text-[var(--bo-muted)]">
+              {kind.traits.map((trait) => (
+                <li key={trait}>{trait}</li>
+              ))}
+            </ul>
+          </LandingFrame>
+        ))}
+      </div>
+      <ol className="mt-heading grid gap-x-cards gap-y-space-600 sm:grid-cols-2">
+        {copy.argument.map((step, index) => (
+          <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-space-150">
+            <span className="pt-space-050 font-mono text-sm text-[var(--bo-muted)] tabular-nums">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div>
+              <h3 className="text-xl font-semibold tracking-[-0.01em] text-balance">
+                {step.title}
+              </h3>
+              <p className="mt-space-100 text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
+                {step.body}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * The page's opening, on the homepage's dark dawn band so the page reads as Leyway's. Like the
+ * homepage's hero, it runs up behind the header, the header's height and its border, and is padded
+ * back down by the same, so the header blurs it from the top of the page.
+ */
+function AboutHero() {
+  const copy = COPY[useLocale()];
+  return (
+    <section
+      data-landing-dark
+      aria-labelledby="landing-about-hero"
+      className="relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+    >
+      <div aria-hidden="true" className="landing-film-mono">
+        <LandingHeroDawn />
+        <LandingHeroRange />
+      </div>
+      <div className="relative mx-auto w-full max-w-landing px-page py-section">
+        <h1
+          id="landing-about-hero"
+          className="max-w-4xl font-heading text-[clamp(2.25rem,4.2vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance"
+        >
+          {copy.headline}
+        </h1>
+        <p className="mt-stack max-w-[40rem] text-[clamp(1.125rem,1.5vw,1.25rem)] leading-[1.65] text-pretty text-white/88">
+          {copy.lede}
+        </p>
+      </div>
+    </section>
   );
 }

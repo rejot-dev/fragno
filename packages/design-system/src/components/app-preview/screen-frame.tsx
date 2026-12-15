@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { LandingFrame } from "../landing/landing-frame";
 
@@ -83,8 +83,14 @@ export function ScreenFrame({
         </div>
       </figure>
       {/* In the app's sidebar color, so the bar reads as part of the screen rather than a strip
-          under it. */}
-      <div className="bg-(--bo-sidebar-bg)">{bar}</div>
+          under it. It is not scaled, but gets the screen's scale as --screen-scale, so a control
+          can line up with the content above it. */}
+      <div
+        className="bg-(--bo-sidebar-bg)"
+        style={{ "--screen-scale": scale ?? 1 } as CSSProperties}
+      >
+        {bar}
+      </div>
     </LandingFrame>
   );
 }
