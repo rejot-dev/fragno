@@ -602,7 +602,7 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
       /**
        * Stops a pending or processing hook for good, recording `error` as the reason, so it is not
        * claimed again until `retryFailedHook` queues it. An attempt still running loses: its outcome
-       * no longer commits, and the hooks it was claimed with are recovered as stuck.
+       * is not recorded, while the hooks it was claimed with record theirs.
        */
       failHook(namespace: string, hookId: string, error: string) {
         return this.serviceTx(internalSchema, { name: "internal.hooks.fail" })

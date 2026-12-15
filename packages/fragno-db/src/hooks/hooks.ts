@@ -6,7 +6,8 @@ import type {
   ExecuteTxOptions,
   HandlerTxBuilder,
 } from "../query/unit-of-work/execute-unit-of-work";
-import type { IUnitOfWork } from "../query/unit-of-work/unit-of-work";
+import { ConcurrencyConflictError } from "../query/unit-of-work/execute-unit-of-work";
+import type { IUnitOfWork, TypedUnitOfWork } from "../query/unit-of-work/unit-of-work";
 import type { FragnoId } from "../schema/create";
 import {
   assertDurableHookRetryPolicy,
@@ -618,7 +619,14 @@ export function prepareHookMutations(
  */
 export async function processHooks<THooks extends HooksMap>(
   config: HookProcessorConfig<THooks>,
-  { claimLimit = MAX_ACTIVE_DURABLE_HOOKS }: { claimLimit?: number } = {},
+  {
+    claimLimit = MAX_ACTIVE_DURABLE_HOOKS,
+    onAttemptSettled = () => {},
+  }: {
+    claimLimit?: number;
+    /** Called as each claimed hook's attempt and outcome settle, to free its capacity. */
+    onAttemptSettled?: () => void;
+  } = {},
 ): Promise<DurableHooksRun> {
   const { hooks, namespace, internalFragment } = config;
   if (!hooks) {
@@ -734,212 +742,269 @@ export async function processHooks<THooks extends HooksMap>(
     };
   }
 
-  const completion = (async () => {
-    // Process events (async work outside transaction)
-    const processedEvents = await Promise.allSettled(
-      claimedEvents.map(async (event) => {
-        const hookFn = hooks[event.hookName];
-        const missingHookError = `Hook '${event.hookName}' not found in hooks map`;
-        const retryPolicy = resolveDurableHookRetryPolicy(hookFn);
-        const { maxAttempts } = retryPolicy;
-        const attempt: DurableHookAttempt = {
+  // Arrow functions, so they keep `hooks` narrowed by the check above.
+  const attemptHook = async (event: (typeof claimedEvents)[number]) => {
+    const hookFn = hooks[event.hookName];
+    const missingHookError = `Hook '${event.hookName}' not found in hooks map`;
+    const retryPolicy = resolveDurableHookRetryPolicy(hookFn);
+    const { maxAttempts } = retryPolicy;
+    const attempt: DurableHookAttempt = {
+      namespace,
+      hookId: event.id,
+      hookName: event.hookName,
+      idempotencyKey: event.idempotencyKey,
+      attempt: event.attempts + 1,
+      maxAttempts,
+      createdAt: event.createdAt,
+      propagationContext: event.propagationContext,
+    };
+
+    try {
+      const executeHook = async () => {
+        if (!hookFn) {
+          throw new Error(missingHookError);
+        }
+
+        const startedAt = Date.now();
+        DurableHooksLogger.debug("Hook start", {
           namespace,
+          fields: {
+            eventId: event.id,
+            hookName: event.hookName,
+            status: event.status,
+            attempts: event.attempts,
+            maxAttempts,
+            createdAt: event.createdAt.toISOString(),
+            nextRetryAt: event.nextRetryAt ? event.nextRetryAt.toISOString() : null,
+            lastAttemptAt: event.lastAttemptAt ? event.lastAttemptAt.toISOString() : null,
+          },
+        });
+        const hookContext: HookContext = {
+          idempotencyKey: event.idempotencyKey,
           hookId: event.id,
           hookName: event.hookName,
-          idempotencyKey: event.idempotencyKey,
-          attempt: event.attempts + 1,
+          status: event.status,
+          attempts: event.attempts,
           maxAttempts,
-          createdAt: event.createdAt,
           propagationContext: event.propagationContext,
-        };
-
-        try {
-          const executeHook = async () => {
-            if (!hookFn) {
-              throw new Error(missingHookError);
-            }
-
-            const startedAt = Date.now();
-            DurableHooksLogger.debug("Hook start", {
-              namespace,
-              fields: {
-                eventId: event.id,
+          capturePropagationContext: () =>
+            captureInstrumentedPropagationContext(
+              {
+                namespace,
                 hookName: event.hookName,
-                status: event.status,
-                attempts: event.attempts,
-                maxAttempts,
-                createdAt: event.createdAt.toISOString(),
-                nextRetryAt: event.nextRetryAt ? event.nextRetryAt.toISOString() : null,
-                lastAttemptAt: event.lastAttemptAt ? event.lastAttemptAt.toISOString() : null,
-              },
-            });
-            const hookContext: HookContext = {
-              idempotencyKey: event.idempotencyKey,
-              hookId: event.id,
-              hookName: event.hookName,
-              status: event.status,
-              attempts: event.attempts,
-              maxAttempts,
-              propagationContext: event.propagationContext,
-              capturePropagationContext: () =>
-                captureInstrumentedPropagationContext(
-                  {
-                    namespace,
-                    hookName: event.hookName,
-                    idempotencyKey: event.idempotencyKey,
-                  },
-                  config.instrumentation,
-                  event.propagationContext,
-                ),
-              lastAttemptAt: event.lastAttemptAt,
-              nextRetryAt: event.nextRetryAt,
-              createdAt: event.createdAt,
-              order: hookOrder(event.id),
-              handlerTx: config.handlerTx,
-            };
-            await hookFn.call(hookContext, event.payload);
-            DurableHooksLogger.debug("Hook completed", {
-              namespace,
-              fields: {
-                eventId: event.id,
-                hookName: event.hookName,
-                ms: Date.now() - startedAt,
-              },
-            });
-          };
-
-          if (config.instrumentation) {
-            await runInstrumentedHookAttempt(config.instrumentation, attempt, executeHook);
-          } else {
-            await executeHook();
-          }
-
-          return {
-            eventId: event.id,
-            attempt,
-            status: "completed" as const,
-          };
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : String(error);
-          if (!hookFn) {
-            DurableHooksLogger.error("Hook missing", {
-              namespace,
-              fields: {
-                eventId: event.id,
-                hookName: event.hookName,
-                attempts: event.attempts,
-                maxAttempts,
-                createdAt: event.createdAt.toISOString(),
-              },
-            });
-          } else {
-            DurableHooksLogger.error("Hook failed", {
-              namespace,
-              fields: {
-                eventId: event.id.toJSON(),
-                hookName: event.hookName,
-                error: errorMessage,
                 idempotencyKey: event.idempotencyKey,
               },
-            });
-          }
-          return {
+              config.instrumentation,
+              event.propagationContext,
+            ),
+          lastAttemptAt: event.lastAttemptAt,
+          nextRetryAt: event.nextRetryAt,
+          createdAt: event.createdAt,
+          order: hookOrder(event.id),
+          handlerTx: config.handlerTx,
+        };
+        await hookFn.call(hookContext, event.payload);
+        DurableHooksLogger.debug("Hook completed", {
+          namespace,
+          fields: {
             eventId: event.id,
-            attempt,
-            status: "failed" as const,
-            error,
-            errorMessage,
-            retryDelayMs: durableHookRetryDelayMs(retryPolicy, attempt.attempt, error),
-          };
+            hookName: event.hookName,
+            ms: Date.now() - startedAt,
+          },
+        });
+      };
+
+      if (config.instrumentation) {
+        await runInstrumentedHookAttempt(config.instrumentation, attempt, executeHook);
+      } else {
+        await executeHook();
+      }
+
+      return {
+        eventId: event.id,
+        attempt,
+        status: "completed" as const,
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!hookFn) {
+        DurableHooksLogger.error("Hook missing", {
+          namespace,
+          fields: {
+            eventId: event.id,
+            hookName: event.hookName,
+            attempts: event.attempts,
+            maxAttempts,
+            createdAt: event.createdAt.toISOString(),
+          },
+        });
+      } else {
+        DurableHooksLogger.error("Hook failed", {
+          namespace,
+          fields: {
+            eventId: event.id.toJSON(),
+            hookName: event.hookName,
+            error: errorMessage,
+            idempotencyKey: event.idempotencyKey,
+          },
+        });
+      }
+      return {
+        eventId: event.id,
+        attempt,
+        status: "failed" as const,
+        error,
+        errorMessage,
+        retryDelayMs: durableHookRetryDelayMs(retryPolicy, attempt.attempt, error),
+      };
+    }
+  };
+
+  type ProcessedAttempt = Awaited<ReturnType<typeof attemptHook>>;
+
+  const writeOutcome = (
+    uow: Pick<TypedUnitOfWork<typeof internalSchema>, "update">,
+    id: FragnoId,
+    processed: ProcessedAttempt,
+  ) => {
+    const now = dbNow();
+    uow.update("fragno_hooks", id, (b) =>
+      b
+        .set(
+          processed.status === "completed"
+            ? { status: "completed", lastAttemptAt: now }
+            : processed.retryDelayMs === null
+              ? {
+                  status: "failed",
+                  attempts: processed.attempt.attempt,
+                  maxAttempts: processed.attempt.maxAttempts,
+                  lastAttemptAt: now,
+                  error: processed.errorMessage,
+                }
+              : {
+                  status: "pending",
+                  attempts: processed.attempt.attempt,
+                  maxAttempts: processed.attempt.maxAttempts,
+                  lastAttemptAt: now,
+                  nextRetryAt: now.plus({ ms: processed.retryDelayMs }),
+                  error: processed.errorMessage,
+                },
+        )
+        .check(),
+    );
+  };
+
+  /**
+   * Records one attempt's outcome in its own transaction, as soon as the attempt settles, so it
+   * neither waits for nor depends on the hooks claimed with it. Returns false when the hook changed
+   * since its claim, whose new state then stands: stopped by an administrator, claimed again, or
+   * replaced by a hook with the same ID.
+   */
+  const recordAttemptOutcome = async (processed: ProcessedAttempt): Promise<boolean> => {
+    const { eventId } = processed;
+    const transaction = {
+      name: `internal.hooks.${namespace}.finalizeAttempt`,
+      transactionInstrumentation: config.transactionInstrumentation,
+    };
+    try {
+      // The write checks the hook's version and internal ID, so it needs no read.
+      await internalFragment.inContext(async function () {
+        await this.handlerTx(transaction)
+          .mutate(({ forSchema }) => {
+            writeOutcome(forSchema(internalSchema), eventId, processed);
+          })
+          .execute();
+      });
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConcurrencyConflictError)) {
+        throw error;
+      }
+    }
+
+    // The database reports a changed hook and contention alike. Rare, so only now read the hook,
+    // in a transaction that retries, to drop the outcome of a changed hook and write the others.
+    return await internalFragment.inContext(async function () {
+      return await this.handlerTx(transaction)
+        .retrieve(({ forSchema }) =>
+          forSchema(internalSchema).findFirst("fragno_hooks", (b) =>
+            b.whereIndex("primary", (eb) => eb("id", "=", eventId.externalId)).select(["id"]),
+          ),
+        )
+        .mutate(({ forSchema, retrieveResult: [current] }) => {
+          if (
+            !current ||
+            current.id.internalId !== eventId.internalId ||
+            current.id.version !== eventId.version
+          ) {
+            DurableHooksLogger.debug("Hook changed during its attempt; outcome not recorded", {
+              namespace,
+              fields: { eventId: eventId.externalId },
+            });
+            return false;
+          }
+          writeOutcome(forSchema(internalSchema), current.id, processed);
+          return true;
+        })
+        .execute();
+    });
+  };
+
+  const observeAttemptOutcome = (processed: Awaited<ReturnType<typeof attemptHook>>) => {
+    const { instrumentation } = config;
+    if (!instrumentation?.observeAttemptOutcome) {
+      return;
+    }
+    const outcome: DurableHookAttemptOutcome =
+      processed.status === "completed"
+        ? { status: "completed" }
+        : processed.retryDelayMs === null
+          ? { status: "failed", error: processed.error }
+          : { status: "retry-scheduled", error: processed.error };
+    try {
+      instrumentation.observeAttemptOutcome(processed.attempt, outcome);
+    } catch (error) {
+      DurableHooksLogger.error("Durable hooks attempt outcome observer failed", {
+        namespace,
+        fields: {
+          hookName: processed.attempt.hookName,
+          error: DurableHooksLogger.toErrorMessage(error),
+        },
+      });
+    }
+  };
+
+  const completion = (async () => {
+    const processedEvents = await Promise.allSettled(
+      claimedEvents.map(async (event) => {
+        try {
+          const processed = await attemptHook(event);
+          if (await recordAttemptOutcome(processed)) {
+            observeAttemptOutcome(processed);
+          }
+          return processed;
+        } finally {
+          onAttemptSettled();
         }
       }),
     );
 
-    // Mark events as completed/failed
-    await internalFragment.inContext(async function () {
-      await this.handlerTx({
-        name: `internal.hooks.${namespace}.finalizeAttempts`,
-        transactionInstrumentation: config.transactionInstrumentation,
-      })
-        .mutate(({ forSchema }) => {
-          const uow = forSchema(internalSchema);
-          const now = dbNow();
-
-          for (const processedEvent of processedEvents) {
-            if (processedEvent.status === "rejected") {
-              DurableHooksLogger.error("Hook processing promise rejected", {
-                namespace,
-                fields: {
-                  error: DurableHooksLogger.toErrorMessage(processedEvent.reason),
-                },
-              });
-              continue;
-            }
-
-            const processed = processedEvent.value;
-
-            if (processed.status === "completed") {
-              uow.update("fragno_hooks", processed.eventId, (b) =>
-                b.set({ status: "completed", lastAttemptAt: now }).check(),
-              );
-              continue;
-            }
-
-            const { eventId, attempt, errorMessage, retryDelayMs } = processed;
-            const attempts = attempt.attempt;
-            const maxAttempts = attempt.maxAttempts;
-            uow.update("fragno_hooks", eventId, (b) =>
-              b
-                .set(
-                  retryDelayMs === null
-                    ? {
-                        status: "failed",
-                        attempts,
-                        maxAttempts,
-                        lastAttemptAt: now,
-                        error: errorMessage,
-                      }
-                    : {
-                        status: "pending",
-                        attempts,
-                        maxAttempts,
-                        lastAttemptAt: now,
-                        nextRetryAt: now.plus({ ms: retryDelayMs }),
-                        error: errorMessage,
-                      },
-                )
-                .check(),
-            );
-          }
-        })
-        .execute();
-    });
-
-    const { instrumentation } = config;
-    if (instrumentation?.observeAttemptOutcome) {
-      for (const processedEvent of processedEvents) {
-        if (processedEvent.status === "rejected") {
-          continue;
-        }
-        const processed = processedEvent.value;
-        const outcome: DurableHookAttemptOutcome =
-          processed.status === "completed"
-            ? { status: "completed" }
-            : processed.retryDelayMs === null
-              ? { status: "failed", error: processed.error }
-              : { status: "retry-scheduled", error: processed.error };
-        try {
-          instrumentation.observeAttemptOutcome(processed.attempt, outcome);
-        } catch (error) {
-          DurableHooksLogger.error("Durable hooks attempt outcome observer failed", {
-            namespace,
-            fields: {
-              hookName: processed.attempt.hookName,
-              error: DurableHooksLogger.toErrorMessage(error),
-            },
-          });
-        }
-      }
+    // An outcome that failed to record leaves its hook processing, so the run fails, once every
+    // other attempt has recorded its own.
+    const recordingFailures = processedEvents.flatMap((result): unknown[] =>
+      result.status === "rejected" ? [result.reason] : [],
+    );
+    for (const failure of recordingFailures) {
+      DurableHooksLogger.error("Hook outcome not recorded", {
+        namespace,
+        fields: { error: DurableHooksLogger.toErrorMessage(failure) },
+      });
+    }
+    if (recordingFailures.length === 1) {
+      throw recordingFailures[0];
+    }
+    if (recordingFailures.length > 1) {
+      throw new AggregateError(recordingFailures, "Durable hook outcomes not recorded");
     }
 
     const processedCount = processedEvents.reduce(
@@ -973,12 +1038,20 @@ export async function processHooks<THooks extends HooksMap>(
 
 export function createDurableHooksRunner(config: HookProcessorConfig): DurableHooksRunner {
   const activeCompletions = new Set<Promise<number>>();
+  // Capacity is held per hook, not per run: a slow hook keeps only its own slot.
   let activeHookCount = 0;
+  let slotFreed = Promise.withResolvers<void>();
   let claimQueue = Promise.resolve();
+
+  const freeSlot = () => {
+    activeHookCount -= 1;
+    slotFreed.resolve();
+    slotFreed = Promise.withResolvers<void>();
+  };
 
   const waitForHookCapacity = async () => {
     while (activeHookCount >= MAX_ACTIVE_DURABLE_HOOKS) {
-      await Promise.race(activeCompletions).catch(() => undefined);
+      await slotFreed.promise;
     }
   };
 
@@ -987,14 +1060,23 @@ export function createDurableHooksRunner(config: HookProcessorConfig): DurableHo
       await waitForHookCapacity();
 
       const availableCapacity = MAX_ACTIVE_DURABLE_HOOKS - activeHookCount;
-      const run = await processHooks(config, { claimLimit: availableCapacity });
+      // Held from before the claim, since attempts start, and may settle, as soon as it commits.
+      activeHookCount += availableCapacity;
+      let run: DurableHooksRun;
+      try {
+        run = await processHooks(config, {
+          claimLimit: availableCapacity,
+          onAttemptSettled: freeSlot,
+        });
+      } finally {
+        activeHookCount -= availableCapacity;
+      }
+      activeHookCount += run.claimedCount;
       if (run.claimedCount === 0) {
         return run;
       }
 
-      activeHookCount += run.claimedCount;
       const completion = run.completion.finally(() => {
-        activeHookCount -= run.claimedCount;
         activeCompletions.delete(completion);
       });
       activeCompletions.add(completion);

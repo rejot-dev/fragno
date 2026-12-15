@@ -11,7 +11,6 @@ import { InMemoryAdapter } from "../adapters/in-memory/in-memory-adapter";
 import type { FragnoPublicConfigWithDatabase } from "../db-fragment-definition-builder";
 import { internalFragmentDef, internalSchema } from "../fragments/internal-fragment";
 import { getRegistryForAdapterSync } from "../internal/adapter-registry";
-import { ConcurrencyConflictError } from "../query/unit-of-work/execute-unit-of-work";
 import { FragnoId } from "../schema/create";
 import {
   defaultDurableHookRetryPolicy,
@@ -780,7 +779,7 @@ describe("Hook System", () => {
       expect(await getHook(exhaustedId)).toMatchObject({ status: "failed", attempts: 1 });
     });
 
-    it("should surface conflicts when a hook mutates its own record", async () => {
+    it("should keep the state of a writer that changed a hook during its attempt", async () => {
       const namespace = "test-claim-conflict";
       let eventId!: FragnoId;
 
@@ -831,15 +830,13 @@ describe("Hook System", () => {
         observeAttemptOutcome: vi.fn(),
       };
 
-      await expect(
-        processHooksToCompletion({
-          hooks,
-          namespace,
-          internalFragment,
-          handlerTx,
-          instrumentation,
-        }),
-      ).rejects.toThrow(ConcurrencyConflictError);
+      await processHooksToCompletion({
+        hooks,
+        namespace,
+        internalFragment,
+        handlerTx,
+        instrumentation,
+      });
 
       expect(hookFn).toHaveBeenCalledOnce();
       // The conflicting writer's state stands, so no outcome of this attempt was committed.
@@ -859,6 +856,175 @@ describe("Hook System", () => {
       });
 
       assert(event?.status === "processing");
+    });
+
+    it("records the outcomes of hooks claimed with one an administrator stopped", async () => {
+      const namespace = "test-stopped-in-batch";
+      const hooks: HooksMap = {
+        onSibling: defineDurableHook(async () => {}),
+        onStopped: defineDurableHook(async function (this: HookContext) {
+          const hookId = this.hookId.externalId;
+          await internalFragment.inContext(async function () {
+            await this.handlerTx()
+              .withServiceCalls(
+                () =>
+                  [
+                    internalFragment.services.hookService.failHook(
+                      namespace,
+                      hookId,
+                      "Stopped by an administrator.",
+                    ),
+                  ] as const,
+              )
+              .execute();
+          });
+        }),
+      };
+      const siblingId = await createPendingHook(namespace, "onSibling");
+      const stoppedId = await createPendingHook(namespace, "onStopped");
+
+      await processHooksToCompletion({ hooks, namespace, internalFragment, handlerTx });
+
+      expect(await getHook(siblingId)).toMatchObject({ status: "completed" });
+      expect(await getHook(stoppedId)).toMatchObject({
+        status: "failed",
+        error: "Stopped by an administrator.",
+      });
+    });
+
+    it("records a hook's outcome while hooks claimed with it still run", async () => {
+      const namespace = "test-outcome-per-hook";
+      const slowHookReleased = Promise.withResolvers<void>();
+      const quickHookRecorded = Promise.withResolvers<void>();
+      const hooks: HooksMap = {
+        onQuick: defineDurableHook(async () => {}),
+        onSlow: defineDurableHook(async () => await slowHookReleased.promise),
+      };
+      const quickId = await createPendingHook(namespace, "onQuick");
+      const slowId = await createPendingHook(namespace, "onSlow");
+
+      const run = await processHooks(
+        {
+          hooks,
+          namespace,
+          internalFragment,
+          handlerTx,
+          instrumentation: {
+            captureContext: () => null,
+            runAttempt: async (_attempt, execute) => await execute(),
+            observeAttemptOutcome: (attempt) => {
+              if (attempt.hookName === "onQuick") {
+                quickHookRecorded.resolve();
+              }
+            },
+          },
+        },
+        { claimLimit: 2 },
+      );
+      await quickHookRecorded.promise;
+
+      // A crash now would lose only the slow hook's attempt.
+      expect(await getHook(quickId)).toMatchObject({ status: "completed" });
+      expect(await getHook(slowId)).toMatchObject({ status: "processing" });
+
+      slowHookReleased.resolve();
+      await run.completion;
+      expect(await getHook(slowId)).toMatchObject({ status: "completed" });
+    });
+
+    it("fails the run when an outcome cannot be recorded, after the others record theirs", async () => {
+      const namespace = "test-outcome-not-recorded";
+      const hooks: HooksMap = {
+        onRecorded: defineDurableHook(async () => {}),
+        onUnrecorded: defineDurableHook(async () => {}),
+      };
+      const recordedId = await createPendingHook(namespace, "onRecorded");
+      const unrecordedId = await createPendingHook(namespace, "onUnrecorded");
+      let finalizations = 0;
+
+      await expect(
+        processHooksToCompletion({
+          hooks,
+          namespace,
+          internalFragment,
+          handlerTx,
+          // The second outcome's transaction fails before it reaches the database.
+          transactionInstrumentation: {
+            run: (context, execute) => {
+              if (context.transactionName === `internal.hooks.${namespace}.finalizeAttempt`) {
+                finalizations += 1;
+                if (finalizations === 2) {
+                  throw new Error("database unavailable");
+                }
+              }
+              return execute();
+            },
+          },
+        }),
+      ).rejects.toThrow("Database transaction instrumentation");
+
+      const statuses = [(await getHook(recordedId))?.status, (await getHook(unrecordedId))?.status];
+      expect(statuses.toSorted((left, right) => String(left).localeCompare(String(right)))).toEqual(
+        ["completed", "processing"],
+      );
+    });
+
+    it("leaves a hook that replaced the attempted one under the same ID as it is", async () => {
+      const namespace = "test-replaced-hook";
+      const hookId = "replaced-hook-id";
+      const createHook = (status: "pending" | "failed") =>
+        internalFragment.inContext(async function () {
+          return await this.handlerTx()
+            .mutate(({ forSchema }) =>
+              forSchema(internalSchema).create("fragno_hooks", {
+                id: hookId,
+                namespace,
+                hookName: "onReplaced",
+                payload: {},
+                status,
+                attempts: 0,
+                maxAttempts: 5,
+                lastAttemptAt: null,
+                nextRetryAt: null,
+                error: null,
+                nonce: `nonce-${status}`,
+              }),
+            )
+            .execute();
+        });
+      const hooks: HooksMap = {
+        // While it runs, the hook is deleted, and a new one takes its ID, reaching the version
+        // the attempt claimed.
+        onReplaced: defineDurableHook(async function (this: HookContext) {
+          const claimedId = this.hookId;
+          await internalFragment.inContext(async function () {
+            await this.handlerTx()
+              .mutate(({ forSchema }) =>
+                forSchema(internalSchema).delete("fragno_hooks", claimedId),
+              )
+              .execute();
+          });
+          const replacementId = await createHook("failed");
+          await internalFragment.inContext(async function () {
+            await this.handlerTx()
+              .mutate(({ forSchema }) =>
+                forSchema(internalSchema).update("fragno_hooks", replacementId, (b) =>
+                  b.set({ error: "The replacement's own state." }),
+                ),
+              )
+              .execute();
+          });
+        }),
+      };
+      await createHook("pending");
+
+      await processHooksToCompletion({ hooks, namespace, internalFragment, handlerTx });
+
+      const replacement = await getHook(new FragnoId({ externalId: hookId, version: 0 }));
+      expect(replacement).toMatchObject({
+        status: "failed",
+        error: "The replacement's own state.",
+      });
     });
 
     it("should mark failed hooks for retry", async () => {
@@ -1483,6 +1649,30 @@ describe("Hook System", () => {
   });
 
   describe("createDurableHooksRunner", () => {
+    const enqueueHooks = async (namespace: string, fromSequence: number, toSequence: number) => {
+      await internalFragment.inContext(async function () {
+        await this.handlerTx()
+          .mutate(({ forSchema }) => {
+            const uow = forSchema(internalSchema);
+            for (let sequence = fromSequence; sequence <= toSequence; sequence += 1) {
+              uow.create("fragno_hooks", {
+                namespace,
+                hookName: "onQueued",
+                payload: { sequence },
+                status: "pending",
+                attempts: 0,
+                maxAttempts: 1,
+                lastAttemptAt: null,
+                nextRetryAt: null,
+                error: null,
+                nonce: `${namespace}-${sequence}`,
+              });
+            }
+          })
+          .execute();
+      });
+    };
+
     it("starts hooks that arrive while another run is active", async () => {
       const namespace = "test-runner-overlap";
       const firstHookStarted = Promise.withResolvers<void>();
@@ -1540,6 +1730,43 @@ describe("Hook System", () => {
       expect(hookFn).toHaveBeenCalledTimes(2);
     });
 
+    it("claims more hooks as soon as one hook of a full run finishes", async () => {
+      const namespace = "test-runner-slot-per-hook";
+      const quickHookStarted = Promise.withResolvers<void>();
+      const releaseQuickHook = Promise.withResolvers<void>();
+      const releaseOtherHooks = Promise.withResolvers<void>();
+      const hookFn = vi.fn(async ({ sequence }: { sequence: number }) => {
+        if (sequence === 1) {
+          quickHookStarted.resolve();
+          await releaseQuickHook.promise;
+          return;
+        }
+        await releaseOtherHooks.promise;
+      });
+
+      await enqueueHooks(namespace, 1, 17);
+
+      const runner = createDurableHooksRunner({
+        hooks: { onQueued: defineDurableHook(hookFn) },
+        namespace,
+        internalFragment,
+        handlerTx,
+      });
+      const fullRun = await runner.processDue();
+      assert(fullRun.claimedCount === 16);
+      await quickHookStarted.promise;
+
+      // The next claim waits for a slot, which the quick hook frees while the other 15 still run.
+      const nextRunPromise = runner.processDue();
+      releaseQuickHook.resolve();
+      const nextRun = await nextRunPromise;
+      assert(nextRun.claimedCount === 1);
+
+      releaseOtherHooks.resolve();
+      await Promise.all([fullRun.completion, nextRun.completion]);
+      expect(hookFn).toHaveBeenCalledTimes(17);
+    });
+
     it("leaves excess hooks pending until an active run completes", async () => {
       const namespace = "test-runner-backpressure";
       const activeHooksStarted = Promise.withResolvers<void>();
@@ -1553,30 +1780,6 @@ describe("Hook System", () => {
         await releaseActiveHooks.promise;
       });
 
-      const enqueueHooks = async (fromSequence: number, toSequence: number) => {
-        await internalFragment.inContext(async function () {
-          await this.handlerTx()
-            .mutate(({ forSchema }) => {
-              const uow = forSchema(internalSchema);
-              for (let sequence = fromSequence; sequence <= toSequence; sequence += 1) {
-                uow.create("fragno_hooks", {
-                  namespace,
-                  hookName: "onQueued",
-                  payload: { sequence },
-                  status: "pending",
-                  attempts: 0,
-                  maxAttempts: 1,
-                  lastAttemptAt: null,
-                  nextRetryAt: null,
-                  error: null,
-                  nonce: `runner-backpressure-${sequence}`,
-                });
-              }
-            })
-            .execute();
-        });
-      };
-
       const runner = createDurableHooksRunner({
         hooks: { onQueued: defineDurableHook(hookFn) },
         namespace,
@@ -1584,11 +1787,11 @@ describe("Hook System", () => {
         handlerTx,
       });
 
-      await enqueueHooks(1, 1);
+      await enqueueHooks(namespace, 1, 1);
       const firstRun = await runner.processDue();
       assert(firstRun.claimedCount === 1);
 
-      await enqueueHooks(2, 17);
+      await enqueueHooks(namespace, 2, 17);
       const secondRun = await runner.processDue();
       assert(secondRun.claimedCount === 15);
 
