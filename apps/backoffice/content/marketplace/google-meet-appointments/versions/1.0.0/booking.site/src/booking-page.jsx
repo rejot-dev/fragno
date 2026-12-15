@@ -207,7 +207,7 @@ export function BookingPage({ embedded }) {
 /**
  * The days with free times, and the times of the day picked, in the visitor's time zone.
  *
- * @param {{ slots: number[]; chosen: number | null; onChoose: (startsAt: number) => void }} props
+ * @param {{ slots: number[]; chosen: number | null; onChoose: (startsAt: number | null) => void }} props
  */
 function TimePicker({ slots, chosen, onChoose }) {
   /** @type {Map<string, number[]>} */
@@ -240,6 +240,11 @@ function TimePicker({ slots, chosen, onChoose }) {
             active: name === day,
             onSelect: () => {
               setPicked(name);
+              // A time stays chosen only while its day is shown, so the form never books a time
+              // the visitor no longer sees.
+              if (chosen !== null && !(byDay.get(name) ?? []).includes(chosen)) {
+                onChoose(null);
+              }
             },
           }))}
           ariaLabel="Days"

@@ -47,9 +47,12 @@ export async function requestBooking(details) {
 async function waitForBooking(requestId) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const response = await fetch(`api/bookings/${encodeURIComponent(requestId)}`);
-    const status = await response.json();
-    if (status.outcome !== "pending") {
-      return status;
+    // The site answers 503 while its copy of the data catches up, which passes; ask again.
+    if (response.ok) {
+      const status = await response.json();
+      if (status.outcome !== "pending") {
+        return status;
+      }
     }
     await new Promise((resolve) => {
       setTimeout(resolve, 1000);

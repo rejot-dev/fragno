@@ -118,8 +118,12 @@ function zonedEpoch(
   return asUtc - offsetAt(guess);
 }
 
-/** Whether the email's booking still holds its Google Calendar event, uncancelled. */
-export async function isStillBooked(
+/**
+ * When the email's booking takes place now, as its Google Calendar event says, which someone may
+ * have moved since it was booked; null once the event is gone, cancelled, or no longer the
+ * visitor's.
+ */
+export async function currentBookingTimes(
   /** @type {string} */ calendarId,
   /** @type {{ calendarEventId: string }} */ booking,
   /** @type {string} */ emailKey,
@@ -130,13 +134,16 @@ export async function isStillBooked(
   } catch (error) {
     const status = googleStatusOf(error);
     if (status === 404 || status === 410) {
-      return false;
+      return null;
     }
     throw error;
   }
   // A cancelled slot may since hold another visitor's booking.
-  return (
-    current.status !== "cancelled" &&
-    current.extendedProperties?.private?.bookingEmailKey === emailKey
-  );
+  if (
+    current.status === "cancelled" ||
+    current.extendedProperties?.private?.bookingEmailKey !== emailKey
+  ) {
+    return null;
+  }
+  return { startsAt: Date.parse(current.start.dateTime), endsAt: Date.parse(current.end.dateTime) };
 }

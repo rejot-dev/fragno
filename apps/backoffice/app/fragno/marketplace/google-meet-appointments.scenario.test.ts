@@ -868,14 +868,40 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             expect(google.calls.filter((call) => call.input.sendUpdates === "all")).toHaveLength(3);
           },
         ),
-        then.assert("the owner cancels Ada's call in Google Calendar", async () => {
-          const adas = google.confirmed().find((event) => event.summary.includes("Ada"));
-          assert(adas);
-          adas.status = "cancelled";
-        }),
-        // The hourly refresh catches up with the change in Google Calendar.
+        then.assert(
+          "the owner cancels Ada's call and moves another a day later in Google Calendar",
+          async () => {
+            const adas = google.confirmed().find((event) => event.summary.includes("Ada"));
+            assert(adas);
+            adas.status = "cancelled";
+            const other = google.confirmed().find((event) => !event.summary.includes("Ada"));
+            assert(other);
+            const day = 24 * 60 * 60 * 1000;
+            for (const edge of [other.start, other.end]) {
+              edge.dateTime = new Date(Date.parse(edge.dateTime) + day).toISOString();
+            }
+          },
+        ),
+        // The hourly refresh catches up with the changes in Google Calendar.
         when.time.advance("1 hour"),
         runner.drain(),
+        then.assert("the refresh keeps the moved booking at its new time", async (ctx) => {
+          const moved = google.confirmed().find((event) => !event.summary.includes("Ada"));
+          assert(moved);
+          const run = await ctx.runCodemode({
+            scope: OWNER,
+            code: `async () => (await store.list({ prefix: "google-meet/booking/emails/", limit: 50 })).map((record) => JSON.parse(record.value))`,
+          });
+          const records = run.result as {
+            calendarEventId: string;
+            startsAt: number;
+            endsAt: number;
+          }[];
+          expect(records.find((record) => record.calendarEventId === moved.id)).toMatchObject({
+            startsAt: Date.parse(moved.start.dateTime),
+            endsAt: Date.parse(moved.end.dateTime),
+          });
+        }),
         then.assert("Ada books the same slot again", async (ctx) => {
           await expect
             .poll(async () => (await visit(ctx, "/api/slots")).json?.slots)

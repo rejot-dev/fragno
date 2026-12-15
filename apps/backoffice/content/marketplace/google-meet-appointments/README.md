@@ -55,9 +55,12 @@ book a call with you.
 
 ## Permissions
 
-| Permission                                    | Used to                                                     |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| Read integrations and connections             | Find your Google Calendar connection when installing.       |
-| Execute integrations, on that connection only | Read free times, create and change events, send invites.    |
-| Read packages                                 | Look up which Google Calendar connection the install chose. |
-| Read and change stored values                 | Keep your opening hours, the free times, and bookings.      |
+| Permission                        | Used to                                                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Read integrations and connections | Find your Google Calendar connection when installing.                                                                                |
+| Execute integrations              | Read free times, create and change events, and send invites. The package's automations use only the connection the install recorded. |
+| Read packages                     | Look up which Google Calendar connection the install recorded.                                                                       |
+| Read and change stored values     | Keep your opening hours, the free times, and bookings.                                                                               |
+
+The install itself runs with the permissions you approve, without limiting integrations to one
+connection; it only reads your connections to find Google Calendar.
