@@ -1,3 +1,4 @@
+import type { FrontendCompiler } from "@fragno-dev/codemode/compiler/compile-worker";
 import type { CodemodeExecutor } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 
 import type { BlobsR2Access } from "@/fragno/blobs-r2-buckets";
@@ -10,6 +11,8 @@ export type BackofficeRuntimeEnv = {
   workerLoader: WorkerLoader | null;
   /** Where site builds keep their snapshots, or null to keep them in the workspace. */
   siteStorage: BlobsR2Access | null;
+  /** Builds sites' browser scripts and stylesheets, or null where the runtime cannot. */
+  frontendCompiler: FrontendCompiler | null;
   DOCS_PUBLIC_BASE_URL?: string;
   TURNSTILE_SITEKEY?: string;
   GITHUB_CLIENT_ID?: string;

@@ -1,3 +1,8 @@
+import {
+  WorkerCompilationError,
+  type FrontendCompiler,
+} from "@fragno-dev/codemode/compiler/compile-worker";
+import { frontendEntryKind } from "@fragno-dev/codemode/compiler/frontend-build";
 import { CODEMODE_WORKER_RUNTIME } from "@fragno-dev/codemode/execution/codemode-worker-bundle";
 import type { AutomationActor } from "@leyway/api/v0/automation";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
@@ -71,6 +76,31 @@ const SITE_MAX_FILES = 1000;
 const SITE_MAX_BYTES = 50 * 1024 * 1024;
 const SITE_FILES_AT_ONCE = 8;
 
+/** What a site's `src/` may hold, which the build sends to the compiler as text. */
+const SITE_MAX_SOURCE_BYTES = 1024 * 1024;
+
+/**
+ * A browser entry `site.json` names: a script or stylesheet under `src/`, which the build compiles
+ * and serves at its path without `src/`, such as `/main.js` for `src/main.jsx`.
+ */
+const siteFrontendEntrySchema = z
+  .string()
+  .refine(
+    (entry) =>
+      /^src\/(?:[^/]+\/)*[^/]+$/u.test(entry) &&
+      !entry.split("/").some((segment) => segment === "." || segment === "..") &&
+      frontendEntryKind(entry) !== null,
+    {
+      message:
+        "A frontend entry is a script (.js, .jsx, .ts, .tsx) or stylesheet (.css) under src/, such as src/main.jsx.",
+    },
+  );
+
+/** npm packages by name, each with its version, as `package.json` lists them. */
+const siteDependenciesSchema = z
+  .record(z.string().trim().min(1), z.string().trim().min(1))
+  .default({});
+
 /** A site's settings, which its `site.json` holds when it has them. */
 const siteSettingsSchema = z
   .strictObject({
@@ -85,7 +115,18 @@ const siteSettingsSchema = z
       )
       .default([]),
     /** The npm packages the Worker imports, each with its version, as `package.json` lists them. */
-    dependencies: z.record(z.string().trim().min(1), z.string().trim().min(1)).default({}),
+    dependencies: siteDependenciesSchema,
+    /**
+     * The scripts bundled and stylesheets compiled with Tailwind CSS for the browser, with the npm
+     * packages they import, which the Worker does not install.
+     */
+    frontend: z
+      .strictObject({
+        entries: z.array(siteFrontendEntrySchema).min(1),
+        dependencies: siteDependenciesSchema,
+      })
+      .nullable()
+      .default(null),
   })
   // A private site signs its viewers in with cookies that other websites' frames do not send.
   .refine((settings) => settings.public || settings.embedOrigins.length === 0, {
@@ -106,8 +147,9 @@ const PUBLISH_ATTEMPTS = 5;
 const RETIRED_BUILD_KEPT_MS = 15 * 60 * 1000;
 
 /**
- * Builds a site's `worker.js` and `public/` files into a build, kept with the site's pointer in
- * R2 where the deployment has buckets and in the workspace's `.build` otherwise, then serves it.
+ * Builds a site's `worker.js`, its `frontend` entries, and its `public/` files into a build, kept
+ * with the site's pointer in R2 where the deployment has buckets and in the workspace's `.build`
+ * otherwise, then serves it.
  * A failed build leaves the previous one serving, and sources that did not change since the
  * served build are not built again. `authorizeWorker` throws unless whoever builds may read what
  * a `worker.js` reads and call the tools it calls, `mayFire` says whether they may emit the events
@@ -116,6 +158,7 @@ const RETIRED_BUILD_KEPT_MS = 15 * 60 * 1000;
 export async function buildSite({
   state,
   codemode,
+  frontendCompiler,
   workerLoader,
   siteStorage,
   scope,
@@ -126,6 +169,7 @@ export async function buildSite({
 }: {
   state: BackofficeStateBackend;
   codemode: CodemodeRunner;
+  frontendCompiler: FrontendCompiler | null;
   workerLoader: WorkerLoader | null;
   siteStorage: BlobsR2Access | null;
   scope: BackofficeContextScope;
@@ -167,13 +211,24 @@ export async function buildSite({
     return listed;
   }
   const { files } = listed;
-  if (worker.kind === "files only" && files.length === 0) {
+  if (worker.kind === "files only" && files.length === 0 && settings.frontend === null) {
     return {
       kind: "failed",
-      message: `${sitePath} has neither a worker.js nor files under public/.`,
+      message: `${sitePath} has no worker.js, frontend entries, or files under public/.`,
     };
   }
-  const sources = await siteSourcesFingerprint(worker.modules, files, fires, builder, settings);
+  const frontend = await readSiteFrontendSources(state, sitePath, settings, files);
+  if (frontend.kind === "failed") {
+    return frontend;
+  }
+  const sources = await siteSourcesFingerprint(
+    worker.modules,
+    frontend.sources,
+    files,
+    fires,
+    builder,
+    settings,
+  );
   const store = siteStore({ siteStorage, state, scope, sitePath });
   const current = await store.readPointer();
   if (current.status === "built" && current.pointer.served.sources === sources) {
@@ -195,6 +250,10 @@ export async function buildSite({
   if (unusable !== null) {
     return { kind: "failed", message: unusable };
   }
+  const browser = await compileSiteFrontend(frontendCompiler, settings, frontend.sources, files);
+  if (browser.kind === "failed") {
+    return browser;
+  }
 
   // Each build has an id of its own, even from sources built before, so retiring one build never
   // removes files that another build, of the same sources, is about to publish.
@@ -206,6 +265,12 @@ export async function buildSite({
     "application/json",
   );
   const index: SiteIndex = { files: {} };
+  for (const [path, content] of Object.entries(browser.files)) {
+    const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
+    const contentType = siteFileContentType(path);
+    await store.writeFile(build, siteObjectFile(path), bytes, contentType);
+    index.files[path] = { contentType, etag: await sha256Hex(bytes) };
+  }
   const copied = await copySiteFiles(state, store, build, files, index);
   if (copied !== null) {
     // No pointer names the build, so no request reads what it wrote.
@@ -289,7 +354,7 @@ async function readSiteSettings(
     ? { kind: "read", settings: parsed.data }
     : {
         kind: "failed",
-        message: `${path} is not site settings, such as { "public": true, "dependencies": { "zod": "4.1.5" } }: ${parsed.error.message}`,
+        message: `${path} is not site settings, such as { "public": true, "dependencies": { "zod": "4.1.5" }, "frontend": { "entries": ["src/main.jsx"], "dependencies": { "react": "19.3.1" } } }: ${parsed.error.message}`,
       };
 }
 
@@ -351,12 +416,10 @@ async function listSiteFiles(
       continue;
     }
     bytes += stat.size;
-    const contentType = inferFileContentType(workspacePath);
     files.push({
       workspacePath,
       path: workspacePath.slice(root.length),
-      // Text without a declared charset would be decoded by the browser's guess.
-      contentType: contentType.startsWith("text/") ? `${contentType}; charset=utf-8` : contentType,
+      contentType: siteFileContentType(workspacePath),
       size: stat.size,
       modifiedAt: stat.mtime.getTime(),
     });
@@ -374,6 +437,113 @@ async function listSiteFiles(
     };
   }
   return { kind: "listed", files };
+}
+
+/** The content type a site serves a file with, by its name. */
+function siteFileContentType(path: string): string {
+  const contentType = inferFileContentType(path);
+  // Text without a declared charset would be decoded by the browser's guess.
+  return contentType.startsWith("text/") ? `${contentType}; charset=utf-8` : contentType;
+}
+
+/**
+ * What the frontend build reads, by path within the site: every file under `src/`, and the HTML
+ * under `public/`, whose classes the stylesheets are compiled for. A site without `frontend`
+ * entries has none.
+ */
+async function readSiteFrontendSources(
+  state: BackofficeStateBackend,
+  sitePath: string,
+  settings: SiteSettings,
+  files: readonly SiteFileSource[],
+): Promise<
+  { kind: "read"; sources: Record<string, string> } | { kind: "failed"; message: string }
+> {
+  if (settings.frontend === null) {
+    return { kind: "read", sources: {} };
+  }
+  const root = `${sitePath}/src`;
+  const paths = await state.glob(`${root}/**`);
+  const stats = await mapAtMost(paths, SITE_FILES_AT_ONCE, async (path) => await state.stat(path));
+  const sourcePaths = paths.filter((_, i) => stats[i]?.type === "file");
+  const bytes = stats.reduce((sum, stat) => sum + (stat?.type === "file" ? stat.size : 0), 0);
+  if (bytes > SITE_MAX_SOURCE_BYTES) {
+    return {
+      kind: "failed",
+      message: `${root} holds ${bytes} bytes; a site's sources may hold at most ${SITE_MAX_SOURCE_BYTES}.`,
+    };
+  }
+  const html = files.filter(({ path }) => /\.html?$/u.test(path));
+  const sources: Record<string, string> = {};
+  await mapAtMost(sourcePaths, SITE_FILES_AT_ONCE, async (path) => {
+    sources[path.slice(sitePath.length + 1)] = await state.readFile(path);
+  });
+  await mapAtMost(html, SITE_FILES_AT_ONCE, async (file) => {
+    sources[`public${file.path}`] = await state.readFile(file.workspacePath);
+  });
+  const missing = settings.frontend.entries.filter((entry) => !Object.hasOwn(sources, entry));
+  return missing.length === 0
+    ? { kind: "read", sources }
+    : {
+        kind: "failed",
+        message: `${sitePath}/site.json names frontend entries that do not exist: ${missing.join(", ")}.`,
+      };
+}
+
+/**
+ * The site's built browser files, by the URL path it serves them at, which no file under
+ * `public/` may take.
+ */
+async function compileSiteFrontend(
+  compiler: FrontendCompiler | null,
+  settings: SiteSettings,
+  sources: Record<string, string>,
+  files: readonly SiteFileSource[],
+): Promise<
+  | { kind: "compiled"; files: Record<string, string | Uint8Array<ArrayBuffer>> }
+  | { kind: "failed"; message: string }
+> {
+  if (settings.frontend === null) {
+    return { kind: "compiled", files: {} };
+  }
+  if (compiler === null) {
+    return { kind: "failed", message: "This Backoffice runtime cannot build site frontends." };
+  }
+  let compiled: Awaited<ReturnType<FrontendCompiler>>;
+  try {
+    compiled = await compiler({
+      files: sources,
+      entries: settings.frontend.entries,
+      dependencies: settings.frontend.dependencies,
+    });
+  } catch (error) {
+    if (error instanceof WorkerCompilationError) {
+      return { kind: "failed", message: error.message };
+    }
+    throw error;
+  }
+  const taken = files.filter(({ path }) => Object.hasOwn(compiled.files, path));
+  if (taken.length > 0) {
+    return {
+      kind: "failed",
+      message: `The frontend build serves ${taken.map(({ path }) => path).join(", ")}, which public/ holds too; rename one.`,
+    };
+  }
+  const builtFiles = Object.keys(compiled.files).length;
+  const builtBytes = Object.values(compiled.files).reduce(
+    (sum, content) =>
+      sum +
+      (typeof content === "string" ? new TextEncoder().encode(content).length : content.length),
+    0,
+  );
+  const publicBytes = files.reduce((sum, { size }) => sum + size, 0);
+  if (files.length + builtFiles > SITE_MAX_FILES || publicBytes + builtBytes > SITE_MAX_BYTES) {
+    return {
+      kind: "failed",
+      message: `With its frontend build, the site serves ${files.length + builtFiles} files and ${publicBytes + builtBytes} bytes; a site may serve at most ${SITE_MAX_FILES} files and ${SITE_MAX_BYTES} bytes.`,
+    };
+  }
+  return { kind: "compiled", files: compiled.files };
 }
 
 /**
@@ -436,6 +606,7 @@ async function mapAtMost<T, R>(
  */
 async function siteSourcesFingerprint(
   modules: Record<string, string>,
+  frontendSources: Record<string, string>,
   assets: readonly SiteFileSource[],
   fires: boolean,
   builder: AutomationActor<"principal"> | null,
@@ -448,6 +619,7 @@ async function siteSourcesFingerprint(
     builder,
     settings,
     Object.entries(modules).sort(([left], [right]) => left.localeCompare(right)),
+    Object.entries(frontendSources).sort(([left], [right]) => left.localeCompare(right)),
     // Sizes and modification times, not contents, so an unchanged site is not read: a file
     // written again with the same bytes builds the site again, which is harmless.
     assets.map(({ path, size, modifiedAt }) => [path, size, modifiedAt]),

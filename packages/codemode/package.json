@@ -111,6 +111,10 @@
     "./remote/codemode-bridge-session": {
       "types": "./dist/remote/codemode-bridge-session.d.ts",
       "default": "./dist/remote/codemode-bridge-session.js"
+    },
+    "./compiler/frontend-build": {
+      "types": "./dist/compiler/frontend-build.d.ts",
+      "default": "./dist/compiler/frontend-build.js"
     }
   },
   "scripts": {
@@ -126,6 +130,7 @@
   "dependencies": {
     "@fragno-dev/workflows": "workspace:*",
     "capnweb": "0.12.0",
+    "tailwindcss": "4.3.0",
     "ws": "^8.21.3",
     "zod": "^4.5.4"
   },

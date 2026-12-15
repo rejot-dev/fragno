@@ -1446,6 +1446,7 @@ export default { fetch() { return new Response(); } };`,
               buildSiteDirectly({
                 state: workspace(ctx),
                 codemode: { run: async () => await Promise.reject(new Error("Not compiled.")) },
+                frontendCompiler: null,
                 workerLoader: ctx.runtime.services.workerLoader,
                 siteStorage: ctx.runtime.services.siteStorage,
                 scope,

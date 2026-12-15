@@ -3,6 +3,7 @@ import { authenticateCodemodeHttpRequest } from "@fragno-dev/codemode/transport/
 import type { Context, Hono } from "hono";
 
 import {
+  compileCodemodeFrontendRequest,
   compileCodemodeWorkerRequest,
   typeCheckCodemodeFilesRequest,
 } from "../compiler/codemode-compiler-operations";
@@ -20,7 +21,9 @@ export async function handleCodemodeCompilerHttpRequest(
       ? compileCodemodeWorkerRequest
       : url.pathname === CODEMODE_COMPILER_HTTP_PATHS.typeCheckFiles
         ? typeCheckCodemodeFilesRequest
-        : null;
+        : url.pathname === CODEMODE_COMPILER_HTTP_PATHS.compileFrontend
+          ? compileCodemodeFrontendRequest
+          : null;
   if (operation === null) {
     return null;
   }
@@ -61,4 +64,5 @@ async function handleCompilerHttpRoute(context: Context<SandboxBridgeHonoEnv>): 
 export function registerCodemodeCompilerHttpRoutes(app: Hono<SandboxBridgeHonoEnv>): void {
   app.all(CODEMODE_COMPILER_HTTP_PATHS.compileWorker, handleCompilerHttpRoute);
   app.all(CODEMODE_COMPILER_HTTP_PATHS.typeCheckFiles, handleCompilerHttpRoute);
+  app.all(CODEMODE_COMPILER_HTTP_PATHS.compileFrontend, handleCompilerHttpRoute);
 }

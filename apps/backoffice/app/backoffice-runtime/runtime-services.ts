@@ -1,6 +1,12 @@
 import { SANDBOX_BACKOFFICE_ORIGIN } from "@fragno-apps/cf-sandbox-bridge/sandbox/sandbox-container-contract";
-import type { WorkerTypeChecker } from "@fragno-dev/codemode/compiler/compile-worker";
-import { createWorkerTypeCheckerServiceClient } from "@fragno-dev/codemode/compiler/compiler-service-client";
+import type {
+  FrontendCompiler,
+  WorkerTypeChecker,
+} from "@fragno-dev/codemode/compiler/compile-worker";
+import {
+  createFrontendCompilerServiceClient,
+  createWorkerTypeCheckerServiceClient,
+} from "@fragno-dev/codemode/compiler/compiler-service-client";
 import type { CodemodeExecutor } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import {
   codemodeExecutionService,
@@ -104,6 +110,8 @@ export type BackofficeRuntimeServices = {
   workerLoader: WorkerLoader | null;
   /** Where site builds keep their snapshots: the blobs buckets, or null to keep them in the workspace. */
   siteStorage: BlobsR2Access | null;
+  /** Builds sites' browser scripts and stylesheets, or null where the runtime cannot. */
+  frontendCompiler: FrontendCompiler | null;
   /** Counts the events each viewer of a site fires, which its Worker fires through this runtime. */
   siteEventLimiter: SiteEventLimiter;
   /**
@@ -305,6 +313,9 @@ export const createCloudflareBackofficeRuntimeServices = (
       : null,
     workerTypeChecker: env.CODEMODE_COMPILER
       ? createWorkerTypeCheckerServiceClient(env.CODEMODE_COMPILER)
+      : null,
+    frontendCompiler: env.CODEMODE_COMPILER
+      ? createFrontendCompilerServiceClient(env.CODEMODE_COMPILER)
       : null,
     workerLoader: env.LOADER ?? null,
     siteStorage: cloudflareSiteStorage(env),

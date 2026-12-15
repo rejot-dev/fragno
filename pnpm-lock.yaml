@@ -707,6 +707,9 @@ importers:
       hono:
         specifier: ^4.13.0
         version: 4.13.0
+      tailwindcss:
+        specifier: 4.3.0
+        version: 4.3.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -2755,6 +2758,9 @@ importers:
       capnweb:
         specifier: 0.12.0
         version: 0.12.0
+      tailwindcss:
+        specifier: 4.3.0
+        version: 4.3.0
       ws:
         specifier: ^8.21.3
         version: 8.21.3

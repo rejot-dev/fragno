@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import { createCodemodeInProcessExecutor } from "@fragno-dev/codemode/remote/codemode-service-executor";
 
 import type { BackofficeRuntimeEnv } from "./backoffice-runtime-env";
+import { compileNodeFrontend } from "./dynamic-workers/compile-node-frontend";
 import { compileNodeWorker } from "./dynamic-workers/compile-node-worker";
 
 // Mirrors Cloudflare's WorkerLoaderWorkerCode, whose callers give bindings only when they have some.
@@ -258,6 +259,7 @@ export const defaultInMemoryBackofficeRuntimeEnv = (): BackofficeRuntimeEnv => (
   }),
   workerLoader: createInMemoryWorkerLoader(),
   siteStorage: null,
+  frontendCompiler: compileNodeFrontend,
   DOCS_PUBLIC_BASE_URL: "https://example.com",
   TURNSTILE_SITEKEY: "0x4AAAAAACEAKTUMl498hZ6v",
   GITHUB_CLIENT_ID: "in-memory-github-client-id",

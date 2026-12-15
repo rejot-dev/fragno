@@ -3,8 +3,10 @@ import { afterAll, beforeAll, expect, test, assert } from "vitest";
 import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
 import { createCodemodeCompilerHttpClient } from "@fragno-dev/codemode/compiler/compiler-service-client";
 import {
+  createCompileFrontendServiceRequest,
   createCompileWorkerServiceRequest,
   createTypeCheckFilesServiceRequest,
+  readCompileFrontendServiceResponse,
   readCompileWorkerServiceResponse,
   readTypeCheckFilesServiceResponse,
 } from "@fragno-dev/codemode/compiler/compiler-service-protocol";
@@ -33,6 +35,62 @@ test("named compiler RPC streams TypeScript and returns a Worker bundle", async 
   const response = await server.requestCompiler(new Request("http://compiler/compile", request));
   const compiled = await readCompileWorkerServiceResponse(response);
   expect(compiled.bundle.modules[compiled.bundle.mainModule]).toContain("42");
+});
+
+test("named compiler RPC bundles a frontend's scripts and compiles its stylesheets", async () => {
+  const request = createCompileFrontendServiceRequest({
+    files: {
+      "src/main.ts": `import isNumber from "is-number";
+const count: number = 7;
+document.title = String(isNumber(count));`,
+      "src/app.css": '@import "tailwindcss";\n.note { @apply text-teal-600; }',
+      "public/index.html": '<main class="p-4"><p class="note">Hello</p></main>',
+    },
+    entries: ["src/main.ts", "src/app.css"],
+    dependencies: { "is-number": "7.0.0" },
+  });
+  const compiled = await readCompileFrontendServiceResponse(
+    await server.requestCompiler(new Request("http://compiler/compile-frontend", request)),
+  );
+  const script = compiled.files["/main.js"];
+  const css = compiled.files["/app.css"];
+  assert(typeof script === "string" && typeof css === "string");
+  expect(script).toContain("document.title");
+  expect(script).not.toMatch(/from\s*["']is-number/u);
+  expect(css).toMatch(/\.p-4\s*\{/u);
+  expect(css).toMatch(/\.note\s*\{[^}]*--color-teal-600/u);
+});
+
+test("a frontend bundles packages that resolve their own # imports", async () => {
+  const request = createCompileFrontendServiceRequest({
+    files: {
+      "src/main.jsx": `import { createRoot } from "react-dom/client";
+import { Tabs } from "@base-ui/react/tabs";
+createRoot(document.body).render(<Tabs.Root value="a"><Tabs.List><Tabs.Tab value="a">A</Tabs.Tab></Tabs.List></Tabs.Root>);`,
+    },
+    entries: ["src/main.jsx"],
+    dependencies: { "@base-ui/react": "1.9.0", react: "19.3.1", "react-dom": "19.3.1" },
+  });
+  const compiled = await readCompileFrontendServiceResponse(
+    await server.requestCompiler(new Request("http://compiler/compile-frontend", request)),
+  );
+  const script = compiled.files["/main.js"];
+  assert(typeof script === "string");
+  // Base UI's prehydration scripts are reached through its # imports, which nothing leaves open.
+  expect(script).not.toMatch(/["']#prehydration/u);
+});
+
+test("a frontend importing a package it does not list fails with a fixable message", async () => {
+  const request = createCompileFrontendServiceRequest({
+    files: { "src/main.js": 'import isNumber from "is-number";\nconsole.log(isNumber(1));' },
+    entries: ["src/main.js"],
+    dependencies: {},
+  });
+  await expect(
+    readCompileFrontendServiceResponse(
+      await server.requestCompiler(new Request("http://compiler/compile-frontend", request)),
+    ),
+  ).rejects.toThrow("list 'is-number' in the dependencies");
 });
 
 test("a compiler caller executes the returned bundle with its own Worker Loader", async () => {

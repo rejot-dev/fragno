@@ -1,6 +1,8 @@
 import { CodemodeCompilerBusyError } from "./codemode-compiler-admission";
 import {
   WorkerCompilationError,
+  type CompiledFrontend,
+  type CompileFrontendInput,
   type CompiledWorker,
   type CompileWorkerInput,
   type TypeCheckDiagnostic,
@@ -14,6 +16,7 @@ import { createWorkerBundle } from "./worker-bundle";
 export const CODEMODE_COMPILER_HTTP_PATHS = {
   compileWorker: "/v1/codemode/compile-worker",
   typeCheckFiles: "/v1/codemode/type-check-files",
+  compileFrontend: "/v1/codemode/compile-frontend",
 } as const;
 
 const COMPILER_ARCHIVE_CONTENT_TYPE = "application/vnd.fragno.compiler-archive";
@@ -41,6 +44,21 @@ type TypeCheckFilesRequestManifest = {
   sourcePaths: readonly string[];
 };
 
+type CompileFrontendRequestManifest = {
+  protocolVersion: 1;
+  operation: "compile-frontend";
+  entries: readonly string[];
+  dependencies: Readonly<Record<string, string>>;
+};
+
+type CompileFrontendResponseManifest = {
+  protocolVersion: 1;
+  operation: "compile-frontend-result";
+  warnings: readonly string[];
+  /** Archive paths whose content is base64, as the archive carries text alone. */
+  binaryFiles: readonly string[];
+};
+
 type CompileWorkerResponseManifest = {
   protocolVersion: 1;
   operation: "compile-worker-result";
@@ -60,7 +78,9 @@ type CompilerErrorResponse = {
 type CompilerArchiveManifest =
   | CompileWorkerRequestManifest
   | TypeCheckFilesRequestManifest
-  | CompileWorkerResponseManifest;
+  | CompileFrontendRequestManifest
+  | CompileWorkerResponseManifest
+  | CompileFrontendResponseManifest;
 
 type CompilerArchiveFileEntry = readonly [path: string, content: string];
 
@@ -168,7 +188,10 @@ function createCompilerArchiveBody(
 
 function createCompilerServiceRequest(
   path: string,
-  manifest: CompileWorkerRequestManifest | TypeCheckFilesRequestManifest,
+  manifest:
+    | CompileWorkerRequestManifest
+    | TypeCheckFilesRequestManifest
+    | CompileFrontendRequestManifest,
   files: readonly CompilerArchiveFileSource[],
 ) {
   return new Request(`https://codemode-compiler.internal${path}`, {
@@ -505,6 +528,121 @@ export async function readTypeCheckFilesServiceRequest(
     files: archive.files,
     sourcePaths: parseStringArray(archive.manifest.sourcePaths, "Type-check source paths"),
   };
+}
+
+/** Creates the streamed compiler-service request for one web app's browser files. */
+export function createCompileFrontendServiceRequest(input: CompileFrontendInput) {
+  return createCompilerServiceRequest(
+    "/compile-frontend",
+    {
+      protocolVersion: 1,
+      operation: "compile-frontend",
+      entries: input.entries,
+      dependencies: input.dependencies,
+    } satisfies CompileFrontendRequestManifest,
+    createCompilerArchiveFileSources(input.files),
+  );
+}
+
+/** Parses and validates one streamed browser build request at the compiler boundary. */
+export async function readCompileFrontendServiceRequest(
+  request: Request,
+): Promise<CompileFrontendInput> {
+  const archive = await readCompilerArchive(request);
+  assertObject(archive.manifest, "Compiler archive manifest");
+  parseProtocolVersion(archive.manifest);
+  if (archive.manifest.operation !== "compile-frontend") {
+    throw new WorkerCompilationError(
+      "INVALID_INPUT",
+      "Compiler archive operation must be compile-frontend.",
+    );
+  }
+  return {
+    files: await materializeCompilerArchiveFiles(archive.files),
+    entries: parseStringArray(archive.manifest.entries, "Frontend entries"),
+    dependencies: parseStringRecord(archive.manifest.dependencies, "Compiler dependencies"),
+  };
+}
+
+/**
+ * Serializes one successful browser build. Archive paths are relative, so each URL path loses its
+ * leading slash on the way and regains it when read.
+ */
+export function createCompileFrontendServiceResponse(result: CompiledFrontend) {
+  const binaryFiles: string[] = [];
+  const files: Record<string, string> = {};
+  for (const [path, content] of Object.entries(result.files)) {
+    const archivePath = path.slice(1);
+    if (typeof content === "string") {
+      files[archivePath] = content;
+    } else {
+      binaryFiles.push(archivePath);
+      files[archivePath] = encodeBase64(content);
+    }
+  }
+  return new Response(
+    createCompilerArchiveBody(
+      {
+        protocolVersion: 1,
+        operation: "compile-frontend-result",
+        warnings: result.warnings,
+        binaryFiles,
+      } satisfies CompileFrontendResponseManifest,
+      createCompilerArchiveFileSources(files),
+    ),
+    { headers: { "content-type": COMPILER_ARCHIVE_CONTENT_TYPE } },
+  );
+}
+
+/** Deserializes one successful browser build or raises the compiler's typed failure. */
+export async function readCompileFrontendServiceResponse(
+  response: Response,
+): Promise<CompiledFrontend> {
+  if (!response.ok) {
+    throw await readCompilerServiceError(response);
+  }
+  const archive = await readCompilerArchive(response);
+  assertObject(archive.manifest, "Compiler result manifest");
+  parseProtocolVersion(archive.manifest);
+  if (archive.manifest.operation !== "compile-frontend-result") {
+    throw new WorkerCompilationError(
+      "INVALID_INPUT",
+      "Compiler result operation must be compile-frontend-result.",
+    );
+  }
+  const binaryFiles = new Set(
+    parseStringArray(archive.manifest.binaryFiles, "Compiler result binary files"),
+  );
+  const files: CompiledFrontend["files"] = {};
+  for (const [path, content] of Object.entries(
+    await materializeCompilerArchiveFiles(archive.files),
+  )) {
+    files[`/${path}`] = binaryFiles.has(path) ? decodeBase64(content) : content;
+  }
+  return {
+    files,
+    warnings: parseStringArray(archive.manifest.warnings, "Compiler result warnings"),
+  };
+}
+
+function encodeBase64(bytes: Uint8Array) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function decodeBase64(text: string): Uint8Array<ArrayBuffer> {
+  let binary: string;
+  try {
+    binary = atob(text);
+  } catch (error) {
+    throw new WorkerCompilationError("INVALID_INPUT", "Compiler result file is not base64.", {
+      cause: error,
+    });
+  }
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
 /** Serializes one successful Worker build without the RPC structured-clone size limit. */

@@ -69,6 +69,7 @@ export default {
     switch (new URL(request.url).pathname) {
       case "/compile": return await env.COMPILER.compileWorker(request);
       case "/typecheck": return await env.COMPILER.typeCheckFiles(request);
+      case "/compile-frontend": return await env.COMPILER.compileFrontend(request);
       case "/private-fetch": return await env.COMPILER.fetch(request);
       case "/execute": {
         const compiled = await readCompileWorkerServiceResponse(await env.COMPILER.compileWorker(request));

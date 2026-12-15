@@ -16,9 +16,9 @@
     "./sandbox/sandbox-container-contract": "./src/sandbox/sandbox-container-contract.ts"
   },
   "scripts": {
-    "build": "tsx scripts/generate-typescript-standard-libraries.ts --check && wrangler deploy --dry-run --outdir dist --containers-rollout=none --env-file .dev.vars.example",
-    "compiler:generate": "tsx scripts/generate-typescript-standard-libraries.ts",
-    "compiler:check": "tsx scripts/generate-typescript-standard-libraries.ts --check",
+    "build": "tsx scripts/generate-typescript-standard-libraries.ts --check && tsx scripts/generate-tailwind-stylesheets.ts --check && wrangler deploy --dry-run --outdir dist --containers-rollout=none --env-file .dev.vars.example",
+    "compiler:generate": "tsx scripts/generate-typescript-standard-libraries.ts && tsx scripts/generate-tailwind-stylesheets.ts",
+    "compiler:check": "tsx scripts/generate-typescript-standard-libraries.ts --check && tsx scripts/generate-tailwind-stylesheets.ts --check",
     "deploy": "turbo run build --filter=@fragno-apps/cf-sandbox-bridge && wrangler deploy",
     "deploy:skip-container": "turbo run build --filter=@fragno-apps/cf-sandbox-bridge && wrangler deploy --containers-rollout=none",
     "predev": "pnpm run build",
@@ -35,6 +35,7 @@
     "@cloudflare/worker-bundler": "0.2.2",
     "@fragno-dev/codemode": "workspace:*",
     "hono": "^4.13.0",
+    "tailwindcss": "4.3.0",
     "zod": "^4.5.4"
   },
   "devDependencies": {
