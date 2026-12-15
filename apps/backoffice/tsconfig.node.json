@@ -10,6 +10,7 @@
     "vitest*.ts",
     "dev-vars.test.ts",
     "scripts/**/*.ts",
+    "scripts/local-model-secrets.mjs",
     "replay/manifest.ts"
   ],
   "exclude": [

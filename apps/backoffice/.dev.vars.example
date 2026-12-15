@@ -75,9 +75,8 @@ SITES_DOMAIN=
 # localhost remains an alias available only from loopback without proxy forwarding headers.
 DOCS_PUBLIC_BASE_URL=http://127.0.0.1:5173/
 
-# Pi model providers (configure at least one). Claude runs on Bedrock, with the access key of the
-# `leyway-bedrock` IAM user (apps/infra). Gemini and Bedrock keys are optional secrets: only the
-# Node target loads them from this file, so Cloudflare dev and preview need OPENAI_API_KEY.
+# Pi model providers (configure at least one). Claude runs on Bedrock, with an AWS access key that
+# may invoke it. Gemini and Bedrock keys are optional secrets, which every target loads when set here.
 OPENAI_API_KEY=
 GEMINI_API_KEY=
 BEDROCK_AWS_ACCESS_KEY_ID=

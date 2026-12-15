@@ -13,6 +13,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { backofficeDevServerPort, backofficeInspectorPort } from "@fragno-private/dev-server-port";
 import tailwindcss from "@tailwindcss/vite";
 
+import { withLocalModelSecrets } from "./scripts/local-model-secrets.mjs";
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";
 import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
@@ -270,11 +271,20 @@ export default defineConfig(({ command }) => {
   const workersAiOnDevServer = process.env.BACKOFFICE_WORKERS_AI === "true";
   const configureObjectWorkerOnDevServer = (workerConfig: {
     vars: Record<string, unknown>;
+    secrets?: { required?: string[] };
     ai?: unknown;
   }) => {
     disableSandboxContainersOnDevServer(workerConfig);
     if (isDevServer && !workersAiOnDevServer) {
       delete workerConfig.ai;
+    }
+    // Pi reads the model-provider secrets `.dev.vars` sets, as scripts/run-vite-preview.mjs
+    // gives them to preview.
+    if (isDevServer) {
+      workerConfig.secrets = {
+        ...workerConfig.secrets,
+        required: withLocalModelSecrets(workerConfig.secrets?.required ?? [], localDevVarsPath),
+      };
     }
   };
   // Only serving needs a port; builds must not depend on running inside a git checkout.

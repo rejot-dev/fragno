@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { experimental_readRawConfig } from "wrangler";
 
+import { localModelSecrets } from "./scripts/local-model-secrets.mjs";
+
 // Read by the Node target only, which loads every .dev.vars key into process.env.
 const NODE_ONLY_KEYS = [
   "BACKOFFICE_SQLITE_DIR",
@@ -18,6 +20,10 @@ function readKeys(path: string, pattern: RegExp): string[] {
   return [...text.matchAll(pattern)].map((match) => match[1]);
 }
 
+function readOptionalSecrets(): string[] {
+  return readKeys("./optional-secrets.d.ts", /^\s+([A-Z][A-Z0-9_]*)\?: string;$/gmu);
+}
+
 function readDeclaredKeys(path: string): string[] {
   const { rawConfig } = experimental_readRawConfig({
     config: fileURLToPath(new URL(path, import.meta.url)),
@@ -25,16 +31,21 @@ function readDeclaredKeys(path: string): string[] {
   return [...Object.keys(rawConfig.vars ?? {}), ...(rawConfig.secrets?.required ?? [])];
 }
 
-test("Cloudflare dev and preview load every .dev.vars.example key except Node-only keys and optional secrets", () => {
+test("every .dev.vars.example key is declared to Wrangler, Node-only, or an optional secret", () => {
   const exampleKeys = readKeys("./.dev.vars.example", /^([A-Z][A-Z0-9_]*)=/gmu);
   const knownKeys = new Set([
     ...readDeclaredKeys("./wrangler.jsonc"),
     ...readDeclaredKeys("./wrangler.web.jsonc"),
-    ...readKeys("./optional-secrets.d.ts", /^\s+([A-Z][A-Z0-9_]*)\?: string;$/gmu),
+    ...readOptionalSecrets(),
     ...NODE_ONLY_KEYS,
   ]);
 
   // Wrangler drops undeclared keys without a warning. Declare a setting in `vars` with its deployed
   // default, or a secret in `secrets.required`.
   expect(exampleKeys.filter((key) => !knownKeys.has(key))).toEqual([]);
+});
+
+test("the model-provider secrets local Cloudflare runs load are optional secrets", () => {
+  // A required secret is loaded already; one undeclared is missing from the Worker's types.
+  expect(localModelSecrets.filter((name) => !readOptionalSecrets().includes(name))).toEqual([]);
 });

@@ -3,6 +3,8 @@ import { unwatchFile, watchFile } from "node:fs";
 import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import { withLocalModelSecrets } from "./local-model-secrets.mjs";
+
 const enableContainersFlag = "--containers";
 const enableSourceMapsFlag = "--sourcemap";
 const enableWorkersAiFlag = "--ai";
@@ -20,9 +22,10 @@ const containerWorkerConfigUrl = new URL(
 // Backoffice fails sandbox starts at once when told the bridge has no containers. Workers AI always
 // runs on Cloudflare, which needs wrangler signed in to an account with a workers.dev subdomain, so
 // its binding stays out unless `--ai` asks for it; Backoffice then reports Workers AI unavailable.
+const objectWorkerConfigUrl = new URL("../dist/rejot_backoffice/wrangler.json", import.meta.url);
 const backofficeWorkerConfigUrls = [
   new URL("../build/server/wrangler.json", import.meta.url),
-  new URL("../dist/rejot_backoffice/wrangler.json", import.meta.url),
+  objectWorkerConfigUrl,
 ];
 
 let activeChild = null;
@@ -98,6 +101,18 @@ const configPatches = [
       ...config,
       vars: { ...config.vars, SANDBOX_CONTAINERS: String(enableContainers) },
       ai: enableWorkersAi ? config.ai : undefined,
+      // Pi, on the object Worker, reads the model-provider secrets `.dev.vars` sets.
+      ...(url === objectWorkerConfigUrl
+        ? {
+            secrets: {
+              ...config.secrets,
+              required: withLocalModelSecrets(
+                config.secrets?.required ?? [],
+                fileURLToPath(new URL("../.dev.vars", import.meta.url)),
+              ),
+            },
+          }
+        : {}),
     }),
   })),
 ];
