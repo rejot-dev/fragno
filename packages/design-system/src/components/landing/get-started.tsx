@@ -1,30 +1,27 @@
 import type { ReactNode } from "react";
 
-import dpcBouwUrl from "../../customer-logos/dpc-bouw.webp?url";
-import momentumClubUrl from "../../customer-logos/momentum-club.webp?url";
-import moyaiUrl from "../../customer-logos/moyai.svg?url";
-import smaacUrl from "../../customer-logos/smaac.svg?url";
-import xRoadUrl from "../../customer-logos/x-road.webp?url";
 import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
 import { LANDING_SECTION_TITLE_CLASS_NAME, LandingColumn } from "./landing-section";
-import { VelocityLogo } from "./velocity-logo";
 
 // The businesses already running on Leyway, by their own logos. Each logo's height is set by eye, so
 // the marks look about the same size whatever their proportions. Each logo links to its business's
-// website.
-type Customer = { name: string; src: string; heightClassName: string; website: string };
+// website. The logos themselves are the businesses', so the app supplies them rather than the
+// published design system.
+export type LandingCustomerId = "dpc-bouw" | "x-road" | "momentum-club" | "moyai" | "smaac";
+
+type Customer = { id: LandingCustomerId; name: string; heightClassName: string; website: string };
 const CUSTOMERS: readonly Customer[] = [
-  { name: "DPC Bouw", src: dpcBouwUrl, heightClassName: "h-8", website: "https://dpc-bouw.nl/" },
-  { name: "X-Road", src: xRoadUrl, heightClassName: "h-9", website: "https://x-road.nl/" },
+  { id: "dpc-bouw", name: "DPC Bouw", heightClassName: "h-8", website: "https://dpc-bouw.nl/" },
+  { id: "x-road", name: "X-Road", heightClassName: "h-9", website: "https://x-road.nl/" },
   {
+    id: "momentum-club",
     name: "Momentum Club",
-    src: momentumClubUrl,
     heightClassName: "h-7",
     website: "https://getmomentum.club/",
   },
-  { name: "Moyai", src: moyaiUrl, heightClassName: "h-9", website: "https://moyai.ai/" },
-  { name: "Smaac", src: smaacUrl, heightClassName: "h-8", website: "https://www.smaac.nl/en" },
+  { id: "moyai", name: "Moyai", heightClassName: "h-9", website: "https://moyai.ai/" },
+  { id: "smaac", name: "Smaac", heightClassName: "h-8", website: "https://www.smaac.nl/en" },
 ];
 
 const COPY: Record<
@@ -73,7 +70,18 @@ const COPY: Record<
  * the app for free straight away, or have the agency partner set Leyway up with you. Under them, the
  * businesses already running on it.
  */
-export function LandingGetStarted() {
+export function LandingGetStarted({
+  customerLogos,
+  velocityMark,
+}: {
+  /** Each customer's logo, by URL. */
+  customerLogos: Record<LandingCustomerId, string>;
+  /**
+   * The agency partner's wordmark, in the page's ink, shown in its button. It is theirs, so the
+   * app supplies it.
+   */
+  velocityMark: ReactNode;
+}) {
   const copy = COPY[useLocale()];
   return (
     // A full-width band in the hero sky's violet, in both themes. It redefines the page's colors, as
@@ -114,7 +122,7 @@ export function LandingGetStarted() {
                 className={pillClassName({ variant: "outlined", size: "default", ring: false })}
               >
                 <PillLabel>{copy.agency.actionPrefix}</PillLabel>
-                <VelocityLogo tone="ink" />
+                {velocityMark}
                 <PillArrow />
               </a>
             }
@@ -135,7 +143,7 @@ export function LandingGetStarted() {
                   className="flex items-center transition-opacity hover:opacity-75"
                 >
                   <img
-                    src={customer.src}
+                    src={customerLogos[customer.id]}
                     alt={customer.name}
                     className={`w-auto brightness-0 invert ${customer.heightClassName}`}
                   />

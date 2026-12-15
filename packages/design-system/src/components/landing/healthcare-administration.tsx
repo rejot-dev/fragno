@@ -1,7 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import iso27001Url from "../../certification-marks/iso-27001.png?url";
-import iso42001Url from "../../certification-marks/iso-42001.png?url";
 import { cn } from "../../cn";
 import { LeywayMark } from "../brand/leyway-mark";
 import { pillClassName, PillArrow, PillLabel } from "../controls/pill-button";
@@ -23,25 +21,23 @@ const DEMO_EMAIL = "founders@leyway.com";
 
 // The standards Leyway will be certified against, shown by their marks, each linking to the
 // standard's page on iso.org. Certification has not started yet, so each one carries an asterisk
-// that leads to the note at the foot of the page.
-type CertificationId = "27001" | "42001";
+// that leads to the note at the foot of the page. The marks are ISO's, so the app supplies them
+// rather than the published design system.
+export type LandingCertificationId = "27001" | "42001";
 
 const CERTIFICATIONS: readonly {
-  id: CertificationId;
+  id: LandingCertificationId;
   standard: string;
-  mark: string;
   href: string;
 }[] = [
   {
     id: "27001",
     standard: "ISO/IEC 27001",
-    mark: iso27001Url,
     href: "https://www.iso.org/standard/27001",
   },
   {
     id: "42001",
     standard: "ISO/IEC 42001",
-    mark: iso42001Url,
     href: "https://www.iso.org/standard/42001",
   },
 ];
@@ -196,7 +192,7 @@ type HealthcareCopy = {
   bookDemo: string;
   hero: { title: string; lede: string; seeAudit: string };
   certifications: {
-    scopes: Record<CertificationId, string>;
+    scopes: Record<LandingCertificationId, string>;
     linkLabel: (standard: string, scope: string) => string;
     noteLinkLabel: string;
     note: string;
@@ -680,11 +676,16 @@ function formatMeasure(copy: HealthcareCopy, measure: Measure, value: number) {
  * run from its first document to the audit of its decision, what that audit shows, the performance
  * view it makes possible, and where it goes next.
  */
-export function LandingHealthcareAdministration() {
+export function LandingHealthcareAdministration({
+  certificationMarks,
+}: {
+  /** Each standard's certification mark, by URL. */
+  certificationMarks: Record<LandingCertificationId, string>;
+}) {
   const copy = useCopy();
   return (
     <>
-      <HealthcareHero />
+      <HealthcareHero certificationMarks={certificationMarks} />
       <LandingPageColumn>
         {/* The hero's second button lands here; the margin keeps the heading clear of the sticky
             header. */}
@@ -782,7 +783,11 @@ const HERO_FINDING_CLASS_NAMES = {
  * hero, it runs up behind the header, the header's height and its border, and is padded back down
  * by the same, so the header blurs it from the top of the page.
  */
-function HealthcareHero() {
+function HealthcareHero({
+  certificationMarks,
+}: {
+  certificationMarks: Record<LandingCertificationId, string>;
+}) {
   const copy = useCopy();
   return (
     <section
@@ -838,7 +843,7 @@ function HealthcareHero() {
                 >
                   {/* The marks are black on transparent; the filter turns them white on the hero. */}
                   <img
-                    src={certification.mark}
+                    src={certificationMarks[certification.id]}
                     alt=""
                     className="h-16 w-auto opacity-70 brightness-0 invert transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
                   />

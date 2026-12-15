@@ -9,12 +9,34 @@ import { LandingTools } from "./tools";
 
 export default { title: "Landing/Pages", parameters: { frame: "page" } };
 
+// The real logos belong to their businesses and live with the app, so stories show a neutral
+// wordmark in their place; the section turns it white like a real logo.
+function placeholderLogo(name: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40"><text x="0" y="28" font-family="sans-serif" font-size="24" font-weight="700">${name}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+// Velocity's wordmark is theirs and lives with the app; stories show a neutral one in its place.
+const VELOCITY_MARK = (
+  <span aria-hidden="true" className="text-lg font-extrabold tracking-[-0.02em]">
+    Partner
+  </span>
+);
+
+const CUSTOMER_LOGOS = {
+  "dpc-bouw": placeholderLogo("Customer"),
+  "x-road": placeholderLogo("Customer"),
+  "momentum-club": placeholderLogo("Customer"),
+  moyai: placeholderLogo("Customer"),
+  smaac: placeholderLogo("Customer"),
+};
+
 /** The homepage as Backoffice renders it, between its header and footer. */
 export function Home() {
   return (
     <>
       <LandingHero />
-      <LandingHomeSections />
+      <LandingHomeSections customerLogos={CUSTOMER_LOGOS} velocityMark={VELOCITY_MARK} />
     </>
   );
 }
@@ -45,5 +67,9 @@ export function Developers() {
  * /en/for/healthcare-administration and /nl/for/healthcare-administration.
  */
 export function HealthcareAdministration() {
-  return <LandingHealthcareAdministration />;
+  return (
+    <LandingHealthcareAdministration
+      certificationMarks={{ "27001": placeholderLogo("ISO"), "42001": placeholderLogo("ISO") }}
+    />
+  );
 }

@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 import { LandingCases } from "./cases";
-import { LandingGetStarted } from "./get-started";
+import { LandingGetStarted, type LandingCustomerId } from "./get-started";
 import { LandingClosing } from "./hero";
 import { LandingHowItWorks } from "./how-it-works";
 import { LandingColumn as Column } from "./landing-section";
@@ -10,7 +12,15 @@ import { LandingPricing } from "./pricing";
  * businesses running on it, the plans, and the point of view it closes on. The agents-write, partners, audit
  * trail, and tools sections are off the page for now.
  */
-export function LandingHomeSections() {
+export function LandingHomeSections({
+  customerLogos,
+  velocityMark,
+}: {
+  /** The logos of the businesses running on Leyway, by URL, for the get-started section. */
+  customerLogos: Record<LandingCustomerId, string>;
+  /** The agency partner's wordmark, for the get-started section. */
+  velocityMark: ReactNode;
+}) {
   return (
     <>
       {/* Right under the dashboard demo, how the product works, step by step. Closer than a
@@ -22,7 +32,7 @@ export function LandingHomeSections() {
           how-it-works panels as they sit below the preview, so the panels' own padding and this
           margin leave them centered between the two. */}
       <div className="mt-space-600">
-        <LandingGetStarted />
+        <LandingGetStarted customerLogos={customerLogos} velocityMark={velocityMark} />
       </div>
       {/* The header's Product link lands here; the margin keeps it clear of the sticky header. */}
       <div id="product" className="scroll-mt-16 pt-section">
