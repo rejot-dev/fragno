@@ -174,7 +174,7 @@ describe("createDurableHooksProcessor", () => {
     ).toEqual([
       "internal.hooks.test.getNextWakeAt",
       "internal.hooks.test.claimDue",
-      "internal.hooks.test.finalizeAttempts",
+      "internal.hooks.test.finalizeAttempt",
     ]);
     expect(contexts).toEqual(
       expect.arrayContaining([
