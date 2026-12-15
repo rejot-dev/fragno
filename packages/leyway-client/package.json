@@ -1,6 +1,6 @@
 {
   "name": "@leyway/client",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Sign in to a Leyway server and call its scoped APIs from Node.js.",
   "homepage": "https://leyway.com",
   "license": "MIT",
