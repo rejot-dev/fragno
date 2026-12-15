@@ -199,10 +199,12 @@ const codemodeAppScopeSchema = z.strictObject({
 /**
  * The scope a guest's `context` handle names; `current` is the run's own scope. Handles nest as
  * scopes do, so a run in any scope names any other: a project by the organization or app workspace
- * that owns it, or by `current` for one of its own workspace's.
+ * that owns it, or by `current` for one of its own workspace's. `system` is the host's own scope,
+ * which hosts may open to some tools only.
  */
 const codemodeToolCallScopeSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("current") }),
+  z.strictObject({ kind: z.literal("system") }),
   codemodeOrgScopeSchema,
   codemodeUserScopeSchema,
   codemodeAppScopeSchema,

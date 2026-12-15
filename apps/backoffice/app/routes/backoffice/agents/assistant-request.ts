@@ -23,15 +23,17 @@ export function assistantRequest({
   if (backofficeContextScopesEqual(pageScope, personalScope)) {
     return request;
   }
-  // System scope has no context handle; the assistant asks the person where to work instead.
-  const where =
-    pageScope.kind === "system" ? pageLabel : `${pageLabel} (\`${contextHandle(pageScope)}\`)`;
-  return `In ${where}:\n\n${request}`;
+  return `In ${pageLabel} (\`${contextHandle(pageScope)}\`):\n\n${request}`;
 }
 
-/** The codemode expression for a scope's providers; see `renderCodemodeScopedContextTypes`. */
-export function contextHandle(scope: Exclude<BackofficeContextScope, { kind: "system" }>): string {
+/**
+ * The codemode expression for a scope's providers; see `renderCodemodeScopedContextTypes`. The
+ * system scope's handle reaches only its agents, which do administrative work for administrators.
+ */
+export function contextHandle(scope: BackofficeContextScope): string {
   switch (scope.kind) {
+    case "system":
+      return "context.system()";
     case "org":
       return `context.org(${JSON.stringify(scope.orgId)})`;
     case "user":

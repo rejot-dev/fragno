@@ -103,6 +103,7 @@ function createScopedContextProxySource(): string {
       org: (orgId) => __createOwnerHandle({ kind: "org", orgId: String(orgId) }),
       user: (userId) => __createOwnerHandle({ kind: "user", userId: String(userId) }),
       project: (projectId) => __createScopedContextHandle({ kind: "project", owner: { kind: "current" }, projectId: String(projectId) }),
+      system: () => __createScopedContextHandle({ kind: "system" }),
     };`;
 }
 

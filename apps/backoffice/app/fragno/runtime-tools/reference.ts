@@ -228,10 +228,23 @@ export const renderCodemodeProviderNamespaceTypes = ({
   ].join("\n");
 };
 
+/**
+ * The only tools `context.system()` reaches: an administrator's agent asks the system scope's
+ * agents for administrative work, and reads their answer once notified, so it never holds the
+ * system scope's own tools.
+ */
+export const CODEMODE_SYSTEM_HANDLE_TOOLS = {
+  namespace: "pi",
+  names: ["submitPrompt", "getPrompt"],
+} as const;
+
 export const renderCodemodeScopedContextTypes = (namespaces: readonly string[]) => {
   const scopedProviderEntries = namespaces.map(
     (namespace) => `  ${namespace}: ${pascalCase(namespace)}CodemodeProvider;`,
   );
+  const systemHandle = namespaces.includes(CODEMODE_SYSTEM_HANDLE_TOOLS.namespace);
+  const systemProvider = `${pascalCase(CODEMODE_SYSTEM_HANDLE_TOOLS.namespace)}CodemodeProvider`;
+  const systemTools = CODEMODE_SYSTEM_HANDLE_TOOLS.names.map((name) => `"${name}"`).join(" | ");
 
   return [
     "// Scoped context handles target a selected Backoffice context.",
@@ -262,6 +275,14 @@ export const renderCodemodeScopedContextTypes = (namespaces: readonly string[]) 
     "  /** Providers bound to an app workspace installed in this organization. */",
     "  app(appId: string): BackofficeCodemodeAppContext;",
     "}",
+    ...(systemHandle
+      ? [
+          "/** The system scope, for administrators: only its agents, to ask them for administrative work. */",
+          "interface BackofficeCodemodeSystemContext {",
+          `  ${CODEMODE_SYSTEM_HANDLE_TOOLS.namespace}: Pick<${systemProvider}, ${systemTools}>;`,
+          "}",
+        ]
+      : []),
     "declare const context: {",
     "  /** Return the exact scope governing this codemode execution. */",
     "  getCurrentScope(): Promise<BackofficeCodemodeScope>;",
@@ -273,6 +294,12 @@ export const renderCodemodeScopedContextTypes = (namespaces: readonly string[]) 
     "  user(userId: string): BackofficeCodemodeUserContext;",
     "  /** Providers bound to a project of the current organization or app workspace. */",
     "  project(projectId: string): BackofficeCodemodeScopedProviders;",
+    ...(systemHandle
+      ? [
+          "  /** For administrators: the system scope's agents, such as its assistant, which does administrative work. */",
+          "  system(): BackofficeCodemodeSystemContext;",
+        ]
+      : []),
     "};",
   ].join("\n");
 };

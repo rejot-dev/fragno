@@ -151,9 +151,11 @@ const javaScriptAppScopeSchema = z.object({
 /**
  * `current` is the run's own scope; a `context` handle names another, nesting as scopes do: a
  * project by the organization or app workspace that owns it, or by `current` for one of its own.
+ * `system` is the system scope, which `context.system()` reaches for its agents only.
  */
 const javaScriptToolCallScopeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("current") }),
+  z.object({ kind: z.literal("system") }),
   z.object({ kind: z.literal("org"), orgId: z.string() }),
   z.object({ kind: z.literal("user"), userId: z.string() }),
   javaScriptAppScopeSchema,

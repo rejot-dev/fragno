@@ -110,6 +110,7 @@ test("people write only to the assistant, and other agents take work from agents
             fauxAssistantMessage("Reconciled."),
             fauxAssistantMessage("Found them."),
             fauxAssistantMessage("Done."),
+            fauxAssistantMessage("Asked."),
           ]);
           const models = createModels();
           models.setProvider(faux.provider);
@@ -194,12 +195,22 @@ test("people write only to the assistant, and other agents take work from agents
                 label: "grace@example.test",
               }),
             ).resolves.toMatchObject({ ok: true });
+            await expect(
+              sendMessage(ctx, "assistant", "Add an organization.", {
+                scope: { kind: "system" },
+                label: "System administration",
+              }),
+            ).resolves.toMatchObject({ ok: true });
             const asked = await userMessages(ctx);
             expect(asked).toContain(
               `Where are March's invoices?\n\n<backoffice-page-scope label="Ada Labs / Books" context="context.org(&quot;org-ada-labs&quot;).project(&quot;books&quot;)"/>`,
             );
             expect(asked).toContain(
               `And mine?\n\n<backoffice-page-scope label="grace@example.test" context="context.user(&quot;${userId}&quot;)"/>`,
+            );
+            // The administration pages point at the system scope's assistant, which does that work.
+            expect(asked).toContain(
+              `Add an organization.\n\n<backoffice-page-scope label="System administration" context="context.system()"/>`,
             );
           },
         ),

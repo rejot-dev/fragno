@@ -80,7 +80,7 @@ export async function sendPiAgentMessage({
 
 /**
  * The scope whose pages the message was sent from, as the drawer names it, which the agent works in
- * by default; null without one, as from the agent's own page. System scope has no context handle.
+ * by default; null without one, as from the agent's own page.
  */
 function readPageScope(formData: FormData): PiAgentPageScope | null | "invalid" {
   const segment = formData.get("pageScope");
@@ -100,5 +100,5 @@ function readPageScope(formData: FormData): PiAgentPageScope | null | "invalid" 
     }
     throw error;
   }
-  return scope.kind === "system" ? null : { label: label.trim(), context: contextHandle(scope) };
+  return { label: label.trim(), context: contextHandle(scope) };
 }
