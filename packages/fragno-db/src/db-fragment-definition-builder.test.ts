@@ -1564,7 +1564,7 @@ describe("DatabaseFragmentDefinitionBuilder", () => {
           await runner.processDue()
         ).completion;
         expect(delivered).toEqual(["parcel-1"]);
-        expect(await readDeliveries()).toMatchObject([{ status: "completed", attempts: 0 }]);
+        expect(await readDeliveries()).toMatchObject([{ status: "completed", attempts: 1 }]);
         expect(await retryDelivery()).toEqual({ status: "not_failed" });
       } finally {
         await adapter.close();

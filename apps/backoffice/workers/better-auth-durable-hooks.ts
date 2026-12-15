@@ -59,9 +59,14 @@ const CREATE_CREATED_INDEX_SQL = sql`
   ON better_auth_hooks(createdAt, id)
 `;
 
+// A claim counts its attempt, so an interrupted hook's count includes the attempt that never
+// finished. One out of attempts fails, instead of taking Auth down again on every restart.
 const RECOVER_INTERRUPTED_HOOKS_SQL = sql`
   UPDATE better_auth_hooks
-  SET status = 'pending'
+  SET
+    status = CASE WHEN attempts >= maxAttempts THEN 'failed' ELSE 'pending' END,
+    nextRetryAt = CASE WHEN attempts >= maxAttempts THEN NULL ELSE nextRetryAt END,
+    error = 'The previous attempt did not finish: Auth restarted while it ran.'
   WHERE status = 'processing'
 `;
 

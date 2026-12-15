@@ -50,19 +50,19 @@ Three states need action:
 
 - **Failed**: the hook used up its attempts, or an administrator stopped it. Its `error` says why.
 - **Stuck**: `processing` with `lastAttemptAt` more than 10 minutes ago. The object runs a stuck
-  hook again after those 10 minutes; one that stays stuck across runs is a poison hook that takes
-  its object down whenever it runs. `admin.hooksFail` stops it for good, so the hooks queued with it
-  run on the object's next alarm.
+  hook again after those 10 minutes, and each run counts an attempt, so a poison hook, one that
+  takes its object down whenever it runs, fails by itself once its attempts are used up. Its `error`
+  then says its previous attempt did not finish. To stop it sooner, `admin.hooksFail` stops it for
+  good.
 - **Overdue**: `pending` past its `nextRetryAt`, or with none and minutes old: the object's alarm
   was lost. `admin.hooksWake` fires the alarm now.
 
 A `processing` hook younger than 10 minutes and a `pending` hook due later are healthy.
 
 Auth keeps its own queue and has no 10-minute timeout: a running Auth hook stays `processing` until
-it finishes, however long, and Auth sets interrupted hooks `pending` again only when it restarts. An
-old `processing` Auth hook is therefore one still running, or one whose object has not restarted
-since it went down; neither marks it a poison hook. Stop an Auth hook only when its `attempts` keep
-rising across restarts without it completing.
+it finishes, however long, and Auth sets interrupted hooks `pending` again only when it restarts, or
+`failed` once their attempts are used up. An old `processing` Auth hook is therefore one still
+running, or one whose object has not restarted since it went down; neither marks it a poison hook.
 
 ## Feedback
 

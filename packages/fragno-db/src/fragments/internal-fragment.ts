@@ -154,6 +154,9 @@ const HOOK_PAGE_COLUMNS = [
 ] as const;
 /** Each claim deletes at most this many expired hooks, so a backlog drains across claims. */
 const COMPLETED_HOOKS_DELETED_PER_CLAIM = 100;
+/** Recorded on a hook claimed again as stuck, whose previous attempt never recorded an outcome. */
+const STUCK_ATTEMPT_ERROR =
+  "The previous attempt did not finish: its runtime stopped, or it ran past the stuck timeout.";
 
 const resolveHookPageSize = (pageSize?: number): number => {
   if (typeof pageSize !== "number" || !Number.isInteger(pageSize) || pageSize <= 0) {
@@ -396,15 +399,24 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
               createdAt: event.createdAt,
             });
             const selectedStuckEvents = stuckEvents.slice(0, limit).map(toHookEvent);
+            // Each claim counts an attempt, so a stuck hook's count includes the attempt that never
+            // finished. One out of attempts fails, instead of taking its runtime down again.
+            const exhaustedStuckEvents = selectedStuckEvents.filter(
+              (event) => event.attempts >= event.maxAttempts,
+            );
+            const reclaimedStuckEvents = selectedStuckEvents.filter(
+              (event) => event.attempts < event.maxAttempts,
+            );
             const selectedPendingEvents = pendingEvents
-              .slice(0, Math.max(0, limit - selectedStuckEvents.length))
+              .slice(0, Math.max(0, limit - reclaimedStuckEvents.length))
               .map(toHookEvent);
 
             return {
               claimedEvents: [
-                ...selectedStuckEvents.map((event) => ({ kind: "stuck" as const, event })),
+                ...reclaimedStuckEvents.map((event) => ({ kind: "stuck" as const, event })),
                 ...selectedPendingEvents.map((event) => ({ kind: "pending" as const, event })),
               ],
+              exhaustedEventIds: exhaustedStuckEvents.map((event) => event.id),
               expiredEventIds: expiredEvents.map((event) => event.id),
               pendingCount: selectedPendingEvents.length,
               stuckEvents: selectedStuckEvents.map((event) => ({
@@ -423,11 +435,18 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
                 b
                   .set({
                     status: "processing",
+                    attempts: claimedEvent.event.attempts + 1,
                     lastAttemptAt: now,
-                    nextRetryAt:
-                      claimedEvent.kind === "stuck" ? null : claimedEvent.event.nextRetryAt,
+                    ...(claimedEvent.kind === "stuck"
+                      ? { nextRetryAt: null, error: STUCK_ATTEMPT_ERROR }
+                      : { nextRetryAt: claimedEvent.event.nextRetryAt }),
                   })
                   .check(),
+              );
+            }
+            for (const exhaustedEventId of retrieveResult.exhaustedEventIds) {
+              uow.update("fragno_hooks", exhaustedEventId, (b) =>
+                b.set({ status: "failed", nextRetryAt: null, error: STUCK_ATTEMPT_ERROR }).check(),
               );
             }
             // Checked, because the delete matches external IDs: once a concurrent claim deletes an

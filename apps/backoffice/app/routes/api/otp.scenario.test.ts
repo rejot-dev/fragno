@@ -565,7 +565,7 @@ describe("OTP public boundary security scenarios", () => {
             const confirmation = queue.items.find((hook) => hook.hookName === "onOtpConfirmed");
             assert(confirmation);
             assert.equal(confirmation.status, "completed");
-            assert.equal(confirmation.attempts, 0);
+            assert.equal(confirmation.attempts, 1);
           },
         ),
       ],

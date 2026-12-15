@@ -463,9 +463,10 @@ describe("github-app webhooks", () => {
         "delivery-1",
         "delivery-2",
       ]);
+      // Every claim counts an attempt: the replayed hook's first, and the two replays.
       expect(await scenario.hooks()).toMatchObject([
-        { hookName: "processWebhook", status: "completed", attempts: 0 },
-        { hookName: "processWebhook", status: "completed", attempts: 0 },
+        { hookName: "processWebhook", status: "completed", attempts: 3 },
+        { hookName: "processWebhook", status: "completed", attempts: 1 },
       ]);
     } finally {
       vi.useRealTimers();
