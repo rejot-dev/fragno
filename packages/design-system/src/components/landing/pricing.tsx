@@ -235,7 +235,9 @@ function PricingTier({
     >
       <div>
         <h3 className="font-heading text-2xl leading-8 font-medium tracking-[-0.02em]">{name}</h3>
-        <p className="mt-space-100 text-base leading-relaxed text-pretty text-(--bo-muted)">{summary}</p>
+        <p className="mt-space-100 text-base leading-relaxed text-pretty text-(--bo-muted)">
+          {summary}
+        </p>
       </div>
       <p className="mt-space-400 flex flex-wrap items-baseline gap-x-space-100">
         <span className="font-heading text-[clamp(2.25rem,3.6vw,3rem)] leading-none font-medium tracking-[-0.03em]">
