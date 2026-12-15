@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Book a call</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="booking">
+      <header class="booking-header">
+        <div>
+          <h1>Book a call</h1>
+          <p class="muted">Pick a time and we'll send you a Google Meet invite.</p>
+        </div>
+        <button type="button" class="close" id="close" aria-label="Close" hidden>×</button>
+      </header>
+
+      <section id="loading" class="panel">
+        <p class="muted">Loading available times…</p>
+      </section>
+
+      <section id="empty" class="panel" hidden>
+        <p>There are no times available right now. Please check back later.</p>
+      </section>
+
+      <form id="form" class="panel" hidden novalidate>
+        <fieldset>
+          <legend>Choose a time <span class="muted" id="time-zone"></span></legend>
+          <div class="days" id="days" role="tablist"></div>
+          <div class="times" id="times"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Your details</legend>
+          <div class="row">
+            <label>
+              First name
+              <input name="firstName" autocomplete="given-name" maxlength="100" required />
+            </label>
+            <label>
+              Last name
+              <input name="lastName" autocomplete="family-name" maxlength="100" required />
+            </label>
+          </div>
+          <label>
+            Company <span class="muted">(optional)</span>
+            <input name="company" autocomplete="organization" maxlength="200" />
+          </label>
+          <label>
+            Email
+            <input name="email" type="email" autocomplete="email" maxlength="254" required />
+          </label>
+          <label>
+            What would you like to discuss? <span class="muted">(optional)</span>
+            <textarea name="description" rows="4" maxlength="2000"></textarea>
+          </label>
+        </fieldset>
+
+        <p class="error" id="error" role="alert" hidden></p>
+        <button type="submit" class="primary" id="submit" disabled>Book this time</button>
+      </form>
+
+      <section id="waiting" class="panel" hidden>
+        <p>Booking your call…</p>
+      </section>
+
+      <section id="done" class="panel" hidden>
+        <h2 id="done-title"></h2>
+        <p id="done-message"></p>
+        <p><a id="meet-link" target="_blank" rel="noopener" hidden>Open the Google Meet link</a></p>
+      </section>
+    </main>
+  </body>
+</html>

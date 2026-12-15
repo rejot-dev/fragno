@@ -1,0 +1,15 @@
+{
+  "owner": {
+    "scope": { "kind": "system" },
+    "publisherName": "Fragno"
+  },
+  "slug": "google-meet-appointments",
+  "metadata": {
+    "name": "Google Meet appointments",
+    "summary": "Schedule, reschedule, and cancel Google Meet appointments from automations.",
+    "description": "Installs a skill that connects Google Calendar with OAuth, and workflows that schedule appointments with a Google Meet link, move them, change who attends, and cancel them, each started by an event that agents, pages, and automations fire.",
+    "category": "productivity",
+    "tags": ["google", "google-meet", "google-calendar", "appointments", "scheduling"]
+  },
+  "versions": ["1.0.0"]
+}

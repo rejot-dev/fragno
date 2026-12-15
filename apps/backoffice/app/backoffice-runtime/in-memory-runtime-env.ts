@@ -57,6 +57,7 @@ type InMemoryWorkerEvaluationContext = {
   atob: typeof atob;
   btoa: typeof btoa;
   TextEncoder: typeof TextEncoder;
+  crypto: typeof crypto;
   structuredClone: typeof structuredClone;
   Request: typeof Request;
   Response: typeof Response;
@@ -100,6 +101,8 @@ function evaluateInMemoryWorker(worker: InMemoryWorkerCode): object {
     btoa,
     // Guests count log bytes with it.
     TextEncoder,
+    // Workers have Web Crypto, such as a site hashing what a visitor sent.
+    crypto,
     // The interface builder copies a form's initial state with it.
     structuredClone,
     // Workers answer fetch with them, and stream bodies.
