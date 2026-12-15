@@ -1,7 +1,7 @@
 import type { TableToColumnValues } from "@fragno-dev/db/query";
 import type { FragnoId } from "@fragno-dev/db/schema";
 
-import type { FileHookPayload } from "../config";
+import type { FileHookPayload, UploadFragmentConfig } from "../config";
 import { uploadSchema } from "../schema";
 import type { FileStatus, PreparedFileWrite, UploadFileWritePrecondition } from "../types";
 import type { UploadMutationUnitOfWork } from "./context";
@@ -109,6 +109,7 @@ export function assertFileWritePrecondition(
  * so no reader sees the file without content.
  */
 export function publishFileContent(
+  config: UploadFragmentConfig,
   uow: UploadMutationUnitOfWork,
   existing: StoredFileRow | null,
   source: FileContentSource,
@@ -137,7 +138,10 @@ export function publishFileContent(
   const persistedRecord = { ...fileRecord, createdAt: now, updatedAt: now, completedAt: now };
   const readyHookPayload = buildFileHookPayload(fileRecord, source.uploadId ?? undefined);
   uow.triggerHook("onFileReady", readyHookPayload);
-  uow.triggerHook("onFileTextIndexRequested", readyHookPayload);
+  // Only when indexing is on: the index hook reads the file's content back.
+  if (config.textIndex?.enabled) {
+    uow.triggerHook("onFileTextIndexRequested", readyHookPayload);
+  }
 
   if (existing) {
     uow.update("file", existing.id, (b) => b.set(persistedRecord).check());

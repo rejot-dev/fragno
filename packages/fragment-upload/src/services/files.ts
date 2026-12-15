@@ -287,7 +287,7 @@ export const createFileServices = (config: UploadFragmentConfig) => {
               contentType: file.contentType,
               sizeBytes,
             });
-            return publishFileContent(uow, filesByKey.get(fileKey) ?? null, {
+            return publishFileContent(config, uow, filesByKey.get(fileKey) ?? null, {
               ...file,
               key: fileKey,
               objectKey,
@@ -398,7 +398,7 @@ export const createFileServices = (config: UploadFragmentConfig) => {
               contentType,
               sizeBytes: BigInt(bytes.byteLength),
             });
-            publishFileContent(uow, existing, {
+            publishFileContent(config, uow, existing, {
               key: fileKey,
               uploaderId: original?.uploaderId ?? null,
               filename: original?.filename ?? fileKey.split("/").at(-1)!,

@@ -17,7 +17,7 @@ describe("POST /files/apply-edits", async () => {
     .withFragment(
       "upload",
       instantiate(uploadFragmentDefinition)
-        .withConfig({ maxFileBytes: 1024 * 1024 })
+        .withConfig({ maxFileBytes: 1024 * 1024, textIndex: { enabled: true } })
         .withRoutes(uploadRoutes),
     )
     .build();
