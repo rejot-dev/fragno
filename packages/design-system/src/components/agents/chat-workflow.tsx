@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -216,7 +217,12 @@ export function ChatWorkflow({
       )}
       {entryCount > 1 ? (
         <div className="flex min-w-0 items-center gap-space-050 border-t border-[color:var(--bo-border)] pr-space-050 pl-space-050">
-          <div className="min-w-0 flex-1">
+          {/* A tab list for the arrow keys; the step it shows is the card's body above, not a panel
+              beside the tabs. */}
+          <Tabs.Root
+            value={shownIndex < elements.length ? elements[shownIndex].id : "pending"}
+            className="min-w-0 flex-1"
+          >
             <BackofficeTabHeader
               trail={[]}
               items={[
@@ -247,7 +253,7 @@ export function ChatWorkflow({
               trailing={null}
               options={null}
             />
-          </div>
+          </Tabs.Root>
           <span className="px-space-050 text-[10px] text-[var(--bo-muted-2)] tabular-nums">
             {shownIndex + 1}/{entryCount}
           </span>

@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import { useState } from "react";
 
 import { cn } from "../../cn";
@@ -163,7 +164,7 @@ export function LandingAgentsWrite() {
       id="landing-agents-write"
       title="Agents write it. Workflows run it."
       visual={
-        <>
+        <Tabs.Root value={process.id}>
           <BackofficeTabHeader
             trail={[]}
             items={PROCESSES.map((candidate) => ({
@@ -179,8 +180,12 @@ export function LandingAgentsWrite() {
             trailing={null}
             options={null}
           />
-          <ProcessPanel process={process} />
-        </>
+          {PROCESSES.map((candidate) => (
+            <Tabs.Panel key={candidate.id} value={candidate.id}>
+              <ProcessPanel process={candidate} />
+            </Tabs.Panel>
+          ))}
+        </Tabs.Root>
       }
     >
       Tell your team’s agent how the work goes. It writes the workflow, connects the tools, and

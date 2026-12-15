@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { CodeBlock } from "@leyway/design-system/data/code-block";
 import { DetailList } from "@leyway/design-system/data/detail-list";
@@ -135,7 +136,7 @@ export default function BackofficeWorkflowsOrganizationDetail() {
           },
         ]}
       />
-      <div className="border-t border-[color:var(--bo-border)]">
+      <Tabs.Root value={activeTab} className="border-t border-[color:var(--bo-border)]">
         <BackofficeTabHeader
           trail={[]}
           items={WORKFLOW_DETAIL_TABS.map((tab) => ({
@@ -151,11 +152,19 @@ export default function BackofficeWorkflowsOrganizationDetail() {
           trailing={null}
           options={null}
         />
-        {activeTab === "overview" ? <WorkflowOverviewTab detail={detail} /> : null}
-        {activeTab === "steps" ? <WorkflowStepsTab detail={detail} /> : null}
-        {activeTab === "events" ? <WorkflowEventsTab detail={detail} /> : null}
-        {activeTab === "emissions" ? <WorkflowEmissionsTab detail={detail} /> : null}
-      </div>
+        <Tabs.Panel value="overview">
+          <WorkflowOverviewTab detail={detail} />
+        </Tabs.Panel>
+        <Tabs.Panel value="steps">
+          <WorkflowStepsTab detail={detail} />
+        </Tabs.Panel>
+        <Tabs.Panel value="events">
+          <WorkflowEventsTab detail={detail} />
+        </Tabs.Panel>
+        <Tabs.Panel value="emissions">
+          <WorkflowEmissionsTab detail={detail} />
+        </Tabs.Panel>
+      </Tabs.Root>
     </SurfacePanel>
   );
 }

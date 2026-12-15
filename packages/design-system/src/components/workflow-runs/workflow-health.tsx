@@ -187,9 +187,10 @@ export function WorkflowHealth({
                       ? [
                           {
                             id: "step",
-                            icon: null,
+                            // Selected, it clears itself, back to all runs, as the × marks.
+                            icon: "x" as const,
                             label: `Failed at ${filter.step ?? OUTSIDE_STEPS} ${filtered.length}`,
-                            to: paths.filter(filter),
+                            to: paths.filter({ kind: "all" }),
                             active: true,
                           },
                         ]

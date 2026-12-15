@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import { useState } from "react";
 
 import { Button } from "../controls/button";
@@ -34,32 +35,34 @@ function Frame({
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-space-150">
       <div className="flex flex-wrap items-center justify-between gap-space-100">
-        <BackofficeTabHeader
-          trail={[]}
-          items={[
-            {
-              id: "routes",
-              icon: null,
-              label: "Routes",
-              active: mode === "routes",
-              onSelect: () => {
-                setMode("routes");
+        <Tabs.Root value={mode}>
+          <BackofficeTabHeader
+            trail={[]}
+            items={[
+              {
+                id: "routes",
+                icon: null,
+                label: "Routes",
+                active: mode === "routes",
+                onSelect: () => {
+                  setMode("routes");
+                },
               },
-            },
-            {
-              id: "catalog",
-              icon: null,
-              label: "Catalog",
-              active: mode === "catalog",
-              onSelect: () => {
-                setMode("catalog");
+              {
+                id: "catalog",
+                icon: null,
+                label: "Catalog",
+                active: mode === "catalog",
+                onSelect: () => {
+                  setMode("catalog");
+                },
               },
-            },
-          ]}
-          ariaLabel="Graph mode"
-          trailing={null}
-          options={null}
-        />
+            ]}
+            ariaLabel="Graph mode"
+            trailing={null}
+            options={null}
+          />
+        </Tabs.Root>
         <div className="flex flex-wrap items-center gap-space-100">
           {simulations.map((simulation) => (
             <Button

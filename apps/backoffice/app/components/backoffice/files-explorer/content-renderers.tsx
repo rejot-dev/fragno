@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import type { AutomationEventMatcher, AutomationRouteDefinition } from "@leyway/api/v0/automation";
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { SourceView } from "@leyway/design-system/data/source-view";
@@ -65,7 +66,7 @@ export function WorkflowFilePreview({ preview }: { preview: FilesContentPreview 
   });
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <Tabs.Root value={view} className="flex h-full min-h-0 flex-col">
       <BackofficeTabHeader
         trail={[]}
         items={WORKFLOW_PREVIEW_VIEWS.map((option) => ({
@@ -83,29 +84,27 @@ export function WorkflowFilePreview({ preview }: { preview: FilesContentPreview 
       />
 
       {/* The graph fills the panel, so the code scrolls inside the same height. */}
-      {view === "code" ? (
-        <div
-          tabIndex={0}
-          className="backoffice-scroll min-h-0 flex-1 overflow-auto overscroll-contain pt-space-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)]"
-        >
-          <SourceView source={source} label="Workflow code" />
+      <Tabs.Panel
+        value="code"
+        tabIndex={0}
+        className="backoffice-scroll min-h-0 flex-1 overflow-auto overscroll-contain pt-space-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--bo-accent)]"
+      >
+        <SourceView source={source} label="Workflow code" />
+      </Tabs.Panel>
+      <Tabs.Panel value="graph" className="flex min-h-0 flex-1 flex-col pt-space-100">
+        <WorkflowStartRouteSummary routing={preview.workflowRouting} />
+        <div className="min-h-0 flex-1 [--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-4)_24%,var(--bo-panel))] [--bo-accent-fg:var(--bo-blue-1)] [--bo-accent:var(--bo-blue-2)] dark:[--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-1)_20%,var(--bo-panel))] dark:[--bo-accent-fg:var(--bo-blue-4)]">
+          <ScriptWorkflowGraph
+            visualization={visualization}
+            detailMode="simple"
+            runtimeToolCallsByStepId={EMPTY_WORKFLOW_RUNTIME_TOOL_CALLS}
+            selectedRun={null}
+            sourceCode={source}
+            fillHeight
+          />
         </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col pt-space-100">
-          <WorkflowStartRouteSummary routing={preview.workflowRouting} />
-          <div className="min-h-0 flex-1 [--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-4)_24%,var(--bo-panel))] [--bo-accent-fg:var(--bo-blue-1)] [--bo-accent:var(--bo-blue-2)] dark:[--bo-accent-bg:color-mix(in_srgb,var(--bo-blue-1)_20%,var(--bo-panel))] dark:[--bo-accent-fg:var(--bo-blue-4)]">
-            <ScriptWorkflowGraph
-              visualization={visualization}
-              detailMode="simple"
-              runtimeToolCallsByStepId={EMPTY_WORKFLOW_RUNTIME_TOOL_CALLS}
-              selectedRun={null}
-              sourceCode={source}
-              fillHeight
-            />
-          </div>
-        </div>
-      )}
-    </div>
+      </Tabs.Panel>
+    </Tabs.Root>
   );
 }
 

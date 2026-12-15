@@ -1,3 +1,4 @@
+import { Tabs } from "@base-ui/react/tabs";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -516,24 +517,28 @@ export function LandingCases() {
     // No visible heading: the tabs open the section, so it is named for assistive technology instead.
     <section id="cases" aria-label={copy.sectionLabel} className="scroll-mt-24">
       <LandingColumn>
-        <BackofficeTabHeader
-          trail={[]}
-          items={CASE_SLUGS.map((slug) => ({
-            id: slug,
-            label: LANDING_CASES[locale][slug].industry,
-            icon: CASE_SCENES[slug].icon,
-            active: slug === selected,
-            onSelect: () => {
-              setSelected(slug);
-            },
-          }))}
-          ariaLabel={copy.tabsLabel}
-          trailing={null}
-          options={null}
-        />
-        <div className="pt-heading">
-          <CasePanel slug={selected} playing={playing} onPlayingChange={setPlaying} />
-        </div>
+        <Tabs.Root value={selected}>
+          <BackofficeTabHeader
+            trail={[]}
+            items={CASE_SLUGS.map((slug) => ({
+              id: slug,
+              label: LANDING_CASES[locale][slug].industry,
+              icon: CASE_SCENES[slug].icon,
+              active: slug === selected,
+              onSelect: () => {
+                setSelected(slug);
+              },
+            }))}
+            ariaLabel={copy.tabsLabel}
+            trailing={null}
+            options={null}
+          />
+          {CASE_SLUGS.map((slug) => (
+            <Tabs.Panel key={slug} value={slug} className="pt-heading outline-none">
+              <CasePanel slug={slug} playing={playing} onPlayingChange={setPlaying} />
+            </Tabs.Panel>
+          ))}
+        </Tabs.Root>
       </LandingColumn>
     </section>
   );

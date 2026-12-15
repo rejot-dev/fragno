@@ -1,8 +1,10 @@
 import { Menu } from "@base-ui/react/menu";
+import { Tabs } from "@base-ui/react/tabs";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
+import { prefersReducedMotion } from "../controls/appearance-preferences";
 import {
   SelectorMenu,
   SelectorMenuChoice,
@@ -35,7 +37,10 @@ export type TabHeaderSibling = {
 
 /**
  * A tab goes to a route, switches what a section shows in place, or is the current page itself:
- * selected, and with `siblings` a menu that switches to the pages beside it.
+ * selected, and with `siblings` a menu that switches to the pages beside it. A row of tabs that
+ * switch in place is a tab list: wrap the header and the content in Base UI's `Tabs.Root`, set to
+ * the selected tab's id, with a `Tabs.Panel` per tab, so the tabs move with the arrow keys and
+ * name the panel each shows.
  */
 export type TabHeaderItem = {
   id: string;
@@ -45,11 +50,7 @@ export type TabHeaderItem = {
   groupId?: string;
   disabled?: boolean;
   active?: boolean;
-} & (
-  | { to: string; onSelect?: () => void }
-  | { onSelect: () => void }
-  | { siblings: readonly TabHeaderSibling[] | null }
-);
+} & ({ to: string } | { onSelect: () => void } | { siblings: readonly TabHeaderSibling[] | null });
 
 /**
  * The capped, centered column that a page's tabs and content share, so wide screens keep tables
@@ -269,6 +270,8 @@ function Tab({
   const className = cn(
     browserTabClassName(tab.disabled ? "disabled" : active ? "selected" : "idle"),
     "max-w-full",
+    // The current page's tab stays in the row whatever its width, so it may shrink and truncate.
+    "siblings" in tab && "min-w-0 shrink",
     // The moving surface stands in for the tab's own until it arrives.
     active &&
       moving &&
@@ -298,7 +301,8 @@ function Tab({
       <Link
         to={tab.to}
         prefetch="intent"
-        onClick={tab.onSelect}
+        // Switching tabs keeps the reader where they are, as choosing one from the More menu does.
+        preventScrollReset
         aria-current={active ? "page" : undefined}
         data-tab-surface={surface}
         className={className}
@@ -319,15 +323,14 @@ function Tab({
     );
   }
   return (
-    <button
-      type="button"
+    <Tabs.Tab
+      value={tab.id}
       onClick={tab.onSelect}
-      aria-pressed={active}
       data-tab-surface={surface}
       className={className}
     >
       {label}
-    </button>
+    </Tabs.Tab>
   );
 }
 
@@ -415,16 +418,18 @@ function OverflowOption({ tab }: { tab: TabHeaderItem }) {
       />
     );
   }
-  // The current page itself, or a tab that switches in place.
-  const onSelect = "onSelect" in tab ? tab.onSelect : () => undefined;
+  if ("siblings" in tab) {
+    // The current page stays in the row (see TabRow), so the menu never lists it.
+    return null;
+  }
   return (
     <SelectorMenuChoice
       tile={null}
       label={tab.label}
       description={null}
       badge={null}
-      current={isActive(tab)}
-      onSelect={onSelect}
+      current={Boolean(tab.active)}
+      onSelect={tab.onSelect}
     />
   );
 }
@@ -520,8 +525,13 @@ function TabRow({
     };
   }, [items, measurementKey, hasTrailing, nested]);
 
-  const visibleTabs = items.slice(0, visibleTabCount);
-  const overflowTabs = items.slice(visibleTabCount);
+  // The current page's own tab never moves into the menu, where its switcher could not open: it
+  // stays at the row's end and its label truncates instead.
+  const place = items.find((item) => "siblings" in item);
+  const fitting = items.slice(0, visibleTabCount);
+  const visibleTabs = place && !fitting.includes(place) ? [...fitting, place] : fitting;
+  const overflowTabs = items.slice(visibleTabCount).filter((item) => item !== place);
+  const inPlace = items.some((item) => !("to" in item) && !("siblings" in item));
   const activeTabIsOverflowing = overflowTabs.some(isActive);
 
   // The invisible measurement row must not widen the document on narrow screens.
@@ -551,7 +561,7 @@ function TabRow({
         </span>
       </div>
 
-      <div className="pointer-events-auto flex min-w-0 items-end gap-space-150">
+      <TabRowList inPlace={inPlace}>
         {visibleTabs.map((tab, index) => {
           const startsGroup = index > 0 && visibleTabs[index - 1].groupId !== tab.groupId;
           return (
@@ -617,8 +627,19 @@ function TabRow({
             {trailing}
           </div>
         ) : null}
-      </div>
+      </TabRowList>
     </div>
+  );
+}
+
+// Tabs that switch in place are Base UI's tab list, which takes the arrow keys and links each tab
+// to its panel; route tabs are links in the navigation.
+function TabRowList({ inPlace, children }: { inPlace: boolean; children: ReactNode }) {
+  const className = "pointer-events-auto flex min-w-0 items-end gap-space-150";
+  return inPlace ? (
+    <Tabs.List className={className}>{children}</Tabs.List>
+  ) : (
+    <div className={className}>{children}</div>
   );
 }
 
@@ -668,14 +689,6 @@ function placeMove(
 
 function sameLabels(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((label, index) => label === b[index]);
-}
-
-// As components.css decides for animations: the appearance menu's choice, or the system's.
-function prefersReducedMotion() {
-  const choice = document.documentElement.dataset.reducedMotion;
-  return choice === undefined
-    ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    : choice === "reduce";
 }
 
 function currentSurface(nav: HTMLElement): SurfaceRect | null {
