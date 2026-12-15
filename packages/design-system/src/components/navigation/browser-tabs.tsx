@@ -5,11 +5,14 @@ import { cn } from "../../cn";
 // it reads as the page opening beneath it.
 type BrowserTabState = "selected" | "idle" | "disabled";
 
-// A tab's bottom row lies on the header's divider. The clip keeps everything a tab draws above
+// A tab's bottom row lies on the header's divider. Its height is rounded up to a whole pixel: at
+// 11 spacing units, 35.2px, the divider falls between pixels, and WebKit, which does not snap the
+// clip and shadow filter to pixels, lets a faint line of the divider show under the selected tab.
+// The clip keeps everything a tab draws above
 // that row's bottom edge, so nothing of it shows under the divider, and leaves room at the sides
 // for the selected tab's flared corners and the shadow beside the right one.
 const BASE =
-  "relative inline-flex min-h-11 shrink-0 items-center gap-space-100 rounded-t-[6px] border px-space-150 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,border-color,filter,color] duration-150 ease-out [clip-path:inset(-8px_-8px_0_-8px)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
+  "relative inline-flex min-h-[round(up,calc(var(--spacing)*11),1px)] shrink-0 items-center gap-space-100 rounded-t-[6px] border px-space-150 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,border-color,filter,color] duration-150 ease-out [clip-path:inset(-8px_-8px_0_-8px)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
 
 // The selected tab's surface: the page's background, bordered but for the bottom, where it opens
 // onto the page. Its bottom corners flare out into the divider with the radius of its top corners,
@@ -49,4 +52,4 @@ export const browserTabOpenClassName =
 // It unfolds down out of the tab: a clip opens from its top edge as it fades in, and closes back
 // up as it goes.
 export const browserTabMenuClassName =
-  "border-t-0 [--selector-menu-inset:var(--spacing-space-150)] [--selector-menu-label-weight:var(--font-weight-semibold)] [--selector-menu-row-padding:0px] [--selector-menu-row-height:calc(var(--spacing)*11)] [clip-path:inset(0)] transition-[opacity,scale,clip-path] duration-200 data-[ending-style]:[clip-path:inset(0_0_100%_0)] data-[starting-style]:[clip-path:inset(0_0_100%_0)]";
+  "border-t-0 [--selector-menu-inset:var(--spacing-space-150)] [--selector-menu-label-weight:var(--font-weight-semibold)] [--selector-menu-row-padding:0px] [--selector-menu-row-height:round(up,calc(var(--spacing)*11),1px)] [clip-path:inset(0)] transition-[opacity,scale,clip-path] duration-200 data-[ending-style]:[clip-path:inset(0_0_100%_0)] data-[starting-style]:[clip-path:inset(0_0_100%_0)]";

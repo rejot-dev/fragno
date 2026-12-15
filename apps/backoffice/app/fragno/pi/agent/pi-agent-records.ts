@@ -9,7 +9,6 @@ import {
 } from "@/fragno/backoffice-capabilities/capabilities/pi";
 
 import { BUILT_IN_PI_AGENT_DEFINITIONS } from "./agent-definitions";
-import { formatPiAgentName } from "./pi-agent-name";
 
 /**
  * An agent of the scope as its `pi` events' states record it now. An agent its events record
@@ -32,8 +31,6 @@ export type PiAgentRecord = {
   steering: number;
   /** Whether the agent was stopped and not resumed since. */
   paused: boolean;
-  /** The name people read, such as "Code Reviewer" for `code-reviewer`. */
-  displayName: string;
   /** What the agent is doing, or else what it did last, such as "Answering" or "Answered". */
   activity: string;
 };
@@ -231,7 +228,6 @@ function piAgentRecord(agentName: string, agent: PiAgentStates | null): PiAgentR
     queued: agent?.queue?.queued ?? 0,
     steering: agent?.queue?.steering ?? 0,
     paused,
-    displayName: formatPiAgentName(agentName),
     activity:
       latestKind === null
         ? PI_AGENT_ACTIVITY.none

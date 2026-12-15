@@ -29,11 +29,24 @@ export function useOpenAgentDrawer(): (() => void) | null {
  */
 export function useOpenScopeAssistant(scope: BackofficeResolvedScope): (() => void) | null {
   const context = useContext(OpenAgentDrawerContext);
-  return context !== null &&
-    backofficeContextScopesEqual(
-      backofficeRuntimeScopeFromResolvedScope(scope),
-      context.personalScope,
-    )
-    ? context.open
-    : null;
+  return context !== null && isPersonalScope(scope, context.personalScope) ? context.open : null;
+}
+
+/**
+ * Whether `scope` is the person's own personal scope, the only one whose main agent is their
+ * assistant; false where no person is known.
+ */
+export function useIsPersonalScope(scope: BackofficeResolvedScope): boolean {
+  const context = useContext(OpenAgentDrawerContext);
+  return context !== null && isPersonalScope(scope, context.personalScope);
+}
+
+function isPersonalScope(
+  scope: BackofficeResolvedScope,
+  personalScope: BackofficeUserContextScope,
+): boolean {
+  return backofficeContextScopesEqual(
+    backofficeRuntimeScopeFromResolvedScope(scope),
+    personalScope,
+  );
 }

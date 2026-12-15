@@ -76,6 +76,7 @@ export function AgentDrawerScope({
           header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
           agentPath={agentPath}
           resolvedScope={personalScope}
+          personalScope
           draft={draft}
         />
       </PageScopeContext>
@@ -95,6 +96,7 @@ export function AgentChat({
   header,
   agentPath,
   resolvedScope,
+  personalScope,
   draft,
 }: {
   state: AgentChatDataState;
@@ -102,6 +104,8 @@ export function AgentChat({
   header: ReactNode | null;
   agentPath: string;
   resolvedScope: BackofficeResolvedScope;
+  /** Whether `resolvedScope` is the person's own, where the main agent is their assistant. */
+  personalScope: boolean;
   draft: ComposerDraft | null;
 }) {
   if (state.status !== "ready") {
@@ -150,6 +154,7 @@ export function AgentChat({
             permissions={agent.permissions}
             usageLabel={data.usageLabel}
             resolvedScope={resolvedScope}
+            personalScope={personalScope}
             draft={draft}
             onDraftChange={null}
             onStarted={reload}
@@ -168,6 +173,7 @@ export function AgentChat({
       draft={draft}
       onDraftChange={null}
       resolvedScope={resolvedScope}
+      personalScope={personalScope}
     />
   );
 }

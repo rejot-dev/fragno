@@ -16,7 +16,7 @@ import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scop
 import type { ComposerDraft } from "@/components/backoffice/ask-agent";
 import { usePageScopeFormFields } from "@/components/backoffice/page-scope";
 import type { PiAvailableModel } from "@/fragno/pi/agent/pi-agent-contract";
-import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
 
 import { agentAttachmentTarget, useAgentAttachments } from "./agent-attachments";
 import {
@@ -39,6 +39,8 @@ type AgentStartComposerProps = {
   usageLabel: string;
   /** Where the files the first message carries are uploaded. */
   resolvedScope: BackofficeResolvedScope;
+  /** Whether `resolvedScope` is the person's own, where the main agent is their assistant. */
+  personalScope: boolean;
   /** A message a page asked the agent, which fills the first message unsent. */
   draft: ComposerDraft | null;
   /** Told the unsent message as it changes, for a page that hands it on; null where none does. */
@@ -57,6 +59,7 @@ export function AgentStartComposer({
   permissions,
   usageLabel,
   resolvedScope,
+  personalScope,
   draft,
   onDraftChange,
   onStarted,
@@ -81,7 +84,7 @@ export function AgentStartComposer({
     attachmentError ??
     (fetcher.data && !fetcher.data.ok ? (fetcher.data.error ?? null) : null);
   const started = fetcher.data?.ok === true;
-  const displayName = formatPiAgentName(agentName);
+  const displayName = piAgentDisplayName(agentName, personalScope);
 
   useEffect(() => {
     if (draft === null) {

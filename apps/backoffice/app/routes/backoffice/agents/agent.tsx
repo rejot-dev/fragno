@@ -1,3 +1,4 @@
+import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { AgentDetailHeader } from "@leyway/design-system/agents/agent-detail-header";
 import { AgentMonogram } from "@leyway/design-system/agents/agent-monogram";
 import { AgentFace } from "@leyway/design-system/brand/agent-face";
@@ -10,13 +11,15 @@ import { useState } from "react";
 
 import {
   backofficeRouteScopeFromResolvedScope,
+  backofficeRuntimeScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { AgentChat, useAgentChatData } from "@/components/backoffice/agent-chat";
 import { AgentProfilePanel } from "@/components/backoffice/agent-profile-panel";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
-import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
 import {
+  getBackofficeShellRequest,
   requireRouteScope,
   requireScopeSelection,
 } from "@/layouts/backoffice-shell-request.server";
@@ -33,7 +36,12 @@ import { resumePiManagerAgent, resetPiManagerAgent, stopPiManagerAgent } from ".
 import { piAgentPath, piAgentsPath } from "./path";
 
 export function loader({ context }: Route.LoaderArgs) {
-  return { selectedScope: requireScopeSelection(context) };
+  const selectedScope = requireScopeSelection(context);
+  const personalScope = backofficeContextScopesEqual(
+    backofficeRuntimeScopeFromResolvedScope(selectedScope),
+    getBackofficeShellRequest(context).personalScope,
+  );
+  return { selectedScope, personalScope };
 }
 
 /** The page reads the agent itself, so navigating within the scope reads nothing. */
@@ -41,7 +49,8 @@ export const shouldRevalidate = shouldRevalidateWithinScope;
 
 export function meta({ loaderData, params }: Route.MetaArgs) {
   const scope = loaderData?.selectedScope.label ?? "scope";
-  return [{ title: `${formatPiAgentName(params.agentName)} · Agents · ${scope}` }];
+  const name = piAgentDisplayName(params.agentName, loaderData?.personalScope ?? false);
+  return [{ title: `${name} · Agents · ${scope}` }];
 }
 
 /** Stops, resumes, resets, or starts the agent, from its conversation here or in the drawer. */
@@ -97,6 +106,7 @@ export default function BackofficePiAgent({ loaderData, params }: Route.Componen
     <PiAgentPage
       key={agentPath}
       selectedScope={loaderData.selectedScope}
+      personalScope={loaderData.personalScope}
       agentName={params.agentName}
       agentPath={agentPath}
     />
@@ -105,10 +115,13 @@ export default function BackofficePiAgent({ loaderData, params }: Route.Componen
 
 function PiAgentPage({
   selectedScope,
+  personalScope,
   agentName,
   agentPath,
 }: {
   selectedScope: BackofficeScopeSelection;
+  /** Whether the scope is the person's own, where the main agent is their assistant. */
+  personalScope: boolean;
   agentName: string;
   agentPath: string;
 }) {
@@ -121,8 +134,10 @@ function PiAgentPage({
       : null;
   const { state, reload } = useAgentChatData(agentPath, true, listing?.latestAt?.getTime() ?? null);
   const [profileOpen, setProfileOpen] = useState(false);
-  const displayName = listing?.displayName ?? formatPiAgentName(agentName);
-  const assistant = isPiAssistant({ agentName });
+  const displayName = piAgentDisplayName(agentName, personalScope);
+  // Only the person's own personal scope's main agent is their assistant, written to in the drawer;
+  // every other scope's is one of its agents.
+  const assistant = personalScope && isPiAssistant({ agentName });
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const agentsPath = piAgentsPath(routeScope);
 
@@ -140,14 +155,17 @@ function PiAgentPage({
             siblings:
               directory.status === "ready" && !assistant
                 ? directory.agents
-                    .filter((agent) => !isPiAssistant(agent))
+                    .filter((agent) => !(personalScope && isPiAssistant(agent)))
                     .map((agent) => ({
                       id: agent.agentName,
-                      label: agent.displayName,
+                      label: piAgentDisplayName(agent.agentName, personalScope),
                       to: piAgentPath(routeScope, agent.agentName),
                       // Seeded like the agent's monogram, so each agent keeps its colour.
                       tile: {
-                        mark: { kind: "letter", letter: agent.displayName.slice(0, 1) },
+                        mark: {
+                          kind: "letter",
+                          letter: piAgentDisplayName(agent.agentName, personalScope).slice(0, 1),
+                        },
                         color: { kind: "seeded", seed: agent.agentName },
                       },
                       description: null,
@@ -173,7 +191,7 @@ function PiAgentPage({
           listing === null
             ? null
             : {
-                group: assistant ? "Assistant" : (listing.definition.category ?? "Agent"),
+                group: assistant ? displayName : (listing.definition.category ?? "Agent"),
                 maintainer: describePiAgentSteward(listing.definition.steward),
               }
         }
@@ -233,6 +251,7 @@ function PiAgentPage({
             header={null}
             agentPath={agentPath}
             resolvedScope={selectedScope}
+            personalScope={personalScope}
             draft={null}
           />
         </div>
