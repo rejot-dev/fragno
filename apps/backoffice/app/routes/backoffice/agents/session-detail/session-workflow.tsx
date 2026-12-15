@@ -181,7 +181,7 @@ export function SessionWorkflow({
   inThread: boolean;
   /** The run as it finished, read before its replica was released; null to read it live. */
   finished: AutomationWorkflowRun | null;
-  /** Called once the live run has finished, which changes no more; null where no one asks. */
+  /** Called once the live run can change no more; null where no one asks. */
   onFinished: ((run: AutomationWorkflowRun) => void) | null;
 }) {
   const cardId = useId();
@@ -193,7 +193,7 @@ export function SessionWorkflow({
     selector: finished === null ? { type: "instance", ...reference } : null,
   });
   const run = finished ?? records.instances[0] ?? null;
-  const finishedLive = finished === null && run !== null && !stoppable(run) ? run : null;
+  const finishedLive = finished === null && run !== null && changesNoMore(run) ? run : null;
   useEffect(() => {
     if (finishedLive !== null && onFinished !== null) {
       onFinished(finishedLive);
@@ -463,6 +463,14 @@ function workflowStatus(
   throw new Error("Unsupported workflow run status.", { cause: run.status satisfies never });
 }
 
+/**
+ * Whether the run can change no more: complete or stopped. An errored run can still change, as
+ * retrying its failed step resumes the same instance.
+ */
+function changesNoMore(run: AutomationWorkflowRun) {
+  return run.status === "complete" || run.status === "terminated";
+}
+
 function stoppable(run: AutomationWorkflowRun) {
   return run.status === "active" || run.status === "waiting" || run.status === "paused";
 }
@@ -537,8 +545,9 @@ export function OtherScopeRun({
   /** See `SessionWorkflow`. */
   inThread: boolean;
 }) {
-  // A finished run changes no more, so its card shows it as it ended and lets go of its scope's
-  // replica, whose stream then closes, rather than keep a stream per scope open for the tab.
+  // A complete or stopped run changes no more, so its card shows it as it ended and lets go of its
+  // scope's replica, whose stream then closes, rather than keep a stream per scope open for the tab.
+  // An errored run stays read live: retrying its failed step resumes it.
   const [finished, setFinished] = useState<{
     resolvedScope: BackofficeResolvedScope;
     run: AutomationWorkflowRun;
