@@ -13,8 +13,12 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { useAskAgent } from "@/components/backoffice/ask-agent";
-import { useOpenScopeAssistant } from "@/components/backoffice/open-agent-drawer";
+import {
+  useIsPersonalScope,
+  useOpenScopeAssistant,
+} from "@/components/backoffice/open-agent-drawer";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
 
 import {
   describePiAgentActivity,
@@ -432,6 +436,7 @@ function AgentsPanel({
   selectedScope: BackofficeScopeSelection;
 }) {
   const openAssistant = useOpenScopeAssistant(selectedScope);
+  const personalScope = useIsPersonalScope(selectedScope);
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   return (
     <Panel title="Agents" leading={null} footer={null}>
@@ -439,6 +444,7 @@ function AgentsPanel({
         {agents.map((agent) => {
           const queue = piAgentQueueStatus(agent);
           const turns = agent.turnsPerBucket.reduce((total, count) => total + count, 0);
+          const displayName = piAgentDisplayName(agent.agentName, personalScope);
           return (
             <ListRow
               key={agent.agentName}
@@ -449,7 +455,7 @@ function AgentsPanel({
                   : piAgentPath(routeScope, agent.agentName)
               }
               leading={<ListRowIcon name="message-square" tone={null} />}
-              title={agent.displayName}
+              title={displayName}
               detail={
                 <span className={agent.answering ? "text-[var(--bo-live)]" : undefined}>
                   {describePiAgentActivity(agent, now)}
@@ -466,7 +472,7 @@ function AgentsPanel({
                     <span className="flex shrink-0 items-center gap-space-100">
                       <SparkBars
                         values={agent.turnsPerBucket}
-                        ariaLabel={`${agent.displayName} turns over the last ${WINDOW_LABEL}`}
+                        ariaLabel={`${displayName} turns over the last ${WINDOW_LABEL}`}
                       />
                       <span className="w-6 text-right text-xs text-[var(--bo-muted)] tabular-nums">
                         {turns}
@@ -477,7 +483,7 @@ function AgentsPanel({
               }
               actions={
                 isPiAssistant(agent) && openAssistant !== null ? (
-                  <IconButton label={`Open ${agent.displayName}`} onClick={openAssistant}>
+                  <IconButton label={`Open ${displayName}`} onClick={openAssistant}>
                     <Icon name="message-square" className="size-4" />
                   </IconButton>
                 ) : null

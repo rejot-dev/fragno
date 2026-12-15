@@ -27,7 +27,7 @@ function agent(
 }
 
 const assistant = agent("assistant", "Assistant", {
-  description: "General-purpose assistant for everything you can use in Leyway.",
+  description: "General-purpose agent for everything you can use in Leyway.",
   maintainer: "Built in",
   status: (
     <BackofficeStatusLight tone="live" role="status">
@@ -91,11 +91,7 @@ function Page({ children }: { children: ReactNode }) {
 export function Overview() {
   return (
     <Page>
-      <AgentRosterAssistant
-        agent={assistant}
-        write={{ kind: "beside", onOpen: () => {} }}
-        profileTo="#assistant"
-      />
+      <AgentRosterAssistant agent={assistant} onWrite={() => {}} profileTo="#assistant" />
       <AgentRosterGroup title="Finance" agents={[bookkeeper, receiptFiler]} />
       <AgentRosterGroup title="Operations" agents={[triage]} />
       <AgentRosterGroup title="Sales" agents={[leadScorer]} />
@@ -109,7 +105,7 @@ export function OnlyTheBuiltInAssistant() {
     <Page>
       <AgentRosterAssistant
         agent={{ ...assistant, status: null, activity: "Not started", turns: null }}
-        write={{ kind: "beside", onOpen: () => {} }}
+        onWrite={() => {}}
         profileTo="#assistant"
       />
     </Page>

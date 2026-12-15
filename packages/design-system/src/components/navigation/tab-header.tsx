@@ -62,7 +62,7 @@ export const backofficePageColumnClassName = "mx-auto w-full max-w-[96rem]";
 // surface. Each keeps a tab's box, its padding, corners, and a border without colour, so the
 // selected tab's surface can move off the place the page opened from and leave a link in place.
 const TRAIL_LINK_CLASS_NAME =
-  "inline-flex min-h-11 max-w-full items-center gap-space-100 rounded-t-[6px] border border-transparent px-space-150 text-sm font-semibold whitespace-nowrap text-[var(--bo-muted)] outline-none transition-[color] duration-150 ease-out hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
+  "inline-flex min-h-[round(up,calc(var(--spacing)*11),1px)] max-w-full items-center gap-space-100 rounded-t-[6px] border border-transparent px-space-150 text-sm font-semibold whitespace-nowrap text-[var(--bo-muted)] outline-none transition-[color] duration-150 ease-out hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
 
 function isActive(tab: TabHeaderItem) {
   return "siblings" in tab || Boolean(tab.active);
@@ -146,7 +146,7 @@ export function BackofficeTabHeader({
 
   return (
     <header className="flex-none border-b border-[color:var(--bo-border)] bg-[color:var(--bo-bg)]">
-      {/* pt-space-150 and the tabs' min-h-11 match the sidebar's py-space-150 and its items' height, so tabs line
+      {/* pt-space-150 and the tabs' height match the sidebar's py-space-150 and its items' height, so tabs line
           up with the navigation; -mb-px drops them over the divider so the selected tab opens onto
           the page beneath. The row clips there, so no selected tab's shadow shows under the
           divider, including the one the trail's last place fades out of as a subpage opens. */}

@@ -21,7 +21,7 @@ export type NavigationAction = {
 
 function sidebarNavigationItemClassName(active: boolean, collapsed: boolean) {
   return cn(
-    "flex min-h-11 items-center rounded-[4px] border text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
+    "flex min-h-[round(up,calc(var(--spacing)*11),1px)] items-center rounded-[4px] border text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,border-color,box-shadow,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none",
     // With the nav's px-space-150 and this 1px border, pl puts the icon slot at the selector's
     // pl-space-200, so icons center under the workspace tile and labels line up with the
     // selector's label.

@@ -16,6 +16,7 @@ import {
 import { useOpenScopeAssistant } from "@/components/backoffice/open-agent-drawer";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
@@ -93,8 +94,9 @@ function AgentDirectory({ selectedScope }: { selectedScope: BackofficeScopeSelec
 }
 
 /**
- * The assistant first, which people write to; then the agents it hands work to, each category by
- * name and the agents without one last.
+ * In the person's own personal scope, their assistant first, which they write to in the drawer;
+ * then the agents it hands work to: those Backoffice builds in, each category by name, and the
+ * agents without one last. Every other scope's main agent is one of its built-in agents.
  */
 function AgentRoster({
   agents,
@@ -105,18 +107,26 @@ function AgentRoster({
   now: number;
   selectedScope: BackofficeScopeSelection;
 }) {
+  // Only the person's own personal scope has their assistant, which the drawer opens.
   const openAssistant = useOpenScopeAssistant(selectedScope);
+  const personalScope = openAssistant !== null;
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
-  const assistant = agents.find((agent) => isPiAssistant(agent)) ?? null;
+  const assistant = personalScope ? (agents.find((agent) => isPiAssistant(agent)) ?? null) : null;
+  const builtIn: (AgentRosterAgent & { to: string })[] = [];
   const categories = new Map<string, (AgentRosterAgent & { to: string })[]>();
   const uncategorized: (AgentRosterAgent & { to: string })[] = [];
   for (const agent of agents) {
-    if (isPiAssistant(agent)) {
+    if (personalScope && isPiAssistant(agent)) {
       continue;
     }
-    const card = { ...rosterAgent(agent, now), to: piAgentPath(routeScope, agent.agentName) };
-    const { category } = agent.definition;
-    if (category === null) {
+    const card = {
+      ...rosterAgent(agent, personalScope, now),
+      to: piAgentPath(routeScope, agent.agentName),
+    };
+    const { category, steward } = agent.definition;
+    if (steward.kind === "backoffice") {
+      builtIn.push(card);
+    } else if (category === null) {
       uncategorized.push(card);
     } else {
       categories.set(category, [...(categories.get(category) ?? []), card]);
@@ -126,16 +136,15 @@ function AgentRoster({
   if (uncategorized.length > 0) {
     groups.push([groups.length === 0 ? "Agents" : "Other agents", uncategorized]);
   }
+  if (builtIn.length > 0) {
+    groups.unshift(["Built in", builtIn]);
+  }
   return (
     <div className="flex flex-col gap-space-500">
-      {assistant === null ? null : (
+      {assistant === null || openAssistant === null ? null : (
         <AgentRosterAssistant
-          agent={rosterAgent(assistant, now)}
-          write={
-            openAssistant === null
-              ? { kind: "page", to: piAgentPath(routeScope, assistant.agentName) }
-              : { kind: "beside", onOpen: openAssistant }
-          }
+          agent={rosterAgent(assistant, personalScope, now)}
+          onWrite={openAssistant}
           profileTo={piAgentPath(routeScope, assistant.agentName)}
         />
       )}
@@ -156,11 +165,11 @@ function AgentRoster({
   );
 }
 
-function rosterAgent(agent: PiAgentListing, now: number): AgentRosterAgent {
+function rosterAgent(agent: PiAgentListing, personalScope: boolean, now: number): AgentRosterAgent {
   const turns = agent.turnsPerBucket.reduce((total, count) => total + count, 0);
   return {
     agentName: agent.agentName,
-    displayName: agent.displayName,
+    displayName: piAgentDisplayName(agent.agentName, personalScope),
     description: agent.definition.description,
     maintainer: describePiAgentSteward(agent.definition.steward),
     status: piAgentStatusLights(agent),

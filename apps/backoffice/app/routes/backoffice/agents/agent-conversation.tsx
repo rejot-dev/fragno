@@ -47,7 +47,7 @@ import type {
   PiAgentCompactionStatus,
   PiAvailableModel,
 } from "@/fragno/pi/agent/pi-agent-contract";
-import { formatPiAgentName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
 
 import { agentAttachmentTarget, useAgentAttachments } from "./agent-attachments";
 import type { action as compactionsAction } from "./agent-compactions";
@@ -92,6 +92,8 @@ type AgentConversationProps = {
   onDraftChange: ((text: string) => void) | null;
   /** Where the conversation's workspace files, such as the files its messages carry, live. */
   resolvedScope: BackofficeResolvedScope;
+  /** Whether `resolvedScope` is the person's own, where the main agent is their assistant. */
+  personalScope: boolean;
 };
 
 async function waitForPiCompaction(url: string, signal: AbortSignal) {
@@ -313,6 +315,7 @@ function AgentConversationThread({
   draft,
   onDraftChange,
   resolvedScope,
+  personalScope,
   socket,
 }: AgentConversationProps & { socket: Extract<PiAgentViewSocket, { status: "ready" }> }) {
   const { view, queue: agentQueue } = socket;
@@ -497,8 +500,11 @@ function AgentConversationThread({
   // The agent's queue and Pi's `pi.inbox` own what waits; this adapter keeps the composer usable
   // during a run.
   const chatExtensions = useMemo(
-    () => ({ ...backofficeChatExtensions, agentLabel: formatPiAgentName(agent.agentName) }),
-    [agent.agentName],
+    () => ({
+      ...backofficeChatExtensions,
+      agentLabel: piAgentDisplayName(agent.agentName, personalScope),
+    }),
+    [agent.agentName, personalScope],
   );
   const queue = useMemo<ExternalThreadQueueAdapter>(
     () => ({
@@ -662,7 +668,7 @@ function AgentConversationThread({
         <SessionWorkflowsProvider resolvedScope={resolvedScope} automation={automation}>
           <ChatExtensionsProvider value={chatExtensions}>
             <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-              <h2 className="sr-only">{formatPiAgentName(agent.agentName)}</h2>
+              <h2 className="sr-only">{piAgentDisplayName(agent.agentName, personalScope)}</h2>
               {header}
               {conversation}
             </div>
