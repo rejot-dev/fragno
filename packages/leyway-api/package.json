@@ -1,6 +1,6 @@
 {
   "name": "@leyway/api",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Versioned contract for the Leyway HTTP API: operations, zod schemas, and OpenAPI.",
   "homepage": "https://leyway.com",
   "license": "MIT",
