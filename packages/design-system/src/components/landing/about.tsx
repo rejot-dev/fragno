@@ -1,11 +1,10 @@
-import { LeywayLockup } from "../brand/leyway-lockup";
 import { LeywayMark } from "../brand/leyway-mark";
 import { pillClassName, PillArrow, PillLabel } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
 import { LandingCyclingWord } from "./cycling-word";
 import { LandingHeroDawn, LandingHeroRange } from "./hero-range";
+import { LandingFrame } from "./landing-frame";
 import {
-  LANDING_GRID_CLASS_NAME,
   LANDING_SECTION_INTRO_CLASS_NAME,
   LANDING_SECTION_TITLE_CLASS_NAME,
   LandingColumn,
@@ -18,15 +17,21 @@ const FOUNDERS_EMAIL = "founders@leyway.com";
 // The team, in the order the page shows them.
 const TEAM = ["wilco-kruijer", "niklas-kors"] as const;
 
+// The two kinds of work, and the four steps of the argument, in the order Copywriting/Philosophy
+// gives them.
+type Kind = { name: string; traits: readonly [string, string, string] };
+type Step = { title: string; body: string };
+
 const COPY: Record<
   Locale,
   {
     headline: string;
     lede: string;
+    // Copywriting/Philosophy, as it is written there.
     philosophyTitle: string;
-    // Copywriting/Philosophy's argument as one paragraph, with Direction's building blocks and
-    // the Target audience's approved access and recorded steps.
-    philosophy: string;
+    philosophyIntro: string;
+    kinds: readonly [Kind, Kind];
+    argument: readonly [Step, Step, Step, Step];
     teamTitle: string;
     roles: Record<(typeof TEAM)[number], string>;
     closingTitleStart: string;
@@ -41,8 +46,44 @@ const COPY: Record<
     headline: "We build automation that businesses can trust.",
     lede: "Leyway turns how a business runs into workflows. You describe the process, agents write it, and it runs the same way every time: deterministic, auditable, and in your control.",
     philosophyTitle: "Why we build it this way.",
-    philosophy:
-      "Most of a business should run the same way every time. Invoices, approvals, and handoffs are what it depends on, and that is why it can be trusted. Automation exists to remove the random, so an agent that improvises the job on every run brings back the problem automation was for. Agents are flexible, and that is their strength: they find the fixed patterns in the work your teams do by hand and write them as workflows, from secure building blocks we build and curate. The workflows do the work, the same way every time, with only the access you approve and every step on the record. As your business changes, the agents evolve the workflows with it.",
+    philosophyIntro:
+      "There is a fundamental distinction between deterministic and probabilistic work. Leyway is built on keeping them apart, and on using each for what it does best.",
+    kinds: [
+      {
+        name: "Deterministic work",
+        traits: [
+          "The same input gives the same result, every time.",
+          "Most of a business, and for good reasons.",
+          "What workflows do.",
+        ],
+      },
+      {
+        name: "Probabilistic work",
+        traits: [
+          "Flexible: finds patterns in chaotic environments.",
+          "Can give a different result each time.",
+          "What agents, in essence LLMs with memory, do.",
+        ],
+      },
+    ],
+    argument: [
+      {
+        title: "Most of a business is deterministic, and should be.",
+        body: "Invoices, approvals, handoffs: the work a business depends on has to happen the same way every time. That isn't a limitation to engineer away; it's why the business can be trusted.",
+      },
+      {
+        title: "Automation exists to remove the random.",
+        body: "The original idea of automating a process is to run it reliably, eliminating the chance of doing random things. Making everything agentic brings that chance back, so it doesn't solve the problem automation was for.",
+      },
+      {
+        title: "Agents find the deterministic workflows.",
+        body: "Agents are probabilistic, and that is their strength: they are flexible and find the fixed patterns in chaotic work. In Leyway they capture those patterns and turn them into deterministic workflows.",
+      },
+      {
+        title: "Agents evolve the workflows with the business.",
+        body: "Businesses change, and the environment a workflow runs in changes with them. Agents observe the workflows as they run and make sure they evolve with it, so each one stays deterministic as the business moves.",
+      },
+    ],
     teamTitle: "The team",
     roles: { "wilco-kruijer": "Co-founder", "niklas-kors": "Founding engineer" },
     closingTitleStart: "Tell us how your",
@@ -55,8 +96,44 @@ const COPY: Record<
     headline: "We bouwen automatisering waar bedrijven op kunnen vertrouwen.",
     lede: "Leyway maakt workflows van de manier waarop een bedrijf draait. Jij beschrijft het proces, agents schrijven het uit, en het draait elke keer op dezelfde manier: voorspelbaar, controleerbaar en onder jouw regie.",
     philosophyTitle: "Waarom we het zo bouwen.",
-    philosophy:
-      "Het meeste werk in een bedrijf hoort elke keer hetzelfde te gaan. Facturen, goedkeuringen en overdrachten zijn waar het op draait, en daardoor kun je erop vertrouwen. Automatisering is er om het toeval weg te nemen, dus een agent die het werk bij elke run opnieuw verzint, brengt precies het probleem terug waar automatisering voor was. Agents zijn flexibel, en daar zit hun kracht: ze vinden de vaste patronen in het werk dat je teams nu met de hand doen en schrijven die uit als workflows, opgebouwd uit veilige bouwstenen die wij bouwen en beheren. De workflows doen het werk, elke keer op dezelfde manier, met alleen de toegang die jij goedkeurt en elke stap vastgelegd. Verandert je bedrijf, dan laten de agents de workflows met je bedrijf mee veranderen.",
+    philosophyIntro:
+      "Er is een fundamenteel verschil tussen deterministisch en probabilistisch werk. Leyway is gebouwd op het uit elkaar houden van die twee, en op het inzetten van elk voor waar het het beste in is.",
+    kinds: [
+      {
+        name: "Deterministisch werk",
+        traits: [
+          "Dezelfde invoer geeft elke keer hetzelfde resultaat.",
+          "Het grootste deel van een bedrijf, en met goede redenen.",
+          "Wat workflows doen.",
+        ],
+      },
+      {
+        name: "Probabilistisch werk",
+        traits: [
+          "Flexibel: vindt patronen in chaotische omgevingen.",
+          "Kan elke keer een ander resultaat geven.",
+          "Wat agents, in wezen LLM's met geheugen, doen.",
+        ],
+      },
+    ],
+    argument: [
+      {
+        title: "Het grootste deel van een bedrijf is deterministisch, en hoort dat te zijn.",
+        body: "Facturen, goedkeuringen, overdrachten: het werk waar een bedrijf op draait, moet elke keer op dezelfde manier gebeuren. Dat is geen beperking om weg te werken; het is waarom je het bedrijf kunt vertrouwen.",
+      },
+      {
+        title: "Automatisering is er om het toeval weg te nemen.",
+        body: "Het oorspronkelijke idee van een proces automatiseren is het betrouwbaar laten draaien, zonder kans op willekeur. Alles agentisch maken brengt die kans terug, en lost dus niet het probleem op waar automatisering voor was.",
+      },
+      {
+        title: "Agents vinden de deterministische workflows.",
+        body: "Agents zijn probabilistisch, en daar zit hun kracht: ze zijn flexibel en vinden de vaste patronen in chaotisch werk. In Leyway leggen ze die patronen vast en maken ze er deterministische workflows van.",
+      },
+      {
+        title: "Agents laten de workflows meegroeien met het bedrijf.",
+        body: "Bedrijven veranderen, en de omgeving waarin een workflow draait verandert mee. Agents volgen de workflows terwijl ze draaien en zorgen dat ze meebewegen, zodat elke workflow deterministisch blijft terwijl het bedrijf verandert.",
+      },
+    ],
     teamTitle: "Het team",
     roles: { "wilco-kruijer": "Medeoprichter", "niklas-kors": "Founding engineer" },
     closingTitleStart: "Vertel ons hoe jouw",
@@ -74,22 +151,7 @@ export function LandingAbout() {
     <>
       <AboutHero />
       <LandingPageColumn>
-        {/* On the landing grid: from lg the text takes the left six columns and the logo sits
-            centered in the right six; below lg it follows the text. */}
-        <section
-          aria-labelledby="landing-about-philosophy"
-          className={`${LANDING_GRID_CLASS_NAME} items-center`}
-        >
-          <div className="col-span-full lg:col-span-6">
-            <h2 id="landing-about-philosophy" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-              {copy.philosophyTitle}
-            </h2>
-            <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.philosophy}</p>
-          </div>
-          <div className="col-span-full mt-heading flex lg:col-span-6 lg:col-start-7 lg:mt-0 lg:justify-center">
-            <LeywayLockup className="text-[length:calc(var(--spacing)*18)] text-[var(--bo-fg)]" />
-          </div>
-        </section>
+        <AboutPhilosophy />
 
         {/* The two of them side by side, centered under the philosophy. Unheaded, so the
             section is named for screen readers alone. */}
@@ -141,6 +203,52 @@ export function LandingAbout() {
         </LandingColumn>
       </div>
     </>
+  );
+}
+
+/**
+ * Why Leyway is built the way it is, as Copywriting/Philosophy sets it out: the distinction between
+ * the two kinds of work, side by side so the two are never blurred, then the argument built on it,
+ * numbered, two steps to a row from sm.
+ */
+function AboutPhilosophy() {
+  const copy = COPY[useLocale()];
+  return (
+    <section aria-labelledby="landing-about-philosophy">
+      <h2 id="landing-about-philosophy" className={LANDING_SECTION_TITLE_CLASS_NAME}>
+        {copy.philosophyTitle}
+      </h2>
+      <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.philosophyIntro}</p>
+      <div className="mt-heading grid gap-cards sm:grid-cols-2">
+        {copy.kinds.map((kind) => (
+          <LandingFrame key={kind.name} className="bg-[var(--bo-panel)] p-card">
+            <h3 className="text-lg font-semibold">{kind.name}</h3>
+            <ul className="mt-space-150 flex list-disc flex-col gap-space-050 pl-space-300 text-base leading-relaxed text-[var(--bo-muted)]">
+              {kind.traits.map((trait) => (
+                <li key={trait}>{trait}</li>
+              ))}
+            </ul>
+          </LandingFrame>
+        ))}
+      </div>
+      <ol className="mt-heading grid gap-x-cards gap-y-space-600 sm:grid-cols-2">
+        {copy.argument.map((step, index) => (
+          <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-space-150">
+            <span className="pt-space-050 font-mono text-sm text-[var(--bo-muted)] tabular-nums">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div>
+              <h3 className="text-xl font-semibold tracking-[-0.01em] text-balance">
+                {step.title}
+              </h3>
+              <p className="mt-space-100 text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
+                {step.body}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
