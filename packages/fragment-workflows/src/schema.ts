@@ -195,5 +195,14 @@ export const workflowsSchema = schema("workflows", (s) => {
         // and a race decides the same way every time. Null while the step waits.
         t.addColumn("settledOrder", column("integer").nullable()),
       )
+      // Finished runs by when they finished; see `expireRunSteps`. Unfinished runs have none.
+      .alterTable("workflow_instance", (t) =>
+        t.createIndex("idx_workflow_instance_completedAt_id", ["completedAt", "id"]),
+      )
+      .alterTable("workflow_instance", (t) =>
+        // When `expireRunSteps` first deleted part of the run's step history; null while it has
+        // all of it.
+        t.addColumn("stepsExpiredAt", column("timestamp").nullable()),
+      )
   );
 });
