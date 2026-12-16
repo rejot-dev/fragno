@@ -1,0 +1,17 @@
+{
+  "owner": {
+    "scope": {
+      "kind": "system"
+    },
+    "publisherName": "Fragno"
+  },
+  "slug": "google-meet-appointments",
+  "metadata": {
+    "name": "Google Meet appointments",
+    "summary": "Schedule Google Meet appointments in your own Google Calendar, and let website visitors book calls.",
+    "description": "For a personal workspace: books through your Google Calendar, connected through Leyway's connector. Installs workflows that schedule appointments with a Google Meet link, move them, change who attends, and cancel them, each started by an event that agents, pages, and automations fire, and a booking page visitors book calls on.",
+    "category": "productivity",
+    "tags": ["google", "google-meet", "google-calendar", "appointments", "scheduling"]
+  },
+  "versions": ["1.0.0"]
+}

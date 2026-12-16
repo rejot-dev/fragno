@@ -176,6 +176,7 @@ export async function createLocalBackofficeRuntime(
     workerTypeChecker: options.workerTypeChecker ?? null,
     workerLoader: options.runtimeEnv.workerLoader,
     siteStorage: options.runtimeEnv.siteStorage,
+    frontendCompiler: options.runtimeEnv.frontendCompiler,
     siteEventLimiter: createInMemorySiteEventLimiter(() => objectFactory.now()),
     siteSecret: () => resolveBackofficeInternalRequestSecret(options.runtimeEnv),
     siteFilesCache: null,

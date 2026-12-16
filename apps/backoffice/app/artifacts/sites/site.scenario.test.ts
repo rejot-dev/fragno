@@ -1446,6 +1446,7 @@ export default { fetch() { return new Response(); } };`,
               buildSiteDirectly({
                 state: workspace(ctx),
                 codemode: { run: async () => await Promise.reject(new Error("Not compiled.")) },
+                frontendCompiler: null,
                 workerLoader: ctx.runtime.services.workerLoader,
                 siteStorage: ctx.runtime.services.siteStorage,
                 scope,
@@ -2088,6 +2089,36 @@ test("a scope's sites are served at its own subdomain, to viewers Backoffice sig
             );
             // It signs out a link's visit, which a public site's link opens there.
             assert.equal(await status(`${publicOrigin}/__ley/sign-out`), 200);
+
+            const frameAncestors = async (url: string) =>
+              (await hostRequest(runtime, url, {})).headers
+                .get("content-security-policy")
+                ?.match(/frame-ancestors [^;]*/u)?.[0];
+            assert.equal(await frameAncestors(whoami), "frame-ancestors 'self'");
+            // A website the site names may show its pages in a frame, such as a booking popup.
+            await writeFile(
+              ctx,
+              settings,
+              JSON.stringify({ public: true, embedOrigins: ["https://clinic.example"] }),
+            );
+            assert.equal((await buildSite(ctx, SHOP_SITE_PATH)).status, "built");
+            assert.equal(
+              await frameAncestors(whoami),
+              "frame-ancestors 'self' https://clinic.example",
+            );
+            assert.equal(
+              await frameAncestors(`${publicOrigin}/tools/other.site/`),
+              "frame-ancestors 'self'",
+            );
+            for (const embedding of [
+              { public: false, embedOrigins: ["https://clinic.example"] },
+              { public: true, embedOrigins: ["https://clinic.example/book"] },
+            ]) {
+              await writeFile(ctx, settings, JSON.stringify(embedding));
+              const refused = await buildSite(ctx, SHOP_SITE_PATH);
+              assert(refused.status === "failed");
+              assert.include(refused.message, "embedOrigins");
+            }
 
             await writeFile(ctx, settings, JSON.stringify({ public: "yes" }));
             const invalid = await buildSite(ctx, SHOP_SITE_PATH);

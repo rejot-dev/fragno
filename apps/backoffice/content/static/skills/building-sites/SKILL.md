@@ -18,7 +18,8 @@ inside another site.
 /workspace/tools/todo.site/
   site.json           settings, such as { "public": true }; leave it out for none
   public/index.html   the file at …/tools/todo.site/
-  public/app.js       the file at …/tools/todo.site/app.js
+  src/main.jsx        a frontend script, built into …/tools/todo.site/main.js
+  src/app.css         a frontend stylesheet, built into …/tools/todo.site/app.css
   worker.js           handles every request, such as …/tools/todo.site/api/todos
   lib/todos.js        a saved module worker.js imports
 ```
@@ -27,13 +28,14 @@ inside another site.
 
 1. **Plan.** Split the site into files the browser loads as they are, which go under `public/`, and
    requests that need code on the server, such as reads of automation data, which `worker.js`
-   answers. A site of HTML, CSS, and browser JavaScript alone needs no `worker.js`. What viewers add
-   or change, such as TODOs, is kept as Writing data describes. The site serves the people who send
-   and read; what the scope's own people do with what was sent, such as accepting or denying a
-   request, happens in the workflow its event starts, as Starting workflows describes. Complete when
-   every URL the site requests is either a file under `public/` or a route `worker.js` answers
-   itself, every change a viewer makes has its event and the read that shows it, and every decision
-   on what viewers send waits in a workflow.
+   answers. A site of HTML, CSS, and browser JavaScript alone needs no `worker.js`. Its pages are
+   built on Leyway's design system, as Frontend describes, unless the user asks for another look.
+   What viewers add or change, such as TODOs, is kept as Writing data describes. The site serves the
+   people who send and read; what the scope's own people do with what was sent, such as accepting or
+   denying a request, happens in the workflow its event starts, as Starting workflows describes.
+   Complete when every URL the site requests is a file under `public/`, a built frontend entry, or a
+   route `worker.js` answers itself, every change a viewer makes has its event and the read that
+   shows it, and every decision on what viewers send waits in a workflow.
 2. **Write.** Save each file with `state.writeFile`, following Serving below. Complete when every
    link between its files is relative, as Links defines.
 3. **Build.** Run `artifacts.buildSite({ path })` with the site's directory, such as
@@ -157,7 +159,7 @@ inside another site.
   all, and npm packages that `site.json` lists under `dependencies` with their versions, such as
   `{ "dependencies": { "zod": "4.1.5" } }`. Give exact versions: a range may install a newer version
   the next time the site is built. The build bundles each package into the Worker, which runs with
-  Node.js compatibility.
+  Node.js compatibility. The frontend lists its own, as Frontend describes.
 - **Viewers:** each request carries `ley-viewer-id` and `ley-viewer-email` headers naming who is
   viewing, which only the host sets. `artifacts.requestSite` sets them from its
   `viewer: { id, email }`, and refuses `ley-` headers of its own. Requests to a public site carry
@@ -175,8 +177,69 @@ inside another site.
   parameters, and keep secrets out.
 - **Memory:** module-level variables last while the Worker stays loaded, and every build starts them
   empty. Treat them as a cache.
-- **Browser:** scripts in `public/` run in the viewer's browser, so they may import ES modules from
-  a CDN such as `https://esm.sh/`.
+- **Browser:** scripts in `public/` are served as written; build scripts that import packages as
+  Frontend describes.
+
+## Frontend
+
+The build bundles the scripts and compiles the stylesheets that `site.json` lists under
+`frontend.entries`, with the npm packages under `frontend.dependencies`; the Worker installs none of
+them. Build pages on Leyway's design system, `@leyway/design-system`, with its React components and
+Tailwind CSS theme:
+
+```json
+{
+  "frontend": {
+    "entries": ["src/main.jsx", "src/app.css"],
+    "dependencies": {
+      "@leyway/design-system": "0.0.0",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "react-router": "8.5.4"
+    }
+  }
+}
+```
+
+- **Versions:** each package at its stable release: the version npm tags `latest`, read from the
+  registry, such as
+  `web.extract({ url: "https://registry.npmjs.org/@leyway/design-system/latest" })`, and written
+  exactly. Versions under other tags, such as `canary`, are previews that may change.
+- **Entries:** scripts (`.js`, `.jsx`, `.ts`, `.tsx`) and stylesheets (`.css`) under `src/`, served
+  at their path without `src/`: `src/main.jsx` at `main.js`, `src/app.css` at `app.css`.
+  `public/index.html` links them relatively, with `<script type="module" src="main.js">` and
+  `<link rel="stylesheet" href="app.css">`. The modules they import live under `src/` too, at most 1
+  MB in all. A file under `public/` at a built entry's path fails the build.
+- **Scripts:** each is bundled into one browser module with the packages it imports, and JSX renders
+  with React, so `react` is in `frontend.dependencies` for JSX. A package the site does not list
+  fails the build, naming it.
+- **Stylesheets:** compiled with Tailwind CSS 4, which the build brings, so `tailwindcss` stays out
+  of `frontend.dependencies`. The design system's stylesheet starts:
+
+  ```css
+  @import "tailwindcss";
+  @import "@leyway/design-system/theme.css";
+  @import "@leyway/design-system/components.css";
+  ```
+
+  It gets the classes named in the site's `src/` files, its HTML under `public/`, and the design
+  system's components, so write each class whole, such as `p-card`; a class built from parts at run
+  time gets no CSS. Fonts the design system uses are served by the site under `assets/`.
+
+- **Page root:** the design system's colours, such as a button variant's background, live under
+  `data-backoffice-root`, so `<body>` carries it with the page's background, font, and text colour:
+  `<body data-backoffice-root class="min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]">`.
+  `class="dark"` on `<html>` switches to the dark theme.
+- **Components:** each from its own entry point, named after its folder, such as
+  `import { Button } from "@leyway/design-system/controls/button"`. Some components, such as
+  `Button`, import `react-router`, so it is listed beside React. Tabs that switch what the page
+  shows, such as `BackofficeTabHeader` items with `onSelect`, sit in Base UI's `Tabs.Root` with a
+  `Tabs.Panel` per tab, so `@base-ui/react` is listed too, at the version npm tags `latest`.
+- **Spacing:** the design system's tokens. Layout first, named for what the space is for: `px-page`
+  for a column's inline padding, `py-section` between sections, `mt-heading` under a heading,
+  `mt-stack` under a heading's text, `gap-cards` between cards, `p-card` inside one, `gap-gutter`
+  between controls. Otherwise the 8px scale, such as `p-space-200` for 16px or `gap-space-100` for
+  8px. Numeric spacing such as `p-4` lands between pixels on this theme.
 
 ## Public sites
 
@@ -202,6 +265,12 @@ the public address once it is private again.
 - **Address:** the scope's public sites share their address, and with it cookies and browser
   storage, with each other but not with its other sites. Show what visitors send as text, such as
   with `textContent`, never as HTML, so no visitor's script runs in another's browser.
+- **Embedding:** only the site itself may show its pages in a frame. To show a public site on
+  another website, such as a booking form in a popup, list that website's origins in `site.json`,
+  such as `{ "public": true, "embedOrigins": ["https://example.com"] }`, and build again. Each is a
+  scheme and host alone; a private site names none. Give the user a snippet for their website that
+  opens the site's `url` in an `<iframe>`; the page in the frame asks the website to close it with
+  `parent.postMessage`, which the snippet accepts only from the site's origin.
 
 ## Writing data
 

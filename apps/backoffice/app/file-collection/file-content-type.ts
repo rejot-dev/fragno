@@ -37,6 +37,14 @@ export function inferFileContentType(path: string): string {
       return "text/html";
     case ".css":
       return "text/css";
+    case ".woff2":
+      return "font/woff2";
+    case ".woff":
+      return "font/woff";
+    case ".ttf":
+      return "font/ttf";
+    case ".otf":
+      return "font/otf";
     case ".yaml":
     case ".yml":
       return "application/yaml";

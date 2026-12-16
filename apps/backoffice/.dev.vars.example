@@ -68,8 +68,9 @@ SITES_ENABLED=true
 
 # The domain each scope's sites are served under, at <words>.<domain>, such as ley.run. A port may
 # follow, and *.localhost serves over http, such as localhost:5467. It needs the blobs buckets and
-# DOCS_PUBLIC_BASE_URL. Locally, localhost:5467 serves sites to a browser on this machine.
-SITES_DOMAIN=
+# DOCS_PUBLIC_BASE_URL. `pnpm dev` serves them at localhost:<its port>, which a browser on this
+# machine opens; set it only to serve them elsewhere, such as through a tunnel.
+# SITES_DOMAIN=
 
 # Canonical public URL for links and proxy access. Use 127.0.0.1 for local Node development;
 # localhost remains an alias available only from loopback without proxy forwarding headers.

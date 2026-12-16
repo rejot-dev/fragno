@@ -1,11 +1,18 @@
 import { CODEMODE_LIMITS } from "../codemode-limits";
 import { createCloudflareBridgeHttpUrl } from "../transport/cloudflare-bridge-url";
 import { readCodemodeHttpAuthenticationError } from "../transport/codemode-http-authentication";
-import type { WorkerCompiler, WorkerCompilerService, WorkerTypeChecker } from "./compile-worker";
+import type {
+  FrontendCompiler,
+  WorkerCompiler,
+  WorkerCompilerService,
+  WorkerTypeChecker,
+} from "./compile-worker";
 import {
   CODEMODE_COMPILER_HTTP_PATHS,
+  createCompileFrontendServiceRequest,
   createCompileWorkerServiceRequest,
   createTypeCheckFilesServiceRequest,
+  readCompileFrontendServiceResponse,
   readCompileWorkerServiceResponse,
   readTypeCheckFilesServiceResponse,
 } from "./compiler-service-protocol";
@@ -95,10 +102,21 @@ export function createWorkerTypeCheckerServiceClient(binding: Fetcher): WorkerTy
   };
 }
 
+/** Adapts the authoritative compiler service binding to the application browser-build contract. */
+export function createFrontendCompilerServiceClient(binding: Fetcher): FrontendCompiler {
+  const service = castWorkerCompilerService(binding);
+  return async function compileFrontendThroughService(input) {
+    return await readCompileFrontendServiceResponse(
+      await service.compileFrontend(createCompileFrontendServiceRequest(input)),
+    );
+  };
+}
+
 /** Compiler operations available to Node processes over the bridge's authenticated HTTP API. */
 export type CodemodeCompilerHttpClient = {
   compileWorker: WorkerCompiler;
   typeCheckFiles: WorkerTypeChecker;
+  compileFrontend: FrontendCompiler;
 };
 
 /** Creates authenticated HTTP compiler clients for Node processes outside Cloudflare service bindings. */
@@ -117,6 +135,10 @@ export function createCodemodeCompilerHttpClient(config: {
     config.url,
     CODEMODE_COMPILER_HTTP_PATHS.typeCheckFiles,
   );
+  const compileFrontendEndpoint = createCloudflareBridgeHttpUrl(
+    config.url,
+    CODEMODE_COMPILER_HTTP_PATHS.compileFrontend,
+  );
   return {
     async compileWorker(input) {
       return await runCompilerHttpRequest(
@@ -132,6 +154,14 @@ export function createCodemodeCompilerHttpClient(config: {
         config.apiKey,
         createTypeCheckFilesServiceRequest(input),
         readTypeCheckFilesServiceResponse,
+      );
+    },
+    async compileFrontend(input) {
+      return await runCompilerHttpRequest(
+        compileFrontendEndpoint,
+        config.apiKey,
+        createCompileFrontendServiceRequest(input),
+        readCompileFrontendServiceResponse,
       );
     },
   };

@@ -37,6 +37,7 @@ import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const apiIntegrationId = "api";
@@ -672,6 +673,7 @@ export function createApiIntegration({
               : {}),
           };
         },
+        execute: executeListedAction,
         async actions() {
           return [
             {

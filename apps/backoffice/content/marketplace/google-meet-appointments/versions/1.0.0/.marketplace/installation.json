@@ -1,0 +1,710 @@
+{
+  "installsIn": ["personal"],
+  "permissions": [
+    {
+      "namespace": "connections",
+      "permission": "read"
+    },
+    {
+      "namespace": "events",
+      "permission": "emit"
+    },
+    {
+      "namespace": "integrations",
+      "permission": "read"
+    },
+    {
+      "namespace": "integrations",
+      "permission": "execute"
+    },
+    {
+      "namespace": "packages",
+      "permission": "read"
+    },
+    {
+      "namespace": "store",
+      "permission": "read"
+    },
+    {
+      "namespace": "store",
+      "permission": "modify"
+    }
+  ],
+  "eventDefinitions": [
+    {
+      "source": "google-meet",
+      "eventType": "appointment.schedule_requested",
+      "label": "Google Meet appointment requested",
+      "description": "Someone asked to schedule an appointment with a Google Meet link in Google Calendar, inviting its attendees.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The calendar that holds the appointment; primary is the connected account's own."
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The appointment's title."
+          },
+          "description": {
+            "type": "string",
+            "description": "The appointment's details; empty for none."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the appointment starts, in RFC 3339 with an offset, such as 2027-01-12T10:00:00+01:00."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the appointment ends, in RFC 3339 with an offset, such as 2027-01-12T10:00:00+01:00."
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The IANA time zone Google shows the appointment in, such as Europe/Amsterdam."
+          },
+          "attendeeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "uniqueItems": true,
+            "description": "Who to invite."
+          },
+          "sendUpdates": {
+            "enum": ["all", "externalOnly", "none"],
+            "description": "Whom Google emails about the change: everyone, only guests outside the calendar's Google Workspace domain, or no one."
+          }
+        },
+        "required": [
+          "calendarId",
+          "summary",
+          "description",
+          "start",
+          "end",
+          "timeZone",
+          "attendeeEmails",
+          "sendUpdates"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "calendarId": "primary",
+        "summary": "Intake call",
+        "description": "First consultation.",
+        "start": "2027-01-12T10:00:00+01:00",
+        "end": "2027-01-12T10:30:00+01:00",
+        "timeZone": "Europe/Amsterdam",
+        "attendeeEmails": ["client@example.com"],
+        "sendUpdates": "all"
+      },
+      "keyPath": null,
+      "enabled": true
+    },
+    {
+      "source": "google-meet",
+      "eventType": "appointment.reschedule_requested",
+      "label": "Google Meet appointment move requested",
+      "description": "Someone asked to move an appointment to another time; its Google Meet link stays the same.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The calendar that holds the appointment; primary is the connected account's own."
+          },
+          "calendarEventId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The appointment's Google Calendar event ID, as its schedule run answered."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the appointment starts, in RFC 3339 with an offset, such as 2027-01-12T10:00:00+01:00."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the appointment ends, in RFC 3339 with an offset, such as 2027-01-12T10:00:00+01:00."
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The IANA time zone Google shows the appointment in, such as Europe/Amsterdam."
+          },
+          "sendUpdates": {
+            "enum": ["all", "externalOnly", "none"],
+            "description": "Whom Google emails about the change: everyone, only guests outside the calendar's Google Workspace domain, or no one."
+          }
+        },
+        "required": ["calendarId", "calendarEventId", "start", "end", "timeZone", "sendUpdates"],
+        "additionalProperties": false
+      },
+      "example": {
+        "calendarId": "primary",
+        "calendarEventId": "6576656e742d31",
+        "start": "2027-01-13T14:00:00+01:00",
+        "end": "2027-01-13T14:30:00+01:00",
+        "timeZone": "Europe/Amsterdam",
+        "sendUpdates": "all"
+      },
+      "keyPath": null,
+      "enabled": true
+    },
+    {
+      "source": "google-meet",
+      "eventType": "appointment.attendees_update_requested",
+      "label": "Google Meet appointment attendees change requested",
+      "description": "Someone asked to invite people to an appointment or take them off it.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The calendar that holds the appointment; primary is the connected account's own."
+          },
+          "calendarEventId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The appointment's Google Calendar event ID, as its schedule run answered."
+          },
+          "addEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "uniqueItems": true,
+            "description": "Who to invite; people already invited stay as they are."
+          },
+          "removeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "uniqueItems": true,
+            "description": "Who to take off the appointment."
+          },
+          "sendUpdates": {
+            "enum": ["all", "externalOnly", "none"],
+            "description": "Whom Google emails about the change: everyone, only guests outside the calendar's Google Workspace domain, or no one."
+          }
+        },
+        "required": ["calendarId", "calendarEventId", "addEmails", "removeEmails", "sendUpdates"],
+        "additionalProperties": false
+      },
+      "example": {
+        "calendarId": "primary",
+        "calendarEventId": "6576656e742d31",
+        "addEmails": ["colleague@example.com"],
+        "removeEmails": [],
+        "sendUpdates": "all"
+      },
+      "keyPath": null,
+      "enabled": true
+    },
+    {
+      "source": "google-meet",
+      "eventType": "appointment.cancel_requested",
+      "label": "Google Meet appointment cancellation requested",
+      "description": "Someone asked to cancel an appointment.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The calendar that holds the appointment; primary is the connected account's own."
+          },
+          "calendarEventId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The appointment's Google Calendar event ID, as its schedule run answered."
+          },
+          "sendUpdates": {
+            "enum": ["all", "externalOnly", "none"],
+            "description": "Whom Google emails about the change: everyone, only guests outside the calendar's Google Workspace domain, or no one."
+          }
+        },
+        "required": ["calendarId", "calendarEventId", "sendUpdates"],
+        "additionalProperties": false
+      },
+      "example": {
+        "calendarId": "primary",
+        "calendarEventId": "6576656e742d31",
+        "sendUpdates": "all"
+      },
+      "keyPath": null,
+      "enabled": true
+    },
+    {
+      "source": "site:{{installationRoot}}/booking.site",
+      "eventType": "booking.requested",
+      "label": "Booking requested",
+      "description": "A visitor of the booking site asked for an appointment in one of its free slots.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "emailKey": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 of the visitor's email address in lowercase."
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "company": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The visitor's company; null when they named none."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "description": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "What the visitor would like to discuss; null for nothing."
+          },
+          "startsAt": {
+            "type": "integer",
+            "description": "When the chosen slot starts, in milliseconds since the epoch."
+          }
+        },
+        "required": [
+          "emailKey",
+          "firstName",
+          "lastName",
+          "company",
+          "email",
+          "description",
+          "startsAt"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "emailKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "firstName": "Ada",
+        "lastName": "Lovelace",
+        "company": null,
+        "email": "ada@example.com",
+        "description": "Pricing for our team.",
+        "startsAt": 1799830800000
+      },
+      "keyPath": null,
+      "enabled": true
+    },
+    {
+      "source": "package:system#google-meet-appointments",
+      "eventType": "booking.slots_published",
+      "label": "Booking slots published",
+      "description": "The free slots the booking site offers, as the hourly refresh found them in Google Calendar. The site reads the latest.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "noticeHours": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": ["calendarId", "timeZone", "slotMinutes", "noticeHours", "slots"],
+        "additionalProperties": false
+      },
+      "example": {
+        "calendarId": "primary",
+        "timeZone": "Europe/Amsterdam",
+        "slotMinutes": 30,
+        "noticeHours": 12,
+        "slots": [1799830800000, 1799832600000]
+      },
+      "keyPath": "$.calendarId",
+      "enabled": true
+    },
+    {
+      "source": "package:system#google-meet-appointments",
+      "eventType": "booking.slot_taken",
+      "label": "Booking slot taken",
+      "description": "A start the booking site booked since the slots were last published, which the site hides until the next refresh.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "integer"
+          }
+        },
+        "required": ["startsAt"],
+        "additionalProperties": false
+      },
+      "example": {
+        "startsAt": 1799830800000
+      },
+      "keyPath": "$.startsAt",
+      "enabled": true
+    },
+    {
+      "source": "package:system#google-meet-appointments",
+      "eventType": "booking.answered",
+      "label": "Booking answered",
+      "description": "How a booking site request went, which the site shows its visitor: booked with its time and Meet link, refused, or failed.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["booked", "slot_taken", "email_has_booking", "failed"]
+          },
+          "startsAt": {
+            "type": ["integer", "null"]
+          },
+          "endsAt": {
+            "type": ["integer", "null"]
+          },
+          "meetUrl": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["requestId", "outcome", "startsAt", "endsAt", "meetUrl"],
+        "additionalProperties": false
+      },
+      "example": {
+        "requestId": "00000000-0000-4000-8000-000000000000",
+        "outcome": "booked",
+        "startsAt": 1799830800000,
+        "endsAt": 1799832600000,
+        "meetUrl": "https://meet.google.com/abc-defg-hij"
+      },
+      "keyPath": "$.requestId",
+      "enabled": true
+    }
+  ],
+  "routes": [
+    {
+      "id": "google-meet-schedule",
+      "name": "Schedule a Google Meet appointment",
+      "description": "Creates the Google Calendar event with a Google Meet link and invites the attendees, acting as the person who asked.",
+      "enabled": true,
+      "priority": 1000,
+      "trigger": {
+        "kind": "event",
+        "source": "google-meet",
+        "eventType": "appointment.schedule_requested",
+        "matcher": null
+      },
+      "action": {
+        "kind": "start_workflow",
+        "authority": {
+          "kind": "delegated-user",
+          "grants": [
+            {
+              "namespace": "connections",
+              "permission": "read"
+            },
+            {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
+              "namespace": "integrations",
+              "permission": "execute",
+              "connections": [
+                {
+                  "scope": {
+                    "kind": "current"
+                  },
+                  "connectionId": "settings#calendarConnectionId"
+                }
+              ]
+            }
+          ]
+        },
+        "workflowScriptPath": "automations/schedule-appointment.workflow.js",
+        "instanceIdTemplate": "google-meet-schedule-${event.id}"
+      }
+    },
+    {
+      "id": "google-meet-reschedule",
+      "name": "Reschedule a Google Meet appointment",
+      "description": "Moves the Google Calendar event to its new time, acting as the person who asked.",
+      "enabled": true,
+      "priority": 1000,
+      "trigger": {
+        "kind": "event",
+        "source": "google-meet",
+        "eventType": "appointment.reschedule_requested",
+        "matcher": null
+      },
+      "action": {
+        "kind": "start_workflow",
+        "authority": {
+          "kind": "delegated-user",
+          "grants": [
+            {
+              "namespace": "connections",
+              "permission": "read"
+            },
+            {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
+              "namespace": "integrations",
+              "permission": "execute",
+              "connections": [
+                {
+                  "scope": {
+                    "kind": "current"
+                  },
+                  "connectionId": "settings#calendarConnectionId"
+                }
+              ]
+            }
+          ]
+        },
+        "workflowScriptPath": "automations/reschedule-appointment.workflow.js",
+        "instanceIdTemplate": "google-meet-reschedule-${event.id}"
+      }
+    },
+    {
+      "id": "google-meet-attendees",
+      "name": "Change a Google Meet appointment's attendees",
+      "description": "Adds and removes the Google Calendar event's attendees, keeping everyone else's responses, acting as the person who asked.",
+      "enabled": true,
+      "priority": 1000,
+      "trigger": {
+        "kind": "event",
+        "source": "google-meet",
+        "eventType": "appointment.attendees_update_requested",
+        "matcher": null
+      },
+      "action": {
+        "kind": "start_workflow",
+        "authority": {
+          "kind": "delegated-user",
+          "grants": [
+            {
+              "namespace": "connections",
+              "permission": "read"
+            },
+            {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
+              "namespace": "integrations",
+              "permission": "execute",
+              "connections": [
+                {
+                  "scope": {
+                    "kind": "current"
+                  },
+                  "connectionId": "settings#calendarConnectionId"
+                }
+              ]
+            }
+          ]
+        },
+        "workflowScriptPath": "automations/update-appointment-attendees.workflow.js",
+        "instanceIdTemplate": "google-meet-attendees-${event.id}"
+      }
+    },
+    {
+      "id": "google-meet-cancel",
+      "name": "Cancel a Google Meet appointment",
+      "description": "Deletes the Google Calendar event, acting as the person who asked.",
+      "enabled": true,
+      "priority": 1000,
+      "trigger": {
+        "kind": "event",
+        "source": "google-meet",
+        "eventType": "appointment.cancel_requested",
+        "matcher": null
+      },
+      "action": {
+        "kind": "start_workflow",
+        "authority": {
+          "kind": "delegated-user",
+          "grants": [
+            {
+              "namespace": "connections",
+              "permission": "read"
+            },
+            {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
+              "namespace": "integrations",
+              "permission": "execute",
+              "connections": [
+                {
+                  "scope": {
+                    "kind": "current"
+                  },
+                  "connectionId": "settings#calendarConnectionId"
+                }
+              ]
+            }
+          ]
+        },
+        "workflowScriptPath": "automations/cancel-appointment.workflow.js",
+        "instanceIdTemplate": "google-meet-cancel-${event.id}"
+      }
+    },
+    {
+      "id": "google-meet-booking",
+      "name": "Book a Google Meet appointment from the booking site",
+      "description": "Books the slot a booking site visitor chose and invites them, as the organization, keeping one upcoming booking per email address.",
+      "enabled": true,
+      "priority": 1000,
+      "trigger": {
+        "kind": "event",
+        "source": "site:{{installationRoot}}/booking.site",
+        "eventType": "booking.requested",
+        "matcher": null
+      },
+      "action": {
+        "kind": "start_workflow",
+        "authority": {
+          "kind": "organization-automation",
+          "grants": [
+            {
+              "namespace": "connections",
+              "permission": "read"
+            },
+            {
+              "namespace": "events",
+              "permission": "emit"
+            },
+            {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
+              "namespace": "integrations",
+              "permission": "execute",
+              "connections": [
+                {
+                  "scope": {
+                    "kind": "current"
+                  },
+                  "connectionId": "settings#calendarConnectionId"
+                }
+              ]
+            },
+            {
+              "namespace": "store",
+              "permission": "read"
+            },
+            {
+              "namespace": "store",
+              "permission": "modify"
+            }
+          ]
+        },
+        "workflowScriptPath": "automations/book-appointment.workflow.js",
+        "instanceIdTemplate": "google-meet-booking-${event.id}"
+      }
+    },
+    {
+      "id": "google-meet-booking-slots",
+      "name": "Find the booking site's free slots",
+      "description": "Every hour, publishes the opening hours' slots the Google Calendar has free. Changing the opening hours refreshes them at once with router.triggerNow.",
+      "enabled": true,
+      "priority": 1000,
+      "trigger": {
+        "kind": "schedule",
+        "cadence": {
+          "kind": "cron",
+          "expression": "0 * * * *",
+          "timeZone": "UTC"
+        }
+      },
+      "action": {
+        "kind": "start_workflow",
+        "authority": {
+          "kind": "organization-automation",
+          "grants": [
+            {
+              "namespace": "connections",
+              "permission": "read"
+            },
+            {
+              "namespace": "events",
+              "permission": "emit"
+            },
+            {
+              "namespace": "packages",
+              "permission": "read"
+            },
+            {
+              "namespace": "integrations",
+              "permission": "execute",
+              "connections": [
+                {
+                  "scope": {
+                    "kind": "current"
+                  },
+                  "connectionId": "settings#calendarConnectionId"
+                }
+              ]
+            },
+            {
+              "namespace": "store",
+              "permission": "read"
+            },
+            {
+              "namespace": "store",
+              "permission": "modify"
+            }
+          ]
+        },
+        "workflowScriptPath": "automations/sync-booking-slots.workflow.js",
+        "instanceIdTemplate": "google-meet-slots-${event.id}"
+      }
+    }
+  ],
+  "agents": []
+}

@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
+import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 
 import type { IntegrationConnectionNamespace } from "./integration-connections";
 import type { IntegrationSetupOperation } from "./integration-contracts";
@@ -116,7 +117,37 @@ export interface ResolvedIntegrationConnection {
   details(): Promise<IntegrationConnectionDetails>;
   settings(): Promise<IntegrationConnectionSettings>;
   actions(): Promise<readonly IntegrationActionImplementation[]>;
+  /**
+   * Runs one action, called on the connection. Most sources run it from `actions()` with
+   * `executeListedAction`; a source whose service checks input against the same published
+   * contracts can skip listing them.
+   */
+  execute(
+    this: ResolvedIntegrationConnection,
+    request: IntegrationActionRequest,
+  ): Promise<JsonValue>;
   verify(): Promise<IntegrationInspection>;
+}
+
+export type IntegrationActionRequest = { actionId: string; input: JsonValue; unchecked: boolean };
+
+/** Runs the connection's listed action, refusing an unchecked one unless the caller opted in. */
+export async function executeListedAction(
+  this: ResolvedIntegrationConnection,
+  { actionId, input, unchecked }: IntegrationActionRequest,
+): Promise<JsonValue> {
+  const action = (await this.actions()).find((action) => action.definition.id === actionId);
+  if (!action) {
+    throw new BackofficeOperationError("not_found", "Integrations action not found.");
+  }
+  const { validation } = action.definition;
+  if (validation.kind === "unchecked" && !unchecked) {
+    throw new BackofficeOperationError(
+      "invalid_request",
+      `Action '${actionId}' is unchecked: ${validation.reason} Pass unchecked: true to run it without validation.`,
+    );
+  }
+  return await action.invoke(input);
 }
 
 /** The API and MCP Fragments store the same auth mode names. */

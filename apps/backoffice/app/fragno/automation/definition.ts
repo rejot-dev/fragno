@@ -106,6 +106,7 @@ import type {
   AutomationRouteDispatchPayload,
   EventStateEntry,
 } from "./internal-hooks";
+import { packageOfEventSource } from "./package-event-source";
 import { createPackageInstallationServices } from "./package-installations-storage-runtime";
 import {
   isProjectWiringStateType,
@@ -141,6 +142,7 @@ import {
 import { createAutomationRouteServices } from "./routing-storage-runtime";
 import { automationFragmentSchema, type EventExpiryPass, type EventFoldReplayPass } from "./schema";
 import { createShareServices } from "./shares-storage-runtime";
+import { isStewardedByPackage } from "./stewards";
 
 export type AutomationIngestResult = {
   /** False only for a forwarded event none of this scope's forward accepts lets in. */
@@ -1419,6 +1421,14 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
                 break;
 
               case "reclassify_event": {
+                // Saving a route checks this too, but a route saved before a source was reserved
+                // would still write into it.
+                const listingId = packageOfEventSource(action.source);
+                if (listingId !== null && !isStewardedByPackage(route.steward, listingId)) {
+                  throw new AutomationEventReclassificationError(
+                    `Automation route '${route.id}' reclassifies events into '${action.source}', which only the package ${listingId} fires.`,
+                  );
+                }
                 const reclassifiedEvent = buildReclassifiedAutomationEvent({
                   action,
                   event,

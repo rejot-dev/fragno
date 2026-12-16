@@ -493,6 +493,7 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
     const built = await buildSite({
       state: stateBackend,
       codemode,
+      frontendCompiler: runtime.frontendCompiler,
       workerLoader: runtime.workerLoader,
       siteStorage: runtime.siteStorage,
       scope: execution.scope,

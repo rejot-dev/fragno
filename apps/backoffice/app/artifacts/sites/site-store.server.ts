@@ -13,12 +13,12 @@ import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import { siteBuildDirectory, sitePathProblem } from "./site-path";
 
 /**
- * The build a site serves, with the fingerprint of the sources it was built from and whether anyone
- * may open it, and the builds it replaced, each since when, which keep their files for requests
- * that started before.
+ * The build a site serves, with the fingerprint of the sources it was built from, whether anyone
+ * may open it, and the origins of other websites that may show it in a frame, and the builds it
+ * replaced, each since when, which keep their files for requests that started before.
  */
 export type SitePointer = {
-  served: { build: string; sources: string; public: boolean };
+  served: { build: string; sources: string; public: boolean; embedOrigins: string[] };
   retired: { build: string; at: number }[];
 };
 
@@ -62,6 +62,8 @@ const sitePointerFileSchema = z.strictObject({
     sources: z.string().regex(/^[0-9a-f]{64}$/u),
     // Builds from before public sites name none, and are not public.
     public: z.boolean().default(false),
+    // Builds from before embedding name none.
+    embedOrigins: z.array(z.string()).default([]),
   }),
   retired: z.array(z.strictObject({ build: z.uuid(), at: z.number().int() })),
 });

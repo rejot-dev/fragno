@@ -138,7 +138,10 @@ export async function serveSiteHost(input: {
   state: SiteHostState;
   now: () => number;
 }): Promise<Response> {
-  return withSiteHostHeaders(await answer(input));
+  const answered = await answer(input);
+  return answered instanceof Response
+    ? withSiteHostHeaders(answered, [])
+    : withSiteHostHeaders(answered.response, answered.embedOrigins);
 }
 
 async function answer({
@@ -153,7 +156,9 @@ async function answer({
   cache,
   state,
   now,
-}: Parameters<typeof serveSiteHost>[0]): Promise<Response> {
+}: Parameters<typeof serveSiteHost>[0]): Promise<
+  Response | { response: Response; embedOrigins: readonly string[] }
+> {
   if (!runtime.config.sites || host === null) {
     return text("Not Found", 404);
   }
@@ -272,7 +277,8 @@ async function answer({
   ) {
     return text(`The site link this browser opened may not open ${target.sitePath}.`, 403);
   }
-  return await serveSite({
+  // Only what a site serves may be framed by the websites it names, never the host's own answers.
+  const response = await serveSite({
     request,
     store: storeOf(target.sitePath),
     read,
@@ -291,6 +297,7 @@ async function answer({
       ? { probe: { kind: "visit" as const, id: access.visit.visit, link: access.visit.link } }
       : {}),
   });
+  return { response, embedOrigins: isPublic ? read.pointer.served.embedOrigins : [] };
 }
 
 /**
@@ -612,7 +619,8 @@ function text(message: string, status: number): Response {
  * Content-Security-Policy they receive, so a site's adds to this one. Answers depend on who is
  * signed in, so shared caches never keep them.
  */
-export function withSiteHostHeaders(response: Response): Response {
+/** `embedOrigins` are the websites besides the host that may show the response in a frame. */
+export function withSiteHostHeaders(response: Response, embedOrigins: readonly string[]): Response {
   if (response.webSocket) {
     return response;
   }
@@ -630,7 +638,7 @@ export function withSiteHostHeaders(response: Response): Response {
   );
   headers.append(
     "content-security-policy",
-    "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+    `frame-ancestors ${["'self'", ...embedOrigins].join(" ")}; base-uri 'self'; object-src 'none'; form-action 'self'`,
   );
   if (!headers.has("referrer-policy")) {
     headers.set("referrer-policy", "strict-origin-when-cross-origin");

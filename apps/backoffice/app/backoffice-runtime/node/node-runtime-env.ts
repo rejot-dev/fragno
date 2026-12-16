@@ -12,7 +12,7 @@ import type { BackofficeRuntimeEnv } from "../backoffice-runtime-env";
 export type CreateNodeBackofficeRuntimeConfigurationInput = {
   bridgeUrl: string | undefined;
   bridgeApiKey: string | undefined;
-  env: Omit<BackofficeRuntimeEnv, "codemode" | "workerLoader" | "siteStorage">;
+  env: Omit<BackofficeRuntimeEnv, "codemode" | "workerLoader" | "siteStorage" | "frontendCompiler">;
 };
 
 export type NodeBackofficeRuntimeConfiguration = {
@@ -43,6 +43,7 @@ export function createNodeBackofficeRuntimeConfiguration(
       // Node cannot run site Workers, so it serves no sites to keep snapshots for.
       workerLoader: null,
       siteStorage: null,
+      frontendCompiler: compiler.compileFrontend,
     },
     workerTypeChecker: compiler.typeCheckFiles,
     createSandboxProviders(managerId) {

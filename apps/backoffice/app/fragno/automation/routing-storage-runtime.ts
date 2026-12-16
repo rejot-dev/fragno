@@ -25,7 +25,12 @@ import {
   assertAutomationRouteDoesNotReclassifyItself,
 } from "./routing";
 import { automationFragmentSchema } from "./schema";
-import { assertAppRouteNotifiesItself, assertStewardWrite, stewardsEqual } from "./stewards";
+import {
+  assertAppRouteNotifiesItself,
+  assertReclassifiesIntoOwnPackageSource,
+  assertStewardWrite,
+  stewardsEqual,
+} from "./stewards";
 
 type AutomationRouteServiceContext = DatabaseServiceContext<AutomationInternalHooks>;
 
@@ -127,6 +132,7 @@ export const createAutomationRouteServices = (
         action: route.action,
       });
       assertAppRouteNotifiesItself({ routeId: route.id, writer, action: route.action });
+      assertReclassifiesIntoOwnPackageSource({ routeId: route.id, writer, action: route.action });
 
       return this.serviceTx(automationFragmentSchema)
         .mutate(({ uow }) => {
@@ -242,6 +248,15 @@ export const createAutomationRouteServices = (
             action: merged.action,
           });
           assertAppRouteNotifiesItself({ routeId: merged.id, writer, action: merged.action });
+          // Only a change that makes the route write anew is refused, so anyone can still turn off
+          // a route saved before its target source was reserved.
+          if (patch.action !== undefined || (patch.enabled === true && !current.enabled)) {
+            assertReclassifiesIntoOwnPackageSource({
+              routeId: merged.id,
+              writer: steward,
+              action: merged.action,
+            });
+          }
 
           const unchanged = authoredRouteEqual(current, { ...merged, steward });
           const requiresGrantAuthorization =

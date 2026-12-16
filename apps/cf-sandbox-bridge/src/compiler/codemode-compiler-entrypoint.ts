@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 
 import { handleCodemodeCompilerHttpRequest } from "../http/codemode-compiler-http-routes";
 import {
+  compileCodemodeFrontendRequest,
   compileCodemodeWorkerRequest,
   typeCheckCodemodeFilesRequest,
 } from "./codemode-compiler-operations";
@@ -14,6 +15,10 @@ export class CodemodeCompiler extends WorkerEntrypoint<Env> {
 
   async typeCheckFiles(request: Request): Promise<Response> {
     return await typeCheckCodemodeFilesRequest(request, this.ctx);
+  }
+
+  async compileFrontend(request: Request): Promise<Response> {
+    return await compileCodemodeFrontendRequest(request, this.ctx);
   }
 
   override async fetch(request: Request): Promise<Response> {

@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import { createCodemodeInProcessExecutor } from "@fragno-dev/codemode/remote/codemode-service-executor";
 
 import type { BackofficeRuntimeEnv } from "./backoffice-runtime-env";
+import { compileNodeFrontend } from "./dynamic-workers/compile-node-frontend";
 import { compileNodeWorker } from "./dynamic-workers/compile-node-worker";
 
 // Mirrors Cloudflare's WorkerLoaderWorkerCode, whose callers give bindings only when they have some.
@@ -57,6 +58,7 @@ type InMemoryWorkerEvaluationContext = {
   atob: typeof atob;
   btoa: typeof btoa;
   TextEncoder: typeof TextEncoder;
+  crypto: typeof crypto;
   structuredClone: typeof structuredClone;
   Request: typeof Request;
   Response: typeof Response;
@@ -100,6 +102,8 @@ function evaluateInMemoryWorker(worker: InMemoryWorkerCode): object {
     btoa,
     // Guests count log bytes with it.
     TextEncoder,
+    // Workers have Web Crypto, such as a site hashing what a visitor sent.
+    crypto,
     // The interface builder copies a form's initial state with it.
     structuredClone,
     // Workers answer fetch with them, and stream bodies.
@@ -255,6 +259,7 @@ export const defaultInMemoryBackofficeRuntimeEnv = (): BackofficeRuntimeEnv => (
   }),
   workerLoader: createInMemoryWorkerLoader(),
   siteStorage: null,
+  frontendCompiler: compileNodeFrontend,
   DOCS_PUBLIC_BASE_URL: "https://example.com",
   TURNSTILE_SITEKEY: "0x4AAAAAACEAKTUMl498hZ6v",
   GITHUB_CLIENT_ID: "in-memory-github-client-id",

@@ -15,7 +15,8 @@ type GatewayProviderConfig = z.infer<
 
 const connectSchema = z.object({
   userId: z.string(),
-  service: z.string().default("gmail"),
+  // Like the gateway, a request naming only its provider config connects that config's service.
+  service: z.string().optional(),
   providerConfigId: z.string().default("gmail-provider"),
   alias: z.string(),
   returnUri: z.string(),
@@ -26,6 +27,15 @@ const actionSchema = z.object({
   connectedAccountId: z.string(),
   input: z.record(z.string(), z.unknown()),
 });
+
+/** What a provider answers an action: its output, or the HTTP status of its own failure. */
+export type ProjectConnectorTestActionResult = { output: unknown } | { providerStatus: number };
+
+/** Stands in for a provider behind one action, such as a fake calendar behind its event actions. */
+export type ProjectConnectorTestActionHandler = (
+  input: Record<string, unknown>,
+  connectedAccountId: string,
+) => ProjectConnectorTestActionResult | Promise<ProjectConnectorTestActionResult>;
 
 type ConnectionRequest = {
   id: string;
@@ -43,11 +53,37 @@ type ConnectionRequest = {
 };
 
 /** Stateful local SaaS gateway: real HTTP, OAuth completion, account ownership, and action failures. */
+
+/** What the input misses of a schema's required fields and constants, or null when it has them. */
+function problemOfInput(schema: unknown, input: Record<string, unknown>): string | null {
+  const node = schema as {
+    oneOf?: unknown[];
+    anyOf?: unknown[];
+    required?: string[];
+    properties?: Record<string, { const?: unknown }>;
+  };
+  const variants = node.oneOf ?? node.anyOf;
+  if (variants) {
+    const problems = variants.map((variant) => problemOfInput(variant, input));
+    return problems.includes(null) ? null : problems.join("; or ");
+  }
+  const missing = (node.required ?? []).find((field) => !(field in input));
+  if (missing !== undefined) {
+    return `input: ${missing} is required`;
+  }
+  const mismatched = Object.entries(node.properties ?? {}).find(
+    ([field, property]) => "const" in property && field in input && input[field] !== property.const,
+  );
+  return mismatched
+    ? `input.${mismatched[0]}: must be ${JSON.stringify(mismatched[1].const)}`
+    : null;
+}
+
 export async function startProjectConnectorTestGateway() {
   const requests = new Map<string, ConnectionRequest>();
   // Purged requests leave the map, so IDs come from a counter rather than its size.
   let requestCount = 0;
-  const links: z.infer<typeof connectSchema>[] = [];
+  const links: (z.infer<typeof connectSchema> & { service: string })[] = [];
   const accounts = new Map<string, ConnectionRequest>();
   const providerConfigs: GatewayProviderConfig[] = [
     {
@@ -127,6 +163,8 @@ export async function startProjectConnectorTestGateway() {
       },
     ],
   ]);
+  // Actions without a handler echo their query, as Gmail's search does.
+  const actionHandlers = new Map<string, ProjectConnectorTestActionHandler>();
   const executions: {
     externalUserId: string;
     providerConfigId: string;
@@ -322,7 +360,14 @@ export async function startProjectConnectorTestGateway() {
       return;
     }
     if (route === "connected-accounts" && id === "link") {
-      const input = connectSchema.parse(payload);
+      const parsed = connectSchema.parse(payload);
+      const input = {
+        ...parsed,
+        service:
+          parsed.service ??
+          providerConfigs.find((config) => config.id === parsed.providerConfigId)?.service ??
+          "gmail",
+      };
       links.push(input);
       requestCount += 1;
       const requestId = `request-${requestCount}`;
@@ -421,6 +466,14 @@ export async function startProjectConnectorTestGateway() {
         failure("connected_account_not_found", 404);
         return;
       }
+      // The gateway checks the input against the action's published schema before calling the
+      // provider; this fake checks the required fields and constants of the actions it lists.
+      const action = catalogActions.get(id);
+      const inputProblem = action ? problemOfInput(action.inputSchema, input.input) : null;
+      if (inputProblem !== null) {
+        json({ errorCode: "invalid_input", errorMessage: inputProblem }, 400);
+        return;
+      }
       executions.push({
         externalUserId: input.userId,
         providerConfigId: input.providerConfigId,
@@ -443,12 +496,21 @@ export async function startProjectConnectorTestGateway() {
         json({ success: true, data: { result: "wrong" } });
         return;
       }
+      const handler = actionHandlers.get(id);
+      const result = handler
+        ? await handler(input.input, input.connectedAccountId)
+        : { output: { threads: [], query: input.input["query"] } };
+      if ("providerStatus" in result) {
+        // The gateway reports the provider's own failure under the provider's HTTP status.
+        failure("provider_error", result.providerStatus);
+        return;
+      }
       json({
         success: true,
         data: {
           executionId: `execution-${executions.length}`,
           actionId: id,
-          output: { threads: [], query: input.input["query"] },
+          output: result.output,
         },
       });
       return;
@@ -473,6 +535,7 @@ export async function startProjectConnectorTestGateway() {
     providerConfigs,
     catalogActions,
     catalogProviders,
+    actionHandlers,
     executions,
     deletions,
     control,

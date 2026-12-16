@@ -5,7 +5,7 @@ import { defineProject } from "vitest/config";
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 
-import { docsVitestResolveConfig } from "./vitest.shared";
+import { docsVitestResolveConfig, marketplaceStylesheetsVitestCss } from "./vitest.shared";
 
 /**
  * Tells `workers/vitest-console-setup.ts` whether Vitest discards console output. The resolved
@@ -34,6 +34,7 @@ export default defineProject({
   ],
   resolve: docsVitestResolveConfig,
   test: {
+    css: marketplaceStylesheetsVitestCss,
     name: "cloudflare",
     // Late Worker/DO logs can deadlock Vitest's console RPC after all tests finish.
     // Use native workerd output (without test attribution) until cloudflare/workers-sdk#15719 is fixed.

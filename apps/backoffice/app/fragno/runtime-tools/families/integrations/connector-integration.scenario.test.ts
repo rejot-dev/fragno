@@ -117,36 +117,38 @@ test("Connector setup resumes consent across restarts and binds the account only
           "gmail-account",
         ]);
       }),
-      then.assert("a root union of object variants publishes as a checked action", async (ctx) => {
-        // Notion's update_page_markdown publishes its discriminated input this way.
-        gateway.catalogActions.set("gmail.modify_labels", {
-          id: "gmail.modify_labels",
-          service: "gmail",
-          name: "Modify Gmail labels",
-          description: null,
-          inputSchema: {
-            oneOf: [
-              {
-                type: "object",
-                properties: { mode: { const: "add" }, label: { type: "string" } },
-                required: ["mode", "label"],
-              },
-              {
-                type: "object",
-                properties: { mode: { const: "clear" } },
-                required: ["mode"],
-              },
-            ],
-          },
-          outputSchema: { type: "object" },
-        });
-        const provider = gateway.providerConfigs.find(({ id }) => id === "gmail-provider");
-        assert(provider);
-        provider.actionIds.push("gmail.modify_labels");
-        try {
-          const run = await ctx.runCodemode({
-            scope: owner,
-            code: `async () => {
+      then.assert(
+        "a root union of object variants publishes as an action whose input the gateway checks",
+        async (ctx) => {
+          // Notion's update_page_markdown publishes its discriminated input this way.
+          gateway.catalogActions.set("gmail.modify_labels", {
+            id: "gmail.modify_labels",
+            service: "gmail",
+            name: "Modify Gmail labels",
+            description: null,
+            inputSchema: {
+              oneOf: [
+                {
+                  type: "object",
+                  properties: { mode: { const: "add" }, label: { type: "string" } },
+                  required: ["mode", "label"],
+                },
+                {
+                  type: "object",
+                  properties: { mode: { const: "clear" } },
+                  required: ["mode"],
+                },
+              ],
+            },
+            outputSchema: { type: "object" },
+          });
+          const provider = gateway.providerConfigs.find(({ id }) => id === "gmail-provider");
+          assert(provider);
+          provider.actionIds.push("gmail.modify_labels");
+          try {
+            const run = await ctx.runCodemode({
+              scope: owner,
+              code: `async () => {
               const connectionId = ${JSON.stringify(target)};
               const actions = await integrations.actions({ connectionId });
               try {
@@ -156,21 +158,25 @@ test("Connector setup resumes consent across restarts and binds the account only
                 return { actions, rejected: error.message };
               }
             }`,
-          });
-          const { actions, rejected } = run.result as {
-            actions: { id: string; validation: unknown }[];
-            rejected: string | null;
-          };
-          expect(actions.map(({ id, validation }) => ({ id, validation }))).toEqual([
-            { id: "gmail.search_threads", validation: { kind: "checked" } },
-            { id: "gmail.modify_labels", validation: { kind: "checked" } },
-          ]);
-          expect(rejected).toMatch(/failed its published JSON Schema/);
-          expect(gateway.executions).toHaveLength(1);
-        } finally {
-          provider.actionIds.pop();
-        }
-      }),
+            });
+            const { actions, rejected } = run.result as {
+              actions: { id: string; validation: unknown }[];
+              rejected: string | null;
+            };
+            expect(actions.map(({ id, validation }) => ({ id, validation }))).toEqual([
+              { id: "gmail.search_threads", validation: { kind: "input-checked" } },
+              { id: "gmail.modify_labels", validation: { kind: "input-checked" } },
+            ]);
+            // Connector refuses the input before it reaches the provider.
+            expect(rejected).toBe(
+              'Connector integration returned 400: input: label is required; or input.mode: must be "clear"',
+            );
+            expect(gateway.executions).toHaveLength(1);
+          } finally {
+            provider.actionIds.pop();
+          }
+        },
+      ),
       runner.drain(),
       then.automation.event({
         scope: owner,
@@ -310,29 +316,27 @@ test("Connector setup resumes consent across restarts and binds the account only
           ].sort((left, right) => left.connectionId.localeCompare(right.connectionId)),
         );
       }),
-      then.assert("an output that fails its catalog schema names what fails", async (ctx) => {
-        const action = gateway.catalogActions.get("gmail.search_threads");
-        assert(action);
-        action.outputSchema = {
-          type: "object",
-          properties: { query: { type: "number" } },
-          required: ["query"],
-        };
-        const rejected = await ctx.runCodemode({
-          scope: owner,
-          code: `async () => {
-              try {
-                return await integrations.execute({ connectionId: ${JSON.stringify(target)}, actionId: "gmail.search_threads", input: { query: "is:unread" } });
-              } catch (error) {
-                return error.message;
-              }
-            }`,
-        });
-        assert(
-          rejected.result ===
-            'Connector action gmail.search_threads returned output that fails its published JSON Schema: #/query: Instance type "string" is invalid. Expected "number". The action has already run and must not be automatically retried.',
-        );
-      }),
+      then.assert(
+        "execute runs the action without reading the catalog, and passes its output as returned",
+        async (ctx) => {
+          const action = gateway.catalogActions.get("gmail.search_threads");
+          assert(action);
+          // The provider answers with more, and other types, than the catalog declares.
+          action.outputSchema = {
+            type: "object",
+            properties: { query: { type: "number" } },
+            required: ["query"],
+            additionalProperties: false,
+          };
+          const catalogReads = gateway.control.catalogReads.length;
+          const executed = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await integrations.execute({ connectionId: ${JSON.stringify(target)}, actionId: "gmail.search_threads", input: { query: "is:unread" } })`,
+          });
+          expect(executed.result).toEqual({ threads: [], query: "is:unread" });
+          expect(gateway.control.catalogReads).toHaveLength(catalogReads);
+        },
+      ),
     ],
   }));
 });

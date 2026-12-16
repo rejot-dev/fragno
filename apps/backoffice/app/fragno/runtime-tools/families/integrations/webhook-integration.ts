@@ -36,6 +36,7 @@ import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const webhookIntegrationId = "webhook";
@@ -619,6 +620,7 @@ export function createWebhookIntegration({
             }
           );
         },
+        execute: executeListedAction,
         async actions() {
           return [
             {

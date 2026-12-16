@@ -36,9 +36,11 @@ import {
   assertPackagePermissionsApproved,
   EMPTY_MARKETPLACE_PACKAGE_DECLARATION,
   MARKETPLACE_DECLARATION_PATH,
+  assertPackageInstallsIn,
   MarketplacePackageDeclarationError,
+  resolveSettingsConnections,
   parseMarketplacePackageDeclaration,
-  resolveDeclaredPackageRoutes,
+  resolveDeclaredPackage,
 } from "@/fragno/marketplace/package-declaration";
 import {
   isMarketplaceInternalPackagePath,
@@ -506,17 +508,17 @@ export function defineMarketplacePackageInstallWorkflow(
                   ),
                 )
               : EMPTY_MARKETPLACE_PACKAGE_DECLARATION;
+            assertPackageInstallsIn({ declaration, targetScope: input.targetScope });
             assertPackagePermissionsApproved({
               declared: declaration.permissions,
               approved: input.permissions,
             });
             return {
-              routes: resolveDeclaredPackageRoutes({
+              ...resolveDeclaredPackage({
                 declaration,
                 installationRoot: input.installationRoot,
                 installedPaths: new Set(sourceFiles.map((file) => file.relativePath)),
               }),
-              eventDefinitions: declaration.eventDefinitions,
               agents: declaration.agents,
             };
           } catch (error) {
@@ -934,6 +936,15 @@ export function defineMarketplacePackageInstallWorkflow(
         "apply package installation",
         MARKETPLACE_EXTERNAL_STEP_RETRIES,
         async function applyInstallation() {
+          let routes: ReturnType<typeof resolveSettingsConnections>;
+          try {
+            routes = resolveSettingsConnections({ routes: declared.routes, settings });
+          } catch (error) {
+            if (error instanceof MarketplacePackageDeclarationError) {
+              throw new NonRetryableError(error.message);
+            }
+            throw error;
+          }
           if (runtime.config.bindings.piManager) {
             const agents = await piManager().checkPackageAgents({
               listingId: release.listingId,
@@ -956,7 +967,7 @@ export function defineMarketplacePackageInstallWorkflow(
             },
             operation,
             expectedOperation,
-            routes: declared.routes,
+            routes,
             eventDefinitions: declared.eventDefinitions,
             actors,
           };

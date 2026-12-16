@@ -45,6 +45,7 @@ import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const emailIntegrationId = "email";
@@ -732,6 +733,7 @@ export function createEmailIntegration({
         async settings() {
           return null;
         },
+        execute: executeListedAction,
         async actions() {
           return [
             {

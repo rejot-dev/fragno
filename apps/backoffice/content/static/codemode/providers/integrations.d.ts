@@ -41,7 +41,7 @@ type IntegrationsCodemodeProvider = {
    */
   actions(input: IntegrationsActionsInput): Promise<IntegrationsActionsOutput>;
   /**
-   * Execute an explicit connection action with JSON input/output, validated against its live contracts and service permissions. Unchecked actions run only with unchecked: true. Binary inputs are schema-declared byte arrays; results retain the action's domain and asynchronous semantics.
+   * Execute an explicit connection action with JSON input/output, validated against its live contracts (input only for input-checked actions) and service permissions. Unchecked actions run only with unchecked: true. Binary inputs are schema-declared byte arrays; results retain the action's domain and asynchronous semantics.
    * Requires `integrations.execute`.
    */
   execute(input: IntegrationsExecuteInput): Promise<IntegrationsExecuteOutput>;
@@ -237,7 +237,7 @@ type IntegrationAction = {
 };
 type IntegrationActionValidation =
   | {
-      kind: "checked";
+      kind: "checked" | "input-checked";
     }
   | {
       kind: "unchecked";
@@ -329,9 +329,9 @@ type IntegrationsActionsOutput = IntegrationAction[];
 type IntegrationsExecuteInput = {
   connectionId: IntegrationConnectionId;
   actionId: string;
-  /** JSON action input, validated against the live action schema before dispatch. Binary inputs use schema-declared byte arrays of integers 0–255, never ArrayBuffer or typed arrays; implementations convert them privately. */
+  /** JSON action input, validated against the live action schema before the action runs (by Backoffice, or by the service for input-checked actions). Binary inputs use schema-declared byte arrays of integers 0–255, never ArrayBuffer or typed arrays; implementations convert them privately. */
   input: JsonValue;
-  /** Required to run an action whose validation is unchecked: its input and output skip validation and the service alone rejects bad input. Checked actions validate regardless. */
+  /** Required to run an action whose validation is unchecked: its input and output skip validation and the service alone rejects bad input. Checked and input-checked actions validate regardless. */
   unchecked?: boolean;
 };
 type IntegrationsExecuteOutput = JsonValue;

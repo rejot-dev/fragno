@@ -237,6 +237,12 @@ export function createBackofficeCodemodeRunTools({
   };
 }
 
+/**
+ * How long code may run when its caller sets no timeout. A minute, as a site's first build installs
+ * its npm packages, which takes longer than half of one.
+ */
+export const CODEMODE_DEFAULT_TIMEOUT_MS = 60_000;
+
 export const runBackofficeCodemode = async ({
   code,
   dependencies,
@@ -268,7 +274,7 @@ export const runBackofficeCodemode = async ({
       modules,
       dependencies: dependencies ?? {},
       providers: codemodeProviderManifest(tools.providers),
-      timeoutMs: timeout ?? 30_000,
+      timeoutMs: timeout ?? CODEMODE_DEFAULT_TIMEOUT_MS,
     },
     { kind: "inline" },
     tools,

@@ -1,9 +1,11 @@
 import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
 import { runWithCodemodeCompilerAdmission } from "@fragno-dev/codemode/compiler/codemode-compiler-admission";
 import {
+  createCompileFrontendServiceResponse,
   createCompileWorkerServiceResponse,
   createCompilerServiceErrorResponse,
   createTypeCheckFilesServiceResponse,
+  readCompileFrontendServiceRequest,
   readCompileWorkerServiceRequest,
   readTypeCheckFilesServiceRequest,
 } from "@fragno-dev/codemode/compiler/compiler-service-protocol";
@@ -28,6 +30,23 @@ export async function compileCodemodeWorkerRequest(
   ctx.waitUntil(compilation.catch(() => {}));
   try {
     return createCompileWorkerServiceResponse(await compilation);
+  } catch (error) {
+    return createCompilerServiceErrorResponse(error);
+  }
+}
+
+/** Builds a streamed web app's browser files under the same admission as Worker builds. */
+export async function compileCodemodeFrontendRequest(
+  request: Request,
+  ctx: CompilerExecutionContext,
+): Promise<Response> {
+  const compilation = runWithCodemodeCompilerAdmission(async () => {
+    const { buildFrontendProject } = await import("./build-frontend-project");
+    return await buildFrontendProject(await readCompileFrontendServiceRequest(request));
+  }, compilerAdmissionSignal(request));
+  ctx.waitUntil(compilation.catch(() => {}));
+  try {
+    return createCompileFrontendServiceResponse(await compilation);
   } catch (error) {
     return createCompilerServiceErrorResponse(error);
   }

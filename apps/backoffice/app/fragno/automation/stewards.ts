@@ -8,6 +8,8 @@ import type { PiAgentSteward } from "@leyway/api/v0/pi";
 
 import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
 
+import { packageOfEventSource } from "./package-event-source";
+
 /**
  * Event definitions have the automation stewards; routes may also be an installed app's, and agents
  * Backoffice's.
@@ -55,6 +57,24 @@ export function assertAppRouteNotifiesItself({
   if (writer.kind === "app" && (action.kind !== "notify_app" || action.appId !== writer.appId)) {
     throw new AutomationStewardError(
       `Automation route '${routeId}' is written by app '${writer.appId}', which may only notify itself.`,
+    );
+  }
+}
+
+/** A route may reclassify events into a package's own source only when the package writes it. */
+export function assertReclassifiesIntoOwnPackageSource({
+  routeId,
+  writer,
+  action,
+}: {
+  routeId: string;
+  writer: AutomationRouteSteward;
+  action: AutomationRouteAction;
+}) {
+  const listingId = action.kind === "reclassify_event" ? packageOfEventSource(action.source) : null;
+  if (listingId !== null && !(writer.kind === "package" && writer.listingId === listingId)) {
+    throw new AutomationStewardError(
+      `Automation route '${routeId}' would reclassify events into '${action.kind === "reclassify_event" ? action.source : ""}', which only the package ${listingId} fires.`,
     );
   }
 }

@@ -16,6 +16,7 @@ import {
   type IntegrationActionImplementation,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const telegramConnectionId = "backoffice#telegram";
@@ -396,6 +397,7 @@ export function createTelegramIntegration({
           const { configured, config } = await readConfiguration(context);
           return configured ? { botUsername: config?.botUsername ?? null } : null;
         },
+        execute: executeListedAction,
         async actions() {
           const telegram = createTelegramRuntime({
             object,

@@ -258,11 +258,18 @@ function previewServerUrlShortcutPlugin(): Plugin {
 
 export default defineConfig(({ command }) => {
   const isDevServer = command === "serve";
-  // The dev server never runs containers. Builds are deployed, so they keep the configured value.
-  const disableSandboxContainersOnDevServer = (workerConfig: { vars: Record<string, unknown> }) => {
-    if (isDevServer) {
-      workerConfig.vars.SANDBOX_CONTAINERS = "false";
+  // Only serving needs a port; builds must not depend on running inside a git checkout.
+  const port = isDevServer ? backofficeDevServerPort(__dirname) : undefined;
+  // Builds are deployed, so they keep the configured values; .dev.vars still overrides these.
+  const configureWorkerOnDevServer = (workerConfig: { vars: Record<string, unknown> }) => {
+    if (!isDevServer) {
+      return;
     }
+    // The dev server never runs containers.
+    workerConfig.vars.SANDBOX_CONTAINERS = "false";
+    // Sites live at subdomains of this server's own port, such as quiet-amber-falcon.localhost,
+    // which browsers resolve to this machine, rather than at the deployed domain.
+    workerConfig.vars.SITES_DOMAIN = `localhost:${port}`;
   };
   // Workers AI has no local runtime: its binding always reaches Cloudflare, which needs wrangler
   // signed in to an account with a workers.dev subdomain. The dev server leaves the binding out
@@ -274,7 +281,7 @@ export default defineConfig(({ command }) => {
     secrets?: { required?: string[] };
     ai?: unknown;
   }) => {
-    disableSandboxContainersOnDevServer(workerConfig);
+    configureWorkerOnDevServer(workerConfig);
     if (isDevServer && !workersAiOnDevServer) {
       delete workerConfig.ai;
     }
@@ -287,8 +294,6 @@ export default defineConfig(({ command }) => {
       };
     }
   };
-  // Only serving needs a port; builds must not depend on running inside a git checkout.
-  const port = isDevServer ? backofficeDevServerPort(__dirname) : undefined;
   const environments: Record<string, EnvironmentOptions> = isDevServer
     ? { ssr: { dev: { preTransformRequests: true } } }
     : {
@@ -321,7 +326,7 @@ export default defineConfig(({ command }) => {
       localR2PublicOriginPlugin(),
       cloudflare({
         configPath: "./wrangler.web.jsonc",
-        config: disableSandboxContainersOnDevServer,
+        config: configureWorkerOnDevServer,
         auxiliaryWorkers: [
           { configPath: "./wrangler.jsonc", config: configureObjectWorkerOnDevServer },
           {

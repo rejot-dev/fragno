@@ -1,4 +1,7 @@
-import { createBackofficeCodemodeRunTools } from "@/fragno/codemode/execute";
+import {
+  CODEMODE_DEFAULT_TIMEOUT_MS,
+  createBackofficeCodemodeRunTools,
+} from "@/fragno/codemode/execute";
 import type {
   JavaScriptModuleExecution,
   JavaScriptModuleProgram,
@@ -48,7 +51,7 @@ export async function runBackofficeJavaScriptModule({
             modules: program.modules,
             dependencies: {},
             providers: codemodeProviderManifest(tools.providers),
-            timeoutMs: 30_000,
+            timeoutMs: CODEMODE_DEFAULT_TIMEOUT_MS,
           },
           origin,
           tools,
