@@ -1,5 +1,19 @@
 # @fragno-dev/test
 
+## 2.0.4
+
+### Patch Changes
+
+- Updated dependencies [e2d915a]
+- Updated dependencies [1fc5866]
+- Updated dependencies [d8f7f88]
+- Updated dependencies [7cf9c08]
+- Updated dependencies [8187bcf]
+- Updated dependencies [73f9e4c]
+- Updated dependencies [132f524]
+- Updated dependencies [2b0682d]
+  - @fragno-dev/db@0.5.1
+
 ## 2.0.3
 
 ### Patch Changes

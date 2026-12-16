@@ -62,7 +62,7 @@
     "lefthook": "^1.13.6",
     "nanostores": "^1.5.5",
     "oxfmt": "^0.40.0",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "prettier": "3.6.2",
     "prettier-plugin-astro": "^0.14.1",
     "prettier-plugin-sql": "^0.19.2",

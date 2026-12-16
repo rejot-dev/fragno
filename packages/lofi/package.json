@@ -1,6 +1,6 @@
 {
   "name": "@fragno-dev/lofi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fragno local-first client",
   "homepage": "https://fragno.dev",
   "license": "MIT",

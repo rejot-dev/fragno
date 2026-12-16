@@ -1,5 +1,25 @@
 # @leyway/client
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [e2d915a]
+- Updated dependencies [1fc5866]
+- Updated dependencies [d8f7f88]
+- Updated dependencies [edd94c8]
+- Updated dependencies [7cf9c08]
+- Updated dependencies [8187bcf]
+- Updated dependencies [43656d6]
+- Updated dependencies [73f9e4c]
+- Updated dependencies [edd94c8]
+- Updated dependencies [132f524]
+- Updated dependencies [e2d915a]
+- Updated dependencies [2b0682d]
+- Updated dependencies [edd94c8]
+  - @fragno-dev/db@0.5.1
+  - @leyway/api@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
