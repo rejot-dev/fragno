@@ -12,20 +12,6 @@ export const DURABLE_HOOK_STATUSES = [
   "completed",
 ] as const satisfies readonly DurableHookStatus[];
 
-// In UTC, the zone the server renders in, so hydration sees the same text; logs are in UTC too.
-const timestampFormat = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "long",
-  timeZone: "UTC",
-});
-
-export const formatTimestamp = (value?: string | Date | null) => {
-  if (!value) {
-    return "";
-  }
-  return timestampFormat.format(value instanceof Date ? value : new Date(value));
-};
-
 export const formatPayload = (payload: unknown) => {
   if (payload === undefined) {
     return "";

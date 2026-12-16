@@ -1,5 +1,6 @@
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { CodeBlock } from "@leyway/design-system/data/code-block";
+import { LocalTimestamp } from "@leyway/design-system/data/local-timestamp";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
@@ -25,7 +26,7 @@ import {
   resolveRequestedSelection,
 } from "./durable-hooks-objects.server";
 import type { DurableHooksScopeOutletContext } from "./durable-hooks-scope-layout";
-import { durableHookStatusTone, formatPayload, formatTimestamp } from "./durable-hooks-shared";
+import { durableHookStatusTone, formatPayload } from "./durable-hooks-shared";
 
 // Loaded by id rather than picked from the queue's page, so any hook's link opens it.
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -124,14 +125,26 @@ function DurableHookDetailPanel({
           {
             key: "last",
             label: "Last attempt",
-            value: formatTimestamp(hook.lastAttemptAt) || "Not attempted",
+            value: hook.lastAttemptAt ? (
+              <LocalTimestamp value={new Date(hook.lastAttemptAt)} />
+            ) : (
+              "Not attempted"
+            ),
           },
           {
             key: "next",
             label: "Next retry",
-            value: formatTimestamp(hook.nextRetryAt) || "Not scheduled",
+            value: hook.nextRetryAt ? (
+              <LocalTimestamp value={new Date(hook.nextRetryAt)} />
+            ) : (
+              "Not scheduled"
+            ),
           },
-          { key: "created", label: "Created", value: formatTimestamp(hook.createdAt) || "Unknown" },
+          {
+            key: "created",
+            label: "Created",
+            value: hook.createdAt ? <LocalTimestamp value={new Date(hook.createdAt)} /> : "Unknown",
+          },
         ]}
       />
       <SurfacePanelBody>

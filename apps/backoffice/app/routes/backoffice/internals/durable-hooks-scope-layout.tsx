@@ -1,6 +1,7 @@
 import type { DurableHookStatus } from "@fragno-dev/db/durable-hooks";
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { LocalTimestamp } from "@leyway/design-system/data/local-timestamp";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
@@ -49,7 +50,6 @@ import {
   DURABLE_HOOK_STATUSES,
   durableHookStatusLabel,
   durableHookStatusTone,
-  formatTimestamp,
 } from "./durable-hooks-shared";
 
 export type DurableHooksScopeOutletContext = {
@@ -367,13 +367,25 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
                           </BackofficeStatusLight>,
                           `${hook.attempts} / ${hook.maxAttempts}`,
                           <span key="last" className="whitespace-nowrap">
-                            {formatTimestamp(hook.lastAttemptAt) || "—"}
+                            {hook.lastAttemptAt ? (
+                              <LocalTimestamp value={new Date(hook.lastAttemptAt)} />
+                            ) : (
+                              "—"
+                            )}
                           </span>,
                           <span key="next" className="whitespace-nowrap">
-                            {formatTimestamp(hook.nextRetryAt) || "—"}
+                            {hook.nextRetryAt ? (
+                              <LocalTimestamp value={new Date(hook.nextRetryAt)} />
+                            ) : (
+                              "—"
+                            )}
                           </span>,
                           <span key="created" className="whitespace-nowrap">
-                            {formatTimestamp(hook.createdAt) || "—"}
+                            {hook.createdAt ? (
+                              <LocalTimestamp value={new Date(hook.createdAt)} />
+                            ) : (
+                              "—"
+                            )}
                           </span>,
                         ]}
                       />
