@@ -245,7 +245,6 @@ and the visitor is invited; each email address holds one upcoming booking at a t
    <script>
      (() => {
        const url = "<the site's url>";
-       const origin = new URL(url).origin;
        let overlay = null;
        const close = () => {
          overlay?.remove();
@@ -266,9 +265,6 @@ and the visitor is invited; each email address holds one upcoming booking at a t
            if (event.target === overlay) close();
          });
          document.body.append(overlay);
-       });
-       window.addEventListener("message", (event) => {
-         if (event.origin === origin && event.data === "leyway-booking:close") close();
        });
        document.addEventListener("keydown", (event) => {
          if (event.key === "Escape") close();

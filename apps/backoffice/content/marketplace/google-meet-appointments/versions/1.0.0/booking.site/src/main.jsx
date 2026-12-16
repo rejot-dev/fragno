@@ -1,4 +1,4 @@
-// The booking page: shown on its own, or in a website's popup, which it asks to close.
+// The booking page: shown on its own, or in a website's popup.
 import { createRoot } from "react-dom/client";
 
 import { BookingPage } from "./booking-page.jsx";

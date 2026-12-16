@@ -1,5 +1,5 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { Button, IconButton } from "@leyway/design-system/controls/button";
+import { Button } from "@leyway/design-system/controls/button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
 import { TextArea } from "@leyway/design-system/controls/text-area";
@@ -128,25 +128,14 @@ export function BookingPage({ embedded }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-page py-section">
-      <header className="flex items-start justify-between gap-gutter">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--bo-fg)]">Book a call</h1>
-          <p className="mt-stack text-sm text-[var(--bo-muted)]">
-            Pick a time and we'll send you a Google Meet invite.
-          </p>
-        </div>
-        {embedded ? (
-          <IconButton
-            label="Close"
-            // The website's snippet closes the popup only for a message from this site's origin.
-            onClick={() => {
-              window.parent.postMessage("leyway-booking:close", "*");
-            }}
-          >
-            <Icon name="x" className="size-4" />
-          </IconButton>
-        ) : null}
+    // In a website's popup the website frames the page, so it keeps only enough room for the
+    // popup's rounded corners.
+    <main className={embedded ? "w-full p-card" : "mx-auto w-full max-w-2xl px-page py-section"}>
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--bo-fg)]">Book a call</h1>
+        <p className="mt-stack text-sm text-[var(--bo-muted)]">
+          Pick a time and we'll send you a Google Meet invite.
+        </p>
       </header>
 
       <div className="mt-heading">
