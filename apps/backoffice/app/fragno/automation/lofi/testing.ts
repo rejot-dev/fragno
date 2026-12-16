@@ -1,3 +1,5 @@
+import { assert } from "vitest";
+
 import type {
   LofiSqliteClient,
   LofiSqliteGuardedResult,
@@ -5,7 +7,10 @@ import type {
 } from "@fragno-dev/lofi/sqlite";
 import type { PageQuery } from "@fragno-private/backoffice-ui/pages/definition";
 import { pageQueryParams } from "@fragno-private/backoffice-ui/pages/rows";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
+import { BackofficeKernel } from "@/backoffice-runtime/kernel";
+import type { BackofficeScenarioContext } from "@/fragno/automation/scenario";
 import {
   readScenarioReplicaView,
   type ScenarioReplicaScope,
@@ -68,4 +73,37 @@ export async function queryAutomationReplica(
   return result.rows.map((row) =>
     Object.fromEntries(result.columns.map((column, index) => [column, row[index] ?? null])),
   );
+}
+
+type ReplayedOperation = { op: string; table: string; externalId?: string; externalIds?: string[] };
+
+/** Everything a browser opening the scope for the first time downloads, in order. */
+export async function replayAutomationOutbox(
+  ctx: BackofficeScenarioContext,
+  scope: BackofficeContextScope,
+) {
+  const automations = new BackofficeKernel(ctx.runtime.services).scoped(
+    "AUTOMATIONS",
+    scope,
+    ctx.runtime.objects.automations,
+  );
+  const operations: ReplayedOperation[] = [];
+  let afterVersionstamp: string | null = null;
+  for (;;) {
+    const url = new URL("http://scenario.local/api/automations/_internal/outbox?limit=50");
+    if (afterVersionstamp !== null) {
+      url.searchParams.set("afterVersionstamp", afterVersionstamp);
+    }
+    const response = await automations.http.fetch(new Request(url));
+    assert.equal(response.status, 200);
+    const entries =
+      await response.json<
+        { versionstamp: string; payload: { json: { operations: ReplayedOperation[] } } }[]
+      >();
+    if (entries.length === 0) {
+      return operations;
+    }
+    operations.push(...entries.flatMap((entry) => entry.payload.json.operations));
+    afterVersionstamp = entries.at(-1)!.versionstamp;
+  }
 }

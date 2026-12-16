@@ -8,9 +8,12 @@ import type { AutomationEvent } from "@leyway/api/v0/events";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import Database from "better-sqlite3";
 
-import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
-import { queryAutomationReplica, readAutomationReplica } from "@/fragno/automation/lofi/testing";
+import {
+  queryAutomationReplica,
+  readAutomationReplica,
+  replayAutomationOutbox,
+} from "@/fragno/automation/lofi/testing";
 import {
   defineBackofficeScenario,
   runBackofficeScenario,
@@ -69,36 +72,6 @@ const firstPush = githubPush("first-push", "2026-01-02T00:00:00.000Z");
 // Delivered late: it occurred before the first push, but was stored 20 days after it.
 const latePush = githubPush("late-push", "2026-01-01T00:00:00.000Z");
 const nextPush = githubPush("next-push", "2026-02-01T00:00:00.000Z");
-
-type ReplayedOperation = { op: string; table: string; externalId?: string; externalIds?: string[] };
-
-/** Everything a browser opening the organization for the first time downloads. */
-async function replayOutboxOperations(ctx: BackofficeScenarioContext) {
-  const automations = new BackofficeKernel(ctx.runtime.services).scoped(
-    "AUTOMATIONS",
-    orgScope,
-    ctx.runtime.objects.automations,
-  );
-  const operations: ReplayedOperation[] = [];
-  let afterVersionstamp: string | null = null;
-  for (;;) {
-    const url = new URL("http://scenario.local/api/automations/_internal/outbox?limit=50");
-    if (afterVersionstamp !== null) {
-      url.searchParams.set("afterVersionstamp", afterVersionstamp);
-    }
-    const response = await automations.http.fetch(new Request(url));
-    assert.equal(response.status, 200);
-    const entries = (await response.json()) as {
-      versionstamp: string;
-      payload: { json: { operations: ReplayedOperation[] } };
-    }[];
-    if (entries.length === 0) {
-      return operations;
-    }
-    operations.push(...entries.flatMap((entry) => entry.payload.json.operations));
-    afterVersionstamp = entries.at(-1)!.versionstamp;
-  }
-}
 
 /** What the organization's browser shows of its events, their routes, and Activity. */
 async function stored(ctx: BackofficeScenarioContext) {
@@ -177,7 +150,7 @@ test("events expire 30 days after they were stored, with their routes and sync h
             ]);
             expect(activity).toEqual([latePush.id, nextPush.id].sort());
 
-            const operations = await replayOutboxOperations(ctx);
+            const operations = await replayAutomationOutbox(ctx, orgScope);
             const expiredIds = new Set(
               operations
                 .filter(({ op }) => op === "truncate")
