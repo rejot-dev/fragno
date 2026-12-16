@@ -6,6 +6,10 @@
       "permission": "read"
     },
     {
+      "namespace": "events",
+      "permission": "emit"
+    },
+    {
       "namespace": "integrations",
       "permission": "read"
     },
@@ -310,6 +314,105 @@
       },
       "keyPath": null,
       "enabled": true
+    },
+    {
+      "source": "google-meet",
+      "eventType": "booking.slots_published",
+      "label": "Booking slots published",
+      "description": "The free slots the booking site offers, as the hourly refresh found them in Google Calendar. The site reads the latest.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slotMinutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": ["calendarId", "timeZone", "slotMinutes", "slots"],
+        "additionalProperties": false
+      },
+      "example": {
+        "calendarId": "primary",
+        "timeZone": "Europe/Amsterdam",
+        "slotMinutes": 30,
+        "slots": [1799830800000, 1799832600000]
+      },
+      "keyPath": "$.calendarId",
+      "enabled": true
+    },
+    {
+      "source": "google-meet",
+      "eventType": "booking.slot_taken",
+      "label": "Booking slot taken",
+      "description": "A start the booking site booked since the slots were last published, which the site hides until the next refresh.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "integer"
+          }
+        },
+        "required": ["startsAt"],
+        "additionalProperties": false
+      },
+      "example": {
+        "startsAt": 1799830800000
+      },
+      "keyPath": "$.startsAt",
+      "enabled": true
+    },
+    {
+      "source": "google-meet",
+      "eventType": "booking.answered",
+      "label": "Booking answered",
+      "description": "How a booking site request went, which the site shows its visitor: booked with its time and Meet link, refused, or failed.",
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["booked", "slot_taken", "email_has_booking", "failed"]
+          },
+          "startsAt": {
+            "type": ["integer", "null"]
+          },
+          "endsAt": {
+            "type": ["integer", "null"]
+          },
+          "meetUrl": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["requestId", "outcome", "startsAt", "endsAt", "meetUrl"],
+        "additionalProperties": false
+      },
+      "example": {
+        "requestId": "00000000-0000-4000-8000-000000000000",
+        "outcome": "booked",
+        "startsAt": 1799830800000,
+        "endsAt": 1799832600000,
+        "meetUrl": "https://meet.google.com/abc-defg-hij"
+      },
+      "keyPath": "$.requestId",
+      "enabled": true
     }
   ],
   "routes": [
@@ -507,6 +610,10 @@
               "permission": "read"
             },
             {
+              "namespace": "events",
+              "permission": "emit"
+            },
+            {
               "namespace": "packages",
               "permission": "read"
             },
@@ -558,6 +665,10 @@
             {
               "namespace": "connections",
               "permission": "read"
+            },
+            {
+              "namespace": "events",
+              "permission": "emit"
             },
             {
               "namespace": "packages",

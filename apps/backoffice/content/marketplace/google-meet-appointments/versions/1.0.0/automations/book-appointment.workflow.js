@@ -1,4 +1,5 @@
-import { BOOKING_EMAIL_KEY_PREFIX } from "./booking-keys.js";
+import { tellSite } from "./booking-events.js";
+import { BOOKING_ANSWERED, BOOKING_EMAIL_KEY_PREFIX, SLOT_TAKEN } from "./booking-keys.js";
 import { readBookingHours } from "./booking.js";
 import {
   CALENDAR_STEP_RETRIES,
@@ -34,6 +35,47 @@ import {
  */
 export default defineWorkflow({ name: "google-meet-book-appointment" }, async (event, step) => {
   const request = /** @type {WorkflowEvent<BookingRequest>} */ (event).payload;
+  // The site learns the answer from an event, as it reads no runs: a run that fails answers too.
+  /** @type {{ outcome: string; calendarEventId?: string; startsAt?: number; endsAt?: number; meetUrl?: string | null }} */
+  let answer;
+  try {
+    answer = await book(event, step, request);
+  } catch (error) {
+    await step.do("answer the visitor", async () => {
+      await tellSite(
+        BOOKING_ANSWERED,
+        { requestId: event.id, outcome: "failed", startsAt: null, endsAt: null, meetUrl: null },
+        `${BOOKING_ANSWERED}:${event.id}`,
+        null,
+      );
+    });
+    throw error;
+  }
+  await step.do("answer the visitor", async () => {
+    await tellSite(
+      BOOKING_ANSWERED,
+      {
+        requestId: event.id,
+        outcome: answer.outcome,
+        startsAt: answer.startsAt ?? null,
+        endsAt: answer.endsAt ?? null,
+        meetUrl: answer.meetUrl ?? null,
+      },
+      `${BOOKING_ANSWERED}:${event.id}`,
+      null,
+    );
+  });
+  return answer;
+});
+
+/**
+ * Books the request's slot, or answers why not.
+ *
+ * @param {WorkflowEvent<unknown>} event
+ * @param {WorkflowStep} step
+ * @param {BookingRequest} request
+ */
+async function book(event, step, request) {
   const now = event.timestamp.getTime();
 
   const hours = await step.do("read booking hours", readBookingHours);
@@ -109,6 +151,11 @@ export default defineWorkflow({ name: "google-meet-book-appointment" }, async (e
     return { outcome };
   }
 
+  // The site hides the start at once, before the next refresh publishes slots without it.
+  await step.do("take the slot", async () => {
+    await tellSite(SLOT_TAKEN, { startsAt: request.startsAt }, `${SLOT_TAKEN}:${event.id}`, null);
+  });
+
   const invited = await step.do(
     "invite the visitor",
     CALENDAR_STEP_RETRIES,
@@ -136,7 +183,7 @@ export default defineWorkflow({ name: "google-meet-book-appointment" }, async (e
     endsAt,
     meetUrl: appointment.meetUrl,
   };
-});
+}
 
 /** The calendar's uncancelled events the query names, each occurrence of a series on its own. */
 async function listEvents(

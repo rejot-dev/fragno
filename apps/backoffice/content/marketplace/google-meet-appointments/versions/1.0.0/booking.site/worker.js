@@ -1,10 +1,13 @@
 import {
-  BOOKING_EMAIL_KEY_PREFIX,
-  BOOKING_RUN_PREFIX,
-  BOOKING_SLOTS_KEY,
+  BOOKING_ANSWERED,
+  BOOKING_EVENT_SOURCE,
+  SLOT_TAKEN,
+  SLOTS_PUBLISHED,
 } from "../automations/booking-keys.js";
 
-// Anyone on the internet calls these routes: each answers only what the booking page shows.
+// Anyone on the internet calls these routes: each answers only what the booking page shows. They
+// read only what the workflows tell the site, as event state of the package's own source, which
+// holds no visitor's details.
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
@@ -21,21 +24,26 @@ async function emailKeyOf(/** @type {string} */ email) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** The slots visitors may book now: the last sync's, less those booked since and those begun. */
+/** The slots visitors may book now: the last published, less those taken since and those begun. */
 async function bookableSlots(/** @type {any} */ sql) {
-  const [published] = await sql`SELECT value FROM kv_store WHERE key = ${BOOKING_SLOTS_KEY}`;
+  const [published] = await sql`SELECT payload ->> '$.timeZone' AS timeZone,
+      payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.slots' AS slots, occurredAt
+    FROM event_state
+    WHERE source = ${BOOKING_EVENT_SOURCE} AND eventType = ${SLOTS_PUBLISHED}
+    ORDER BY occurredAt DESC LIMIT 1`;
   if (published === undefined) {
     return null;
   }
-  const { timeZone, slotMinutes, slots } = JSON.parse(published.value);
-  const bookings = await sql`SELECT value FROM kv_store
-    WHERE key >= ${BOOKING_EMAIL_KEY_PREFIX} AND key < ${`${BOOKING_EMAIL_KEY_PREFIX}￿`}`;
-  const booked = new Set(bookings.map((/** @type {any} */ row) => JSON.parse(row.value).startsAt));
+  // Starts taken before the slots were published were busy in the calendar already.
+  const taken = await sql`SELECT payload ->> '$.startsAt' AS startsAt FROM event_state
+    WHERE source = ${BOOKING_EVENT_SOURCE} AND eventType = ${SLOT_TAKEN}
+      AND occurredAt > ${published.occurredAt}`;
+  const booked = new Set(taken.map((/** @type {any} */ row) => Number(row.startsAt)));
   const now = Date.now();
   return {
-    timeZone,
-    slotMinutes,
-    slots: slots.filter(
+    timeZone: published.timeZone,
+    slotMinutes: Number(published.slotMinutes),
+    slots: JSON.parse(published.slots).filter(
       (/** @type {number} */ startsAt) => startsAt > now && !booked.has(startsAt),
     ),
   };
@@ -82,13 +90,9 @@ async function requestBooking(/** @type {Request} */ request, /** @type {any} */
   if (!available?.slots.includes(body?.startsAt)) {
     return json({ outcome: "slot_taken" }, 409);
   }
+  // Whether the email already has a call ahead is the booking workflow's to answer, so the page
+  // tells no one which addresses have booked.
   const emailKey = await emailKeyOf(email);
-  // The booking workflow decides; this spares a visitor with a booking ahead the wait.
-  const [kept] = await env.DATA.sql`SELECT value FROM kv_store
-    WHERE key = ${`${BOOKING_EMAIL_KEY_PREFIX}${emailKey}`}`;
-  if (kept !== undefined && JSON.parse(kept.value).endsAt > Date.now()) {
-    return json({ outcome: "email_has_booking" }, 409);
-  }
   const { eventId } = await env.DATA.fire({
     type: "booking.requested",
     payload: {
@@ -105,26 +109,24 @@ async function requestBooking(/** @type {Request} */ request, /** @type {any} */
   return json({ requestId: eventId }, 202);
 }
 
-/** How the visitor's request went, once its booking run has answered it. */
+/** How the visitor's request went, once its booking workflow has answered it. */
 async function bookingStatus(/** @type {any} */ sql, /** @type {string} */ requestId) {
-  const [run] = await sql`SELECT status, output ->> '$.outcome' AS outcome,
-      output ->> '$.startsAt' AS startsAt, output ->> '$.endsAt' AS endsAt,
-      output ->> '$.meetUrl' AS meetUrl
-    FROM runs WHERE instanceId = ${`${BOOKING_RUN_PREFIX}${requestId}`}`;
-  if (run === undefined || run.status === "active" || run.status === "waiting") {
+  const [answer] = await sql`SELECT payload ->> '$.outcome' AS outcome,
+      payload ->> '$.startsAt' AS startsAt, payload ->> '$.endsAt' AS endsAt,
+      payload ->> '$.meetUrl' AS meetUrl
+    FROM event_state
+    WHERE source = ${BOOKING_EVENT_SOURCE} AND eventType = ${BOOKING_ANSWERED} AND key = ${requestId}`;
+  if (answer === undefined) {
     return { outcome: "pending" };
   }
-  if (run.status !== "complete") {
-    return { outcome: "failed" };
-  }
-  return run.outcome === "booked"
+  return answer.outcome === "booked"
     ? {
         outcome: "booked",
-        startsAt: Number(run.startsAt),
-        endsAt: Number(run.endsAt),
-        meetUrl: run.meetUrl,
+        startsAt: Number(answer.startsAt),
+        endsAt: Number(answer.endsAt),
+        meetUrl: answer.meetUrl,
       }
-    : { outcome: run.outcome };
+    : { outcome: answer.outcome };
 }
 
 export default {

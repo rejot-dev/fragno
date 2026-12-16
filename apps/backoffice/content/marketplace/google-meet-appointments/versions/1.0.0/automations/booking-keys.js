@@ -3,11 +3,24 @@
 /** The opening hours the person sets, as the skill describes. */
 export const BOOKING_HOURS_KEY = "google-meet/booking/hours";
 
-/** The free slots the sync last found, as `{ timeZone, slotMinutes, slots: startsAt[] }`. */
-export const BOOKING_SLOTS_KEY = "google-meet/booking/slots";
-
-/** Each visitor's latest booking, by the SHA-256 of their email address in lowercase. */
+/**
+ * Each visitor's latest booking, by the SHA-256 of their email address in lowercase. Only the
+ * workflows read it: it names the visitor's event, which the site has no need to see.
+ */
 export const BOOKING_EMAIL_KEY_PREFIX = "google-meet/booking/emails/";
 
-/** The booking route names each request's run with this prefix and the request's event ID. */
-export const BOOKING_RUN_PREFIX = "google-meet-booking-";
+/**
+ * The source of what the workflows tell the booking site. The site reads each type's latest event
+ * per key from the workspace's event state, and nothing else, so the payloads hold only what the
+ * page shows: slot times, outcomes, and Meet links, never a visitor's details.
+ */
+export const BOOKING_EVENT_SOURCE = "google-meet";
+
+/** The free slots the sync found, as `{ calendarId, timeZone, slotMinutes, slots: startsAt[] }`. */
+export const SLOTS_PUBLISHED = "booking.slots_published";
+
+/** A start the booking workflow booked since the slots were published, as `{ startsAt }`. */
+export const SLOT_TAKEN = "booking.slot_taken";
+
+/** How a visitor's request went, as `{ requestId, outcome, startsAt, endsAt, meetUrl }`. */
+export const BOOKING_ANSWERED = "booking.answered";

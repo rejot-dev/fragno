@@ -10,31 +10,33 @@ flowchart LR
   subgraph Google["Google Calendar (through the connector)"]
     EV["Events<br/>source of truth for appointments"]
   end
-  subgraph Store["Workspace store (kv_store)"]
+  subgraph Store["Workspace store (workflows only)"]
     H["google-meet/booking/hours"]
-    S["google-meet/booking/slots"]
     B["google-meet/booking/emails/EMAIL_KEY"]
+  end
+  subgraph State["Event state (what the site reads)"]
+    P["google-meet booking.slots_published"]
+    T["google-meet booking.slot_taken"]
+    A["google-meet booking.answered"]
   end
   subgraph Install["Package installation"]
     C["settings.calendarConnectionId"]
   end
-  subgraph Automations["Automations"]
-    E["Events: google-meet/*, site:…/booking.site"]
-    R["Runs: google-meet-*-EVENT_ID"]
-  end
 ```
 
-| Data                       | Owner and source of truth   | Lifetime                              |
-| -------------------------- | --------------------------- | ------------------------------------- |
-| Calendar events            | Google Calendar             | Until deleted or cancelled in Google  |
-| Opening hours              | Store, written by the agent | Until the person changes them         |
-| Free slots                 | Store, derived by the sync  | Replaced on every sync                |
-| Bookings by email          | Store, a cache of Google    | Until the call ends or its event goes |
-| Calendar connection        | Installation settings       | Until the package is installed again  |
-| Requests and their results | Automation events and runs  | As Automations keeps events and runs  |
+| Data                | Where                                | Written by             | Read by     |
+| ------------------- | ------------------------------------ | ---------------------- | ----------- |
+| Calendar events     | Google Calendar, the source of truth | Workflows              | Workflows   |
+| Opening hours       | Store                                | The agent              | Workflows   |
+| Bookings by email   | Store, a cache of Google             | Booking workflow, sync | Workflows   |
+| Published slots     | Event state                          | Sync                   | Site Worker |
+| Taken slots         | Event state                          | Booking workflow       | Site Worker |
+| Booking answers     | Event state                          | Booking workflow       | Site Worker |
+| Calendar connection | Installation settings                | Install workflow       | Workflows   |
 
-Google Calendar is the source of truth for appointments. The store keeps only what the public site
-must read without calling Google, and the sync brings it back in line with Google.
+The split is deliberate. The public site reads only event state of the package's own source, whose
+payloads hold slot times, outcomes, and Meet links: never a visitor's name, email, or notes. What
+only the workflows need, such as which email booked which event, stays in the store.
 
 ## Data models
 
@@ -76,19 +78,6 @@ The person's Google Calendar connection through Leyway's connector (service `goo
 - **Read** by the sync and by the booking workflow (`readBookingHours` in `automations/booking.js`,
   inside a step, so replays reuse the value).
 
-### Store: `google-meet/booking/slots`
-
-```json
-{ "timeZone": "Europe/Amsterdam", "slotMinutes": 30, "slots": [1797408000000, 1797409800000] }
-```
-
-`slots` are start instants in milliseconds since the epoch: the opening hours' slots, from now plus
-`noticeHours` to `daysAhead` days ahead, less every slot that overlaps a busy time.
-
-- **Written** only by `automations/sync-booking-slots.workflow.js`, replacing the whole value.
-- **Read** by the site's Worker (`booking.site/worker.js`) with `env.DATA.sql` on `kv_store`, on
-  every `GET /api/slots` and `POST /api/bookings`.
-
 ### Store: `google-meet/booking/emails/<emailKey>`
 
 ```json
@@ -96,15 +85,31 @@ The person's Google Calendar connection through Leyway's connector (service `goo
 ```
 
 `emailKey` is the SHA-256 of the visitor's email address in lowercase, in hex. One record per email
-holds that visitor's latest booking, so the store names no visitor in its keys.
+holds that visitor's latest booking. Only the workflows read it.
 
 - **Written** by `automations/book-appointment.workflow.js` (step `record the booking`) after it has
   invited the visitor.
 - **Updated or deleted** by the sync (step `reconcile bookings`): it reads each record's event from
   Google, records its current times when someone moved it, and deletes the record when the event is
   gone, cancelled, no longer the visitor's, or over.
-- **Read** by the Worker: all records, to hide booked starts from the slots, and one, by key, to
-  refuse an email that already has a call ahead.
+
+### Event state: what the site reads
+
+The workflows fire these events with `events.fire` (`tellSite` in `automations/booking-events.js`),
+source `google-meet`, each with an idempotency key so a retried step fires nothing more.
+`event_state` keeps each type's latest event per key.
+
+| Type                      | Key          | Payload                                             | Fired by                                    |
+| ------------------------- | ------------ | --------------------------------------------------- | ------------------------------------------- |
+| `booking.slots_published` | `calendarId` | `{ calendarId, timeZone, slotMinutes, slots }`      | Sync, step `publish free slots`             |
+| `booking.slot_taken`      | `startsAt`   | `{ startsAt }`                                      | Booking workflow, step `take the slot`      |
+| `booking.answered`        | `requestId`  | `{ requestId, outcome, startsAt, endsAt, meetUrl }` | Booking workflow, step `answer the visitor` |
+
+- `slots` are start instants in milliseconds since the epoch: the opening hours' slots, from now
+  plus `noticeHours` to `daysAhead` days ahead, less every slot that overlaps a busy time.
+- A published list is dated (`occurredAt`) when the sync read the busy times, not when it fired.
+- `outcome` is `booked`, `slot_taken`, `email_has_booking`, or `failed`. A booking run that errors
+  still answers, with `failed`; times and link are null unless booked.
 
 ### Google Calendar events
 
@@ -129,7 +134,7 @@ HTTP status reaches it only in the error message, as `provider_error (HTTP 404)`
 gateway failures throw an error the step retries; any other status ends the run, carrying the status
 in `googleStatus`.
 
-### Events and runs
+### Requests and runs
 
 | Source                     | Type                                     | Payload                                                                                             | Run                                |
 | -------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------- |
@@ -146,26 +151,22 @@ A run's output is its result:
   `calendarEventId`, `status`, `meetUrl`, `eventUrl`, `startsAt`, `endsAt` (milliseconds since the
   epoch), `attendeeEmails`.
 - **Cancel:** `calendarId` and `calendarEventId`.
-- **Booking:** `{ outcome: "booked", calendarEventId, startsAt, endsAt, meetUrl }`, or
-  `{ outcome: "slot_taken" }` or `{ outcome: "email_has_booking" }`.
+- **Booking:** the answer it fires as `booking.answered`, with the `calendarEventId`.
 - **Sync:** `{ slots, forgotten }`, counts for monitoring.
 
-The site's Worker reads a booking run's status and output from the `runs` relation by its instance
-ID, to answer `GET /api/bookings/<requestId>`.
+`booking.requested` carries the visitor's details, which the booking workflow needs; the site fires
+it and never reads it back.
 
 ## Access patterns
 
-| Component                               | Reads                                                       | Writes                                                      |
-| --------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------- |
-| Install workflow                        | `integrations.discover`, `integrations.get`                 | Installation settings                                       |
-| Schedule, reschedule, attendees, cancel | Installation settings; Google events                        | Google events                                               |
-| Booking workflow                        | Settings, hours; Google events in the slot and by email key | Google events; `emails/<emailKey>`                          |
-| Sync workflow                           | Settings, hours, every `emails/*`; Google events, free/busy | `emails/*` (update, delete); `slots`                        |
-| Site Worker (public)                    | `slots`, `emails/*`, booking runs (SQL, read-only)          | Fires `booking.requested`; never writes the store or Google |
-| Agent (skill)                           | Installation, runs                                          | `hours`; fires `google-meet` requests; triggers the sync    |
-
-The public Worker writes nothing but events: everything a visitor causes passes through the booking
-route, which acts with the route's grants on the installation's connection only.
+| Component                               | Reads                                                       | Writes                                                             |
+| --------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| Install workflow                        | `integrations.discover`, `integrations.get`                 | Installation settings                                              |
+| Schedule, reschedule, attendees, cancel | Installation settings; Google events                        | Google events                                                      |
+| Booking workflow                        | Settings, hours; Google events in the slot and by email key | Google events; `emails/<emailKey>`; fires `slot_taken`, `answered` |
+| Sync workflow                           | Settings, hours, every `emails/*`; Google events, free/busy | `emails/*` (update, delete); fires `slots_published`               |
+| Site Worker (public)                    | Event state of `google-meet` `booking.*` (SQL, read-only)   | Fires `booking.requested`; never writes the store or Google        |
+| Agent (skill)                           | Installation, runs                                          | `hours`; fires `google-meet` requests; triggers the sync           |
 
 ### Booking a slot
 
@@ -177,13 +178,14 @@ sequenceDiagram
   autonumber
   participant V as Visitor's page
   participant W as Site Worker
-  participant St as Store
+  participant S as Event state
   participant B as Booking workflow
+  participant St as Store
   participant G as Google Calendar
 
   V->>W: POST /api/bookings
-  W->>St: read slots and emails/EMAIL_KEY
-  W-->>V: 409 slot_taken or email_has_booking (fast refusal)
+  W->>S: latest slots_published, slot_taken since then
+  W-->>V: 409 slot_taken when the start is not bookable
   W->>B: fire booking.requested (202, requestId)
   B->>St: read hours
   B->>G: list_events by leywayRequest (a retry finds its claim)
@@ -191,21 +193,22 @@ sequenceDiagram
   B->>G: list_events in the slot, and by bookingEmailKey from now
   alt an earlier claim holds the slot or the email
     B->>G: delete_event, sendUpdates none
-    B-->>V: run output slot_taken or email_has_booking
   else this claim is first
+    B->>S: fire booking.slot_taken
     B->>G: patch_event attendees = visitor, sendUpdates all
     B->>G: get_event until the Meet link exists
     B->>St: set emails/EMAIL_KEY
-    B-->>V: run output booked, with the Meet link
   end
+  B->>S: fire booking.answered (also failed, when the run errors)
   V->>W: GET /api/bookings/REQUEST_ID (polls)
-  W->>St: read the run from runs
+  W->>S: booking.answered for the request
 ```
 
 "Earlier" means an earlier `created`, the event ID breaking ties, so two claims that see each other
 agree which won. Free (`transparent`) events never block a slot. A claim that loses to one rival may
 already have made another lose, so in rare races nobody books and the visitor asks again; no slot or
-email is ever booked twice.
+email is ever booked twice. The page tells a visitor that an address has a call only through the
+workflow's answer to their own request, so it reveals no one's bookings up front.
 
 ### Refreshing slots and reconciling bookings
 
@@ -216,6 +219,7 @@ sequenceDiagram
   participant Y as Sync workflow
   participant St as Store
   participant G as Google Calendar
+  participant S as Event state
 
   T->>Y: start
   Y->>St: read hours
@@ -227,8 +231,8 @@ sequenceDiagram
       Y->>St: set the record's new startsAt and endsAt
     end
   end
-  Y->>G: free_busy_query from now to daysAhead + 1 days
-  Y->>St: set slots = opening hours less busy times
+  Y->>G: free_busy_query from now to daysAhead + 1 days, noting when it asked
+  Y->>S: fire slots_published, dated when it asked
 ```
 
 Records are read one at a time, which keeps the refresh within Google's rate limits; bookings end
@@ -236,62 +240,67 @@ within `daysAhead` days, so they stay few (the sync reads at most 500).
 
 ### What the site shows between refreshes
 
-The Worker computes bookable slots on each request: the last published `slots`, less any start an
-`emails/*` record holds, less starts that have begun. So:
+The Worker computes bookable slots on each request: the latest `slots_published`, less every start a
+`slot_taken` fired after it holds, less starts that have begun. Starts taken before the slots were
+published were busy in Google already. Dating the published slots when the sync asked Google, not
+when it fired, covers a booking made while the sync ran. So:
 
-- **A booking on the page** hides its slot as soon as its record is written, before any refresh.
+- **A booking on the page** hides its slot as soon as it wins, before any refresh.
 - **An event added in Google Calendar** hides its slots at the next refresh, within the hour. A
   visitor who picks such a slot meanwhile loses to it in the booking workflow, which checks the
   calendar itself.
 - **New opening hours** take effect when the agent triggers the sync, right after storing them.
-- **A booking moved or cancelled in Google** is reconciled at the next refresh.
+- **A booking cancelled in Google** frees its slot at the next refresh.
 
 ## Queries
 
 Every read and write the package performs, as the code runs it.
 
-### Site Worker: SQL over the workspace's data
+### Site Worker: SQL over event state
 
 The public Worker (`booking.site/worker.js`) reads with `env.DATA.sql`, which runs one `SELECT` over
 the copy of the workspace's automation data that sites read. Each `${value}` binds as a parameter.
-These are its only four queries:
+These are its only three queries:
 
 ```sql
--- GET /api/slots and POST /api/bookings: the free slots the last sync published.
-SELECT value FROM kv_store WHERE key = ${"google-meet/booking/slots"}
+-- GET /api/slots and POST /api/bookings: the latest published slots.
+SELECT payload ->> '$.timeZone' AS timeZone,
+    payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.slots' AS slots, occurredAt
+  FROM event_state
+  WHERE source = ${"google-meet"} AND eventType = ${"booking.slots_published"}
+  ORDER BY occurredAt DESC LIMIT 1
 
--- GET /api/slots and POST /api/bookings: every visitor's booking, to hide booked starts.
--- The range is the key prefix: from the prefix up to it followed by U+FFFF.
-SELECT value FROM kv_store
-  WHERE key >= ${"google-meet/booking/emails/"} AND key < ${"google-meet/booking/emails/\uFFFF"}
+-- GET /api/slots and POST /api/bookings: starts taken since those slots were published.
+SELECT payload ->> '$.startsAt' AS startsAt FROM event_state
+  WHERE source = ${"google-meet"} AND eventType = ${"booking.slot_taken"}
+    AND occurredAt > ${published.occurredAt}
 
--- POST /api/bookings: whether this email already has a call ahead (fast refusal).
-SELECT value FROM kv_store WHERE key = ${`google-meet/booking/emails/${emailKey}`}
-
--- GET /api/bookings/<requestId>: how the visitor's booking run went.
-SELECT status, output ->> '$.outcome' AS outcome,
-    output ->> '$.startsAt' AS startsAt, output ->> '$.endsAt' AS endsAt,
-    output ->> '$.meetUrl' AS meetUrl
-  FROM runs WHERE instanceId = ${`google-meet-booking-${requestId}`}
+-- GET /api/bookings/<requestId>: how the visitor's request went.
+SELECT payload ->> '$.outcome' AS outcome,
+    payload ->> '$.startsAt' AS startsAt, payload ->> '$.endsAt' AS endsAt,
+    payload ->> '$.meetUrl' AS meetUrl
+  FROM event_state
+  WHERE source = ${"google-meet"} AND eventType = ${"booking.answered"} AND key = ${requestId}
 ```
 
-What each returns to the visitor:
+What each route returns to the visitor:
 
 | Route                    | Returns                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------- |
 | `GET /api/slots`         | `timeZone`, `slotMinutes`, and the bookable starts.                                               |
-| `POST /api/bookings`     | `slot_taken`, `email_has_booking`, a validation error, or a `requestId`.                          |
+| `POST /api/bookings`     | `slot_taken`, a validation error, or a `requestId`.                                               |
 | `GET /api/bookings/<id>` | `pending`, `failed`, `slot_taken`, `email_has_booking`, or `booked` with its times and Meet link. |
 
-The queries name fixed keys and relations; a visitor supplies only the email, hashed before it
-binds, and the request ID, which binds as a value. Nothing a visitor sends becomes SQL.
+The queries name a fixed source and fixed types; a visitor supplies only the request ID, which binds
+as a value. Nothing a visitor sends becomes SQL, and none of these rows holds a visitor's details.
 
-**What the binding allows, beyond these queries.** `env.DATA.sql` is not limited to the package's
-keys or runs: any `SELECT` over the page relations runs, so a Worker could read every store key,
-every run's input and output (a booking run's input holds the visitor's name, email, and notes),
-every event's payload, and the workspace's connections, agents, and routes. Only the Worker's own
-code keeps it to the four queries above, and building the site requires read permission on all of
-that data.
+**What the binding allows, beyond these queries.** `env.DATA.sql` is not limited to these event
+types: any `SELECT` over the page relations runs, so a Worker could read every store key, every
+run's input and output (a booking run's input holds the visitor's name, email, and notes), every
+event's payload, and the workspace's connections, agents, and routes. Only the Worker's own code
+keeps it to the three queries above, and building the site requires read permission on all of that
+data. A site data declaration, naming the event source and types a site reads, would let the
+platform enforce what this package keeps to.
 
 ### Workflows: store calls
 
@@ -301,9 +310,37 @@ that data.
 | `store.list({ prefix: "google-meet/booking/emails/", limit: 500 })` | Sync, `reconcile bookings`           | Every booking to reconcile.            |
 | `store.set({ key: "google-meet/booking/emails/<emailKey>", … })`    | Booking, `record the booking`; sync  | A new booking, or a moved one's times. |
 | `store.delete({ key: "google-meet/booking/emails/<emailKey>" })`    | Sync, `reconcile bookings`           | A booking that is over or gone.        |
-| `store.set({ key: "google-meet/booking/slots", … })`                | Sync, `publish free slots`           | The free slots.                        |
 
 Every `store.set` carries `description` and `category: ["google-meet", "booking"]`.
+
+### Workflows: events fired
+
+```js
+// Sync: the free slots, dated when it asked Google for the busy times.
+events.fire({
+  source: "google-meet",
+  eventType: "booking.slots_published",
+  payload: { calendarId, timeZone, slotMinutes, slots },
+  idempotencyKey: `booking.slots_published:${runEventId}`,
+  occurredAt: busyTimesReadAt,
+});
+
+// Booking workflow: a start it won, before inviting the visitor.
+events.fire({
+  source: "google-meet",
+  eventType: "booking.slot_taken",
+  payload: { startsAt },
+  idempotencyKey: `booking.slot_taken:${requestId}`,
+});
+
+// Booking workflow: how the request went, also when the run fails.
+events.fire({
+  source: "google-meet",
+  eventType: "booking.answered",
+  payload: { requestId, outcome, startsAt, endsAt, meetUrl },
+  idempotencyKey: `booking.answered:${requestId}`,
+});
+```
 
 ### Workflows: Google Calendar lookups
 
@@ -349,6 +386,7 @@ data models above.
 | `delete_event`   | The connector answers success for an event already gone.                                                                          |
 | Attendee changes | Read then write in one step; the connector cannot make the write conditional, so an attendee someone adds in between can be lost. |
 | Store writes     | Whole values by key; the same step writes the same value again.                                                                   |
+| Events fired     | Each carries an idempotency key, so a step retried after a lost answer fires nothing more.                                        |
 
 Calendar steps retry five times with exponential backoff from 10 seconds (`CALENDAR_STEP_RETRIES`).
 An error named `NonRetryableError` ends the run at once.

@@ -41,6 +41,7 @@ const INSTALLATION_ROOT = "/workspace/google-meet";
 const SITE_PATH = `${INSTALLATION_ROOT}/booking.site`;
 const PERMISSIONS = [
   "connections.read",
+  "events.emit",
   "integrations.read",
   "integrations.execute",
   "packages.read",
@@ -825,16 +826,36 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             attendees: [{ email: "Ada@Example.com" }],
           });
         }),
-        then.assert("the site hides the booked slot and refuses Ada's email", async (ctx) => {
+        then.assert("the site hides the booked slot at once", async (ctx) => {
+          // Before any refresh: the booking's taken start hides it.
           await expect
             .poll(async () => (await visit(ctx, "/api/slots")).json?.slots)
             .not.toContain(ctx.vars.slots[0]);
-          const again = await visit(ctx, "/api/bookings", {
-            ...ada,
-            email: "ada@example.com",
-            startsAt: ctx.vars.slots[1],
-          });
-          expect(again).toEqual({ status: 409, json: { outcome: "email_has_booking" } });
+        }),
+        then.assert(
+          "Ada's email asks again, and the page tells no one until the booking answers",
+          async (ctx) => {
+            const again = await visit(ctx, "/api/bookings", {
+              ...ada,
+              email: "ada@example.com",
+              startsAt: ctx.vars.slots[1],
+            });
+            // The page accepts it like any request: it reveals no address's bookings.
+            assert.equal(again.status, 202);
+            ctx.vars.requests = [(again.json as { requestId: string }).requestId];
+          },
+        ),
+        runner.drain(),
+        when.time.advance("10 seconds"),
+        runner.drain(),
+        then.assert("the booking workflow refuses Ada's second call", async (ctx) => {
+          await expect
+            .poll(() => statusOf(ctx, ctx.vars.requests[0]!))
+            .toEqual({ outcome: "email_has_booking" });
+          // Its claim gave way, so the slot stays free.
+          expect(google.confirmed().filter((event) => event.summary.includes("Ada"))).toHaveLength(
+            1,
+          );
         }),
         then.assert(
           "Bob and Carol ask for one slot, and Dave for two, all at once",
@@ -863,7 +884,10 @@ test("visitors book free slots on the booking site, one upcoming call per email"
               .poll(() => outcomes(ctx, [dave!, daveAgain!]))
               .toEqual(["booked", "email_has_booking"]);
             expect(google.confirmed().map((event) => event.attendees?.length)).toEqual([1, 1, 1]);
-            const released = google.all().filter((event) => event.status === "cancelled");
+            // The race's two claims that gave way; Ada's second request released one before it.
+            const released = google
+              .all()
+              .filter((event) => event.status === "cancelled" && !event.summary.includes("Ada"));
             expect(released.map((event) => event.attendees)).toEqual([undefined, undefined]);
             expect(google.calls.filter((call) => call.input.sendUpdates === "all")).toHaveLength(3);
           },

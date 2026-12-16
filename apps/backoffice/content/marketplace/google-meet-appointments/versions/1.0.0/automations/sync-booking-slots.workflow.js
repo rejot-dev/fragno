@@ -1,4 +1,5 @@
-import { BOOKING_EMAIL_KEY_PREFIX, BOOKING_SLOTS_KEY } from "./booking-keys.js";
+import { tellSite } from "./booking-events.js";
+import { BOOKING_EMAIL_KEY_PREFIX, SLOTS_PUBLISHED } from "./booking-keys.js";
 import { currentBookingTimes, freeSlots, readBookingHours } from "./booking.js";
 import { CALENDAR_STEP_RETRIES, busyTimes } from "./google-calendar.js";
 
@@ -46,17 +47,28 @@ export default defineWorkflow({ name: "google-meet-sync-booking-slots" }, async 
     return count;
   });
 
-  const busy = await step.do("read busy times", CALENDAR_STEP_RETRIES, async () =>
-    busyTimes(hours.calendarId, now, now + (hours.daysAhead + 1) * DAY),
-  );
+  const { busy, readAt } = await step.do("read busy times", CALENDAR_STEP_RETRIES, async () => {
+    const readAt = Date.now();
+    return {
+      busy: await busyTimes(hours.calendarId, now, now + (hours.daysAhead + 1) * DAY),
+      readAt,
+    };
+  });
   const slots = freeSlots({ hours, busy, now });
+  // The slots are as Google answered when the step asked, so they are dated then: a start booked
+  // after it may be missing from the busy times, and the site still counts it as taken.
   await step.do("publish free slots", async () => {
-    await store.set({
-      key: BOOKING_SLOTS_KEY,
-      value: JSON.stringify({ timeZone: hours.timeZone, slotMinutes: hours.slotMinutes, slots }),
-      description: "Free appointment slots the booking site offers.",
-      category: ["google-meet", "booking"],
-    });
+    await tellSite(
+      SLOTS_PUBLISHED,
+      {
+        calendarId: hours.calendarId,
+        timeZone: hours.timeZone,
+        slotMinutes: hours.slotMinutes,
+        slots,
+      },
+      `${SLOTS_PUBLISHED}:${event.id}`,
+      readAt,
+    );
   });
   return { slots: slots.length, forgotten };
 });
