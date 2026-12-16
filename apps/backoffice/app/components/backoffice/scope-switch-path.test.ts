@@ -20,13 +20,6 @@ describe("scopeSwitchPath", () => {
     assert(scopeSwitchPath(pathname, projectScope) === expectedPath);
   });
 
-  test("lands the system scope on the computers index instead of a computer kind", () => {
-    assert(
-      scopeSwitchPath("/backoffice/computers/org/org-a/sandboxes/sbx-1", { kind: "system" }) ===
-        "/backoffice/computers/system/system",
-    );
-  });
-
   test("switches the scope used by the durable hooks inspector", () => {
     assert(
       scopeSwitchPath("/backoffice/internals/org/org-a/durable-hooks/api/hook-1", projectScope) ===

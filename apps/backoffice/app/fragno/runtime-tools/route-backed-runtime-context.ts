@@ -20,7 +20,6 @@ import {
 } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRootOwnerResolver } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
-import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
 import { backofficeStaticFileCollection } from "@/files/content/static";
 import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
 import {
@@ -47,7 +46,7 @@ import {
 } from "@/fragno/codemode/codemode-object-execute";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import {
-  createBackofficeSystemStateBackend,
+  createWorkspacelessStateBackend,
   type BackofficeStateBackend,
 } from "@/fragno/codemode/state-backend";
 import { readSavedWorkflowProgram } from "@/fragno/codemode/workflow-program";
@@ -302,16 +301,12 @@ const createRuntimeContext = ({
   const ledgerOwner = runtime.config.bindings.billing
     ? backofficeScopeRootOwner(execution.scope)
     : null;
-  const stateBackend =
-    execution.scope.kind === "system" || runtime.config.bindings.upload
-      ? createRuntimeStateBackend({ runtime, kernel, execution })
-      : undefined;
+  const stateBackend = runtime.config.bindings.upload
+    ? createRuntimeStateBackend({ runtime, kernel, execution })
+    : undefined;
   const javaScriptStateBackend =
     stateBackend ??
-    createBackofficeSystemStateBackend({
-      staticFileCollection: backofficeStaticFileCollection(),
-      systemFileCollection: createStaticFileCollection({}),
-    });
+    createWorkspacelessStateBackend({ staticFileCollection: backofficeStaticFileCollection() });
   const automationsObject = kernel.scoped(
     "AUTOMATIONS",
     execution.scope,
@@ -337,22 +332,21 @@ const createRuntimeContext = ({
     execution,
     backofficeKernel: kernel,
     stateBackend,
-    fileLinks:
-      runtime.config.bindings.upload && isBackofficeRoutableScope(execution.scope)
-        ? {
-            runtime: createFileLinkRuntime({
-              uploadObject: () => uploadObject().http,
-              scope: execution.scope,
-              origins:
-                runtime.config.docsPublicBaseUrl && runtime.config.sandboxBackofficeBaseUrl
-                  ? {
-                      public: runtime.config.docsPublicBaseUrl,
-                      sandbox: runtime.config.sandboxBackofficeBaseUrl,
-                    }
-                  : null,
-            }),
-          }
-        : null,
+    fileLinks: runtime.config.bindings.upload
+      ? {
+          runtime: createFileLinkRuntime({
+            uploadObject: () => uploadObject().http,
+            scope: execution.scope,
+            origins:
+              runtime.config.docsPublicBaseUrl && runtime.config.sandboxBackofficeBaseUrl
+                ? {
+                    public: runtime.config.docsPublicBaseUrl,
+                    sandbox: runtime.config.sandboxBackofficeBaseUrl,
+                  }
+                : null,
+          }),
+        }
+      : null,
     shares:
       runtime.config.bindings.upload &&
       runtime.config.bindings.auth &&
@@ -365,21 +359,17 @@ const createRuntimeContext = ({
             }),
           }
         : null,
-    blobs:
-      runtime.config.bindings.blobs &&
-      isBackofficeRoutableScope(execution.scope) &&
-      isBackofficeObjectAvailableInContext("BLOBS", execution.scope)
-        ? {
-            runtime: createBlobsRuntime({
-              object: () => kernel.scoped("BLOBS", execution.scope, runtime.objects.blobs).http,
-              shares: createAcceptedShares({
-                scope: execution.scope,
-                automationsFor: automationsOf,
-              }),
-              sharingObject: (scope) => kernel.scoped("BLOBS", scope, runtime.objects.blobs).http,
-            }),
-          }
-        : null,
+    blobs: runtime.config.bindings.blobs
+      ? {
+          runtime: createBlobsRuntime({
+            object: () => kernel.scoped("BLOBS", execution.scope, runtime.objects.blobs).http,
+            shares: isBackofficeRoutableScope(execution.scope)
+              ? createAcceptedShares({ scope: execution.scope, automationsFor: automationsOf })
+              : null,
+            sharingObject: (scope) => kernel.scoped("BLOBS", scope, runtime.objects.blobs).http,
+          }),
+        }
+      : null,
     // An installed app reads its own allocations in the ledger that paid for them.
     billing:
       runtime.config.bindings.billing && allocatingAppId && billingOwner
@@ -489,9 +479,9 @@ const createRuntimeContext = ({
           : undefined,
       });
     },
-    eventCatalog: isBackofficeRoutableScope(execution.scope)
-      ? { runtime: createEventCatalogRuntime({ objects: runtime.objects, kernel, execution }) }
-      : null,
+    eventCatalog: {
+      runtime: createEventCatalogRuntime({ objects: runtime.objects, kernel, execution }),
+    },
     automation: null,
     marketplace: runtime.config.bindings.marketplace
       ? {
@@ -795,26 +785,25 @@ const createRuntimeContext = ({
               runHistory: codemodeExecutor
                 ? createCodemodeRunHistory(execution, codemodeObject)
                 : null,
-              buildFile:
-                codemodeExecutor && execution.scope.kind !== "system"
-                  ? async (input) => {
-                      try {
-                        return await buildJavaScriptModuleFile({
-                          path: input.path,
-                          out: input.out,
-                          state: javaScriptStateBackend,
-                          codemode: codemodeRunner(),
-                        });
-                      } catch (error) {
-                        return {
-                          status: "rejected",
-                          path: input.path,
-                          outputPath: input.out,
-                          error: error instanceof Error ? error.message : String(error),
-                        };
-                      }
+              buildFile: codemodeExecutor
+                ? async (input) => {
+                    try {
+                      return await buildJavaScriptModuleFile({
+                        path: input.path,
+                        out: input.out,
+                        state: javaScriptStateBackend,
+                        codemode: codemodeRunner(),
+                      });
+                    } catch (error) {
+                      return {
+                        status: "rejected",
+                        path: input.path,
+                        outputPath: input.out,
+                        error: error instanceof Error ? error.message : String(error),
+                      };
                     }
-                  : null,
+                  }
+                : null,
             },
           }
         : null,

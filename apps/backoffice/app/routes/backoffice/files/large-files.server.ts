@@ -3,15 +3,11 @@ import type { RouterContextProvider } from "react-router";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import { isBackofficeForbiddenError } from "@/backoffice-runtime/kernel";
-import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { createBlobsRouteCaller, type BlobsRouteCaller } from "@/fragno/blobs-server";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
-
-/** Why a scope has no large files: none are configured, or the scope cannot hold them. */
-export type LargeFilesUnavailable = "not-configured" | "scope";
 
 /** The selected scope's large files, each operation authorized as the requesting person. */
 export type LargeFiles = {
@@ -32,13 +28,10 @@ export type LargeFilesFailure = { status: number; message: string };
 export function openLargeFiles(
   context: Readonly<RouterContextProvider>,
   execution: BackofficeExecutionContext,
-): { status: "available"; files: LargeFiles } | { status: LargeFilesUnavailable } {
+): { status: "available"; files: LargeFiles } | { status: "not-configured" } {
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
   if (!runtime.config.bindings.blobs) {
     return { status: "not-configured" };
-  }
-  if (!isBackofficeObjectAvailableInContext("BLOBS", execution.scope)) {
-    return { status: "scope" };
   }
 
   const blobs = () =>

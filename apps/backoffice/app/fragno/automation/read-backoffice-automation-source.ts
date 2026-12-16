@@ -1,14 +1,11 @@
-import { isBackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
-
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeConfig } from "@/backoffice-runtime/runtime-services";
-import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
 import { backofficeStaticFileCollection } from "@/files/content/static";
 import {
   createBackofficeStateBackend,
-  createBackofficeSystemStateBackend,
+  createWorkspacelessStateBackend,
 } from "@/fragno/codemode/state-backend";
 
 export async function readBackofficeAutomationSource({
@@ -25,19 +22,12 @@ export async function readBackofficeAutomationSource({
   path: string;
 }): Promise<string> {
   const staticFileCollection = backofficeStaticFileCollection();
-
-  if (execution.scope.kind === "system") {
-    return await createBackofficeSystemStateBackend({ staticFileCollection }).readFile(path);
+  if (!config.bindings.upload) {
+    return await createWorkspacelessStateBackend({ staticFileCollection }).readFile(path);
   }
-  if (!config.bindings.upload || !isBackofficeRoutableScope(execution.scope)) {
-    return await createBackofficeSystemStateBackend({
-      staticFileCollection,
-      systemFileCollection: createStaticFileCollection({}),
-    }).readFile(path);
-  }
-
   return await createBackofficeStateBackend({
     uploadObject: kernel.scoped("UPLOAD", execution.scope, objects.upload).http,
     staticFileCollection,
+    sharedFolders: null,
   }).readFile(path);
 }

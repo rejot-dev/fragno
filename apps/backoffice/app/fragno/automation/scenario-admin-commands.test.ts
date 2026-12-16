@@ -49,12 +49,36 @@ describe("system admin command scenarios", () => {
             const bash = await createSystemTerminalBash(ctx);
             const roots = await bash.exec("ls /", { cwd: "/" });
             assert.equal(roots.exitCode, 0, roots.stderr);
-            assert.deepEqual(roots.stdout.trim().split(/\s+/u), ["static", "system"]);
+            assert.deepEqual(roots.stdout.trim().split(/\s+/u), ["static", "workspace"]);
 
             const help = await bash.exec("admin.org.create --help");
 
             assert.equal(help.exitCode, 0, help.stderr);
             assert.match(help.stdout, /admin\.org\.create/u);
+          }),
+        ],
+      }),
+    );
+  });
+
+  test("keeps files in the system workspace across terminals", async () => {
+    await runBackofficeScenario(
+      defineBackofficeScenario({
+        objects: scenarioObjects,
+        name: "System terminal workspace files",
+        steps: ({ then }) => [
+          then.assert("one system terminal writes a file", async (ctx) => {
+            const bash = await createSystemTerminalBash(ctx);
+            const written = await bash.exec(
+              "mkdir -p /workspace/notes && echo 'audit done' > /workspace/notes/today.md",
+            );
+            assert.equal(written.exitCode, 0, written.stderr);
+          }),
+          then.assert("another system terminal reads it back", async (ctx) => {
+            const bash = await createSystemTerminalBash(ctx);
+            const read = await bash.exec("cat /workspace/notes/today.md");
+            assert.equal(read.exitCode, 0, read.stderr);
+            assert.equal(read.stdout, "audit done\n");
           }),
         ],
       }),

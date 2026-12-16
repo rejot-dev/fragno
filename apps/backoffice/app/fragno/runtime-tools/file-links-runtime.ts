@@ -1,6 +1,6 @@
 import { getStaticGlobPrefix } from "@fragno-dev/upload/text-index";
 import { FILE_ROOTS, pathBelowRoot, workspacePath } from "@leyway/api/v0/shared/file-system";
-import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { FileLink, FileLinkInput } from "@leyway/api/v0/state";
 import { z } from "zod";
 
@@ -50,7 +50,7 @@ export function createFileLinkRuntime({
   origins,
 }: {
   uploadObject: () => FetchCommands;
-  scope: BackofficeRoutableScope;
+  scope: BackofficeContextScope;
   origins: FileLinkOrigins | null;
 }): FileLinkRuntime {
   async function createLink(

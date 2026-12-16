@@ -8,11 +8,11 @@ import {
   backofficeRouteScopeFromResolvedScope,
   backofficeRuntimeScopeFromResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
-import type { BackofficeRoutableRouteScope } from "@/backoffice-runtime/route-scope";
+import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
 import type { SandboxRuntime } from "@/fragno/runtime-tools/families/sandbox-runtime";
 import type { SandboxInstanceRecord } from "@/fragno/sandbox-manager/contracts";
 import { isSandboxWorkspaceSnapshotResumable } from "@/fragno/sandbox-manager/workspace-snapshot";
-import { requireRoutableScopeSelection } from "@/layouts/backoffice-shell-request.server";
+import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 import { CLOUDFLARE_SANDBOX_PROVIDER } from "@/sandbox/contracts";
 import { parseSleepAfterInput } from "@/sandbox/sleep-after";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
@@ -25,15 +25,15 @@ import {
   type StartSandboxResult,
 } from "./sandbox-model";
 
-/** Opens the sandbox runtime of the route's scope; computers have no System scope. */
+/** Opens the sandbox runtime of the route's scope. */
 export async function requireScopedSandboxRuntime(
   context: Readonly<RouterContextProvider>,
 ): Promise<{
   sandboxRuntime: SandboxRuntime;
   listSandboxes: () => Promise<SandboxView[]>;
-  routeScope: BackofficeRoutableRouteScope;
+  routeScope: BackofficeRouteScope;
 }> {
-  const selection = requireRoutableScopeSelection(context);
+  const selection = requireScopeSelection(context);
   const scope = backofficeRuntimeScopeFromResolvedScope(selection);
   const sandboxManager = context
     .get(BackofficeWorkerContext)

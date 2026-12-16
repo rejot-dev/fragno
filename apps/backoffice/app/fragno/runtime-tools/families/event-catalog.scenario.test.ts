@@ -154,3 +154,44 @@ test("event catalog commands combine built-in descriptors with scoped dynamic de
     }),
   );
 });
+
+test("System defines event types in its own catalog", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "System event catalog",
+      setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
+      steps: ({ then }) => [
+        then.assert("System registers a type and reads it back", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: { kind: "system" },
+            code: `async () => {
+              await events.catalogCreate({
+                source: "custom",
+                eventType: "smoke-test.button.pressed",
+                label: "Smoke test button pressed",
+                payloadSchema: { type: "object", properties: { at: { type: "string" } } },
+              });
+              return await events.catalogGet({ source: "custom", eventType: "smoke-test.button.pressed" });
+            }`,
+            assertToolCalls: ["events.catalogCreate", "events.catalogGet"],
+          });
+          expect(run.result).toMatchObject({
+            source: "custom",
+            eventType: "smoke-test.button.pressed",
+            label: "Smoke test button pressed",
+          });
+        }),
+        then.assert("an organization's catalog does not hold System's type", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: { kind: "org", orgId: "org-1", jurisdiction: null },
+            code: "async () => await events.catalogList()",
+          });
+          expect(run.result).not.toContainEqual(
+            expect.objectContaining({ eventType: "smoke-test.button.pressed" }),
+          );
+        }),
+      ],
+    }),
+  );
+});

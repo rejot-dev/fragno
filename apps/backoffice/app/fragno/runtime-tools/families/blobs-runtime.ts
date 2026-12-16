@@ -46,7 +46,8 @@ export function createBlobsRuntime({
   sharingObject,
 }: {
   object: () => FetchCommands;
-  shares: AcceptedShares;
+  /** Null where nothing is shared with the scope, as with System. */
+  shares: AcceptedShares | null;
   sharingObject: (scope: BackofficeRoutableScope) => FetchCommands;
 }): BlobsRuntime {
   const ownRoutes = () => createBlobsRouteCaller(object());
@@ -61,8 +62,8 @@ export function createBlobsRuntime({
     const rest = key.slice(SHARED_KEYS.length);
     const slash = rest.indexOf("/");
     const name = slash === -1 ? rest : rest.slice(0, slash);
-    const accepted = await shares.find(name);
-    const opened = accepted && (await shares.openBlobs(accepted));
+    const accepted = shares && (await shares.find(name));
+    const opened = shares && accepted && (await shares.openBlobs(accepted));
     if (!opened) {
       return { kind: "closed" };
     }

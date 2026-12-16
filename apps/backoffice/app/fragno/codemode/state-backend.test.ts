@@ -5,8 +5,8 @@ import { createCodemodeStateRuntime } from "@/fragno/runtime-tools/codemode-stat
 import { createTrustedSystemBackofficeToolContext } from "@/fragno/runtime-tools/runtime-tools";
 
 import {
-  createBackofficeSystemStateBackend,
   createWorkspaceFileCollection,
+  createWorkspacelessStateBackend,
   type SharedFolders,
 } from "./state-backend";
 import { MemoryUploadObject, createTestStateBackend } from "./state-backend.test-utils";
@@ -14,25 +14,23 @@ import { MemoryUploadObject, createTestStateBackend } from "./state-backend.test
 const UNIQUE_SEARCH_TEXT = "state-backend-unique-telegram-token";
 
 describe("BackofficeStateBackend", () => {
-  test("provides read-only system and static mounts without Upload", async () => {
-    const state = createBackofficeSystemStateBackend({
+  test("provides an empty read-only workspace and the static mount without Upload", async () => {
+    const state = createWorkspacelessStateBackend({
       staticFileCollection: createStaticFileCollection({
         "fixtures/state-backend-fixture-static.md": UNIQUE_SEARCH_TEXT,
       }),
     });
 
-    await expect(state.readdir("/")).resolves.toEqual(["static", "system"]);
-    await expect(state.readFile("/system/README.md")).resolves.toContain("admin-only system-scope");
+    await expect(state.readdir("/")).resolves.toEqual(["static", "workspace"]);
+    await expect(state.readdir("/workspace")).resolves.toEqual([]);
     await expect(state.readFile("/static/fixtures/state-backend-fixture-static.md")).resolves.toBe(
       UNIQUE_SEARCH_TEXT,
     );
-    await expect(
-      state.searchFiles("/system/**", ["admin-only system-scope"]),
-    ).resolves.toMatchObject({
-      upload: { results: [{ path: "/system/README.md" }] },
-      static: { results: [] },
+    await expect(state.searchFiles("/static/**", [UNIQUE_SEARCH_TEXT])).resolves.toMatchObject({
+      upload: { results: [] },
+      static: { results: [{ path: "/static/fixtures/state-backend-fixture-static.md" }] },
     });
-    await expect(state.writeFile("/system/generated.txt", "blocked")).rejects.toThrow("EROFS");
+    await expect(state.writeFile("/workspace/generated.txt", "blocked")).rejects.toThrow("EROFS");
   });
 
   test("uses the selected scope's state backend", async () => {

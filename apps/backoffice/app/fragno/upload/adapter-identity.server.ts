@@ -1,5 +1,5 @@
 import { fetchFragnoInternalDescription, resolveFragnoInternalUrls } from "@fragno-dev/db/outbox";
-import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
@@ -9,7 +9,7 @@ import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
 export async function fetchUploadAdapterIdentity(
   request: Request,
   context: Readonly<RouterContextProvider>,
-  scope: BackofficeRoutableScope,
+  scope: BackofficeContextScope,
 ): Promise<string> {
   await requireBackofficeContext(request, context, scope);
   const uploadObject = getBackofficeObjects(context).upload.for(scope);

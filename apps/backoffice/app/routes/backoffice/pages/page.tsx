@@ -165,8 +165,6 @@ function PageBuildWatcher({
 }) {
   const opened = use(openPageUpload(upload));
   switch (opened.kind) {
-    case "none":
-      return null;
     case "open":
       return <ReplicaBuildWatcher replica={opened.replica} build={build} />;
     case "unavailable":

@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  downloadBackofficeFile,
   listBackofficeAvailableScopes,
   parseBackofficeScope,
   resolveDefaultBackofficeScope,
-  uploadBackofficeWorkspaceFile,
 } from "./backoffice-client.js";
 
 describe("parseBackofficeScope", () => {
@@ -52,32 +50,4 @@ describe("listBackofficeAvailableScopes", () => {
     ]);
     expect(resolveDefaultBackofficeScope(me)).toEqual({ kind: "org", orgSlug: "acme" });
   });
-});
-
-describe("Backoffice workspace file transfers", () => {
-  it("rejects uploads in system scope before making a request", async () => {
-    await expect(
-      uploadBackofficeWorkspaceFile({
-        baseUrl: "https://backoffice.invalid",
-        scope: { kind: "system" },
-        fileKey: "report.txt",
-        content: new Blob([]).stream(),
-        sizeBytes: 0,
-        contentType: "application/octet-stream",
-      }),
-    ).rejects.toThrow("system scope does not have a /workspace filesystem");
-  });
-
-  it.each(["/workspace/report.txt", "/./workspace/report.txt", "//workspace/report.txt"])(
-    "rejects the canonical workspace path %s in system scope before making a request",
-    async (path) => {
-      await expect(
-        downloadBackofficeFile({
-          baseUrl: "https://backoffice.invalid",
-          scope: { kind: "system" },
-          path,
-        }),
-      ).rejects.toThrow("system scope does not have a /workspace filesystem");
-    },
-  );
 });

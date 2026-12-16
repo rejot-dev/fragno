@@ -1,6 +1,7 @@
 import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import {
-  type BackofficeRoutableScope,
+  type BackofficeContextScope,
+  backofficeContextScopeSchema,
   backofficeRoutableScopeSchema,
   backofficeScopeOrganization,
 } from "@leyway/api/v0/shared/scope";
@@ -15,7 +16,7 @@ export type GeneratedUiUploadScope = z.infer<typeof generatedUiUploadScopeSchema
 
 /** A file a generated UI uploaded into the workspace of `scope`, where workflows read it. */
 export const generatedUiUploadedFileSchema = z.strictObject({
-  scope: backofficeRoutableScopeSchema,
+  scope: backofficeContextScopeSchema,
   path: z.string().startsWith(`${FILE_ROOTS.workspace}/`).max(1_100),
   filename: z.string().min(1).max(500),
   sizeBytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
@@ -27,8 +28,8 @@ export type GeneratedUiUploadedFile = z.infer<typeof generatedUiUploadedFileSche
 /** Generated UI may upload to the current scope, the user's own, or its organization's scopes. */
 export function resolveGeneratedUiUploadScope(
   scope: GeneratedUiUploadScope,
-  currentScope: BackofficeRoutableScope | undefined,
-): BackofficeRoutableScope {
+  currentScope: BackofficeContextScope | undefined,
+): BackofficeContextScope {
   if (scope.kind === "current") {
     if (!currentScope) {
       throw new Error("The current Backoffice context does not support private file uploads.");

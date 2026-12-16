@@ -67,7 +67,7 @@ describe("system automation scenarios", () => {
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: "sign-up and organization creation run trigger-backed durable hooks",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         vars: () => ({ cookie: "", organizationId: "" }),
         steps: ({ when, then }) => [
           when.auth.signUp({
@@ -170,7 +170,7 @@ describe("system automation scenarios", () => {
       defineBackofficeScenario({
         objects: failingSeedObjects,
         name: "System seeds its starter routes again after a failed seed",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         vars: () => ({ cookie: "", organizationId: "" }),
         steps: ({ when, then }) => [
           when.auth.signUp({
@@ -204,7 +204,7 @@ describe("system automation scenarios", () => {
       defineBackofficeScenario<{ projectId: string }>({
         objects: scenarioObjects,
         name: "project creation exposes an empty database-backed workspace",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         vars: () => ({ projectId: "" }),
 
         setup: ({ given }) => [
@@ -309,7 +309,7 @@ describe("system automation scenarios", () => {
         name: "system organization creation leaves the workspace to the organization",
         options: { allowErroredWorkflows: true },
 
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
 
         setup: ({ given }) => [
           given.auth.user({
@@ -458,7 +458,7 @@ describe("system automation scenarios", () => {
         objects: scenarioObjects,
         name: "production auth organization updates enqueue organization automation events after creation bootstrap",
 
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
 
         setup: ({ given }) => [
           given.organization.exists({ id: "org-1", name: "Ada Labs", ownerUserId: "user-1" }),
@@ -575,7 +575,7 @@ describe("system automation scenarios", () => {
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: "a deployment seeded before the route retired drops it",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         steps: ({ then }) => [
           then.assert("the system scope holds the route from before", async (ctx) => {
             const router = createRouteBackedAutomationRouterRuntime({
@@ -620,7 +620,7 @@ describe("system automation scenarios", () => {
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: "a dispatch queued for the retired workspace initialization route",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         setup: ({ given }) => [
           given.organization.exists({ id: "org-1", name: "Ada Labs", ownerUserId: "user-1" }),
         ],
@@ -723,7 +723,7 @@ describe("system automation scenarios", () => {
         objects: scenarioObjects,
         name: "configured capabilities expose generated static codemode types",
 
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
 
         fakes: ({ fake }) => ({
           telegram: fake.telegram(),

@@ -1,5 +1,4 @@
 import type { PageLoad } from "@fragno-private/backoffice-ui/pages/definition";
-import { isBackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { artifactBuildPath } from "@/artifacts/build-cache.server";
@@ -25,7 +24,7 @@ export type PageBuildVersion = { path: string; updatedAt: string | null };
 
 /**
  * Loads a page of the selected scope for the signed-in viewer, with the version of the build it
- * shows; system scope has no workspace.
+ * shows.
  */
 export async function loadPageRoute({
   request,
@@ -38,7 +37,7 @@ export async function loadPageRoute({
 }): Promise<{ result: PageLoad; build: PageBuildVersion | null }> {
   const scope = backofficeRuntimeScopeFromResolvedScope(requireScopeSelection(context));
   const sourcePath = pageSourcePath(name);
-  if (scope.kind === "system" || sourcePath === null) {
+  if (sourcePath === null) {
     return { result: { kind: "missing" }, build: null };
   }
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
@@ -55,7 +54,6 @@ export async function loadPageRoute({
  * watches to reload.
  */
 export type PageUploadSource =
-  | { kind: "none" }
   | { kind: "ready"; source: UploadReplicaSource }
   | { kind: "unavailable"; message: string };
 
@@ -67,9 +65,6 @@ export async function loadPageUploadSource({
   context: Readonly<RouterContextProvider>;
 }): Promise<PageUploadSource> {
   const scope = backofficeRuntimeScopeFromResolvedScope(requireScopeSelection(context));
-  if (!isBackofficeRoutableScope(scope)) {
-    return { kind: "none" };
-  }
   try {
     return {
       kind: "ready",
@@ -116,10 +111,7 @@ export async function listPageSources({
   kernel: BackofficeKernel;
   execution: BackofficeExecutionContext;
 }): Promise<string[]> {
-  // System scope has no workspace, and runtimes without Upload have none either.
-  if (execution.scope.kind === "system") {
-    return [];
-  }
+  // Runtimes without Upload have no workspace to keep pages in.
   const state = createCodemodeRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime,

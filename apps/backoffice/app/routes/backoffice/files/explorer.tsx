@@ -245,7 +245,7 @@ function FilesExplorerRouteView({
       selectedContent={selectedContent}
       loadError={loadError}
       contentSearch={{ query: searchQuery, groups: searchGroups }}
-      defaultCollapsedRootPaths={[FILE_ROOTS.static, FILE_ROOTS.system]}
+      defaultCollapsedRootPaths={[FILE_ROOTS.static]}
       buildNodeTo={(path) => ({ pathname: filesExplorerPath(selectedScope, path) })}
       buildFileHref={(path, disposition) => filesDownloadPath(selectedScope, path, disposition)}
       workflowRouting={workflowRouting}

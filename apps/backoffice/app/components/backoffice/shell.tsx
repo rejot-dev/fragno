@@ -30,6 +30,7 @@ import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contrac
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 import { assistantRequest } from "@/routes/backoffice/agents/assistant-request";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
+import { isBackofficeSystemAdministrator } from "@/routes/backoffice/scope-labels";
 
 import { assistantAgentPath } from "./agent-chat-data";
 import {
@@ -132,10 +133,12 @@ function resolveScopeFor(
       case "user":
         // Personal scopes are named by user ID, which the scope carries.
         return scope;
+      // Only administrators may open System.
+      case "system":
+        return me && isBackofficeSystemAdministrator(me.user) ? scope : null;
       // Their pages name them by slugs, or another owner's, which this page does not know.
       case "project":
       case "app":
-      case "system":
         return null;
     }
     scope satisfies never;

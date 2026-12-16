@@ -6,14 +6,14 @@ import {
   parseBackofficeUiResult,
   type BackofficeUiResultV1,
 } from "@fragno-private/backoffice-ui/result";
-import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { Button } from "@leyway/design-system/controls/button";
 import { useEffect, useState } from "react";
 
 import { setByPath } from "@json-render/core";
 
 import {
-  type BackofficeRoutableResolvedScope,
+  type BackofficeResolvedScope,
   backofficeRuntimeScopeFromResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
 import { uploadGeneratedUiFile } from "@/backoffice-ui/generated-ui-upload.client";
@@ -47,7 +47,7 @@ export function WorkflowStepGeneratedUi({
   standalone?: boolean;
   workflowEvents: readonly WorkflowRunEvent[];
   workflowRunRecordId?: string;
-  currentScope?: BackofficeRoutableResolvedScope;
+  currentScope?: BackofficeResolvedScope;
   workflowEventSender?: WorkflowEventSender;
   workflowInstanceId?: string;
   workflowName?: string;
@@ -112,7 +112,7 @@ function InteractiveWorkflowStepGeneratedUi({
   fillAvailableWidth: boolean;
   workflowEvents: readonly WorkflowRunEvent[];
   workflowRunRecordId?: string;
-  resolveUploadScope: (scope: GeneratedUiUploadScope) => BackofficeRoutableScope;
+  resolveUploadScope: (scope: GeneratedUiUploadScope) => BackofficeContextScope;
   workflowEventSender?: WorkflowEventSender;
   workflowInstanceId?: string;
   workflowName?: string;

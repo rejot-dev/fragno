@@ -469,7 +469,6 @@ function WorkflowGraph({
   scope: BackofficeResolvedScope;
 }) {
   const runtimeScope = backofficeRuntimeScopeFromResolvedScope(scope);
-  const currentScope = scope.kind === "system" ? undefined : scope;
   const visualization = useMemo(
     () => visualizeWorkflowScript(absolutePath, source.script ?? ""),
     [absolutePath, source.script],
@@ -535,7 +534,7 @@ function WorkflowGraph({
         runtimeToolCallsByStepId={runtimeToolCallsByStepId}
         selectedRun={workflowRuns.selectedRun}
         scrollViewport={graphViewport}
-        currentScope={currentScope}
+        currentScope={scope}
         workflowEventSender={async ({ eventId, workflowName, instanceId, eventType, payload }) => {
           await sendBackofficeWorkflowEvent({
             eventId,

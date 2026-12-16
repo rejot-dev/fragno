@@ -239,3 +239,34 @@ test("js.build validates CLI inputs and scoped modification authority before com
     }),
   );
 });
+
+test("System builds modules from its own workspace", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "System JavaScript module build",
+      env: { codemode: createCodemodeNodeExecutor(server) },
+      steps: ({ then }) => [
+        then.assert("a System terminal builds a workspace module", async ({ runtime }) => {
+          const context = createCodemodeRouteBackedRuntimeContext({
+            emitter: { kind: "caller" },
+            runtime: runtime.services,
+            kernel: new BackofficeKernel(runtime.services),
+            execution: createBackofficeSystemExecution({ kind: "system" }),
+          });
+          assert(context.stateBackend);
+          await context.stateBackend.writeFile("/workspace/scripts/audit.js", simpleSource);
+          const { bash } = await createInteractiveBashHost({ context });
+          const result = await bash.exec(
+            "js.build scripts/audit.js --out .build/audit.module.json --format json",
+            { cwd: "/workspace" },
+          );
+          assert.equal(result.exitCode, 0, result.stderr);
+          builtJavaScriptModuleSchema.parse(
+            await context.stateBackend.readJson("/workspace/.build/audit.module.json"),
+          );
+        }),
+      ],
+    }),
+  );
+});

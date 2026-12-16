@@ -682,8 +682,7 @@ const exportInputSchema = z.lazy(() =>
     out: z
       .string()
       .trim()
-      // `/system` is the System scope's writable root.
-      .regex(/^\/(workspace|system)\/.+\.jsonl$/u, {
+      .regex(/^\/workspace\/.+\.jsonl$/u, {
         message:
           "Write the export to a .jsonl file under /workspace, such as /workspace/agent.jsonl.",
       })

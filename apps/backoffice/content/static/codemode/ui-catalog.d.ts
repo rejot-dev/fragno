@@ -591,6 +591,9 @@ type BackofficeUiComponents = {
       value: {
         scope:
           | {
+              kind: "system";
+            }
+          | {
               kind: "org";
               /** at least 1 characters */
               orgId: string;

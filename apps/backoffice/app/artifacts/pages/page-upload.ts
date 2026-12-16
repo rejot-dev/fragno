@@ -5,7 +5,6 @@ import type { PageUploadSource } from "@/routes/backoffice/pages/load.server";
 
 /** The scope's Upload replica as a page reads it: open, or why it cannot be. */
 type PageUpload =
-  | { kind: "none" }
   | { kind: "open"; replica: LofiSqliteClient }
   | { kind: "unavailable"; message: string };
 
@@ -24,7 +23,6 @@ export function openPageUpload(upload: Promise<PageUploadSource>): Promise<PageU
   const opening = upload
     .then(async (source): Promise<PageUpload> => {
       switch (source.kind) {
-        case "none":
         case "unavailable":
           return source;
         case "ready":

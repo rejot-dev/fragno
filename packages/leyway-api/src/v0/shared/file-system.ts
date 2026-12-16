@@ -4,12 +4,10 @@
  * well-known paths are named: its roots, and the paths in them the system gives a meaning.
  */
 export const FILE_ROOTS = {
-  /** The scope's own files, which people and agents edit. The System scope has none. */
+  /** The scope's own files, which people and agents edit. */
   workspace: "/workspace",
   /** Read-only files Leyway ships: guidance, skills, codemode declarations, and automations. */
   static: "/static",
-  /** The System scope's own files, in place of a workspace. */
-  system: "/system",
   /** What other scopes share with this one, read-only, one folder per share: `/shared/<name>/`. */
   shared: "/shared",
 } as const;
@@ -60,12 +58,6 @@ export const STATIC_PATHS = {
     /** One `<provider>.d.ts` per provider namespace, such as `state.d.ts`. */
     providers: `${CODEMODE_DECLARATIONS}/providers`,
   },
-} as const;
-
-/** Paths in the System scope's `/system`. */
-export const SYSTEM_PATHS = {
-  /** Automations only the System scope runs. */
-  automations: `${FILE_ROOTS.system}/automations`,
 } as const;
 
 /**

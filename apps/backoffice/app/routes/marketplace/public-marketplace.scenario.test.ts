@@ -630,7 +630,7 @@ describe("Marketplace browsing scenarios", () => {
                 installationCollectionSource: null,
                 installationReference: null,
                 installationUnavailableMessage: expect.stringContaining(
-                  "System has no workspace to install into",
+                  "Packages don't install into System",
                 ),
               });
             },

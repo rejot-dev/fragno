@@ -10,7 +10,7 @@ import {
   workspacePath,
   agentAttachmentsKeyPrefix,
 } from "@leyway/api/v0/shared/file-system";
-import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 import type {
   ChatComposerAttachmentItem,
@@ -51,7 +51,7 @@ type Upload =
 type Attachment = { id: string; file: File; previewUrl: string | null; upload: Upload };
 
 /** Where an agent's composer uploads the files its messages carry. */
-export type AgentAttachmentTarget = { scope: BackofficeRoutableScope; agentName: string };
+export type AgentAttachmentTarget = { scope: BackofficeContextScope; agentName: string };
 
 /** The files waiting in a composer, which upload as soon as they are added. */
 export type AgentAttachments = {
@@ -74,7 +74,7 @@ export function agentAttachmentTarget(
   agentName: string,
   permissions: readonly string[],
 ): AgentAttachmentTarget | null {
-  return resolvedScope.kind === "system" || !piAgentReadsUploads(permissions)
+  return !piAgentReadsUploads(permissions)
     ? null
     : { scope: backofficeRuntimeScopeFromResolvedScope(resolvedScope), agentName };
 }
@@ -113,7 +113,7 @@ async function uploadAttachment(
 }
 
 async function deleteAttachment(
-  scope: BackofficeRoutableScope,
+  scope: BackofficeContextScope,
   location: PiAgentAttachmentLocation,
 ) {
   try {

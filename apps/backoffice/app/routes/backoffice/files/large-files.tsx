@@ -97,16 +97,8 @@ export default function BackofficeLargeFiles({ loaderData }: Route.ComponentProp
         <BackofficeSystemState
           tone="empty"
           label="Unavailable"
-          title={
-            loaderData.status === "scope"
-              ? "This scope has no large files."
-              : "Large file storage is not set up."
-          }
-          description={
-            loaderData.status === "scope"
-              ? "Switch to an organization, project, or your personal scope to keep large files."
-              : "This deployment has no object storage for large files. Workspace files still work."
-          }
+          title="Large file storage is not set up."
+          description="This deployment has no object storage for large files. Workspace files still work."
         />
       </div>
     );

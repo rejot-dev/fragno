@@ -62,7 +62,6 @@ import {
   type TelegramAutomationFileMetadata,
 } from "@/backoffice-runtime/telegram-file-response";
 import { STATIC_FILE_CONTENT } from "@/files/content/static";
-import { SYSTEM_FILE_CONTENT } from "@/files/content/system";
 import { issueBackofficeTokenResultSchema, type UserAuthorityFacts } from "@/fragno/auth/contracts";
 import type { BillingEventInput } from "@/fragno/billing/contracts";
 import type { CodemodeRunToolCall } from "@/fragno/codemode/codemode-fragment";
@@ -1113,19 +1112,10 @@ export function bundledMarketplacePermissions({
 export const backofficeFiles = {
   /** The organizations' workspaces, empty until steps write to them. */
   workspace: (): BackofficeScenarioFilePreset => ({ kind: "workspace" }),
-  systemOnly: () =>
-    createPreset({
-      ...mapContentToMountedFiles("static", STATIC_FILE_CONTENT),
-      ...mapContentToMountedFiles("system", SYSTEM_FILE_CONTENT),
-    }),
-  custom: (input: {
-    system?: Record<string, string | Uint8Array>;
-    workspace?: Record<string, string | Uint8Array>;
-  }) =>
-    createPreset({
-      ...mapContentToMountedFiles("system", input.system ?? {}),
-      ...mapContentToMountedFiles("workspace", input.workspace ?? {}),
-    }),
+  /** In memory: only the files Leyway ships in `/static`. */
+  staticOnly: () => createPreset(mapContentToMountedFiles("static", STATIC_FILE_CONTENT)),
+  custom: (input: { workspace?: Record<string, string | Uint8Array> }) =>
+    createPreset(mapContentToMountedFiles("workspace", input.workspace ?? {})),
 };
 
 export const defineBackofficeScenario = <TVars extends ScenarioVars = ScenarioVars>(

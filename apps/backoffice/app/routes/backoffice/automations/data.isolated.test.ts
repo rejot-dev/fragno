@@ -83,28 +83,6 @@ describe("automation backoffice workspace data", () => {
     expect(fileSystem.readFileCalls).toEqual([]);
   });
 
-  test("rejects hidden system script source from org scope", async () => {
-    const fileSystem = createStubAutomationFileSystem({
-      "/system/automations/admin.workflow.js": "admin",
-    });
-    readBackofficeAutomationSourceMock.mockImplementation(({ path }) =>
-      fileSystem.fs.readFile(path),
-    );
-
-    const result = await loadAutomationScriptSource({
-      context: mockContext,
-      execution: orgExecution,
-      scriptId: "automation-script:/system/automations/admin.workflow.js",
-    });
-
-    expect(result).toEqual({
-      script: null,
-      scriptError:
-        "Automation script '/system/automations/admin.workflow.js' is not visible in org scope.",
-    });
-    expect(fileSystem.readFileCalls).toEqual([]);
-  });
-
   test("reads the selected script source only when the user opens it", async () => {
     const fileSystem = createStubAutomationFileSystem({
       "/workspace/automations/lazy.sh": 'echo "lazy"',

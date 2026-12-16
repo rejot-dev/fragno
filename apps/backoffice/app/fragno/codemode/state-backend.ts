@@ -19,6 +19,7 @@ import {
   BackofficeOperationError,
   type BackofficeOperationErrorKind,
 } from "@/backoffice-runtime/operation-error";
+import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
 import {
   createUploadFileCollection,
   listUploadFiles,
@@ -35,7 +36,6 @@ import type {
   FileTreeEntry,
 } from "@/file-collection/file-collection";
 import { inferFileContentType } from "@/file-collection/file-content-type";
-import { createBackofficeSystemFileCollection } from "@/files/content/system";
 import { isSuccessStatus } from "@/fragno/runtime-tools/runtime-errors";
 import { createUploadRouteCaller, type UploadRouteCaller } from "@/fragno/upload-server";
 import { readBoundedBytes } from "@/lib/bounded-bytes";
@@ -227,7 +227,7 @@ export function createWorkspaceFileCollection(
 export const createBackofficeStateBackend = (input: {
   uploadObject: FetchCommands;
   staticFileCollection: FileCollection;
-  sharedFolders?: SharedFolders;
+  sharedFolders: SharedFolders | null;
 }): BackofficeStateBackend =>
   new UploadStaticStateBackend({
     upload: {
@@ -239,18 +239,15 @@ export const createBackofficeStateBackend = (input: {
       mountPoint: FILE_ROOTS.static,
       collection: input.staticFileCollection,
     },
-    shared: input.sharedFolders ?? null,
+    shared: input.sharedFolders,
   });
 
-export const createBackofficeSystemStateBackend = (input: {
+/** The state of a runtime without Upload: an empty, read-only workspace beside `/static`. */
+export const createWorkspacelessStateBackend = (input: {
   staticFileCollection: FileCollection;
-  systemFileCollection?: FileCollection;
 }): BackofficeStateBackend =>
-  new SystemStaticStateBackend({
-    system: {
-      mountPoint: FILE_ROOTS.system,
-      collection: input.systemFileCollection ?? createBackofficeSystemFileCollection(),
-    },
+  new ReadOnlyStateBackend({
+    workspace: { mountPoint: FILE_ROOTS.workspace, collection: createStaticFileCollection({}) },
     static: { mountPoint: FILE_ROOTS.static, collection: input.staticFileCollection },
   });
 
@@ -273,15 +270,15 @@ async function readStateFileBytes(
   return bytes;
 }
 
-class SystemStaticStateBackend implements BackofficeStateBackend {
+class ReadOnlyStateBackend implements BackofficeStateBackend {
   refreshMetadata(): void {
-    // System and static mounts are immutable within this runtime.
+    // Both mounts are immutable within this runtime.
   }
-  readonly #system: StateMount;
+  readonly #workspace: StateMount;
   readonly #static: StateMount;
 
-  constructor(options: { system: StateMount; static: StateMount }) {
-    this.#system = options.system;
+  constructor(options: { workspace: StateMount; static: StateMount }) {
+    this.#workspace = options.workspace;
     this.#static = options.static;
   }
 
@@ -345,7 +342,7 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
 
   async readdirWithFileTypes(path: string): Promise<StateDirent[]> {
     if (isStateRoot(path)) {
-      return [this.#system.mountPoint, this.#static.mountPoint]
+      return [this.#workspace.mountPoint, this.#static.mountPoint]
         .map((mountPoint) => ({ name: posix.basename(mountPoint), type: "directory" as const }))
         .sort((left, right) => left.name.localeCompare(right.name));
     }
@@ -409,7 +406,9 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
   }
 
   resolvePath(base: string, path: string): string {
-    const normalizedBase = base.startsWith("/") ? base : posix.join(this.#system.mountPoint, base);
+    const normalizedBase = base.startsWith("/")
+      ? base
+      : posix.join(this.#workspace.mountPoint, base);
     return posix.resolve(normalizedBase, path);
   }
 
@@ -417,21 +416,22 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
     const absolutePattern =
       pattern.startsWith("/") || pattern.startsWith("**/")
         ? pattern
-        : posix.join(this.#system.mountPoint, pattern);
+        : posix.join(this.#workspace.mountPoint, pattern);
     const expression = globToRegExp(absolutePattern);
-    const [systemTree, staticTree] = await Promise.all([
-      patternCanMatchMount(absolutePattern, this.#system.mountPoint)
-        ? this.#system.collection.getTree()
+    const [workspaceTree, staticTree] = await Promise.all([
+      patternCanMatchMount(absolutePattern, this.#workspace.mountPoint)
+        ? this.#workspace.collection.getTree()
         : null,
       patternCanMatchMount(absolutePattern, this.#static.mountPoint)
         ? this.#static.collection.getTree()
         : null,
     ]);
     return [
-      this.#system.mountPoint,
+      this.#workspace.mountPoint,
       this.#static.mountPoint,
-      ...(systemTree?.entries.map((entry) => joinMountPath(this.#system.mountPoint, entry.path)) ??
-        []),
+      ...(workspaceTree?.entries.map((entry) =>
+        joinMountPath(this.#workspace.mountPoint, entry.path),
+      ) ?? []),
       ...(staticTree?.entries.map((entry) => joinMountPath(this.#static.mountPoint, entry.path)) ??
         []),
     ]
@@ -448,7 +448,7 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
   }
 
   async applyEdits(edits: StateFileEditOperation[]): Promise<ApplyStateFileEditsResult> {
-    this.#throwReadOnly("applyEdits", edits[0]?.path ?? this.#system.mountPoint);
+    this.#throwReadOnly("applyEdits", edits[0]?.path ?? this.#workspace.mountPoint);
   }
 
   async searchText(
@@ -487,9 +487,9 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
     };
 
     const hasMountSelection = options?.upload !== undefined || options?.static !== undefined;
-    const [system, staticFiles] = await Promise.all([
+    const [workspace, staticFiles] = await Promise.all([
       searchMount(
-        this.#system,
+        this.#workspace,
         options?.upload,
         !hasMountSelection || options?.upload !== undefined,
       ),
@@ -499,7 +499,7 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
         !hasMountSelection || options?.static !== undefined,
       ),
     ]);
-    return { upload: system, static: staticFiles };
+    return { upload: workspace, static: staticFiles };
   }
 
   async hashFile(path: string, algorithm: "md5" | "sha1" | "sha256"): Promise<string> {
@@ -533,16 +533,16 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
   }
 
   #collectionFor(kind: ResolvedStatePath["kind"]): FileCollection {
-    return kind === "upload" ? this.#system.collection : this.#static.collection;
+    return kind === "upload" ? this.#workspace.collection : this.#static.collection;
   }
 
   #resolvePath(path: string): ResolvedStatePath {
     const absolutePath = path.startsWith("/")
       ? posix.resolve("/", path)
-      : posix.resolve(this.#system.mountPoint, path);
-    const systemRelativePath = pathBelow(this.#system.mountPoint, absolutePath);
-    if (systemRelativePath !== null) {
-      return { kind: "upload", absolutePath, relativePath: systemRelativePath };
+      : posix.resolve(this.#workspace.mountPoint, path);
+    const workspaceRelativePath = pathBelow(this.#workspace.mountPoint, absolutePath);
+    if (workspaceRelativePath !== null) {
+      return { kind: "upload", absolutePath, relativePath: workspaceRelativePath };
     }
     const staticRelativePath = pathBelow(this.#static.mountPoint, absolutePath);
     if (staticRelativePath !== null) {
@@ -551,7 +551,7 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
     throw Object.assign(
       new BackofficeOperationError(
         "not_found",
-        `State path '${path}' is outside '${this.#system.mountPoint}' and '${this.#static.mountPoint}'.`,
+        `State path '${path}' is outside '${this.#workspace.mountPoint}' and '${this.#static.mountPoint}'.`,
       ),
       { code: "ENOENT" },
     );
@@ -560,7 +560,7 @@ class SystemStaticStateBackend implements BackofficeStateBackend {
   #throwReadOnly(operation: string, path: string): never {
     const absolutePath = path.startsWith("/")
       ? posix.resolve("/", path)
-      : posix.resolve(this.#system.mountPoint, path);
+      : posix.resolve(this.#workspace.mountPoint, path);
     throw stateError("EROFS", operation, absolutePath);
   }
 }

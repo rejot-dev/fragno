@@ -1,4 +1,3 @@
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { isRouteErrorResponse, Outlet } from "react-router";
@@ -51,22 +50,6 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 export default function BackofficeComputersScopeLayout({ loaderData }: Route.ComponentProps) {
   const { selectedScope } = loaderData;
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
-
-  // Computers run on behalf of an organization, project, or person, never the system.
-  if (routeScope.kind === "system") {
-    return (
-      <div className="flex flex-1 flex-col">
-        <h1 className="sr-only">Computers</h1>
-        <BackofficeSystemState
-          tone="empty"
-          label="Unavailable"
-          title="The system scope has no computers."
-          description="Switch to an organization, project, or your personal scope to manage its computers."
-          flush
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-1 flex-col">

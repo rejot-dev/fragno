@@ -1,4 +1,4 @@
-import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import {
@@ -13,7 +13,7 @@ import { BackofficeWorkerContext } from "./router-context";
  */
 export function getScopedSandboxRuntime(
   context: Readonly<RouterContextProvider>,
-  scope: BackofficeRoutableScope,
+  scope: BackofficeContextScope,
 ): SandboxRuntime {
   const { runtime } = context.get(BackofficeWorkerContext);
   return createSandboxRuntime({

@@ -53,8 +53,8 @@ export class BlobsObject implements BlobsCommands {
   }) {
     const objectName = state.id.name;
     const scope = objectName ? decodeBackofficeObjectScope(objectName) : null;
-    if (!objectName || !scope || scope.kind === "singleton") {
-      throw new Error("Blobs Durable Object requires a named, non-singleton identity.");
+    if (!objectName || !scope) {
+      throw new Error("Blobs Durable Object requires a named identity.");
     }
     assertBackofficeObjectAddressAllowed({ binding: "BLOBS", scope });
     const scopeStorage = storage && {

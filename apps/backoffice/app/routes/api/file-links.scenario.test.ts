@@ -238,3 +238,35 @@ test("a person downloads a workspace archive under its own name from the link's 
     }),
   );
 });
+
+test("System's workspace files link out like any workspace's", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "File links reach the System workspace",
+      steps: ({ then }) => [
+        then.assert("a System file links, and the link pulls it", async (ctx) => {
+          const systemScope = { kind: "system" } as const;
+          await createRuntimeStateBackend({
+            runtime: ctx.runtime.services,
+            kernel: new BackofficeKernel(ctx.runtime.services),
+            execution: createBackofficeSystemExecution(systemScope),
+          }).writeFile("/workspace/audit.md", "# Audit\n");
+
+          const run = await ctx.runCodemode({
+            scope: systemScope,
+            code: 'async () => await state.createDownloadLink({ path: "/workspace/audit.md" })',
+            assertToolCalls: ["state.createDownloadLink"],
+          });
+          const link = run.result as FileLink;
+          assert(link.format === "file");
+          expect(link.sandboxUrl).toContain("/api/file-links/system/system/");
+
+          const pulled = await sendToLink(ctx, link.sandboxUrl);
+          assert.equal(pulled.status, 200, await pulled.clone().text());
+          assert.equal(await pulled.text(), "# Audit\n");
+        }),
+      ],
+    }),
+  );
+});

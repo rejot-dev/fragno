@@ -23,13 +23,13 @@ function storagePrefixSegment(value: string): string {
 
 /**
  * Prefixes every object key a scope's Blobs object writes, so scopes sharing a bucket never address
- * each other's objects. Organizations are named by their id; every other scope by its encoded
- * object name.
+ * each other's objects. Organizations are named by their id, the singleton as System's; every other
+ * scope by its encoded object name.
  */
-export function scopeStorageKeyPrefix(
-  scope: Exclude<BackofficeObjectScope, { kind: "singleton" }>,
-  objectName: string,
-): string {
+export function scopeStorageKeyPrefix(scope: BackofficeObjectScope, objectName: string): string {
+  if (scope.kind === "singleton") {
+    return "system";
+  }
   if (scope.kind === "org") {
     return `org/${storagePrefixSegment(scope.orgId)}`;
   }

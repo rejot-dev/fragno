@@ -27,7 +27,7 @@ export const createTestStateBackend = ({
   createBackofficeStateBackend({
     uploadObject: upload,
     staticFileCollection: createTestStaticFileCollection(staticFiles, onResolveStaticFiles),
-    ...(sharedFolders ? { sharedFolders } : {}),
+    sharedFolders: sharedFolders ?? null,
   });
 
 function createTestStaticFileCollection(
