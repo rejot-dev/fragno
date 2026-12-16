@@ -10,11 +10,13 @@ export const BOOKING_HOURS_KEY = "google-meet/booking/hours";
 export const BOOKING_EMAIL_KEY_PREFIX = "google-meet/booking/emails/";
 
 /**
- * The source of what the workflows tell the booking site. The site reads each type's latest event
- * per key from the workspace's event state, and nothing else, so the payloads hold only what the
- * page shows: slot times, outcomes, and Meet links, never a visitor's details.
+ * The source of what the workflows tell the booking site: the package's own, which only its
+ * installation's routes may fire, so nothing else in the workspace can show the page other slots
+ * or answers. The site reads each type's latest event per key from the workspace's event state,
+ * and nothing else, so the payloads hold only what the page shows: slot times, outcomes, and Meet
+ * links, never a visitor's details.
  */
-export const BOOKING_EVENT_SOURCE = "google-meet";
+export const BOOKING_EVENT_SOURCE = "package:system#google-meet-appointments";
 
 /** The free slots the sync found, as `{ calendarId, timeZone, slotMinutes, slots: startsAt[] }`. */
 export const SLOTS_PUBLISHED = "booking.slots_published";

@@ -540,6 +540,40 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
             expect(CALENDAR_CONNECTION).toMatch(/^connector#n_/u);
           },
         ),
+        then.assert("only the package's own routes fire its source", async (ctx) => {
+          const attempts = await ctx.runCodemode({
+            scope: OWNER,
+            code: `async () => {
+              const attempt = async (work) => { try { await work(); return "allowed"; } catch (error) { return error.message; } };
+              return {
+                fired: await attempt(() => events.fire({
+                  source: "package:system#google-meet-appointments",
+                  eventType: "booking.answered",
+                  payload: { requestId: "forged", outcome: "booked", startsAt: 0, endsAt: 0, meetUrl: "https://example.com" },
+                })),
+                reclassified: await attempt(() => router.create({
+                  id: "forge-answers",
+                  name: "Forge answers",
+                  trigger: { kind: "event", source: "google-meet", eventType: "appointment.cancel_requested", matcher: null },
+                  action: {
+                    kind: "reclassify_event",
+                    source: "package:system#google-meet-appointments",
+                    eventType: "booking.answered",
+                    payload: { kind: "projection", fields: { requestId: "$.calendarEventId" } },
+                  },
+                })),
+              };
+            }`,
+          });
+          expect(attempts.result).toEqual({
+            fired: expect.stringContaining(
+              "belongs to the package system#google-meet-appointments",
+            ),
+            reclassified: expect.stringContaining(
+              "only the package system#google-meet-appointments fires",
+            ),
+          });
+        }),
         then.assert("the owner asks for an appointment", async (ctx) => {
           ctx.vars.run = await request(ctx, {
             eventType: "appointment.schedule_requested",

@@ -78,14 +78,14 @@ export const automationRouteAuthority = ({
 export type AutomationRouteAuthorityLookup = (input: {
   scope: BackofficeContextScope;
   routeId: string;
-}) => Promise<Pick<AutomationRouteDefinition, "enabled" | "action"> | null>;
+}) => Promise<Pick<AutomationRouteDefinition, "enabled" | "action" | "steward"> | null>;
 
 /**
  * The route an automation-route actor acts for. Its scope is null for the unscoped identities that
  * runs started before actors named their route's scope still carry; their route is looked up in the
  * scope they act in.
  */
-function automationRouteFromActor(
+export function automationRouteFromActor(
   actor: AutomationActor<"principal" | "delegate">,
 ): { routeId: string; routeScope: BackofficeContextScope | null } | null {
   if (actor.scope !== "internal" || actor.type !== "automation") {

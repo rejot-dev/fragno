@@ -546,7 +546,7 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     const route = await runtime.automationFragment.callServices(() =>
       runtime.automationFragment.services.getRoute(input),
     );
-    return route ? { enabled: route.enabled, action: route.action } : null;
+    return route ? { enabled: route.enabled, action: route.action, steward: route.steward } : null;
   }
 
   async getWorkflowCapabilityGrants({

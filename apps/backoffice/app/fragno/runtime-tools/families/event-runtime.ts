@@ -26,7 +26,9 @@ import {
 } from "@/backoffice-runtime/operation-error";
 
 import { isInstalledAppEventSource } from "../../app-installations/authority";
+import { automationRouteFromActor } from "../../automation/authority";
 import { rethrowAutomationEventDefinitionFailure } from "../../automation/event-definitions";
+import { packageOfEventSource } from "../../automation/package-event-source";
 import { createAutomationsRouteCaller } from "../../automation/route-callers";
 import type { EventRuntime } from "./event";
 
@@ -56,6 +58,45 @@ export type CreateEventRuntimeOptions = {
   /** Installed apps always emit as `app:<appId>`, so automations can trust that source. */
   emittedEventSource?: string;
 };
+
+/**
+ * Refuses an event of a package's source unless the work firing it runs as a route the package's
+ * installation keeps in this workspace, as its principal or a delegate.
+ */
+async function assertPackageMayFire(
+  options: CreateEventRuntimeOptions,
+  source: string,
+  listingId: string,
+): Promise<void> {
+  const { execution, objects } = options;
+  for (const actor of [execution.actors.principal, ...execution.actors.delegation]) {
+    if (actor === null || actor.role === "assistant") {
+      continue;
+    }
+    const actorRoute = automationRouteFromActor(actor);
+    // A route acts for its own workspace; one elsewhere cannot speak for this installation.
+    if (
+      actorRoute === null ||
+      (actorRoute.routeScope !== null &&
+        !backofficeContextScopesEqual(actorRoute.routeScope, execution.scope))
+    ) {
+      continue;
+    }
+    const route = await objects.automations
+      .for(execution.scope)
+      .commands.getRouteForAuthority({ id: actorRoute.routeId });
+    if (
+      route?.enabled &&
+      route.steward.kind === "package" &&
+      route.steward.listingId === listingId
+    ) {
+      return;
+    }
+  }
+  throw new BackofficeForbiddenError(
+    `The event source '${source}' belongs to the package ${listingId}; only its installation's routes fire it.`,
+  );
+}
 
 const normalizeEventPayload = (payload: Record<string, unknown> | undefined) =>
   payload !== null && !Array.isArray(payload) && typeof payload === "object" ? payload : {};
@@ -261,6 +302,10 @@ export function createEventRuntime(options: CreateEventRuntimeOptions): EventRun
       const nextSource = emittedEventSource ?? source ?? parentEvent?.source;
       if (!nextSource) {
         throw new Error("events.fire source is required without a parent automation event.");
+      }
+      const packageListingId = packageOfEventSource(nextSource);
+      if (packageListingId !== null) {
+        await assertPackageMayFire(options, nextSource, packageListingId);
       }
 
       const now = new Date();

@@ -46,6 +46,7 @@ describe("createAutomationRouteAuthorityResolver", () => {
     const fallbackResolver = createFallbackResolver();
     const lookupRoute = vi.fn(async () => ({
       enabled: true,
+      steward: { kind: "members" as const },
       action: {
         kind: "start_workflow" as const,
         authority: {
@@ -77,6 +78,7 @@ describe("createAutomationRouteAuthorityResolver", () => {
       label: "disabled",
       route: {
         enabled: false,
+        steward: { kind: "members" as const },
         action: {
           kind: "start_workflow" as const,
           authority: {
@@ -92,6 +94,7 @@ describe("createAutomationRouteAuthorityResolver", () => {
       label: "changed to delegated-user authority",
       route: {
         enabled: true,
+        steward: { kind: "members" as const },
         action: {
           kind: "start_workflow" as const,
           authority: {
@@ -146,6 +149,7 @@ describe("createAutomationRouteAuthorityResolver", () => {
         fallbackResolver,
         lookupRoute: async () => ({
           enabled: true,
+          steward: { kind: "members" as const },
           action: {
             kind: "start_workflow",
             authority: { kind: authorityKind, grants: "inherit" },
@@ -180,6 +184,7 @@ describe("createAutomationRouteAuthorityResolver", () => {
     } as const;
     const lookupRoute = vi.fn(async () => ({
       enabled: true,
+      steward: { kind: "members" as const },
       action: {
         kind: "start_workflow" as const,
         authority: {
@@ -235,6 +240,7 @@ describe("createAutomationRouteAuthorityResolver", () => {
         fallbackResolver,
         lookupRoute: async () => ({
           enabled: true,
+          steward: { kind: "members" as const },
           action: {
             kind: "start_workflow",
             authority: {

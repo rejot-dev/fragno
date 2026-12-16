@@ -15,9 +15,9 @@ flowchart LR
     B["google-meet/booking/emails/EMAIL_KEY"]
   end
   subgraph State["Event state (what the site reads)"]
-    P["google-meet booking.slots_published"]
-    T["google-meet booking.slot_taken"]
-    A["google-meet booking.answered"]
+    P["booking.slots_published"]
+    T["booking.slot_taken"]
+    A["booking.answered"]
   end
   subgraph Install["Package installation"]
     C["settings.calendarConnectionId"]
@@ -35,8 +35,9 @@ flowchart LR
 | Calendar connection | Installation settings                | Install workflow       | Workflows   |
 
 The split is deliberate. The public site reads only event state of the package's own source, whose
-payloads hold slot times, outcomes, and Meet links: never a visitor's name, email, or notes. What
-only the workflows need, such as which email booked which event, stays in the store.
+payloads hold slot times, outcomes, and Meet links: never a visitor's name, email, or notes. Only
+the package's own routes may fire that source. What only the workflows need, such as which email
+booked which event, stays in the store.
 
 ## Data models
 
@@ -96,8 +97,11 @@ holds that visitor's latest booking. Only the workflows read it.
 ### Event state: what the site reads
 
 The workflows fire these events with `events.fire` (`tellSite` in `automations/booking-events.js`),
-source `google-meet`, each with an idempotency key so a retried step fires nothing more.
-`event_state` keeps each type's latest event per key.
+source `package:system#google-meet-appointments`, each with an idempotency key so a retried step
+fires nothing more. The source is reserved for the package: events of a `package:<listingId>` source
+are refused unless a route the listing's installation keeps in the workspace fires them, and no
+other route may reclassify events into it, so nothing else in the workspace can show the page other
+slots or answers. `event_state` keeps each type's latest event per key.
 
 | Type                      | Key          | Payload                                             | Fired by                                    |
 | ------------------------- | ------------ | --------------------------------------------------- | ------------------------------------------- |
@@ -165,7 +169,7 @@ it and never reads it back.
 | Schedule, reschedule, attendees, cancel | Installation settings; Google events                        | Google events                                                      |
 | Booking workflow                        | Settings, hours; Google events in the slot and by email key | Google events; `emails/<emailKey>`; fires `slot_taken`, `answered` |
 | Sync workflow                           | Settings, hours, every `emails/*`; Google events, free/busy | `emails/*` (update, delete); fires `slots_published`               |
-| Site Worker (public)                    | Event state of `google-meet` `booking.*` (SQL, read-only)   | Fires `booking.requested`; never writes the store or Google        |
+| Site Worker (public)                    | Event state of the package's `booking.*` (SQL, read-only)   | Fires `booking.requested`; never writes the store or Google        |
 | Agent (skill)                           | Installation, runs                                          | `hours`; fires `google-meet` requests; triggers the sync           |
 
 ### Booking a slot
@@ -267,12 +271,12 @@ These are its only three queries:
 SELECT payload ->> '$.timeZone' AS timeZone,
     payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.slots' AS slots, occurredAt
   FROM event_state
-  WHERE source = ${"google-meet"} AND eventType = ${"booking.slots_published"}
+  WHERE source = ${"package:system#google-meet-appointments"} AND eventType = ${"booking.slots_published"}
   ORDER BY occurredAt DESC LIMIT 1
 
 -- GET /api/slots and POST /api/bookings: starts taken since those slots were published.
 SELECT payload ->> '$.startsAt' AS startsAt FROM event_state
-  WHERE source = ${"google-meet"} AND eventType = ${"booking.slot_taken"}
+  WHERE source = ${"package:system#google-meet-appointments"} AND eventType = ${"booking.slot_taken"}
     AND occurredAt > ${published.occurredAt}
 
 -- GET /api/bookings/<requestId>: how the visitor's request went.
@@ -280,7 +284,7 @@ SELECT payload ->> '$.outcome' AS outcome,
     payload ->> '$.startsAt' AS startsAt, payload ->> '$.endsAt' AS endsAt,
     payload ->> '$.meetUrl' AS meetUrl
   FROM event_state
-  WHERE source = ${"google-meet"} AND eventType = ${"booking.answered"} AND key = ${requestId}
+  WHERE source = ${"package:system#google-meet-appointments"} AND eventType = ${"booking.answered"} AND key = ${requestId}
 ```
 
 What each route returns to the visitor:
@@ -318,7 +322,7 @@ Every `store.set` carries `description` and `category: ["google-meet", "booking"
 ```js
 // Sync: the free slots, dated when it asked Google for the busy times.
 events.fire({
-  source: "google-meet",
+  source: "package:system#google-meet-appointments",
   eventType: "booking.slots_published",
   payload: { calendarId, timeZone, slotMinutes, slots },
   idempotencyKey: `booking.slots_published:${runEventId}`,
@@ -327,7 +331,7 @@ events.fire({
 
 // Booking workflow: a start it won, before inviting the visitor.
 events.fire({
-  source: "google-meet",
+  source: "package:system#google-meet-appointments",
   eventType: "booking.slot_taken",
   payload: { startsAt },
   idempotencyKey: `booking.slot_taken:${requestId}`,
@@ -335,7 +339,7 @@ events.fire({
 
 // Booking workflow: how the request went, also when the run fails.
 events.fire({
-  source: "google-meet",
+  source: "package:system#google-meet-appointments",
   eventType: "booking.answered",
   payload: { requestId, outcome, startsAt, endsAt, meetUrl },
   idempotencyKey: `booking.answered:${requestId}`,
