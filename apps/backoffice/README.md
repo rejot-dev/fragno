@@ -456,9 +456,14 @@ Retirement builds and **activates** the web Worker first, without the binding, a
 Worker, which deletes the namespace and all its data. Split a release that both adds and deletes
 classes into a bootstrap and a retirement, since the two need opposite orders.
 
-The [Backoffice deploy workflow](../../.github/workflows/backoffice-deploy.yml) runs either release
-from `main` when started by hand from the Actions tab. It runs in the `production` environment,
-where required reviewers can gate it, and reads these secrets:
+The [Backoffice deploy workflow](../../.github/workflows/backoffice-deploy.yml) releases every merge
+to `main` that affects Backoffice or `cf-sandbox-bridge`. It comments on the merged pull request
+with a link to the run, which waits for a required reviewer of the `production` environment. Once
+approved, it deploys each of the bridge and Backoffice whose package changed since its live version,
+bridge first, and tags the versions with the commit. Merges that weren't approved ship with the next
+approved one. A merge always bootstraps: one that deletes a Durable Object class fails before
+Backoffice activates, and then needs the retire release. Started by hand from the Actions tab, the
+workflow runs either release from `main`. It reads these secrets:
 
 - `BACKOFFICE_CLOUDFLARE_API_TOKEN`: an account-owned Cloudflare API token (**Manage Account →
   Account API Tokens**) with every permission group at **Edit**, on all zones of the account, so a
