@@ -248,11 +248,15 @@ export const createAutomationRouteServices = (
             action: merged.action,
           });
           assertAppRouteNotifiesItself({ routeId: merged.id, writer, action: merged.action });
-          assertReclassifiesIntoOwnPackageSource({
-            routeId: merged.id,
-            writer: steward,
-            action: merged.action,
-          });
+          // Only a change that makes the route write anew is refused, so anyone can still turn off
+          // a route saved before its target source was reserved.
+          if (patch.action !== undefined || (patch.enabled === true && !current.enabled)) {
+            assertReclassifiesIntoOwnPackageSource({
+              routeId: merged.id,
+              writer: steward,
+              action: merged.action,
+            });
+          }
 
           const unchanged = authoredRouteEqual(current, { ...merged, steward });
           const requiresGrantAuthorization =

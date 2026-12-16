@@ -11,7 +11,10 @@ import {
   automationEventStateListResultSchema,
   automationEventParentOf,
 } from "@leyway/api/v0/events";
-import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
+import {
+  backofficeContextScopesEqual,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 
 import { isSiteEventSource } from "@/artifacts/sites/site-events";
 import {
@@ -67,8 +70,16 @@ async function assertPackageMayFire(
   options: CreateEventRuntimeOptions,
   source: string,
   listingId: string,
+  receivingScope: BackofficeContextScope,
 ): Promise<void> {
   const { execution, objects } = options;
+  // The installation's routes live in the workspace they fire from; another workspace's events of
+  // the source belong to that workspace's own installation.
+  if (!backofficeContextScopesEqual(receivingScope, execution.scope)) {
+    throw new BackofficeForbiddenError(
+      `The event source '${source}' belongs to the package ${listingId}; its installation's routes fire it only into their own workspace.`,
+    );
+  }
   for (const actor of [execution.actors.principal, ...execution.actors.delegation]) {
     if (actor === null || actor.role === "assistant") {
       continue;
@@ -305,7 +316,7 @@ export function createEventRuntime(options: CreateEventRuntimeOptions): EventRun
       }
       const packageListingId = packageOfEventSource(nextSource);
       if (packageListingId !== null) {
-        await assertPackageMayFire(options, nextSource, packageListingId);
+        await assertPackageMayFire(options, nextSource, packageListingId, resolvedTargetScope);
       }
 
       const now = new Date();
