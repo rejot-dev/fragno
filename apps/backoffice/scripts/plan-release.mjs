@@ -1,48 +1,61 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-// Decides which Workers a release of HEAD deploys, by comparing HEAD with what is live rather than
+// Decides which releases a run of HEAD deploys, by comparing HEAD with what is live rather than
 // with the previous commit: a run that failed, was superseded, or was never approved leaves its
-// changes undeployed, and the next release picks them up. Every release tags its versions with the
-// commit it deployed, so a Worker deploys when that commit is unknown or Turbo finds its package
-// affected since.
+// changes undeployed, and the next release picks them up. Every release tags its Workers' versions
+// with the commit it deployed, so a release deploys when its Workers don't all run one known commit
+// or Turbo finds its package affected since.
 //
 // Writes `bridge` and `backoffice` (true or false) to $GITHUB_OUTPUT.
 
 const accountId = requireEnv("CLOUDFLARE_ACCOUNT_ID");
 const apiToken = requireEnv("CLOUDFLARE_API_TOKEN");
 const outputPath = requireEnv("GITHUB_OUTPUT");
+const headCommit = run("git", ["rev-parse", "HEAD"]).trim();
 
 const releases = [
   {
     output: "bridge",
-    workerName: "cf-sandbox-bridge",
+    workerNames: ["cf-sandbox-bridge"],
     packageName: "@fragno-apps/cf-sandbox-bridge",
   },
-  // Both Backoffice Workers release together under one tag, so the object Worker stands for both.
+  // A release that activated one Backoffice Worker and failed on the other leaves them on different
+  // commits, which must deploy again rather than read as live.
   {
     output: "backoffice",
-    workerName: "rejot-backoffice",
+    workerNames: ["rejot-backoffice", "rejot-backoffice-web"],
     packageName: "@fragno-apps/backoffice-rr",
   },
 ];
 
-for (const { output, workerName, packageName } of releases) {
-  const liveCommit = await fetchLiveCommit(workerName);
-  const { deploy, reason } = planWorker(liveCommit, packageName);
-  console.log(`${workerName}: ${deploy ? "deploy" : "skip"}, ${reason}`);
+for (const { output, workerNames, packageName } of releases) {
+  const liveCommits = await Promise.all(workerNames.map(fetchLiveCommit));
+  const { deploy, reason } = planRelease(liveCommits, packageName);
+  console.log(`${output}: ${deploy ? "deploy" : "skip"}, ${reason}`);
   appendFileSync(outputPath, `${output}=${deploy}\n`);
 }
 
-function planWorker(liveCommit, packageName) {
-  if (liveCommit === null) {
-    return { deploy: true, reason: "live version carries no commit tag" };
+function planRelease(liveCommits, packageName) {
+  // A run approved after a later one deployed would otherwise roll production back. HEAD itself
+  // doesn't count, so retrying a run that activated only some Workers deploys again.
+  const laterCommit = liveCommits.find(
+    (commit) => commit !== null && commit !== headCommit && isAncestor(headCommit, commit),
+  );
+  if (laterCommit !== undefined) {
+    return { deploy: false, reason: `a later commit is live: ${laterCommit}` };
   }
-  // A run approved after a later one deployed would otherwise roll production back.
-  if (isAncestor("HEAD", liveCommit)) {
-    return { deploy: false, reason: `HEAD is already live in ${liveCommit}` };
+  if (liveCommits.includes(null)) {
+    return { deploy: true, reason: "a live version carries no commit tag" };
   }
-  if (!isAncestor(liveCommit, "HEAD")) {
+  if (new Set(liveCommits).size > 1) {
+    return { deploy: true, reason: `its Workers run different commits: ${liveCommits.join(", ")}` };
+  }
+  const liveCommit = liveCommits[0];
+  if (liveCommit === headCommit) {
+    return { deploy: false, reason: "HEAD is live" };
+  }
+  if (!isAncestor(liveCommit, headCommit)) {
     return { deploy: true, reason: `live commit ${liveCommit} is not in HEAD's history` };
   }
   const affected = JSON.parse(
@@ -56,7 +69,7 @@ function planWorker(liveCommit, packageName) {
       "--base",
       liveCommit,
       "--head",
-      "HEAD",
+      headCommit,
     ]),
   );
   return affected.data.affectedPackages.length > 0
