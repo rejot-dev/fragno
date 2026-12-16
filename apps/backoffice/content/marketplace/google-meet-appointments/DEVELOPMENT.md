@@ -246,6 +246,100 @@ The Worker computes bookable slots on each request: the last published `slots`, 
 - **New opening hours** take effect when the agent triggers the sync, right after storing them.
 - **A booking moved or cancelled in Google** is reconciled at the next refresh.
 
+## Queries
+
+Every read and write the package performs, as the code runs it.
+
+### Site Worker: SQL over the workspace's data
+
+The public Worker (`booking.site/worker.js`) reads with `env.DATA.sql`, which runs one `SELECT` over
+the copy of the workspace's automation data that sites read. Each `${value}` binds as a parameter.
+These are its only four queries:
+
+```sql
+-- GET /api/slots and POST /api/bookings: the free slots the last sync published.
+SELECT value FROM kv_store WHERE key = ${"google-meet/booking/slots"}
+
+-- GET /api/slots and POST /api/bookings: every visitor's booking, to hide booked starts.
+-- The range is the key prefix: from the prefix up to it followed by U+FFFF.
+SELECT value FROM kv_store
+  WHERE key >= ${"google-meet/booking/emails/"} AND key < ${"google-meet/booking/emails/\uFFFF"}
+
+-- POST /api/bookings: whether this email already has a call ahead (fast refusal).
+SELECT value FROM kv_store WHERE key = ${`google-meet/booking/emails/${emailKey}`}
+
+-- GET /api/bookings/<requestId>: how the visitor's booking run went.
+SELECT status, output ->> '$.outcome' AS outcome,
+    output ->> '$.startsAt' AS startsAt, output ->> '$.endsAt' AS endsAt,
+    output ->> '$.meetUrl' AS meetUrl
+  FROM runs WHERE instanceId = ${`google-meet-booking-${requestId}`}
+```
+
+What each returns to the visitor:
+
+| Route                    | Returns                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------- |
+| `GET /api/slots`         | `timeZone`, `slotMinutes`, and the bookable starts.                                               |
+| `POST /api/bookings`     | `slot_taken`, `email_has_booking`, a validation error, or a `requestId`.                          |
+| `GET /api/bookings/<id>` | `pending`, `failed`, `slot_taken`, `email_has_booking`, or `booked` with its times and Meet link. |
+
+The queries name fixed keys and relations; a visitor supplies only the email, hashed before it
+binds, and the request ID, which binds as a value. Nothing a visitor sends becomes SQL.
+
+**What the binding allows, beyond these queries.** `env.DATA.sql` is not limited to the package's
+keys or runs: any `SELECT` over the page relations runs, so a Worker could read every store key,
+every run's input and output (a booking run's input holds the visitor's name, email, and notes),
+every event's payload, and the workspace's connections, agents, and routes. Only the Worker's own
+code keeps it to the four queries above, and building the site requires read permission on all of
+that data.
+
+### Workflows: store calls
+
+| Call                                                                | Where                                | Purpose                                |
+| ------------------------------------------------------------------- | ------------------------------------ | -------------------------------------- |
+| `store.get({ key: "google-meet/booking/hours" })`                   | `readBookingHours`, booking and sync | The opening hours.                     |
+| `store.list({ prefix: "google-meet/booking/emails/", limit: 500 })` | Sync, `reconcile bookings`           | Every booking to reconcile.            |
+| `store.set({ key: "google-meet/booking/emails/<emailKey>", … })`    | Booking, `record the booking`; sync  | A new booking, or a moved one's times. |
+| `store.delete({ key: "google-meet/booking/emails/<emailKey>" })`    | Sync, `reconcile bookings`           | A booking that is over or gone.        |
+| `store.set({ key: "google-meet/booking/slots", … })`                | Sync, `publish free slots`           | The free slots.                        |
+
+Every `store.set` carries `description` and `category: ["google-meet", "booking"]`.
+
+### Workflows: Google Calendar lookups
+
+Reads through `calendar(action, input)`, with the installation's connection:
+
+```js
+// A retried create finds the event its request already made (schedule, booking claim).
+calendar("list_events", {
+  calendarId,
+  timeMin: startsAt - 1 day,
+  timeMax: startsAt + 1 day,
+  singleEvents: true,
+  privateExtendedProperty: `leywayRequest=${requestId}`,
+});
+
+// Booking check: every event in the slot, then every event of this email from now on.
+calendar("list_events", { calendarId, timeMin: slotStart, timeMax: slotEnd, singleEvents: true, maxResults: 250 });
+calendar("list_events", {
+  calendarId,
+  timeMin: now,
+  privateExtendedProperty: `bookingEmailKey=${emailKey}`,
+  singleEvents: true,
+  maxResults: 250,
+});
+
+// One event: the Meet link, a booking's current times, an attendee change's current list.
+calendar("get_event", { calendarId, eventId });
+
+// Sync: when the calendar is busy, from now to daysAhead + 1 days.
+calendar("free_busy_query", { timeMin: now, timeMax: now + (daysAhead + 1) days, items: [{ id: calendarId }] });
+```
+
+Writes: `create_event` (schedule, booking claim), `patch_event` (reschedule, attendees, inviting the
+booking's visitor), and `delete_event` (cancel, releasing a losing claim). Their inputs are in the
+data models above.
+
 ## Retries and idempotency
 
 | Write            | How a retry stays safe                                                                                                            |
