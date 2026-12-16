@@ -58,16 +58,34 @@ jobs:
         run: |
           pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
-            gh pr comment "$pr" --body "Production deploy of $GITHUB_SHA is waiting for approval: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh pr comment "$pr" --body "Production deploy of $GITHUB_SHA is waiting for approval: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. A later merge's deploy replaces it while it waits, and ships this change too."
           fi
 
-  deploy:
-    name: Deploy Backoffice (${{ inputs.release || 'bootstrap' }})
+  # Waits for a reviewer in its own job and environment: a job waiting for approval holds its
+  # concurrency group, so waiting in the deploy job would block every later release until someone
+  # approved or cancelled it. A later merge cancels the approval it supersedes instead, as its release
+  # ships the earlier changes too; a run started by hand waits in a group of its own.
+  approve:
+    name: Approve
     needs: request
     # The request job is skipped when started by hand.
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch'
       || needs.request.outputs.affected == 'true')
+    runs-on: ubuntu-latest
+    environment: production-approval
+    concurrency:
+      group: backoffice-prod-approval-${{ github.event_name }}
+      cancel-in-progress: true
+    steps:
+      - run: echo "Approved the release of $GITHUB_SHA."
+
+  deploy:
+    name: Deploy Backoffice (${{ inputs.release || 'bootstrap' }})
+    needs: approve
+    # Explicit, since the default would skip the deploy whenever the request job was skipped, even
+    # though approve ran.
+    if: ${{ !cancelled() && needs.approve.result == 'success' }}
     runs-on: ubuntu-latest
     environment: production
     # Two releases would activate their Workers interleaved.
