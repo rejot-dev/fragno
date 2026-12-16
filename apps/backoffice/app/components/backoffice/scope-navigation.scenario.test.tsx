@@ -115,6 +115,7 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
           projectList={null}
           scopeProbe={null}
           sidebarCollapsed={collapsed}
+          coveredByAgent={false}
           agentDrawer={null}
         />
       )}

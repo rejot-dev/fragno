@@ -369,8 +369,8 @@ function BackofficeShellFrame({
   const sections = useBackofficeSections(resolvedScope, me);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY);
-  // What the drawer covers at its full width is inert meanwhile: the page and the top bar, and on
-  // phones, which have no sidebar beside it, their chrome too.
+  // What the drawer covers at its full width is inert meanwhile: the page and the top bar but for
+  // its part above the sidebar, and on phones, which have no sidebar beside it, their chrome too.
   const [agentCoversPage, setAgentCoversPage] = useState(false);
   const toggleAgentDrawer = () => {
     changeAgentDrawerOpen(!agentDrawerOpen);
@@ -515,22 +515,21 @@ function BackofficeShellFrame({
           scopeProbe={scopeProbe}
           isLoading={isLoading ?? false}
         />
-        <div inert={agentCoversPage} className="contents">
-          <BackofficeTopBar
-            me={me}
-            resolvedScope={resolvedScope}
-            administeredMember={administeredMember}
-            projectList={projectList}
-            scopeProbe={scopeProbe}
-            isLoading={isLoading}
-            sidebarCollapsed={sidebarShownCollapsed}
-            agentDrawer={{
-              open: agentDrawerOpen,
-              onToggle: toggleAgentDrawer,
-              onReach: reachAgentDrawer,
-            }}
-          />
-        </div>
+        <BackofficeTopBar
+          me={me}
+          resolvedScope={resolvedScope}
+          administeredMember={administeredMember}
+          projectList={projectList}
+          scopeProbe={scopeProbe}
+          isLoading={isLoading}
+          sidebarCollapsed={sidebarShownCollapsed}
+          coveredByAgent={agentCoversPage}
+          agentDrawer={{
+            open: agentDrawerOpen,
+            onToggle: toggleAgentDrawer,
+            onReach: reachAgentDrawer,
+          }}
+        />
         <div className="flex min-w-0 flex-1">
           {/* Phones reach sections through the tab bar instead. */}
           <div className="hidden desktop:contents">
