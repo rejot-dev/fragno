@@ -1,16 +1,15 @@
-import type { IntegrationConnection, IntegrationOverview } from "@leyway/api/v0/integrations";
+import type { IntegrationOverview } from "@leyway/api/v0/integrations";
 import { IconButton } from "@leyway/design-system/controls/button";
 import {
   SourceCatalog,
-  type SourceCatalogItem,
+  type SourceCatalogIcon,
 } from "@leyway/design-system/controls/source-catalog";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@leyway/design-system/icon";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
-import { Suspense, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Await,
   data,
   Form,
   Outlet,
@@ -28,6 +27,7 @@ import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import {
   integrationConnectionKind,
   type IntegrationConnectionKind,
+  type IntegrationConnectionRecord,
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 import {
   getBackofficeShellRequest,
@@ -47,8 +47,6 @@ import {
 import {
   catalogProviderAddress,
   connectIntegrations,
-  isConnectedConnectorAccount,
-  listConnections,
   listConnectionStates,
   listConnectorProviders,
 } from "./connect.server";
@@ -69,63 +67,95 @@ const BUILT_IN_SYMBOLS: Record<string, IconName> = {
 };
 
 /**
- * Leads the catalog with every service Leyway connects natively, built in or configured in the
+ * Leads the catalog with every source the scope has a connection to, ready or not. The scope's
+ * connection events name them, so they show before the sources and the Connector's catalog
+ * answer, and keep their places once those do.
+ */
+const CONFIGURED = { id: "configured", label: "Configured" };
+
+/**
+ * Follows Configured with every service Leyway connects natively, built in or configured in the
  * Connector, ahead of the catalog's providers it cannot connect yet.
  */
 const POPULAR = { id: "popular", label: "Popular" };
 
-/** Leads the catalog, ahead of Popular, with every source the scope has connected. */
-const CONNECTED = { id: "connected", label: "Connected" };
-
-/** Connections whose address names no service the catalog lists, such as an internal API. */
+/** Configured sources whose address names no service the catalog lists, such as an internal API. */
 const CUSTOM = { id: "custom", label: "Custom" };
 
-const LEADING_CATEGORY_IDS = [CONNECTED.id, CUSTOM.id, POPULAR.id];
+const LEADING_CATEGORY_IDS = [CONFIGURED.id, POPULAR.id];
+
+/**
+ * The catalog's categories, with the sources each held in a personal scope on December 16, 2026.
+ * The category row shows them while the catalog loads, so it holds every category from the start;
+ * the loaded catalog's own counts then take their place.
+ */
+const CATEGORY_SNAPSHOT = [
+  { ...POPULAR, count: 11 },
+  { id: "ai", label: "AI", count: 203 },
+  { id: "communication", label: "Communication", count: 169 },
+  { id: "cross_border_ecommerce", label: "Cross-border E-commerce", count: 4 },
+  { id: "data", label: "Data & Analytics", count: 243 },
+  { id: "design_media", label: "Design & Media", count: 44 },
+  { id: "developer_tools", label: "Developer Tools", count: 178 },
+  { id: "documents", label: "Documents & Content", count: 44 },
+  { id: "finance", label: "Finance", count: 111 },
+  { id: "location", label: "Maps & Location", count: 50 },
+  { id: "marketing", label: "Marketing", count: 167 },
+  { id: "productivity", label: "Productivity", count: 309 },
+  { id: "security", label: "Security & Identity", count: 58 },
+  { id: "social", label: "Social", count: 17 },
+  { id: "storage", label: "Storage", count: 5 },
+] as const;
 
 /** Kinds whose addresses are chosen by whoever sets them up, so they name no service of their own. */
 const ADDRESSED_KINDS: readonly IntegrationConnectionKind[] = ["api", "mcp", "webhook"];
 
 /**
- * The service a connection belongs to. API, MCP, and webhook connections report their mechanism as
- * their integration, so their address's slug names the service instead: `mcp#linear` and
- * `api#linear` both belong to Linear.
+ * A source the scope has connections to, which Configured lists, and the API connection the agent
+ * set it up at, which it opens on unless it signs in through the Connector, or null.
  */
-function connectionService(connection: IntegrationConnection, kind: IntegrationConnectionKind) {
-  return ADDRESSED_KINDS.includes(kind)
-    ? connection.connectionId.slice(connection.connectionId.indexOf("#") + 1)
-    : connection.integrationId;
-}
+type ConfiguredSource = {
+  id: string;
+  connections: SourceConnection[];
+  apiConnectionId: string | null;
+};
 
 /**
- * The scope's connections by the service they belong to, each ready by the state its source last
- * recorded. A Connector name still waiting on its sign-in is a setup target, not a connection.
+ * The sources the scope has connections to, by ID, from each connection's latest event: a
+ * disconnected connection is gone, and any other is configured, ready or not, such as a Connector
+ * name waiting on its sign-in. API, MCP, and webhook connections report their mechanism as their
+ * service, so their address's slug names the source instead: `mcp#linear` and `api#linear` both
+ * belong to Linear.
  */
-function connectionsByService(
-  connections: readonly IntegrationConnection[],
-  states: readonly { connectionId: string; state: string }[],
-): Map<string, SourceConnection[]> {
-  const stateOf = new Map(states.map(({ connectionId, state }) => [connectionId, state]));
-  const byService = new Map<string, SourceConnection[]>();
-  for (const connection of connections) {
-    const kind = integrationConnectionKind(connection.connectionId);
-    // Sources only list addresses in namespaces they own, so every listed connection has a kind.
-    if (kind === null || (kind === "connector" && !isConnectedConnectorAccount(connection))) {
+function configuredSources(records: readonly IntegrationConnectionRecord[]): ConfiguredSource[] {
+  const byId = new Map<string, SourceConnection[]>();
+  for (const record of records) {
+    if (record.state === "disconnected") {
       continue;
     }
-    const service = connectionService(connection, kind);
-    byService.set(service, [
-      ...(byService.get(service) ?? []),
+    const id = ADDRESSED_KINDS.includes(record.kind)
+      ? record.connectionId.slice(record.connectionId.indexOf("#") + 1)
+      : record.service;
+    byId.set(id, [
+      ...(byId.get(id) ?? []),
       {
-        connectionId: connection.connectionId,
-        name: connection.name,
-        kind,
-        // A source records a new connection's state from a hook just after saving it, and the page
-        // reads the catalog again once it has, so until then the saved connection counts as ready.
-        ready: (stateOf.get(connection.connectionId) ?? "ready") === "ready",
+        connectionId: record.connectionId,
+        // Events recorded before they carried labels name no connection.
+        name: record.name ?? record.displayName,
+        kind: record.kind,
+        ready: record.state === "ready",
       },
     ]);
   }
-  return byService;
+  return [...byId]
+    .map(([id, connections]) => {
+      const address = catalogProviderAddress(id);
+      const apiConnectionId = connections.some((connection) => connection.connectionId === address)
+        ? address
+        : null;
+      return { id, connections, apiConnectionId };
+    })
+    .sort((left, right) => left.id.localeCompare(right.id));
 }
 
 /** The address a Connector service signs in under, or null for a service the agent sets up. */
@@ -151,7 +181,8 @@ function connectSourcePath(
 }
 
 /**
- * The page renders at once and streams its catalog, which the Connector's gateway can hold up.
+ * The page renders at once with the sources the scope has configured, which its Automations
+ * object knows, and streams the catalog, which the sources and the Connector's gateway can hold up.
  * The catalog is read once: opening and closing a source only loads the open source's route.
  */
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -173,47 +204,39 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     );
   }
 
-  return { selectedScope, catalog: readCatalog(context) };
+  const states = await listConnectionStates(context);
+  const configured = configuredSources(states);
+  return {
+    selectedScope,
+    configured,
+    connectionsVersion: connectionsVersion(states),
+    catalog: readCatalog(context, configured),
+  };
 }
 
 /**
- * Every source the scope can connect, each with the connections it has. A connection whose service
- * the catalog does not list becomes a custom source of its own, so no connection goes unlisted.
+ * What the sources and the Connector's catalog say of every source the scope can connect: the
+ * services the sources discover, and the catalog's providers the agent sets up with an API key or
+ * the scope configured. Discovery already lists the providers configured in the Connector, and
+ * built-in services such as GitHub win.
  */
-async function readCatalog(context: Readonly<RouterContextProvider>) {
-  const integrations = connectIntegrations(context);
-  const [services, connections, states, providers] = await Promise.all([
-    integrations.discover(),
-    listConnections(integrations),
-    listConnectionStates(context),
+async function readCatalog(
+  context: Readonly<RouterContextProvider>,
+  configured: readonly ConfiguredSource[],
+) {
+  const [services, providers] = await Promise.all([
+    connectIntegrations(context).discover(),
     listConnectorProviders(context),
   ]);
-  const byService = connectionsByService(connections, states);
   const discovered = new Set(services.map((service) => service.id));
-  const catalogued = new Set([...discovered, ...providers.map((provider) => provider.service)]);
-  // A Connector service opens on its sign-in address, any other source on the API connection the
-  // agent set it up at, while it has one.
-  function apiTarget(service: string): string | null {
-    const address = catalogProviderAddress(service);
-    return byService.get(service)?.some((connection) => connection.connectionId === address)
-      ? address
-      : null;
-  }
+  const configuredIds = new Set(configured.map((source) => source.id));
   return {
-    connectionsVersion: connectionsVersion(states),
-    services: services.map((service) => ({
-      ...service,
-      connections: byService.get(service.id) ?? [],
-      target: connectorSetupTarget(service),
-    })),
-    // Catalog providers the project has not configured, which the agent sets up with an API key,
-    // or which already have a connection. Discovery already lists the configured ones, and built-in
-    // services such as GitHub win.
+    services: services.map((service) => ({ ...service, target: connectorSetupTarget(service) })),
     providers: providers
       .filter(
         (provider) =>
           !discovered.has(provider.service) &&
-          (setsUpAsApiIntegration(provider) || byService.has(provider.service)),
+          (setsUpAsApiIntegration(provider) || configuredIds.has(provider.service)),
       )
       .map((provider) => ({
         id: provider.service,
@@ -225,28 +248,96 @@ async function readCatalog(context: Readonly<RouterContextProvider>) {
           id,
           label: displayName,
         })),
-        connections: byService.get(provider.service) ?? [],
-        target: apiTarget(provider.service),
-      })),
-    custom: [...byService]
-      .filter(([service]) => !catalogued.has(service))
-      .map(([service, sourceConnections]) => ({
-        id: service,
-        // The service has no name but what its connections were given.
-        label: sourceConnections[0].name,
-        connections: sourceConnections,
-        target: apiTarget(service),
       })),
   };
 }
 
 type Catalog = Awaited<ReturnType<typeof readCatalog>>;
 
-/** Every source of the catalog, whichever list it comes from. */
-function catalogSources(catalog: Catalog) {
-  return [...catalog.services, ...catalog.providers, ...catalog.custom].map(
-    ({ id, label, connections, target }) => ({ id, label, connections, target }),
-  );
+/** A source as the page lists it, with its card and where it opens. */
+type ListedSource = {
+  id: string;
+  label: string;
+  description: string;
+  icon: SourceCatalogIcon;
+  categories: readonly { id: string; label: string }[];
+  connections: readonly SourceConnection[];
+  /** Where the source opens: a Connector service's sign-in address, or its API connection. */
+  target: string | null;
+  /** The API connection the agent set the source up at, or null. */
+  apiConnectionId: string | null;
+};
+
+/** Names start with a capital, also those a source or a person gave in lower case, like `gmail`. */
+function capitalized(name: string): string {
+  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+}
+
+/**
+ * Every source the page lists: the configured ones first, by ID, then the catalog's others, by
+ * name. A configured source the catalog does not list is a custom one, named by its first
+ * connection. Until the catalog arrives, each configured source is named by its ID; once it does,
+ * its card takes the catalog's name, logo, and description in place, as Configured sorts by ID.
+ */
+function listSources(
+  configured: readonly ConfiguredSource[],
+  catalog: Catalog | null,
+): ListedSource[] {
+  const configuredById = new Map(configured.map((source) => [source.id, source]));
+  const catalogued = new Map<string, ListedSource>();
+  for (const service of catalog?.services ?? []) {
+    // Built-in sources are discovered before the Connector's, and win a shared ID.
+    if (catalogued.has(service.id)) {
+      continue;
+    }
+    catalogued.set(service.id, {
+      id: service.id,
+      label: capitalized(service.label),
+      description: service.description,
+      icon: service.iconUrl
+        ? { kind: "image", url: service.iconUrl }
+        : { kind: "symbol", name: BUILT_IN_SYMBOLS[service.id] ?? "box" },
+      categories: [POPULAR, ...service.categories],
+      connections: configuredById.get(service.id)?.connections ?? [],
+      target: service.target,
+      apiConnectionId: configuredById.get(service.id)?.apiConnectionId ?? null,
+    });
+  }
+  for (const provider of catalog?.providers ?? []) {
+    const configuredProvider = configuredById.get(provider.id);
+    catalogued.set(provider.id, {
+      id: provider.id,
+      label: capitalized(provider.label),
+      description: provider.description,
+      icon: provider.iconUrl
+        ? { kind: "image", url: provider.iconUrl }
+        : { kind: "symbol", name: "box" },
+      categories: provider.categories,
+      connections: configuredProvider?.connections ?? [],
+      target: configuredProvider?.apiConnectionId ?? null,
+      apiConnectionId: configuredProvider?.apiConnectionId ?? null,
+    });
+  }
+  const configuredListed = configured.map(({ id, connections, apiConnectionId }): ListedSource => {
+    const listed = catalogued.get(id);
+    if (listed) {
+      return { ...listed, categories: [CONFIGURED, ...listed.categories] };
+    }
+    return {
+      id,
+      label: capitalized(catalog === null ? id : connections[0].name),
+      description: describeConnections(connections),
+      icon: { kind: "symbol", name: "tool" },
+      categories: catalog === null ? [CONFIGURED] : [CONFIGURED, CUSTOM],
+      connections,
+      target: apiConnectionId,
+      apiConnectionId,
+    };
+  });
+  const others = [...catalogued.values()]
+    .filter((source) => !configuredById.has(source.id))
+    .sort((left, right) => left.label.localeCompare(right.label));
+  return [...configuredListed, ...others];
 }
 
 /**
@@ -254,6 +345,15 @@ function catalogSources(catalog: Catalog) {
  * statuses: the agent may have connected the source meanwhile, in the drawer beside it.
  */
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
+  // A sign-in check reads the page again only once it confirmed the account.
+  if (args.formData?.get("intent") === "check") {
+    return (
+      typeof args.actionResult === "object" &&
+      args.actionResult !== null &&
+      "signIn" in args.actionResult &&
+      args.actionResult.signIn === "ready"
+    );
+  }
   const closesSource =
     args.currentParams.source !== undefined && args.nextParams.source === undefined;
   // Reading the page again where it is, as when a connection changes, reads the catalog too.
@@ -376,8 +476,23 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = form.get("intent");
   const integrations = connectIntegrations(context);
-  const catalog = await readCatalog(context);
+  // The open card asks while a sign-in it started is pending: the gateway reports consent only when
+  // asked, and asking confirms it, whose state the page then reads. It needs no catalog.
+  if (intent === "check") {
+    const connectionId = form.get("connectionId");
+    if (
+      typeof connectionId !== "string" ||
+      integrationConnectionKind(connectionId) !== "connector"
+    ) {
+      return data({ error: "Choose a Connector account to check." }, { status: 400 });
+    }
+    const progress = await integrations.setup({ kind: "check", connectionId });
+    return { error: null, signIn: progress.status };
+  }
+  const configured = configuredSources(await listConnectionStates(context));
+  const catalog = await readCatalog(context, configured);
   const { services } = catalog;
+  const sources = listSources(configured, catalog);
   const selectedScope = requireScopeSelection(context);
 
   // Paths are built from the scope rather than the request, whose URL is React Router's data
@@ -399,20 +514,32 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (!service || typeof connectionId !== "string") {
       return data({ error: "Choose a Connector account to sign in." }, { status: 400 });
     }
-    // The provider returns the browser to this page, which then finds the account connected.
+    // The provider returns the browser to this page, which then finds the account connected. A
+    // sign-in left open continues at its own link, and one that finished meanwhile is ready.
     const progress = await integrations.setup({
       kind: "input",
       connectionId,
       input: { start: true, returnTo: "connect" },
     });
-    if (progress.status === "needs-authorization") {
-      throw redirect(progress.authorizationUrl);
+    switch (progress.status) {
+      case "needs-authorization":
+        throw redirect(progress.authorizationUrl);
+      case "ready":
+        return { error: null };
+      case "pending":
+        return data({ error: progress.message }, { status: 409 });
+      case "needs-input":
+        return data({ error: progress.instructions }, { status: 409 });
+      case "blocked":
+      case "expired":
+        return data({ error: progress.reason }, { status: 409 });
     }
-    return { error: null };
+    progress satisfies never;
+    throw new Error("Connect received an unsupported setup status.");
   }
   if (intent === "create-workflow") {
     const connectionId = form.get("connectionId");
-    const source = catalogSources(catalog).find((candidate) =>
+    const source = sources.find((candidate) =>
       candidate.connections.some((connection) => connection.connectionId === connectionId),
     );
     if (!source || typeof connectionId !== "string") {
@@ -432,7 +559,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     continueAt = `${integrationsConnectPath(selectedScope)}/${encodeURIComponent(source.id)}?${search}`;
   } else if (intent === "investigate" || intent === "settings") {
     const source = form.get("source");
-    const investigated = catalogSources(catalog).find((candidate) => candidate.id === source);
+    const investigated = sources.find((candidate) => candidate.id === source);
     if (!investigated || investigated.connections.length === 0) {
       return data({ error: "Choose a connected source." }, { status: 400 });
     }
@@ -504,9 +631,11 @@ export default function BackofficeIntegrationsConnect({
   loaderData,
   actionData,
 }: Route.ComponentProps) {
-  const { selectedScope, catalog } = loaderData;
+  const { selectedScope, configured, connectionsVersion, catalog } = loaderData;
+  // The page fills the window and the catalog's list scrolls inside it, so the window's scrollbar
+  // never appears as sources arrive.
   return (
-    <>
+    <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
       <BackofficeTabHeader
         trail={[]}
         items={[{ id: "integrations", label: "Integrations", icon: null, siblings: null }]}
@@ -514,28 +643,64 @@ export default function BackofficeIntegrationsConnect({
         trailing={null}
         options={null}
       />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-200`}>
+      <div className={`${backofficePageBodyClassName} flex min-h-0 flex-1 flex-col gap-space-200`}>
         <h1 className="sr-only">Connect a source in {selectedScope.label}</h1>
         <ProviderReturnNotice />
         {/* Actions post to the page itself, which closes the source that sent them, so a refusal is
           shown here rather than inside it. */}
         {actionData?.error ? <InlineAlert>{actionData.error}</InlineAlert> : null}
         <NativeServices selectedScope={selectedScope} />
-        <Suspense fallback={<PaneSpinner label="Loading sources" />}>
-          <Await
-            resolve={catalog}
-            errorElement={
-              <PaneMessage tone="failed">
-                Sources could not be loaded. Reload the page to try again.
-              </PaneMessage>
-            }
-          >
-            {(resolved) => <ConnectCatalog catalog={resolved} selectedScope={selectedScope} />}
-          </Await>
-        </Suspense>
+        {/* Keyed by the scope, so a catalog read in another scope is never shown in this one. */}
+        <ConnectCatalog
+          key={integrationsConnectPath(selectedScope)}
+          configured={configured}
+          connectionsVersion={connectionsVersion}
+          catalog={catalog}
+          selectedScope={selectedScope}
+        />
       </div>
-    </>
+    </div>
   );
+}
+
+/** The catalog the page last read, or stale: the last one, kept after a read again failed. */
+type CatalogRead =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ready"; catalog: Catalog }
+  | { status: "stale"; catalog: Catalog };
+
+/**
+ * The catalog the page last read. A read again, such as after a connection changes, keeps the last
+ * one in place until it arrives, so the cards keep their names and logos meanwhile; it does not
+ * suspend, which would replace the configured sources already shown. A read again that fails keeps
+ * them too, but says so. Its caller is keyed by the scope, so a catalog never outlives its scope.
+ */
+function useLatestCatalog(catalog: Promise<Catalog>): CatalogRead {
+  const [read, setRead] = useState<CatalogRead>({ status: "loading" });
+  useEffect(() => {
+    let current = true;
+    catalog.then(
+      (resolved) => {
+        if (current) {
+          setRead({ status: "ready", catalog: resolved });
+        }
+      },
+      () => {
+        if (current) {
+          setRead((last) =>
+            last.status === "ready" || last.status === "stale"
+              ? { status: "stale", catalog: last.catalog }
+              : { status: "failed" },
+          );
+        }
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [catalog]);
+  return read;
 }
 
 /** A source is connected once one of its connections works; a saved one may still wait on consent. */
@@ -550,73 +715,55 @@ function describeConnections(connections: readonly SourceConnection[]): string {
     .join(", ");
 }
 
+/**
+ * The configured sources at once, and the catalog's others below them once it arrives. The
+ * configured ones keep their places as it does: which they are and their order do not change, only
+ * their cards' names, logos, and descriptions. Meanwhile the category row shows the snapshot's
+ * categories, so it does not change either, but for its counts.
+ */
 function ConnectCatalog({
+  configured,
+  connectionsVersion,
   catalog,
   selectedScope,
 }: {
-  catalog: Catalog;
+  configured: readonly ConfiguredSource[];
+  connectionsVersion: string;
+  catalog: Promise<Catalog>;
   selectedScope: Route.ComponentProps["loaderData"]["selectedScope"];
 }) {
+  const read = useLatestCatalog(catalog);
   const { source } = useParams();
   const connectPath = integrationsConnectPath(selectedScope);
   const navigation = useNavigation();
-  useReadAgainOnConnectionChange(catalog.connectionsVersion);
-  const open = catalogSources(catalog).find((candidate) => candidate.id === source) ?? null;
+  useReadAgainOnConnectionChange(connectionsVersion);
+  const sources = listSources(
+    configured,
+    read.status === "ready" || read.status === "stale" ? read.catalog : null,
+  );
+  const open = sources.find((candidate) => candidate.id === source) ?? null;
   // Choosing the open source again closes it.
   const linkTo = (candidate: { id: string; target: string | null }) =>
     candidate.id === open?.id ? connectPath : connectSourcePath(connectPath, candidate);
 
-  const items: SourceCatalogItem[] = [
-    ...catalog.services.map((service) => {
-      const connected = isConnected(service.connections);
-      return {
-        id: service.id,
-        label: service.label,
-        description: service.description,
-        icon: service.iconUrl
-          ? { kind: "image" as const, url: service.iconUrl }
-          : { kind: "symbol" as const, name: BUILT_IN_SYMBOLS[service.id] ?? "box" },
-        categories: connected
-          ? [CONNECTED, POPULAR, ...service.categories]
-          : [POPULAR, ...service.categories],
-        status: connected ? CONNECTED.label : null,
-        to: linkTo(service),
-      };
-    }),
-    ...catalog.providers.map((provider) => {
-      const connected = isConnected(provider.connections);
-      return {
-        id: provider.id,
-        label: provider.label,
-        description: provider.description,
-        icon: provider.iconUrl
-          ? { kind: "image" as const, url: provider.iconUrl }
-          : { kind: "symbol" as const, name: "box" as const },
-        categories: connected ? [CONNECTED, ...provider.categories] : provider.categories,
-        status: connected ? CONNECTED.label : null,
-        to: linkTo(provider),
-      };
-    }),
-    // Listed under Custom rather than Connected, so Custom has a group of its own to choose.
-    ...catalog.custom.map((custom) => {
-      const connected = isConnected(custom.connections);
-      return {
-        id: custom.id,
-        label: custom.label,
-        description: describeConnections(custom.connections),
-        icon: { kind: "symbol" as const, name: "tool" as const },
-        categories: connected ? [CUSTOM, CONNECTED] : [CUSTOM],
-        status: connected ? CONNECTED.label : null,
-        to: linkTo(custom),
-      };
-    }),
-  ];
-
   return (
     <SourceCatalog
       label="Sources to connect"
-      items={items}
+      items={sources.map((listed) => ({
+        id: listed.id,
+        label: listed.label,
+        description: listed.description,
+        icon: listed.icon,
+        categories: listed.categories,
+        // Under Configured, working is what a source is expected to do, so only one with no
+        // working connection is marked.
+        attention:
+          listed.connections.length > 0 && !isConnected(listed.connections) ? "Not ready" : null,
+        to: linkTo(listed),
+      }))}
       leadingCategoryIds={LEADING_CATEGORY_IDS}
+      pendingCategories={read.status === "loading" ? CATEGORY_SNAPSHOT : []}
+      complete={read.status === "ready" || read.status === "stale"}
       scrollsToExpanded
       expanded={
         open === null
@@ -650,6 +797,20 @@ function ConnectCatalog({
                   </Form>
                 ) : null,
             }
+      }
+      footer={
+        read.status === "loading" ? (
+          <PaneSpinner label="Loading sources" />
+        ) : read.status === "failed" ? (
+          <PaneMessage tone="failed">
+            Sources could not be loaded. Reload the page to try again.
+          </PaneMessage>
+        ) : read.status === "stale" ? (
+          <PaneMessage tone="failed">
+            Sources could not be refreshed, so some may be out of date. Reload the page to try
+            again.
+          </PaneMessage>
+        ) : null
       }
     />
   );

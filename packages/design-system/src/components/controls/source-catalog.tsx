@@ -22,8 +22,11 @@ export type SourceCatalogItem = {
   icon: SourceCatalogIcon;
   /** Most specific first: the item is listed under its first category and found by all of them. */
   categories: readonly { id: string; label: string }[];
-  /** A short state, such as "Connected", marked by a dot before the label and named in its tooltip; or null. */
-  status: string | null;
+  /**
+   * Why the source needs attention, such as "Not ready", marked by a warning border around the
+   * card's icon and named in its tooltip; or null.
+   */
+  attention: string | null;
   /** Where choosing the item goes; for the expanded item, where closing it goes. */
   to: string;
 };
@@ -34,11 +37,17 @@ export type SourceCatalogItem = {
  */
 export type SourceCatalogExpansion = { id: string; content: ReactNode; action: ReactNode };
 
+/** A category whose items are still on their way, and how many it is expected to hold. */
+export type SourceCatalogPendingCategory = { id: string; label: string; count: number };
+
 type SourceCatalogGroup = {
   id: string;
   label: string;
   items: SourceCatalogItem[];
 };
+
+/** A category in the row above the list, with the number of sources it holds. */
+type CategoryChip = { id: string; label: string; count: number };
 
 const OTHER_GROUP = { id: "other", label: "Other" };
 // Items mounted per step. A catalog can list well over a thousand sources, so the list grows as the
@@ -55,9 +64,27 @@ function matchesQuery(item: SourceCatalogItem, query: string): boolean {
 }
 
 /**
- * Groups items by their primary category: the leading categories first, in their order, then the
- * rest alphabetically, with uncategorized items last.
+ * Orders categories: the leading ones first, in their order, then the rest alphabetically, with
+ * uncategorized items last.
  */
+function compareCategories(
+  left: { id: string; label: string },
+  right: { id: string; label: string },
+  leadingCategoryIds: readonly string[],
+): number {
+  function rank(category: { id: string }): number {
+    const leading = leadingCategoryIds.indexOf(category.id);
+    if (leading !== -1) {
+      return leading;
+    }
+    return category.id === OTHER_GROUP.id
+      ? leadingCategoryIds.length + 1
+      : leadingCategoryIds.length;
+  }
+  return rank(left) - rank(right) || left.label.localeCompare(right.label);
+}
+
+/** Groups items by their primary category, in `compareCategories` order; each keeps its items' order. */
 function groupByPrimaryCategory(
   items: readonly SourceCatalogItem[],
   leadingCategoryIds: readonly string[],
@@ -69,24 +96,17 @@ function groupByPrimaryCategory(
     group.items.push(item);
     groups.set(category.id, group);
   }
-  function rank(group: SourceCatalogGroup): number {
-    const leading = leadingCategoryIds.indexOf(group.id);
-    if (leading !== -1) {
-      return leading;
-    }
-    return group.id === OTHER_GROUP.id ? leadingCategoryIds.length + 1 : leadingCategoryIds.length;
-  }
-  return [...groups.values()]
-    .map((group) => ({
-      ...group,
-      items: [...group.items].sort((a, b) => a.label.localeCompare(b.label)),
-    }))
-    .sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
+  return [...groups.values()].sort((a, b) => compareCategories(a, b, leadingCategoryIds));
 }
 
-function SourceIcon({ icon }: { icon: SourceCatalogIcon }) {
+/** A source's icon; one that needs attention has a warning border. */
+function SourceIcon({ icon, marked }: { icon: SourceCatalogIcon; marked: boolean }) {
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)]">
+    <span
+      className={`flex size-10 shrink-0 items-center justify-center rounded-[4px] border bg-[var(--bo-selected-bg)] ${
+        marked ? "border-[color:var(--bo-waiting)]" : "border-[color:var(--bo-selected-border)]"
+      }`}
+    >
       {icon.kind === "image" ? (
         <img src={icon.url} alt="" loading="lazy" className="size-6 object-contain" />
       ) : (
@@ -109,16 +129,11 @@ const RESTING_SURFACE =
 function SourceSummary({ item }: { item: SourceCatalogItem }) {
   return (
     <>
-      <SourceIcon icon={item.icon} />
+      <SourceIcon icon={item.icon} marked={item.attention !== null} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-space-100">
-          {item.status === null ? null : (
-            // A live dot, whose state the tooltip and screen readers spell out.
-            <span title={item.status} className="flex shrink-0">
-              <span aria-hidden="true" className="size-2 rounded-full bg-[var(--bo-live)]" />
-              <span className="sr-only">{item.status}:</span>
-            </span>
-          )}
+          {/* The icon's border shows it; screen readers hear it before the name. */}
+          {item.attention === null ? null : <span className="sr-only">{item.attention}:</span>}
           <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{item.label}</span>
         </span>
         <span className="mt-space-050 line-clamp-2 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
@@ -135,6 +150,7 @@ function SourceCard({ item }: { item: SourceCatalogItem }) {
       to={item.to}
       preventScrollReset
       aria-expanded={false}
+      title={item.attention ?? undefined}
       className={`flex min-h-20 items-start gap-space-100 rounded-[4px] border px-space-150 py-space-150 transition-[border-color,background-color,box-shadow] duration-150 ease-out ${RESTING_SURFACE} ${CARD_LINK_FOCUS}`}
     >
       <SourceSummary item={item} />
@@ -157,12 +173,14 @@ function ExpandedSourceCard({
   return (
     <div
       ref={ref}
-      className={`relative flex scroll-mt-[calc(var(--bo-shell-top,0px)+8rem)] scroll-mb-4 flex-col rounded-[4px] border ${SELECTED_SURFACE}`}
+      // Clear of the group heading that sticks to the top of the list.
+      className={`relative flex scroll-mt-space-600 scroll-mb-space-200 flex-col rounded-[4px] border ${SELECTED_SURFACE}`}
     >
       <Link
         to={item.to}
         preventScrollReset
         aria-expanded
+        title={item.attention ?? undefined}
         className={`flex items-start gap-space-100 rounded-[4px] px-space-150 pt-space-150 pb-space-100 ${
           // Room for the action in the corner.
           action === null ? "" : "pr-space-500"
@@ -182,38 +200,55 @@ function ExpandedSourceCard({
 }
 
 /**
- * Every source a reader can choose from, grouped under broad categories. A search narrows the list,
- * and choosing a category in the row below it shows only that group; choosing it again clears it.
- * The `expanded` item opens in place: its card holds its content below its summary.
- * The toolbar and each group's heading stay in view while the window scrolls, below whatever
- * chrome the page sets `--bo-shell-top` to the height of.
+ * Every source a reader can choose from, grouped under broad categories, each in the order the
+ * items are given, so a caller whose labels change, such as once a slower catalog names its
+ * sources, can keep them in place. A search narrows the list, and choosing a category in the row
+ * below it shows only that group; choosing it again clears it. The `expanded` item opens in place:
+ * its card holds its content below its summary.
+ *
+ * The catalog fills its parent's height, which the parent bounds: the search and the categories
+ * stay on top, and the list scrolls below them, with its scrollbar always shown, so the list keeps
+ * its width as sources arrive. Each group's heading sticks to the top of the list.
  */
 export function SourceCatalog({
   label,
   items,
   leadingCategoryIds,
+  pendingCategories,
+  complete,
   expanded,
   scrollsToExpanded,
+  footer,
 }: {
   /** Names the catalog for screen readers, e.g. "Sources to connect". */
   label: string;
   items: readonly SourceCatalogItem[];
-  /** The categories listed before all others, in this order, such as Connected and Popular. */
+  /** The categories listed before all others, in this order, such as Configured and Popular. */
   leadingCategoryIds: readonly string[];
+  /**
+   * Categories whose items are still on their way, shown in the category row with their expected
+   * counts until items of theirs arrive, so the row holds every category from the start.
+   */
+  pendingCategories: readonly SourceCatalogPendingCategory[];
+  /**
+   * Whether `items` holds every source. Until it does, such as while they load or after they failed
+   * to, a search that finds none says nothing, as the `footer` says why the list is incomplete.
+   */
+  complete: boolean;
   expanded: SourceCatalogExpansion | null;
   /**
-   * Whether opening an item scrolls the page to it. A preview that opens one as it plays says no,
+   * Whether opening an item scrolls the list to it. A preview that opens one as it plays says no,
    * since it must not move the page under its reader.
    */
   scrollsToExpanded: boolean;
+  /** Shown at the end of the list, such as that more sources are loading; or null. */
+  footer: ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const catalogRef = useRef<HTMLElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [toolbarHeight, setToolbarHeight] = useState(0);
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const groups = useMemo(
@@ -224,10 +259,25 @@ export function SourceCatalog({
       ),
     [items, normalizedQuery, leadingCategoryIds],
   );
-  // A search that leaves the chosen category empty hides its chip, so the filter lapses with it.
-  const selectedGroup = groups.find((group) => group.id === selectedGroupId) ?? null;
-  const shownGroups = selectedGroup === null ? groups : [selectedGroup];
+  // A search only finds sources that have arrived, so pending categories show without one.
+  const chips = useMemo((): CategoryChip[] => {
+    const arrived = groups.map(({ id, label, items }) => ({ id, label, count: items.length }));
+    const pending =
+      normalizedQuery === ""
+        ? pendingCategories.filter((category) => !groups.some((group) => group.id === category.id))
+        : [];
+    return [...arrived, ...pending].sort((a, b) => compareCategories(a, b, leadingCategoryIds));
+  }, [groups, pendingCategories, normalizedQuery, leadingCategoryIds]);
+  // A search that leaves the chosen category without a chip lets the filter lapse with it.
+  const selectedChip = chips.find((chip) => chip.id === selectedGroupId) ?? null;
+  const shownGroups =
+    selectedChip === null ? groups : groups.filter((group) => group.id === selectedChip.id);
   const total = shownGroups.reduce((count, group) => count + group.items.length, 0);
+  // The placeholder counts what a search would look through, pending sources too.
+  const searchable =
+    selectedChip === null
+      ? chips.reduce((count, chip) => count + chip.count, 0)
+      : selectedChip.count;
   const expansionRef = useRef<HTMLDivElement>(null);
   const expandedId = expanded?.id ?? null;
 
@@ -245,21 +295,6 @@ export function SourceCatalog({
     }
   }, [scrollsToExpanded, expandedId]);
 
-  // Group headings stick just below the toolbar, whose height follows its wrapping content.
-  useLayoutEffect(() => {
-    const toolbar = toolbarRef.current;
-    if (!toolbar) {
-      return undefined;
-    }
-    const observer = new ResizeObserver(() => {
-      setToolbarHeight(toolbar.offsetHeight);
-    });
-    observer.observe(toolbar);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || mountedCount >= total) {
@@ -271,7 +306,7 @@ export function SourceCatalog({
           setVisibleCount(mountedCount + PAGE_SIZE);
         }
       },
-      { rootMargin: "600px 0px" },
+      { root: listRef.current, rootMargin: "600px 0px" },
     );
     observer.observe(sentinel);
     return () => {
@@ -280,32 +315,22 @@ export function SourceCatalog({
   }, [mountedCount, total]);
 
   function toggleGroup(groupId: string) {
-    setSelectedGroupId(selectedGroup?.id === groupId ? null : groupId);
+    setSelectedGroupId(selectedChip?.id === groupId ? null : groupId);
     setVisibleCount(PAGE_SIZE);
     // A shorter list would leave a reader scrolled far down at its end; start them at its top.
-    const catalog = catalogRef.current;
-    if (catalog && catalog.getBoundingClientRect().top < 0) {
-      catalog.scrollIntoView({ block: "start" });
-    }
+    listRef.current?.scrollTo({ top: 0 });
   }
 
   let remaining = mountedCount;
   return (
-    <section
-      ref={catalogRef}
-      aria-label={label}
-      className="flex scroll-mt-[var(--bo-shell-top,0px)] flex-col"
-    >
-      <div
-        ref={toolbarRef}
-        className="sticky top-[var(--bo-shell-top,0px)] z-20 flex flex-col gap-space-100 border-b border-[color:var(--bo-border)] bg-[var(--bo-bg)] pt-space-050 pb-space-100"
-      >
+    <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 flex-col gap-space-100 border-b border-[color:var(--bo-border)] pt-space-050 pb-space-100">
         {/* The placeholder counts the sources a search would look through: all of them, or the
             chosen category's. Screen readers hear the count as it changes. */}
         <Input
           type="search"
           aria-label="Search sources"
-          placeholder={`Search ${sourceCount(total)}, like Gmail or Linear`}
+          placeholder={`Search ${sourceCount(searchable)}, like Gmail or Linear`}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -316,74 +341,84 @@ export function SourceCatalog({
         <p aria-live="polite" className="sr-only">
           {`${sourceCount(total)} shown`}
         </p>
-        <nav aria-label="Categories" className="flex flex-wrap gap-space-050">
-          {groups.map((group) => (
+        {/* One line that scrolls sideways rather than wrapping, so the toolbar keeps its height. */}
+        <nav
+          aria-label="Categories"
+          className="flex [scrollbar-width:none] gap-space-050 overflow-x-auto"
+        >
+          {chips.map((chip) => (
             <button
-              key={group.id}
+              key={chip.id}
               type="button"
-              aria-pressed={group.id === selectedGroup?.id}
+              aria-pressed={chip.id === selectedChip?.id}
               onClick={() => {
-                toggleGroup(group.id);
+                toggleGroup(chip.id);
               }}
               className={`shrink-0 rounded-[4px] border px-space-100 py-space-050 text-xs font-semibold whitespace-nowrap transition-[border-color,background-color,box-shadow,color] duration-150 ease-out ${CARD_LINK_FOCUS} ${
-                group.id === selectedGroup?.id
+                chip.id === selectedChip?.id
                   ? `${SELECTED_SURFACE} text-[var(--bo-fg)]`
                   : `${RESTING_SURFACE} text-[var(--bo-muted)] hover:text-[var(--bo-fg)]`
               }`}
             >
-              {group.label}
+              {chip.label}
               <span className="ml-space-050 text-[var(--bo-muted-2)] tabular-nums">
-                {group.items.length}
+                {chip.count}
               </span>
             </button>
           ))}
         </nav>
       </div>
 
-      {total === 0 ? (
-        <p className="py-space-400 text-center text-sm text-[var(--bo-muted)]">
-          No source matches “{query.trim()}”.
-        </p>
-      ) : (
-        shownGroups.map((group) => {
-          if (remaining <= 0) {
-            return null;
-          }
-          const shown = group.items.slice(0, remaining);
-          remaining -= shown.length;
-          return (
-            <section
-              key={group.id}
-              id={sourceGroupElementId(group.id)}
-              aria-labelledby={`${sourceGroupElementId(group.id)}-heading`}
-            >
-              <h3
-                id={`${sourceGroupElementId(group.id)}-heading`}
-                style={{ top: `calc(var(--bo-shell-top, 0px) + ${toolbarHeight}px)` }}
-                className="sticky z-10 bg-[var(--bo-bg)] px-space-150 pt-space-200 pb-space-100 text-xs font-semibold text-[var(--bo-muted-2)]"
+      {/* Always scrollable, so its scrollbar shows before the list outgrows it. */}
+      <div
+        ref={listRef}
+        className="backoffice-scroll min-h-0 flex-1 overflow-y-scroll pr-space-100"
+      >
+        {total === 0 && normalizedQuery !== "" && complete ? (
+          <p className="py-space-400 text-center text-sm text-[var(--bo-muted)]">
+            No source matches “{query.trim()}”.
+          </p>
+        ) : (
+          shownGroups.map((group) => {
+            if (remaining <= 0) {
+              return null;
+            }
+            const shown = group.items.slice(0, remaining);
+            remaining -= shown.length;
+            return (
+              <section
+                key={group.id}
+                id={sourceGroupElementId(group.id)}
+                aria-labelledby={`${sourceGroupElementId(group.id)}-heading`}
               >
-                {group.label}
-              </h3>
-              <SourceGrid>
-                {shown.map((item) =>
-                  expanded !== null && item.id === expanded.id ? (
-                    <ExpandedSourceCard
-                      key={item.id}
-                      item={item}
-                      content={expanded.content}
-                      action={expanded.action}
-                      ref={expansionRef}
-                    />
-                  ) : (
-                    <SourceCard key={item.id} item={item} />
-                  ),
-                )}
-              </SourceGrid>
-            </section>
-          );
-        })
-      )}
-      <div ref={sentinelRef} aria-hidden="true" className="h-px" />
+                <h3
+                  id={`${sourceGroupElementId(group.id)}-heading`}
+                  className="sticky top-0 z-10 bg-[var(--bo-bg)] px-space-150 pt-space-200 pb-space-100 text-xs font-semibold text-[var(--bo-muted-2)]"
+                >
+                  {group.label}
+                </h3>
+                <SourceGrid>
+                  {shown.map((item) =>
+                    expanded !== null && item.id === expanded.id ? (
+                      <ExpandedSourceCard
+                        key={item.id}
+                        item={item}
+                        content={expanded.content}
+                        action={expanded.action}
+                        ref={expansionRef}
+                      />
+                    ) : (
+                      <SourceCard key={item.id} item={item} />
+                    ),
+                  )}
+                </SourceGrid>
+              </section>
+            );
+          })
+        )}
+        {footer}
+        <div ref={sentinelRef} aria-hidden="true" className="h-px" />
+      </div>
     </section>
   );
 }

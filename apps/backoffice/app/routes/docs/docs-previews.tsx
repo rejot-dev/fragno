@@ -962,7 +962,7 @@ export function ManagedScopeMenuPreview() {
 // The Integrations page's example: Acme connects its Stripe account. Stripe signs in with a key
 // rather than OAuth here, so the assistant sets it up, and the card then offers a workflow on it.
 
-const CONNECTED = { id: "connected", label: "Connected" };
+const CONFIGURED = { id: "configured", label: "Configured" };
 const POPULAR = { id: "popular", label: "Popular" };
 const DEVELOPER_TOOLS = { id: "developer_tools", label: "Developer Tools" };
 const FINANCE = { id: "finance", label: "Finance" };
@@ -979,7 +979,7 @@ const OTHER_SOURCES: readonly SourceCatalogItem[] = [
     description: "Receives webhooks.",
     icon: { kind: "symbol", name: "zap" },
     categories: [POPULAR, DEVELOPER_TOOLS],
-    status: null,
+    attention: null,
     to: "#webhook",
   },
   {
@@ -988,17 +988,8 @@ const OTHER_SOURCES: readonly SourceCatalogItem[] = [
     description: "Remote MCP tools.",
     icon: { kind: "symbol", name: "cpu" },
     categories: [POPULAR, DEVELOPER_TOOLS],
-    status: null,
+    attention: null,
     to: "#mcp",
-  },
-  {
-    id: "notion",
-    label: "Notion",
-    description: "Docs and wikis.",
-    icon: { kind: "image", url: notionUrl },
-    categories: [PRODUCTIVITY],
-    status: null,
-    to: "#notion",
   },
   {
     id: "asana",
@@ -1006,8 +997,17 @@ const OTHER_SOURCES: readonly SourceCatalogItem[] = [
     description: "Tasks and projects.",
     icon: { kind: "image", url: asanaUrl },
     categories: [PRODUCTIVITY],
-    status: null,
+    attention: null,
     to: "#asana",
+  },
+  {
+    id: "notion",
+    label: "Notion",
+    description: "Docs and wikis.",
+    icon: { kind: "image", url: notionUrl },
+    categories: [PRODUCTIVITY],
+    attention: null,
+    to: "#notion",
   },
 ];
 
@@ -1017,9 +1017,9 @@ function stripeSource(connected: boolean): SourceCatalogItem {
     label: "Stripe",
     description: "Payments.",
     icon: { kind: "image", url: stripeUrl },
-    // Once connected, it moves up into Connected, as the app's catalog lists it.
-    categories: connected ? [CONNECTED, FINANCE] : [FINANCE],
-    status: connected ? "Connected" : null,
+    // Once connected, it moves up into Configured, as the app's catalog lists it.
+    categories: connected ? [CONFIGURED, FINANCE] : [FINANCE],
+    attention: null,
     to: "#stripe",
   };
 }
@@ -1074,7 +1074,7 @@ const CONNECT_COPY: Record<
     ),
     chapters: ["Choose a source", "The assistant connects it", "Create a workflow"],
     label:
-      "On Acme's Integrations page, Stripe's card opens and offers Connect. The assistant opens beside the page, reads Stripe's API docs, asks for a restricted key, connects Stripe through its API, and verifies access. Stripe then moves to Connected, where its card lists the API connection and offers Create a workflow. Choosing it asks the assistant for a workflow on Stripe, and the assistant asks what it should do and suggests a schedule.",
+      "On Acme's Integrations page, Stripe's card opens and offers Connect. The assistant opens beside the page, reads Stripe's API docs, asks for a restricted key, connects Stripe through its API, and verifies access. Stripe then moves to Configured, where its card lists the API connection and offers Create a workflow. Choosing it asks the assistant for a workflow on Stripe, and the assistant asks what it should do and suggests a schedule.",
     caption:
       "Connect hands the setup to the assistant, which asks only for what you have. Once connected, the card offers a workflow.",
   },
@@ -1095,7 +1095,7 @@ const CONNECT_COPY: Record<
     ),
     chapters: ["Kies een bron", "De assistent koppelt hem", "Maak een workflow"],
     label:
-      "Op de pagina Integrations van Acme opent de kaart van Stripe en biedt Connect aan. De assistent opent naast de pagina, leest de API-documentatie van Stripe, vraagt om een beperkte sleutel, koppelt Stripe via de API en controleert de toegang. Stripe verhuist dan naar Connected, waar de kaart de API-koppeling toont en Create a workflow aanbiedt. Dat vraagt de assistent om een workflow met Stripe, en de assistent vraagt wat hij moet doen en stelt een schema voor.",
+      "Op de pagina Integrations van Acme opent de kaart van Stripe en biedt Connect aan. De assistent opent naast de pagina, leest de API-documentatie van Stripe, vraagt om een beperkte sleutel, koppelt Stripe via de API en controleert de toegang. Stripe verhuist dan naar Configured, waar de kaart de API-koppeling toont en Create a workflow aanbiedt. Dat vraagt de assistent om een workflow met Stripe, en de assistent vraagt wat hij moet doen en stelt een schema voor.",
     caption:
       "Connect geeft het opzetten aan de assistent, die alleen vraagt wat jij hebt. Eenmaal gekoppeld biedt de kaart een workflow aan.",
   },
@@ -1300,7 +1300,7 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
       <SourceCatalog
         label="Sources to connect"
         items={[...OTHER_SOURCES, stripeSource(scene.connected)]}
-        leadingCategoryIds={[CONNECTED.id, POPULAR.id]}
+        leadingCategoryIds={[CONFIGURED.id, POPULAR.id]}
         expanded={
           scene.open
             ? {
@@ -1316,6 +1316,9 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
         }
         // The preview opens Stripe's card as it plays, which must not scroll the docs.
         scrollsToExpanded={false}
+        complete
+        pendingCategories={[]}
+        footer={null}
       />
     </AppPreviewShell>
   );

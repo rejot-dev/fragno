@@ -24,7 +24,6 @@ import { createScriptedPiAgentDependencies } from "../../../../workers/pi-durabl
 import { PiObject } from "../../../../workers/pi-object";
 import { loader as publicConnectorLoader } from "../../api/project-connector";
 import { action as connectAction, loader as connectLoader } from "./connect";
-import { loader as sourceLoader } from "./connect-source";
 
 const ORIGIN = "https://backoffice.example";
 
@@ -54,6 +53,11 @@ type Vars = {
   /** The scope whose Connect page the person works in, as its URL names it. */
   scope: { kind: "user" | "org"; id: string };
   gmailLink: string;
+  /** The address Gmail signs in at, and the sign-in Ada started there. */
+  gmailTarget: string;
+  gmailRequest: string;
+  /** Gmail's account, once Ada signed in to it. */
+  gmailAccount: string;
 };
 type Ctx = BackofficeScenarioContext<Vars>;
 
@@ -91,31 +95,16 @@ function connectRequest(
   };
 }
 
-/** The Connect page's catalog, once it has streamed in. */
+/** The Connect page: the sources configured at once, and the catalog once it has streamed in. */
 async function openConnect(ctx: Ctx, search: string) {
   const page = await behindBackofficeLayout(connectLoader)(
     connectRequest(ctx, { source: null, search }),
   );
-  return await page.catalog;
-}
-
-/**
- * Opens a source from a link into it, such as a catalog card's or a provider's return. The browser
- * loads the Connect page and the open source together, so both loaders read the link.
- */
-async function openSource(ctx: Ctx, link: string) {
-  const url = new URL(link, ORIGIN);
-  const source = url.pathname.slice(`${connectPage(ctx)}/`.length);
-  const request = connectRequest(ctx, { source, search: url.search });
-  const args = {
-    ...request,
-    pattern: `${request.pattern}/:source`,
-    params: { ...request.params, source },
+  return {
+    configured: page.configured,
+    connectionsVersion: page.connectionsVersion,
+    ...(await page.catalog),
   };
-  await (
-    await behindBackofficeLayout(connectLoader)(args)
-  ).catalog;
-  return behindBackofficeLayout(sourceLoader)(args);
 }
 
 async function submitConnect(ctx: Ctx, form: Record<string, string>) {
@@ -193,6 +182,9 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
       orgId: "",
       scope: { kind: "user", id: "" },
       gmailLink: "",
+      gmailTarget: "",
+      gmailRequest: "",
+      gmailAccount: "",
     }),
     steps: ({ when, then }) => [
       when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
@@ -212,8 +204,9 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           iconUrl: "https://static.example/logo/Gmail.svg",
           // Communication is Gmail's primary category, which Telegram shares.
           categories: [{ id: "communication" }, { id: "productivity" }],
-          connections: [],
         });
+        // Nothing is configured yet, so the page shows only the catalog.
+        expect(page.configured).toEqual([]);
         expect(page.services.find((service) => service.id === "telegram")).toMatchObject({
           iconUrl: null,
           categories: [{ id: "communication" }],
@@ -252,15 +245,11 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
               description: "Spreadsheet databases.",
               iconUrl: "https://static.example/logo/Airtable.svg",
               categories: [{ id: "productivity", label: "Productivity" }],
-              connections: [],
-              target: null,
             },
           ]);
           expect(page.services.map((service) => service.id)).not.toContain("jira");
 
-          // Airtable opens on the offer to set it up with the agent, which takes the question.
-          const opened = await openSource(ctx, `${connectPage(ctx)}/airtable`);
-          expect(opened.method).toEqual({ kind: "agent" });
+          // Airtable offers to set it up with the agent, which takes the question.
           expect(await submitConnect(ctx, { intent: "ask-agent", source: "airtable" })).toEqual({
             redirectsTo: `${connectPage(ctx)}/airtable?agent=opened`,
           });
@@ -277,7 +266,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         },
       ),
       then.assert(
-        "once the agent sets Airtable up at the address it was given, the catalog lists it as connected",
+        "once the agent sets Airtable up at the address it was given, the page lists it as configured",
         async (ctx) => {
           await ctx.runCodemode({
             scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
@@ -287,25 +276,25 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
               input: { type: "bearer", name: "Airtable", baseUrl: "https://api.airtable.com", token: "pat-airtable" },
             })`,
           });
-          const catalog = await openConnect(ctx, "");
-          expect(catalog.providers.find((provider) => provider.id === "airtable")).toMatchObject({
-            connections: [{ connectionId: "api#airtable", name: "Airtable", kind: "api" }],
-            target: "api#airtable",
-          });
-          // Airtable's connection is an API connection, which does not connect Custom HTTP API.
-          expect(catalog.services.find((service) => service.id === "api")).toMatchObject({
-            connections: [],
-          });
+          // The source records the connection's state from a durable hook, which the page reads.
+          await ctx.drain();
+          // Airtable's connection is an API connection, which configures Airtable, not Custom HTTP
+          // API, and its card stays the catalog's.
+          const page = await openConnect(ctx, "");
+          expect(page.configured).toEqual([
+            {
+              id: "airtable",
+              connections: [
+                { connectionId: "api#airtable", name: "Airtable", kind: "api", ready: true },
+              ],
+              // Airtable opens on it.
+              apiConnectionId: "api#airtable",
+            },
+          ]);
+          expect(page.providers.map((provider) => provider.id)).toContain("airtable");
 
-          // Airtable opens on its connection, and its first workflow goes to the agent from there.
+          // Its first workflow goes to the agent beside Airtable, which opens on its connection.
           const search = new URLSearchParams({ target: "api#airtable" });
-          const opened = await openSource(ctx, `${connectPage(ctx)}/airtable?${search}`);
-          expect(opened.method).toEqual({ kind: "connected", connectionId: "api#airtable" });
-          // A card linked before the agent set Airtable up names no connection; it opens on it too.
-          expect((await openSource(ctx, `${connectPage(ctx)}/airtable`)).method).toEqual({
-            kind: "connected",
-            connectionId: "api#airtable",
-          });
           expect(
             await submitConnect(ctx, {
               intent: "create-workflow",
@@ -350,27 +339,25 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         },
       ),
       then.assert(
-        "choosing Gmail offers to sign in, and connecting waits for consent",
+        "choosing Gmail offers to sign in, and connecting goes to the provider",
         async (ctx) => {
           // Gmail's card links to it under the address it signs in at.
           const catalog = await openConnect(ctx, "");
           const [target] = catalog.services.find((service) => service.id === "gmail")!.setupTargets;
           assert(target);
-          const search = new URLSearchParams({ target: target.connectionId });
-          const chosen = await openSource(ctx, `${connectPage(ctx)}/gmail?${search}`);
-          assert(chosen.method.kind === "authorization");
-          assert(chosen.method.progress.status === "needs-input");
-
-          // Connecting goes straight to the provider's sign-in, in the same tab.
+          // Nothing is signed in yet, so the card offers to sign in, and connecting goes straight to
+          // the provider's sign-in, in the same tab.
+          expect(catalog.configured.map((source) => source.id)).not.toContain("gmail");
           const started = await submitConnect(ctx, {
             intent: "start",
-            connectionId: chosen.method.connectionId,
+            connectionId: target.connectionId,
           });
           const authorizationUrl = "redirectsTo" in started ? started.redirectsTo : null;
           assert(authorizationUrl);
           const requestId = new URL(authorizationUrl).pathname.split("/").at(-1);
           assert(requestId);
-          gateway.authorize(requestId, "gmail-account");
+          ctx.vars.gmailTarget = target.connectionId;
+          ctx.vars.gmailRequest = requestId;
         },
       ),
       then.assert("the provider's return opens Gmail again in the catalog", async (ctx) => {
@@ -390,34 +377,52 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         assert(resumed.startsWith(`${connectPage(ctx)}/gmail?target=`));
         ctx.vars.gmailLink = resumed;
       }),
-      then.assert("the page notices consent and lists Gmail as connected", async (ctx) => {
-        // Gmail now opens on its account, with nothing left to sign in to.
-        const connected = await openSource(ctx, ctx.vars.gmailLink);
-        assert(connected.method.kind === "connected");
-        const catalog = await openConnect(ctx, "");
-        expect(catalog.services.find((service) => service.id === "gmail")?.connections).toEqual([
-          {
-            connectionId: connected.method.connectionId,
-            name: "gmail",
-            kind: "connector",
-            ready: true,
-          },
-        ]);
+      then.assert(
+        "consent the provider confirms after the return is noticed by the card's check",
+        async (ctx) => {
+          // The browser came back before the provider confirmed consent, so Gmail's sign-in is
+          // still pending, and its card is configured but not ready.
+          await ctx.drain();
+          const waiting = await openConnect(ctx, "");
+          expect(waiting.configured.find((source) => source.id === "gmail")?.connections).toEqual([
+            { connectionId: ctx.vars.gmailTarget, name: "gmail", kind: "connector", ready: false },
+          ]);
+          expect(
+            await submitConnect(ctx, { intent: "check", connectionId: ctx.vars.gmailTarget }),
+          ).toEqual({ returned: { error: null, signIn: "needs-authorization" } });
 
-        // Its settings hand off to the agent beside Gmail, which reopens on the same account.
-        const settings = await submitConnect(ctx, { intent: "settings", source: "gmail" });
-        const landing = "redirectsTo" in settings ? settings.redirectsTo : null;
-        assert(landing);
-        const reopened = await openSource(ctx, landing);
-        expect(reopened.method).toEqual(connected.method);
+          // The provider confirms consent; the card's next check notices it.
+          gateway.authorize(ctx.vars.gmailRequest, "gmail-account");
+          expect(
+            await submitConnect(ctx, { intent: "check", connectionId: ctx.vars.gmailTarget }),
+          ).toEqual({ returned: { error: null, signIn: "ready" } });
+        },
+      ),
+      then.assert("the page notices consent and lists Gmail as configured", async (ctx) => {
+        // The Connector records the account's state from a durable hook, which the page reads, so
+        // Gmail's card holds its account, with nothing left to sign in to.
+        await ctx.drain();
+        const page = await openConnect(ctx, "");
+        const [account] =
+          page.configured.find((source) => source.id === "gmail")?.connections ?? [];
+        expect(account).toEqual({
+          connectionId: expect.stringMatching(/^connector#/),
+          name: "gmail",
+          kind: "connector",
+          ready: true,
+        });
+        assert(account);
+        ctx.vars.gmailAccount = account.connectionId;
+
+        // Its settings hand off to the agent beside Gmail, which reopens at its sign-in address.
+        expect(await submitConnect(ctx, { intent: "settings", source: "gmail" })).toEqual({
+          redirectsTo: `${connectPage(ctx)}/gmail?agent=opened&${new URL(ctx.vars.gmailLink, ORIGIN).search.slice(1)}`,
+        });
       }),
       then.assert(
         "creating a workflow asks the main agent to clarify it, beside Gmail on the page",
         async (ctx) => {
-          const connected = await openSource(ctx, ctx.vars.gmailLink);
-          assert(connected.method.kind === "connected");
-          const { connectionId } = connected.method;
-
+          const connectionId = ctx.vars.gmailAccount;
           const submitted = await submitConnect(ctx, {
             intent: "create-workflow",
             connectionId,
@@ -429,10 +434,6 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           const { pathname, searchParams } = new URL(landing, ORIGIN);
           expect(pathname).toBe(`${connectPage(ctx)}/gmail`);
           assert(searchParams.get("agent") === "opened");
-          expect((await openSource(ctx, landing)).method).toEqual({
-            kind: "connected",
-            connectionId,
-          });
           const prompt = (await userMessages(ctx)).at(-1);
           assert(prompt);
           expect(prompt).toContain(
@@ -460,35 +461,26 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
               });
             }`,
           });
-          const connected = await openSource(ctx, ctx.vars.gmailLink);
-          assert(connected.method.kind === "connected");
-          const catalog = await openConnect(ctx, "");
+          await ctx.drain();
+          const page = await openConnect(ctx, "");
           // Gmail keeps one card, holding its Connector account and its API connection.
-          expect(catalog.services.find((service) => service.id === "gmail")?.connections).toEqual([
+          expect(page.configured.find((source) => source.id === "gmail")?.connections).toEqual([
             { connectionId: "api#gmail", name: "Gmail API", kind: "api", ready: true },
-            {
-              connectionId: connected.method.connectionId,
-              name: "gmail",
-              kind: "connector",
-              ready: true,
-            },
+            { connectionId: ctx.vars.gmailAccount, name: "gmail", kind: "connector", ready: true },
           ]);
-          expect(catalog.custom).toEqual([
-            {
-              id: "billing",
-              label: "Billing",
-              connections: [
-                { connectionId: "api#billing", name: "Billing", kind: "api", ready: true },
-              ],
-              target: "api#billing",
-            },
-          ]);
+          // No service the catalog lists is Billing, so it is a custom source.
+          expect(page.configured.find((source) => source.id === "billing")).toEqual({
+            id: "billing",
+            connections: [
+              { connectionId: "api#billing", name: "Billing", kind: "api", ready: true },
+            ],
+            apiConnectionId: "api#billing",
+          });
+          expect([...page.services, ...page.providers].map((listed) => listed.id)).not.toContain(
+            "billing",
+          );
 
           // Billing opens on its connection, and is investigated by it.
-          expect((await openSource(ctx, `${connectPage(ctx)}/billing`)).method).toEqual({
-            kind: "connected",
-            connectionId: "api#billing",
-          });
           expect(await submitConnect(ctx, { intent: "investigate", source: "billing" })).toEqual({
             redirectsTo: `${connectPage(ctx)}/billing?agent=opened&target=api%23billing`,
           });
@@ -498,7 +490,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         },
       ),
       then.assert(
-        "a saved connection its source reports unavailable, such as one waiting on consent, is not ready until it reports ready",
+        "a connection its source reports unavailable, such as one waiting on consent, stays configured but not ready until it reports ready, and leaves once disconnected",
         async (ctx) => {
           const scope: BackofficeContextScope = {
             kind: "user",
@@ -507,25 +499,26 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           };
           const automations = ctx.runtime.objects.automations.for(scope).commands;
           // A source records its state from a durable hook, which keeps it once the scope drains.
-          const report = async (state: "ready" | "unavailable") => {
+          const report = async (state: "ready" | "unavailable" | "disconnected") => {
+            const change = {
+              id: `billing-${state}`,
+              scope,
+              service: "api",
+              connectionId: "api#billing",
+              occurredAt: new Date(),
+              sequence: null,
+            };
             await recordIntegrationConnectionState(
               automations,
-              {
-                id: `billing-${state}`,
-                scope,
-                service: "api",
-                connectionId: "api#billing",
-                state,
-                label: { name: "Billing", authMethod: "bearer" },
-                occurredAt: new Date(),
-                sequence: null,
-              },
+              state === "disconnected"
+                ? { ...change, state }
+                : { ...change, state, label: { name: "Billing", authMethod: "bearer" } },
               { propagationContext: null },
             );
             await ctx.drain();
           };
-          const billing = (catalog: Awaited<ReturnType<typeof openConnect>>) =>
-            catalog.custom.find((source) => source.id === "billing")?.connections;
+          const billing = (page: Awaited<ReturnType<typeof openConnect>>) =>
+            page.configured.find((source) => source.id === "billing")?.connections;
 
           await report("unavailable");
           const waiting = await openConnect(ctx, "");
@@ -535,6 +528,8 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           expect(billing(ready)).toMatchObject([{ connectionId: "api#billing", ready: true }]);
           // The version the page compares the replica's connections against moves with each state.
           expect(ready.connectionsVersion).not.toBe(waiting.connectionsVersion);
+          await report("disconnected");
+          expect(billing(await openConnect(ctx, ""))).toBeUndefined();
         },
       ),
     ],
@@ -553,6 +548,9 @@ test("Connect in an organization offers only the catalog providers its agent set
       orgId: "",
       scope: { kind: "org", id: "ada-labs" },
       gmailLink: "",
+      gmailTarget: "",
+      gmailRequest: "",
+      gmailAccount: "",
     }),
     steps: ({ when, then }) => [
       when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
@@ -599,8 +597,6 @@ test("Connect in an organization offers only the catalog providers its agent set
               description: "Spreadsheet databases.",
               iconUrl: "https://static.example/logo/Airtable.svg",
               categories: [{ id: "productivity", label: "Productivity" }],
-              connections: [],
-              target: null,
             },
           ]);
         },

@@ -1,13 +1,12 @@
-import type { IntegrationOverview, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
-import { ActionItem, ActionItemLink } from "@leyway/design-system/controls/action-item";
-import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
+import type { IntegrationOverview } from "@leyway/api/v0/integrations";
+import { ActionItem } from "@leyway/design-system/controls/action-item";
 import { useEffect } from "react";
 import {
   Form,
   Link,
+  useFetcher,
   useNavigation,
   useOutletContext,
-  useRevalidator,
   useSearchParams,
 } from "react-router";
 
@@ -18,13 +17,7 @@ import {
   type IntegrationConnectionKind,
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
-import type { Route } from "./+types/connect-source";
-import {
-  catalogProviderAddress,
-  connectIntegrations,
-  isConnectedConnectorAccount,
-  listConnections,
-} from "./connect.server";
+import type { action as connectAction } from "./connect";
 import { integrationConnectionPath } from "./connection-paths";
 import { ConnectorActionForm } from "./connector-action-form";
 
@@ -68,7 +61,12 @@ const METHOD_ORDER: readonly IntegrationConnectionKind[] = [
 type ConnectSource = Pick<IntegrationOverview, "id" | "label"> & {
   /** The source's connections; with any, the agent investigates it rather than connecting it. */
   connections: readonly SourceConnection[];
-  /** Where the source opens: a Connector service's sign-in address, or its API connection. */
+  /** The API connection the agent set the source up at, which it builds on while it works; or null. */
+  apiConnectionId: string | null;
+  /**
+   * Where the source opens, once the catalog names it: a Connector service's sign-in address, or
+   * its API connection; null for a source opened on neither.
+   */
   target: string | null;
 };
 
@@ -80,48 +78,35 @@ type ConnectSource = Pick<IntegrationOverview, "id" | "label"> & {
  */
 type ConnectMethod =
   | { kind: "connected"; connectionId: string }
-  | { kind: "authorization"; connectionId: string; progress: IntegrationSetupProgress }
+  | { kind: "sign-in"; connectionId: string }
   | { kind: "agent" };
 
 /**
- * Reads only what the open source needs. The catalog, which names the source and its sign-in
- * address (`?target=`), stays with the Connect page, so opening a source never reads it again.
+ * How the open source connects, from its connections' states, which the Connect page holds, and
+ * where its card opened (`?target=`): a Connector service's sign-in address, its API connection, or
+ * none. A card chosen before the catalog arrived names none, and opens where the catalog then says.
  */
-export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const setupTarget = new URL(request.url).searchParams.get("target");
-  const integrations = connectIntegrations(context);
-  // A catalog provider opens on the API connection the agent set it up at, while it exists. Its
-  // card may name none: the catalog was read before the agent set it up, beside the page.
-  const providerAddress = catalogProviderAddress(params.source);
-  if (setupTarget === null || setupTarget === providerAddress) {
-    const connected = (await listConnections(integrations)).some(
-      (connection) => connection.connectionId === providerAddress,
-    );
-    const method: ConnectMethod = connected
-      ? { kind: "connected", connectionId: providerAddress }
-      : { kind: "agent" };
-    return { method };
+function connectMethod(service: ConnectSource, linkedTarget: string | null): ConnectMethod {
+  const target = linkedTarget ?? service.target;
+  const ready = service.connections.filter((connection) => connection.ready);
+  const api = ready.find((connection) => connection.connectionId === service.apiConnectionId);
+  const account = ready.find((connection) => connection.kind === "connector");
+  if (api && (target === null || target === api.connectionId)) {
+    return { kind: "connected", connectionId: api.connectionId };
   }
-  if (integrationConnectionKind(setupTarget) !== "connector") {
-    const method: ConnectMethod = { kind: "agent" };
-    return { method };
+  if (target !== null && integrationConnectionKind(target) === "connector") {
+    return account
+      ? { kind: "connected", connectionId: account.connectionId }
+      : { kind: "sign-in", connectionId: target };
   }
-  const account = (await listConnections(integrations)).find(
-    (connection) =>
-      connection.integrationId === params.source && isConnectedConnectorAccount(connection),
-  );
-  const method: ConnectMethod = account
+  // Until the catalog names its sign-in address, a Connector service opens on its account.
+  return target === null && account
     ? { kind: "connected", connectionId: account.connectionId }
-    : {
-        kind: "authorization",
-        connectionId: setupTarget,
-        // Checking an attempt the provider finished confirms it with the gateway.
-        progress: await integrations.setup({ kind: "check", connectionId: setupTarget }),
-      };
-  return { method };
+    : { kind: "agent" };
 }
 
-export default function BackofficeIntegrationsConnectSource({ loaderData }: Route.ComponentProps) {
+/** The source the Connect page opened, which needs nothing the page does not already hold. */
+export default function BackofficeIntegrationsConnectSource() {
   const { service, connectPath, selectedScope } = useOutletContext<ConnectSourceContext>();
   const openAgentDrawer = useOpenAgentDrawer();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -137,16 +122,7 @@ export default function BackofficeIntegrationsConnectSource({ loaderData }: Rout
     setSearchParams(next, { replace: true, preventScrollReset: true });
   }, [searchParams, setSearchParams, openAgentDrawer]);
 
-  // A saved connection that does not work yet, such as one waiting on OAuth consent, is finished
-  // with the agent before anything builds on it.
-  const loaded = loaderData.method;
-  const method: ConnectMethod =
-    loaded.kind === "connected" &&
-    !service.connections.some(
-      (connection) => connection.connectionId === loaded.connectionId && connection.ready,
-    )
-      ? { kind: "agent" }
-      : loaded;
+  const method = connectMethod(service, searchParams.get("target"));
   return (
     <div className="flex flex-col gap-space-200">
       {service.connections.length > 0 ? (
@@ -202,8 +178,6 @@ function SourceConnections({
   );
 }
 
-const POLL_INTERVAL_MS = 3000;
-
 function ConnectStep({
   service,
   method,
@@ -214,26 +188,7 @@ function ConnectStep({
   connectPath: string;
 }) {
   const navigation = useNavigation();
-  const revalidator = useRevalidator();
   const busy = navigation.state !== "idle";
-  const waiting =
-    method.kind === "authorization" && method.progress.status === "needs-authorization";
-
-  // The provider's return brings the browser back here, but the gateway can confirm the account a
-  // moment later, and a sign-in left open elsewhere ends without one; the page checks until then.
-  useEffect(() => {
-    if (!waiting) {
-      return undefined;
-    }
-    const interval = window.setInterval(() => {
-      if (revalidator.state === "idle") {
-        void revalidator.revalidate();
-      }
-    }, POLL_INTERVAL_MS);
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [waiting, revalidator]);
 
   return (
     <>
@@ -283,10 +238,9 @@ function ConnectStep({
           connectPath={connectPath}
         />
       ) : (
-        <AuthorizationState
+        <SignInStep
           service={service}
           connectionId={method.connectionId}
-          progress={method.progress}
           busy={busy}
           connectPath={connectPath}
         />
@@ -295,71 +249,68 @@ function ConnectStep({
   );
 }
 
-function AuthorizationState({
+const CHECK_INTERVAL_MS = 3000;
+
+/**
+ * Offers to sign in to a Connector service. Opening it asks the gateway nothing; but a sign-in
+ * started at this address that is still pending, as its state says, may have been consented to
+ * since, which the gateway reports only when asked. So while it is pending the card asks, at once
+ * and then every few seconds, until the sign-in is confirmed, whose state the page then reads, or
+ * ended. Starting again continues the pending attempt at its own link.
+ */
+function SignInStep({
   service,
   connectionId,
-  progress,
   busy,
   connectPath,
 }: {
   service: ConnectSource;
   connectionId: string;
-  progress: IntegrationSetupProgress;
   busy: boolean;
   connectPath: string;
 }) {
-  switch (progress.status) {
-    case "ready":
-      return (
-        <ConnectedActions
-          service={service}
-          connectionId={connectionId}
-          busy={busy}
-          connectPath={connectPath}
-        />
-      );
-    case "needs-authorization":
-      return (
-        <div className="flex flex-col gap-space-100">
-          <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
-            Waiting for you to sign in to {service.label}…
-          </p>
-          <ActionItemLink
-            to={progress.authorizationUrl}
-            reloadDocument
-            icon="external-link"
-            emphasis="primary"
-          >
-            Continue to {service.label}
-          </ActionItemLink>
-        </div>
-      );
-    case "needs-input":
-      return (
-        <div className="flex flex-col gap-space-100">
-          <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
-            Sign in with {service.label}. Leyway never sees your password.
-          </p>
-          <ConnectorActionForm
-            intent="start"
-            action={connectPath}
-            connectionId={connectionId}
-            busy={busy}
-          >
-            Connect {service.label}
-          </ConnectorActionForm>
-        </div>
-      );
-    case "pending":
-      return (
-        <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">{progress.message}</p>
-      );
-    case "blocked":
-    case "expired":
-      return <InlineAlert>{progress.reason}</InlineAlert>;
-  }
-  progress satisfies never;
-  throw new Error("Connect received an unsupported setup status.");
+  const { submit, state, data } = useFetcher<typeof connectAction>();
+  const signIn = data !== undefined && "signIn" in data ? data.signIn : null;
+  const pending =
+    service.connections.some(
+      (connection) => connection.connectionId === connectionId && !connection.ready,
+    ) &&
+    signIn !== "needs-input" &&
+    signIn !== "blocked" &&
+    signIn !== "expired";
+
+  useEffect(() => {
+    if (!pending || state !== "idle") {
+      return undefined;
+    }
+    const timeout = window.setTimeout(
+      () => {
+        void submit({ intent: "check", connectionId }, { method: "post", action: connectPath });
+      },
+      data === undefined ? 0 : CHECK_INTERVAL_MS,
+    );
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [pending, state, data, submit, connectionId, connectPath]);
+
+  return (
+    <div className="flex flex-col gap-space-100">
+      <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+        {pending
+          ? `Waiting for you to sign in to ${service.label}. Leyway never sees your password.`
+          : `Sign in with ${service.label}. Leyway never sees your password.`}
+      </p>
+      <ConnectorActionForm
+        intent="start"
+        action={connectPath}
+        connectionId={connectionId}
+        busy={busy}
+      >
+        {pending ? `Continue to ${service.label}` : `Connect ${service.label}`}
+      </ConnectorActionForm>
+    </div>
+  );
 }
 
 function ConnectedActions({
