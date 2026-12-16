@@ -6,7 +6,7 @@ import {
   type projectConnectorConnectionSchema,
 } from "@fragno-dev/project-connector-fragment/contracts";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
-import { jsonValueSchema } from "@leyway/api/v0/shared/json";
+import { jsonValueSchema, type JsonValue } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -18,6 +18,7 @@ import {
   BackofficeUnavailableError,
   isBackofficeForbiddenError,
 } from "@/backoffice-runtime/kernel";
+import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import { backofficePublicScopePathSegment } from "@/backoffice-runtime/route-scope";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { ProjectConnectorFragment } from "@/fragno/project-connector";
@@ -37,10 +38,6 @@ import {
   decodeConnectorConnectionLocalId,
   encodeConnectorConnectionId,
 } from "./connector-connection-id";
-import {
-  compileIntegrationActionSchema,
-  describeSchemaViolations,
-} from "./integration-action-json-schema";
 import type { IntegrationSetupOperation } from "./integration-contracts";
 import { connectionStateOfInspection } from "./integration-events";
 import type { IntegrationContext, IntegrationImplementation } from "./integration-implementation";
@@ -135,64 +132,6 @@ function describesOnlyObjects(schema: unknown): boolean {
   // Catalogs publish discriminated inputs, such as Notion's update_page_markdown, as a root union.
   const variants = oneOf ?? anyOf;
   return Array.isArray(variants) && variants.length > 0 && variants.every(describesOnlyObjects);
-}
-
-function createConnectorActionValidator(schema: Record<string, unknown>) {
-  const validator = compileIntegrationActionSchema(schema);
-  if (!validator) {
-    throw new Error("Connector integration action JSON Schema is invalid or unsupported.");
-  }
-  return validator;
-}
-
-/** Keywords whose values are maps of named subschemas, not subschemas themselves. */
-const SUBSCHEMA_MAP_KEYWORDS = new Set([
-  "properties",
-  "patternProperties",
-  "dependentSchemas",
-  "$defs",
-  "definitions",
-]);
-
-/** Keywords whose values are data, which may look like schemas but are never read as one. */
-const DATA_KEYWORDS = new Set(["const", "enum", "default", "examples", "required"]);
-
-/**
- * The schema without its bans on properties it does not declare. Catalogs pass the provider's
- * answer through, and the provider answers with more than the catalog declares, such as Google
- * Calendar's event `etag` and `hangoutLink`: a closed object would reject every real answer after
- * the action has run. What the schema declares is still checked, and the rest passes as returned.
- */
-function acceptingUndeclaredProperties(schema: unknown): Record<string, unknown> {
-  const open = (node: unknown): unknown => {
-    if (Array.isArray(node)) {
-      return node.map(open);
-    }
-    if (typeof node !== "object" || node === null) {
-      return node;
-    }
-    const opened: Record<string, unknown> = {};
-    for (const [keyword, value] of Object.entries(node)) {
-      if (
-        (keyword === "additionalProperties" || keyword === "unevaluatedProperties") &&
-        value === false
-      ) {
-        continue;
-      }
-      opened[keyword] = DATA_KEYWORDS.has(keyword)
-        ? value
-        : SUBSCHEMA_MAP_KEYWORDS.has(keyword) && typeof value === "object" && value !== null
-          ? Object.fromEntries(
-              Object.entries(value as Record<string, unknown>).map(([name, sub]) => [
-                name,
-                open(sub),
-              ]),
-            )
-          : open(value);
-    }
-    return opened;
-  };
-  return open(schema) as Record<string, unknown>;
 }
 
 /** The scope's Connector object, which in an organization serves only the catalog. */
@@ -722,6 +661,37 @@ export function createConnectorIntegration({
         }
         service = provider.service;
       }
+      // Connector checks the input against the action's published schema itself, so running an
+      // action skips fetching the catalog, which takes as long as the action.
+      async function runAction(actionId: string, input: JsonValue): Promise<JsonValue> {
+        if (!account) {
+          throw new Error(
+            "Connector integration requires a confirmed account before action execution.",
+          );
+        }
+        // The route refuses another service's action as a bad request; to the caller it's
+        // simply not one of this connection's actions.
+        if (!actionId.startsWith(`${service}.`)) {
+          throw new BackofficeOperationError("not_found", "Integrations action not found.");
+        }
+        const values = z.record(z.string(), jsonValueSchema).parse(input);
+        const result = await access.invoke(
+          BACKOFFICE_PERMISSION.integrations.execute,
+          { accountId: account.id, actionId },
+          () =>
+            access.callRoute("POST", "/accounts/:accountId/actions/:actionId", {
+              pathParams: { accountId: account.id, actionId },
+              body: { input: values },
+            }),
+        );
+        if (result.type !== "json" || !isSuccessStatus(result.status)) {
+          return access.fail(result);
+        }
+        if (result.data.actionId !== actionId) {
+          throw new Error("Connector integration action response has a different action identity.");
+        }
+        return jsonValueSchema.parse(result.data.output);
+      }
       return {
         identity: {
           connectionId: encodeConnectorConnectionId(address),
@@ -748,6 +718,7 @@ export function createConnectorIntegration({
         async settings() {
           return null;
         },
+        execute: ({ actionId, input }) => runAction(actionId, input),
         async actions() {
           const response = await access.invoke(
             BACKOFFICE_PERMISSION.connections.read,
@@ -774,10 +745,6 @@ export function createConnectorIntegration({
             if (!describesOnlyObjects(action.inputSchema)) {
               throw new Error("Connector integration requires an object action input schema.");
             }
-            const inputValidator = createConnectorActionValidator(action.inputSchema);
-            const outputValidator = createConnectorActionValidator(
-              acceptingUndeclaredProperties(action.outputSchema),
-            );
             return {
               definition: {
                 id: action.id,
@@ -787,45 +754,7 @@ export function createConnectorIntegration({
                 inputSchema: action.inputSchema,
                 outputSchema: action.outputSchema,
               },
-              async invoke(input) {
-                if (!account) {
-                  throw new Error(
-                    "Connector integration requires a confirmed account before action execution.",
-                  );
-                }
-                const values = z.record(z.string(), jsonValueSchema).parse(input);
-                const validation = inputValidator.validate(values);
-                if (!validation.valid) {
-                  throw new Error(
-                    `Connector integration action input failed its published JSON Schema: ${describeSchemaViolations(validation.errors)}`,
-                  );
-                }
-                const result = await access.invoke(
-                  BACKOFFICE_PERMISSION.integrations.execute,
-                  { accountId: account.id, actionId: action.id },
-                  () =>
-                    access.callRoute("POST", "/accounts/:accountId/actions/:actionId", {
-                      pathParams: { accountId: account.id, actionId: action.id },
-                      body: { input: values },
-                    }),
-                );
-                if (result.type !== "json" || !isSuccessStatus(result.status)) {
-                  return access.fail(result);
-                }
-                if (result.data.actionId !== action.id) {
-                  throw new Error(
-                    "Connector integration action response has a different action identity.",
-                  );
-                }
-                const output = jsonValueSchema.parse(result.data.output);
-                const outputValidation = outputValidator.validate(output);
-                if (!outputValidation.valid) {
-                  throw new Error(
-                    `Connector action ${action.id} returned output that fails its published JSON Schema: ${describeSchemaViolations(outputValidation.errors)} The action has already run and must not be automatically retried.`,
-                  );
-                }
-                return output;
-              },
+              invoke: (input) => runAction(action.id, input),
             };
           });
         },

@@ -20,10 +20,11 @@ import {
 } from "./integration-action-json-schema";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import { connectionStateOfInspection, type IntegrationConnectionState } from "./integration-events";
-import type {
-  IntegrationActionImplementation,
-  IntegrationContext,
-  IntegrationImplementation,
+import {
+  executeListedAction,
+  type IntegrationActionImplementation,
+  type IntegrationContext,
+  type IntegrationImplementation,
 } from "./integration-implementation";
 
 const APP_CONNECTION_NAMESPACE = "app";
@@ -314,6 +315,7 @@ export function createAppIntegration({
         }),
         // The installation, not a stored configuration, is what changes this connection.
         settings: async () => null,
+        execute: executeListedAction,
         async actions() {
           const actions = callableActions(connection, scope);
           if (actions === null) {

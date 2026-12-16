@@ -20,6 +20,7 @@ import {
   type IntegrationActionImplementation,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const resendConnectionId = "backoffice#resend";
@@ -433,6 +434,7 @@ export function createResendIntegration({
               }
             : null;
         },
+        execute: executeListedAction,
         async actions() {
           const resend = createResendRuntime({
             object: authorizedBackofficeObjectHttp(object.http, context.execution),

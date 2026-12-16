@@ -53,6 +53,32 @@ type ConnectionRequest = {
 };
 
 /** Stateful local SaaS gateway: real HTTP, OAuth completion, account ownership, and action failures. */
+
+/** What the input misses of a schema's required fields and constants, or null when it has them. */
+function problemOfInput(schema: unknown, input: Record<string, unknown>): string | null {
+  const node = schema as {
+    oneOf?: unknown[];
+    anyOf?: unknown[];
+    required?: string[];
+    properties?: Record<string, { const?: unknown }>;
+  };
+  const variants = node.oneOf ?? node.anyOf;
+  if (variants) {
+    const problems = variants.map((variant) => problemOfInput(variant, input));
+    return problems.includes(null) ? null : problems.join("; or ");
+  }
+  const missing = (node.required ?? []).find((field) => !(field in input));
+  if (missing !== undefined) {
+    return `input: ${missing} is required`;
+  }
+  const mismatched = Object.entries(node.properties ?? {}).find(
+    ([field, property]) => "const" in property && field in input && input[field] !== property.const,
+  );
+  return mismatched
+    ? `input.${mismatched[0]}: must be ${JSON.stringify(mismatched[1].const)}`
+    : null;
+}
+
 export async function startProjectConnectorTestGateway() {
   const requests = new Map<string, ConnectionRequest>();
   // Purged requests leave the map, so IDs come from a counter rather than its size.
@@ -438,6 +464,14 @@ export async function startProjectConnectorTestGateway() {
         input.providerConfigId !== account.providerConfigId
       ) {
         failure("connected_account_not_found", 404);
+        return;
+      }
+      // The gateway checks the input against the action's published schema before calling the
+      // provider; this fake checks the required fields and constants of the actions it lists.
+      const action = catalogActions.get(id);
+      const inputProblem = action ? problemOfInput(action.inputSchema, input.input) : null;
+      if (inputProblem !== null) {
+        json({ errorCode: "invalid_input", errorMessage: inputProblem }, 400);
         return;
       }
       executions.push({

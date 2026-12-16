@@ -7,6 +7,7 @@ import { projectConnectorFragmentDefinition } from "./definition";
 import {
   confirmProjectConnectorRequest,
   ProjectConnectorClientError,
+  ProjectConnectorInputError,
 } from "./project-connector-client";
 import {
   projectConnectorAccountsSchema,
@@ -790,6 +791,7 @@ export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefin
         "UNAUTHENTICATED",
         "ACCOUNT_NOT_FOUND",
         "ACTION_SERVICE_MISMATCH",
+        "INVALID_ACTION_INPUT",
         "PROJECT_CONNECTOR_ERROR",
       ],
       handler: async function ({ headers, pathParams, input }, { json, error }) {
@@ -828,6 +830,13 @@ export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefin
             ),
           );
         } catch (cause) {
+          // The caller's input, not the gateway, is at fault: a retry gets the same refusal.
+          if (cause instanceof ProjectConnectorInputError) {
+            return error(
+              { code: "INVALID_ACTION_INPUT", message: cause.problem },
+              cause.status === 404 ? 404 : 400,
+            );
+          }
           if (!(cause instanceof ProjectConnectorClientError)) {
             throw cause;
           }

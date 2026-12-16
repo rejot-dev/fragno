@@ -52,6 +52,7 @@ import {
   type IntegrationActionImplementation,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const mcpIntegrationId = "mcp";
@@ -842,6 +843,7 @@ export function createMcpIntegration({
             }
           );
         },
+        execute: executeListedAction,
         async actions() {
           return (cachedTools ?? []).map((tool): IntegrationActionImplementation => {
             const contract = mcpToolContract(tool);

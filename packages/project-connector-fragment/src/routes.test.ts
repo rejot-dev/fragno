@@ -889,7 +889,7 @@ describe("Project Connector connection scenarios", () => {
         "alice",
         "POST",
         "/accounts/gmail-account/actions/gmail.search_threads",
-        { input: {} },
+        { input: { query: "is:unread" } },
       );
       assert(result.status === 502);
       expect(JSON.stringify(result.data)).not.toContain("test-project-key");
@@ -1679,7 +1679,7 @@ describe("Project Connector connection scenarios", () => {
           "alice",
           "POST",
           `/accounts/${accountId}/actions/gmail.search_threads`,
-          { input: {} },
+          { input: { query: "is:unread" } },
         ),
       ).toMatchObject({ status: 200, data: { actionId: "gmail.search_threads" } });
     }

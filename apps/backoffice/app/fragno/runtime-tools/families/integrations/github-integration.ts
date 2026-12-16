@@ -26,6 +26,7 @@ import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 
 const GITHUB_CONNECTION_NAMESPACE = "github";
@@ -636,6 +637,7 @@ export function createGitHubIntegration({
         details: async () => ({ kind: "native" }),
         // Repository access changes in the GitHub App installation, not through a replacement.
         settings: async () => null,
+        execute: executeListedAction,
         async actions() {
           return [
             {

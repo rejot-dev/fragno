@@ -99,6 +99,21 @@ export class ProjectConnectorClientError extends Error {
   }
 }
 
+/**
+ * The gateway refused an action's input, or an action it doesn't have, before calling the provider.
+ * Its message names the problem, such as the field it rejected, so the caller can fix the input.
+ */
+export class ProjectConnectorInputError extends ProjectConnectorClientError {
+  constructor(
+    status: number,
+    readonly problem: string,
+  ) {
+    super("invalid_input", status);
+    this.message = `${this.message}: ${problem}`;
+    this.name = "ProjectConnectorInputError";
+  }
+}
+
 /** Server-only gateway credentials; null catalogApiKey disables action discovery, not account operations. */
 export type ProjectConnectorClientConfig = {
   baseUrl: string;
@@ -135,8 +150,11 @@ function projectConnectorClientErrorFromKnownFailure(
     if (error.cause instanceof ProjectConnectorClientError) {
       return error.cause;
     }
-    // Callers only see the code; the gateway's message (e.g. which input field it rejected) stays in
-    // server logs. Gateway messages never contain the project API key.
+    // Gateway messages never contain the project API key. Callers see a refused input's message,
+    // which names what to fix; other messages stay in server logs.
+    if (error.code === "invalid_input") {
+      return new ProjectConnectorInputError(error.status, error.message);
+    }
     console.warn("Project Connector gateway request failed", {
       code: error.code,
       status: error.status,

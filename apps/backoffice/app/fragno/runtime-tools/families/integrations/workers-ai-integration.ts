@@ -14,6 +14,7 @@ import {
   type IntegrationActionImplementation,
   type IntegrationContext,
   type IntegrationImplementation,
+  executeListedAction,
 } from "./integration-implementation";
 import {
   clairicContractDrift,
@@ -181,6 +182,7 @@ export function createWorkersAiIntegration({
         async settings() {
           return null;
         },
+        execute: executeListedAction,
         async actions() {
           const unavailable = unavailableReason(context);
           if (unavailable !== null) {

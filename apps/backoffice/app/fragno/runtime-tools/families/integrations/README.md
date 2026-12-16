@@ -465,8 +465,8 @@ in a public token, or add an integrations-owned attempt store to fit it into nam
   and delivery evidence as the only check.
 - `mcp-integration.ts`: scoped MCP Fragment servers, exact slug addresses, sanitized auth status,
   resumable OAuth, one action per cached server tool, and live tool listing as verification.
-- `integration-action-json-schema.ts`: compiles source-published action schemas for Connector and
-  MCP, failing closed on contracts validation would weaken.
+- `integration-action-json-schema.ts`: compiles source-published action schemas for MCP, failing
+  closed on contracts validation would weaken.
 
 An implementation can describe multiple services and owns listing, source-local resolution, and any
 supported setup. Setup capability is `supported` or `unsupported`, never an optional method.
@@ -483,14 +483,16 @@ arrays, and null. Binary fields are schema-declared integer byte arrays (0–255
 privately. Result contracts retain domain and asynchronous semantics; a no-payload result is null.
 There is no second persisted dispatcher or handwritten duplicate contract.
 
-Connector acquires only this provider configuration's allowed catalog actions. Input must satisfy
-both the native object's transport shape and the published input schema. Input contracts must
+Connector acquires only this provider configuration's allowed catalog actions. Input contracts must
 explicitly declare an object root; unsupported transport shapes fail discovery instead of
-advertising an unusable action. Execution returns the validated provider payload, not the native
-execution-ID envelope. Its declared properties match the published output schema; properties the
-schema does not declare pass as the provider returned them, as catalogs relay provider answers that
-carry more than they declare, such as Google Calendar's event `etag`. Output failure happens after
-the action has run and must not trigger a retry.
+advertising an unusable action. Execution skips the catalog: reading it takes about as long as the
+action, and the gateway itself refuses input that fails the published input schema, or an action it
+doesn't have, before calling the provider. That refusal is a 400 (404 for an unknown action) naming
+what to fix, such as `input.maxResults: must be integer`, so callers don't retry it. Execution
+returns the provider payload as the gateway relays it, not the native execution-ID envelope, and
+without checking it against the published output schema: catalogs relay answers that carry more than
+they declare, such as Google Calendar's event `etag`, and a failed check would come only after the
+action had run.
 
 API publishes a read-only `connection.describe` action returning the stored slug, name, base URL,
 auth mode, connection status, and sanitized auth status, so callers can build request paths relative
@@ -563,7 +565,10 @@ In a user-scoped provider, select a discovered service target and explicitly sta
 const services = await integrations.discover();
 const target = services.find((service) => service.id === "gmail")?.setupTargets[0];
 if (!target) throw new Error("No Gmail setup target is available.");
-let setup = await integrations.setup({ kind: "check", connectionId: target.connectionId });
+let setup = await integrations.setup({
+  kind: "check",
+  connectionId: target.connectionId,
+});
 if (setup.status === "needs-input") {
   setup = await integrations.setup({
     kind: "input",
@@ -590,7 +595,12 @@ if (setup.status === "needs-input") {
   setup = await integrations.setup({
     ...target,
     kind: "input",
-    input: { type: "bearer", name: "Billing", baseUrl: "https://billing.example.com", token },
+    input: {
+      type: "bearer",
+      name: "Billing",
+      baseUrl: "https://billing.example.com",
+      token,
+    },
   });
 }
 // OAuth configurations return needs-authorization; check the same address after consent.
