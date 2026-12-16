@@ -160,7 +160,6 @@ import type {
   AutomationEventSource,
   AutomationEventSourceInput,
 } from "@/fragno/automation/event-sources";
-import type { EventDeletionPass } from "@/fragno/automation/events-storage-runtime";
 import type {
   BindExternalIdentityInput,
   BindExternalIdentityResult,
@@ -963,10 +962,6 @@ export type AutomationsCommands = {
   listRecordedPiAgentDefinitions(): Promise<RecordedPiAgentDefinition[]>;
   /** Every connection as this scope's `integrations` events leave it, disconnected ones too. */
   listIntegrationConnections(): Promise<IntegrationConnectionRecord[]>;
-  /** One pass of a destructive cleanup; repeat with the returned cursor until it is null. */
-  deleteEventsOfType(
-    input: EventDeletionPass,
-  ): Promise<{ scanned: number; deleted: number; cursor: string | null }>;
   listEventSources(): Promise<AutomationEventSource[]>;
   getEventSource(input: { source: string }): Promise<AutomationEventSource | null>;
   ensureEventSource(input: AutomationEventSourceInput): Promise<AutomationEventSource>;

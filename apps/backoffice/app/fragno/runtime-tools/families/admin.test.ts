@@ -65,9 +65,6 @@ describe("admin runtime tools", () => {
       askOrganizationProjectsForWiring: async () => {
         throw new Error("unexpected request for project wiring");
       },
-      deleteOrganizationEventsOfType: async () => {
-        throw new Error("unexpected event deletion");
-      },
       getUsageLimits: async () => {
         throw new Error("unexpected usage limit read");
       },

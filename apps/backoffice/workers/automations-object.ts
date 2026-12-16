@@ -88,7 +88,6 @@ import type {
   AutomationEventSource,
   AutomationEventSourceInput,
 } from "@/fragno/automation/event-sources";
-import type { EventDeletionPass } from "@/fragno/automation/events-storage-runtime";
 import {
   bindExternalIdentityInputSchema,
   getExternalIdentityBindingInputSchema,
@@ -465,6 +464,7 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
   async #prepare() {
     await this.#seedStarterRoutes();
     await this.#startEventFoldReplay();
+    await this.#sweepExpiredEventsWhenDue();
     this.#ready = true;
   }
 
@@ -473,6 +473,16 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
     await runtime.automationFragment.callServices(() =>
       runtime.automationFragment.services.startEventFoldReplay(),
+    );
+  }
+
+  /** Deletes expired events, at most daily, as the object starts or wakes; see `event-expiry`. */
+  async #sweepExpiredEventsWhenDue() {
+    const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
+    await runtime.automationFragment.callServices(() =>
+      runtime.automationFragment.services.sweepExpiredEventsWhenDue({
+        now: new Date(this.#nowEpochMs()),
+      }),
     );
   }
 
@@ -1491,14 +1501,6 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     );
   }
 
-  async deleteEventsOfType(input: EventDeletionPass) {
-    await this.#ensureConfigured({ scope: this.#requireScope() });
-    const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
-    return await runtime.automationFragment.callServices(() =>
-      runtime.automationFragment.services.deleteEventsOfType(input),
-    );
-  }
-
   async listEventSources(): Promise<AutomationEventSource[]> {
     await this.#ensureConfigured({ scope: this.#requireScope() });
     const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
@@ -1869,5 +1871,9 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
 
   async alarm() {
     await this.#host.alarm();
+    // An object that never sleeps never starts again, so its wakes start its sweeps too.
+    if (this.#ready) {
+      await this.#sweepExpiredEventsWhenDue();
+    }
   }
 }

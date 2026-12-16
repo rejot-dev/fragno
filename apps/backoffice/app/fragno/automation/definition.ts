@@ -78,6 +78,7 @@ import {
   validateAutomationEventPayload,
 } from "./event-definitions";
 import { createAutomationEventDefinitionServices } from "./event-definitions-storage-runtime";
+import { createEventExpiryServices, expireEvents } from "./event-expiry";
 import { createEventFoldReplayServices, replayEventFold } from "./event-fold-replay";
 import { createEventProjectionServices } from "./event-projections";
 import { createAutomationEventSourceServices } from "./event-sources-storage-runtime";
@@ -137,7 +138,7 @@ import {
   type StarterAutomationRoutesSeedResult,
 } from "./routing";
 import { createAutomationRouteServices } from "./routing-storage-runtime";
-import { automationFragmentSchema, type EventFoldReplayPass } from "./schema";
+import { automationFragmentSchema, type EventExpiryPass, type EventFoldReplayPass } from "./schema";
 import { createShareServices } from "./shares-storage-runtime";
 
 export type AutomationIngestResult = {
@@ -830,6 +831,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
     const eventServices = createAutomationEventServices(defineService);
     const eventProjectionServices = createEventProjectionServices(defineService);
     const eventFoldReplayServices = createEventFoldReplayServices(defineService);
+    const eventExpiryServices = createEventExpiryServices(defineService);
     const eventStateServices = createEventStateServices(defineService, {
       ownerScope: config.ownerScope,
     });
@@ -854,6 +856,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
       ...eventServices,
       ...eventProjectionServices,
       ...eventFoldReplayServices,
+      ...eventExpiryServices,
       ...eventStateServices,
       ...eventSourceServices,
       ...eventDefinitionServices,
@@ -1095,6 +1098,9 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
     return {
       internalReplayEventFold: defineHook(async function (pass: EventFoldReplayPass) {
         await replayEventFold(pass, this.handlerTx.bind(this), config.ownerScope);
+      }),
+      internalExpireEvents: defineHook(async function (pass: EventExpiryPass) {
+        await expireEvents(pass, this.handlerTx.bind(this));
       }),
       internalKeepEventState: defineHook(async function (entry: EventStateEntry) {
         const builtIn = config.builtInEventDefinitions.find(

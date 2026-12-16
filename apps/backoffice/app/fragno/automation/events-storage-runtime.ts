@@ -2,7 +2,6 @@ import { automationEventListInputSchema } from "@leyway/api/v0/events";
 
 import { decodeCursor, type Cursor, type DatabaseServiceContext } from "@fragno-dev/db";
 
-import { EVENT_FOLD_REPLAY_ID, REPLAYED_EVENT_TYPES } from "./event-fold-replay";
 import { automationFragmentSchema } from "./schema";
 
 type AutomationEventServiceContext = DatabaseServiceContext<Record<string, never>>;
@@ -14,15 +13,11 @@ const EVENTS_BY_TIME_INDEX = "idx_automation_event_occurredAt_id";
 /** One source's events of one type. */
 type EventsOfType = { source: string; eventType: string };
 
-/** Whether a cursor was read from one type's events in `orderDirection`. */
-function isEventsOfTypeCursor(
-  cursor: Cursor,
-  { source, eventType }: EventsOfType,
-  orderDirection: "asc" | "desc",
-): boolean {
+/** Whether a cursor was read from one type's events, newest first. */
+function isEventsOfTypeCursor(cursor: Cursor, { source, eventType }: EventsOfType): boolean {
   return (
     cursor.indexName === EVENTS_OF_TYPE_INDEX &&
-    cursor.orderDirection === orderDirection &&
+    cursor.orderDirection === "desc" &&
     cursor.indexValues.source === source &&
     cursor.indexValues.eventType === eventType
   );
@@ -36,30 +31,14 @@ export function isEventsListCursor(cursor: Cursor, ofType: EventsOfType | null):
   const continuesListing =
     ofType === null
       ? cursor.indexName === EVENTS_BY_TIME_INDEX && cursor.orderDirection === "desc"
-      : isEventsOfTypeCursor(cursor, ofType, "desc");
+      : isEventsOfTypeCursor(cursor, ofType);
   return continuesListing && cursor.pageSize > 0 && cursor.pageSize <= 500;
 }
 
-/**
- * Sources whose events ingestion keeps in agent and connection states. Events stored before it did
- * are the only record of what they did until `event-fold-replay` reads them too.
- */
-const REPLAYED_EVENT_SOURCES: ReadonlySet<string> = new Set(
-  REPLAYED_EVENT_TYPES.map(({ source }) => source),
-);
-
-/** More than a page of arrivals, and few enough rows to stay below Durable Object SQLite's limits. */
-const EVENTS_DELETED_PER_PASS = 50;
-
 /** Our own cursors come back through callers, so one for another source or type is rejected. */
-function decodeEventsOfTypeCursor(input: {
-  source: string;
-  eventType: string;
-  cursor: string;
-  orderDirection: "asc" | "desc";
-}) {
+function decodeEventsOfTypeCursor(input: { source: string; eventType: string; cursor: string }) {
   const cursor = decodeCursor(input.cursor);
-  if (!isEventsOfTypeCursor(cursor, input, input.orderDirection)) {
+  if (!isEventsOfTypeCursor(cursor, input)) {
     throw new Error("Cursor is not valid for these automation events.");
   }
   return cursor;
@@ -84,9 +63,7 @@ export const createAutomationEventServices = (
     /** One source's events of one type, newest first. */
     listEventsOfType(input: { source: string; eventType: string; cursor: string | null }) {
       const cursor =
-        input.cursor === null
-          ? null
-          : decodeEventsOfTypeCursor({ ...input, cursor: input.cursor, orderDirection: "desc" });
+        input.cursor === null ? null : decodeEventsOfTypeCursor({ ...input, cursor: input.cursor });
       return this.serviceTx(automationFragmentSchema)
         .retrieve((uow) =>
           uow.findWithCursor("automation_event", (b) => {
@@ -144,99 +121,4 @@ export const createAutomationEventServices = (
         }))
         .build();
     },
-    /**
-     * Deletes one pass of a type's events, oldest first, together with their outbox history, so a
-     * browser replaying the outbox never downloads them. Browsers already holding them drop them
-     * through the truncate notice. Route dispatch records are kept: a route still retrying reads
-     * the event from its hook and settles through its dispatch record.
-     */
-    deleteEventsOfType(input: EventDeletionPass) {
-      const cursor =
-        input.cursor === null
-          ? null
-          : decodeEventsOfTypeCursor({ ...input, cursor: input.cursor, orderDirection: "asc" });
-      return this.serviceTx(automationFragmentSchema)
-        .retrieve((uow) =>
-          uow
-            .findWithCursor("automation_event", (b) => {
-              const query = b
-                .whereIndex(EVENTS_OF_TYPE_INDEX, (eb) =>
-                  eb.and(
-                    eb("source", "=", input.source),
-                    eb("eventType", "=", input.eventType),
-                    eb("occurredAt", "<", input.occurredBefore),
-                  ),
-                )
-                .orderByIndex(EVENTS_OF_TYPE_INDEX, "asc")
-                .pageSize(EVENTS_DELETED_PER_PASS)
-                .withOutboxMutations();
-              return cursor ? query.after(cursor) : query;
-            })
-            .findFirst("event_fold_replay", (b) =>
-              b.whereIndex("primary", (eb) => eb("id", "=", EVENT_FOLD_REPLAY_ID)),
-            ),
-        )
-        .mutate(({ uow, retrieveResult: [page, replay] }) => {
-          if (REPLAYED_EVENT_SOURCES.has(input.source) && !(replay?.next === null)) {
-            throw new Error(
-              `Events from ${input.source} are not yet kept in their states and cannot be deleted.`,
-            );
-          }
-          const deletable = page.items.filter((event) => isDeletableEvent(event, input));
-          if (!input.dryRun && deletable.length > 0) {
-            uow.deleteMany(
-              "automation_event",
-              deletable.map((event) => event.id),
-              (b) => b.check().omitOutbox(),
-            );
-            uow.outbox.deleteMutations(
-              deletable.flatMap((event) => event.$outboxMutations.map((mutation) => mutation.id)),
-            );
-            uow.outbox.notifyTruncate("automation_event", {
-              match: { source: input.source, eventType: input.eventType },
-              externalIds: deletable.map((event) => event.id.externalId),
-            });
-          }
-          return {
-            scanned: page.items.length,
-            deleted: deletable.length,
-            cursor: page.hasNextPage && page.cursor ? page.cursor.encode() : null,
-          };
-        })
-        .build();
-    },
   });
-
-/** Narrows a deletion to events whose top-level payload field holds one of the values. */
-export type EventPayloadFilter = { field: string; values: readonly string[] };
-
-export type EventDeletionPass = {
-  source: string;
-  eventType: string;
-  occurredBefore: Date;
-  /**
-   * Events stored since are kept. Their completed ingestion hook can still be stored, and a
-   * redelivery would recreate the deleted event under the hook's ID, which it rejects.
-   */
-  storedBefore: Date;
-  payloadFilter: EventPayloadFilter | null;
-  /** From the previous pass; passes skip rows they keep, so only a cursor moves past them. */
-  cursor: string | null;
-  /** Counts what the pass would delete without deleting it. */
-  dryRun: boolean;
-};
-
-function isDeletableEvent(
-  event: { routesMatched: boolean; createdAt: Date; payload: Record<string, unknown> },
-  { storedBefore, payloadFilter }: Pick<EventDeletionPass, "storedBefore" | "payloadFilter">,
-) {
-  // Deleting an event before its routes are matched would leave them unmatched for good.
-  if (!event.routesMatched || event.createdAt >= storedBefore) {
-    return false;
-  }
-  if (payloadFilter === null) {
-    return true;
-  }
-  const value = event.payload[payloadFilter.field];
-  return typeof value === "string" && payloadFilter.values.includes(value);
-}

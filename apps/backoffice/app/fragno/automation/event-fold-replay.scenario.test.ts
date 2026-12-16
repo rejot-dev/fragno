@@ -112,18 +112,26 @@ function sandboxEvent(id: string, state: "ready" | "stopped", sandboxId: string,
   });
 }
 
-/** Counts the `pi` events a deletion would take, which it refuses until the replay kept them. */
-async function countDeletablePiEvents(ctx: BackofficeScenarioContext) {
-  const { scanned } = await ctx.runtime.objects.automations.for(scope).commands.deleteEventsOfType({
-    source: "pi",
-    eventType: "turn.aborted",
-    occurredBefore: new Date(at(60)),
-    storedBefore: new Date(at(60)),
-    payloadFilter: null,
-    cursor: null,
-    dryRun: true,
-  });
-  return scanned;
+/** How many stored events only the replay keeps in their states. */
+async function replayedEventCount(directory: string) {
+  const counts = await eachAutomationsDatabase(
+    directory,
+    (database) =>
+      (
+        database
+          .prepare(
+            `SELECT count(*) AS count FROM ${automationsTable("automation_event")}
+             WHERE "source" IN ('pi', 'integrations', 'sandbox')`,
+          )
+          .get() as { count: number }
+      ).count,
+  );
+  return Object.values(counts).reduce((sum, count) => sum + count, 0);
+}
+
+/** An event that wakes the object, which then deletes expired events. */
+function wake(id: string) {
+  return event(id, "custom", "wake", 100, { payload: {}, subject: null });
 }
 
 /** Each Automations object's tables carry the fragment's namespace. */
@@ -200,6 +208,7 @@ function deleteRows(directory: string, tables: readonly string[]) {
 test("the replay keeps stored events in their states as ingestion did, and keeping them again changes nothing", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "backoffice-event-fold-replay-"));
   let kept: Awaited<ReturnType<typeof stateRows>> = {};
+  let replayed: Awaited<ReturnType<typeof stateRows>> = {};
   try {
     await runBackofficeScenario(
       defineBackofficeScenario({
@@ -305,24 +314,23 @@ test("the replay keeps stored events in their states as ingestion did, and keepi
           then.assert("reading every event again leaves each state as it was", async () => {
             expect(await stateRows(directory)).toEqual(kept);
           }),
-          then.assert(
-            "the states are gone, as before ingestion kept events in them, and no event they hold is deleted",
-            async (ctx) => {
-              expect(Object.values(await storeEventsAsBefore(directory))).toContainEqual({
-                integrations: 5,
-                pi: 10,
-              });
-              await deleteRows(directory, ["automation_event_state", "event_fold_replay"]);
-              await expect(countDeletablePiEvents(ctx)).rejects.toThrow(
-                "not yet kept in their states",
-              );
-            },
-          ),
+          then.assert("the states are gone, as before ingestion kept events in them", async () => {
+            expect(Object.values(await storeEventsAsBefore(directory))).toContainEqual({
+              integrations: 5,
+              pi: 10,
+            });
+            await deleteRows(directory, ["automation_event_state", "event_fold_replay"]);
+          }),
+          when.time.advance("31 days"),
+          when.automation.ingestEvent(wake("wake-before-replay")),
+          then.assert("events the replay has not kept yet outlive their expiry", async () => {
+            assert((await replayedEventCount(directory)) === 17);
+          }),
           runner.restartObject({ binding: "AUTOMATIONS", scope }),
           runner.drain(),
           then.assert(
             "the replay keeps every stored event in the same states, reading agents and connections off their subjects",
-            async (ctx) => {
+            async () => {
               // Events stored before they carried the queue leave it out; their agents read as
               // holding nothing until the queue next changes.
               expect(await stateRows(directory)).toEqual(
@@ -336,7 +344,16 @@ test("the replay keeps stored events in their states as ingestion did, and keepi
                   ]),
                 ),
               );
-              assert((await countDeletablePiEvents(ctx)) === 1);
+              replayed = await stateRows(directory);
+            },
+          ),
+          when.time.advance("1 day"),
+          when.automation.ingestEvent(wake("wake-after-replay")),
+          then.assert(
+            "once the replay kept them, the events expire and their states stay",
+            async () => {
+              assert((await replayedEventCount(directory)) === 0);
+              expect(await stateRows(directory)).toEqual(replayed);
             },
           ),
           then.hooks.noFailed({ orgId, objects: ["automations"] }),

@@ -53,7 +53,6 @@ import type {
   BackofficeOAuthClientUpdateInput,
   BackofficeOAuthClientUpdateResult,
 } from "@/fragno/auth/oauth-client";
-import type { EventDeletionPass } from "@/fragno/automation/events-storage-runtime";
 import type {
   UsageLimitSetting,
   UsageLimitedMeter,
@@ -170,9 +169,6 @@ export type AdminRuntime = {
   }): Promise<OrganizationManagerRecord>;
   /** Asks each of an organization's active projects to tell it how the project is wired. */
   askOrganizationProjectsForWiring(input: { organizationSlug: string }): Promise<{ asked: number }>;
-  deleteOrganizationEventsOfType(
-    input: { organizationSlug: string } & EventDeletionPass,
-  ): Promise<{ scanned: number; deleted: number; cursor: string | null }>;
   getUsageLimits(input: { owner: AdminUsageLimitOwner }): Promise<UsageLimits>;
   getScopeUsage(input: {
     scope: BackofficePublicScope;

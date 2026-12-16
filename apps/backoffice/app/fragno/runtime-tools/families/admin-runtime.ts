@@ -72,7 +72,7 @@ type AdminRuntimeDependencies = {
   otp: AdminOtpCommands | null;
   automationsFor: (
     organization: BackofficeOrganizationContextScope,
-  ) => Pick<AutomationsCommands, "deleteEventsOfType" | "askProjectsForWiring">;
+  ) => Pick<AutomationsCommands, "askProjectsForWiring">;
   overrides: {
     list(kind: OverrideKind, scope: BackofficeContextScope): Promise<OverrideStatus[]>;
     get(address: OverrideAddress): Promise<OverrideStatus>;
@@ -372,12 +372,6 @@ export function createAdminRuntime({
       return await automationsFor(
         backofficeOrganizationContextScope(organization),
       ).askProjectsForWiring();
-    },
-    deleteOrganizationEventsOfType: async ({ organizationSlug, ...pass }) => {
-      const organization = await requireAdminOrganization(auth, organizationSlug);
-      return await automationsFor(
-        backofficeOrganizationContextScope(organization),
-      ).deleteEventsOfType(pass);
     },
     getOrganization: async ({ organizationSlug }) => {
       const organizationId = await requireAdminOrganizationId(auth, organizationSlug);
