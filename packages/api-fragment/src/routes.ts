@@ -412,7 +412,7 @@ export const apiRoutesFactory = defineRoutes(apiFragmentDefinition).create(
                     change: "updated",
                     endpointId: pathParams.endpointId,
                     endpoint: webhookEndpointHookSnapshot(endpoint),
-                    previousStatus: parseWebhookEndpointStatus(existing.status),
+                    previous: webhookEndpointHookSnapshot(existing),
                   }
                 : {
                     change: "created",
@@ -867,7 +867,7 @@ export const apiRoutesFactory = defineRoutes(apiFragmentDefinition).create(
               change: "updated",
               endpointId: pathParams.endpointId,
               endpoint: webhookEndpointHookSnapshot(next),
-              previousStatus: parseWebhookEndpointStatus(endpoint.status),
+              previous: webhookEndpointHookSnapshot(endpoint),
             });
             return { found: true as const, endpoint: next };
           })
@@ -1162,7 +1162,11 @@ export const apiRoutesFactory = defineRoutes(apiFragmentDefinition).create(
               replaced.authMode,
               payload === null ? undefined : { payload, expiresAt: null },
             );
-            if (ready !== isApiAuthReady(connection.authMode, authSecret)) {
+            if (
+              ready !== isApiAuthReady(connection.authMode, authSecret) ||
+              replaced.name !== (connection.name ?? null) ||
+              replaced.authMode !== connection.authMode
+            ) {
               uow.triggerHook("onConnectionReadinessChanged", {
                 connectionId: pathParams.slug,
                 ready,
@@ -1351,7 +1355,10 @@ export const apiRoutesFactory = defineRoutes(apiFragmentDefinition).create(
               connectionId: pathParams.slug,
               connection: changedConnection,
             });
-            if (!isApiAuthReady(connection.authMode, secret ?? undefined)) {
+            if (
+              !isApiAuthReady(connection.authMode, secret ?? undefined) ||
+              connection.authMode !== "bearer"
+            ) {
               uow.triggerHook("onConnectionReadinessChanged", {
                 connectionId: pathParams.slug,
                 ready: true,

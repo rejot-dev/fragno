@@ -285,8 +285,20 @@ test("a webhook endpoint is set up, proves deliveries, and disconnects through i
           await expect(
             ctx.runtime.objects.automations.for(scope).commands.getEventSource({ source: "slack" }),
           ).resolves.toMatchObject({ label: "Slack Events" });
-          // The endpoint stayed active, so the write reported no readiness change.
-          expect(await connectionEventTypes(ctx, "webhook#slack")).toEqual(["connection.ready"]);
+          // The endpoint stayed active, but the scope's connections show it by its new name.
+          expect(await connectionEventTypes(ctx, "webhook#slack")).toEqual([
+            "connection.ready",
+            "connection.ready",
+          ]);
+          expect(
+            await ctx.runtime.objects.automations.for(scope).commands.listIntegrationConnections(),
+          ).toEqual([
+            expect.objectContaining({
+              connectionId: "webhook#slack",
+              state: "ready",
+              name: "Slack Events",
+            }),
+          ]);
         }),
         then.assert("disconnect removes the endpoint and its URL", async (ctx) => {
           const run = await ctx.runCodemode({
@@ -309,6 +321,7 @@ test("a webhook endpoint is set up, proves deliveries, and disconnects through i
           await ctx.drain();
           expect(await connectionEventTypes(ctx, "webhook#slack")).toEqual([
             "connection.disconnected",
+            "connection.ready",
             "connection.ready",
           ]);
         }),

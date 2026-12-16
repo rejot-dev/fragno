@@ -54,9 +54,9 @@ export interface McpFragmentHooksConfig {
     context: HookContext,
   ) => Promise<void> | void;
   /**
-   * Fires when a write changes whether the server can authorize operations, including creation
-   * and credentials the server invalidates during an operation, and when an access token without a
-   * refresh token expires.
+   * Fires when a write changes whether the server can authorize operations, or the name or auth
+   * mode consumers show its readiness with, including creation and credentials the server
+   * invalidates during an operation, and when an access token without a refresh token expires.
    */
   onServerReadinessChanged?: (
     payload: McpServerReadinessChange,
@@ -478,7 +478,10 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
               );
               const before = retrieveResult.secrets.find((secret) => secret.kind === "auth");
               const ready = isMcpAuthReady("oauth", after);
-              if (ready !== isMcpAuthReady(retrieveResult.server.authMode, before)) {
+              if (
+                ready !== isMcpAuthReady(retrieveResult.server.authMode, before) ||
+                retrieveResult.server.authMode !== "oauth"
+              ) {
                 uow.triggerHook("onServerReadinessChanged", { serverId, ready });
               }
               scheduleMcpAuthExpiry(uow, serverId, "oauth", after);

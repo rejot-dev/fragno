@@ -158,8 +158,8 @@ const start = await api.startOAuth.mutate(
 window.location.href = start.authorizationUrl;
 ```
 
-The callback route stores access/refresh tokens; when the connection was not ready before, it
-triggers `onConnectionReadinessChanged` with `ready: true`.
+The callback route stores access/refresh tokens; when the connection was not ready or not using
+OAuth before, it triggers `onConnectionReadinessChanged` with `ready: true`.
 
 ## Executing requests
 
@@ -234,11 +234,13 @@ selected value as `text/plain`.
 - `onConnectionDeleted` receives `{ connectionId, previous }`.
 - `onConnectionReadinessChanged` receives `{ connectionId, ready }` when a write changes whether
   stored auth can authorize requests: on creation, and afterwards whenever credentials, consent, or
-  token changes flip readiness. It also fires when an access token without a refresh token expires.
+  token changes flip readiness, and when a write changes the connection's name or auth mode, so
+  consumers that show readiness with them stay current. It also fires when an access token without a
+  refresh token expires.
 - `onWebhookEndpointChanged` receives `{ change: "created", endpointId, endpoint }`,
-  `{ change: "updated", endpointId, endpoint, previousStatus }`, or
-  `{ change: "deleted", endpointId }`. Compare `previousStatus` with `endpoint.status` to tell
-  whether a write changed if the endpoint accepts deliveries.
+  `{ change: "updated", endpointId, endpoint, previous }`, or `{ change: "deleted", endpointId }`.
+  Compare `previous` with `endpoint` to tell what a write changed, such as whether the endpoint
+  accepts deliveries.
 - `onWebhookReceived` receives the stored delivery: its endpoint, delivery and hook IDs, redacted
   headers and query, JSON body, and content type.
 

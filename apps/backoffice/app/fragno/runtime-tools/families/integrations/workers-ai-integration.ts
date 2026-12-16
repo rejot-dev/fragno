@@ -1,14 +1,21 @@
 import type { IntegrationInspection } from "@leyway/api/v0/integrations";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
 
 import { BackofficeUnavailableError } from "@/backoffice-runtime/kernel";
-import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
+import {
+  isBackofficeObjectAvailableInContext,
+  type AutomationsCommands,
+} from "@/backoffice-runtime/object-registry";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
+import {
+  connectionStateOfInspection,
+  recordIntegrationConnectionState,
+} from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationActionImplementation,
@@ -66,6 +73,55 @@ const unsupportedScopeReason =
 /** Null when Workers AI can run here, otherwise why not. */
 type UnavailableReason = string | null;
 
+/** PiManager runs and bills Workers AI, so it must exist in the scope. */
+function workersAiUnavailableReason(
+  runtime: Pick<BackofficeRuntimeServices, "config">,
+  scope: BackofficeContextScope,
+): UnavailableReason {
+  if (!runtime.config.bindings.piManager || !runtime.config.workersAi) {
+    return unconfiguredReason;
+  }
+  return isBackofficeObjectAvailableInContext("PI_MANAGER", scope) ? null : unsupportedScopeReason;
+}
+
+/**
+ * Records whether Workers AI can run in the scope when that differs from its recorded state. It has
+ * no setup that would record its state, and whether it can run depends on the deployment, so the
+ * scope's Automations object reconciles it as it starts. A scope where it never ran records nothing.
+ */
+export async function recordWorkersAiAvailability(
+  runtime: Pick<BackofficeRuntimeServices, "config">,
+  scope: BackofficeContextScope,
+  automations: Pick<AutomationsCommands, "ingestEvent" | "listIntegrationConnections">,
+) {
+  const recorded =
+    (await automations.listIntegrationConnections()).find(
+      (connection) => connection.connectionId === workersAiConnectionId,
+    ) ?? null;
+  const state = workersAiUnavailableReason(runtime, scope) === null ? "ready" : "unavailable";
+  // A scope where Workers AI is not configured has nothing to report it unavailable for.
+  const unconfigured = recorded === null || recorded.state === "disconnected";
+  if (unconfigured ? state === "unavailable" : recorded.state === state) {
+    return;
+  }
+  await recordIntegrationConnectionState(
+    automations,
+    {
+      // Keyed by the state it closes: a start before the state kept this event records it again
+      // under the same ID, while the state, unlike the event, outlives event expiry.
+      id: `workers-ai:after:${recorded === null ? "nothing" : recorded.changedAt.getTime()}`,
+      scope,
+      service: workersAiConnectionIdentity.integrationId,
+      connectionId: workersAiConnectionId,
+      state,
+      label: { name: workersAiConnectionIdentity.name, authMethod: "none" },
+      occurredAt: new Date(),
+      sequence: null,
+    },
+    { propagationContext: null },
+  );
+}
+
 function inspectWorkersAi(unavailable: UnavailableReason): IntegrationInspection {
   return {
     configuration:
@@ -101,14 +157,8 @@ export function createWorkersAiIntegration({
   runtime: Pick<BackofficeRuntimeServices, "objects" | "config">;
   nowEpochMs: () => number;
 }): IntegrationImplementation {
-  /** PiManager runs and bills Workers AI, so it must exist in the caller's scope. */
   function unavailableReason(context: IntegrationContext): UnavailableReason {
-    if (!runtime.config.bindings.piManager || !runtime.config.workersAi) {
-      return unconfiguredReason;
-    }
-    return isBackofficeObjectAvailableInContext("PI_MANAGER", context.execution.scope)
-      ? null
-      : unsupportedScopeReason;
+    return workersAiUnavailableReason(runtime, context.execution.scope);
   }
 
   function getPiManager(context: IntegrationContext) {

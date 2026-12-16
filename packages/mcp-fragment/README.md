@@ -73,8 +73,9 @@ failure.
 
 - `onServerReadinessChanged` receives `{ serverId, ready }` when a write changes whether stored auth
   can authorize operations: on creation, and afterwards whenever credentials, consent, or tokens
-  flip readiness, including tokens the server rejects during an operation. Expiry without a write
-  does not trigger it.
+  flip readiness, including tokens the server rejects during an operation, and when a write changes
+  the server's name or auth mode, so consumers that show readiness with them stay current. Expiry
+  without a write does not trigger it.
 - `onServerConfigurationChanged` receives `{ serverId, current: { tools } }` when a refresh finds a
   different tool list.
 - `onServerConfigurationDeleted` receives `{ serverId }` when a server is deleted.
