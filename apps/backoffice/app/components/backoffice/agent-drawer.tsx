@@ -2,6 +2,7 @@ import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
+import { useLocation } from "react-router";
 
 import { prefetchAgentChatData } from "./agent-chat-data";
 import { AgentDrawerHeader } from "./agent-drawer-header";
@@ -119,6 +120,7 @@ export function AgentDrawer({
   onClose: () => void;
 }) {
   const [filledDraftId, setFilledDraftId] = useState<number | null>(null);
+  const { pathname } = useLocation();
 
   return (
     <SideDrawer
@@ -128,6 +130,7 @@ export function AgentDrawer({
       defaultWidth={AGENT_DRAWER_SIZES[screen].defaultWidth}
       storageKey={AGENT_DRAWER_SIZES[screen].storageKey}
       halfScreenRequest={halfScreenRequest}
+      page={pathname}
       fullWidthInset={fullWidthInset}
       onCoverPageChange={onCoverPageChange}
     >

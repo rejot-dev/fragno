@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -77,6 +78,8 @@ function useKeyboardFreeArea(): VisibleArea | null {
  * `useSideDrawerFullWidth` toggles that from its header. The width starts at
  * `defaultWidth` and is remembered under `storageKey`, so a consumer can size it apart per kind of
  * screen; each new `halfScreenRequest` sets it to half the screen, until the reader resizes it.
+ * At its full width, a new `page` narrows it to the widest it gets beside the page, so the page the
+ * reader went to shows.
  * It marks itself with `data-covering` while it covers the page at its full width, while it widens
  * to or returns from it, and while the reader resizes it, for the consumer to fade the page it
  * covers or squeezes. Its
@@ -93,6 +96,7 @@ export function SideDrawer({
   defaultWidth,
   storageKey,
   halfScreenRequest,
+  page,
   fullWidthInset,
   onCoverPageChange,
   children,
@@ -104,6 +108,8 @@ export function SideDrawer({
   storageKey: string;
   /** Changes with each request for half the screen; null until the first. */
   halfScreenRequest: number | null;
+  /** The page beside the drawer, such as its path; a new one narrows the drawer from its full width. */
+  page: string;
   /** What the full width leaves uncovered on the screen's left, as a CSS length. */
   fullWidthInset: string;
   /**
@@ -129,7 +135,7 @@ export function SideDrawer({
     toggleFullWidth,
     startDragging,
     resizeFromKeyboard,
-  } = useDrawerWidth(defaultWidth, storageKey, halfScreenRequest, insetRef, fullWidthInset);
+  } = useDrawerWidth(defaultWidth, storageKey, halfScreenRequest, page, insetRef, fullWidthInset);
   const { keyboardFreeArea, typing, noteFocus, noteTouch } = useTypingInDrawer(open, asideRef);
   const full = width === "full";
   const fullWidth = useMemo(() => ({ full, toggle: toggleFullWidth }), [full, toggleFullWidth]);
@@ -285,7 +291,8 @@ function useFocusWhileCovering(
 /**
  * The drawer's width: `defaultWidth` on the server, then what was remembered under `storageKey`,
  * kept again as the reader resizes it by dragging its edge or with the keyboard, or toggles the
- * full screen; half the screen from each new `halfScreenRequest`. What is kept is the width the
+ * full screen; half the screen from each new `halfScreenRequest`; the widest short of the full width
+ * from each new `page`, when the reader chose the full width. What is kept is the width the
  * reader chose; the drawer shows its full width instead while the screen leaves too little page
  * beside that, and returns to it once the screen has room again.
  */
@@ -293,6 +300,7 @@ function useDrawerWidth(
   defaultWidth: SideDrawerWidth,
   storageKey: string,
   halfScreenRequest: number | null,
+  page: string,
   insetRef: RefObject<HTMLElement | null>,
   fullWidthInset: string,
 ) {
@@ -467,6 +475,29 @@ function useDrawerWidth(
       });
     }
   }, [afterward, insetRef, shownWidth, width, widthBeforeFull]);
+
+  // Going to another page, the reader wants to see it: the drawer narrows to the widest it gets
+  // beside the page, fading the page in as toggling back does. Full because the screen is
+  // narrow, it stays: there is no width beside the page to narrow to.
+  const leaveFullWidthForPage = useEffectEvent(() => {
+    const max = maxWidthInPixels(insetRef);
+    if (width !== "full" || max < SIDE_DRAWER_MIN_WIDTH) {
+      return;
+    }
+    setCovering(true);
+    setWidth(max);
+    afterward(WIDTH_TRANSITION_MS, () => {
+      setCovering(false);
+    });
+  });
+  const seenPageRef = useRef(page);
+  useEffect(() => {
+    if (seenPageRef.current === page) {
+      return;
+    }
+    seenPageRef.current = page;
+    leaveFullWidthForPage();
+  }, [page]);
 
   return {
     width: shownWidth,
