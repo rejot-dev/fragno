@@ -26,7 +26,7 @@ import {
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
 import { runBackofficeCodemode } from "@/fragno/codemode/execute";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import {
   createTrustedSystemBackofficeToolContext,
   defineBackofficeRuntimeTool,
@@ -101,7 +101,7 @@ async function bash(
 ) {
   return (
     await createInteractiveBashHost({
-      context: createCodemodeRouteBackedRuntimeContext({
+      context: createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime: runtime.services,
         kernel: new BackofficeKernel(runtime.services),
@@ -478,7 +478,7 @@ test("a run's tool calls and their I/O are readable while it runs and expire wit
             ),
             families: [...runtimeToolFamilies, gate],
             toolContext: createBackofficeToolContext(
-              createCodemodeRouteBackedRuntimeContext({
+              createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel: new BackofficeKernel(ctx.runtime.services),
@@ -673,7 +673,7 @@ test("codemode guests are attributed to their scope owner and builds remain unme
       codemode: codemodeRunnerFor(runtime.objects.codemode.for(scope).commands, scopedExecution),
       families: runtimeToolFamilies,
       toolContext: createBackofficeToolContext(
-        createCodemodeRouteBackedRuntimeContext({
+        createRouteBackedRuntimeContext({
           emitter: { kind: "caller" },
           runtime: runtime.services,
           kernel: new BackofficeKernel(runtime.services),
@@ -1028,7 +1028,7 @@ test("ten runs that each await js.run or js.build finish on their own slots", as
       steps: ({ then }) => [
         then.assert("every parent's child runs while its parent holds a slot", async (ctx) => {
           const toolContext = createBackofficeToolContext(
-            createCodemodeRouteBackedRuntimeContext({
+            createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: ctx.runtime.services,
               kernel: new BackofficeKernel(ctx.runtime.services),

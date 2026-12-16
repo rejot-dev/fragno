@@ -22,7 +22,7 @@ import {
   readSavedModuleImports,
   SavedModuleImportError,
 } from "@/fragno/codemode/saved-module-imports";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 
 import { PAGE_QUERY_CATALOG, pageQueriesError } from "./page-queries.server";
@@ -51,7 +51,7 @@ export async function loadPage({
   execution: BackofficeExecutionContext;
   sourcePath: string;
 }): Promise<LoadedPage> {
-  const viewer = createCodemodeRouteBackedRuntimeContext({
+  const viewer = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime,
     kernel,
@@ -110,7 +110,7 @@ export async function loadPage({
     run.result,
     kernel.scoped("AUTOMATIONS", execution.scope, runtime.objects.automations).commands,
   );
-  const system = createCodemodeRouteBackedRuntimeContext({
+  const system = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime,
     kernel,

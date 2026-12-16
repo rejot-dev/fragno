@@ -30,7 +30,7 @@ import {
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
 import { encodeConnectorConnectionId } from "@/fragno/runtime-tools/families/integrations/connector-connection-id";
 import { projectConnectorScenarioEnv } from "@/fragno/runtime-tools/families/project-connector-scenario.test-utils";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 type TestGateway = Awaited<ReturnType<typeof startProjectConnectorTestGateway>>;
 type Installation = z.output<typeof packagesInstallResultSchema>;
@@ -331,9 +331,9 @@ async function runGoogleCalendarScenario<TVars extends Record<string, unknown>>(
 
 async function shellFor(
   ctx: BackofficeScenarioContext,
-  execution: Parameters<typeof createCodemodeRouteBackedRuntimeContext>[0]["execution"],
+  execution: Parameters<typeof createRouteBackedRuntimeContext>[0]["execution"],
 ) {
-  const context = createCodemodeRouteBackedRuntimeContext({
+  const context = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: ctx.runtime.services,
     kernel: new BackofficeKernel(ctx.runtime.services),

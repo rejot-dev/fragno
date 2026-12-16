@@ -14,10 +14,7 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import {
-  createCodemodeRouteBackedRuntimeContext,
-  createRouteBackedRuntimeContext,
-} from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { ApiObject } from "../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../workers/app-installations-object";
@@ -65,7 +62,7 @@ async function terminal(
 async function systemTerminal(ctx: BackofficeScenarioContext) {
   return (
     await createInteractiveBashHost({
-      context: createCodemodeRouteBackedRuntimeContext({
+      context: createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime: ctx.runtime.services,
         kernel: new BackofficeKernel(ctx.runtime.services),

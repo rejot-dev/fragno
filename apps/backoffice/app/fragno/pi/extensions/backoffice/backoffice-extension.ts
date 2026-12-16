@@ -12,10 +12,7 @@ import {
 
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
-import {
-  requirePiStateBackend,
-  type BackofficeAgentContext,
-} from "@/fragno/pi/agent/backoffice-agent-context";
+import { type BackofficeAgentContext } from "@/fragno/pi/agent/backoffice-agent-context";
 import { PI_SUBAGENT_TASKS } from "@/fragno/pi/agent/pi-agent-subagents";
 import type { ImageQueue } from "@/fragno/runtime-tools/families/image-viewer";
 
@@ -98,9 +95,7 @@ function preparePromptParts(
         skillSelection: turn.skillSelection,
       }),
     ),
-    agentsMd: runtimeToolContext.then((context) =>
-      readWorkspaceInstructions(requirePiStateBackend(context)),
-    ),
+    agentsMd: runtimeToolContext.then((context) => readWorkspaceInstructions(context.stateBackend)),
     agentDefinition: turn.then((turn) => turn.instructions),
   };
   // A section that aborts the preparation leaves later parts unawaited; their sections report them.

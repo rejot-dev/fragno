@@ -16,26 +16,23 @@ import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { appendAutomationDelegate } from "@/fragno/automation/authority";
 import { codemodeRunnerFor, type CodemodeRunner } from "@/fragno/codemode/codemode-object-execute";
-import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
 import {
   createPiManagerRuntime,
   type PiManagerRuntime,
 } from "@/fragno/pi/manager/pi-manager-runtime";
-import type {
-  InteractiveRuntimeToolContext,
-  RegisteredAutomationsRuntime,
-} from "@/fragno/runtime-tools/bash-host";
+import type { RegisteredAutomationsRuntime } from "@/fragno/runtime-tools/bash-host";
 import type { OtpRuntime } from "@/fragno/runtime-tools/families/otp-runtime";
 import {
   createAgentRouteBackedRuntimeContext,
   createRouteBackedRuntimeContext,
+  type RouteBackedRuntimeContext,
 } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { piAgentActor } from "./pi-agent-actor";
 import type { PiAgentTurn } from "./pi-agent-contract";
 
 /** Runtime services available to Backoffice tools executed by a durable Pi agent. */
-export type PiRuntimeToolContext = InteractiveRuntimeToolContext & {
+export type PiRuntimeToolContext = RouteBackedRuntimeContext & {
   automations: { runtime: RegisteredAutomationsRuntime };
   otp: { runtime: OtpRuntime };
   pi: { runtime: PiManagerRuntime };
@@ -80,14 +77,6 @@ export type BackofficeAgentContext = {
   /** For work done on a turn's behalf before Pi admits it, such as loading its extensions. */
   turn: (turn: PiAgentTurn) => BackofficeAgentTurnContext;
 };
-
-/** Returns the scoped filesystem used by durable Pi tools and prompt sections. */
-export function requirePiStateBackend(context: PiRuntimeToolContext): BackofficeStateBackend {
-  if (!context.stateBackend) {
-    throw new Error("Pi requires a state backend.");
-  }
-  return context.stateBackend;
-}
 
 /** Rebuilds the scoped Backoffice context of whichever turn currently owns the agent's work. */
 export function createBackofficeAgentContext(input: {

@@ -19,7 +19,7 @@ import { createBackofficeAgentContext } from "@/fragno/pi/agent/backoffice-agent
 import { piAgentActor } from "@/fragno/pi/agent/pi-agent-actor";
 import { createCodemodeTool } from "@/fragno/pi/extensions/backoffice/codemode-tool";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 let server: Awaited<ReturnType<typeof createCodemodeTestServer>>;
 beforeAll(async () => {
@@ -82,7 +82,7 @@ async function terminal(
 ) {
   return (
     await createInteractiveBashHost({
-      context: createCodemodeRouteBackedRuntimeContext({
+      context: createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime: ctx.runtime.services,
         kernel: new BackofficeKernel(ctx.runtime.services),

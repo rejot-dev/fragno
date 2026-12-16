@@ -8,7 +8,7 @@ import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { fetchUploadAdapterIdentity } from "@/fragno/upload/adapter-identity.server";
 import type { UploadReplicaSource } from "@/fragno/upload/lofi/replica";
 import {
@@ -111,12 +111,11 @@ export async function listPageSources({
   kernel: BackofficeKernel;
   execution: BackofficeExecutionContext;
 }): Promise<string[]> {
-  // Runtimes without Upload have no workspace to keep pages in.
-  const state = createCodemodeRouteBackedRuntimeContext({
+  const state = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime,
     kernel,
     execution,
   }).stateBackend;
-  return state ? await state.glob(PAGE_SOURCES_GLOB) : [];
+  return await state.glob(PAGE_SOURCES_GLOB);
 }

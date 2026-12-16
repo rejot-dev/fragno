@@ -23,10 +23,7 @@ import {
 } from "@/fragno/codemode/execute";
 import { inlineWorkflowFilename } from "@/fragno/codemode/inline-workflow";
 import { inlineWorkflowProgram } from "@/fragno/codemode/workflow-program";
-import {
-  requirePiStateBackend,
-  type BackofficeAgentContext,
-} from "@/fragno/pi/agent/backoffice-agent-context";
+import { type BackofficeAgentContext } from "@/fragno/pi/agent/backoffice-agent-context";
 import type {
   InternalAutomationWorkflowRuntime,
   WorkflowCreateInstanceResult,
@@ -296,7 +293,7 @@ export function createCodemodeTool(agent: BackofficeAgentContext, images: ImageQ
         text: renderText(0),
         fullText: () => renderText(2),
         path: agentTaskOutputPath(agent.agentName, taskId),
-        state: requirePiStateBackend(runtimeToolContext),
+        state: runtimeToolContext.stateBackend,
       });
       // Overflowing logs and results stay in the saved file rather than in the session history; the
       // session view still renders generated interfaces from the result.

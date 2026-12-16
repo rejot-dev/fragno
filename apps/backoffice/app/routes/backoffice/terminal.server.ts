@@ -5,7 +5,7 @@ import type { RouterContextProvider } from "react-router";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createStateShellFileSystem } from "@/fragno/runtime-tools/state-shell-file-system";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
@@ -179,7 +179,7 @@ export const runBackofficeTerminalAction = async ({
 
   try {
     const { bash } = await createInteractiveBashHost({
-      context: createCodemodeRouteBackedRuntimeContext({
+      context: createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime,
         kernel,

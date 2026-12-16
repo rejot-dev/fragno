@@ -18,7 +18,7 @@ import { builtJavaScriptModuleSchema } from "@/fragno/codemode/built-javascript-
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
 import { runBackofficeCompiledModule } from "@/fragno/codemode/compiled-module-execute";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { executeBackofficeRuntimeTool } from "@/fragno/runtime-tools/runtime-tools";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 
@@ -51,7 +51,7 @@ afterAll(async () => {
 });
 
 function workspace(runtime: InMemoryBackofficeRuntime) {
-  return createCodemodeRouteBackedRuntimeContext({
+  return createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: runtime.services,
     kernel: new BackofficeKernel(runtime.services),
@@ -222,7 +222,7 @@ test("js.build validates CLI inputs and scoped modification authority before com
             const result = await bash.exec(command);
             expect(result.exitCode, command).not.toBe(0);
           }
-          const deniedContext = createCodemodeRouteBackedRuntimeContext({
+          const deniedContext = createRouteBackedRuntimeContext({
             emitter: { kind: "caller" },
             runtime: runtime.services,
             kernel: new BackofficeKernel(runtime.services),
@@ -248,7 +248,7 @@ test("System builds modules from its own workspace", async () => {
       env: { codemode: createCodemodeNodeExecutor(server) },
       steps: ({ then }) => [
         then.assert("a System terminal builds a workspace module", async ({ runtime }) => {
-          const context = createCodemodeRouteBackedRuntimeContext({
+          const context = createRouteBackedRuntimeContext({
             emitter: { kind: "caller" },
             runtime: runtime.services,
             kernel: new BackofficeKernel(runtime.services),

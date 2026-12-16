@@ -9,7 +9,7 @@ import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { BackofficeStateBackend } from "@/fragno/codemode/state-backend";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { PAGE_SOURCES_GLOB } from "../pages/path";
 
@@ -28,14 +28,11 @@ type ArtifactSource = { sourcePath: string; editedAt: number };
  * The pages, sites, and workflows of a scope's workspace, each with when its files last changed.
  * `sites` is null where the deployment serves no sites.
  */
-export type ArtifactListing =
-  | { kind: "no-workspace" }
-  | {
-      kind: "listed";
-      pages: ArtifactSource[];
-      sites: { sitePath: string; editedAt: number; serving: SiteServing }[] | null;
-      workflows: ArtifactSource[];
-    };
+export type ArtifactListing = {
+  pages: ArtifactSource[];
+  sites: { sitePath: string; editedAt: number; serving: SiteServing }[] | null;
+  workflows: ArtifactSource[];
+};
 
 /** Every page, site, and workflow the execution can read, sorted by path. */
 export async function listArtifacts({
@@ -48,16 +45,12 @@ export async function listArtifacts({
   execution: BackofficeExecutionContext;
 }): Promise<ArtifactListing> {
   const { scope } = execution;
-  // Runtimes without Upload have no workspace.
-  const state = createCodemodeRouteBackedRuntimeContext({
+  const state = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime,
     kernel,
     execution,
   }).stateBackend;
-  if (!state) {
-    return { kind: "no-workspace" };
-  }
   const sites = runtime.config.sites ? runtimeSiteHosts(runtime) : null;
   // Globs without a fixed folder read the workspace's tree once, which stat then looks paths up in.
   const [pageSources, workflowSources, siteCandidates, siteFiles] = await Promise.all([
@@ -71,7 +64,7 @@ export async function listArtifacts({
     sourcesEditedAt(state, workflowSources),
   ]);
   if (!sites) {
-    return { kind: "listed", pages, sites: null, workflows };
+    return { pages, sites: null, workflows };
   }
 
   const sitePaths: string[] = [];
@@ -90,7 +83,6 @@ export async function listArtifacts({
     );
   };
   return {
-    kind: "listed",
     pages,
     workflows,
     sites: await Promise.all(

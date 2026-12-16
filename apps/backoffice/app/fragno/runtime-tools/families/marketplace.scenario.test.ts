@@ -9,7 +9,7 @@ import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-f
 import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automation/scenario";
 import { type MarketplaceStaticEntry } from "@/fragno/marketplace/contracts";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { ApiObject } from "../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../workers/app-installations-object";
@@ -151,7 +151,7 @@ describe("Marketplace discovery runtime scenarios", () => {
         steps: ({ then }) => [
           then.assert("terminal discovery shares registry data with codemode", async (ctx) => {
             const { bash } = await createInteractiveBashHost({
-              context: createCodemodeRouteBackedRuntimeContext({
+              context: createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel: new BackofficeKernel(ctx.runtime.services),

@@ -16,10 +16,7 @@ import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolve
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import {
-  createRouteBackedRuntimeContext,
-  createCodemodeRouteBackedRuntimeContext,
-} from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createStateShellFileSystem } from "@/fragno/runtime-tools/state-shell-file-system";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
@@ -341,7 +338,7 @@ const handleRunCommand = async ({
       backofficeOrganizationContextScope(activeOrg),
     );
     const { bash } = await createInteractiveBashHost({
-      context: createCodemodeRouteBackedRuntimeContext({
+      context: createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime,
         kernel,

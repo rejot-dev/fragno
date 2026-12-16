@@ -18,7 +18,7 @@ import { McpObject } from "../../../workers/mcp-object";
 import { TelegramObject } from "../../../workers/telegram-object";
 import { UploadObject } from "../../../workers/upload-object";
 import { createInteractiveBashHost } from "./automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "./route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "./route-backed-runtime-context";
 
 const scenarioObjects = {
   API: (input) => new ApiObject(input),
@@ -32,7 +32,7 @@ const scenarioObjects = {
 } satisfies LocalBackofficeObjects;
 
 async function createScenarioShell(ctx: BackofficeScenarioContext) {
-  const context = createCodemodeRouteBackedRuntimeContext({
+  const context = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: ctx.runtime.services,
     kernel: new BackofficeKernel(ctx.runtime.services),

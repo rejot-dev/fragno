@@ -9,7 +9,7 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { loader as organizationLayoutLoader } from "@/routes/backoffice/organization-layout";
 import { loader as overviewLoader } from "@/routes/backoffice/organization-overview";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
@@ -68,7 +68,7 @@ const acmeSettings = ["/backoffice/organizations/acme", { orgSlug: "acme" }] as 
 
 async function setFlag(ctx: Ctx, scope: string, key: string, value: "on" | "off") {
   const { bash } = await createInteractiveBashHost({
-    context: createCodemodeRouteBackedRuntimeContext({
+    context: createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime: ctx.runtime.services,
       kernel: new BackofficeKernel(ctx.runtime.services),

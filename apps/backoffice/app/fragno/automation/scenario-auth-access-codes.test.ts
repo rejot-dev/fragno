@@ -8,7 +8,7 @@ import type {
   AdminAccessCodePage,
   AdminAccessCodeRedemptions,
 } from "@/fragno/runtime-tools/families/admin";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { AppsObject } from "../../../workers/apps-object";
 import { AuthObject } from "../../../workers/auth-object";
@@ -43,7 +43,7 @@ const ORIGIN = "https://backoffice.example";
 async function execAdminCommand(ctx: BackofficeScenarioContext, command: string) {
   const execution = createBackofficeSystemExecution({ kind: "system" });
   const { bash } = await createInteractiveBashHost({
-    context: createCodemodeRouteBackedRuntimeContext({
+    context: createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime: ctx.runtime.services,
       kernel: new BackofficeKernel(ctx.runtime.services),

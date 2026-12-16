@@ -1,7 +1,6 @@
 import { workspaceFileKey } from "@leyway/api/v0/shared/file-system";
 import { ArtifactsView, type ArtifactSite } from "@leyway/design-system/artifacts/artifacts-view";
 import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 
 import { artifactName } from "@/artifacts/kinds";
@@ -56,51 +55,43 @@ export default function BackofficeArtifacts({ loaderData }: Route.ComponentProps
         options={null}
       />
       <div className={backofficePageBodyClassName}>
-        {listing.kind === "no-workspace" ? (
-          <BackofficeSystemState
-            tone="empty"
-            title="This scope has no workspace."
-            description="Pages, sites, and workflows live in a workspace's files. Switch to an organization, a project, or your own workspace to see them."
-          />
-        ) : (
-          <ArtifactsView
-            pages={listing.pages.map(({ sourcePath, editedAt }) => {
-              const name = pageName(sourcePath);
-              return {
-                path: workspaceFileKey(sourcePath),
-                name,
-                to: pagePath(selectedScope, name),
-                filesTo: filesExplorerPath(selectedScope, sourcePath),
+        <ArtifactsView
+          pages={listing.pages.map(({ sourcePath, editedAt }) => {
+            const name = pageName(sourcePath);
+            return {
+              path: workspaceFileKey(sourcePath),
+              name,
+              to: pagePath(selectedScope, name),
+              filesTo: filesExplorerPath(selectedScope, sourcePath),
+              edited: formatRelativeTime(new Date(editedAt), now),
+            };
+          })}
+          workflows={listing.workflows.map(({ sourcePath, editedAt }) => {
+            const path = workspaceFileKey(sourcePath);
+            return {
+              path,
+              name: artifactName(path, "workflow"),
+              to: dashboardWorkflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
+                scriptPath: sourcePath,
+                filter: { kind: "all" },
+                run: null,
+              }),
+              filesTo: filesExplorerPath(selectedScope, sourcePath),
+              edited: formatRelativeTime(new Date(editedAt), now),
+            };
+          })}
+          sites={
+            listing.sites?.map(
+              ({ sitePath, editedAt, serving }): ArtifactSite => ({
+                path: workspaceFileKey(sitePath),
+                name: workspaceFileKey(sitePath).slice(0, -".site".length),
+                filesTo: filesExplorerPath(selectedScope, sitePath),
                 edited: formatRelativeTime(new Date(editedAt), now),
-              };
-            })}
-            workflows={listing.workflows.map(({ sourcePath, editedAt }) => {
-              const path = workspaceFileKey(sourcePath);
-              return {
-                path,
-                name: artifactName(path, "workflow"),
-                to: dashboardWorkflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
-                  scriptPath: sourcePath,
-                  filter: { kind: "all" },
-                  run: null,
-                }),
-                filesTo: filesExplorerPath(selectedScope, sourcePath),
-                edited: formatRelativeTime(new Date(editedAt), now),
-              };
-            })}
-            sites={
-              listing.sites?.map(
-                ({ sitePath, editedAt, serving }): ArtifactSite => ({
-                  path: workspaceFileKey(sitePath),
-                  name: workspaceFileKey(sitePath).slice(0, -".site".length),
-                  filesTo: filesExplorerPath(selectedScope, sitePath),
-                  edited: formatRelativeTime(new Date(editedAt), now),
-                  serving,
-                }),
-              ) ?? null
-            }
-          />
-        )}
+                serving,
+              }),
+            ) ?? null
+          }
+        />
       </div>
     </>
   );

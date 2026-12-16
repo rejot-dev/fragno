@@ -56,7 +56,7 @@ import {
 import { BUILT_IN_PI_AGENT_DEFINITIONS } from "@/fragno/pi/agent/agent-definitions";
 import { piAgentActor } from "@/fragno/pi/agent/pi-agent-actor";
 import type { PiAgentViewFrame, PiSubagentPage } from "@/fragno/pi/agent/pi-agent-contract";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import {
   createPiScenarioDependencies,
@@ -705,7 +705,7 @@ test("an agent is offered the workspace's skills, except those only an agent tol
       ],
       steps: ({ then }) => [
         then.assert("a member's skills reach the prompt unless they opt out", async (ctx) => {
-          const member = createCodemodeRouteBackedRuntimeContext({
+          const member = createRouteBackedRuntimeContext({
             emitter: { kind: "caller" },
             runtime: ctx.runtime.services,
             kernel: new BackofficeKernel(ctx.runtime.services),
