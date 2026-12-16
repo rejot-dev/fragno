@@ -50,6 +50,7 @@ import { sha256Hex } from "@/lib/crypto";
 
 import { BACKOFFICE_WORKFLOW_ACTORS_METADATA_KEY } from "./actors";
 import { appendAutomationDelegate } from "./authority";
+import { nameCodemodeWorkflowProgram } from "./codemode-workflow-programs";
 import {
   codemodeCapabilityActor,
   CODEMODE_WORKFLOW,
@@ -421,7 +422,7 @@ export function defineMarketplacePackageInstallWorkflow(
       const destinationUploadRoutes = createUploadRouteCaller(destinationObject.http);
       // This organization's workspace stores its installations here; any other target stores its own.
       const targetIsCoordinator = backofficeContextScopesEqual(input.targetScope, ownerScope);
-      const targetAutomations = () => {
+      const localAutomations = () => {
         const automationFragment = config.getAutomationFragment();
         if (!automationFragment) {
           throw new Error("Marketplace ingestion requires the local Automations fragment.");
@@ -432,8 +433,8 @@ export function defineMarketplacePackageInstallWorkflow(
       const readInstallationRecord = async () => {
         const listingId = release.listingId;
         return targetIsCoordinator
-          ? await targetAutomations().callServices(() =>
-              targetAutomations().services.getPackageInstallationRecord({ listingId }),
+          ? await localAutomations().callServices(() =>
+              localAutomations().services.getPackageInstallationRecord({ listingId }),
             )
           : await runtime.objects.automations
               .for(input.targetScope)
@@ -807,24 +808,17 @@ export function defineMarketplacePackageInstallWorkflow(
             }
           },
         );
-        const installationWorkflowInput = await step.do(
-          "start marketplace installation workflow",
+        // The program is stored, so the step returns only what names it, not its source.
+        const installationWorkflowProgram = await step.do(
+          "store marketplace installation workflow program",
           MARKETPLACE_EXTERNAL_STEP_RETRIES,
           async () => {
-            const workflowsFragment = config.getWorkflowsFragment();
-            if (!workflowsFragment) {
-              throw new Error("Marketplace ingestion requires the local Workflows fragment.");
-            }
             const code = TEXT_DECODER.decode(
               await requestMarketplacePackageBytes(
                 sourceObject.http,
                 installationWorkflowFile.fileKey,
               ),
             );
-            const execution = appendAutomationDelegate({
-              execution: installationBaseExecution,
-              delegate: installationCapability,
-            });
             let prepared;
             try {
               const path = `/${MARKETPLACE_INSTALL_WORKFLOW_PATH}`;
@@ -849,8 +843,34 @@ export function defineMarketplacePackageInstallWorkflow(
                   : "Marketplace installation workflow source is invalid.",
               );
             }
+            const automationFragment = localAutomations();
+            const [stored] = await automationFragment.callServices(() =>
+              automationFragment.services.storeCodemodeWorkflowPrograms([
+                nameCodemodeWorkflowProgram(prepared.program),
+              ]),
+            );
+            return stored;
+          },
+        );
+        const installationWorkflowInput = await step.do(
+          "start marketplace installation workflow",
+          MARKETPLACE_EXTERNAL_STEP_RETRIES,
+          async () => {
+            const workflowsFragment = config.getWorkflowsFragment();
+            if (!workflowsFragment) {
+              throw new Error("Marketplace ingestion requires the local Workflows fragment.");
+            }
+            const execution = appendAutomationDelegate({
+              execution: installationBaseExecution,
+              delegate: installationCapability,
+            });
             const workflowInput = createCodemodeWorkflowInstanceInput({
-              prepared,
+              prepared: {
+                workflowName: CODEMODE_WORKFLOW,
+                remoteWorkflowName: installationWorkflowProgram.workflowName,
+                instanceId: installationWorkflowInstanceId,
+                program: installationWorkflowProgram,
+              },
               trigger: { type: "manual", payload: installationInput },
               execution,
               capabilityGrants: [
@@ -961,7 +981,7 @@ export function defineMarketplacePackageInstallWorkflow(
             actors,
           };
           const outcome = targetIsCoordinator
-            ? await applyPackageInstallation(targetAutomations(), installationInput)
+            ? await applyPackageInstallation(localAutomations(), installationInput)
             : await runtime.objects.automations
                 .for(input.targetScope)
                 .commands.applyPackageInstallation(installationInput);

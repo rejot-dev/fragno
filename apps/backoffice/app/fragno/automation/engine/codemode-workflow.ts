@@ -24,12 +24,17 @@ import {
   CODEMODE_WORKFLOW,
   codemodeWorkflowParamsSchema,
   type CodemodeWorkflowParams,
+  type InlineCodemodeWorkflowProgram,
 } from "./codemode-invocation";
 import type { AutomationRuntimeHostContext } from "./runtime";
 
 export type CodemodeWorkflowConfig = {
   readAutomationSource?: AutomationSourceReader;
   runtime?: BackofficeRuntimeServices;
+  /** The modules and dependencies of a program stored in `codemode-workflow-programs`. */
+  readProgram: (
+    programId: string,
+  ) => Promise<Pick<InlineCodemodeWorkflowProgram, "modules" | "dependencies">>;
 };
 
 const runtimeWithCapabilityGrants = ({
@@ -204,10 +209,14 @@ export const defineCodemodeWorkflow = (config: CodemodeWorkflowConfig) =>
           emitter,
           sourceReader,
         });
+      const program =
+        "programId" in params.program
+          ? { ...params.program, ...(await config.readProgram(params.program.programId)) }
+          : params.program;
       const { executeWorkflowCodemodeAutomation } = await import("./codemode");
       return await executeWorkflowCodemodeAutomation({
-        program: params.program,
-        dependencies: params.program.dependencies,
+        program,
+        dependencies: program.dependencies,
         context: contextFor(execution),
         // Each step's tools act as the step, so what they cost is the step's.
         stepContext: (stepKey) => contextFor(codemodeWorkflowExecution(params, event, stepKey)),

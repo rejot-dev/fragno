@@ -64,6 +64,10 @@ import {
 import { resolveAutomationScriptPath, type AutomationSourceReader } from "./automation-source";
 import { createAutomationStoreServices } from "./bindings-storage-runtime";
 import {
+  createCodemodeWorkflowProgramServices,
+  nameCodemodeWorkflowProgram,
+} from "./codemode-workflow-programs";
+import {
   RETIRED_STARTER_AUTOMATION_ROUTE_IDS,
   SYSTEM_STARTER_AUTOMATION_ROUTES,
 } from "./content/starter-routing";
@@ -71,7 +75,9 @@ import { getAutomationEventIdentity, type AutomationEventIdentity } from "./cont
 import {
   CODEMODE_WORKFLOW,
   createCodemodeWorkflowInstanceInput,
+  type InlineCodemodeWorkflowProgram,
   prepareCodemodeWorkflowInstance,
+  type StoredCodemodeWorkflowProgram,
 } from "./engine/codemode-invocation";
 import {
   AutomationEventDefinitionValidationError,
@@ -396,6 +402,7 @@ const handleStartWorkflowRouteAction = async ({
   workflows,
   commitDispatch,
   completeDispatch,
+  storeProgram,
   config,
   linkedUserId,
   ownerScope,
@@ -403,6 +410,7 @@ const handleStartWorkflowRouteAction = async ({
   action: AutomationStartWorkflowAction;
   config: Pick<AutomationFragmentConfig, "readAutomationSource">;
   completeDispatch: CompleteRouteDispatch;
+  storeProgram: (program: InlineCodemodeWorkflowProgram) => Promise<StoredCodemodeWorkflowProgram>;
 }) => {
   const acting = routeActionExecution({
     authority: action.authority,
@@ -436,7 +444,7 @@ const handleStartWorkflowRouteAction = async ({
   const triggerEvent =
     workflowEvent === event ? workflowEvent : { ...workflowEvent, actors: execution.actors };
   const workflowInput = createCodemodeWorkflowInstanceInput({
-    prepared,
+    prepared: { ...prepared, program: await storeProgram(prepared.program) },
     trigger: { type: "event", event: triggerEvent },
     execution,
     replyTo: null,
@@ -833,6 +841,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
     const eventProjectionServices = createEventProjectionServices(defineService);
     const eventFoldReplayServices = createEventFoldReplayServices(defineService);
     const eventExpiryServices = createEventExpiryServices(defineService);
+    const codemodeWorkflowProgramServices = createCodemodeWorkflowProgramServices(defineService);
     const eventStateServices = createEventStateServices(defineService, {
       ownerScope: config.ownerScope,
     });
@@ -858,6 +867,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
       ...eventProjectionServices,
       ...eventFoldReplayServices,
       ...eventExpiryServices,
+      ...codemodeWorkflowProgramServices,
       ...eventStateServices,
       ...eventSourceServices,
       ...eventDefinitionServices,
@@ -1359,6 +1369,18 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
                 )
                 .execute();
             };
+            const storeProgram = async (program: InlineCodemodeWorkflowProgram) =>
+              await this.handlerTx()
+                .withServiceCalls(
+                  () =>
+                    [
+                      services.storeCodemodeWorkflowPrograms([
+                        nameCodemodeWorkflowProgram(program),
+                      ]),
+                    ] as const,
+                )
+                .transform(({ serviceResult: [[stored]] }) => stored)
+                .execute();
             const context = {
               event,
               route,
@@ -1386,6 +1408,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
                   action,
                   config,
                   completeDispatch,
+                  storeProgram,
                 });
                 break;
 

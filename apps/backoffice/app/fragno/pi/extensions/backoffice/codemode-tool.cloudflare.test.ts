@@ -588,6 +588,8 @@ describe("Pi codemode tool", () => {
     const stateBackend = createTestStateBackend();
     const workflow = defineRemoteWorkflow({ name: "codemode-script" }, async (event, remote) => {
       const params = codemodeWorkflowParamsSchema.parse(event.payload);
+      // The harness creates runs directly, so they keep their own program.
+      assert("modules" in params.program);
       return await runBackofficeCodemodeWorkflow({
         program: params.program,
         dependencies: params.program.dependencies,
