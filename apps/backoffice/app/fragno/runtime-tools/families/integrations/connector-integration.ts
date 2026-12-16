@@ -750,7 +750,8 @@ export function createConnectorIntegration({
                 id: action.id,
                 label: action.name,
                 description: action.description ?? "",
-                validation: { kind: "checked" },
+                // The gateway checks input; the answer passes as the provider gave it.
+                validation: { kind: "input-checked" },
                 inputSchema: action.inputSchema,
                 outputSchema: action.outputSchema,
               },

@@ -112,7 +112,7 @@ function renderIntegrationClientModule(
     const { validation } = action;
     return [
       // An unchecked input schema may not describe what the service accepts, so it types nothing.
-      ...(validation.kind === "checked"
+      ...(validation.kind !== "unchecked"
         ? renderSchemaTypedefs(action.inputSchema, inputTypeName)
         : [`/** @typedef {Record<string, unknown>} ${inputTypeName} */`]),
       ...renderSchemaTypedefs(action.outputSchema, outputTypeName),
@@ -123,7 +123,9 @@ function renderIntegrationClientModule(
               "",
               `Unchecked: ${validation.reason} Input and output are not validated; the service alone rejects bad input.`,
             ]
-          : []),
+          : validation.kind === "input-checked"
+            ? ["", "The service validates input; output is returned as the service gives it."]
+            : []),
         "",
         `Action ${JSON.stringify(action.id)} of ${connectionId}.`,
         `@param {${inputTypeName}} input`,

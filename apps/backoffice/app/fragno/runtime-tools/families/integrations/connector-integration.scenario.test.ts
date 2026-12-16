@@ -118,7 +118,7 @@ test("Connector setup resumes consent across restarts and binds the account only
         ]);
       }),
       then.assert(
-        "a root union of object variants publishes as a checked action the gateway checks",
+        "a root union of object variants publishes as an action whose input the gateway checks",
         async (ctx) => {
           // Notion's update_page_markdown publishes its discriminated input this way.
           gateway.catalogActions.set("gmail.modify_labels", {
@@ -164,8 +164,8 @@ test("Connector setup resumes consent across restarts and binds the account only
               rejected: string | null;
             };
             expect(actions.map(({ id, validation }) => ({ id, validation }))).toEqual([
-              { id: "gmail.search_threads", validation: { kind: "checked" } },
-              { id: "gmail.modify_labels", validation: { kind: "checked" } },
+              { id: "gmail.search_threads", validation: { kind: "input-checked" } },
+              { id: "gmail.modify_labels", validation: { kind: "input-checked" } },
             ]);
             // Connector refuses the input before it reaches the provider.
             expect(rejected).toBe(

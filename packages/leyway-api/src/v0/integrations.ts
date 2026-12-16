@@ -404,26 +404,30 @@ export const integrationExecuteInputSchema = z.lazy(() =>
     actionId: z.string().min(1),
     input: jsonValueSchema
       .describe(
-        "JSON action input, validated against the live action schema before dispatch. Binary inputs use schema-declared byte arrays of integers 0–255, never ArrayBuffer or typed arrays; implementations convert them privately.",
+        "JSON action input, validated against the live action schema before the action runs (by Backoffice, or by the service for input-checked actions). Binary inputs use schema-declared byte arrays of integers 0–255, never ArrayBuffer or typed arrays; implementations convert them privately.",
       )
       .meta({ codemodeType: "JsonValue" }),
     unchecked: z
       .boolean()
       .default(false)
       .describe(
-        "Required to run an action whose validation is unchecked: its input and output skip validation and the service alone rejects bad input. Checked actions validate regardless.",
+        "Required to run an action whose validation is unchecked: its input and output skip validation and the service alone rejects bad input. Checked and input-checked actions validate regardless.",
       ),
   }),
 );
 
 /**
- * Whether execution validates an action against its schemas. Unchecked actions publish contracts
- * that cannot be validated faithfully, so callers must opt in to running them.
+ * Whether execution validates an action against its schemas. Checked actions validate input and
+ * output. Input-checked actions have their input validated by the service before it acts, and
+ * return its answer as the service gives it: the output schema describes it without a check, which
+ * could only fail after the action had run. Unchecked actions publish contracts that cannot be
+ * validated faithfully, so callers must opt in to running them.
  */
 export const integrationActionValidationSchema = z
   .lazy(() =>
     z.discriminatedUnion("kind", [
       z.strictObject({ kind: z.literal("checked") }),
+      z.strictObject({ kind: z.literal("input-checked") }),
       z.strictObject({
         kind: z.literal("unchecked"),
         reason: z.string().describe("Why the published schemas cannot be validated."),
@@ -594,7 +598,7 @@ export const integrationsOperations = {
   },
   "integrations.execute": {
     description:
-      "Execute an explicit connection action with JSON input/output, validated against its live contracts and service permissions. Unchecked actions run only with unchecked: true. Binary inputs are schema-declared byte arrays; results retain the action's domain and asynchronous semantics.",
+      "Execute an explicit connection action with JSON input/output, validated against its live contracts (input only for input-checked actions) and service permissions. Unchecked actions run only with unchecked: true. Binary inputs are schema-declared byte arrays; results retain the action's domain and asynchronous semantics.",
     permissions: [BACKOFFICE_PERMISSION.integrations.execute],
     input: integrationExecuteInputSchema,
     output: jsonValueSchema.meta({ codemodeType: "JsonValue" }),
