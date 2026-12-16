@@ -6,6 +6,7 @@ import type {
 
 import type { WorkflowWaitRecord } from "@/fragno/automation/workflow-waits";
 import type { IntegrationConnectionRecord } from "@/fragno/runtime-tools/families/integrations/integration-connections";
+import { groupBy } from "@/lib/group-by";
 import type {
   AutomationWorkflowRun,
   WorkflowRunGeneratedUi,
@@ -128,19 +129,6 @@ function runErrorText({ errorName, errorMessage }: DashboardRunRecord): string |
 
 function latestByUpdate(runs: readonly DashboardRunRecord[]): DashboardRunRecord {
   return runs.reduce((latest, run) => (run.updatedAt > latest.updatedAt ? run : latest));
-}
-
-function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const group = groups.get(key(item));
-    if (group) {
-      group.push(item);
-    } else {
-      groups.set(key(item), [item]);
-    }
-  }
-  return groups;
 }
 
 const weekdayFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });

@@ -12,6 +12,7 @@ import type {
 } from "@leyway/design-system/workflow-runs/causal-flame-graph-model";
 
 import { readRouteDispatchState } from "@/fragno/automation/route-dispatches-storage-runtime";
+import { groupBy } from "@/lib/group-by";
 
 import {
   inferWorkflowStepStarts,
@@ -356,20 +357,6 @@ function byTime<T extends { id: string }>(records: readonly T[], timeOf: (record
       timeOf(left).getTime() - timeOf(right).getTime() ||
       (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
   );
-}
-
-function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const key = keyOf(item);
-    const group = groups.get(key);
-    if (group) {
-      group.push(item);
-    } else {
-      groups.set(key, [item]);
-    }
-  }
-  return groups;
 }
 
 function distinctEffects(effects: readonly EventTraceEffect[]): EventTraceEffect[] {
