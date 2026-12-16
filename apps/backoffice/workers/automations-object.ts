@@ -180,6 +180,7 @@ import {
   type UserOnboardingState,
 } from "@/fragno/onboarding/contracts";
 import type { OnboardingWorkflowParams } from "@/fragno/onboarding/onboarding-workflow";
+import { recordWorkersAiAvailability } from "@/fragno/runtime-tools/families/integrations/workers-ai-integration";
 import { createUploadRouteCaller } from "@/fragno/upload-server";
 
 import type {
@@ -463,9 +464,30 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
   /** Readies the configured runtime to take events; runs again until it succeeds. */
   async #prepare() {
     await this.#seedStarterRoutes();
+    await this.#recordWorkersAiAvailability();
     await this.#startEventFoldReplay();
     await this.#sweepExpiredEventsWhenDue();
     this.#ready = true;
+  }
+
+  /**
+   * Workers AI's state follows the deployment, without a setup that would record it; see
+   * `recordWorkersAiAvailability`. Read and ingested here rather than through the object's own
+   * commands, which wait for this preparation.
+   */
+  async #recordWorkersAiAvailability() {
+    const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
+    await recordWorkersAiAvailability(this.#runtimeServices, this.#requireScope(), {
+      listIntegrationConnections: () =>
+        runtime.automationFragment.callServices(() =>
+          runtime.automationFragment.services.listIntegrationConnections(),
+        ),
+      ingestEvent: (event, context) =>
+        runtime.automationFragment.callServices(
+          () => runtime.automationFragment.services.ingestEvent(event),
+          context,
+        ),
+    });
   }
 
   /** Folds events stored before ingestion folded them; see `event-fold-replay`. */

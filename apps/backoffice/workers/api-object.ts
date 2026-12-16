@@ -51,13 +51,22 @@ function scopeSubject(scope: BackofficeRoutableScope, subject?: Record<string, u
   return { scope, ...subject };
 }
 
-/** An endpoint is ready while it accepts deliveries; writes that keep that unchanged report nothing. */
+/**
+ * An endpoint is ready while it accepts deliveries. Writes that keep that, its name, and how it
+ * authenticates unchanged report nothing, as they change nothing its state shows.
+ */
 function webhookEndpointStateChange(payload: WebhookEndpointChangedPayload) {
   switch (payload.change) {
     case "created":
     case "updated": {
       const ready = payload.endpoint.status === "active";
-      if (payload.change === "updated" && ready === (payload.previousStatus === "active")) {
+      if (
+        payload.change === "updated" &&
+        ready === (payload.previous.status === "active") &&
+        payload.endpoint.name === payload.previous.name &&
+        authMethodOfWebhookAuth(payload.endpoint.authConfig) ===
+          authMethodOfWebhookAuth(payload.previous.authConfig)
+      ) {
         return null;
       }
       return {

@@ -297,7 +297,11 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                 replaced.authMode,
                 payload === null ? undefined : { payload, expiresAt: null },
               );
-              if (ready !== isMcpAuthReady(server.authMode, authSecret)) {
+              if (
+                ready !== isMcpAuthReady(server.authMode, authSecret) ||
+                replaced.name !== server.name ||
+                replaced.authMode !== server.authMode
+              ) {
                 uow.triggerHook("onServerReadinessChanged", { serverId: pathParams.slug, ready });
               }
               return { server: replaced };
@@ -485,7 +489,10 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                 });
               }
               uow.triggerHook("internalRefreshServerConfiguration", { serverId: pathParams.slug });
-              if (!isMcpAuthReady(server.authMode, secret ?? undefined)) {
+              if (
+                !isMcpAuthReady(server.authMode, secret ?? undefined) ||
+                server.authMode !== "bearer"
+              ) {
                 uow.triggerHook("onServerReadinessChanged", {
                   serverId: pathParams.slug,
                   ready: true,

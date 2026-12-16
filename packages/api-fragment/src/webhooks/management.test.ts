@@ -172,7 +172,7 @@ describe("webhook endpoint management", () => {
     await setup.test.cleanup();
   });
 
-  test("reports every endpoint change with the status it replaced, including deletion", async () => {
+  test("reports every endpoint change with the endpoint it replaced, including deletion", async () => {
     const setup = await buildApiTest();
     const fragment = setup.fragments.api.fragment;
 
@@ -213,7 +213,14 @@ describe("webhook endpoint management", () => {
           deliveryIdentity: { type: "jsonBodyPath", path: ["id"] },
           secretRefs: ["username", "password"],
         },
-        previousStatus: "active",
+        previous: {
+          name: "Initial",
+          status: "active",
+          authConfig: { type: "bearer", tokenRef: "token" },
+          verification: { type: "none" },
+          deliveryIdentity: { type: "header", name: "x-event-id" },
+          secretRefs: ["token"],
+        },
       },
       expect.any(Object),
     );
@@ -234,7 +241,7 @@ describe("webhook endpoint management", () => {
           status: "active",
           secretRefs: ["username", "password"],
         }),
-        previousStatus: "active",
+        previous: expect.objectContaining({ name: "Replaced", status: "active" }),
       },
       expect.any(Object),
     );
@@ -250,7 +257,7 @@ describe("webhook endpoint management", () => {
         change: "updated",
         endpointId: "reconciled-webhook",
         endpoint: expect.objectContaining({ name: "Renamed", status: "disabled" }),
-        previousStatus: "active",
+        previous: expect.objectContaining({ name: "Renamed", status: "active" }),
       },
       expect.any(Object),
     );

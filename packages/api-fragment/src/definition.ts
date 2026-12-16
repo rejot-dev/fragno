@@ -78,8 +78,8 @@ export type WebhookEndpointChangedPayload =
       change: "updated";
       endpointId: string;
       endpoint: WebhookEndpointHookSnapshot;
-      /** Lets consumers tell whether the write changed if the endpoint accepts deliveries. */
-      previousStatus: WebhookEndpoint["status"];
+      /** The endpoint before the write, so consumers can tell what it changed. */
+      previous: WebhookEndpointHookSnapshot;
     }
   | { change: "deleted"; endpointId: string };
 
@@ -93,8 +93,9 @@ export interface ApiFragmentHooksConfig {
     context: HookContext,
   ) => Promise<void> | void;
   /**
-   * Fires when a write changes whether the connection can authorize requests, including creation,
-   * and when an access token without a refresh token expires.
+   * Fires when a write changes whether the connection can authorize requests, or the name or auth
+   * mode consumers show its readiness with, including creation, and when an access token without a
+   * refresh token expires.
    */
   onConnectionReadinessChanged?: (
     payload: ApiConnectionReadinessChange,
@@ -435,7 +436,10 @@ export const apiFragmentDefinition = defineFragment<ApiFragmentConfig>("api-frag
                 expiresAt: retrieveResult.changes.authExpiresAt ?? null,
               };
               const ready = isApiAuthReady("oauth", after);
-              if (ready !== retrieveResult.wasReady) {
+              if (
+                ready !== retrieveResult.wasReady ||
+                retrieveResult.connection.authMode !== "oauth"
+              ) {
                 uow.triggerHook("onConnectionReadinessChanged", { connectionId, ready });
               }
               scheduleAuthExpiry(uow, connectionId, "oauth", after);

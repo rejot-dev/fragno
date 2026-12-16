@@ -323,12 +323,18 @@ describe("api-fragment", () => {
     );
 
     await drainDurableHooks(fragment);
-    // A connection without auth is ready from creation, so adding a token changes nothing.
+    // A connection without auth is ready from creation, and a token keeps it ready, but switches it
+    // to bearer auth, which readers of its readiness show.
     expect(onConnectionReadinessChanged.mock.calls.map(([payload]) => payload)).toEqual([
       {
         connectionId: "bearer",
         ready: true,
         // Read when the hook is delivered, so it reports the token added after creation's change.
+        connection: expect.objectContaining({ slug: "bearer", authMode: "bearer" }),
+      },
+      {
+        connectionId: "bearer",
+        ready: true,
         connection: expect.objectContaining({ slug: "bearer", authMode: "bearer" }),
       },
     ]);
@@ -463,6 +469,34 @@ describe("api-fragment", () => {
     });
     assert(unauthenticated.type === "json");
     expect(await readAuthSecrets(setup, slug)).toEqual([[]]);
+    const rename = async () => {
+      const renamed = await fragment.callRoute("PUT", "/connections/:slug/configuration", {
+        pathParams: { slug },
+        body: { name: "Renamed", baseUrl: "https://api.test/v2", auth: { type: "none" } },
+      });
+      assert(renamed.type === "json");
+    };
+    await rename();
+    // Writing the same configuration again changes nothing a reader of readiness shows.
+    await rename();
+    await drainDurableHooks(fragment);
+    // Each write that changes readiness, the name, or the auth mode reports, though the last two
+    // leave the connection ready.
+    expect(
+      onConnectionReadinessChanged.mock.calls.map(([{ connectionId, ready }]) => ({
+        connectionId,
+        ready,
+      })),
+    ).toEqual([
+      { connectionId: slug, ready: false },
+      { connectionId: slug, ready: true },
+      { connectionId: slug, ready: true },
+      { connectionId: slug, ready: true },
+    ]);
+    expect(onConnectionReadinessChanged.mock.calls.at(-1)?.[0].connection).toMatchObject({
+      name: "Renamed",
+      authMode: "none",
+    });
 
     const missing = await fragment.callRoute("PUT", "/connections/:slug/configuration", {
       pathParams: { slug: "missing" },

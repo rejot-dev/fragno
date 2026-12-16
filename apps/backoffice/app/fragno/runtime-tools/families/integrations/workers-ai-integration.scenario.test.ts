@@ -1,5 +1,6 @@
 import { assert, expect, test } from "vitest";
 
+import { automationEventListResultSchema } from "@leyway/api/v0/events";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -22,7 +23,7 @@ import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context
 
 import { integrationsToolFamily } from "./integration-tools";
 import { clairicInputSchema, clairicOutputSchema } from "./workers-ai-clairic";
-import { createWorkersAiIntegration } from "./workers-ai-integration";
+import { createWorkersAiIntegration, recordWorkersAiAvailability } from "./workers-ai-integration";
 
 const scope: BackofficeContextScope = { kind: "org", orgId: "org-1", jurisdiction: null };
 const period = new Date().toISOString().slice(0, 7);
@@ -84,6 +85,21 @@ const clairicAnswer = {
   truncated: false,
   usage: { input_tokens: 129, output_tokens: 0 },
 };
+
+/** The connection events recorded for Workers AI, oldest first. */
+async function workersAiEventTypes(ctx: BackofficeScenarioContext) {
+  const response = await ctx.runtime.objects.automations
+    .for(scope)
+    .http.fetch(new Request("https://automations.test/api/automations/events?limit=500"));
+  assert(response.ok, await response.clone().text());
+  return automationEventListResultSchema
+    .parse(await response.json())
+    .events.filter(
+      (event) => event.source === "integrations" && event.subject?.connectionId === connectionId,
+    )
+    .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt))
+    .map((event) => event.eventType);
+}
 
 /** Runs `integrations.execute` as an agent the system scope delegates only `grants` to. */
 async function executeAsDelegate(
@@ -149,7 +165,55 @@ test("an agent reads an invoice with Clairic, and the organization pays for the 
         }),
       }),
       setup: ({ given }) => [given.organization.exists({ id: scope.orgId, name: "Ada Labs" })],
-      steps: ({ then }) => [
+      steps: ({ then, runner }) => [
+        then.assert(
+          "the organization's connections list Workers AI as ready, though nothing set it up",
+          async (ctx) => {
+            const automations = ctx.runtime.objects.automations.for(scope).commands;
+            // The organization's Automations object records it as it starts, and keeps its state
+            // from a durable hook.
+            await automations.listIntegrationConnections();
+            await ctx.drain();
+            expect(await automations.listIntegrationConnections()).toEqual([
+              expect.objectContaining({
+                connectionId,
+                service: "workers-ai",
+                state: "ready",
+                name: "Workers AI",
+              }),
+            ]);
+          },
+        ),
+        runner.restartObject({ binding: "AUTOMATIONS", scope }),
+        then.assert(
+          "starting again records nothing, and a deployment without Workers AI records it unavailable once",
+          async (ctx) => {
+            const automations = ctx.runtime.objects.automations.for(scope).commands;
+            await automations.listIntegrationConnections();
+            await ctx.drain();
+            // The recorded state, not the event, says it is ready, so this holds after the event
+            // expires too.
+            expect(await workersAiEventTypes(ctx)).toEqual(["connection.ready"]);
+
+            const withoutWorkersAi = {
+              config: { ...ctx.runtime.services.config, workersAi: false },
+            };
+            for (const _start of [1, 2]) {
+              await recordWorkersAiAvailability(withoutWorkersAi, scope, automations);
+              await ctx.drain();
+            }
+            await recordWorkersAiAvailability(ctx.runtime.services, scope, automations);
+            await ctx.drain();
+            expect(await workersAiEventTypes(ctx)).toEqual([
+              "connection.ready",
+              "connection.unavailable",
+              "connection.ready",
+            ]);
+            expect(await automations.listIntegrationConnections()).toEqual([
+              expect.objectContaining({ connectionId, state: "ready" }),
+            ]);
+          },
+        ),
         then.assert(
           "the platform connection offers Clairic with Backoffice's typed contract and runs it",
           async (ctx) => {

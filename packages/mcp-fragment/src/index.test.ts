@@ -1290,6 +1290,40 @@ describe("mcp-fragment", () => {
     assert(missing.error.code === "SERVER_NOT_FOUND");
   });
 
+  test("a write that renames a server or switches its auth reports its readiness again", async () => {
+    const slug = "renamed-server";
+    await createServer(fragment, {
+      slug,
+      endpointUrl: sseMcpServer.endpointUrl,
+      auth: { type: "none" },
+    });
+    const rename = async (name: string) => {
+      const renamed = await fragment.callRoute("PUT", "/servers/:slug/configuration", {
+        pathParams: { slug },
+        body: { name, endpointUrl: sseMcpServer.endpointUrl, auth: { type: "none" } },
+      });
+      assert(renamed.type === "json");
+    };
+    await rename("Renamed");
+    // Writing the same configuration again changes nothing a reader of readiness shows.
+    await rename("Renamed");
+    // A token keeps the server ready, but switches it to bearer auth.
+    await fragment.callRoute("POST", "/servers/:slug/auth/token", {
+      pathParams: { slug },
+      body: { token: bearerToken },
+    });
+    expect(await readinessChanges(fragment)).toEqual([
+      { serverId: slug, ready: true },
+      { serverId: slug, ready: true },
+      { serverId: slug, ready: true },
+    ]);
+    // Each delivery reads the server, so the last reports where it ended up.
+    expect(onServerReadinessChanged.mock.calls.at(-1)?.[0].server).toEqual({
+      name: "Renamed",
+      authMode: "bearer",
+    });
+  });
+
   test("clearing bearer auth keeps the mode and reports missing credentials", async () => {
     const slug = "cleared-bearer";
     await createServer(fragment, {
