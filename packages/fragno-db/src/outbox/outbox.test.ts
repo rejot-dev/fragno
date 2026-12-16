@@ -359,6 +359,60 @@ describe("Fragno DB Outbox", () => {
     15_000,
   );
 
+  it.each(adapterConfigs)(
+    "retrieves the normalized mutations of joined rows (%s)",
+    async (adapterConfig) => {
+      const { fragment, internalFragment, cleanup } = await buildOutboxTest({
+        ...adapterConfig,
+        outboxEnabled: true,
+      });
+
+      const userId = await createUser(fragment, "joined@example.com");
+      await createPost(fragment, "Joined", FragnoReference.fromInternal(userId.internalId!));
+
+      const posts = await fragment.inContext(async function (this: DatabaseRequestContext) {
+        return await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(outboxSchema).find("posts", (b) =>
+              b
+                .whereIndex("primary")
+                .joinOne("author", "users", (author) =>
+                  author
+                    .onIndex("primary", (eb) => eb("id", "=", eb.parent("authorId")))
+                    .withOutboxMutations(),
+                ),
+            ),
+          )
+          .transformRetrieve(([rows]) => rows)
+          .execute();
+      });
+
+      const userMutation = (await listOutboxMutations(internalFragment)).find(
+        (mutation) => mutation.table === "users",
+      );
+      assert(userMutation);
+      expect(userMutation.externalId).toBe(userId.externalId);
+      expect(posts).toHaveLength(1);
+      expect(posts[0].author?.$outboxMutations).toHaveLength(1);
+
+      await fragment.inContext(async function (this: DatabaseRequestContext) {
+        await this.handlerTx()
+          .mutate(({ forSchema }) => {
+            forSchema(outboxSchema).outbox.deleteMutations(
+              posts.flatMap((post) => post.author?.$outboxMutations.map(({ id }) => id) ?? []),
+            );
+          })
+          .execute();
+      });
+      expect(
+        (await listOutboxMutations(internalFragment)).map((mutation) => mutation.table),
+      ).toEqual(["posts"]);
+
+      await cleanup();
+    },
+    15_000,
+  );
+
   it("stores refMap placeholders and lists entries in order", async () => {
     const { fragment, internalFragment, cleanup } = await buildOutboxTest({
       type: "kysely-sqlite",
