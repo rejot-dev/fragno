@@ -3,7 +3,7 @@ import { BufferedPumpRegistry } from "@fragno-dev/db/buffered-pump";
 // Fragment definition and service implementations for workflow instances.
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";
-import type { Cursor } from "@fragno-dev/db";
+import { decodeCursor, type Cursor } from "@fragno-dev/db";
 
 import { WorkflowsLogger } from "./debug-log";
 import { buildScopedInstanceRowId } from "./instance-ref";
@@ -636,6 +636,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                   runGeneration: nextRunGeneration,
                   startedAt: null,
                   completedAt: null,
+                  stepsExpiredAt: null,
                   output: null,
                   errorName: null,
                   errorMessage: null,
@@ -960,6 +961,151 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
           })
           .build();
       },
+      /**
+       * When the latest run that finished before `finishedBefore` finished, or null when none did,
+       * so callers of `expireRunSteps` know whether runs remain to expire.
+       */
+      lastRunFinishedBefore: function (finishedBefore: Date) {
+        return this.serviceTx(workflowsSchema)
+          .retrieve((uow) =>
+            uow.find("workflow_instance", (b) =>
+              b
+                .whereIndex("idx_workflow_instance_completedAt_id", (eb) =>
+                  eb("completedAt", "<", finishedBefore),
+                )
+                .orderByIndex("idx_workflow_instance_completedAt_id", "desc")
+                .pageSize(1)
+                .select(["id", "completedAt"]),
+            ),
+          )
+          .transformRetrieve(([[run]]) => run?.completedAt ?? null)
+          .build();
+      },
+      /**
+       * Deletes part of the step history of the next run that finished at or after
+       * `finishedFrom`, when given, and before `finishedBefore`, after `cursor`: up to 100 of its
+       * steps, events, and step emissions each, with those rows' outbox history, so replicas drop
+       * them too. The run itself stays, with its status, output, and params, so its ID keeps
+       * naming it, and records when its step history expired. Bounded, so no run is too large to
+       * expire. Returns where the next call continues: the same run while it has rows left, else
+       * the run after it, or null when no run is left.
+       *
+       * A run whose step history expired, in part or whole, can't have a failed step retried,
+       * which would replay the steps it lost. The run and its rows are changed checked, so a run
+       * restarted or retried since they were read fails the call; its retry no longer finds the
+       * run finished.
+       */
+      expireRunSteps: function ({
+        finishedFrom,
+        finishedBefore,
+        cursor,
+      }: {
+        finishedFrom: Date | null;
+        finishedBefore: Date;
+        cursor: string | null;
+      }) {
+        // Few enough for one statement's bound parameters, and one value's size, in SQLite.
+        const rowsPerTable = 100;
+        return this.serviceTx(workflowsSchema)
+          .retrieve((uow) =>
+            uow.findWithCursor("workflow_instance", (b) => {
+              const query = b
+                .whereIndex("idx_workflow_instance_completedAt_id", (eb) =>
+                  finishedFrom === null
+                    ? eb("completedAt", "<", finishedBefore)
+                    : eb.and(
+                        eb("completedAt", ">=", finishedFrom),
+                        eb("completedAt", "<", finishedBefore),
+                      ),
+                )
+                .orderByIndex("idx_workflow_instance_completedAt_id", "asc")
+                .pageSize(1)
+                // Params can hold whole programs; deleting a run's steps needs none of them.
+                .select(["id", "completedAt", "stepsExpiredAt"])
+                .joinMany("steps", "workflow_step", (step) =>
+                  step
+                    .onIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
+                      eb("instanceRef", "=", eb.parent("id")),
+                    )
+                    .pageSize(rowsPerTable)
+                    .select(["id"])
+                    .withOutboxMutations(),
+                )
+                .joinMany("events", "workflow_event", (event) =>
+                  event
+                    .onIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
+                      eb("instanceRef", "=", eb.parent("id")),
+                    )
+                    .pageSize(rowsPerTable)
+                    .select(["id"])
+                    .withOutboxMutations(),
+                )
+                .joinMany("emissions", "workflow_step_emission", (emission) =>
+                  emission
+                    .onIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", (eb) =>
+                      eb("instanceRef", "=", eb.parent("id")),
+                    )
+                    .pageSize(rowsPerTable)
+                    .select(["id"])
+                    .withOutboxMutations(),
+                );
+              return cursor === null ? query : query.after(decodeCursor(cursor));
+            }),
+          )
+          .transformRetrieve(([page]) => {
+            const run = page.items[0] ?? null;
+            if (run === null) {
+              return { run, next: null };
+            }
+            const rowsLeft = [run.steps, run.events, run.emissions].some(
+              (rows) => rows.length === rowsPerTable,
+            );
+            return {
+              run,
+              next: rowsLeft
+                ? { cursor }
+                : page.hasNextPage && page.cursor
+                  ? { cursor: page.cursor.encode() }
+                  : null,
+            };
+          })
+          .mutate(({ uow, retrieveResult: { run, next } }) => {
+            if (run === null) {
+              return { next };
+            }
+            const instanceRef = run.id.externalId;
+            const expiring = [
+              ["workflow_step", run.steps],
+              ["workflow_event", run.events],
+              ["workflow_step_emission", run.emissions],
+            ] as const;
+            // A run that never had a step keeps its whole history.
+            if (run.stepsExpiredAt === null && expiring.some(([, rows]) => rows.length > 0)) {
+              uow.update("workflow_instance", run.id, (b) =>
+                b.set({ stepsExpiredAt: b.now() }).check(),
+              );
+            }
+            for (const [table, rows] of expiring) {
+              if (rows.length === 0) {
+                continue;
+              }
+              uow.deleteMany(
+                table,
+                rows.map((row) => row.id),
+                (b) => b.check().omitOutbox(),
+              );
+              uow.outbox.notifyTruncate(table, {
+                match: { instanceRef },
+                externalIds: rows.map((row) => row.id.externalId),
+              });
+              uow.outbox.deleteMutations(
+                rows.flatMap((row) => row.$outboxMutations.map(({ id }) => id)),
+              );
+            }
+            return { next };
+          })
+          .build();
+      },
       pauseInstance: function (workflowName: string, instanceId: string) {
         return this.serviceTx(workflowsSchema)
           .retrieve((uow) =>
@@ -1102,6 +1248,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                   runGeneration: nextRunGeneration,
                   startedAt: null,
                   completedAt: null,
+                  stepsExpiredAt: null,
                   output: null,
                   errorName: null,
                   errorMessage: null,
@@ -1235,7 +1382,9 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               throw new WorkflowInstanceNotErroredError(workflowName, instanceId);
             }
 
-            const failedStep = findRetryableFailedTopLevelStep(steps);
+            // A run that lost steps to expiry would replay them.
+            const failedStep =
+              instance.stepsExpiredAt === null ? findRetryableFailedTopLevelStep(steps) : undefined;
             if (!failedStep) {
               throw new WorkflowFailedStepNotRetryableError(workflowName, instanceId);
             }

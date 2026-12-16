@@ -639,6 +639,181 @@ describe("Workflows Fragment Services", () => {
     expect(events).toEqual([]);
   });
 
+  test("expireRunSteps deletes the step history of runs finished in its range, keeping the runs", async () => {
+    // Each run has steps, an event, and an emission; `completedAt` null means still waiting.
+    // January's run has more steps than one call deletes.
+    const runs = [
+      { instanceId: "january", completedAt: new Date("2026-01-01T00:00:00.000Z"), steps: 150 },
+      { instanceId: "february", completedAt: new Date("2026-02-01T00:00:00.000Z"), steps: 1 },
+      { instanceId: "waiting", completedAt: null, steps: 1 },
+    ];
+    for (const { instanceId, completedAt, steps } of runs) {
+      const uow = db.createUnitOfWork(`create-${instanceId}`).forSchema(workflowsSchema);
+      const instanceRef = buildScopedInstanceRowId("demo-workflow", instanceId);
+      uow.create("workflow_instance", {
+        id: instanceRef,
+        instanceId,
+        workflowName: "demo-workflow",
+        status: completedAt === null ? "waiting" : "complete",
+        params: {},
+        startedAt: new Date("2025-12-31T00:00:00.000Z"),
+        completedAt,
+        output: completedAt === null ? null : { instanceId },
+        errorName: null,
+        errorMessage: null,
+      });
+      for (let index = 0; index < steps; index += 1) {
+        uow.create("workflow_step", {
+          instanceRef,
+          stepKey: `do:greet-${index}`,
+          committedByExecutionId: "execution",
+          name: "greet",
+          type: "do",
+          status: "completed",
+          attempts: 1,
+          maxAttempts: 1,
+          timeoutMs: null,
+          nextRetryAt: null,
+          wakeAt: null,
+          waitEventType: null,
+          result: { greeting: "hello" },
+          errorName: null,
+          errorMessage: null,
+        });
+      }
+      uow.create("workflow_event", {
+        instanceRef,
+        actor: "user",
+        type: "approval",
+        payload: null,
+        deliveredAt: null,
+        consumedByStepKey: null,
+      });
+      uow.create("workflow_step_emission", {
+        instanceRef,
+        stepKey: "do:greet-0",
+        executionId: "execution",
+        epoch: "epoch",
+        sequence: 0,
+        actor: "user",
+        payload: null,
+      });
+      const { success } = await uow.executeMutations();
+      assert(success);
+    }
+
+    const stepHistory = async () => {
+      const [instances, steps, events, emissions] = await db
+        .createUnitOfWork("read-step-history")
+        .forSchema(workflowsSchema)
+        .find("workflow_instance", (b) => b.whereIndex("primary"))
+        .find("workflow_step", (b) => b.whereIndex("primary"))
+        .find("workflow_event", (b) => b.whereIndex("primary"))
+        .find("workflow_step_emission", (b) => b.whereIndex("primary"))
+        .executeRetrieve();
+      // Rows name their run by its internal ID.
+      const named = (rows: readonly { instanceRef: { internalId: bigint } }[]) =>
+        rows
+          .map(
+            ({ instanceRef }) =>
+              instances.find(({ id }) => id.internalId === instanceRef.internalId)?.instanceId ??
+              "",
+          )
+          .sort((a, b) => a.localeCompare(b));
+      return {
+        runs: instances
+          .map(({ instanceId, output, stepsExpiredAt }) => ({
+            instanceId,
+            output,
+            stepsExpired: stepsExpiredAt !== null,
+          }))
+          .sort((a, b) => a.instanceId.localeCompare(b.instanceId)),
+        steps: named(steps),
+        events: named(events),
+        emissions: named(emissions),
+      };
+    };
+
+    expect(
+      await runService(() =>
+        fragment.services.lastRunFinishedBefore(new Date("2026-03-01T00:00:00.000Z")),
+      ),
+    ).toEqual(new Date("2026-02-01T00:00:00.000Z"));
+    expect(
+      await runService(() =>
+        fragment.services.lastRunFinishedBefore(new Date("2026-01-01T00:00:00.000Z")),
+      ),
+    ).toBeNull();
+
+    // Calls until no run is left, as a sweep's passes do, counting them.
+    const expireAll = async (finishedFrom: Date | null, finishedBefore: Date) => {
+      let calls = 0;
+      let cursor: string | null = null;
+      for (;;) {
+        calls += 1;
+        const { next } = await runService<{ next: { cursor: string | null } | null }>(() =>
+          fragment.services.expireRunSteps({ finishedFrom, finishedBefore, cursor }),
+        );
+        if (next === null) {
+          return calls;
+        }
+        cursor = next.cursor;
+      }
+    };
+
+    // January's run takes a second call for its last 50 steps.
+    assert((await expireAll(null, new Date("2026-01-15T00:00:00.000Z"))) === 2);
+    expect(await stepHistory()).toEqual({
+      runs: [
+        { instanceId: "february", output: { instanceId: "february" }, stepsExpired: false },
+        { instanceId: "january", output: { instanceId: "january" }, stepsExpired: true },
+        { instanceId: "waiting", output: null, stepsExpired: false },
+      ],
+      steps: ["february", "waiting"],
+      events: ["february", "waiting"],
+      emissions: ["february", "waiting"],
+    });
+
+    // A later range starts where the earlier one ended, and never reaches runs still waiting.
+    await expireAll(new Date("2026-01-15T00:00:00.000Z"), new Date("2026-03-01T00:00:00.000Z"));
+    expect(await stepHistory()).toMatchObject({
+      steps: ["waiting"],
+      events: ["waiting"],
+      emissions: ["waiting"],
+    });
+  });
+
+  test("a failed step can't be retried once expiry deleted part of its run's steps", async () => {
+    // 150 completed steps, then the failed one; one call deletes 100 steps and keeps the rest.
+    await createErroredRetryFixture("expiring-retry", [
+      ...Array.from({ length: 150 }, (_, index) => ({
+        stepKey: `do:checkpoint-${index}`,
+        parentStepKey: null,
+        status: "completed" as const,
+        createdAt: new Date(Date.UTC(2025, 11, 31, 0, 0, index)),
+      })),
+      {
+        stepKey: "do:failed",
+        parentStepKey: null,
+        createdAt: new Date("2025-12-31T01:00:00.000Z"),
+      },
+    ]);
+
+    const { next } = await runService<{ next: { cursor: string | null } | null }>(() =>
+      fragment.services.expireRunSteps({
+        finishedFrom: null,
+        finishedBefore: new Date("2026-02-01T00:00:00.000Z"),
+        cursor: null,
+      }),
+    );
+    assert(next !== null);
+
+    // A retry would replay the steps that were deleted.
+    await expect(
+      runService(() => fragment.services.retryFailedStep("demo-workflow", "expiring-retry")),
+    ).rejects.toThrow("FAILED_STEP_NOT_RETRYABLE");
+  });
+
   test("restartOrCreateInstance should create a missing instance with create params", async () => {
     const result = await runService<{
       action: string;
