@@ -1,8 +1,11 @@
 name: Backoffice deploy
 
-# Started by hand from the Actions tab. Both releases build and activate the object and web Workers
-# at once; see "Release" in apps/backoffice/README.md for when each one applies.
+# A merge to main that affects Backoffice or the sandbox bridge asks for approval on its pull request,
+# then releases both; started by hand from the Actions tab, it runs the chosen release. See "Release"
+# in apps/backoffice/README.md for when each release applies.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       release:
@@ -13,23 +16,77 @@ on:
           - retire
         default: bootstrap
 
-# Two releases would activate their Workers interleaved.
-concurrency:
-  group: backoffice-prod
-  cancel-in-progress: false
-
 jobs:
+  request:
+    name: Request approval
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      affected: ${{ steps.affected.outputs.affected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Only decides whether to ask: the deploy job compares with what is live, so a merge that is
+      # never approved still ships with the next approved one.
+      - name: Check whether the merge affects a Worker
+        id: affected
+        run: |
+          count=$(pnpm exec turbo query affected --base HEAD^ --head HEAD \
+            --packages @fragno-apps/backoffice-rr @fragno-apps/cf-sandbox-bridge \
+            | jq '.data.affectedPackages.length')
+          echo "affected=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Link the pending deploy on the pull request
+        if: steps.affected.outputs.affected == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr comment "$pr" --body "Production deploy of $GITHUB_SHA is waiting for approval: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+
   deploy:
-    name: Deploy Backoffice (${{ inputs.release }})
-    if: github.ref == 'refs/heads/main'
+    name: Deploy Backoffice (${{ inputs.release || 'bootstrap' }})
+    needs: request
+    # The request job is skipped when started by hand.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch'
+      || needs.request.outputs.affected == 'true')
     runs-on: ubuntu-latest
     environment: production
+    # Two releases would activate their Workers interleaved.
+    concurrency:
+      group: backoffice-prod
+      cancel-in-progress: false
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
       TURBO_API: ${{ vars.TURBO_API }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.BACKOFFICE_CLOUDFLARE_API_TOKEN }}
+      # The Workers' configs name no account, and an account-owned token cannot list its
+      # memberships for Wrangler to pick one.
+      CLOUDFLARE_ACCOUNT_ID: cda934461b3c3f24b4899fc8a100ffe6
     steps:
+      # The full history, so the plan can compare HEAD with the live commits.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # setup-node caches the pnpm store, so it needs pnpm installed first.
       - name: Setup pnpm
@@ -43,13 +100,24 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Plan
+        id: plan
+        run: node apps/backoffice/scripts/plan-release.mjs
+
+      # Before Backoffice, which binds the bridge's Sandbox class and compiler entrypoint.
+      - name: Deploy the sandbox bridge
+        if: steps.plan.outputs.bridge == 'true'
+        run: pnpm --dir apps/cf-sandbox-bridge run deploy --tag "$GITHUB_SHA"
+
+      # A merge always bootstraps. When it deletes a Durable Object class, Cloudflare refuses the
+      # object Worker's deploy while the live web Worker still binds the class, so the release
+      # fails before anything activates and someone runs the retire release by hand.
       - name: Release
-        run: pnpm --dir apps/backoffice run deploy:${{ inputs.release }}
+        if: github.event_name == 'workflow_dispatch' || steps.plan.outputs.backoffice == 'true'
+        run:
+          pnpm --dir apps/backoffice run deploy:${{ inputs.release || 'bootstrap' }} --tag
+          "$GITHUB_SHA"
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.BACKOFFICE_CLOUDFLARE_API_TOKEN }}
-          # The Workers' configs name no account, and an account-owned token cannot list its
-          # memberships for Wrangler to pick one.
-          CLOUDFLARE_ACCOUNT_ID: cda934461b3c3f24b4899fc8a100ffe6
           # Embedded in the frontend at build time, so they stand in for the .env of a local deploy.
           VITE_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_POSTHOG_PROJECT_TOKEN }}
           VITE_POSTHOG_HOST: https://e.leyway.com
