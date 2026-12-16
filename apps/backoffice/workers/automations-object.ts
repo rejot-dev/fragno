@@ -464,7 +464,7 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
   async #prepare() {
     await this.#seedStarterRoutes();
     await this.#startEventFoldReplay();
-    await this.#sweepExpiredEventsWhenDue();
+    await this.#sweepExpiredWhenDue();
     this.#ready = true;
   }
 
@@ -476,13 +476,18 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     );
   }
 
-  /** Deletes expired events, at most daily, as the object starts or wakes; see `event-expiry`. */
-  async #sweepExpiredEventsWhenDue() {
+  /**
+   * Deletes expired events and run steps, each at most daily, as the object starts or wakes; see
+   * `event-expiry` and `run-step-expiry`.
+   */
+  async #sweepExpiredWhenDue() {
     const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
+    const now = new Date(this.#nowEpochMs());
     await runtime.automationFragment.callServices(() =>
-      runtime.automationFragment.services.sweepExpiredEventsWhenDue({
-        now: new Date(this.#nowEpochMs()),
-      }),
+      runtime.automationFragment.services.sweepExpiredEventsWhenDue({ now }),
+    );
+    await runtime.automationFragment.callServices(() =>
+      runtime.automationFragment.services.sweepExpiredRunStepsWhenDue({ now }),
     );
   }
 
@@ -1873,7 +1878,7 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     await this.#host.alarm();
     // An object that never sleeps never starts again, so its wakes start its sweeps too.
     if (this.#ready) {
-      await this.#sweepExpiredEventsWhenDue();
+      await this.#sweepExpiredWhenDue();
     }
   }
 }

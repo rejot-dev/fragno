@@ -51,6 +51,7 @@ const workflowRun = (input: Partial<AutomationWorkflowRun> = {}): AutomationWork
   updatedAt: "2026-08-11T10:00:01.000Z",
   startedAt: "2026-08-11T10:00:01.000Z",
   completedAt: null,
+  stepsExpiredAt: null,
   workflowSteps: [],
   workflowEvents: [],
   workflowStepEmissions: [],

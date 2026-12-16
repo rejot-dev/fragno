@@ -138,7 +138,9 @@ Read "/static/codemode/providers/workflow.d.ts" for exact inputs:
   reply, live as an inline run's card: its steps, every interface they return, and its output. Show
   a saved run the user should follow or answer, such as one waiting on a form, instead of relaying
   its state; reading a run with `getInstance` shows nothing.
-- `workflow.getHistory({ instanceId })` exposes steps, events, and emissions for diagnosis.
+- `workflow.getHistory({ instanceId })` exposes steps, events, and emissions for diagnosis. Where
+  run expiry is on, they are deleted 30 days after the run finished; the run keeps its status,
+  output, and error, and its instance ID stays taken.
 - `workflow.sendEvent({ instanceId, type, payload })` resumes a waiting instance.
 - `workflow.retryFailedStep({ instanceId, delayMs })` retries the latest failed top-level step.
 
