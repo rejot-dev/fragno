@@ -120,6 +120,38 @@ describe("adapter registry", () => {
     sqlite.close();
   });
 
+  it("records every table but the excluded ones", async () => {
+    const sqlite = new SQLite(":memory:");
+    const adapter = new SqlAdapter({
+      dialect: new SqliteDialect({ database: sqlite }),
+      driverConfig: new BetterSQLite3DriverConfig(),
+    });
+
+    const registry = getRegistryForAdapterSync(adapter);
+    const schema = {
+      name: "alpha",
+      namespace: "alpha",
+      version: 1,
+      tables: ["alpha_items", "alpha_events", "alpha_checkpoint"],
+    };
+    const fragment = { name: "alpha-fragment", mountRoute: "/alpha" };
+    expect(() =>
+      registry.registerSchema(schema, fragment, {
+        outbox: { tables: { exclude: ["missing"] } },
+      }),
+    ).toThrow("Cannot exclude outbox for unknown table(s) in schema 'alpha': missing.");
+
+    registry.registerSchema(schema, fragment, {
+      outbox: { tables: { exclude: ["alpha_checkpoint"] } },
+    });
+    expect(registry.outboxState.enabledTablesBySchemaKey.get("alpha")).toEqual(
+      new Set(["alpha_items", "alpha_events"]),
+    );
+
+    await adapter.close();
+    sqlite.close();
+  });
+
   it("rejects outbox tables that are not part of the fragment schema", async () => {
     const sqlite = new SQLite(":memory:");
     const adapter = new SqlAdapter({

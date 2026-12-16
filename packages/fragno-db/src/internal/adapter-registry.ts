@@ -12,6 +12,7 @@ import {
   createInternalFragmentSyncRoutes,
 } from "../fragments/internal-fragment.routes";
 import { streamOutboxEntries } from "../fragments/stream-outbox-entries";
+import type { OutboxTableSelection } from "../outbox/outbox";
 import {
   createOutboxObservationHub,
   type OutboxObservationHub,
@@ -41,7 +42,7 @@ type SyncCommandTarget = {
 
 type SchemaRegistrationOptions = {
   outbox?: {
-    tables?: readonly string[];
+    tables?: OutboxTableSelection;
   };
 };
 
@@ -103,22 +104,26 @@ const sortFragments = (fragments: FragmentMeta[]): FragmentMeta[] =>
 
 const resolveOutboxTables = (
   schema: SchemaInfo,
-  configuredTables: readonly string[] | undefined,
+  selection: OutboxTableSelection | undefined,
 ): readonly string[] | undefined => {
-  if (configuredTables === undefined) {
+  if (selection === undefined) {
     return undefined;
   }
 
   const schemaTables = new Set(schema.tables);
-  const selectedTables = [...new Set(configuredTables)];
-  const unknownTables = selectedTables.filter((table) => !schemaTables.has(table));
+  const namedTables = [...new Set("exclude" in selection ? selection.exclude : selection)];
+  const unknownTables = namedTables.filter((table) => !schemaTables.has(table));
   if (unknownTables.length > 0) {
     throw new Error(
-      `Cannot enable outbox for unknown table(s) in schema '${schema.name}': ${unknownTables.join(", ")}.`,
+      `Cannot ${"exclude" in selection ? "exclude" : "enable"} outbox for unknown table(s) in schema '${schema.name}': ${unknownTables.join(", ")}.`,
     );
   }
 
-  return selectedTables;
+  if ("exclude" in selection) {
+    const excluded = new Set(namedTables);
+    return schema.tables.filter((table) => !excluded.has(table));
+  }
+  return namedTables;
 };
 
 const registerSchemaOutbox = (

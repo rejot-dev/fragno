@@ -27,6 +27,12 @@ export type OutboxPayload = {
 
 export type OutboxOperation = OutboxMutation | OutboxTruncateNotification;
 
+/**
+ * The tables whose mutations the outbox records: the named ones, or every table but the excluded
+ * ones, such as server-only bookkeeping no client reads.
+ */
+export type OutboxTableSelection = readonly string[] | { exclude: readonly string[] };
+
 export type OutboxMatchScalar = string | number | bigint | boolean | null;
 
 export type OutboxTruncateMatch = Partial<Record<string, OutboxMatchScalar>>;

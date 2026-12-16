@@ -39,6 +39,7 @@ import {
   type DurableHooksProcessingOptions,
   createDurableHooksRunner,
 } from "./hooks/hooks";
+import type { OutboxTableSelection } from "./outbox/outbox";
 import { isDbNow } from "./query/db-now";
 import {
   createQueryPolicyController,
@@ -91,7 +92,7 @@ type RegistryResolver = {
     registerSchema: (
       schema: RegistrySchemaInfo,
       fragment: RegistryFragmentMeta,
-      options?: { outbox?: { tables?: readonly string[] } },
+      options?: { outbox?: { tables?: OutboxTableSelection } },
     ) => void;
     registerSyncCommands: (registration: SyncCommandTargetRegistration) => void;
   };
@@ -114,10 +115,8 @@ type AnyFragnoRouteConfig = FragnoRouteConfig<AnyHttpMethod, string, undefined, 
 
 export type FragmentOutboxOptions = {
   enabled?: boolean;
-  /**
-   * Table names to include in the outbox. When omitted, mutations from every table are included.
-   */
-  tables?: readonly string[];
+  /** When omitted, mutations from every table are included. */
+  tables?: OutboxTableSelection;
 };
 
 /**
