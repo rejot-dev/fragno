@@ -73,7 +73,11 @@ export type CodemodeWorkflowRunTrigger =
 /** The exact program a Codemode run executes, which may differ from the file's current source. */
 export type CodemodeWorkflowRunProgram = {
   filename: string;
-  code: string;
+  /**
+   * The source of the program's own module; null when the replica lacks it, so the run is drawn
+   * from the steps it recorded.
+   */
+  code: string | null;
   trigger: CodemodeWorkflowRunTrigger;
   /** The agent whose conversation started the run; null for runs no agent started. */
   agentName: string | null;

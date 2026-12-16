@@ -125,6 +125,9 @@ describe("executeWorkflowCodemodeAutomation", () => {
     });
     const Workflow = defineCodemodeWorkflow({
       runtime: {} as BackofficeRuntimeServices,
+      readProgram: () => {
+        throw new Error("The harness creates runs that keep their own program.");
+      },
     });
     const harness = await createWorkflowsTestHarness({
       workflows: { WORKFLOW: Workflow },

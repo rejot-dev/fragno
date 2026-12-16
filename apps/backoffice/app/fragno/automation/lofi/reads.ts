@@ -215,6 +215,18 @@ export function readWorkflowRuns(
       completedAt: instance.completedAt,
     },
   });
+  // Codemode runs name the program they run, which runs of the same program share.
+  const programs = reader.query({
+    sql: `SELECT "id", "modules" FROM ${automationTable("codemode_workflow_program")}
+            WHERE "id" IN (SELECT "params" ->> '$.program.programId'
+              FROM ${workflowTable("workflow_instance")} WHERE ${where})`,
+    params,
+    columns: {
+      id: "text",
+      modules: automationFragmentSchema.tables.codemode_workflow_program.columns.modules,
+    },
+  });
+  const modulesByProgram = new Map(programs.map(({ id, modules }) => [id, modules]));
   const steps = reader.query({
     sql: `SELECT "instanceRef" AS "ref", "id", "stepKey", "parentStepKey", "name", "type",
               "status", "committedByExecutionId", "attempts", "maxAttempts", "waitEventType",
@@ -300,6 +312,7 @@ export function readWorkflowRuns(
       workflowEvents: eventsByRun.get(ref) ?? [],
       workflowStepEmissions: emissionsByRun.get(ref) ?? [],
     })),
+    modulesByProgram,
   );
 }
 

@@ -3,7 +3,10 @@ import {
   type DurableHooksDispatcherDurableObjectHandler,
 } from "@fragno-dev/db/dispatchers/cloudflare-do";
 import type { DurableHooksInstrumentation } from "@fragno-dev/db/hooks";
-import type { WorkflowTerminalHookPayload } from "@fragno-dev/workflows/workflow";
+import {
+  WorkflowParamsInvalidError,
+  type WorkflowTerminalHookPayload,
+} from "@fragno-dev/workflows/workflow";
 import {
   automationEntityRefsEqual,
   automationRouteActionAuthority,
@@ -38,6 +41,7 @@ import { BACKOFFICE_REQUIRED_PERMISSION_HEADER } from "@/backoffice-runtime/requ
 import { createAutomationFragment, type AutomationFragmentConfig } from "@/fragno/automation";
 import { BACKOFFICE_WORKFLOW_ACTORS_METADATA_KEY } from "@/fragno/automation/actors";
 import { automationRouteGrantRequirements } from "@/fragno/automation/authority";
+import { nameCodemodeWorkflowProgram } from "@/fragno/automation/codemode-workflow-programs";
 import {
   CODEMODE_WORKFLOW,
   codemodeWorkflowParamsSchema,
@@ -179,6 +183,13 @@ export const createAutomationsRuntime = (
   let automationFragment: AutomationFragmentWithExecutionContext | undefined;
   const fragnoRuntime = config.runtime?.fragnoRuntime ?? defaultFragnoRuntime;
 
+  function requireAutomationFragment() {
+    if (!automationFragment) {
+      throw new Error("The Automations fragment is not created yet.");
+    }
+    return automationFragment;
+  }
+
   /**
    * A reply carries the run's authority, so the agent admits it as a turn of the run's actors. The
    * agent may be in another scope than the run, which is where its manager is.
@@ -241,7 +252,15 @@ export const createAutomationsRuntime = (
   const workflowsFragment = createWorkflowsFragment<BackofficeExecutionContext>(
     {
       workflows: {
-        CODEMODE_SCRIPT: defineCodemodeWorkflow(config),
+        CODEMODE_SCRIPT: defineCodemodeWorkflow({
+          ...config,
+          readProgram: async (programId) => {
+            const fragment = requireAutomationFragment();
+            return await fragment.callServices(() =>
+              fragment.services.getCodemodeWorkflowProgram(programId),
+            );
+          },
+        }),
         MARKETPLACE_PACKAGE_PUBLISH: defineMarketplacePackagePublishWorkflow({
           ownerScope: config.ownerScope,
           runtime: config.runtime,
@@ -265,6 +284,29 @@ export const createAutomationsRuntime = (
         }),
       },
       runtime: fragnoRuntime,
+      // Codemode runs the workflows API creates name their program, which commits with them.
+      prepareCreationParams: (workflowName, params) => {
+        if (workflowName !== CODEMODE_WORKFLOW) {
+          return { params, serviceCalls: () => [] };
+        }
+        // The workflow's schema accepted them; it reads programs in their old form as whole ones.
+        const runs = params as readonly CodemodeWorkflowParams[];
+        const named = runs.map(({ program }) => {
+          if ("programId" in program) {
+            throw new WorkflowParamsInvalidError(workflowName, [
+              { message: "Runs are created with their whole program.", path: ["program"] },
+            ]);
+          }
+          return nameCodemodeWorkflowProgram(program);
+        });
+        return {
+          params: runs.map((run, index) => ({ ...run, program: named[index].stored })),
+          serviceCalls: () => {
+            const fragment = requireAutomationFragment();
+            return [fragment.services.storeCodemodeWorkflowPrograms(named)];
+          },
+        };
+      },
       onWorkflowTerminal: reportFinishedWorkflows(
         config.telemetry,
         codemodeWorkflowProgram,

@@ -14,6 +14,8 @@ const codemodeProgramSchema = z.union([
     .object({ filename: z.string(), modules: z.record(z.string(), z.string()) })
     // A program's own module holds its source.
     .transform(({ filename, modules }) => ({ filename, code: modules[filename] ?? null })),
+  // Runs of the same program share its modules, which are read with the runs.
+  z.object({ filename: z.string(), programId: z.string() }),
 ]);
 
 // Instance params are opaque to the workflow runtime; only Codemode runs carry a program.
@@ -63,33 +65,33 @@ type PersistedAutomationWorkflowRun = Omit<AutomationWorkflowRun, "codemode"> & 
 };
 
 /**
- * Casts synchronized rows to runs. The workflow schema stores statuses as strings, but the runner
- * only persists its own states.
+ * Casts synchronized rows to runs, with the modules of the stored programs they run by program.
+ * The workflow schema stores statuses as strings, but the runner only persists its own states.
  */
 export function automationWorkflowRunsFromRecords(
   records: readonly unknown[],
+  modulesByProgram: ReadonlyMap<string, Record<string, string>>,
 ): AutomationWorkflowRun[] {
   return (records as PersistedAutomationWorkflowRun[]).map(({ params, ...instance }) => {
     const codemodeParams = codemodeWorkflowRunParamsSchema.safeParse(params);
-    const code = codemodeParams.success ? codemodeParams.data.program.code : null;
+    if (!codemodeParams.success) {
+      return { ...instance, codemode: null };
+    }
+    const { program, trigger } = codemodeParams.data;
     return {
       ...instance,
-      codemode:
-        codemodeParams.success && code !== null
-          ? {
-              filename: codemodeParams.data.program.filename,
-              code,
-              trigger:
-                codemodeParams.data.trigger.type === "event"
-                  ? {
-                      type: "event",
-                      source: codemodeParams.data.trigger.event.source,
-                      eventType: codemodeParams.data.trigger.event.eventType,
-                    }
-                  : { type: "manual" },
-              agentName: startingAgentName(codemodeParams.data),
-            }
-          : null,
+      codemode: {
+        filename: program.filename,
+        code:
+          "programId" in program
+            ? (modulesByProgram.get(program.programId)?.[program.filename] ?? null)
+            : program.code,
+        trigger:
+          trigger.type === "event"
+            ? { type: "event", source: trigger.event.source, eventType: trigger.event.eventType }
+            : { type: "manual" },
+        agentName: startingAgentName(codemodeParams.data),
+      },
     };
   });
 }

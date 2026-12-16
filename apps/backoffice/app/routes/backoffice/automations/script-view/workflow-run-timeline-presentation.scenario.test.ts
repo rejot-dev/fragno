@@ -115,7 +115,7 @@ async function timelineRows(ctx: BackofficeScenarioContext, instanceId = INSTANC
     workflowName: "codemode-script",
     instanceId,
   });
-  assert(instance?.codemode, "Expected the Codemode run to synchronize.");
+  assert(instance?.codemode?.code, "Expected the Codemode run to synchronize with its source.");
   const timeline = projectWorkflowRunTimeline({
     instance,
     visualization: visualizeWorkflowSource(instance.codemode.filename, instance.codemode.code),

@@ -95,8 +95,22 @@ export type CodemodeWorkflowTrigger<T extends AutomationEventPayload> =
   | { type: "event"; event: AutomationEvent }
   | { type: "manual"; payload: T };
 
+/** A program as its run is created: whole, with the modules it runs. */
+export type InlineCodemodeWorkflowProgram = CodemodeWorkflowProgram & {
+  dependencies: NpmDependencyMap;
+};
+
+/**
+ * A program as its run keeps it, once the Automations object stored its modules and dependencies,
+ * which runs of the same program share; see `codemode-workflow-programs`.
+ */
+export type StoredCodemodeWorkflowProgram = Pick<
+  CodemodeWorkflowProgram,
+  "filename" | "workflowName"
+> & { programId: string };
+
 export type CodemodeWorkflowParams = {
-  program: CodemodeWorkflowProgram & { dependencies: NpmDependencyMap };
+  program: InlineCodemodeWorkflowProgram | StoredCodemodeWorkflowProgram;
   trigger: CodemodeWorkflowTrigger<AutomationEventPayload>;
   execution: {
     scope: BackofficeExecutionContext["scope"];
@@ -108,11 +122,17 @@ export type CodemodeWorkflowParams = {
   replyTo: WorkflowReplyTo | null;
 };
 
-const codemodeWorkflowProgramSchema = z.strictObject({
+const inlineCodemodeWorkflowProgramSchema = z.strictObject({
   filename: z.string().trim().min(1),
   modules: z.record(z.string(), z.string()),
   dependencies: z.record(z.string().trim().min(1), z.string().trim().min(1)),
   workflowName: z.string().trim().min(1),
+});
+
+const storedCodemodeWorkflowProgramSchema = z.strictObject({
+  filename: z.string().trim().min(1),
+  workflowName: z.string().trim().min(1),
+  programId: z.string().min(1),
 });
 
 /**
@@ -137,16 +157,17 @@ export default typeof program !== "function"
 }
 
 /** Workflow snapshots from before workflow modules store their program as one expression. */
-const legacyCodemodeWorkflowProgramSchema = z
-  .strictObject({
-    code: z.string().min(1),
-    // The oldest snapshots predate pinned imports and import nothing.
-    modules: z.record(z.string(), z.string()).default({}),
-    dependencies: z.record(z.string().trim().min(1), z.string().trim().min(1)),
-    workflowName: z.string().trim().min(1),
-    filename: z.string().trim().min(1),
-  })
-  .transform(({ code, modules, filename, ...program }) => {
+const legacyCodemodeWorkflowProgramSnapshotSchema = z.strictObject({
+  code: z.string().min(1),
+  // The oldest snapshots predate pinned imports and import nothing.
+  modules: z.record(z.string(), z.string()).default({}),
+  dependencies: z.record(z.string().trim().min(1), z.string().trim().min(1)),
+  workflowName: z.string().trim().min(1),
+  filename: z.string().trim().min(1),
+});
+
+const legacyCodemodeWorkflowProgramSchema = legacyCodemodeWorkflowProgramSnapshotSchema.transform(
+  ({ code, modules, filename, ...program }) => {
     // Marketplace installation programs were named by a package-relative path.
     const entry = filename.startsWith("/") ? filename : `/${filename}`;
     return {
@@ -154,7 +175,8 @@ const legacyCodemodeWorkflowProgramSchema = z
       filename: entry,
       modules: { ...modules, [entry]: legacyWorkflowModuleSource(code, program.workflowName) },
     };
-  });
+  },
+);
 
 /** Runs started before agent replies named a scope reply to an agent of their own scope. */
 const legacyAgentReplyToSchema = z.strictObject({
@@ -162,27 +184,36 @@ const legacyAgentReplyToSchema = z.strictObject({
   agentName: piAgentNameSchema,
 });
 
+const codemodeWorkflowParamsFields = {
+  trigger: z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("event"), event: automationEventSchema }),
+    z.strictObject({
+      type: z.literal("manual"),
+      payload: z.record(z.string(), z.unknown()),
+    }),
+  ]),
+  // Persisted snapshots may still carry the removed billing selection; ownership now decides.
+  execution: z.object({
+    scope: backofficeContextScopeSchema,
+    scopeRestriction: backofficeContextScopeSchema.nullable(),
+    actors: automationActorsSchema,
+    // Snapshots from before allocations existed are unallocated.
+    allocation: storedBackofficeAllocationSchema,
+    capabilityGrants: z.array(codemodeCapabilityGrantSchema),
+  }),
+  // Existing workflow snapshots predate replies and report to no one.
+  replyTo: z.union([workflowReplyToSchema, legacyAgentReplyToSchema]).nullable().default(null),
+};
+
+/** Params as runs keep them, in every shape they were saved in. */
 export const codemodeWorkflowParamsSchema: z.ZodType<CodemodeWorkflowParams> = z
   .object({
-    program: z.union([codemodeWorkflowProgramSchema, legacyCodemodeWorkflowProgramSchema]),
-    trigger: z.discriminatedUnion("type", [
-      z.strictObject({ type: z.literal("event"), event: automationEventSchema }),
-      z.strictObject({
-        type: z.literal("manual"),
-        payload: z.record(z.string(), z.unknown()),
-      }),
+    program: z.union([
+      storedCodemodeWorkflowProgramSchema,
+      inlineCodemodeWorkflowProgramSchema,
+      legacyCodemodeWorkflowProgramSchema,
     ]),
-    // Persisted snapshots may still carry the removed billing selection; ownership now decides.
-    execution: z.object({
-      scope: backofficeContextScopeSchema,
-      scopeRestriction: backofficeContextScopeSchema.nullable(),
-      actors: automationActorsSchema,
-      // Snapshots from before allocations existed are unallocated.
-      allocation: storedBackofficeAllocationSchema,
-      capabilityGrants: z.array(codemodeCapabilityGrantSchema),
-    }),
-    // Existing workflow snapshots predate replies and report to no one.
-    replyTo: z.union([workflowReplyToSchema, legacyAgentReplyToSchema]).nullable().default(null),
+    ...codemodeWorkflowParamsFields,
   })
   .transform(({ replyTo, ...params }) => ({
     ...params,
@@ -226,7 +257,7 @@ export function prepareCodemodeWorkflowInstance({
   program: CodemodeWorkflowProgram;
   dependencies?: NpmDependencyMap;
   instanceId: string;
-}): PreparedCodemodeWorkflowInstance {
+}): PreparedCodemodeWorkflowInstance & { program: InlineCodemodeWorkflowProgram } {
   return {
     workflowName: CODEMODE_WORKFLOW,
     remoteWorkflowName: program.workflowName,

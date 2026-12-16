@@ -17,6 +17,8 @@ import type { PiAgentDefinition } from "@leyway/api/v0/pi";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import type { BackofficeRoutableScope } from "@leyway/api/v0/shared/scope";
 
+import type { NpmDependencyMap } from "@/backoffice-runtime/dynamic-workers/npm-dependencies";
+
 import type { AutomationEventSource } from "./event-sources";
 import type { StoredAutomationRouteMetadata } from "./route-records";
 
@@ -515,6 +517,14 @@ export const automationFragmentSchema = schema("automations", (s) => {
       // One row, which `event-expiry` keeps: its latest sweep of expired events.
       .addTable("event_expiry", (t) =>
         t.addColumn("id", idColumn()).addColumn("sweep", jsonColumn<EventExpirySweep>()),
+      )
+      // The modules and dependencies of Codemode workflow programs, each stored once however many
+      // runs run it; see `codemode-workflow-programs`.
+      .addTable("codemode_workflow_program", (t) =>
+        t
+          .addColumn("id", idColumn())
+          .addColumn("modules", jsonColumn<Record<string, string>>())
+          .addColumn("dependencies", jsonColumn<NpmDependencyMap>()),
       )
   );
 });
