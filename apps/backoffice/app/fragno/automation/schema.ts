@@ -27,6 +27,17 @@ import type { StoredAutomationRouteMetadata } from "./route-records";
  */
 export type EventFoldReplayPass = { source: string; eventType: string; cursor: string | null };
 
+/**
+ * One page of `event-expiry`'s sweep of expired events: the sweep started at `sweepAt`, an ISO time,
+ * continuing after the cursor, which is null for its first page.
+ */
+export type EventExpiryPass = { sweepAt: string; cursor: string | null };
+
+/** The latest sweep of expired events: the pass it takes next, or done. */
+export type EventExpirySweep =
+  | ({ status: "sweeping" } & EventExpiryPass)
+  | { status: "swept"; sweepAt: string };
+
 const jsonColumn = <T>() => column("json") as Column<"json", T, T>;
 
 export const automationFragmentSchema = schema("automations", (s) => {
@@ -496,6 +507,14 @@ export const automationFragmentSchema = schema("automations", (s) => {
       // existed, which are unallocated.
       .alterTable("automation_event", (t) =>
         t.addColumn("allocation", jsonColumn<AutomationEvent["allocation"]>().nullable()),
+      )
+      // Events expire by when they were stored; see `event-expiry`.
+      .alterTable("automation_event", (t) =>
+        t.createIndex("idx_automation_event_createdAt_id", ["createdAt", "id"]),
+      )
+      // One row, which `event-expiry` keeps: its latest sweep of expired events.
+      .addTable("event_expiry", (t) =>
+        t.addColumn("id", idColumn()).addColumn("sweep", jsonColumn<EventExpirySweep>()),
       )
   );
 });

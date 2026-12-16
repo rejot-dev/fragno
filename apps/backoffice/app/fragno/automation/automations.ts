@@ -695,7 +695,8 @@ export const createAutomationsRuntime = (
       databaseAdapter,
       transactionInstrumentation: runtime.transactionInstrumentation,
       mountRoute: "/api/automations",
-      outbox: { enabled: true },
+      // Bookkeeping of the server's own passes over stored events, which no browser reads.
+      outbox: { enabled: true, tables: { exclude: ["event_fold_replay", "event_expiry"] } },
     },
     {
       workflows: workflowsFragment.services,

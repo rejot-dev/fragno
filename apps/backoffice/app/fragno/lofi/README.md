@@ -128,6 +128,10 @@ event per agent and per connection, and reads put them together from those state
   `../runtime-tools/families/integrations/integration-connections.ts`) takes its state from its
   latest event, and its label from the latest labeled one.
 
+Events expire 30 days after they were stored (`../automation/event-expiry.ts`): a sweep, at most
+daily as the Automations object starts or wakes, deletes them with the route dispatches they matched
+and the outbox history of both, and tells browsers that held them through truncate notices.
+
 Because the states outlive the events, a browser that downloads the outbox after events were deleted
 still reads every agent and connection, and the replica keeps no local projections. Workflow waits
 are not stored: they follow from runs and steps, which change, so the overview derives them from the
@@ -138,8 +142,8 @@ Events stored before the backend kept them in states are kept by a replay
 starts with it: a chain of hooks keeps every stored `pi`, connection, and `sandbox` lifecycle event
 in its state, a page at a time, reading the agent or connection off the subjects of events whose
 payloads did not name it. A state takes an event only when it occurred later, so the replay also
-reads the events ingestion kept, with no cutover. `deleteEventsOfType` refuses `pi`, `integrations`,
-and `sandbox` events until it finishes.
+reads the events ingestion kept, with no cutover. Expiry keeps `pi`, `integrations`, and `sandbox`
+events until it finishes.
 
 ## Pages
 

@@ -92,7 +92,7 @@ type PageRelations = {
     consumedByStepKey: string | null;
     position: number;
   };
-  /** Automation events. payload, actors, and subject are JSON; read fields with ->> such as payload ->> '$.action'. Old events are deleted, so what must last comes from event_state. */
+  /** Automation events. payload, actors, and subject are JSON; read fields with ->> such as payload ->> '$.action'. Events are deleted 30 days after they were stored, so what must last comes from event_state. */
   events: {
     id: string;
     scope: PageSqlJson;

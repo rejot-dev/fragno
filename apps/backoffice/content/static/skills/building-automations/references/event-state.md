@@ -39,7 +39,8 @@ workflow run. One run per thing is a keyed run:
 
 Changing a type's key path, or deleting its definition, leaves the state as it is: the states read
 with the old key path stay beside the new ones until you delete them. Their payloads are the copy
-that lasts, as old events may be gone, so fill the new state from them before deleting them.
+that lasts, as events are deleted 30 days after they were stored, so fill the new state from them
+before deleting them.
 
 1. **Change it** with
    `events.catalogUpdate({ source, eventType, patch: { keyPath: "$.productId" } })`. A package's

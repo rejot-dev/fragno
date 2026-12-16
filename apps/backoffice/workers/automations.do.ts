@@ -19,7 +19,6 @@ import type {
   AutomationsDurableHookFragment,
 } from "@/backoffice-runtime/object-registry";
 import type { AutomationEventSourceInput } from "@/fragno/automation/event-sources";
-import type { EventDeletionPass } from "@/fragno/automation/events-storage-runtime";
 import type {
   BindExternalIdentityInput,
   RevokeExternalIdentityInput,
@@ -185,10 +184,6 @@ export class Automations extends DurableObject<CloudflareEnv> implements Automat
 
   async listIntegrationConnections() {
     return await this.#object.listIntegrationConnections();
-  }
-
-  async deleteEventsOfType(input: EventDeletionPass) {
-    return await this.#object.deleteEventsOfType(input);
   }
 
   async listEventSources() {
