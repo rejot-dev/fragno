@@ -1,5 +1,43 @@
 # @fragno-dev/db
 
+## 0.5.1
+
+### Patch Changes
+
+- e2d915a: feat: `hookService.failHook` stops a pending or processing durable hook for good, with a
+  reason, and `hookService.getHooksByStatusPage` pages through one status, most recently attempted
+  first. Hook pages (`getHooksByNamespacePage`, `getHooksByStatusPage`) now leave out each hook's
+  payload, which can be large; to migrate, read a hook's payload with `getHookById`.
+- 1fc5866: feat: `observeStuckProcessingHooks` may return a promise, which the re-claimed hooks wait
+  for before they run, so an observer can report them before they take the runtime down again.
+- d8f7f88: fix: a checked update, delete, bulk delete or `check` finds its row by internal ID when
+  the `FragnoId` carries one, as every ID read from the database does. A row deleted and replaced
+  under the same external ID could reach the version a writer had read, and a checked write then
+  changed the replacement; now it conflicts.
+- 7cf9c08: fix: claiming a durable hook counts its attempt, so `attempts` is the number of attempts
+  started. A hook whose attempt never records an outcome, because it takes its runtime down, is
+  claimed again as stuck only until its attempts are used up; then it fails, with an `error` saying
+  its previous attempt did not finish. Before, such a hook was claimed again every stuck timeout,
+  forever, at zero attempts. A hook claimed again as stuck records the same `error` while it runs.
+- 8187bcf: fix: cursor pagination no longer skips rows that tie on a non-unique index or hold nulls
+  in it. Queries ordered by such an index sort tied rows by their internal ID, which cursors now
+  carry.
+- 73f9e4c: fix: each durable hook's outcome is recorded in its own transaction as soon as its
+  attempt settles, instead of once for the whole claimed batch. A hook that finished is no longer
+  run again when another in its batch crashes the runtime, and a hook stopped with `failHook`,
+  claimed again, or replaced under the same ID during its attempt keeps that state without
+  discarding the outcomes of the others. Recording an outcome is one write; only a conflict, from a
+  changed hook or database contention, rereads the hook, so contention retries the outcome instead
+  of dropping it, and an outcome that fails to record fails the run once the other attempts have
+  recorded theirs. The runner frees each hook's capacity as it finishes, so one slow hook no longer
+  holds back new claims. `observeAttemptOutcome` reports only outcomes that were recorded.
+- 132f524: feat: joined rows can carry their outbox mutations too: call `withOutboxMutations()` in a
+  `joinOne` or `joinMany` builder, so one retrieval finds the history to delete with a row and the
+  rows joined to it.
+- 2b0682d: feat: `outbox.tables` also takes `{ exclude: [...] }`, recording every table but the
+  excluded ones, so server-only bookkeeping stays out of what clients download without listing every
+  other table.
+
 ## 0.5.0
 
 ### Minor Changes

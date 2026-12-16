@@ -1,6 +1,6 @@
 {
   "name": "@fragno-dev/pi-harness",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "A Fragno fragment for Pi workflow session harnessing",
   "keywords": [
     "fragno",

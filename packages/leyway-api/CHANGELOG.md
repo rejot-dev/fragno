@@ -1,5 +1,31 @@
 # @leyway/api
 
+## 0.2.0
+
+### Minor Changes
+
+- edd94c8: feat: a `CodemodeRun` names the scope it ran in, `scope`, null for the conversation's
+  own, so a run a program showed in another scope is read from there; runs recorded before name none
+  and read as the conversation's own. `codemodeRunKey` names a run by its scope and instance, as
+  runs in two scopes may share an instance ID.
+- edd94c8: feat: a codemode run's tool call can name the system scope, `{ kind: "system" }`, which
+  `context.system()` reaches for the system scope's agents. Clients reading `js.runs.get` need this
+  version to parse such calls.
+- edd94c8: feat: `renderPiAgentPrompt` takes the scope a person had open as they wrote, as
+  `PiAgentPageScope` (its label and the codemode expression that reaches it), or null, and ends the
+  prompt with a `<backoffice-page-scope>` block naming it. `parsePiAgentPrompt` leaves the block out
+  of the text, as it is for the agent alone. Callers pass the new third argument; null keeps the
+  prompt as before.
+
+### Patch Changes
+
+- 43656d6: fix: `events.get` says events are deleted 30 days after they were stored, rather than
+  that "old events" are.
+- e2d915a: feat: remove the `hooks` operations (`hooks.list`, `hooks.get`, `hooks.scopes.list`) and
+  the `hooks.read` permission. Durable hooks are administered only from System scope now, with the
+  Backoffice `admin.hooks.*` tools; to migrate, drop references to `hooksOperations` and
+  `BACKOFFICE_PERMISSION.hooks.read`.
+
 ## 0.1.0
 
 ### Minor Changes
