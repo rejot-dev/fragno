@@ -40,6 +40,23 @@ export type EventExpirySweep =
   | ({ status: "sweeping" } & EventExpiryPass)
   | { status: "swept"; sweepAt: string };
 
+/**
+ * One page of `run-step-expiry`'s sweep: the sweep started at `sweepAt`, expiring the steps of runs
+ * that finished at or after `from`, null for the first sweep, and before `before`, ISO times,
+ * continuing after the cursor, which is null for its first page.
+ */
+export type RunStepExpiryPass = {
+  sweepAt: string;
+  from: string | null;
+  before: string;
+  cursor: string | null;
+};
+
+/** The latest sweep of expired run steps: the pass it takes next, or done up to `before`. */
+export type RunStepExpirySweep =
+  | ({ status: "sweeping" } & RunStepExpiryPass)
+  | { status: "swept"; sweepAt: string; before: string };
+
 const jsonColumn = <T>() => column("json") as Column<"json", T, T>;
 
 export const automationFragmentSchema = schema("automations", (s) => {
@@ -525,6 +542,10 @@ export const automationFragmentSchema = schema("automations", (s) => {
           .addColumn("id", idColumn())
           .addColumn("modules", jsonColumn<Record<string, string>>())
           .addColumn("dependencies", jsonColumn<NpmDependencyMap>()),
+      )
+      // One row, which `run-step-expiry` keeps: its latest sweep of expired run steps.
+      .addTable("run_step_expiry", (t) =>
+        t.addColumn("id", idColumn()).addColumn("sweep", jsonColumn<RunStepExpirySweep>()),
       )
   );
 });

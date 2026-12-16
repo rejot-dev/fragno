@@ -146,7 +146,13 @@ import {
   type StarterAutomationRoutesSeedResult,
 } from "./routing";
 import { createAutomationRouteServices } from "./routing-storage-runtime";
-import { automationFragmentSchema, type EventExpiryPass, type EventFoldReplayPass } from "./schema";
+import { createRunStepExpiryServices, expireRunSteps } from "./run-step-expiry";
+import {
+  automationFragmentSchema,
+  type EventExpiryPass,
+  type EventFoldReplayPass,
+  type RunStepExpiryPass,
+} from "./schema";
 import { createShareServices } from "./shares-storage-runtime";
 import { isStewardedByPackage } from "./stewards";
 
@@ -185,7 +191,11 @@ type AutomationWorkflowsServiceBase = WorkflowsFragmentServices;
 type AutomationWorkflowsInstanceStatus = InstanceStatus;
 export type AutomationWorkflowsService = Pick<
   AutomationWorkflowsServiceBase,
-  "restartOrCreateInstance" | "getInstanceStatus" | "sendEvent"
+  | "restartOrCreateInstance"
+  | "getInstanceStatus"
+  | "sendEvent"
+  | "lastRunFinishedBefore"
+  | "expireRunSteps"
 > & {
   getInstanceStatusBatch?: (
     workflowName: string,
@@ -825,7 +835,7 @@ const routeDispatchRetryPolicy: DurableHookRetryPolicy = {
 export const automationFragmentDefinition = defineFragment<AutomationFragmentConfig>("automations")
   .extend(withDatabase(automationFragmentSchema))
   .usesService<"workflows", AutomationWorkflowsService>("workflows")
-  .providesBaseService(({ defineService, config }) => {
+  .providesBaseService(({ defineService, config, serviceDeps }) => {
     const builtInEventDefinitionsById = new Map(
       config.builtInEventDefinitions.map((definition) => [
         buildAutomationEventDefinitionId(definition.source, definition.eventType),
@@ -844,6 +854,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
     const eventFoldReplayServices = createEventFoldReplayServices(defineService);
     const eventExpiryServices = createEventExpiryServices(defineService);
     const codemodeWorkflowProgramServices = createCodemodeWorkflowProgramServices(defineService);
+    const runStepExpiryServices = createRunStepExpiryServices(defineService, serviceDeps.workflows);
     const eventStateServices = createEventStateServices(defineService, {
       ownerScope: config.ownerScope,
     });
@@ -870,6 +881,7 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
       ...eventFoldReplayServices,
       ...eventExpiryServices,
       ...codemodeWorkflowProgramServices,
+      ...runStepExpiryServices,
       ...eventStateServices,
       ...eventSourceServices,
       ...eventDefinitionServices,
@@ -1121,6 +1133,16 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
           return;
         }
         await expireEvents(pass, this.handlerTx.bind(this));
+      }),
+      internalExpireRunSteps: defineHook(async function (pass: RunStepExpiryPass) {
+        const { ownerScope, runtime } = config;
+        if (!runtime) {
+          throw new Error("Expiring run steps requires Backoffice runtime services.");
+        }
+        if (!(await isFeatureEnabledInScope(runtime, ownerScope, "run-expiry"))) {
+          return;
+        }
+        await expireRunSteps(pass, this.handlerTx.bind(this), serviceDeps.workflows);
       }),
       internalKeepEventState: defineHook(async function (entry: EventStateEntry) {
         const builtIn = config.builtInEventDefinitions.find(

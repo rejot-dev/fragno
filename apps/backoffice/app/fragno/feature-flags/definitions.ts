@@ -17,6 +17,11 @@ export const featureFlagDefinitions = {
       "Delete events 30 days after they were stored, with the route dispatches they matched and their sync history.",
     default: false,
   }),
+  "run-expiry": featureFlag({
+    description:
+      "Delete the steps, events, and step emissions of workflow runs 30 days after they finished, keeping the runs.",
+    default: false,
+  }),
   "organization-access-summary": featureFlag({
     description: "Show the organization access summary on the organization overview.",
     default: true,

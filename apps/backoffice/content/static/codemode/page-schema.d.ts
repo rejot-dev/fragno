@@ -53,6 +53,7 @@ type PageRelations = {
     errorName: string | null;
     errorMessage: string | null;
     interruptedTicks: number;
+    stepsExpiredAt: PageSqlTime | null;
     position: number;
   };
   /** Steps of workflow runs; runId is the run's id. */

@@ -4,7 +4,12 @@ import type { AutomationEvent } from "@leyway/api/v0/events";
 import type { HookFn, TypedUnitOfWork } from "@fragno-dev/db";
 
 import type { AutomationEventIdentity } from "./contracts";
-import { automationFragmentSchema, type EventExpiryPass, type EventFoldReplayPass } from "./schema";
+import {
+  automationFragmentSchema,
+  type EventExpiryPass,
+  type EventFoldReplayPass,
+  type RunStepExpiryPass,
+} from "./schema";
 
 export type AutomationEventIngestionPayload = {
   event: AutomationEvent;
@@ -57,6 +62,7 @@ export type AutomationInternalHooks = {
   internalDispatchRouteSchedule: HookFn<AutomationRouteScheduleDispatchPayload>;
   internalReplayEventFold: HookFn<EventFoldReplayPass>;
   internalExpireEvents: HookFn<EventExpiryPass>;
+  internalExpireRunSteps: HookFn<RunStepExpiryPass>;
   internalKeepEventState: HookFn<EventStateEntry>;
   internalPublishProjectWiring: HookFn<Record<string, never>>;
   internalAskProjectWiring: HookFn<{ projectId: string }>;

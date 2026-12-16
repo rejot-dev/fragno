@@ -6,7 +6,7 @@ import { groupBy } from "@/lib/group-by";
 import { EVENT_FOLD_REPLAY_ID, REPLAYED_EVENT_TYPES } from "./event-fold-replay";
 import type { AutomationInternalHooks } from "./internal-hooks";
 import { isRouteDispatchSettled, readRouteDispatchState } from "./route-dispatches-storage-runtime";
-import { automationFragmentSchema, type EventExpiryPass, type EventExpirySweep } from "./schema";
+import { automationFragmentSchema, type EventExpiryPass } from "./schema";
 
 /**
  * Events expire 30 days after they were stored. A sweep deletes them with the route dispatches
@@ -37,7 +37,14 @@ const REPLAYED_EVENT_SOURCES: ReadonlySet<string> = new Set(
   REPLAYED_EVENT_TYPES.map(({ source }) => source),
 );
 
-function isPassOf(sweep: EventExpirySweep, pass: EventExpiryPass) {
+/**
+ * Whether a sweep expects the pass, so a hook that runs again after its pass committed, or one of
+ * an abandoned sweep, moves nothing. Shared by `run-step-expiry`'s sweeps.
+ */
+export function isPassOf(
+  sweep: { status: "sweeping"; sweepAt: string; cursor: string | null } | { status: "swept" },
+  pass: { sweepAt: string; cursor: string | null },
+) {
   return (
     sweep.status === "sweeping" && sweep.sweepAt === pass.sweepAt && sweep.cursor === pass.cursor
   );
