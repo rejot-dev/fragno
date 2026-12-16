@@ -48,16 +48,13 @@ export async function listArtifacts({
   execution: BackofficeExecutionContext;
 }): Promise<ArtifactListing> {
   const { scope } = execution;
-  // System scope has no workspace, and runtimes without Upload have none either.
-  const state =
-    scope.kind === "system"
-      ? undefined
-      : createCodemodeRouteBackedRuntimeContext({
-          emitter: { kind: "caller" },
-          runtime,
-          kernel,
-          execution,
-        }).stateBackend;
+  // Runtimes without Upload have no workspace.
+  const state = createCodemodeRouteBackedRuntimeContext({
+    emitter: { kind: "caller" },
+    runtime,
+    kernel,
+    execution,
+  }).stateBackend;
   if (!state) {
     return { kind: "no-workspace" };
   }

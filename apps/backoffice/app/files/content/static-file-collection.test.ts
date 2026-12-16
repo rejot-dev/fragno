@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 
-import { createBackofficeSystemStateBackend } from "@/fragno/codemode/state-backend";
+import { createWorkspacelessStateBackend } from "@/fragno/codemode/state-backend";
 import { loadBackofficePiSkills } from "@/fragno/pi/extensions/backoffice/skills";
 
-import { createStaticFileCollection } from "../../file-collection/create-static-file-collection";
 import { STATIC_FILE_CONTENT, backofficeStaticFileCollection } from "./static";
 
 describe("Backoffice static file collection", () => {
@@ -16,10 +15,7 @@ describe("Backoffice static file collection", () => {
     expect(await new Response(file!.body).text()).toBe(STATIC_FILE_CONTENT["SYSTEM.md"]);
 
     const skills = await loadBackofficePiSkills(
-      createBackofficeSystemStateBackend({
-        systemFileCollection: createStaticFileCollection({}),
-        staticFileCollection: collection,
-      }),
+      createWorkspacelessStateBackend({ staticFileCollection: collection }),
       { skills: [], disabledSkills: [] },
     );
     expect(skills["marketplace-publishing"]).toMatchObject({

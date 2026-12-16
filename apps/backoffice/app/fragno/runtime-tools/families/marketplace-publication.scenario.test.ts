@@ -96,6 +96,7 @@ function sourceState(
   return createBackofficeStateBackend({
     uploadObject: ctx.runtime.objects.upload.for(scope).http,
     staticFileCollection: createStaticFileCollection({}),
+    sharedFolders: null,
   });
 }
 
@@ -1570,6 +1571,7 @@ describe("Marketplace package publication scenarios", () => {
                   }),
                 ).http,
                 staticFileCollection: createStaticFileCollection({}),
+                sharedFolders: null,
               });
               await packageState.writeFile(
                 "/workspace/1.0.0/README.md",

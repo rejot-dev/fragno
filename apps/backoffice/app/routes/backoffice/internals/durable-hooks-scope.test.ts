@@ -92,7 +92,17 @@ describe("durable hook selectors", () => {
       createDurableHooksObjectOptions(
         resolveSelection({ scope: scopes.system, objectId: "auth" }),
       ).map((option) => option.id),
-    ).toEqual(["auth", "automations", "telegram", "otp", "resend", "workflows", "codemode"]);
+    ).toEqual([
+      "auth",
+      "automations",
+      "telegram",
+      "otp",
+      "resend",
+      "upload",
+      "workflows",
+      "codemode",
+      "blobs",
+    ]);
 
     expect(
       createDurableHooksObjectOptions(resolveSelection({ scope: scopes.org, objectId: "api" })).map(

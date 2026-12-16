@@ -24,11 +24,5 @@ export function isAutomationScriptLayerVisibleInScope(
   layer: AutomationScriptLayer,
   scope: BackofficeContextScope,
 ) {
-  if (scope.kind === "system") {
-    return layer === "system";
-  }
-  if (layer === "static") {
-    return scope.kind === "org";
-  }
-  return layer === "workspace";
+  return layer === "workspace" || scope.kind === "org";
 }

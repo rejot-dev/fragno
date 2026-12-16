@@ -1,8 +1,5 @@
 import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
-import {
-  type BackofficeContextScope,
-  isBackofficeRoutableScope,
-} from "@leyway/api/v0/shared/scope";
+import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import type {
@@ -20,7 +17,7 @@ import {
   type FilesOverviewCollection,
 } from "./file-collections.server";
 
-const FILES_EXPLORER_ROOT_ORDER = [FILE_ROOTS.workspace, FILE_ROOTS.static, FILE_ROOTS.system];
+const FILES_EXPLORER_ROOT_ORDER = [FILE_ROOTS.workspace, FILE_ROOTS.static];
 const FILES_EXPLORER_DEFAULT_PATH = FILE_ROOTS.workspace;
 const FILES_EXPLORER_MAX_TEXT_PREVIEW_BYTES = 1024 * 1024;
 
@@ -239,7 +236,7 @@ async function resolveUploadSynchronization({
   const hasUploadSynchronization = registrations.some(
     (registration) => registration.clientSynchronization?.kind === "upload",
   );
-  if (!hasUploadSynchronization || !isBackofficeRoutableScope(scope)) {
+  if (!hasUploadSynchronization) {
     return { source: null, error: null };
   }
 

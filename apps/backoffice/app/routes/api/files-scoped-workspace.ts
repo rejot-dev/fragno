@@ -13,9 +13,6 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 export async function action({ request, context, params }: ActionFunctionArgs) {
   const scope = requireBackofficeContextScopeFromRouteParams(params);
-  if (scope.kind === "system") {
-    throw new Response("System scope does not have a workspace filesystem.", { status: 400 });
-  }
   await requireBackofficeContext(request, context, scope);
   const path = new URL(request.url).searchParams.get("path")?.trim() ?? "";
   if (!isNormalizedPathIn("workspace", path)) {

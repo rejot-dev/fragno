@@ -1396,16 +1396,16 @@ export const backofficeObjectScopePolicy = {
   MCP: ["org", "user", "project"],
   // Provider accounts are user-owned; an organization's Connector only reads the catalog.
   PROJECT_CONNECTOR: ["user", "org"],
-  UPLOAD: ["org", "named", "user", "app", "project"],
-  BLOBS: ["org", "user", "app", "project"],
+  UPLOAD: ["singleton", "org", "named", "user", "app", "project"],
+  BLOBS: ["singleton", "org", "user", "app", "project"],
   GITHUB: ["org", "user"],
 
   GITHUB_WEBHOOK_ROUTER: ["singleton"],
   CLOUDFLARE: ["singleton"],
   PRESENCE: ["org", "user"],
   // Sites are built in the scopes whose Codemode builds them.
-  SITE_REPLICA: ["org", "user", "app", "project"],
-  SITE_REQUESTS: ["org", "user", "app", "project"],
+  SITE_REPLICA: ["singleton", "org", "user", "app", "project"],
+  SITE_REQUESTS: ["singleton", "org", "user", "app", "project"],
 
   SANDBOX: ["named"],
   SANDBOX_MANAGER: ["singleton", "org", "user", "project"],

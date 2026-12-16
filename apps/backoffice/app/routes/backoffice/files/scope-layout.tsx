@@ -1,7 +1,6 @@
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { Outlet, useLocation } from "react-router";
 
-import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
@@ -18,12 +17,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
     origin: url.origin,
     selectedScope,
     sites: runtime.config.sites && runtime.config.sitesDomain !== null,
-    hasLargeFiles:
-      runtime.config.bindings.blobs &&
-      isBackofficeObjectAvailableInContext(
-        "BLOBS",
-        backofficeRuntimeScopeFromResolvedScope(selectedScope),
-      ),
+    hasLargeFiles: runtime.config.bindings.blobs,
   };
 }
 

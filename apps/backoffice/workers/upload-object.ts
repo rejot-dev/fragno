@@ -18,7 +18,7 @@ import { createUploadServer, type UploadFragment } from "@/fragno/upload-server"
 import type { BackofficeObjectState } from "./lib/backoffice-fragment-durable-object";
 import type { BackofficeObjectImplementation } from "./lib/backoffice-object-implementation";
 
-/** Stores one scope's files, the workspace, in the object's own database. */
+/** Stores one scope's files, the workspace, in the object's own database; the singleton's are System's. */
 export class UploadObject implements UploadCommands {
   readonly #host: FragmentDurableObjectHost<void, UploadFragment>;
   readonly #initialization: Promise<void>;
@@ -35,8 +35,8 @@ export class UploadObject implements UploadCommands {
   }) {
     const objectName = state.id.name;
     const scope = objectName ? decodeBackofficeObjectScope(objectName) : null;
-    if (!objectName || !scope || scope.kind === "singleton") {
-      throw new Error("Upload Durable Object requires a named, non-singleton identity.");
+    if (!objectName || !scope) {
+      throw new Error("Upload Durable Object requires a named identity.");
     }
     assertBackofficeObjectAddressAllowed({ binding: "UPLOAD", scope });
 

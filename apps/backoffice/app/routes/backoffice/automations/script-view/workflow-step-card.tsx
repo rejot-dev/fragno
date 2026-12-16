@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import type { SourceRange, StepNode } from "@fragno-dev/workflow-visualizer-tokens";
 
-import type { BackofficeRoutableResolvedScope } from "@/backoffice-runtime/resolved-scope";
+import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { ResolvedWorkflowRuntimeToolCall } from "@/fragno/runtime-tools/workflow-catalog";
 
 import { GraphBadge } from "./graph-badge";
@@ -44,7 +44,7 @@ export function WorkflowStepCard({
   runState?: WorkflowStepRunState;
   workflowEvents?: readonly WorkflowRunEvent[];
   workflowRunRecordId?: string;
-  currentScope?: BackofficeRoutableResolvedScope;
+  currentScope?: BackofficeResolvedScope;
   workflowEventSender?: WorkflowEventSender;
   workflowEventWorkflowName?: string;
   workflowInstanceId?: string;

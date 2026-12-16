@@ -15,7 +15,7 @@ import type {
   WorkflowVisualizationSnapshot,
 } from "@fragno-dev/workflow-visualizer-tokens";
 
-import type { BackofficeRoutableResolvedScope } from "@/backoffice-runtime/resolved-scope";
+import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { ResolvedWorkflowRuntimeToolCall } from "@/fragno/runtime-tools/workflow-catalog";
 
 import { GraphBadge } from "./graph-badge";
@@ -60,7 +60,7 @@ export function ScriptWorkflowGraph({
   sourceCode?: string;
   scrollViewport?: LinkedScrollViewport;
   fillHeight?: boolean;
-  currentScope?: BackofficeRoutableResolvedScope;
+  currentScope?: BackofficeResolvedScope;
   workflowEventSender?: WorkflowEventSender;
   onSourceSelect?: (source: SourceRange) => void;
 }) {
@@ -155,7 +155,7 @@ function WorkflowUiResults({
   childrenByParent: Map<string, WorkflowChildNode[]>;
   run?: ScriptWorkflowRun;
   uiWaitPairings: WorkflowUiWaitPairings;
-  currentScope?: BackofficeRoutableResolvedScope;
+  currentScope?: BackofficeResolvedScope;
   workflowEventSender?: WorkflowEventSender;
   onSourceSelect?: (source: SourceRange) => void;
 }) {
@@ -289,7 +289,7 @@ function WorkflowChildTree({
   uiWaitPairings: WorkflowUiWaitPairings;
   workflowEvents?: readonly WorkflowRunEvent[];
   workflowRunRecordId?: string;
-  currentScope?: BackofficeRoutableResolvedScope;
+  currentScope?: BackofficeResolvedScope;
   workflowEventSender?: WorkflowEventSender;
   workflowEventWorkflowName?: string;
   workflowInstanceId?: string;
@@ -379,7 +379,7 @@ function WorkflowChildCard({
   runState?: WorkflowStepRunState;
   workflowEvents?: readonly WorkflowRunEvent[];
   workflowRunRecordId?: string;
-  currentScope?: BackofficeRoutableResolvedScope;
+  currentScope?: BackofficeResolvedScope;
   workflowEventSender?: WorkflowEventSender;
   workflowEventWorkflowName?: string;
   workflowInstanceId?: string;

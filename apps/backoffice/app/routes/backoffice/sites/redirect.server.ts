@@ -32,7 +32,7 @@ export async function redirectToSiteHost({
   const scope = backofficeRuntimeScopeFromResolvedScope(requireScopeSelection(context));
   const url = new URL(request.url);
   const target = siteRequestTarget(url.pathname.split("/").slice(SITE_PATH_SEGMENT_OFFSET));
-  if (scope.kind === "system" || target === null) {
+  if (target === null) {
     return new Response("Not Found", { status: 404 });
   }
   const execution = await requireBackofficeContext(request, context, scope);

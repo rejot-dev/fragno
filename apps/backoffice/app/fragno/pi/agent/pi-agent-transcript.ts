@@ -515,9 +515,9 @@ export function createPiAgentTranscript(input: {
   config: PiAgentConfig;
   harness: Harness;
   storage: Storage;
-  /** The scope's Upload object; null where the scope has no workspace. */
+  /** The scope's Upload object; null in runtimes without Upload. */
   workspace: FetchCommands | null;
-  /** The scope's Blobs object; null where the scope has no blobs. */
+  /** The scope's Blobs object; null in runtimes without Blobs. */
   blobs: Pick<BlobsCommands, "storeBlob"> | null;
   nowEpochMs: () => number;
   report: (error: unknown) => void;

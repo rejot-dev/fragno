@@ -2744,3 +2744,57 @@ test("a site link opens a private site in any browser, and the site's logs tell 
     }),
   );
 });
+
+test("System builds sites that read its own automation data", async () => {
+  const system = { kind: "system" } as const;
+  const sitePath = "/workspace/admin.site";
+  const inSystem = async (ctx: BackofficeScenarioContext, code: string, toolCalls: string[]) =>
+    (await ctx.runCodemode({ scope: system, code, assertToolCalls: toolCalls })).result;
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: allLocalObjects,
+      env: { SITES_ENABLED: "true" },
+      name: "a System site reads System's data",
+      steps: ({ then }) => [
+        then.assert("System builds a site whose Worker reads its store", async (ctx) => {
+          await inSystem(
+            ctx,
+            `async () => {
+              await state.writeFile({
+                path: ${JSON.stringify(`${sitePath}/worker.js`)},
+                content: ${JSON.stringify(
+                  "export default { async fetch(request, env) { return Response.json(await env.DATA.sql`SELECT key, value FROM kv_store ORDER BY key`); } };",
+                )},
+              });
+              await store.set({ key: "audit", value: "done" });
+            }`,
+            ["state.writeFile", "store.set"],
+          );
+          assert.deepEqual(
+            await inSystem(
+              ctx,
+              `async () => await artifacts.buildSite({ path: ${JSON.stringify(sitePath)} })`,
+              ["artifacts.buildSite"],
+            ),
+            { status: "built", path: sitePath, url: null, firesEvents: true },
+          );
+        }),
+        then.assert("requests to the site answer with System's data", async (ctx) => {
+          await expect
+            .poll(async () => {
+              const response = (await inSystem(
+                ctx,
+                `async () => await artifacts.requestSite({ path: ${JSON.stringify(sitePath)}, url: "/" })`,
+                ["artifacts.requestSite"],
+              )) as ArtifactSiteResponse;
+              const { status, body } = response;
+              return status === 200 && body !== null && "text" in body
+                ? JSON.parse(body.text)
+                : status;
+            })
+            .toEqual([{ key: "audit", value: "done" }]);
+        }),
+      ],
+    }),
+  );
+});

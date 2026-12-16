@@ -84,7 +84,7 @@ function GeneratedInterfaceContent({
       standalone={standalone}
       workflowEvents={run.workflowEvents}
       workflowRunRecordId={run.id}
-      currentScope={resolvedScope.kind !== "system" ? resolvedScope : undefined}
+      currentScope={resolvedScope}
       // Events address the run by its runner's name; the authored name only labels it.
       workflowName={run.workflowName}
       workflowInstanceId={run.instanceId}

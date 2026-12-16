@@ -4,7 +4,7 @@ import {
   type LofiSqliteViewResult,
 } from "@fragno-dev/lofi/sqlite";
 import {
-  type BackofficeRoutableScope,
+  type BackofficeContextScope,
   backofficeScopePathSegment,
 } from "@leyway/api/v0/shared/scope";
 import { useMemo } from "react";
@@ -19,7 +19,7 @@ import { UPLOAD_READ_VIEWS, UPLOAD_REPLICA_SCHEMAS } from "./replica-schemas";
 
 /** A scope's Upload backend, named by the adapter identity the server last reported for it. */
 export type UploadReplicaSource = {
-  scope: BackofficeRoutableScope;
+  scope: BackofficeContextScope;
   adapterIdentity: string;
 };
 

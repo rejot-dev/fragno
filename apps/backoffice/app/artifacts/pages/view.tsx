@@ -76,8 +76,6 @@ function FilesSourcePageView({
 }: BackofficePageViewProps & { upload: Promise<PageUploadSource> }) {
   const files = use(openPageUpload(upload));
   switch (files.kind) {
-    case "none":
-      return <ScopePageView {...props} files={NO_FILES} />;
     case "unavailable":
       return (
         <ScopePageView

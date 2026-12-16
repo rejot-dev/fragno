@@ -6,7 +6,7 @@ import {
 } from "@leyway/api/v0/shared/file-system";
 import {
   backofficeContextScopesEqual,
-  type BackofficeRoutableScope,
+  type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
 
 import type { UploadProgress } from "@fragno-dev/upload";
@@ -27,7 +27,7 @@ export async function uploadGeneratedUiFile({
   instanceId,
   onProgress,
 }: {
-  scope: BackofficeRoutableScope;
+  scope: BackofficeContextScope;
   file: File;
   replaces: GeneratedUiUploadedFile | null;
   instanceId: string;

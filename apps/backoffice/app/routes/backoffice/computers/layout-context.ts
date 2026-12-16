@@ -1,12 +1,12 @@
-import type { BackofficeRoutableRouteScope } from "@/backoffice-runtime/route-scope";
+import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
 
 import type { SandboxView } from "./sandbox-model";
 
 export type ComputersLayoutContext = {
-  routeScope: BackofficeRoutableRouteScope;
+  routeScope: BackofficeRouteScope;
 };
 
 export type SandboxesLayoutContext = {
-  routeScope: BackofficeRoutableRouteScope;
+  routeScope: BackofficeRouteScope;
   sandboxes: SandboxView[];
 };

@@ -11,7 +11,7 @@ const FILE_LINK_ROUTE_PREFIX = "/api/upload/file-links/";
  */
 async function forwardFileLink({ request, context, params }: LoaderFunctionArgs) {
   const scope = requireBackofficeContextScopeFromRouteParams(params);
-  if (scope.kind === "system" || !params["*"]) {
+  if (!params["*"]) {
     throw new Response("File link not found.", { status: 404 });
   }
   if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "PUT") {

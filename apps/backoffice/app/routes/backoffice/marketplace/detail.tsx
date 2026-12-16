@@ -136,15 +136,15 @@ const resolveMarketplaceInstallationTarget = (
   targetScope: BackofficeContextScope,
   installationOrganizationId: string | null,
 ): MarketplaceInstallationTarget => {
-  // System administrators browse the public Marketplace in System scope, which has no workspace.
+  // System administrators browse the public Marketplace in System scope, which installs nothing.
   if (targetScope.kind === "system") {
     return installationOrganizationId === null
       ? {
           state: "unavailable",
           message:
-            "System has no workspace to install into. Switch to an organization, project, or personal workspace.",
+            "Packages don't install into System. Switch to an organization, project, or personal workspace.",
         }
-      : { state: "forbidden", message: "System has no workspace to install into." };
+      : { state: "forbidden", message: "Packages don't install into System." };
   }
   if (
     targetScope.kind === "app" ||

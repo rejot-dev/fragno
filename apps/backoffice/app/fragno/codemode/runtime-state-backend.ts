@@ -13,7 +13,6 @@ import { createAcceptedShares } from "@/fragno/runtime-tools/shares-runtime";
 
 import {
   createBackofficeStateBackend,
-  createBackofficeSystemStateBackend,
   createWorkspaceFileCollection,
   type BackofficeStateBackend,
   type SharedFolder,
@@ -30,17 +29,16 @@ export function createRuntimeStateBackend({
   kernel: BackofficeKernel;
   execution: BackofficeExecutionContext;
 }): BackofficeStateBackend {
-  const staticFileCollection = backofficeStaticFileCollection();
-  if (execution.scope.kind === "system") {
-    return createBackofficeSystemStateBackend({ staticFileCollection });
-  }
-  if (!runtime.config.bindings.upload || !isBackofficeRoutableScope(execution.scope)) {
+  if (!runtime.config.bindings.upload) {
     throw new Error("Scoped state requires Upload-backed storage.");
   }
   return createBackofficeStateBackend({
     uploadObject: kernel.scoped("UPLOAD", execution.scope, runtime.objects.upload).http,
-    staticFileCollection,
-    sharedFolders: acceptedSharedFolders({ runtime, kernel, scope: execution.scope }),
+    staticFileCollection: backofficeStaticFileCollection(),
+    // Nothing is shared with the System scope.
+    sharedFolders: isBackofficeRoutableScope(execution.scope)
+      ? acceptedSharedFolders({ runtime, kernel, scope: execution.scope })
+      : null,
   });
 }
 

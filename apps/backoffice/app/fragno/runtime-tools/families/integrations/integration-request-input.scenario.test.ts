@@ -143,7 +143,7 @@ test("an agent collects a connection's key in a form card, and the key reaches o
       },
       piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
       // The form is a static workflow, read from the product's files.
-      files: backofficeFiles.systemOnly(),
+      files: backofficeFiles.staticOnly(),
       vars: () => ({ instanceId: "", waitingFor: "" }),
       setup: ({ given }) => [given.auth.user({ id: "alice" })],
       steps: ({ then }) => [
@@ -408,7 +408,7 @@ test("the person's assistant asks for an organization's key in a form that waits
         ),
       },
       piAvailableModels: PI_SCENARIO_AVAILABLE_MODELS,
-      files: backofficeFiles.systemOnly(),
+      files: backofficeFiles.staticOnly(),
       setup: ({ given }) => [
         given.auth.user({ id: "alice" }),
         given.auth.organization({

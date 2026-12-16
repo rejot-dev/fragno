@@ -392,14 +392,17 @@ test("private workspace files flow through session Markdown and generated UI wit
             "[Traversal](/org:org-finance/workspace/../logout)",
             "Bare /org:org-finance/workspace/notes/bare.md:3 and `/org:org-finance/workspace/notes/code.md`.",
             "![Chart](/org:org-finance/workspace/charts/q3.png) ![Hidden](/org:org-unknown/workspace/a.png)",
+            "[Audit](/system/workspace/audit.md) and bare /system/workspace/notes/audit.md:2.",
           ].join("\n\n");
           const resolveScope = (target: BackofficeContextScope): BackofficeResolvedScope | null =>
-            target.kind === "org" && target.orgId === "org-finance"
-              ? {
-                  kind: "org",
-                  organization: { id: "org-finance", slug: "finance", jurisdiction: null },
-                }
-              : null;
+            target.kind === "system"
+              ? target
+              : target.kind === "org" && target.orgId === "org-finance"
+                ? {
+                    kind: "org",
+                    organization: { id: "org-finance", slug: "finance", jurisdiction: null },
+                  }
+                : null;
           const scoped = renderToStaticMarkup(
             <MemoryRouter>
               <LinkableScopesProvider resolveScope={resolveScope}>
@@ -429,6 +432,11 @@ test("private workspace files flow through session Markdown and generated UI wit
             {
               href: "/backoffice/files/org/finance/workspace/charts/q3.png",
               content: expect.stringContaining("Open in Files"),
+            },
+            { href: "/backoffice/files/system/system/workspace/audit.md", content: "Audit" },
+            {
+              href: "/backoffice/files/system/system/workspace/notes/audit.md",
+              content: "/system/workspace/notes/audit.md:2",
             },
           ]);
           assert.include(scoped, "Elsewhere");

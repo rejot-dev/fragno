@@ -14,7 +14,7 @@ import { STATE_FILE_MAX_BYTES } from "@leyway/api/v0/state";
 import type { ConversationView } from "@earendil-works/pi-durable";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
-import { createBackofficeServiceExecution } from "@/backoffice-runtime/context";
+import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-codec";
@@ -44,6 +44,7 @@ import type { PiAgentActionData } from "./agent-conversation";
 
 const ORG_ID = "org-books";
 const SCOPE: BackofficeContextScope = { kind: "org", orgId: ORG_ID, jurisdiction: null };
+const SYSTEM: BackofficeContextScope = { kind: "system" };
 const RECEIPT = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
 // One byte more than a workspace file holds, so the composer keeps it as a large file.
 const SCAN = new Uint8Array(STATE_FILE_MAX_BYTES + 1);
@@ -93,9 +94,19 @@ function routerContext(ctx: BackofficeScenarioContext, request: Request) {
   });
 }
 
+/** The scope's kind and id, as its routes' parameters name it. */
+function routeParams(scope: BackofficeContextScope) {
+  const [scopeKind, scopeId] = backofficeContextScopeRoutePath(scope).split("/") as [
+    string,
+    string,
+  ];
+  return { scopeKind, scopeId };
+}
+
 /** The composer's upload helpers, sending the browser's requests through the scoped proxy. */
-function browserUploads(ctx: BackofficeScenarioContext) {
-  const mountRoute = `https://backoffice.example/api/upload-scoped/org/${ORG_ID}`;
+function browserUploads(ctx: BackofficeScenarioContext, scope: BackofficeContextScope) {
+  const { scopeKind, scopeId } = routeParams(scope);
+  const mountRoute = `https://backoffice.example/api/upload-scoped/${scopeKind}/${scopeId}`;
   return createUploadHelpers({
     buildUrl: (path) => `${mountRoute}${path}`,
     fetcher: async (input, init) => {
@@ -107,8 +118,8 @@ function browserUploads(ctx: BackofficeScenarioContext) {
         url,
         pattern: "/api/upload-scoped/:scopeKind/:scopeId/*",
         params: {
-          scopeKind: "org",
-          scopeId: ORG_ID,
+          scopeKind,
+          scopeId,
           "*": url.pathname.slice(new URL(mountRoute).pathname.length + 1),
         },
         context: routerContext(ctx, request),
@@ -124,11 +135,9 @@ function browserUploads(ctx: BackofficeScenarioContext) {
 async function postLargeFileUploadStep(
   ctx: BackofficeScenarioContext,
   step: Record<string, string>,
+  scope: BackofficeContextScope = SCOPE,
 ): Promise<LargeFileUploadResult> {
-  const [scopeKind, scopeId] = backofficeContextScopeRoutePath(SCOPE).split("/") as [
-    string,
-    string,
-  ];
+  const { scopeKind, scopeId } = routeParams(scope);
   const url = new URL(
     `https://backoffice.example/api/files-scoped/${scopeKind}/${scopeId}/large-files/uploads`,
   );
@@ -151,12 +160,13 @@ async function postLargeFileUploadStep(
 async function uploadLargeFile(
   ctx: BackofficeScenarioContext,
   file: { key: string; contentType: string; bytes: Uint8Array<ArrayBuffer> },
+  scope: BackofficeContextScope = SCOPE,
 ) {
-  const started = await postLargeFileUploadStep(ctx, {
-    intent: "start",
-    key: file.key,
-    contentType: file.contentType,
-  });
+  const started = await postLargeFileUploadStep(
+    ctx,
+    { intent: "start", key: file.key, contentType: file.contentType },
+    scope,
+  );
   assert(started.ok && started.step === "start", JSON.stringify(started));
   const put = await requestFromOutside(r2, started.upload.url, {
     method: "PUT",
@@ -164,16 +174,23 @@ async function uploadLargeFile(
     body: file.bytes,
   });
   assert(put.ok, `PUT failed with ${put.status}`);
-  const completed = await postLargeFileUploadStep(ctx, {
-    intent: "complete",
-    uploadId: started.upload.uploadId,
-  });
+  const completed = await postLargeFileUploadStep(
+    ctx,
+    { intent: "complete", uploadId: started.upload.uploadId },
+    scope,
+  );
   assert(completed.ok, JSON.stringify(completed));
 }
 
 /** Posts to the agent, as its composer's fetcher in the agent drawer does. */
-async function postAgent(ctx: BackofficeScenarioContext, fields: Record<string, string>) {
-  const url = new URL("https://backoffice.example/backoffice/agents/org/books/agents/assistant");
+async function postAgent(
+  ctx: BackofficeScenarioContext,
+  fields: Record<string, string>,
+  route: { scopeKind: string; scopeId: string } = { scopeKind: "org", scopeId: "books" },
+) {
+  const url = new URL(
+    `https://backoffice.example/backoffice/agents/${route.scopeKind}/${route.scopeId}/agents/assistant`,
+  );
   const request = new Request(url, {
     method: "POST",
     headers: { cookie: ctx.vars.cookie as string },
@@ -183,25 +200,59 @@ async function postAgent(ctx: BackofficeScenarioContext, fields: Record<string, 
     request,
     url,
     pattern: "/backoffice/agents/:scopeKind/:scopeId/agents/:agentName",
-    params: { scopeKind: "org", scopeId: "books", agentName: "assistant" },
+    params: { ...route, agentName: "assistant" },
     context: routerContext(ctx, request),
   })) as PiAgentActionData;
 }
 
-async function readView(ctx: BackofficeScenarioContext) {
+async function readView(ctx: BackofficeScenarioContext, scope: BackofficeContextScope = SCOPE) {
   const response = await ctx.runtime.objects.piManager
-    .for(SCOPE)
+    .for(scope)
     .http.fetchAuthorized(
       new Request("https://backoffice.example/api/pi-manager/agents/assistant/view"),
       {
-        execution: createBackofficeServiceExecution({
-          scope: SCOPE,
-          service: { type: "automation", id: "attachments-scenario" },
-        }),
+        execution: createBackofficeSystemExecution(scope),
       },
     );
   assert.equal(response.status, 200, await response.clone().text());
   return await response.json<ConversationView>();
+}
+
+/** Signs the signed-up person in as an owner of the organization, and as an administrator if asked. */
+async function signIn(
+  ctx: BackofficeScenarioContext,
+  options: { admin: boolean } = { admin: false },
+) {
+  const auth = ctx.runtime.objects.auth.singleton();
+  const session = await auth.http.fetch(
+    new Request("https://backoffice.example/api/auth/get-session", {
+      headers: { cookie: ctx.vars.sessionCookie as string },
+    }),
+  );
+  assert(session.ok);
+  const { user } = (await session.json()) as { user: { id: string; email: string } };
+  await auth.commands.applyScenarioFixture({
+    members: [{ organizationId: ORG_ID, userId: user.id, roles: ["owner"] }],
+  });
+  if (options.admin) {
+    await auth.commands.grantBackofficeAdminByEmail({ email: user.email });
+  }
+  const exchange = await auth.http.fetch(
+    new Request("https://backoffice.example/api/auth/backoffice-token", {
+      method: "POST",
+      headers: {
+        cookie: ctx.vars.sessionCookie as string,
+        origin: "https://backoffice.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ selection: "required", organizationId: ORG_ID }),
+    }),
+  );
+  assert(exchange.ok, await exchange.clone().text());
+  ctx.vars.cookie = exchange.headers
+    .getSetCookie()
+    .map((header) => header.split(";", 1)[0])
+    .join("; ");
 }
 
 test("files attached in the chat reach the agent where they were uploaded and show beside the message", async () => {
@@ -230,36 +281,10 @@ test("files attached in the chat reach the agent where they were uploaded and sh
           captureSessionCookieAs: "sessionCookie",
         }),
         then.assert("sign the bookkeeper in to the organization", async (ctx) => {
-          const auth = ctx.runtime.objects.auth.singleton();
-          const session = await auth.http.fetch(
-            new Request("https://backoffice.example/api/auth/get-session", {
-              headers: { cookie: ctx.vars.sessionCookie as string },
-            }),
-          );
-          assert(session.ok);
-          const { user } = (await session.json()) as { user: { id: string } };
-          await auth.commands.applyScenarioFixture({
-            members: [{ organizationId: ORG_ID, userId: user.id, roles: ["owner"] }],
-          });
-          const exchange = await auth.http.fetch(
-            new Request("https://backoffice.example/api/auth/backoffice-token", {
-              method: "POST",
-              headers: {
-                cookie: ctx.vars.sessionCookie as string,
-                origin: "https://backoffice.example",
-                "content-type": "application/json",
-              },
-              body: JSON.stringify({ selection: "required", organizationId: ORG_ID }),
-            }),
-          );
-          assert(exchange.ok, await exchange.clone().text());
-          ctx.vars.cookie = exchange.headers
-            .getSetCookie()
-            .map((header) => header.split(";", 1)[0])
-            .join("; ");
+          await signIn(ctx);
         }),
         then.assert("the composer uploads a receipt into the agent's folder", async (ctx) => {
-          const result = await browserUploads(ctx).createUploadAndTransfer(
+          const result = await browserUploads(ctx, SCOPE).createUploadAndTransfer(
             new File([RECEIPT], "receipt.png", { type: "image/png" }),
             { fileKey: `${prefix}first/receipt.png` },
           );
@@ -379,6 +404,76 @@ test("files attached in the chat reach the agent where they were uploaded and sh
               },
             },
           });
+        }),
+      ],
+    }),
+  );
+});
+
+test("System's assistant takes files attached in its chat", async () => {
+  const prefix = agentAttachmentsKeyPrefix("assistant");
+  const folder = `/workspace/${prefix}`;
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "System agent chat attachments",
+      objects,
+      piAvailableModels: [
+        {
+          provider: "faux",
+          modelId: "faux-1",
+          label: "Faux 1",
+          contextWindow: 128_000,
+          thinkingLevels: ["off"],
+        },
+      ],
+      options: { drain: false },
+      setup: ({ given }) => [
+        given.organization.exists({ id: ORG_ID, slug: "books", name: "Books" }),
+      ],
+      steps: ({ when, then }) => [
+        when.auth.signUp({ email: "admin@example.test", captureSessionCookieAs: "sessionCookie" }),
+        then.assert("sign the administrator in", async (ctx) => {
+          await signIn(ctx, { admin: true });
+        }),
+        then.assert("the composer uploads a receipt and a large scan in System", async (ctx) => {
+          const result = await browserUploads(ctx, SYSTEM).createUploadAndTransfer(
+            new File([RECEIPT], "receipt.png", { type: "image/png" }),
+            { fileKey: `${prefix}first/receipt.png` },
+          );
+          assert.equal(result.kind, "published");
+          await uploadLargeFile(
+            ctx,
+            { key: `${prefix}second/scan.pdf`, contentType: "application/pdf", bytes: SCAN },
+            SYSTEM,
+          );
+        }),
+        then.assert("the message carries both files to System's assistant", async (ctx) => {
+          const sent = await postAgent(
+            ctx,
+            {
+              intent: "start",
+              content: "File these.",
+              attachments: JSON.stringify([
+                { kind: "workspace", path: `${folder}first/receipt.png` },
+                { kind: "blob", key: `${prefix}second/scan.pdf` },
+              ]),
+            },
+            routeParams(SYSTEM),
+          );
+          assert(sent.ok, JSON.stringify(sent));
+          await ctx.runtime.drain();
+          const view = await readView(ctx, SYSTEM);
+          const [prompt] = view.entries.filter((entry) => entry.kind === "pi.user");
+          expect(prompt?.model?.[0]?.content).toEqual(
+            [
+              "File these.",
+              "",
+              "<backoffice-attachments>",
+              `<file path="${folder}first/receipt.png" type="image/png" size="${RECEIPT.length}"/>`,
+              `<blob key="${prefix}second/scan.pdf" type="application/pdf" size="${SCAN.length}"/>`,
+              "</backoffice-attachments>",
+            ].join("\n"),
+          );
         }),
       ],
     }),

@@ -69,9 +69,6 @@ export async function readPiAgentAttachments({
   if (locations.length === 0) {
     return { attachments: [] };
   }
-  if (scope.kind === "system") {
-    return { error: "System scope has no workspace to attach files from." };
-  }
 
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
   const execution = await requireBackofficeContext(request, context, scope);

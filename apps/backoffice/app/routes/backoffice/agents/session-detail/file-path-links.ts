@@ -8,15 +8,15 @@ import { CONTINUE, SKIP, visit } from "unist-util-visit";
 
 // The roots the files explorer opens, as a regular expression alternative: `/workspace` is
 // `\/workspace`. `/shared` is not one of them.
-const LINKED_ROOTS = `(?:${[FILE_ROOTS.workspace, FILE_ROOTS.static, FILE_ROOTS.system]
+const LINKED_ROOTS = `(?:${[FILE_ROOTS.workspace, FILE_ROOTS.static]
   .map((root) => `\\${root}`)
   .join("|")})`;
 const FILE_ROOT = new RegExp(`^${LINKED_ROOTS}\\/`, "u");
 const SCOPED_FILE_DESTINATION = new RegExp(`^\\/([^/]+)(${LINKED_ROOTS}\\/.*)$`, "u");
 // The lookbehind keeps URLs (`https://host/workspace/…`) and relative paths (`./workspace/…`) out.
-// A mention may name another scope first, as links do; `system` is left out as it is a file root.
+// A mention may name another scope first, as links do.
 const BARE_FILE_PATH = new RegExp(
-  `(?<![\\w/.~-])(?:\\/(?:org|user|project|app):[^\\s/\`'"<>()[\\]{}]+)?${LINKED_ROOTS}\\/[^\\s\`'"<>()[\\]{}]+`,
+  `(?<![\\w/.~-])(?:\\/(?:system|(?:org|user|project|app):[^\\s/\`'"<>()[\\]{}]+))?${LINKED_ROOTS}\\/[^\\s\`'"<>()[\\]{}]+`,
   "gu",
 );
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/u;
@@ -149,7 +149,7 @@ function readMention(mention: string): { scope: string | null; path: string } | 
 
 /**
  * Reads a destination to a file path, or to one after the scope it is in; null when the URL names
- * no file. A path under a file root is always the viewer's, so `/system/workspace/…` stays a path.
+ * no file. A path under a file root is always the viewer's.
  */
 function readFileDestination(url: unknown): FileDestination | null {
   if (typeof url !== "string") {

@@ -4,7 +4,6 @@ import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
 import type { PiAgentConfig, PiAgentSkillReload } from "@leyway/api/v0/pi";
 import {
   backofficeScopeJurisdiction,
-  isBackofficeRoutableScope,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
 
@@ -318,19 +317,14 @@ export async function openPiAgentHarness(input: {
     throw cause;
   }
   opened = { harness, storage, subagents };
-  const routable = isBackofficeRoutableScope(config.scope);
   const transcript = createPiAgentTranscript({
     config,
     harness,
     storage,
-    workspace:
-      routable && runtime.config.bindings.upload
-        ? runtime.objects.upload.for(config.scope).http
-        : null,
-    blobs:
-      routable && runtime.config.bindings.blobs
-        ? runtime.objects.blobs.for(config.scope).commands
-        : null,
+    workspace: runtime.config.bindings.upload
+      ? runtime.objects.upload.for(config.scope).http
+      : null,
+    blobs: runtime.config.bindings.blobs ? runtime.objects.blobs.for(config.scope).commands : null,
     nowEpochMs: input.nowEpochMs,
     report,
   });

@@ -58,7 +58,7 @@ describe("static Marketplace publication scenarios", () => {
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: "System owns bundled marketplace publication",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         setup: ({ given }) => [
           given.auth.user({ id: "admin-1", email: "admin@example.com", role: "admin" }),
         ],

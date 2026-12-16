@@ -66,7 +66,7 @@ test("events stored about a retired personal project stay readable", async () =>
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: "events naming a retired personal project",
-        files: backofficeFiles.systemOnly(),
+        files: backofficeFiles.staticOnly(),
         options: { sqliteDataDirectory: directory },
         setup: ({ given }) => [
           given.organization.exists({ id: "org-1", name: "Ada Labs", ownerUserId: owner.userId }),

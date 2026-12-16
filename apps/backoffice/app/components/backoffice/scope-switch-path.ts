@@ -56,12 +56,9 @@ export const scopeSwitchPath = (
   switch (section) {
     case "dashboard":
       return `/backoffice/dashboard/${scopePath}`;
-    // A selected computer belongs to its scope, so switching lands on the scope's list. The
-    // system scope has no computers; its index explains that instead of opening a kind.
+    // A selected computer belongs to its scope, so switching lands on the scope's list.
     case "computers":
-      return scope.kind === "system"
-        ? `/backoffice/computers/${scopePath}`
-        : `/backoffice/computers/${scopePath}/sandboxes`;
+      return `/backoffice/computers/${scopePath}/sandboxes`;
     case "agents":
       return `/backoffice/agents/${scopePath}/agents`;
     case "artifacts":
