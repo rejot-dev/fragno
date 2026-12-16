@@ -237,6 +237,7 @@ describe("UnitOfWork type tests", () => {
       "posts",
       testSchema.tables.posts,
       testSchema.tables.users,
+      null,
     )
       .onIndex("idx_user", (eb) => eb("userId", "=", eb.parent("id")))
       .select(["title"])
@@ -398,6 +399,7 @@ describe("UnitOfWork type tests", () => {
       "posts",
       testSchema.tables.posts,
       testSchema.tables.users,
+      null,
     ).onIndex("idx_user", (eb) => {
       type ChildColumn = Parameters<typeof eb>[0];
       type ParentColumn = Parameters<typeof eb.parent>[0];
@@ -414,7 +416,13 @@ describe("UnitOfWork type tests", () => {
   });
 
   it("types query-tree child whereIndex separately from onIndex", () => {
-    new QueryTreeJoinBuilder(testSchema, "users", testSchema.tables.users, testSchema.tables.posts)
+    new QueryTreeJoinBuilder(
+      testSchema,
+      "users",
+      testSchema.tables.users,
+      testSchema.tables.posts,
+      null,
+    )
       .onIndex("primary", (eb) => {
         type ChildColumn = Parameters<typeof eb>[0];
         expectTypeOf<ChildColumn>().toEqualTypeOf<"id">();
@@ -480,6 +488,7 @@ describe("UnitOfWork type tests", () => {
         "posts",
         testSchema.tables.posts,
         testSchema.tables.users,
+        null,
       ).onIndex("idx_user", (eb) => {
         // @ts-expect-error title is not part of idx_user
         eb("title", "=", "Hello");

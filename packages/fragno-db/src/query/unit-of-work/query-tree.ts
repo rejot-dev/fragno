@@ -236,6 +236,43 @@ export type ExtractQueryTreeBuilderOut<T> =
       ? TJoinOut
       : {};
 
+/**
+ * The outbox mutations recorded for each row of `table`, so a deletion can take its rows' history
+ * with them. The outbox names a schema by its namespace, or "" for none.
+ */
+function outboxMutationsChild(
+  table: AnyTable,
+  tableName: string,
+  namespace: string | null | undefined,
+): CompiledQueryTreeChildNode {
+  const mutationsTable = internalSchema.tables.fragno_db_outbox_mutations;
+  const outboxIndexName = "idx_outbox_mutations_key";
+  const onIndex = buildCorrelatedCondition(mutationsTable, table, outboxIndexName, (eb) =>
+    eb.and(
+      eb("schema", "=", namespace ?? ""),
+      eb("table", "=", tableName),
+      eb("externalId", "=", eb.parent(table.getIdColumn().name)),
+    ),
+  );
+
+  if (onIndex === false) {
+    throw new Error("Outbox mutation correlation cannot compile to false.");
+  }
+
+  return {
+    kind: "child",
+    alias: "$outboxMutations",
+    schema: internalSchema,
+    namespace: null,
+    table: mutationsTable,
+    cardinality: "many",
+    onIndexName: outboxIndexName,
+    onIndex: onIndex === true ? undefined : onIndex,
+    select: ["id"],
+    children: [],
+  };
+}
+
 export class QueryTreeJoinBuilder<
   TSchema extends AnySchema,
   TTable extends AnyTable,
@@ -247,6 +284,7 @@ export class QueryTreeJoinBuilder<
   readonly #table: TTable;
   readonly #tableName: string;
   readonly #parentTable: TParentTable;
+  readonly #namespace: string | null | undefined;
 
   #onIndexName?: string;
   #onIndexCondition?: Condition;
@@ -256,11 +294,18 @@ export class QueryTreeJoinBuilder<
   #pageSizeValue?: number;
   readonly #children: CompiledQueryTreeChildNode[] = [];
 
-  constructor(schema: TSchema, tableName: string, table: TTable, parentTable: TParentTable) {
+  constructor(
+    schema: TSchema,
+    tableName: string,
+    table: TTable,
+    parentTable: TParentTable,
+    namespace: string | null | undefined,
+  ) {
     this.#schema = schema;
     this.#tableName = tableName;
     this.#table = table;
     this.#parentTable = parentTable;
+    this.#namespace = namespace;
   }
 
   onIndex<TIndexName extends QueryTreeValidIndexName<TTable>>(
@@ -362,6 +407,17 @@ export class QueryTreeJoinBuilder<
   }
 
   // oxlint-disable typescript/prefer-return-this-type -- The return types record the builder's new type parameters.
+  withOutboxMutations(): QueryTreeJoinBuilder<
+    TSchema,
+    TTable,
+    TParentTable,
+    TSelect,
+    TJoinOut & { $outboxMutations: Array<{ id: FragnoId }> }
+  > {
+    this.#children.push(outboxMutationsChild(this.#table, this.#tableName, this.#namespace));
+    return this;
+  }
+
   joinOne<
     const TAlias extends string,
     TTableName extends keyof TSchema["tables"] & string,
@@ -445,6 +501,7 @@ export class QueryTreeJoinBuilder<
       tableName,
       childTable as TSchema["tables"][TTableName],
       this.#table,
+      this.#namespace,
     );
     builderFn(childBuilder);
     return childBuilder.build(alias, cardinality);
@@ -605,33 +662,7 @@ export class QueryTreeFindBuilder<
       );
     }
 
-    const mutationsTable = internalSchema.tables.fragno_db_outbox_mutations;
-    const outboxIndexName = "idx_outbox_mutations_key";
-    const onIndex = buildCorrelatedCondition(mutationsTable, this.#table, outboxIndexName, (eb) =>
-      eb.and(
-        eb("schema", "=", this.#namespace ?? ""),
-        eb("table", "=", this.#tableName),
-        eb("externalId", "=", eb.parent(this.#table.getIdColumn().name)),
-      ),
-    );
-
-    if (onIndex === false) {
-      throw new Error("Outbox mutation correlation cannot compile to false.");
-    }
-
-    this.#children.push({
-      kind: "child",
-      alias: "$outboxMutations",
-      schema: internalSchema,
-      namespace: null,
-      table: mutationsTable,
-      cardinality: "many",
-      onIndexName: outboxIndexName,
-      onIndex: onIndex === true ? undefined : onIndex,
-      select: ["id"],
-      children: [],
-    });
-
+    this.#children.push(outboxMutationsChild(this.#table, this.#tableName, this.#namespace));
     return this;
   }
 
@@ -716,6 +747,7 @@ export class QueryTreeFindBuilder<
       tableName,
       childTable as TSchema["tables"][TTableName],
       this.#table,
+      this.#namespace,
     );
     builderFn(childBuilder);
     return childBuilder.build(alias, cardinality);
