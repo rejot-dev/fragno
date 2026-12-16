@@ -15,7 +15,7 @@ import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-f
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createStateShellFileSystem } from "@/fragno/runtime-tools/state-shell-file-system";
 
 import { ApiObject } from "../../../workers/api-object";
@@ -405,7 +405,7 @@ describe("system automation scenarios", () => {
             });
             const fs = createScopedTestFileSystem(ctx.runtime, execution);
             const { bash } = await createInteractiveBashHost({
-              context: createCodemodeRouteBackedRuntimeContext({
+              context: createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel,

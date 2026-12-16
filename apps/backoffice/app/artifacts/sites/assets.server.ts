@@ -6,7 +6,7 @@ import {
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { readSiteIndex, siteObjectFile, type SiteIndex } from "./site-build.server";
 import { siteStore, type SiteStore } from "./site-store.server";
@@ -56,15 +56,12 @@ export function siteStoreForServing({
   sitePath: string;
   cache: SiteFilesCache | null;
 }): SiteStore {
-  const { stateBackend } = createCodemodeRouteBackedRuntimeContext({
+  const { stateBackend } = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime,
     kernel: new BackofficeKernel(runtime),
     execution: createBackofficeSystemExecution(scope),
   });
-  if (!stateBackend) {
-    throw new Error(`${sitePath} has no workspace in this runtime.`);
-  }
   const store = siteStore({
     siteStorage: runtime.siteStorage,
     state: stateBackend,

@@ -14,7 +14,7 @@ import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-f
 import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automation/scenario";
 import { builtJavaScriptModuleSchema } from "@/fragno/codemode/built-javascript-module";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { executeBackofficeRuntimeTool } from "@/fragno/runtime-tools/runtime-tools";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 
@@ -83,7 +83,7 @@ test("js.run executes bundled top-level statements and dependencies with the com
         then.assert(
           "Bash and codemode execute the captured bundle, not source",
           async ({ runtime }) => {
-            const context = createCodemodeRouteBackedRuntimeContext({
+            const context = createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: runtime.services,
               kernel: new BackofficeKernel(runtime.services),
@@ -141,7 +141,7 @@ test("js.run executes bundled top-level statements and dependencies with the com
             expect(repeated).toEqual({ ...parsed, runId: expect.any(String) });
             expect(repeated).not.toHaveProperty("runId", parsed.runId);
             assert.equal(compiler.compilations, before);
-            const deniedContext = createCodemodeRouteBackedRuntimeContext({
+            const deniedContext = createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: runtime.services,
               kernel: new BackofficeKernel(runtime.services),
@@ -186,7 +186,7 @@ for (const invalid of [
         ],
         steps: ({ then }) => [
           then.assert("startup failure is returned by the CLI", async ({ runtime }) => {
-            const context = createCodemodeRouteBackedRuntimeContext({
+            const context = createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: runtime.services,
               kernel: new BackofficeKernel(runtime.services),
@@ -237,7 +237,7 @@ test("js.run validates built module format, entrypoint, runtime, JSON and scope 
         then.assert(
           "bad built modules are rejected without running their code",
           async ({ runtime }) => {
-            const context = createCodemodeRouteBackedRuntimeContext({
+            const context = createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: runtime.services,
               kernel: new BackofficeKernel(runtime.services),
@@ -281,7 +281,7 @@ test("js.run validates built module format, entrypoint, runtime, JSON and scope 
                 error: expect.any(String),
               });
             }
-            const other = createCodemodeRouteBackedRuntimeContext({
+            const other = createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: runtime.services,
               kernel: new BackofficeKernel(runtime.services),

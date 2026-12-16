@@ -15,7 +15,7 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { McpObject } from "../../../../../workers/mcp-object";
 
@@ -35,7 +35,7 @@ afterAll(async () => {
 });
 
 async function terminal(ctx: BackofficeScenarioContext) {
-  const context = createCodemodeRouteBackedRuntimeContext({
+  const context = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: ctx.runtime.services,
     kernel: new BackofficeKernel(ctx.runtime.services),

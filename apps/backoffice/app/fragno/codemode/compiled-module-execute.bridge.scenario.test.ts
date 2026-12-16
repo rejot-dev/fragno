@@ -15,7 +15,7 @@ import {
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automation/scenario";
 import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { runBackofficeCompiledModule } from "./compiled-module-execute";
 
@@ -48,7 +48,7 @@ for (const interruption of ["parent cancellation", "activation deadline"] as con
           then.assert(
             "cancellation finishes before the provider is released",
             async ({ runtime }) => {
-              const context = createCodemodeRouteBackedRuntimeContext({
+              const context = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: runtime.services,
                 kernel: new BackofficeKernel(runtime.services),
@@ -224,7 +224,7 @@ test("remote compiled execution keeps its full guest timeout after a delayed Web
           then.assert(
             "two seconds connecting plus nine seconds of guest work completes",
             async ({ runtime }) => {
-              const context = createCodemodeRouteBackedRuntimeContext({
+              const context = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: runtime.services,
                 kernel: new BackofficeKernel(runtime.services),

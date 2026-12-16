@@ -10,7 +10,7 @@ import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automa
 import { usageBillingForScope } from "@/fragno/billing/usage-billing";
 import { createReson8Server } from "@/fragno/reson8";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { ApiObject } from "../../../../workers/api-object";
 import { AuthObject } from "../../../../workers/auth-object";
@@ -69,7 +69,7 @@ function createReson8Provider() {
 async function terminal(runtime: InMemoryBackofficeRuntime, reson8Fetch: typeof fetch) {
   const services = { ...runtime.services, reson8: createReson8Server(platformApiKey, reson8Fetch) };
   const { bash } = await createInteractiveBashHost({
-    context: createCodemodeRouteBackedRuntimeContext({
+    context: createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime: services,
       kernel: new BackofficeKernel(services),

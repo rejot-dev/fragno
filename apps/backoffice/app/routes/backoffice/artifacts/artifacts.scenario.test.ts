@@ -96,7 +96,7 @@ test("Artifacts lists the workspace's pages, workflows, and sites as they are se
         when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
         then.assert("a new workspace has no pages, sites, or workflows", async (ctx) => {
           const listing = await openArtifacts(ctx);
-          assert.deepEqual(listing, { kind: "listed", pages: [], sites: [], workflows: [] });
+          assert.deepEqual(listing, { pages: [], sites: [], workflows: [] });
         }),
         then.assert(
           "each page and workflow is listed, and each site with what it serves",
@@ -125,7 +125,7 @@ test("Artifacts lists the workspace's pages, workflows, and sites as they are se
             }
 
             const listing = await openArtifacts(ctx);
-            assert(listing.kind === "listed" && listing.sites !== null);
+            assert(listing.sites !== null);
             const sites = runtimeSiteHosts(ctx.runtime.services);
             assert(sites);
             const host = await sites.hosts.hostFor(await ownScope(ctx));
@@ -164,6 +164,27 @@ test("Artifacts lists the workspace's pages, workflows, and sites as they are se
             }
           },
         ),
+      ],
+    }),
+  );
+});
+
+test("Without Upload, Artifacts lists an empty workspace instead of failing", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario<Vars>({
+      objects: { ...allLocalObjects, UPLOAD: null },
+      name: "listing artifacts without Upload",
+      env: {
+        AUTH_EMAIL_VERIFICATION_ENABLED: "false",
+        SIGN_UP_ACCESS_CODES_REQUIRED: "false",
+        DOCS_PUBLIC_BASE_URL: `${backoffice}/`,
+      },
+      vars: () => ({ session: "" }),
+      steps: ({ when, then }) => [
+        when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
+        then.assert("the listing is empty", async (ctx) => {
+          assert.deepEqual(await openArtifacts(ctx), { pages: [], sites: null, workflows: [] });
+        }),
       ],
     }),
   );

@@ -2,10 +2,7 @@ import type { PiAgentSkill } from "@leyway/api/v0/pi";
 
 import { STATIC_FILE_CONTENT } from "@/files/content/static";
 import { renderCodemodeSystemPrompt } from "@/fragno/codemode/codemode-dts";
-import {
-  requirePiStateBackend,
-  type PiRuntimeToolContext,
-} from "@/fragno/pi/agent/backoffice-agent-context";
+import { type PiRuntimeToolContext } from "@/fragno/pi/agent/backoffice-agent-context";
 
 import { loadBackofficePiSkills, type PiSkillSelection } from "./skills";
 
@@ -53,7 +50,7 @@ export async function buildBackofficePiSystemPrompt(options: {
   skills: readonly PiAgentSkill[] | null;
   skillSelection: PiSkillSelection;
 }): Promise<string> {
-  const state = requirePiStateBackend(options.runtimeToolContext);
+  const state = options.runtimeToolContext.stateBackend;
   const skills =
     options.skills ??
     Object.values(await loadBackofficePiSkills(state, options.skillSelection)).map(

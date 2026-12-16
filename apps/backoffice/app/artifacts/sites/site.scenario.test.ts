@@ -36,10 +36,7 @@ import {
 import { blobsR2BucketsFromEnv } from "@/fragno/blobs-r2-buckets";
 import { createFakeR2 } from "@/fragno/blobs-r2.test-utils";
 import { artifactsToolFamily } from "@/fragno/runtime-tools/families/artifacts";
-import {
-  createCodemodeRouteBackedRuntimeContext,
-  createRouteBackedRuntimeContext,
-} from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { executeBackofficeRuntimeTool } from "@/fragno/runtime-tools/runtime-tools";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 
@@ -130,7 +127,7 @@ async function buildSite(ctx: BackofficeScenarioContext, path: string): Promise<
 }
 
 function workspace(ctx: BackofficeScenarioContext) {
-  const { stateBackend } = createCodemodeRouteBackedRuntimeContext({
+  const { stateBackend } = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: ctx.runtime.services,
     kernel: new BackofficeKernel(ctx.runtime.services),

@@ -114,7 +114,7 @@ import {
   createPiWorkersAi,
   type PiClassifier,
 } from "@/fragno/pi/agent/pi-models";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createStateShellFileSystem } from "@/fragno/runtime-tools/state-shell-file-system";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
@@ -2306,7 +2306,7 @@ const runScenarioCodemode = async (
 
   const kernel = new BackofficeKernel(ctx.runtime.services);
   const execution = createBackofficeSystemExecution(input.scope);
-  const runtimeContext = createCodemodeRouteBackedRuntimeContext({
+  const runtimeContext = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: ctx.runtime.services,
     kernel,

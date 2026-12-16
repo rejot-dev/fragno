@@ -14,7 +14,7 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { loader as dashboardLoader } from "@/routes/backoffice/dashboard/dashboard";
 import { loader as organizationLayoutLoader } from "@/routes/backoffice/organization-layout";
 import { loader as organizationMembersLoader } from "@/routes/backoffice/organization-members";
@@ -136,7 +136,7 @@ async function deferredPermissions(ctx: Ctx, userId: string, organizationId: str
 
 async function runSystemCommand(ctx: Ctx, command: string) {
   const { bash } = await createInteractiveBashHost({
-    context: createCodemodeRouteBackedRuntimeContext({
+    context: createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime: ctx.runtime.services,
       kernel: new BackofficeKernel(ctx.runtime.services),

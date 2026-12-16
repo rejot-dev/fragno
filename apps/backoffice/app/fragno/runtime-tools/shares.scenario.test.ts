@@ -29,7 +29,7 @@ import { codemodeStateToolFamily } from "./codemode-state-runtime";
 import { blobsToolFamily } from "./families/blobs";
 import { modelsToolFamily } from "./families/models";
 import { sharesToolFamily } from "./families/shares";
-import { createCodemodeRouteBackedRuntimeContext } from "./route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "./route-backed-runtime-context";
 import { executeBackofficeRuntimeTool } from "./runtime-tools";
 import { createBackofficeToolContext } from "./tool-context";
 
@@ -55,7 +55,7 @@ function inOrganization(ctx: BackofficeScenarioContext, orgId: string, userId: s
 }
 
 function inScope(ctx: BackofficeScenarioContext, scope: BackofficeRoutableScope, userId: string) {
-  const context = createCodemodeRouteBackedRuntimeContext({
+  const context = createRouteBackedRuntimeContext({
     emitter: { kind: "caller" },
     runtime: ctx.runtime.services,
     kernel: new BackofficeKernel(ctx.runtime.services),

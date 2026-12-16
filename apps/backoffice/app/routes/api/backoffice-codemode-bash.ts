@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireBackofficeContextScopeFromRouteParams } from "@/backoffice-runtime/scope-codec";
 import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import {
@@ -61,7 +61,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
   const { bash, commandCallsResult } = await createInteractiveBashHost({
-    context: createCodemodeRouteBackedRuntimeContext({
+    context: createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime,
       kernel,

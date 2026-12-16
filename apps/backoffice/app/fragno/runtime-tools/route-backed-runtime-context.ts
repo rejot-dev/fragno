@@ -237,9 +237,14 @@ const unavailableObject = <T>(resolve: () => T): T | null => {
 };
 
 /** Tools outside an agent's own turn, such as a subagent's; nothing they start can notify them. */
+/** A route-backed context always has state: the scope's files, or read-only ones without Upload. */
+export type RouteBackedRuntimeContext = InteractiveRuntimeToolContext & {
+  stateBackend: BackofficeStateBackend;
+};
+
 export function createRouteBackedRuntimeContext(
   options: RouteBackedRuntimeContextOptions,
-): InteractiveRuntimeToolContext {
+): RouteBackedRuntimeContext {
   return createRuntimeContext({ ...options, callingAgent: null });
 }
 
@@ -249,7 +254,7 @@ export function createRouteBackedRuntimeContext(
  */
 export function createAgentRouteBackedRuntimeContext(
   options: RouteBackedRuntimeContextOptions & { callingAgent: PiAgentAddress },
-): InteractiveRuntimeToolContext {
+): RouteBackedRuntimeContext {
   return createRuntimeContext(options);
 }
 
@@ -282,7 +287,7 @@ const createRuntimeContext = ({
   workflowSourceReader,
 }: RouteBackedRuntimeContextOptions & {
   callingAgent: PiAgentAddress | null;
-}): InteractiveRuntimeToolContext => {
+}): RouteBackedRuntimeContext => {
   const selectedOrg = selectedOrgScope(execution);
   // Installations are managed where they belong: in their organization or personal scope.
   const installationOwner =
@@ -301,12 +306,10 @@ const createRuntimeContext = ({
   const ledgerOwner = runtime.config.bindings.billing
     ? backofficeScopeRootOwner(execution.scope)
     : null;
+  // Without Upload there is no workspace, but agents and programs still read /static.
   const stateBackend = runtime.config.bindings.upload
     ? createRuntimeStateBackend({ runtime, kernel, execution })
-    : undefined;
-  const javaScriptStateBackend =
-    stateBackend ??
-    createWorkspacelessStateBackend({ staticFileCollection: backofficeStaticFileCollection() });
+    : createWorkspacelessStateBackend({ staticFileCollection: backofficeStaticFileCollection() });
   const automationsObject = kernel.scoped(
     "AUTOMATIONS",
     execution.scope,
@@ -490,7 +493,6 @@ const createRuntimeContext = ({
             execution,
             kernel,
             publication:
-              stateBackend &&
               runtime.config.bindings.upload &&
               runtime.config.bindings.automations &&
               runtime.config.bindings.auth
@@ -766,7 +768,7 @@ const createRuntimeContext = ({
         ? {
             runtime: {
               ...createJavaScriptRuntime({
-                getStateBackend: async () => javaScriptStateBackend,
+                getStateBackend: async () => stateBackend,
                 typeCheckFiles: runtime.workerTypeChecker,
                 executeModule: codemodeExecutor
                   ? async (program, toolContext) => {
@@ -791,7 +793,7 @@ const createRuntimeContext = ({
                       return await buildJavaScriptModuleFile({
                         path: input.path,
                         out: input.out,
-                        state: javaScriptStateBackend,
+                        state: stateBackend,
                         codemode: codemodeRunner(),
                       });
                     } catch (error) {
@@ -808,14 +810,4 @@ const createRuntimeContext = ({
           }
         : null,
   };
-};
-
-export const createCodemodeRouteBackedRuntimeContext = (
-  options: RouteBackedRuntimeContextOptions,
-): InteractiveRuntimeToolContext & { stateBackend: BackofficeStateBackend } => {
-  const context = createRouteBackedRuntimeContext(options);
-  if (!context.stateBackend) {
-    throw new Error("Codemode requires Upload-backed state routes.");
-  }
-  return { ...context, stateBackend: context.stateBackend };
 };

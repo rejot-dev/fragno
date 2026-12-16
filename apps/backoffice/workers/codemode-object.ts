@@ -457,7 +457,7 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
       { buildSite },
       { publicSiteHost, siteHostOrigin, siteUrl },
       { runtimeSiteHosts },
-      { createCodemodeRouteBackedRuntimeContext },
+      { createRouteBackedRuntimeContext },
     ] = await Promise.all([
       import("@/artifacts/sites/build.server"),
       import("@/artifacts/sites/site-host-names"),
@@ -465,15 +465,12 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
       import("@/fragno/runtime-tools/route-backed-runtime-context"),
     ]);
     const kernel = new BackofficeKernel(runtime);
-    const { stateBackend } = createCodemodeRouteBackedRuntimeContext({
+    const { stateBackend } = createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime,
       kernel,
       execution,
     });
-    if (!stateBackend) {
-      throw new Error("This runtime has no workspace to build sites from.");
-    }
     // Compiles as a child of the run that asked, through this object rather than a stub to it.
     const codemode: CodemodeRunner = {
       run: (activation, origin, { host, lease, redactedResults }) =>

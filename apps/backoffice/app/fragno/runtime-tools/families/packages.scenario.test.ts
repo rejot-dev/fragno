@@ -19,7 +19,7 @@ import {
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 
 import { ApiObject } from "../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../workers/app-installations-object";
@@ -61,7 +61,7 @@ async function publishPackages(ctx: BackofficeScenarioContext) {
 async function createScenarioShell(ctx: BackofficeScenarioContext, scope: BackofficeContextScope) {
   return (
     await createInteractiveBashHost({
-      context: createCodemodeRouteBackedRuntimeContext({
+      context: createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime: ctx.runtime.services,
         kernel: new BackofficeKernel(ctx.runtime.services),
@@ -408,7 +408,7 @@ describe("Workspace package runtime scenarios", () => {
           then.assert(
             "personal installation selects the active organization and keeps its user destination",
             async (ctx) => {
-              const context = createCodemodeRouteBackedRuntimeContext({
+              const context = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel: new BackofficeKernel(ctx.runtime.services),
@@ -514,7 +514,7 @@ describe("Workspace package runtime scenarios", () => {
           scopeRestriction: null,
         },
       };
-      const context = createCodemodeRouteBackedRuntimeContext({
+      const context = createRouteBackedRuntimeContext({
         emitter: { kind: "caller" },
         runtime: ctx.runtime.services,
         kernel: new BackofficeKernel(ctx.runtime.services),
@@ -705,7 +705,7 @@ describe("Workspace package runtime scenarios", () => {
           then.assert(
             "denied contexts cannot discover, install or read workspace packages",
             async (ctx) => {
-              const agentContext = createCodemodeRouteBackedRuntimeContext({
+              const agentContext = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel: new BackofficeKernel(ctx.runtime.services),
@@ -732,7 +732,7 @@ describe("Workspace package runtime scenarios", () => {
               const unavailable = await system.exec("packages.ls");
               expect(unavailable.exitCode).not.toBe(0);
               expect(unavailable.stderr).toContain("Backoffice command unavailable");
-              const personalContext = createCodemodeRouteBackedRuntimeContext({
+              const personalContext = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel: new BackofficeKernel(ctx.runtime.services),
@@ -748,7 +748,7 @@ describe("Workspace package runtime scenarios", () => {
               );
               expect(membership.exitCode).not.toBe(0);
               expect(membership.stderr).toContain("Join an organization");
-              const deniedContext = createCodemodeRouteBackedRuntimeContext({
+              const deniedContext = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
                 runtime: ctx.runtime.services,
                 kernel: new BackofficeKernel(ctx.runtime.services),

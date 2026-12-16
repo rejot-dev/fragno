@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
-import { createCodemodeRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
 import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
 
@@ -29,7 +29,7 @@ export async function executeInteractiveCodemode({
   kernel: BackofficeKernel;
 }) {
   const toolContext = createBackofficeToolContext(
-    createCodemodeRouteBackedRuntimeContext({
+    createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
       runtime,
       kernel,
