@@ -10,6 +10,9 @@ import {
   withMeetLink,
 } from "./google-calendar.js";
 
+/** Marks, by request, a claim that is creating its event; the next step removes it. */
+const CLAIM_KEY_PREFIX = "google-meet/booking/claims/";
+
 /**
  * What a visitor sent through the booking site, which checked it.
  *
@@ -86,11 +89,23 @@ async function book(event, step, request) {
   }
   const endsAt = request.startsAt + hours.slotMinutes * 60 * 1000;
 
+  const claimKey = `${CLAIM_KEY_PREFIX}${event.id}`;
   const claim = await step.do("claim the slot", CALENDAR_STEP_RETRIES, async () => {
-    // A claim retried after its answer was lost finds itself.
-    const existing = await eventOfRequest(hours.calendarId, event.id, request.startsAt);
-    if (existing !== null) {
-      return existing;
+    // A step can run again after Google created its event but before the step saved the answer.
+    // Looking for that event costs a Google call, so the step first marks, in the store, that it
+    // is creating one: only a rerun, which finds the mark, looks.
+    if ((await store.get({ key: claimKey })) === null) {
+      await store.set({
+        key: claimKey,
+        value: String(request.startsAt),
+        description: "A booking request creating its calendar event.",
+        category: ["google-meet", "booking"],
+      });
+    } else {
+      const existing = await eventOfRequest(hours.calendarId, event.id, request.startsAt);
+      if (existing !== null) {
+        return existing;
+      }
     }
     return await calendar("create_event", {
       calendarId: hours.calendarId,
@@ -118,6 +133,8 @@ async function book(event, step, request) {
   const calendarEventId = /** @type {string} */ (claim.id);
 
   const outcome = await step.do("check for earlier claims", CALENDAR_STEP_RETRIES, async () => {
+    // The claim is saved, so no rerun of it needs the mark.
+    await store.delete({ key: claimKey });
     const [slot, email] = await Promise.all([
       listEvents(hours.calendarId, {
         timeMin: new Date(request.startsAt).toISOString(),

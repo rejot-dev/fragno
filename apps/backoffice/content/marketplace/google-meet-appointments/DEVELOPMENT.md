@@ -13,6 +13,7 @@ flowchart LR
   subgraph Store["Workspace store (workflows only)"]
     H["google-meet/booking/hours"]
     B["google-meet/booking/emails/EMAIL_KEY"]
+    M["google-meet/booking/claims/REQUEST_ID"]
   end
   subgraph State["Event state (what the site reads)"]
     P["booking.slots_published"]
@@ -29,6 +30,7 @@ flowchart LR
 | Calendar events     | Google Calendar, the source of truth | Workflows              | Workflows   |
 | Opening hours       | Store                                | The agent              | Workflows   |
 | Bookings by email   | Store, a cache of Google             | Booking workflow, sync | Workflows   |
+| Claims in progress  | Store, while a claim creates         | Booking workflow       | Workflows   |
 | Published slots     | Event state                          | Sync                   | Site Worker |
 | Taken slots         | Event state                          | Booking workflow       | Site Worker |
 | Booking answers     | Event state                          | Booking workflow       | Site Worker |
@@ -82,7 +84,11 @@ The person's Google Calendar connection through Leyway's connector (service `goo
 ### Store: `google-meet/booking/emails/<emailKey>`
 
 ```json
-{ "calendarEventId": "abc123", "startsAt": 1797408000000, "endsAt": 1797409800000 }
+{
+  "calendarEventId": "abc123",
+  "startsAt": 1797408000000,
+  "endsAt": 1797409800000
+}
 ```
 
 `emailKey` is the SHA-256 of the visitor's email address in lowercase, in hex. One record per email
@@ -93,6 +99,19 @@ holds that visitor's latest booking. Only the workflows read it.
 - **Updated or deleted** by the sync (step `reconcile bookings`): it reads each record's event from
   Google, records its current times when someone moved it, and deletes the record when the event is
   gone, cancelled, no longer the visitor's, or over.
+
+### Store: `google-meet/booking/claims/<requestId>`
+
+The slot's start, in milliseconds, as a string. It marks a booking request whose `claim the slot`
+step is creating its calendar event.
+
+- **Written** by `automations/book-appointment.workflow.js` (step `claim the slot`) just before it
+  creates the event, when there is no mark yet.
+- **Read** by the same step: a step can run again after Google created its event but before the step
+  saved the answer, and only a rerun that finds the mark looks for that event. A first run skips the
+  lookup, which saves a Google call (about 0.85 s) on every booking.
+- **Deleted** by the next step, `check for earlier claims`, once the claim is saved. A run that ends
+  in between leaves its mark behind; nothing reads it again.
 
 ### Event state: what the site reads
 
@@ -192,8 +211,9 @@ sequenceDiagram
   W-->>V: 409 slot_taken when the start is not bookable
   W->>B: fire booking.requested (202, requestId)
   B->>St: read hours
-  B->>G: list_events by leywayRequest (a retry finds its claim)
+  B->>St: mark the claim (a rerun that finds the mark looks up its event by leywayRequest)
   B->>G: create_event, no attendees, sendUpdates none, private bookingEmailKey and leywayRequest
+  B->>St: delete the claim's mark
   B->>G: list_events in the slot, and by bookingEmailKey from now
   alt an earlier claim holds the slot or the email
     B->>G: delete_event, sendUpdates none
@@ -314,6 +334,9 @@ platform enforce what this package keeps to.
 | `store.list({ prefix: "google-meet/booking/emails/", limit: 500 })` | Sync, `reconcile bookings`           | Every booking to reconcile.            |
 | `store.set({ key: "google-meet/booking/emails/<emailKey>", … })`    | Booking, `record the booking`; sync  | A new booking, or a moved one's times. |
 | `store.delete({ key: "google-meet/booking/emails/<emailKey>" })`    | Sync, `reconcile bookings`           | A booking that is over or gone.        |
+| `store.get({ key: "google-meet/booking/claims/<requestId>" })`      | Booking, `claim the slot`            | Whether this is a rerun.               |
+| `store.set({ key: "google-meet/booking/claims/<requestId>", … })`   | Booking, `claim the slot`            | Before the first create.               |
+| `store.delete({ key: "google-meet/booking/claims/<requestId>" })`   | Booking, `check for earlier claims`  | The claim is saved.                    |
 
 Every `store.set` carries `description` and `category: ["google-meet", "booking"]`.
 
@@ -351,7 +374,8 @@ events.fire({
 Reads through `calendar(action, input)`, with the installation's connection:
 
 ```js
-// A retried create finds the event its request already made (schedule, booking claim).
+// A retried create finds the event its request already made: always for a schedule, and for a
+// booking claim only on a rerun that finds the claim's mark.
 calendar("list_events", {
   calendarId,
   timeMin: startsAt - 1 day,
@@ -385,7 +409,7 @@ data models above.
 
 | Write            | How a retry stays safe                                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `create_event`   | Looks up `leywayRequest = <eventId>` first; Google chooses IDs, so retries need it.                                               |
+| `create_event`   | Looks up `leywayRequest = <eventId>` first; Google chooses IDs, so retries need it. A booking claim looks only after its mark.    |
 | `patch_event`    | Same target and body each time.                                                                                                   |
 | `delete_event`   | The connector answers success for an event already gone.                                                                          |
 | Attendee changes | Read then write in one step; the connector cannot make the write conditional, so an attendee someone adds in between can be lost. |
