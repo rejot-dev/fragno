@@ -115,6 +115,7 @@ export type {
   OutboxMutation,
   OutboxTruncateNotification,
   OutboxRefMap,
+  OutboxTableSelection,
 } from "./outbox/outbox";
 
 export type {
