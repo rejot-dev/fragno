@@ -81,6 +81,14 @@ export function createResendRuntime({ object }: { object: FetchCommands }) {
         markdown: buildResendThreadMarkdown(thread, messages),
       };
     },
+    /** Sends a new email from the account's default sender, starting a thread its replies join. */
+    async startThread({ to, subject, body }: { to: string[]; subject: string; body: string }) {
+      const response = await callRoute("POST", "/threads", { body: { to, subject, text: body } });
+      if (response.type === "json" && isSuccessStatus(response.status)) {
+        return response.data;
+      }
+      return throwOnRouteRuntimeError(response, routeError("Resend email"));
+    },
     async replyToThread({
       threadId,
       subject,

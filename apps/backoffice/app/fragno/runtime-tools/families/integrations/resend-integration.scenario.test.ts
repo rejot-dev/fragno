@@ -249,7 +249,7 @@ test("Resend thread actions list, read, and reply to email threads", async () =>
             }`,
           });
           expect(run.result).toMatchObject({
-            actions: ["threads.list", "threads.get", "threads.reply"],
+            actions: ["threads.list", "threads.get", "threads.create", "threads.reply"],
             page: { threads: [{ id: "thread-1" }], cursor: null, hasNextPage: false },
             thread: {
               thread: { id: "thread-1", subject: "Order question" },
@@ -261,6 +261,71 @@ test("Resend thread actions list, read, and reply to email threads", async () =>
           });
         }),
         then.resend.repliedToThread({ threadId: "thread-1", body: "It ships today." }),
+      ],
+    }),
+  );
+});
+
+test("System sends a new email through the platform Resend account", async () => {
+  const { createClient: createWebhookClient } = createResendWebhookProvider();
+  const sent: { payload: Record<string, unknown> }[] = [];
+  const createClient = (key: string) =>
+    ({
+      ...(createWebhookClient(key) as object),
+      emails: {
+        send: async (payload: Record<string, unknown>) => {
+          sent.push({ payload });
+          return { data: { id: `resend-email-${sent.length}` }, error: null };
+        },
+      },
+    }) as never;
+  const system = { kind: "system" } as const;
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: {
+        ...scenarioObjects,
+        RESEND: (options) => new ResendObject({ ...options, createClient }),
+      },
+      name: "Sending a new email from System",
+      steps: ({ then, runner }) => [
+        then.assert("System starts a thread with a new email", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: system,
+            code: `async () => {
+              const connectionId = "backoffice#resend";
+              await integrations.setup({ connectionId, kind: "input", input: { apiKey: "re_platform_key", defaultFrom: "Leyway <noreply@example.com>", defaultReplyTo: [] } });
+              const execute = (actionId, input) => integrations.execute({ connectionId, actionId, input });
+              return {
+                actions: (await integrations.actions({ connectionId })).map((action) => action.id),
+                sent: await execute("threads.create", { to: ["ada@example.com"], subject: "Audit done", body: "Every check passed." }),
+              };
+            }`,
+          });
+          expect(run.result).toMatchObject({
+            actions: ["threads.list", "threads.get", "threads.create", "threads.reply"],
+            sent: {
+              thread: { subject: "Audit done" },
+              message: {
+                direction: "outbound",
+                to: ["ada@example.com"],
+                text: "Every check passed.",
+              },
+            },
+          });
+        }),
+        runner.drain(),
+        then.assert("Resend receives it from the account's sender", () => {
+          expect(sent).toMatchObject([
+            {
+              payload: {
+                from: "Leyway <noreply@example.com>",
+                to: ["ada@example.com"],
+                subject: "Audit done",
+                text: "Every check passed.",
+              },
+            },
+          ]);
+        }),
       ],
     }),
   );

@@ -109,6 +109,12 @@ const resendThreadMessageOutputSchema = z.object({
   updatedAt: isoDateTimeOutputSchema,
 });
 
+/** A thread with the message just sent in it, as starting a thread and replying both return. */
+const resendThreadMutationOutputSchema = z.strictObject({
+  thread: resendThreadDetailOutputSchema,
+  message: resendThreadMessageOutputSchema,
+});
+
 function defineResendAction<
   TInput extends z.ZodType,
   TOutput extends z.ZodType<JsonValue>,
@@ -162,6 +168,19 @@ const resendActions = [
     run: (runtime, input) => runtime.getThreadSnapshot(input),
   }),
   defineResendAction({
+    id: "threads.create",
+    label: "Send email",
+    description:
+      "Send a new plain-text email from the account's default sender, starting a thread its replies join. Show the person the email and get their confirmation first, unless they built this automation to send it.",
+    input: z.strictObject({
+      to: z.array(z.email()).min(1).max(50).describe("The addresses to send to."),
+      subject: z.string().trim().min(1),
+      body: z.string().trim().min(1),
+    }),
+    output: resendThreadMutationOutputSchema,
+    run: (runtime, input) => runtime.startThread(input),
+  }),
+  defineResendAction({
     id: "threads.reply",
     label: "Reply to thread",
     description:
@@ -171,10 +190,7 @@ const resendActions = [
       subject: z.string().trim().min(1).nullable().describe("Null keeps the thread subject."),
       body: z.string().trim().min(1),
     }),
-    output: z.strictObject({
-      thread: resendThreadDetailOutputSchema,
-      message: resendThreadMessageOutputSchema,
-    }),
+    output: resendThreadMutationOutputSchema,
     run: (runtime, input) => runtime.replyToThread(input),
   }),
 ];
