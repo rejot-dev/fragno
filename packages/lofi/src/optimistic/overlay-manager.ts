@@ -35,7 +35,6 @@ export class LofiOverlayManager<TContext = unknown> {
   readonly overlayAdapter: InMemoryLofiAdapter;
   readonly stackedAdapter: StackedLofiAdapter;
   private readonly adapter: OverlayManagerAdapter;
-  private readonly schemas: AnySchema[];
   private readonly commands: Map<string, LofiSubmitCommandDefinition<unknown, TContext>>;
   private readonly queueKey: string;
   private readonly createCommandContext?: (
@@ -45,7 +44,6 @@ export class LofiOverlayManager<TContext = unknown> {
 
   constructor(options: OverlayManagerOptions<TContext>) {
     this.adapter = options.adapter;
-    this.schemas = options.schemas;
     this.overlayAdapter = new InMemoryLofiAdapter({
       endpointName: options.endpointName,
       schemas: options.schemas,

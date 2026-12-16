@@ -46,7 +46,6 @@ type SubmitClientOptions<TContext> = {
 
 export class LofiSubmitClient<TContext = unknown> {
   private readonly adapter: SubmitClientOptions<TContext>["adapter"];
-  private readonly endpointName: string;
   private readonly submitUrl: string;
   private readonly internalUrl: string;
   private readonly fetcher: typeof fetch;
@@ -63,7 +62,6 @@ export class LofiSubmitClient<TContext = unknown> {
 
   constructor(options: SubmitClientOptions<TContext>) {
     this.adapter = options.adapter;
-    this.endpointName = options.endpointName;
     this.submitUrl = options.submitUrl;
     this.internalUrl = options.internalUrl;
     const defaultFetch = fetch.bind(globalThis);

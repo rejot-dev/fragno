@@ -132,8 +132,6 @@ export class IndexedDbAdapter
 {
   private readonly dbName: string;
   private readonly endpointName: string;
-  private readonly schemas: AnySchema[];
-  private readonly localSchemas: AnySchema[];
   private readonly allSchemas: AnySchema[];
   private readonly schemaMap: Map<string, AnySchema>;
   private readonly tableMap: Map<string, Map<string, AnyTable>>;
@@ -170,8 +168,6 @@ export class IndexedDbAdapter
 
     this.dbName = options.dbName ?? `fragno_lofi_${options.endpointName}`;
     this.endpointName = options.endpointName;
-    this.schemas = [...schemaMap.values()];
-    this.localSchemas = [...localSchemaMap.values()];
     this.allSchemas = allSchemas;
     this.schemaMap = schemaMap;
     this.tableMap = tableMap;
