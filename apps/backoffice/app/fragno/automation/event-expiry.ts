@@ -17,6 +17,8 @@ import { automationFragmentSchema, type EventExpiryPass, type EventExpirySweep }
  *
  * The object starts a sweep when it starts or wakes for its hooks, once a day has passed since the
  * last one, rather than waking every scope daily: a scope nothing wakes takes no events either.
+ * Passes delete only where the `event-expiry` flag is on. A pass that finds it off does nothing,
+ * so its sweep counts as abandoned a day later, and the next wake starts one that reads it again.
  */
 const EVENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -145,26 +147,36 @@ export async function expireEvents(
     .execute();
 }
 
-export const createEventExpiryServices = (
+export function createEventExpiryServices(
   defineService: <TService>(
     service: TService & ThisType<DatabaseServiceContext<AutomationInternalHooks>>,
   ) => TService,
-) =>
-  defineService({
+) {
+  return defineService({
     /**
-     * Starts a sweep of expired events once a day has passed since the last one started. A sweep
-     * still sweeping by then was abandoned, as a pass of it failed for good, so a new one starts
-     * over; the failed pass, should it run again, no longer names the sweep and does nothing.
+     * Starts a sweep of expired events once a day has passed since the last one started, if an
+     * event has expired, so scopes with nothing to delete run no pass. A sweep still sweeping by
+     * then was abandoned, as a pass of it failed for good or found expiry turned off, so a new one
+     * starts over; the old pass, should it run again, no longer names the sweep and does nothing.
      */
     sweepExpiredEventsWhenDue({ now }: { now: Date }) {
+      const storedBefore = new Date(now.getTime() - EVENT_RETENTION_MS);
       return this.serviceTx(automationFragmentSchema)
         .retrieve((uow) =>
-          uow.findFirst("event_expiry", (b) =>
-            b.whereIndex("primary", (eb) => eb("id", "=", EVENT_EXPIRY_ID)),
-          ),
+          uow
+            .findFirst("event_expiry", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", EVENT_EXPIRY_ID)),
+            )
+            .findFirst("automation_event", (b) =>
+              b
+                .whereIndex(EVENTS_BY_STORAGE_INDEX, (eb) => eb("createdAt", "<", storedBefore))
+                .select(["id"]),
+            ),
         )
-        .mutate(({ uow, retrieveResult: [expiry] }) => {
-          if (expiry && Date.parse(expiry.sweep.sweepAt) + SWEEP_INTERVAL_MS > now.getTime()) {
+        .mutate(({ uow, retrieveResult: [expiry, expired] }) => {
+          const due =
+            !expiry || Date.parse(expiry.sweep.sweepAt) + SWEEP_INTERVAL_MS <= now.getTime();
+          if (!due || !expired) {
             return;
           }
           const first = { sweepAt: now.toISOString(), cursor: null };
@@ -184,3 +196,4 @@ export const createEventExpiryServices = (
         .build();
     },
   });
+}

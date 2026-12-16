@@ -49,6 +49,7 @@ import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
 import { appInstallationTargetScope } from "@/fragno/app-installations/contracts";
 import { requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
 import { readSavedWorkflowProgram } from "@/fragno/codemode/workflow-program";
+import { isFeatureEnabledInScope } from "@/fragno/feature-flags/feature-flags.server";
 import { piAgentActor } from "@/fragno/pi/agent/pi-agent-actor";
 import { piAgentNotificationEvent } from "@/fragno/pi/agent/pi-agent-contract";
 import { createPiManagerRuntime } from "@/fragno/pi/manager/pi-manager-runtime";
@@ -1100,6 +1101,13 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
         await replayEventFold(pass, this.handlerTx.bind(this), config.ownerScope);
       }),
       internalExpireEvents: defineHook(async function (pass: EventExpiryPass) {
+        const { ownerScope, runtime } = config;
+        if (!runtime) {
+          throw new Error("Expiring events requires Backoffice runtime services.");
+        }
+        if (!(await isFeatureEnabledInScope(runtime, ownerScope, "event-expiry"))) {
+          return;
+        }
         await expireEvents(pass, this.handlerTx.bind(this));
       }),
       internalKeepEventState: defineHook(async function (entry: EventStateEntry) {

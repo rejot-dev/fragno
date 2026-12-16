@@ -61,6 +61,8 @@ const scenarioObjects = {
   // Model calls reach the PiManager, which looks for the scope's Telegram bot.
   TELEGRAM: null,
   OTP: (input) => new OtpObject(input),
+  // A month on, Automations asks whether event expiry is on; without overrides it is off.
+  OVERRIDES: null,
   UPLOAD: (input) => new UploadObject(input),
 } satisfies LocalBackofficeObjects;
 

@@ -215,7 +215,10 @@ test("the replay keeps stored events in their states as ingestion did, and keepi
         objects: allLocalObjects,
         name: "events stored before ingestion kept their states",
         options: { sqliteDataDirectory: directory },
-        setup: ({ given }) => [given.organization.exists({ id: orgId, name: "Ada Labs" })],
+        setup: ({ given }) => [
+          given.featureFlag({ scope, key: "event-expiry", enabled: true }),
+          given.organization.exists({ id: orgId, name: "Ada Labs" }),
+        ],
         steps: ({ when, then, runner }) => [
           ...[
             agentEvent("reviewer-created", "agent.created", "reviewer", 1),

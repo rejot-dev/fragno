@@ -873,10 +873,10 @@ type AdminUsageScopeOutput = {
 type AdminFeatureFlagsGetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
 };
 type AdminFeatureFlagsGetOutput = {
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
@@ -889,12 +889,12 @@ type AdminFeatureFlagsGetOutput = {
 type AdminFeatureFlagsSetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
   /** on or off */
   value: "on" | "off";
 };
 type AdminFeatureFlagsSetOutput = {
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
@@ -907,10 +907,10 @@ type AdminFeatureFlagsSetOutput = {
 type AdminFeatureFlagsClearInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
 };
 type AdminFeatureFlagsClearOutput = {
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
@@ -925,7 +925,7 @@ type AdminFeatureFlagsListInput = {
   scope: string;
 };
 type AdminFeatureFlagsListOutput = {
-  key: "organization-access-summary" | "scope-probe";
+  key: "event-expiry" | "organization-access-summary" | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;

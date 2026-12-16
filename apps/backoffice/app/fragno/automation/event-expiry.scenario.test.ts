@@ -19,12 +19,14 @@ import {
 
 import { AuthObject } from "../../../workers/auth-object";
 import { AutomationsObject } from "../../../workers/automations-object";
+import { OverridesObject } from "../../../workers/overrides-object";
 import { UploadObject } from "../../../workers/upload-object";
 
 const scenarioObjects = {
   API: null,
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
   AUTOMATIONS: (input) => new AutomationsObject(input),
+  OVERRIDES: (input) => new OverridesObject(input),
   UPLOAD: (input) => new UploadObject(input),
 } satisfies LocalBackofficeObjects;
 
@@ -121,7 +123,10 @@ test("events expire 30 days after they were stored, with their routes and sync h
     defineBackofficeScenario({
       objects: scenarioObjects,
       name: "GitHub pushes expire",
-      setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
+      setup: ({ given }) => [
+        given.featureFlag({ scope: orgScope, key: "event-expiry", enabled: true }),
+        given.organization.exists({ id: "org-1", name: "Ada Labs" }),
+      ],
       steps: ({ when, then, runner }) => [
         when.router.createRoute({
           orgId: "org-1",
@@ -198,7 +203,37 @@ test("events expire 30 days after they were stored, with their routes and sync h
   );
 });
 
-/** Runs `use` on the organization's Automations database, which alone shows a sweep's progress. */
+test("events expire only where the event-expiry flag is on", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "GitHub pushes expire once the flag is on",
+      setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
+      steps: ({ given, when, then }) => [
+        when.automation.ingestEvent(firstPush),
+        when.time.advance("31 days"),
+        when.automation.ingestEvent(nextPush),
+        then.assert("with the flag off, the first push outlives its expiry", async (ctx) => {
+          const { events } = await stored(ctx);
+          expect(events.map(({ rootEventId }) => rootEventId)).toEqual([firstPush.id, nextPush.id]);
+        }),
+        given.featureFlag({ scope: orgScope, key: "event-expiry", enabled: true }),
+        when.time.advance("1 day"),
+        when.automation.ingestEvent(latePush),
+        then.assert("within a day of the flag turning on, it expires", async (ctx) => {
+          const { events } = await stored(ctx);
+          expect(events.map(({ rootEventId }) => rootEventId)).toEqual([latePush.id, nextPush.id]);
+        }),
+        then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
+      ],
+    }),
+  );
+});
+
+/**
+ * Runs `use` on the organization's Automations database: the one that stores events, or has swept
+ * them all.
+ */
 async function withAutomationsDatabase<T>(
   directory: string,
   use: (database: Database.Database) => T,
@@ -210,7 +245,13 @@ async function withAutomationsDatabase<T>(
     }
     const database = new Database(path.join(directory, file));
     try {
-      if (database.prepare(`SELECT 1 FROM "event_expiry_automations"`).get()) {
+      const used = database
+        .prepare(
+          `SELECT 1 FROM "automation_event_automations"
+           UNION ALL SELECT 1 FROM "event_expiry_automations"`,
+        )
+        .get();
+      if (used) {
         results.push(use(database));
       }
     } finally {
@@ -245,19 +286,25 @@ test("a sweep abandoned when its pass failed for good gives way to the next", as
         objects: scenarioObjects,
         name: "an abandoned sweep",
         options: { sqliteDataDirectory: directory },
-        setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
+        setup: ({ given }) => [
+          given.featureFlag({ scope: orgScope, key: "event-expiry", enabled: true }),
+          given.organization.exists({ id: "org-1", name: "Ada Labs" }),
+        ],
         steps: ({ when, then }) => [
           when.automation.ingestEvent(firstPush),
           then.assert("a pass of the sweep fails for good, leaving it sweeping", async () => {
             assert.equal(await storedCount(directory, firstPush.id), 1);
             await withAutomationsDatabase(directory, (database) => {
-              const { sweep } = database
-                .prepare(`SELECT "sweep" FROM "event_expiry_automations"`)
-                .get() as { sweep: string };
-              const { sweepAt } = JSON.parse(sweep) as { sweepAt: string };
               database
-                .prepare(`UPDATE "event_expiry_automations" SET "sweep" = ?`)
-                .run(JSON.stringify({ status: "sweeping", sweepAt, cursor: null }));
+                .prepare(`INSERT INTO "event_expiry_automations" ("id", "sweep") VALUES (?, ?)`)
+                .run(
+                  "stored-events",
+                  JSON.stringify({
+                    status: "sweeping",
+                    sweepAt: new Date().toISOString(),
+                    cursor: null,
+                  }),
+                );
             });
           }),
           when.time.advance("31 days"),

@@ -12,6 +12,11 @@ function featureFlag(input: { description: string; default: boolean }) {
 }
 
 export const featureFlagDefinitions = {
+  "event-expiry": featureFlag({
+    description:
+      "Delete events 30 days after they were stored, with the route dispatches they matched and their sync history.",
+    default: false,
+  }),
   "organization-access-summary": featureFlag({
     description: "Show the organization access summary on the organization overview.",
     default: true,
