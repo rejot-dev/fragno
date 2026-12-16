@@ -15,8 +15,10 @@ concurrency: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
 
 jobs:
   canary:
+    # Squash merges title the commit "Version Packages (#123)", so match the prefix. On that commit every
+    # package holds an unpublished real version, which `changeset publish --tag canary` would publish.
     # prettier-ignore
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_commit.message != 'Version Packages' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && !startsWith(github.event.workflow_run.head_commit.message, 'Version Packages') }}
     name: Publish Canary
     runs-on: ubuntu-latest
     env:
