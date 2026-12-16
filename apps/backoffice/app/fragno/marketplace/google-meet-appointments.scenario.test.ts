@@ -18,6 +18,8 @@ import {
   createBackofficeUserExecution,
 } from "@/backoffice-runtime/context";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
+import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
+import { createWorkflowsRouteCaller } from "@/fragno/automation/route-callers";
 import {
   backofficeFiles,
   defineBackofficeScenario,
@@ -143,6 +145,7 @@ function connectableGoogleCalendar(gateway: TestGateway) {
   let created = 0;
   let version = 0;
   let loseNextCreateAnswer = true;
+  let refuseNextInvite = false;
   const notFound = { providerStatus: 404 };
 
   function save(event: Omit<CalendarEvent, "etag">) {
@@ -235,6 +238,10 @@ function connectableGoogleCalendar(gateway: TestGateway) {
       if (!event) {
         return notFound;
       }
+      if (refuseNextInvite && input.sendUpdates === "all") {
+        refuseNextInvite = false;
+        return { providerStatus: 400 };
+      }
       return { output: save({ ...event, ...patch }) };
     },
     delete_event(input) {
@@ -290,6 +297,10 @@ function connectableGoogleCalendar(gateway: TestGateway) {
     all: () => [...events.values()],
     confirmed: () => [...events.values()].filter((event) => event.status === "confirmed"),
     event: (calendarEventId: string) => events.get(calendarEventId),
+    /** Google refuses the next invitation, which no retry of the step changes. */
+    refuseNextInvite: () => {
+      refuseNextInvite = true;
+    },
   };
 }
 
@@ -975,6 +986,84 @@ test("visitors book free slots on the booking site, one upcoming call per email"
             .toMatchObject({ outcome: "booked", startsAt: ctx.vars.slots[0] });
           const adas = google.confirmed().filter((event) => event.summary.includes("Ada"));
           expect(adas.map((event) => event.attendees)).toEqual([[{ email: "Ada@Example.com" }]]);
+        }),
+        then.assert("Erin books a call, and Google refuses her invitation", async (ctx) => {
+          google.refuseNextInvite();
+          const free = (await visit(ctx, "/api/slots")).json?.slots ?? [];
+          const startsAt = free.find((slot) => !ctx.vars.slots.includes(slot));
+          assert(startsAt !== undefined);
+          ctx.vars.slots = [startsAt];
+          ctx.vars.requests = await askAtOnce(ctx, [
+            [visitor("Erin", "erin@example.com"), startsAt],
+          ]);
+        }),
+        runner.drain(),
+        when.time.advance("10 seconds"),
+        runner.drain(),
+        then.assert("the run fails and keeps its claim on the slot", async (ctx) => {
+          await expect
+            .poll(() => statusOf(ctx, ctx.vars.requests[0]!))
+            .toMatchObject({ outcome: "failed" });
+          const erins = google.confirmed().filter((event) => event.summary.includes("Erin"));
+          expect(erins.map((event) => event.attendees)).toEqual([undefined]);
+        }),
+        then.assert("the owner restarts the failed run", async (ctx) => {
+          const response = await createWorkflowsRouteCaller({
+            object: ctx.runtime.objects.automations.for(OWNER),
+            context: {
+              execution: createBackofficeUserExecution({ scope: OWNER, userId: OWNER.userId }),
+              propagationContext: null,
+            },
+          })("POST", "/:workflowName/instances/:instanceId/restart", {
+            pathParams: {
+              workflowName: CODEMODE_WORKFLOW,
+              instanceId: `google-meet-booking-${ctx.vars.requests[0]}`,
+            },
+          });
+          assert(response.type === "json", JSON.stringify(response));
+        }),
+        runner.drain(),
+        when.time.advance("10 seconds"),
+        runner.drain(),
+        then.assert("the restarted run books the event it had claimed", async (ctx) => {
+          await expect
+            .poll(() => statusOf(ctx, ctx.vars.requests[0]!))
+            .toMatchObject({ outcome: "booked", startsAt: ctx.vars.slots[0] });
+          const erins = google.all().filter((event) => event.summary.includes("Erin"));
+          expect(erins.map(({ status, attendees }) => ({ status, attendees }))).toEqual([
+            { status: "confirmed", attendees: [{ email: "erin@example.com" }] },
+          ]);
+          const claims = await ctx.runCodemode({
+            scope: OWNER,
+            code: `async () => await store.list({ prefix: "google-meet/booking/claims/", limit: 50 })`,
+          });
+          expect(claims.result).toEqual([]);
+        }),
+        then.assert(
+          "the owner asks for a week's notice, and Frank asks for a slot the page still offers",
+          async (ctx) => {
+            await ctx.runCodemode({
+              scope: OWNER,
+              code: `async () => {
+                const hours = JSON.parse((await store.get({ key: "google-meet/booking/hours" })).value);
+                await store.set({ key: "google-meet/booking/hours", value: JSON.stringify({ ...hours, noticeHours: 7 * 24 }) });
+              }`,
+            });
+            // Without a refresh, the page still offers the slots it was last told.
+            const free = (await visit(ctx, "/api/slots")).json?.slots ?? [];
+            const startsAt = free.find((slot) => !ctx.vars.slots.includes(slot));
+            assert(startsAt !== undefined);
+            ctx.vars.requests = await askAtOnce(ctx, [
+              [visitor("Frank", "frank@example.com"), startsAt],
+            ]);
+          },
+        ),
+        runner.drain(),
+        then.assert("the booking workflow refuses a slot within the notice", async (ctx) => {
+          await expect
+            .poll(() => statusOf(ctx, ctx.vars.requests[0]!))
+            .toEqual({ outcome: "slot_taken" });
+          expect(google.all().filter((event) => event.summary.includes("Frank"))).toEqual([]);
         }),
       ],
     };

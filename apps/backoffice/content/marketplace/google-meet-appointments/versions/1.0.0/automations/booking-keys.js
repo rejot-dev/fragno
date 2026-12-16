@@ -10,6 +10,13 @@ export const BOOKING_HOURS_KEY = "google-meet/booking/hours";
 export const BOOKING_EMAIL_KEY_PREFIX = "google-meet/booking/emails/";
 
 /**
+ * Each booking run's claim on its slot, by request ID, holding the slot's start: written before the
+ * run creates its calendar event, so a rerun or a restart finds that event instead of creating
+ * another. A run that answers removes it; the sync removes those whose slot has started.
+ */
+export const BOOKING_CLAIM_KEY_PREFIX = "google-meet/booking/claims/";
+
+/**
  * The source of what the workflows tell the booking site: the package's own, which only its
  * installation's routes may fire, so nothing else in the workspace can show the page other slots
  * or answers. The site reads each type's latest event per key from the workspace's event state,
@@ -18,7 +25,10 @@ export const BOOKING_EMAIL_KEY_PREFIX = "google-meet/booking/emails/";
  */
 export const BOOKING_EVENT_SOURCE = "package:system#google-meet-appointments";
 
-/** The free slots the sync found, as `{ calendarId, timeZone, slotMinutes, slots: startsAt[] }`. */
+/**
+ * The free slots the sync found, as `{ calendarId, timeZone, slotMinutes, noticeHours, slots:
+ * startsAt[] }`; the site applies the notice again when asked, as the slots age for an hour.
+ */
 export const SLOTS_PUBLISHED = "booking.slots_published";
 
 /** A start the booking workflow booked since the slots were published, as `{ startsAt }`. */

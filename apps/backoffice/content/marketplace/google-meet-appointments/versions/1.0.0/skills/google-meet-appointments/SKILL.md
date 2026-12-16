@@ -238,7 +238,9 @@ and the visitor is invited; each email address holds one upcoming booking at a t
    Building again after changing `site.json` keeps the same address.
 
 4. **Give the person the snippet** for their website, with the site's `url`. It adds a button that
-   opens the page in a popup:
+   opens the page in a popup. The popup's own bar holds the close button, because the page inside
+   has none, and on a phone the popup fills the screen and Escape doesn't reach the website once the
+   visitor is in the form:
 
    ```html
    <button type="button" id="book-a-call">Book a call</button>
@@ -255,16 +257,32 @@ and the visitor is invited; each email address holds one upcoming booking at a t
          overlay = document.createElement("div");
          overlay.style.cssText =
            "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.55)";
+         const panel = document.createElement("div");
+         panel.setAttribute("role", "dialog");
+         panel.setAttribute("aria-label", "Book a call");
+         panel.style.cssText =
+           "display:flex;flex-direction:column;width:min(480px,100vw);height:min(720px,100dvh);overflow:hidden;border-radius:12px;background:#fff";
+         const bar = document.createElement("div");
+         bar.style.cssText =
+           "display:flex;flex:none;justify-content:flex-end;padding:8px;border-bottom:1px solid #e5e7eb";
+         const closeButton = document.createElement("button");
+         closeButton.type = "button";
+         closeButton.textContent = "Close";
+         closeButton.style.cssText =
+           "min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#f1f5f9;font:inherit;cursor:pointer";
+         closeButton.addEventListener("click", close);
+         bar.append(closeButton);
          const frame = document.createElement("iframe");
          frame.src = url;
          frame.title = "Book a call";
-         frame.style.cssText =
-           "width:min(480px,100vw);height:min(720px,100vh);border:0;border-radius:12px;background:#fff";
-         overlay.append(frame);
+         frame.style.cssText = "flex:1;width:100%;border:0";
+         panel.append(bar, frame);
+         overlay.append(panel);
          overlay.addEventListener("click", (event) => {
            if (event.target === overlay) close();
          });
          document.body.append(overlay);
+         closeButton.focus();
        });
        document.addEventListener("keydown", (event) => {
          if (event.key === "Escape") close();

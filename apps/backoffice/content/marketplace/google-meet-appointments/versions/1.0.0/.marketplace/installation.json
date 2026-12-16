@@ -335,6 +335,10 @@
             "type": "integer",
             "minimum": 1
           },
+          "noticeHours": {
+            "type": "integer",
+            "minimum": 0
+          },
           "slots": {
             "type": "array",
             "items": {
@@ -342,13 +346,14 @@
             }
           }
         },
-        "required": ["calendarId", "timeZone", "slotMinutes", "slots"],
+        "required": ["calendarId", "timeZone", "slotMinutes", "noticeHours", "slots"],
         "additionalProperties": false
       },
       "example": {
         "calendarId": "primary",
         "timeZone": "Europe/Amsterdam",
         "slotMinutes": 30,
+        "noticeHours": 12,
         "slots": [1799830800000, 1799832600000]
       },
       "keyPath": "$.calendarId",

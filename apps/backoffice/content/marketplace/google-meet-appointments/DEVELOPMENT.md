@@ -122,11 +122,11 @@ are refused unless a route the listing's installation keeps in the workspace fir
 other route may reclassify events into it, so nothing else in the workspace can show the page other
 slots or answers. `event_state` keeps each type's latest event per key.
 
-| Type                      | Key          | Payload                                             | Fired by                                    |
-| ------------------------- | ------------ | --------------------------------------------------- | ------------------------------------------- |
-| `booking.slots_published` | `calendarId` | `{ calendarId, timeZone, slotMinutes, slots }`      | Sync, step `publish free slots`             |
-| `booking.slot_taken`      | `startsAt`   | `{ startsAt }`                                      | Booking workflow, step `take the slot`      |
-| `booking.answered`        | `requestId`  | `{ requestId, outcome, startsAt, endsAt, meetUrl }` | Booking workflow, step `answer the visitor` |
+| Type                      | Key          | Payload                                                     | Fired by                                    |
+| ------------------------- | ------------ | ----------------------------------------------------------- | ------------------------------------------- |
+| `booking.slots_published` | `calendarId` | `{ calendarId, timeZone, slotMinutes, noticeHours, slots }` | Sync, step `publish free slots`             |
+| `booking.slot_taken`      | `startsAt`   | `{ startsAt }`                                              | Booking workflow, step `take the slot`      |
+| `booking.answered`        | `requestId`  | `{ requestId, outcome, startsAt, endsAt, meetUrl }`         | Booking workflow, step `answer the visitor` |
 
 - `slots` are start instants in milliseconds since the epoch: the opening hours' slots, from now
   plus `noticeHours` to `daysAhead` days ahead, less every slot that overlaps a busy time.
@@ -265,9 +265,11 @@ within `daysAhead` days, so they stay few (the sync reads at most 500).
 ### What the site shows between refreshes
 
 The Worker computes bookable slots on each request: the latest `slots_published`, less every start a
-`slot_taken` fired after it holds, less starts that have begun. Starts taken before the slots were
-published were busy in Google already. Dating the published slots when the sync asked Google, not
-when it fired, covers a booking made while the sync ran. So:
+`slot_taken` fired after it holds, less starts within the published `noticeHours` of now: slots
+published up to an hour ago may have come within the notice since. The booking workflow checks the
+notice again against the request's time. Starts taken before the slots were published were busy in
+Google already. Dating the published slots when the sync asked Google, not when it fired, covers a
+booking made while the sync ran. So:
 
 - **A booking on the page** hides its slot as soon as it wins, before any refresh.
 - **An event added in Google Calendar** hides its slots at the next refresh, within the hour. A
@@ -289,7 +291,8 @@ These are its only three queries:
 ```sql
 -- GET /api/slots and POST /api/bookings: the latest published slots.
 SELECT payload ->> '$.timeZone' AS timeZone,
-    payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.slots' AS slots, occurredAt
+    payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.noticeHours' AS noticeHours,
+    payload ->> '$.slots' AS slots, occurredAt
   FROM event_state
   WHERE source = ${"package:system#google-meet-appointments"} AND eventType = ${"booking.slots_published"}
   ORDER BY occurredAt DESC LIMIT 1
@@ -347,7 +350,7 @@ Every `store.set` carries `description` and `category: ["google-meet", "booking"
 events.fire({
   source: "package:system#google-meet-appointments",
   eventType: "booking.slots_published",
-  payload: { calendarId, timeZone, slotMinutes, slots },
+  payload: { calendarId, timeZone, slotMinutes, noticeHours, slots },
   idempotencyKey: `booking.slots_published:${runEventId}`,
   occurredAt: busyTimesReadAt,
 });

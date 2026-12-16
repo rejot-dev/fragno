@@ -1,5 +1,9 @@
 import { tellSite } from "./booking-events.js";
-import { BOOKING_EMAIL_KEY_PREFIX, SLOTS_PUBLISHED } from "./booking-keys.js";
+import {
+  BOOKING_CLAIM_KEY_PREFIX,
+  BOOKING_EMAIL_KEY_PREFIX,
+  SLOTS_PUBLISHED,
+} from "./booking-keys.js";
 import { currentBookingTimes, freeSlots, readBookingHours } from "./booking.js";
 import { CALENDAR_STEP_RETRIES, busyTimes } from "./google-calendar.js";
 
@@ -44,6 +48,12 @@ export default defineWorkflow({ name: "google-meet-sync-booking-slots" }, async 
         });
       }
     }
+    // A run that failed keeps its claim's mark for a restart, which is moot once the slot started.
+    for (const claim of await store.list({ prefix: BOOKING_CLAIM_KEY_PREFIX, limit: 500 })) {
+      if (Number(claim.value) <= now) {
+        await store.delete({ key: claim.key });
+      }
+    }
     return count;
   });
 
@@ -64,6 +74,7 @@ export default defineWorkflow({ name: "google-meet-sync-booking-slots" }, async 
         calendarId: hours.calendarId,
         timeZone: hours.timeZone,
         slotMinutes: hours.slotMinutes,
+        noticeHours: hours.noticeHours,
         slots,
       },
       `${SLOTS_PUBLISHED}:${event.id}`,

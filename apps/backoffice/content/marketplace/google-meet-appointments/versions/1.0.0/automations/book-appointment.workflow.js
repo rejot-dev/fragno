@@ -1,5 +1,10 @@
 import { tellSite } from "./booking-events.js";
-import { BOOKING_ANSWERED, BOOKING_EMAIL_KEY_PREFIX, SLOT_TAKEN } from "./booking-keys.js";
+import {
+  BOOKING_ANSWERED,
+  BOOKING_CLAIM_KEY_PREFIX,
+  BOOKING_EMAIL_KEY_PREFIX,
+  SLOT_TAKEN,
+} from "./booking-keys.js";
 import { readBookingHours } from "./booking.js";
 import {
   CALENDAR_STEP_RETRIES,
@@ -9,10 +14,6 @@ import {
   nonRetryable,
   withMeetLink,
 } from "./google-calendar.js";
-
-/** Marks, by request, a claim that is creating its event; the next step removes it. */
-const CLAIM_KEY_PREFIX = "google-meet/booking/claims/";
-
 /**
  * What a visitor sent through the booking site, which checked it.
  *
@@ -44,11 +45,13 @@ export default defineWorkflow({ name: "google-meet-book-appointment" }, async (e
   try {
     answer = await book(event, step, request);
   } catch (error) {
+    // The claim's mark stays: restarting the run finds the event it already created.
     await step.do("answer the visitor", async () => {
       await tellSite(
         BOOKING_ANSWERED,
         { requestId: event.id, outcome: "failed", startsAt: null, endsAt: null, meetUrl: null },
-        `${BOOKING_ANSWERED}:${event.id}`,
+        // Its own key, so a restarted run's answer isn't taken for a repeat of this one.
+        `${BOOKING_ANSWERED}:${event.id}:failed`,
         null,
       );
     });
@@ -67,6 +70,7 @@ export default defineWorkflow({ name: "google-meet-book-appointment" }, async (e
       `${BOOKING_ANSWERED}:${event.id}`,
       null,
     );
+    await store.delete({ key: `${BOOKING_CLAIM_KEY_PREFIX}${event.id}` });
   });
   return answer;
 });
@@ -87,9 +91,13 @@ async function book(event, step, request) {
       "No booking hours are set; set them with the google-meet-appointments skill.",
     );
   }
+  // The site offers slots with enough notice when it is asked, but they are published hourly.
+  if (request.startsAt < now + hours.noticeHours * 60 * 60 * 1000) {
+    return { outcome: "slot_taken" };
+  }
   const endsAt = request.startsAt + hours.slotMinutes * 60 * 1000;
 
-  const claimKey = `${CLAIM_KEY_PREFIX}${event.id}`;
+  const claimKey = `${BOOKING_CLAIM_KEY_PREFIX}${event.id}`;
   const claim = await step.do("claim the slot", CALENDAR_STEP_RETRIES, async () => {
     // A step can run again after Google created its event but before the step saved the answer.
     // Looking for that event costs a Google call, so the step first marks, in the store, that it
@@ -133,8 +141,6 @@ async function book(event, step, request) {
   const calendarEventId = /** @type {string} */ (claim.id);
 
   const outcome = await step.do("check for earlier claims", CALENDAR_STEP_RETRIES, async () => {
-    // The claim is saved, so no rerun of it needs the mark.
-    await store.delete({ key: claimKey });
     const [slot, email] = await Promise.all([
       listEvents(hours.calendarId, {
         timeMin: new Date(request.startsAt).toISOString(),

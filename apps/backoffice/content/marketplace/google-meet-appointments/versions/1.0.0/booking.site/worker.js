@@ -24,10 +24,14 @@ async function emailKeyOf(/** @type {string} */ email) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** The slots visitors may book now: the last published, less those taken since and those begun. */
+/**
+ * The slots visitors may book now: the last published, less those taken since and those within the
+ * notice the owner asks for, which slots published an hour ago may have come within.
+ */
 async function bookableSlots(/** @type {any} */ sql) {
   const [published] = await sql`SELECT payload ->> '$.timeZone' AS timeZone,
-      payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.slots' AS slots, occurredAt
+      payload ->> '$.slotMinutes' AS slotMinutes, payload ->> '$.noticeHours' AS noticeHours,
+      payload ->> '$.slots' AS slots, occurredAt
     FROM event_state
     WHERE source = ${BOOKING_EVENT_SOURCE} AND eventType = ${SLOTS_PUBLISHED}
     ORDER BY occurredAt DESC LIMIT 1`;
@@ -39,12 +43,12 @@ async function bookableSlots(/** @type {any} */ sql) {
     WHERE source = ${BOOKING_EVENT_SOURCE} AND eventType = ${SLOT_TAKEN}
       AND occurredAt > ${published.occurredAt}`;
   const booked = new Set(taken.map((/** @type {any} */ row) => Number(row.startsAt)));
-  const now = Date.now();
+  const earliest = Date.now() + Number(published.noticeHours) * 60 * 60 * 1000;
   return {
     timeZone: published.timeZone,
     slotMinutes: Number(published.slotMinutes),
     slots: JSON.parse(published.slots).filter(
-      (/** @type {number} */ startsAt) => startsAt > now && !booked.has(startsAt),
+      (/** @type {number} */ startsAt) => startsAt >= earliest && !booked.has(startsAt),
     ),
   };
 }
