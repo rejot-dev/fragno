@@ -1,16 +1,21 @@
 // Helpers for translating runner state into UOW mutations.
 
-import type { HandlerTxContext, HooksMap, IUnitOfWork, TypedUnitOfWork } from "@fragno-dev/db";
+import type { HandlerTxContext, HooksMap, IUnitOfWork } from "@fragno-dev/db";
 
 import { buildScopedInstanceRowId } from "../instance-ref";
-import { workflowsSchema } from "../schema";
+import {
+  createRun,
+  enqueueTick,
+  triggerWorkflowTerminalHook,
+  workflowsUowOf,
+  type WorkflowsUow,
+} from "../instance-writes";
 import { WORKFLOW_EVENT_ACTOR_USER } from "../system-events";
 import type {
   AnyTxResult,
   WorkflowEnqueuedHookPayload,
   WorkflowRegistryEntry,
   WorkflowStepWorkflowOperation,
-  WorkflowTerminalHookPayload,
 } from "../workflow";
 import { validateAndNormalizeWorkflowOperation } from "../workflow-operation";
 import type { RunnerMutationBuffer, WorkflowStepTxMutation } from "./state";
@@ -83,15 +88,15 @@ function stripUndefined<T extends Record<string, unknown>>(value: T): T {
  * Bigger picture: runner scheduling must be anchored to database time, not server time.
  */
 function resolveStepDraftTimes(
-  uow: TypedUnitOfWork<typeof workflowsSchema>,
+  uow: WorkflowsUow,
   draft: WorkflowStepCreateDraft,
 ): WorkflowStepCreate;
 function resolveStepDraftTimes(
-  uow: TypedUnitOfWork<typeof workflowsSchema>,
+  uow: WorkflowsUow,
   draft: WorkflowStepUpdateDraft,
 ): WorkflowStepUpdate;
 function resolveStepDraftTimes(
-  uow: TypedUnitOfWork<typeof workflowsSchema>,
+  uow: WorkflowsUow,
   draft: WorkflowStepCreateDraft | WorkflowStepUpdateDraft,
 ): WorkflowStepCreate | WorkflowStepUpdate {
   const nextRetryAt =
@@ -173,58 +178,33 @@ function applyWorkflowServiceCalls(
   calls: readonly WorkflowStepWorkflowOperation[],
   workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>,
 ) {
-  if (calls.length === 0) {
-    return;
-  }
-
-  const schemaUow = uow.forSchema(workflowsSchema);
-  const namespace = schemaUow.namespace ?? workflowsSchema.name;
-
+  const workflows = workflowsUowOf(uow);
   for (const queuedCall of calls) {
     const call = validateAndNormalizeWorkflowOperation(workflowsByName, queuedCall);
-    const instanceRef = buildScopedInstanceRowId(call.workflowName, call.instanceId);
-
-    if (call.type === "createEvent") {
-      schemaUow.create("workflow_event", {
-        id: call.eventId,
-        instanceRef,
-        actor: WORKFLOW_EVENT_ACTOR_USER,
-        type: call.eventType,
-        payload: call.payload ?? null,
-        deliveredAt: null,
-        consumedByStepKey: null,
-      });
-
-      uow.triggerHook(namespace, "onWorkflowEnqueued", {
+    if (call.type === "createInstance") {
+      createRun(workflows, {
         workflowName: call.workflowName,
         instanceId: call.instanceId,
-        instanceRef,
-        reason: "event",
-        runnerVersion: 2,
+        params: call.params,
+        remoteWorkflowName: call.remoteWorkflowName ?? null,
       });
       continue;
     }
-
-    const createdInstanceRef = schemaUow.create("workflow_instance", {
-      id: instanceRef,
-      workflowName: call.workflowName,
-      remoteWorkflowName: call.remoteWorkflowName ?? null,
-      instanceId: call.instanceId,
-      status: "active",
-      params: call.params ?? {},
-      startedAt: null,
-      completedAt: null,
-      output: null,
-      errorName: null,
-      errorMessage: null,
+    const instanceRef = buildScopedInstanceRowId(call.workflowName, call.instanceId);
+    workflows.create("workflow_event", {
+      id: call.eventId,
+      instanceRef,
+      actor: WORKFLOW_EVENT_ACTOR_USER,
+      type: call.eventType,
+      payload: call.payload ?? null,
+      deliveredAt: null,
+      consumedByStepKey: null,
     });
-
-    uow.triggerHook(namespace, "onWorkflowEnqueued", {
+    enqueueTick(workflows, {
       workflowName: call.workflowName,
       instanceId: call.instanceId,
-      instanceRef: String(createdInstanceRef),
-      reason: "create",
-      runnerVersion: 2,
+      instanceRef,
+      reason: "event",
     });
   }
 }
@@ -239,7 +219,7 @@ export function applyRunnerMutations(
   workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>,
   executionId: string,
 ) {
-  const schemaUow = uow.forSchema(workflowsSchema);
+  const schemaUow = workflowsUowOf(uow);
 
   for (const [_, draft] of mutations.stepCreates) {
     const data = resolveStepDraftTimes(schemaUow, draft);
@@ -270,9 +250,8 @@ export function applyRunnerMutations(
     );
   }
 
-  const namespace = schemaUow.namespace ?? workflowsSchema.name;
   for (const payload of mutations.stepEmissionCleanupRequests) {
-    uow.triggerHook(namespace, "onWorkflowStepEmissionsCleanup", payload);
+    schemaUow.triggerHook("onWorkflowStepEmissionsCleanup", payload);
   }
 
   for (const entry of mutations.eventUpdates.values()) {
@@ -314,7 +293,7 @@ export function applyOutcome(
   trigger: WorkflowEnqueuedHookPayload["reason"],
   mutations: RunnerMutationBuffer,
 ) {
-  const schemaUow = uow.forSchema(workflowsSchema);
+  const schemaUow = workflowsUowOf(uow);
   const outcome = resolveInterruptedTick(taskOutcome, instance);
 
   schemaUow.update("workflow_instance", instance.id, (b) => {
@@ -354,26 +333,24 @@ export function applyOutcome(
 
   if (outcome.type === "retryingTick") {
     // The retry repeats the interrupted trigger, so it runs the same kind of task.
-    uow.triggerHook(
-      schemaUow.namespace ?? workflowsSchema.name,
-      "onWorkflowEnqueued",
+    enqueueTick(
+      schemaUow,
       {
         workflowName: instance.workflowName,
         instanceId: instance.instanceId,
         instanceRef: String(instance.id),
         reason: trigger,
-        runnerVersion: 2,
       },
       { processAt: schemaUow.now().plus({ ms: outcome.delayMs }) },
     );
   } else if (outcome.type !== "suspended") {
     if (outcome.type === "completed") {
-      triggerWorkflowTerminalHook(uow, instance, {
+      triggerWorkflowTerminalHook(schemaUow, instance, {
         status: "complete",
         ...(outcome.output == null ? {} : { output: outcome.output }),
       });
     } else if (outcome.type === "errored") {
-      triggerWorkflowTerminalHook(uow, instance, {
+      triggerWorkflowTerminalHook(schemaUow, instance, {
         status: "errored",
         error: {
           name: outcome.error.name,
@@ -403,8 +380,7 @@ export function scheduleWaitingStepTicks(
   mutations: RunnerMutationBuffer,
   { continuation }: { continuation: boolean },
 ) {
-  const schemaUow = uow.forSchema(workflowsSchema);
-  const namespace = schemaUow.namespace ?? workflowsSchema.name;
+  const schemaUow = workflowsUowOf(uow);
   const scheduled = new Set<string>();
   function scheduleTick(reason: "wake" | "retry", at: { delayMs: number } | { date: Date }) {
     const key = `${reason}:${"delayMs" in at ? `+${at.delayMs}` : at.date.getTime()}`;
@@ -412,15 +388,13 @@ export function scheduleWaitingStepTicks(
       return;
     }
     scheduled.add(key);
-    uow.triggerHook(
-      namespace,
-      "onWorkflowEnqueued",
+    enqueueTick(
+      schemaUow,
       {
         workflowName: instance.workflowName,
         instanceId: instance.instanceId,
         instanceRef: String(instance.id),
         reason,
-        runnerVersion: 2,
       },
       { processAt: "delayMs" in at ? schemaUow.now().plus({ ms: at.delayMs }) : at.date },
     );
@@ -444,21 +418,4 @@ export function scheduleWaitingStepTicks(
       scheduleTick("wake", { date: draft.wakeAt });
     }
   }
-}
-
-export function triggerWorkflowTerminalHook(
-  uow: IUnitOfWork,
-  instance: WorkflowInstanceRecord,
-  terminal: Pick<WorkflowTerminalHookPayload, "status" | "output" | "error">,
-) {
-  const namespace = uow.forSchema(workflowsSchema).namespace ?? workflowsSchema.name;
-  uow.triggerHook(namespace, "onWorkflowTerminal", {
-    terminalTransitionId: uow.idempotencyKey,
-    workflowName: instance.workflowName,
-    instanceId: instance.instanceId,
-    instanceRef: String(instance.id),
-    runGeneration: instance.runGeneration,
-    params: instance.params,
-    ...terminal,
-  } satisfies WorkflowTerminalHookPayload);
 }

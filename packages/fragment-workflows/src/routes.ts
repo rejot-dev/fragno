@@ -8,17 +8,12 @@ import {
   validateWorkflowParams,
   workflowsFragmentDefinition,
 } from "./definition";
-import { buildScopedInstanceRowId } from "./instance-ref";
-import { pendingWaitEventTypes } from "./pending-waits";
 import { workflowsSchema } from "./schema";
 import {
-  isTerminalStatus,
-  WorkflowFailedStepNotRetryableError,
-  WorkflowInstanceNotErroredError,
   WorkflowParamsInvalidError,
-  type InstanceStatus,
+  WorkflowServiceError,
   type WorkflowInstanceStatus,
-  type WorkflowsRegistry,
+  type WorkflowServiceErrorCode,
 } from "./workflow";
 
 const identifierSchema = z
@@ -222,139 +217,73 @@ const retryFailedStepOutputSchema = z.object({
   }),
 });
 
-type ErrorResponder<Code extends string = string> = (
-  details: { message: string; code: Code },
+type ErrorResponder = (
+  details: { message: string; code: string },
   initOrStatus?: unknown,
   headers?: HeadersInit,
 ) => Response;
 
-const getWorkflowNames = (registry: WorkflowsRegistry | undefined) =>
-  Object.values(registry ?? {}).map((entry) => entry.name);
+/** How a route answers each service error: its status, and what it says. */
+const SERVICE_ERRORS = {
+  WORKFLOW_NOT_FOUND: [404, "Workflow not found"],
+  INSTANCE_NOT_FOUND: [404, "Instance not found"],
+  INSTANCE_TERMINAL: [409, "Instance is terminal"],
+  EVENT_ID_CONFLICT: [409, "Event id belongs to another instance"],
+  INSTANCE_NOT_ERRORED: [409, "Instance is not errored"],
+  FAILED_STEP_NOT_RETRYABLE: [409, "The failed top-level step cannot be retried"],
+  WORKFLOW_REMOTE_HOST_INVALID: [400, "Workflow is not a remote workflow host"],
+  WORKFLOW_REMOTE_NAME_REQUIRED: [400, "Remote workflow name is required"],
+  WORKFLOW_PARAMS_INVALID: [400, "Invalid workflow params"],
+} as const satisfies Record<WorkflowServiceErrorCode, readonly [status: number, message: string]>;
 
-const parseCursor = (cursorParam: string | undefined) => {
-  if (!cursorParam) {
-    return undefined;
+/** Runs a route's work, answering service errors by their codes; any other error propagates. */
+async function answering(error: unknown, run: () => Promise<Response>): Promise<Response> {
+  const respond = error as ErrorResponder;
+  try {
+    return await run();
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      return respond(
+        { message: "Instance already exists", code: "INSTANCE_ID_ALREADY_EXISTS" },
+        409,
+      );
+    }
+    if (!(err instanceof WorkflowServiceError)) {
+      throw err;
+    }
+    // `instanceof` narrows to the class with `any` for its code.
+    const code: WorkflowServiceErrorCode = err.code;
+    const [status, message] = SERVICE_ERRORS[code];
+    return respond({ message, code }, status);
   }
-  return decodeCursor(cursorParam);
-};
+}
 
-const resolveInstanceStatus = (status: string): InstanceStatus["status"] => {
-  const parsed = instanceStatusSchema.safeParse(status);
-  if (!parsed.success) {
-    throw new Error(`INSTANCE_STATUS_INVALID:${status}`);
+/** As `answering`, for a route of one instance, whose ID must be valid. */
+async function answeringForInstance(
+  instanceId: string,
+  error: unknown,
+  run: () => Promise<Response>,
+): Promise<Response> {
+  if (!identifierSchema.safeParse(instanceId).success) {
+    return (error as ErrorResponder)(
+      { message: "Invalid identifier", code: "INVALID_INSTANCE_ID" },
+      400,
+    );
   }
-  return parsed.data;
-};
+  return await answering(error, run);
+}
 
 export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).create(
-  ({ services, config, defineRoute }) => {
-    const assertIdentifier = <Code extends string>(
-      value: string,
-      code: Code,
-      error: ErrorResponder<Code>,
-    ) => {
-      if (!identifierSchema.safeParse(value).success) {
-        return error({ message: "Invalid identifier", code }, 400);
-      }
-      return undefined;
-    };
-
-    const assertEventType = <Code extends string>(
-      value: string,
-      code: Code,
-      error: ErrorResponder<Code>,
-    ) => {
-      if (!eventTypeSchema.safeParse(value).success) {
-        return error({ message: "Invalid event type", code }, 400);
-      }
-      return undefined;
-    };
-
-    const handleServiceError = <Code extends string>(err: unknown, error: ErrorResponder<Code>) => {
-      if (!(err instanceof Error)) {
-        throw err;
-      }
-
-      if (err.message === "WORKFLOW_NOT_FOUND") {
-        return error({ message: "Workflow not found", code: "WORKFLOW_NOT_FOUND" as Code }, 404);
-      }
-
-      if (err.message === "INSTANCE_NOT_FOUND") {
-        return error({ message: "Instance not found", code: "INSTANCE_NOT_FOUND" as Code }, 404);
-      }
-
-      if (err.message === "INSTANCE_TERMINAL") {
-        return error({ message: "Instance is terminal", code: "INSTANCE_TERMINAL" as Code }, 409);
-      }
-
-      if (err.message === "EVENT_ID_CONFLICT") {
-        return error(
-          { message: "Event id belongs to another instance", code: "EVENT_ID_CONFLICT" as Code },
-          409,
-        );
-      }
-
-      if (err instanceof WorkflowInstanceNotErroredError) {
-        return error({ message: "Instance is not errored", code: err.code as Code }, 409);
-      }
-
-      if (err instanceof WorkflowFailedStepNotRetryableError) {
-        return error(
-          {
-            message: "The failed top-level step cannot be retried",
-            code: err.code as Code,
-          },
-          409,
-        );
-      }
-
-      if (isUniqueConstraintError(err)) {
-        return error(
-          { message: "Instance already exists", code: "INSTANCE_ID_ALREADY_EXISTS" as Code },
-          409,
-        );
-      }
-
-      if (err.message === "WORKFLOW_REMOTE_HOST_INVALID") {
-        return error(
-          {
-            message: "Workflow is not a remote workflow host",
-            code: "WORKFLOW_REMOTE_HOST_INVALID" as Code,
-          },
-          400,
-        );
-      }
-
-      if (err.message === "WORKFLOW_REMOTE_NAME_REQUIRED") {
-        return error(
-          {
-            message: "Remote workflow name is required",
-            code: "WORKFLOW_REMOTE_NAME_REQUIRED" as Code,
-          },
-          400,
-        );
-      }
-
-      if (err.message === "WORKFLOW_PARAMS_INVALID") {
-        return error(
-          { message: "Invalid workflow params", code: "WORKFLOW_PARAMS_INVALID" as Code },
-          400,
-        );
-      }
-
-      throw err;
-    };
-
-    const workflowsByName = new Map(
-      Object.values(config.workflows ?? {}).map((workflow) => [workflow.name, workflow]),
-    );
+  ({ services, config, deps, defineRoute }) => {
     /**
      * Validates the params of the runs a route is asked to create, and prepares them as the
      * integrator asks; see `prepareCreationParams`.
      */
     const prepareCreation = async (workflowName: string, params: readonly unknown[]) => {
       const validated = await Promise.all(
-        params.map((runParams) => validateWorkflowParams(workflowsByName, workflowName, runParams)),
+        params.map((runParams) =>
+          validateWorkflowParams(deps.workflowsByName, workflowName, runParams),
+        ),
       );
       const prepared = config.prepareCreationParams?.(workflowName, validated) ?? {
         params: validated,
@@ -376,8 +305,7 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           workflows: z.array(z.object({ name: z.string() })),
         }),
         handler: async (_context, { json }) => {
-          const workflows = getWorkflowNames(config.workflows).map((name) => ({ name }));
-          return json({ workflows });
+          return json({ workflows: Array.from(deps.workflowsByName.keys(), (name) => ({ name })) });
         },
       }),
       defineRoute({
@@ -396,11 +324,7 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           nextCursor: z.string().optional(),
           hasNextPage: z.boolean(),
         }),
-        handler: async function (context, { json, error }) {
-          const { pathParams, query } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-
+        handler: async function ({ pathParams, query }, { json, error }) {
           const params = listInstancesQuerySchema.parse({
             status: query.get("status") || undefined,
             remoteWorkflowName: query.get("remoteWorkflowName") || undefined,
@@ -408,18 +332,18 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
             cursor: query.get("cursor") || undefined,
           });
 
-          let cursor: ReturnType<typeof parseCursor>;
+          let cursor: ReturnType<typeof decodeCursor> | undefined;
           try {
-            cursor = parseCursor(params.cursor);
+            cursor = params.cursor ? decodeCursor(params.cursor) : undefined;
           } catch {
-            return errorResponder({ message: "Invalid cursor", code: "INVALID_CURSOR" }, 400);
+            return error({ message: "Invalid cursor", code: "INVALID_CURSOR" }, 400);
           }
 
-          try {
+          return await answering(error, async () => {
             const result = await this.handlerTx()
               .withServiceCalls(() => [
                 services.listInstances({
-                  workflowName,
+                  workflowName: pathParams.workflowName,
                   remoteWorkflowName: params.remoteWorkflowName,
                   status: params.status,
                   pageSize: params.pageSize,
@@ -434,9 +358,7 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
               nextCursor: result.cursor?.encode(),
               hasNextPage: result.hasNextPage,
             });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -449,47 +371,36 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
         }),
         errorCodes: [
           "WORKFLOW_NOT_FOUND",
-          "INVALID_INSTANCE_ID",
           "INSTANCE_ID_ALREADY_EXISTS",
           "WORKFLOW_PARAMS_INVALID",
           "WORKFLOW_REMOTE_HOST_INVALID",
           "WORKFLOW_REMOTE_NAME_REQUIRED",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams, input } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
+        handler: async function ({ pathParams, input }, { json, error }) {
+          const { workflowName } = pathParams;
           const payload = await input.valid();
 
-          if (payload.id) {
-            const idError = assertIdentifier(payload.id, "INVALID_INSTANCE_ID", errorResponder);
-            if (idError) {
-              return idError;
-            }
-          }
-
-          try {
+          return await answering(error, async () => {
             const creation = await prepareCreation(workflowName, [payload.params]);
-            const [params] = creation.params;
-            if (!payload.id) {
-              const result = await this.handlerTx()
-                .withServiceCalls(
-                  () =>
-                    [
-                      services.createInstance(workflowName, {
-                        params,
-                        remoteWorkflowName: payload.remoteWorkflowName,
-                      }),
-                      ...creation.serviceCalls(),
-                    ] as const,
-                )
-                .transform(({ serviceResult: [createdInstance] }) => createdInstance)
-                .execute();
-
-              return json(result);
+            const serviceCalls = () =>
+              [
+                services.createInstance(workflowName, {
+                  id: payload.id,
+                  params: creation.params[0],
+                  remoteWorkflowName: payload.remoteWorkflowName,
+                }),
+                ...creation.serviceCalls(),
+              ] as const;
+            const requestedInstanceId = payload.id;
+            if (!requestedInstanceId) {
+              return json(
+                await this.handlerTx()
+                  .withServiceCalls(serviceCalls)
+                  .transform(({ serviceResult: [created] }) => created)
+                  .execute(),
+              );
             }
 
-            const requestedInstanceId = payload.id;
             const result = await this.handlerTx()
               .retrieve(({ forSchema }) =>
                 forSchema(workflowsSchema).findFirst("workflow_instance", (b) =>
@@ -501,35 +412,20 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
                   ),
                 ),
               )
-              .earlyReturn(({ retrieveResult: [existingInstance], control }) => {
-                if (!existingInstance) {
-                  return control.continue();
-                }
-
-                return control.return({
-                  id: existingInstance.instanceId,
-                  details: buildInstanceStatus(existingInstance),
-                });
-              })
-              // Returning early skips the service calls' writes too.
-              .withServiceCalls(
-                () =>
-                  [
-                    services.createInstance(workflowName, {
-                      id: requestedInstanceId,
-                      params,
-                      remoteWorkflowName: payload.remoteWorkflowName,
-                    }),
-                    ...creation.serviceCalls(),
-                  ] as const,
+              .earlyReturn(({ retrieveResult: [existingInstance], control }) =>
+                existingInstance
+                  ? control.return({
+                      id: existingInstance.instanceId,
+                      details: buildInstanceStatus(existingInstance),
+                    })
+                  : control.continue(),
               )
-              .transform(({ serviceResult: [createdInstance] }) => createdInstance)
+              // Returning early skips the service calls' writes too.
+              .withServiceCalls(serviceCalls)
+              .transform(({ serviceResult: [created] }) => created)
               .execute();
-
             return json(result);
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -544,17 +440,9 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           "WORKFLOW_REMOTE_HOST_INVALID",
           "WORKFLOW_REMOTE_NAME_REQUIRED",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams, input } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
+        handler: async function ({ pathParams, input }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
             const payload = await input.valid();
             // A run that exists keeps its params, so only a missing run needs them valid.
             const creation = await prepareCreation(workflowName, [payload.create.params]).then(
@@ -566,10 +454,6 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
                 return { valid: false as const, rejection };
               },
             );
-            const create = {
-              params: creation.valid ? creation.params[0] : payload.create.params,
-              remoteWorkflowName: payload.create.remoteWorkflowName,
-            };
             const statuses = payload.restart.precondition.status.in as [
               WorkflowInstanceStatus,
               ...WorkflowInstanceStatus[],
@@ -595,7 +479,10 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
                   [
                     services.restartOrCreateInstance(workflowName, {
                       id: instanceId,
-                      create,
+                      create: {
+                        params: creation.valid ? creation.params[0] : payload.create.params,
+                        remoteWorkflowName: payload.create.remoteWorkflowName,
+                      },
                       restart: {
                         precondition: {
                           status: { in: statuses },
@@ -610,11 +497,8 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
               )
               .transform(({ serviceResult: [restartOrCreateResult] }) => restartOrCreateResult)
               .execute();
-
             return json(result);
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -631,34 +515,23 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
         }),
         errorCodes: [
           "WORKFLOW_NOT_FOUND",
-          "INVALID_INSTANCE_ID",
           "WORKFLOW_PARAMS_INVALID",
           "WORKFLOW_REMOTE_HOST_INVALID",
           "WORKFLOW_REMOTE_NAME_REQUIRED",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams, input } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
+        handler: async function ({ pathParams, input }, { json, error }) {
+          const { workflowName } = pathParams;
           const payload = await input.valid();
-
-          for (const instance of payload.instances) {
-            const idError = assertIdentifier(instance.id, "INVALID_INSTANCE_ID", errorResponder);
-            if (idError) {
-              return idError;
-            }
-          }
-
           if (payload.instances.length === 0) {
             return json({ instances: [] });
           }
 
-          try {
+          return await answering(error, async () => {
             const creation = await prepareCreation(
               workflowName,
               payload.instances.map((instance) => instance.params),
             );
-            const result = await this.handlerTx()
+            const instances = await this.handlerTx()
               .withServiceCalls(
                 () =>
                   [
@@ -673,13 +546,10 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
                     ...creation.serviceCalls(),
                   ] as const,
               )
-              .transform(({ serviceResult: [result] }) => result)
+              .transform(({ serviceResult: [created] }) => created)
               .execute();
-
-            return json({ instances: result });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+            return json({ instances });
+          });
         },
       }),
       defineRoute({
@@ -693,111 +563,15 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           waitingFor: z.array(z.string()),
         }),
         errorCodes: ["WORKFLOW_NOT_FOUND", "INVALID_INSTANCE_ID", "INSTANCE_NOT_FOUND"],
-        handler: async function (context, { json, error }) {
-          const { pathParams } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
-            const { details, meta, currentStep, waitingFor } = await this.handlerTx()
-              .retrieve(({ forSchema }) =>
-                forSchema(workflowsSchema)
-                  .findFirst("workflow_instance", (b) =>
-                    b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                      eb.and(
-                        eb("workflowName", "=", workflowName),
-                        eb("instanceId", "=", instanceId),
-                      ),
-                    ),
-                  )
-                  .find("workflow_step", (b) =>
-                    b
-                      .whereIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
-                        eb("instanceRef", "=", buildScopedInstanceRowId(workflowName, instanceId)),
-                      )
-                      .orderByIndex("idx_workflow_step_instanceRef_createdAt", "asc"),
-                  )
-                  .find("workflow_event", (b) =>
-                    b
-                      .whereIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
-                        eb("instanceRef", "=", buildScopedInstanceRowId(workflowName, instanceId)),
-                      )
-                      .orderByIndex("idx_workflow_event_instanceRef_createdAt", "asc"),
-                  ),
-              )
-              .transformRetrieve(([instance, steps, events]) => {
-                if (!instance) {
-                  throw new Error("INSTANCE_NOT_FOUND");
-                }
-
-                const status = resolveInstanceStatus(instance.status);
-                const error =
-                  instance.errorName || instance.errorMessage
-                    ? {
-                        name: instance.errorName ?? "Error",
-                        message: instance.errorMessage ?? "",
-                      }
-                    : undefined;
-                const details = {
-                  status,
-                  runGeneration: instance.runGeneration,
-                  error,
-                  output: instance.output ?? undefined,
-                };
-                const meta = {
-                  workflowName: instance.workflowName,
-                  remoteWorkflowName: instance.remoteWorkflowName ?? undefined,
-                  runGeneration: instance.runGeneration,
-                  params: instance.params ?? {},
-                  createdAt: instance.createdAt,
-                  updatedAt: instance.updatedAt,
-                  startedAt: instance.startedAt,
-                  completedAt: instance.completedAt,
-                };
-
-                const latestStep = steps.at(-1);
-                const currentStep = latestStep
-                  ? {
-                      stepKey: latestStep.stepKey,
-                      parentStepKey: latestStep.parentStepKey,
-                      depth: latestStep.depth,
-                      name: latestStep.name,
-                      type: latestStep.type,
-                      status: latestStep.status,
-                      attempts: latestStep.attempts,
-                      maxAttempts: latestStep.maxAttempts,
-                      timeoutMs: latestStep.timeoutMs,
-                      nextRetryAt: latestStep.nextRetryAt,
-                      wakeAt: latestStep.wakeAt,
-                      waitEventType: latestStep.waitEventType,
-                      error:
-                        latestStep.errorName || latestStep.errorMessage
-                          ? {
-                              name: latestStep.errorName ?? "Error",
-                              message: latestStep.errorMessage ?? "",
-                            }
-                          : undefined,
-                    }
-                  : undefined;
-
-                // A finished run's leftover waits, such as a lost race's, take no events.
-                const waitingFor = isTerminalStatus(status)
-                  ? []
-                  : pendingWaitEventTypes({ steps, events });
-
-                return { details, meta, currentStep, waitingFor };
-              })
+        handler: async function ({ pathParams }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
+            const instance = await this.handlerTx()
+              .withServiceCalls(() => [services.getInstance(workflowName, instanceId)])
+              .transform(({ serviceResult: [result] }) => result)
               .execute();
-
-            return json({ id: instanceId, details, meta: { ...meta, currentStep }, waitingFor });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+            return json(instance);
+          });
         },
       }),
       defineRoute({
@@ -809,36 +583,15 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           emissions: z.array(historyEmissionSchema),
         }),
         errorCodes: ["WORKFLOW_NOT_FOUND", "INVALID_INSTANCE_ID", "INSTANCE_NOT_FOUND"],
-        handler: async function (context, { json, error }) {
-          const { pathParams } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
-            const result = await this.handlerTx()
-              .withServiceCalls(() => [
-                services.listHistory({
-                  workflowName,
-                  instanceId,
-                }),
-              ])
+        handler: async function ({ pathParams }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
+            const history = await this.handlerTx()
+              .withServiceCalls(() => [services.listHistory({ workflowName, instanceId })])
               .transform(({ serviceResult: [result] }) => result)
               .execute();
-
-            return json({
-              steps: result.steps,
-              events: result.events,
-              emissions: result.emissions,
-            });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+            return json(history);
+          });
         },
       }),
       defineRoute({
@@ -853,31 +606,18 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           "INSTANCE_NOT_ERRORED",
           "FAILED_STEP_NOT_RETRYABLE",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams, input } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
+        handler: async function ({ pathParams, input }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
           const payload = await input.valid();
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
+          return await answeringForInstance(instanceId, error, async () => {
             const result = await this.handlerTx()
               .withServiceCalls(() => [
-                services.retryFailedStep(workflowName, instanceId, {
-                  delayMs: payload.delayMs,
-                }),
+                services.retryFailedStep(workflowName, instanceId, { delayMs: payload.delayMs }),
               ])
-              .transform(({ serviceResult: [result] }) => result)
+              .transform(({ serviceResult: [retried] }) => retried)
               .execute();
             return json(result);
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -890,25 +630,14 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           "INSTANCE_NOT_FOUND",
           "INSTANCE_TERMINAL",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
+        handler: async function ({ pathParams }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
             await this.handlerTx()
               .withServiceCalls(() => [services.pauseInstance(workflowName, instanceId)])
               .execute();
             return json({ ok: true });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -921,25 +650,14 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           "INSTANCE_NOT_FOUND",
           "INSTANCE_TERMINAL",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
+        handler: async function ({ pathParams }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
             await this.handlerTx()
               .withServiceCalls(() => [services.resumeInstance(workflowName, instanceId)])
               .execute();
             return json({ ok: true });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -947,25 +665,14 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
         path: "/:workflowName/instances/:instanceId/restart",
         outputSchema: z.object({ ok: z.literal(true) }),
         errorCodes: ["WORKFLOW_NOT_FOUND", "INVALID_INSTANCE_ID", "INSTANCE_NOT_FOUND"],
-        handler: async function (context, { json, error }) {
-          const { pathParams } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
+        handler: async function ({ pathParams }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
             await this.handlerTx()
               .withServiceCalls(() => [services.restartInstance(workflowName, instanceId)])
               .execute();
             return json({ ok: true });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -978,25 +685,14 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           "INSTANCE_NOT_FOUND",
           "INSTANCE_TERMINAL",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          try {
+        handler: async function ({ pathParams }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
+          return await answeringForInstance(instanceId, error, async () => {
             await this.handlerTx()
               .withServiceCalls(() => [services.terminateInstance(workflowName, instanceId)])
               .execute();
             return json({ ok: true });
-          } catch (err) {
-            return handleServiceError(err, errorResponder);
-          }
+          });
         },
       }),
       defineRoute({
@@ -1007,46 +703,32 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
         errorCodes: [
           "WORKFLOW_NOT_FOUND",
           "INVALID_INSTANCE_ID",
-          "INVALID_EVENT_TYPE",
           "INSTANCE_NOT_FOUND",
           "INSTANCE_TERMINAL",
           "EVENT_ID_CONFLICT",
         ],
-        handler: async function (context, { json, error }) {
-          const { pathParams, input } = context;
-          const errorResponder = error as ErrorResponder;
-          const workflowName = pathParams.workflowName;
+        handler: async function ({ pathParams, input }, { json, error }) {
+          const { workflowName, instanceId } = pathParams;
           const payload = await input.valid();
-
-          const instanceId = pathParams.instanceId;
-          const idError = assertIdentifier(instanceId, "INVALID_INSTANCE_ID", errorResponder);
-          if (idError) {
-            return idError;
-          }
-
-          const typeError = assertEventType(payload.type, "INVALID_EVENT_TYPE", errorResponder);
-          if (typeError) {
-            return typeError;
-          }
-
-          try {
-            await this.handlerTx()
-              .withServiceCalls(() => [
-                services.sendEvent(workflowName, instanceId, {
-                  id: payload.id,
-                  type: payload.type,
-                  payload: payload.payload,
-                }),
-              ])
-              .execute();
-
-            return json({ accepted: true });
-          } catch (err) {
-            if (payload.id && isUniqueConstraintError(err)) {
-              return json({ accepted: true });
+          return await answeringForInstance(instanceId, error, async () => {
+            try {
+              await this.handlerTx()
+                .withServiceCalls(() => [
+                  services.sendEvent(workflowName, instanceId, {
+                    id: payload.id,
+                    type: payload.type,
+                    payload: payload.payload,
+                  }),
+                ])
+                .execute();
+            } catch (err) {
+              // A concurrent delivery of the same event inserted it first.
+              if (!(payload.id && isUniqueConstraintError(err))) {
+                throw err;
+              }
             }
-            return handleServiceError(err, errorResponder);
-          }
+            return json({ accepted: true });
+          });
         },
       }),
     ];

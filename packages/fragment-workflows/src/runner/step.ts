@@ -2,14 +2,10 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import {
-  BufferedPumpRegistry,
-  BufferedPumpScopeAlreadyOpenError,
-} from "@fragno-dev/db/buffered-pump";
+import { BufferedPumpScopeAlreadyOpenError } from "@fragno-dev/db/buffered-pump";
 
 import type { DatabaseRequestContext } from "@fragno-dev/db";
 
-import { WorkflowsLogger } from "../debug-log";
 import type { RemoteWorkflowStepHost, RemoteWorkflowWaitForEventOptions } from "../remote-workflow";
 import {
   isWorkflowEventConsumedControlPayload,
@@ -28,7 +24,6 @@ import type {
   WorkflowDuration,
   WorkflowStepConsumedEvent,
   WorkflowStepEmission,
-  WorkflowStepEmissionsCleanupHookPayload,
   WorkflowStep,
   WorkflowRegistryEntry,
   WorkflowStepConfig,
@@ -59,7 +54,7 @@ import {
   workflowStepLivePumpKey,
   workflowStepScopeKey,
 } from "./step-live-pump";
-import type { WorkflowStepLivePump, WorkflowStepLivePumpRegistry } from "./step-live-pump";
+import type { WorkflowStepLivePumpRegistry } from "./step-live-pump";
 import type {
   RunnerTask,
   WorkflowEventRecord,
@@ -121,8 +116,8 @@ type RunnerStepOptions = {
   handlerTx: DatabaseRequestContext["handlerTx"];
   executionId: string;
   createEpoch: () => string;
-  stepEmissions?: WorkflowStepLivePumpRegistry;
-  workflowsByName: Map<string, WorkflowRegistryEntry>;
+  stepEmissions: WorkflowStepLivePumpRegistry;
+  workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>;
   /**
    * Commits the writes of the steps that are not running before a step runs workflow code; null
    * leaves every write to the tick's own commit.
@@ -148,14 +143,6 @@ type StepExecutionContext = {
 
 function isSettledStatus(status: string | null | undefined): boolean {
   return status === "completed" || status === "errored";
-}
-
-/**
- * Normalize timestamps to a Date instance.
- * Bigger picture: step scheduling uses consistent Date objects for comparisons.
- */
-function coerceTimestamp(timestamp: Date | number): Date {
-  return timestamp instanceof Date ? timestamp : new Date(timestamp);
 }
 
 /**
@@ -251,6 +238,37 @@ function restoreEntry<T>(map: Map<string, T>, key: string, value: T | undefined)
   }
 }
 
+/** The row of a step that settled, which waits for nothing more. */
+function settledDraft(
+  identity: WorkflowStepIdentity,
+  step: Pick<
+    WorkflowStepUpdateDraft,
+    "name" | "type" | "attempts" | "maxAttempts" | "timeoutMs" | "waitEventType"
+  >,
+  outcome: { ok: true; result: unknown } | { ok: false; error: Error },
+): WorkflowStepUpdateDraft {
+  return {
+    ...step,
+    status: outcome.ok ? "completed" : "errored",
+    parentStepKey: identity.parentStepKey,
+    depth: identity.depth,
+    ...(outcome.ok
+      ? { result: outcome.result, errorName: null, errorMessage: null }
+      : { errorName: outcome.error.name, errorMessage: outcome.error.message }),
+    nextRetryAt: null,
+    wakeAt: null,
+  };
+}
+
+/** The attempt counts of a wait, which it keeps as it settles. */
+function waitCounts(snapshot: WorkflowStepSnapshot | undefined) {
+  return {
+    attempts: snapshot?.attempts ?? 0,
+    maxAttempts: snapshot?.maxAttempts ?? 1,
+    timeoutMs: snapshot?.timeoutMs ?? null,
+  };
+}
+
 export class RunnerStep implements WorkflowStep {
   readonly #state: RunnerState;
   readonly #task: RunnerTask;
@@ -262,7 +280,7 @@ export class RunnerStep implements WorkflowStep {
   readonly #executionId: string;
   readonly #createEpoch: () => string;
   readonly #stepEmissions: WorkflowStepLivePumpRegistry;
-  readonly #workflowsByName: Map<string, WorkflowRegistryEntry>;
+  readonly #workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>;
   readonly #checkpoint:
     | ((mutations: RunnerMutationBuffer) => Promise<RunnerCheckpointOutcome>)
     | null;
@@ -306,7 +324,7 @@ export class RunnerStep implements WorkflowStep {
     this.#handlerTx = options.handlerTx;
     this.#executionId = options.executionId;
     this.#createEpoch = options.createEpoch;
-    this.#stepEmissions = options.stepEmissions ?? new BufferedPumpRegistry<WorkflowStepLivePump>();
+    this.#stepEmissions = options.stepEmissions;
     this.#workflowsByName = options.workflowsByName;
     this.#checkpoint = options.checkpoint;
     this.#now = options.now;
@@ -724,9 +742,13 @@ export class RunnerStep implements WorkflowStep {
           this.#runDo(identity, name, config, async (tx) => await callback(tx)),
         ),
       sleep: (name: string, duration: WorkflowDuration) =>
-        this.#remoteCall("sleep", name, (identity) => this.#sleep(identity, name, duration)),
+        this.#remoteCall("sleep", name, (identity) =>
+          this.#sleep(identity, name, { delayMs: parseDurationMs(duration) }),
+        ),
       sleepUntil: (name: string, timestamp: Date | number) =>
-        this.#remoteCall("sleep", name, (identity) => this.#sleepUntil(identity, name, timestamp)),
+        this.#remoteCall("sleep", name, (identity) =>
+          this.#sleep(identity, name, { at: new Date(timestamp) }),
+        ),
       waitForEvent: <T = unknown>(name: string, options: RemoteWorkflowWaitForEventOptions<T>) =>
         this.#remoteCall("waitForEvent", name, (identity) =>
           this.#waitForEvent(identity, name, options),
@@ -794,91 +816,49 @@ export class RunnerStep implements WorkflowStep {
 
     await this.#checkpointBefore(stepKey);
 
-    const configuredMaxAttempts = config?.retries ? config.retries.limit + 1 : 1;
-    const maxAttempts = snapshot?.maxAttempts ?? configuredMaxAttempts;
+    const maxAttempts = snapshot?.maxAttempts ?? (config?.retries ? config.retries.limit + 1 : 1);
     const previousAttempts = snapshot?.attempts ?? 0;
+    const timeoutMs = snapshot?.timeoutMs ?? null;
+    const errored = (error: Error, attempts: number) => {
+      this.#upsertStep(
+        stepKey,
+        settledDraft(
+          identity,
+          { name, type: "do", attempts, maxAttempts, timeoutMs, waitEventType: null },
+          { ok: false, error },
+        ),
+      );
+      return error;
+    };
 
     if (snapshot?.status === "waiting" && snapshot.nextRetryAt && previousAttempts >= maxAttempts) {
-      const error = buildErrorFromSnapshot({
-        ...snapshot,
-        errorName: snapshot.errorName ?? "Error",
-        errorMessage: snapshot.errorMessage ?? "WORKFLOW_STEP_RETRY_EXHAUSTED",
-      });
-      this.#upsertStep(stepKey, {
-        name,
-        type: "do",
-        status: "errored",
-        attempts: previousAttempts,
-        maxAttempts,
-        timeoutMs: snapshot.timeoutMs ?? null,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        errorName: error.name,
-        errorMessage: error.message,
-        nextRetryAt: null,
-        wakeAt: null,
-        waitEventType: null,
-      });
-      throw error;
+      throw errored(
+        buildErrorFromSnapshot({
+          ...snapshot,
+          errorName: snapshot.errorName ?? "Error",
+          errorMessage: snapshot.errorMessage ?? "WORKFLOW_STEP_RETRY_EXHAUSTED",
+        }),
+        previousAttempts,
+      );
     }
 
     const attempt = previousAttempts + 1;
-    const timeoutMs = snapshot?.timeoutMs ?? null;
     const txQueue = this.#createStepTxQueue(identity);
-    const pendingEventConsumptions = new Map<string, WorkflowEventRecord>();
-    const queueEventConsumption = (event: WorkflowEventRecord, consumedByStepKey: string) => {
-      if (consumedByStepKey !== identity.stepKey) {
-        return;
-      }
-      pendingEventConsumptions.set(event.id.toString(), event);
-      // Consumption can outlive its listener; persist the marker even after polling stops.
-      livePumpHandle.pump.requestSchedulerRefresh();
-    };
-    const isEventConsumptionQueued = (event: WorkflowEventRecord) =>
-      pendingEventConsumptions.has(event.id.toString()) ||
-      Boolean(this.#state.mutations.eventUpdates.get(event.id.toString())?.data.consumedByStepKey);
-    const livePumpHandle = this.#stepEmissions.getOrCreate(
-      workflowStepLivePumpKey(this.#workflowName, this.#instanceId),
-      () =>
-        createWorkflowStepLivePump({
-          workflowName: this.#workflowName,
-          instanceId: this.#instanceId,
-        }),
-    );
-    const emissionScope = this.#openEmissionScope(() =>
-      livePumpHandle.pump.openScope(
-        workflowStepScopeKey(this.#state.instance.runGeneration, identity.stepKey),
-        {
-          stepKey: identity.stepKey,
-          runGeneration: this.#state.instance.runGeneration,
-          executionId: this.#executionId,
-          epoch: this.#createEpoch(),
-          eventConsumptions: pendingEventConsumptions,
-          queueEventConsumption,
-          isEventConsumptionQueued,
-        },
-      ),
-    );
+    const live = this.#openLiveScope(identity);
     const stepStartedAt = performance.now();
     let emissionsEnqueued = 0;
-    const schedulerAbortController = new AbortController();
-    const schedulerLease = livePumpHandle.runWhile({
-      kind: "writer",
-      signal: schedulerAbortController.signal,
-      handlerTx: this.#handlerTx,
-    });
     const tx = {
       ...txQueue.tx,
       emit: (payload: unknown) => {
         txQueue.assertLive();
         emissionsEnqueued += 1;
-        emissionScope.enqueueOutgoing(payload);
+        live.scope.enqueueOutgoing(payload);
       },
       onEvent: (type: string, handler: (event: WorkflowStepEvent) => void | Promise<void>) => {
         txQueue.assertLive();
-        const nextCount = (emissionScope.meta.eventTypeCounts.get(type) ?? 0) + 1;
-        emissionScope.meta.eventTypeCounts.set(type, nextCount);
-        const unsubscribeDelivery = emissionScope.onDelivery((event) => {
+        const { eventTypeCounts } = live.scope.meta;
+        eventTypeCounts.set(type, (eventTypeCounts.get(type) ?? 0) + 1);
+        const unsubscribeDelivery = live.scope.onDelivery((event) => {
           // Delivery arrives outside the step's own calls; the handler still belongs to the step,
           // so it cannot call other steps either.
           return event.type === type
@@ -889,11 +869,11 @@ export class RunnerStep implements WorkflowStep {
         });
         return () => {
           unsubscribeDelivery();
-          const count = emissionScope.meta.eventTypeCounts.get(type) ?? 0;
+          const count = eventTypeCounts.get(type) ?? 0;
           if (count <= 1) {
-            emissionScope.meta.eventTypeCounts.delete(type);
+            eventTypeCounts.delete(type);
           } else {
-            emissionScope.meta.eventTypeCounts.set(type, count - 1);
+            eventTypeCounts.set(type, count - 1);
           }
         };
       },
@@ -902,12 +882,7 @@ export class RunnerStep implements WorkflowStep {
     const writesBeforeAttempt = captureStepWrites(this.#state, stepKey);
     this.#upsertStep(
       stepKey,
-      this.#prepareWaitingDraft(identity, {
-        name,
-        attempts: attempt,
-        maxAttempts,
-        timeoutMs,
-      }),
+      this.#prepareWaitingDraft(identity, { name, attempts: attempt, maxAttempts, timeoutMs }),
     );
 
     let callbackResult: T | undefined;
@@ -926,20 +901,13 @@ export class RunnerStep implements WorkflowStep {
       const callbackFinishedAt = performance.now();
       let finalizationOutcome: "returned" | "threw" = "threw";
       try {
-        try {
-          schedulerAbortController.abort();
-          await schedulerLease;
-          // Delivers the events still queued for the step's handlers, which may still use `tx`.
-          await emissionScope.flushAndClose(this.#handlerTx);
-        } finally {
-          // The attempt's outcome is decided from here on: whatever its callback goes on to do,
-          // such as from work it left running, cannot reach the step.
+        await live.close(() => {
           txQueue.end();
-          await livePumpHandle.close();
-        }
+        });
         finalizationOutcome = "returned";
       } finally {
         const finalizedAt = performance.now();
+        const { meta } = live.scope;
         // A callback returning is not a committed step; the runner persists its outcome later.
         console.info("fragno.workflow_step_attempt.finished", {
           workflowName: this.#workflowName,
@@ -952,19 +920,11 @@ export class RunnerStep implements WorkflowStep {
           finalizationDurationMs: finalizedAt - callbackFinishedAt,
           durationMs: finalizedAt - stepStartedAt,
           emissionsEnqueued,
-          flushCount: emissionScope.meta.flushCount,
-          eventPollCount: emissionScope.meta.eventPollCount,
-          applicationEmissionsFlushed: emissionScope.meta.applicationEmissionsFlushed,
+          flushCount: meta.flushCount,
+          eventPollCount: meta.eventPollCount,
+          applicationEmissionsFlushed: meta.applicationEmissionsFlushed,
         });
       }
-      this.#queueStepEmissionCleanup({
-        workflowName: this.#workflowName,
-        instanceId: this.#instanceId,
-        instanceRef: this.#state.instance.id.toString(),
-        stepKey: identity.stepKey,
-        epoch: emissionScope.meta.epoch,
-        progress: null,
-      });
     }
 
     // The host reported that this tick did not run, so the attempt never happened: it keeps neither
@@ -976,28 +936,19 @@ export class RunnerStep implements WorkflowStep {
 
     if (!callbackThrew) {
       txQueue.commitSuccess();
-      for (const event of pendingEventConsumptions.values()) {
-        this.#queueEventUpdate(event, { consumedByStepKey: identity.stepKey });
-        event.consumedByStepKey = identity.stepKey;
-        this.#markEventConsumedInCurrentPassage(event.id.toString(), identity.stepKey);
+      for (const event of live.consumptions.values()) {
+        this.#queueEventUpdate(event, { consumedByStepKey: stepKey });
+        event.consumedByStepKey = stepKey;
+        this.#markEventConsumedInCurrentPassage(event.id.toString(), stepKey);
       }
-      this.#upsertStep(stepKey, {
-        name,
-        type: "do",
-        status: "completed",
-        attempts: attempt,
-        maxAttempts,
-        timeoutMs,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        result: callbackResult,
-        errorName: null,
-        errorMessage: null,
-        nextRetryAt: null,
-        wakeAt: null,
-        waitEventType: null,
-      });
-
+      this.#upsertStep(
+        stepKey,
+        settledDraft(
+          identity,
+          { name, type: "do", attempts: attempt, maxAttempts, timeoutMs, waitEventType: null },
+          { ok: true, result: callbackResult },
+        ),
+      );
       return callbackResult as T;
     }
 
@@ -1006,12 +957,7 @@ export class RunnerStep implements WorkflowStep {
         stepKey,
         this.#prepareWaitingDraft(
           identity,
-          {
-            name,
-            attempts: attempt,
-            maxAttempts,
-            timeoutMs,
-          },
+          { name, attempts: attempt, maxAttempts, timeoutMs },
           callbackError.reason,
         ),
       );
@@ -1019,33 +965,9 @@ export class RunnerStep implements WorkflowStep {
     }
 
     const error = toError(callbackError);
-    const nonRetryable = isNonRetryableError(error);
     const retries = config?.retries;
-    const canRetry = !nonRetryable && Boolean(retries && attempt <= retries.limit);
-
-    if (nonRetryable) {
-      txQueue.commitTerminalError();
-      this.#upsertStep(stepKey, {
-        name,
-        type: "do",
-        status: "errored",
-        attempts: attempt,
-        maxAttempts,
-        timeoutMs,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        errorName: error.name,
-        errorMessage: error.message,
-        nextRetryAt: null,
-        wakeAt: null,
-        waitEventType: null,
-      });
-      throw error;
-    }
-
-    if (canRetry && retries) {
+    if (!isNonRetryableError(error) && retries && attempt <= retries.limit) {
       const delayMs = computeBackoffDelayMs(retries, attempt);
-
       this.#upsertStep(
         stepKey,
         this.#prepareWaitingDraft(
@@ -1061,92 +983,32 @@ export class RunnerStep implements WorkflowStep {
           { type: "retry", stepKey, delayMs },
         ),
       );
-
       throw new RunnerStepSuspended({ type: "retry", stepKey, delayMs });
     }
 
     txQueue.commitTerminalError();
-    this.#upsertStep(stepKey, {
-      name,
-      type: "do",
-      status: "errored",
-      attempts: attempt,
-      maxAttempts,
-      timeoutMs,
-      parentStepKey: identity.parentStepKey,
-      depth: identity.depth,
-      errorName: error.name,
-      errorMessage: error.message,
-      nextRetryAt: null,
-      wakeAt: null,
-      waitEventType: null,
-    });
-
-    throw error;
+    throw errored(error, attempt);
   }
 
   sleep(name: string, duration: WorkflowDuration): Promise<void> {
-    return this.#call("sleep", name, (identity) => this.#sleep(identity, name, duration));
-  }
-
-  async #sleep(identity: WorkflowStepIdentity, name: string, duration: WorkflowDuration) {
-    const delayMs = parseDurationMs(duration);
-    const { stepKey } = identity;
-    const snapshot = this.#state.stepsByKey.get(stepKey);
-
-    if (isCompletedStatus(snapshot?.status)) {
-      return;
-    }
-
-    if (snapshot?.status === "waiting" && this.#isDue(snapshot.wakeAt ?? null)) {
-      this.#fellDue(stepKey, snapshot.wakeAt ?? null);
-      this.#upsertStep(stepKey, {
-        name,
-        type: "sleep",
-        status: "completed",
-        attempts: snapshot?.attempts ?? 0,
-        maxAttempts: snapshot?.maxAttempts ?? 1,
-        timeoutMs: snapshot?.timeoutMs ?? null,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        wakeAt: null,
-        waitEventType: null,
-        nextRetryAt: null,
-      });
-      return;
-    }
-
-    if (snapshot?.status === "waiting") {
-      throw new RunnerStepSuspended({ type: "sleep", stepKey, delayMs: null });
-    }
-
-    if (!snapshot) {
-      this.#upsertStep(stepKey, {
-        name,
-        type: "sleep",
-        status: "waiting",
-        attempts: 0,
-        maxAttempts: 1,
-        timeoutMs: null,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        wakeDelayMs: delayMs,
-        wakeAt: null,
-        waitEventType: null,
-        nextRetryAt: null,
-      });
-    }
-
-    throw new RunnerStepSuspended({ type: "sleep", stepKey, delayMs });
+    return this.#call("sleep", name, (identity) =>
+      this.#sleep(identity, name, { delayMs: parseDurationMs(duration) }),
+    );
   }
 
   sleepUntil(name: string, timestamp: Date | number): Promise<void> {
-    return this.#call("sleep", name, (identity) => this.#sleepUntil(identity, name, timestamp));
+    return this.#call("sleep", name, (identity) =>
+      this.#sleep(identity, name, { at: new Date(timestamp) }),
+    );
   }
 
-  async #sleepUntil(identity: WorkflowStepIdentity, name: string, timestamp: Date | number) {
+  /** Sleeps for a while from when the step first runs, or until a time. */
+  async #sleep(
+    identity: WorkflowStepIdentity,
+    name: string,
+    wake: { delayMs: number } | { at: Date },
+  ) {
     const { stepKey } = identity;
-    const target = coerceTimestamp(timestamp);
     const snapshot = this.#state.stepsByKey.get(stepKey);
 
     if (isCompletedStatus(snapshot?.status)) {
@@ -1155,19 +1017,14 @@ export class RunnerStep implements WorkflowStep {
 
     if (snapshot?.status === "waiting" && this.#isDue(snapshot.wakeAt ?? null)) {
       this.#fellDue(stepKey, snapshot.wakeAt ?? null);
-      this.#upsertStep(stepKey, {
-        name,
-        type: "sleep",
-        status: "completed",
-        attempts: snapshot?.attempts ?? 0,
-        maxAttempts: snapshot?.maxAttempts ?? 1,
-        timeoutMs: snapshot?.timeoutMs ?? null,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        wakeAt: null,
-        waitEventType: null,
-        nextRetryAt: null,
-      });
+      this.#upsertStep(
+        stepKey,
+        settledDraft(
+          identity,
+          { name, type: "sleep", ...waitCounts(snapshot), waitEventType: null },
+          { ok: true, result: null },
+        ),
+      );
       return;
     }
 
@@ -1185,13 +1042,17 @@ export class RunnerStep implements WorkflowStep {
         timeoutMs: null,
         parentStepKey: identity.parentStepKey,
         depth: identity.depth,
-        wakeAt: target,
+        ...("at" in wake ? { wakeAt: wake.at } : { wakeDelayMs: wake.delayMs, wakeAt: null }),
         waitEventType: null,
         nextRetryAt: null,
       });
     }
 
-    throw new RunnerStepSuspended({ type: "sleep", stepKey, runAt: target });
+    throw new RunnerStepSuspended(
+      "at" in wake
+        ? { type: "sleep", stepKey, runAt: wake.at }
+        : { type: "sleep", stepKey, delayMs: wake.delayMs },
+    );
   }
 
   waitForEvent<T = unknown>(
@@ -1225,6 +1086,17 @@ export class RunnerStep implements WorkflowStep {
       throw buildErrorFromSnapshot(snapshot);
     }
 
+    const settle = (outcome: Parameters<typeof settledDraft>[2]) => {
+      this.#upsertStep(
+        stepKey,
+        settledDraft(
+          identity,
+          { name, type: "waitForEvent", ...waitCounts(snapshot), waitEventType: options.type },
+          outcome,
+        ),
+      );
+    };
+
     const event = this.#findPendingEvent(options.type, snapshot?.wakeAt ?? null);
     if (event) {
       // Before the checkpoint and the consumption, which a wait that fell due later must not
@@ -1237,47 +1109,14 @@ export class RunnerStep implements WorkflowStep {
         timestamp: event.createdAt,
       };
       const txQueue = this.#createStepTxQueue(identity);
-      const livePumpHandle = this.#stepEmissions.getOrCreate(
-        workflowStepLivePumpKey(this.#workflowName, this.#instanceId),
-        () =>
-          createWorkflowStepLivePump({
-            workflowName: this.#workflowName,
-            instanceId: this.#instanceId,
-          }),
-      );
-      const emissionScope = this.#openEmissionScope(() =>
-        livePumpHandle.pump.openScope(
-          workflowStepScopeKey(this.#state.instance.runGeneration, stepKey),
-          {
-            stepKey,
-            runGeneration: this.#state.instance.runGeneration,
-            executionId: this.#executionId,
-            epoch: this.#createEpoch(),
-            eventConsumptions: new Map(),
-            queueEventConsumption: () => {},
-            isEventConsumptionQueued: () => false,
-          },
-        ),
-      );
-      const schedulerAbortController = new AbortController();
-      const schedulerLease = livePumpHandle.runWhile({
-        kind: "writer",
-        signal: schedulerAbortController.signal,
-        handlerTx: this.#handlerTx,
-      });
-
+      const live = this.#openLiveScope(identity);
       const consumeTx: WorkflowStepConsumeTx = {
         stepKey,
         serviceCalls: txQueue.tx.serviceCalls,
         mutate: txQueue.tx.mutate,
         emit: (payload: unknown) => {
           txQueue.assertLive();
-          WorkflowsLogger.debug("workflow waitForEvent tx.emit", () => ({
-            workflowName: this.#workflowName,
-            instanceId: this.#instanceId,
-            stepKey,
-          }));
-          emissionScope.enqueueOutgoing(payload);
+          live.scope.enqueueOutgoing(payload);
         },
         previousEmissions: txQueue.tx.previousEmissions,
       };
@@ -1295,61 +1134,18 @@ export class RunnerStep implements WorkflowStep {
           throw this.#tickInterruption;
         }
         const err = toError(error);
-        this.#upsertStep(stepKey, {
-          name,
-          type: "waitForEvent",
-          status: "errored",
-          attempts: snapshot?.attempts ?? 0,
-          maxAttempts: snapshot?.maxAttempts ?? 1,
-          timeoutMs: snapshot?.timeoutMs ?? null,
-          parentStepKey: identity.parentStepKey,
-          depth: identity.depth,
-          errorName: err.name,
-          errorMessage: err.message,
-          waitEventType: options.type,
-          nextRetryAt: null,
-          wakeAt: null,
-        });
+        settle({ ok: false, error: err });
         throw err;
       } finally {
-        schedulerAbortController.abort();
-        await schedulerLease;
-        await emissionScope.flushAndClose(this.#handlerTx);
-        txQueue.end();
-        await livePumpHandle.close();
-        this.#queueStepEmissionCleanup({
-          workflowName: this.#workflowName,
-          instanceId: this.#instanceId,
-          instanceRef: this.#state.instance.id.toString(),
-          stepKey,
-          epoch: emissionScope.meta.epoch,
-          progress: null,
+        await live.close(() => {
+          txQueue.end();
         });
       }
 
-      this.#queueEventUpdate(event, {
-        consumedByStepKey: stepKey,
-      });
+      this.#queueEventUpdate(event, { consumedByStepKey: stepKey });
       event.consumedByStepKey = stepKey;
       txQueue.commitSuccess();
-
-      this.#upsertStep(stepKey, {
-        name,
-        type: "waitForEvent",
-        status: "completed",
-        attempts: snapshot?.attempts ?? 0,
-        maxAttempts: snapshot?.maxAttempts ?? 1,
-        timeoutMs: snapshot?.timeoutMs ?? null,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        result,
-        waitEventType: options.type,
-        errorName: null,
-        errorMessage: null,
-        nextRetryAt: null,
-        wakeAt: null,
-      });
-
+      settle({ ok: true, result });
       return result;
     }
 
@@ -1367,21 +1163,7 @@ export class RunnerStep implements WorkflowStep {
 
       this.#fellDue(stepKey, snapshot.wakeAt);
       const error = new WaitForEventTimeoutError();
-      this.#upsertStep(stepKey, {
-        name,
-        type: "waitForEvent",
-        status: "errored",
-        attempts: snapshot?.attempts ?? 0,
-        maxAttempts: snapshot?.maxAttempts ?? 1,
-        timeoutMs: snapshot?.timeoutMs ?? null,
-        parentStepKey: identity.parentStepKey,
-        depth: identity.depth,
-        errorName: error.name,
-        errorMessage: error.message,
-        waitEventType: options.type,
-        nextRetryAt: null,
-        wakeAt: null,
-      });
+      settle({ ok: false, error });
       throw error;
     }
 
@@ -1410,8 +1192,79 @@ export class RunnerStep implements WorkflowStep {
     });
   }
 
-  #queueStepEmissionCleanup(request: WorkflowStepEmissionsCleanupHookPayload) {
-    this.#state.mutations.stepEmissionCleanupRequests.push(request);
+  /**
+   * Opens the live emission scope of a step's attempt, which writes what the attempt emits as it
+   * runs, delivers it the events it listens for, and collects the events its handlers consume.
+   */
+  #openLiveScope(identity: WorkflowStepIdentity) {
+    const { stepKey } = identity;
+    const { runGeneration } = this.#state.instance;
+    const handle = this.#stepEmissions.getOrCreate(
+      workflowStepLivePumpKey(this.#workflowName, this.#instanceId),
+      () =>
+        createWorkflowStepLivePump({
+          workflowName: this.#workflowName,
+          instanceId: this.#instanceId,
+        }),
+    );
+    const consumptions = new Map<string, WorkflowEventRecord>();
+    const scope = this.#openEmissionScope(() =>
+      handle.pump.openScope(workflowStepScopeKey(runGeneration, stepKey), {
+        stepKey,
+        runGeneration,
+        executionId: this.#executionId,
+        epoch: this.#createEpoch(),
+        eventConsumptions: consumptions,
+        queueEventConsumption: (event, consumedByStepKey) => {
+          if (consumedByStepKey !== stepKey) {
+            return;
+          }
+          consumptions.set(event.id.toString(), event);
+          // Consumption can outlive its listener; persist the marker even after polling stops.
+          handle.pump.requestSchedulerRefresh();
+        },
+        isEventConsumptionQueued: (event) =>
+          consumptions.has(event.id.toString()) ||
+          Boolean(
+            this.#state.mutations.eventUpdates.get(event.id.toString())?.data.consumedByStepKey,
+          ),
+      }),
+    );
+    const schedulerAbortController = new AbortController();
+    const schedulerLease = handle.runWhile({
+      kind: "writer",
+      signal: schedulerAbortController.signal,
+      handlerTx: this.#handlerTx,
+    });
+
+    return {
+      scope,
+      consumptions,
+      /**
+       * Delivers the events still queued for the step's handlers, which may still use the
+       * attempt's `tx`, then ends the attempt and closes the scope.
+       */
+      close: async (endAttempt: () => void) => {
+        try {
+          schedulerAbortController.abort();
+          await schedulerLease;
+          await scope.flushAndClose(this.#handlerTx);
+        } finally {
+          // The attempt's outcome is decided from here on: whatever its callback goes on to do,
+          // such as from work it left running, cannot reach the step.
+          endAttempt();
+          await handle.close();
+        }
+        this.#state.mutations.stepEmissionCleanupRequests.push({
+          workflowName: this.#workflowName,
+          instanceId: this.#instanceId,
+          instanceRef: this.#state.instance.id.toString(),
+          stepKey,
+          epoch: scope.meta.epoch,
+          progress: null,
+        });
+      },
+    };
   }
 
   #validateWorkflowOperation(

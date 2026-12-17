@@ -1,4 +1,9 @@
-import type { WorkflowRegistryEntry, WorkflowStepWorkflowOperation } from "./workflow";
+import {
+  WorkflowNotFoundError,
+  WorkflowServiceError,
+  type WorkflowRegistryEntry,
+  type WorkflowStepWorkflowOperation,
+} from "./workflow";
 
 export type WorkflowOperationRegistry = ReadonlyMap<string, Pick<WorkflowRegistryEntry, "remote">>;
 
@@ -31,7 +36,7 @@ export function validateAndNormalizeWorkflowOperation(
 
   const workflow = workflowsByName.get(operation.workflowName);
   if (!workflow) {
-    throw new Error("WORKFLOW_NOT_FOUND");
+    throw new WorkflowNotFoundError(operation.workflowName);
   }
   if (!operation.instanceId) {
     throw new Error("WORKFLOW_INSTANCE_ID_REQUIRED");
@@ -58,18 +63,37 @@ export function validateAndNormalizeWorkflowOperation(
     };
   }
 
-  if (workflow.remote === true && !operation.remoteWorkflowName) {
-    throw new Error("WORKFLOW_REMOTE_NAME_REQUIRED");
-  }
-  if (operation.remoteWorkflowName && workflow.remote !== true) {
-    throw new Error("WORKFLOW_REMOTE_HOST_INVALID");
-  }
-
   return {
     type: "createInstance",
     workflowName: operation.workflowName,
     instanceId: operation.instanceId,
     params: operation.params ?? {},
-    remoteWorkflowName: operation.remoteWorkflowName ?? null,
+    remoteWorkflowName: resolveRemoteWorkflowName(
+      workflowsByName,
+      operation.workflowName,
+      operation.remoteWorkflowName,
+    ),
   };
+}
+
+/**
+ * The remote workflow name the runs of `workflowName` keep: the runs of a remote host each name
+ * the remote workflow they run, and no other runs do.
+ */
+export function resolveRemoteWorkflowName(
+  workflowsByName: WorkflowOperationRegistry,
+  workflowName: string,
+  remoteWorkflowName: string | null | undefined,
+): string | null {
+  const workflow = workflowsByName.get(workflowName);
+  if (!workflow) {
+    throw new WorkflowNotFoundError(workflowName);
+  }
+  if (workflow.remote === true && !remoteWorkflowName) {
+    throw new WorkflowServiceError("WORKFLOW_REMOTE_NAME_REQUIRED");
+  }
+  if (remoteWorkflowName && workflow.remote !== true) {
+    throw new WorkflowServiceError("WORKFLOW_REMOTE_HOST_INVALID");
+  }
+  return remoteWorkflowName ?? null;
 }
