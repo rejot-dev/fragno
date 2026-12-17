@@ -18,8 +18,9 @@ import { LandingFooter } from "../landing/landing-footer";
 import type { Route } from "./+types/docs-page";
 import { AssistantAccess, AssistantIntro } from "./docs-assistant";
 import { DocsCode } from "./docs-code";
+import { docsMarkdownResponse, prefersMarkdown } from "./docs-markdown.server";
 import { VsCodeInstallButton } from "./docs-mcp-install";
-import { DOCS_SECTIONS, type DocsPage } from "./docs-pages";
+import { DOCS_SECTIONS, type DocsPage, docsMarkdownPath } from "./docs-pages";
 import {
   DashboardOverviewPreview,
   IntegrationsConnectPreview,
@@ -74,6 +75,29 @@ const MDX_COMPONENTS: MDXComponents = {
   ScopeSwitchPreview,
 };
 
+// Agents that ask for markdown get the page as markdown, as its `.md` URL serves it
+// (docs-markdown-page.ts). Both answers vary by `Accept`, so a cache keeps them apart.
+export const middleware: Route.MiddlewareFunction[] = [
+  async ({ request, params }, next) => {
+    // Only reads: other methods go on to the route, which answers them as it does without markdown.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      isLocale(params.lang) &&
+      params.page !== undefined &&
+      prefersMarkdown(request)
+    ) {
+      const markdown = await docsMarkdownResponse(request, params.lang, params.page);
+      if (markdown !== null) {
+        markdown.headers.set("Vary", "Accept");
+        return markdown;
+      }
+    }
+    const response = await next();
+    response.headers.append("Vary", "Accept");
+    return response;
+  },
+];
+
 export function loader({ params }: Route.LoaderArgs) {
   const first = DOCS_PAGES[0];
   if (first === undefined) {
@@ -106,6 +130,12 @@ export function meta({ loaderData }: Route.MetaArgs) {
     { name: "description", content: description },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
+    {
+      tagName: "link",
+      rel: "alternate",
+      type: "text/markdown",
+      href: docsMarkdownPath(locale, entry.page.slug),
+    },
   ];
 }
 

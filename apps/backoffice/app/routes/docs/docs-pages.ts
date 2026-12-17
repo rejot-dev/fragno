@@ -1,4 +1,4 @@
-import type { Locale } from "@leyway/design-system/i18n/locale";
+import { type Locale, localizedPath } from "@leyway/design-system/i18n/locale";
 import type { MDXContent } from "mdx/types";
 
 import dashboardEn from "../../../content/docs/en/dashboard.mdx";
@@ -19,6 +19,11 @@ export type DocsPage = {
   description: Record<Locale, string>;
   Content: Record<Locale, MDXContent>;
 };
+
+/** Where a docs page is as markdown, beside its HTML (docs-markdown-page.ts). */
+export function docsMarkdownPath(locale: Locale, slug: string): string {
+  return `${localizedPath(locale, `/docs/${slug}`)}.md`;
+}
 
 export type DocsSection = { title: Record<Locale, string>; pages: readonly DocsPage[] };
 
