@@ -372,7 +372,7 @@ async function connectGoogleCalendar(ctx: BackofficeScenarioContext, gateway: Te
 async function install(ctx: BackofficeScenarioContext, scope: BackofficeContextScope) {
   const bash = await shellFor(ctx, createBackofficeSystemExecution(scope));
   const installed = await bash.exec(
-    `packages.install --listing-id '${LISTING_ID}' --version 1.0.0 --installation-root ${INSTALLATION_ROOT} ${PERMISSIONS.map((permission) => `--permission ${permission}`).join(" ")} --format json`,
+    `packages.install --listing-id '${LISTING_ID}' --version 1.0.1 --installation-root ${INSTALLATION_ROOT} ${PERMISSIONS.map((permission) => `--permission ${permission}`).join(" ")} --format json`,
   );
   assert(installed.exitCode === 0, installed.stderr);
   return packagesInstallResultSchema.parse(JSON.parse(installed.stdout));

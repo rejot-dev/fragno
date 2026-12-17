@@ -1,7 +1,7 @@
 # Google Meet appointments: data and access patterns
 
 How the package keeps its calendar data: what each record looks like, where it lives, and which part
-of the package reads or writes it, when. Paths are relative to `versions/1.0.0/`.
+of the package reads or writes it, when. Paths are relative to `versions/1.0.1/`.
 
 ## Where data lives
 
