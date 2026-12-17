@@ -744,7 +744,9 @@ export function defineMarketplacePackageInstallWorkflow(
         "verify marketplace workspace files",
         MARKETPLACE_EXTERNAL_STEP_RETRIES,
         async function verifyMarketplaceWorkspaceFiles() {
-          for (const source of sourceFiles) {
+          // The commit asserted that the edits the plan kept are still as it observed them.
+          const kept = new Set(installationPlan.kept);
+          for (const source of sourceFiles.filter((file) => !kept.has(file.relativePath))) {
             const target = await requestUploadFile(
               destinationUploadRoutes,
               workspaceFileKey(`${input.installationRoot}/${source.relativePath}`),

@@ -2096,12 +2096,19 @@ test("a scope's sites are served at its own subdomain, to viewers Backoffice sig
             await writeFile(
               ctx,
               settings,
-              JSON.stringify({ public: true, embedOrigins: ["https://clinic.example"] }),
+              JSON.stringify({
+                public: true,
+                embedOrigins: [
+                  "https://clinic.example",
+                  "http://localhost:*",
+                  "http://sales.dev.localhost:*",
+                ],
+              }),
             );
             assert.equal((await buildSite(ctx, SHOP_SITE_PATH)).status, "built");
             assert.equal(
               await frameAncestors(whoami),
-              "frame-ancestors 'self' https://clinic.example",
+              "frame-ancestors 'self' https://clinic.example http://localhost:* http://sales.dev.localhost:*",
             );
             assert.equal(
               await frameAncestors(`${publicOrigin}/tools/other.site/`),
@@ -2110,6 +2117,8 @@ test("a scope's sites are served at its own subdomain, to viewers Backoffice sig
             for (const embedding of [
               { public: false, embedOrigins: ["https://clinic.example"] },
               { public: true, embedOrigins: ["https://clinic.example/book"] },
+              // A port wildcard is for the developer's own machine alone.
+              { public: true, embedOrigins: ["https://clinic.example:*"] },
             ]) {
               await writeFile(ctx, settings, JSON.stringify(embedding));
               const refused = await buildSite(ctx, SHOP_SITE_PATH);

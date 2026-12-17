@@ -40,6 +40,8 @@ export type MarketplaceWorkspaceInstallationPlan = {
   writes: MarketplaceWorkspaceWrite[];
   deletes: { path: string; revision: number }[];
   assertions: WorkspaceFileAssertion[];
+  /** Relative paths of the workspace's edits the requested version leaves in place. */
+  kept: string[];
 };
 
 export class MarketplaceWorkspaceFileConflictError extends Error {
@@ -64,7 +66,8 @@ export function marketplaceFileContentsMatch(
 /**
  * Installations create missing files and replace or delete files still exactly as the installed
  * version shipped them. A file that differs from both versions was edited in the workspace and
- * conflicts, unless the requested version no longer ships it; then the edit is left in place.
+ * conflicts, unless the requested version ships it as the installed one did or no longer ships it;
+ * then the edit is left in place, as packages may ask their owners to edit files such as settings.
  */
 export function planMarketplaceWorkspaceInstallation(input: {
   installationRoot: string;
@@ -74,6 +77,7 @@ export function planMarketplaceWorkspaceInstallation(input: {
   const writes: MarketplaceWorkspaceWrite[] = [];
   const deletes: MarketplaceWorkspaceInstallationPlan["deletes"] = [];
   const assertions: WorkspaceFileAssertion[] = [];
+  const kept: string[] = [];
 
   for (const { source, previous, target } of input.observations) {
     const path = `${input.installationRoot}/${source.relativePath}`;
@@ -83,6 +87,9 @@ export function planMarketplaceWorkspaceInstallation(input: {
       assertions.push({ path, precondition: { kind: "revision", revision: target.revision } });
     } else if (previous && marketplaceFileContentsMatch(previous, target)) {
       writes.push({ source, precondition: { kind: "revision", revision: target.revision } });
+    } else if (previous && releaseFilesMatch(source, previous)) {
+      assertions.push({ path, precondition: { kind: "revision", revision: target.revision } });
+      kept.push(source.relativePath);
     } else {
       throw new MarketplaceWorkspaceFileConflictError(path);
     }
@@ -97,5 +104,17 @@ export function planMarketplaceWorkspaceInstallation(input: {
     }
   }
 
-  return { writes, deletes, assertions };
+  return { writes, deletes, assertions, kept };
+}
+
+/** Whether two releases ship a file with the same content. */
+function releaseFilesMatch(
+  source: MarketplaceIngestionSourceFile,
+  previous: MarketplaceIngestionSourceFile,
+): boolean {
+  return (
+    source.checksum.algo === previous.checksum.algo &&
+    source.checksum.value === previous.checksum.value &&
+    source.sizeBytes === previous.sizeBytes
+  );
 }
