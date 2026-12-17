@@ -12,8 +12,10 @@ import {
   downloadBackofficeFile,
   executeBackofficeBash,
   executeBackofficeCodemode,
+  fetchBackofficeDocsPage,
   fetchBackofficeSystemPrompt,
   listBackofficeAvailableScopesForServer,
+  listBackofficeDocs,
   openBackofficeAutomationsStream,
   parseBackofficeScope,
   probeBackofficeServer,
@@ -53,6 +55,8 @@ Commands:
                          Upload a local file into Leyway /workspace
   download <scope> <leyway-path> <local-file>
                          Download a Leyway file locally
+  docs                   List the pages of the Leyway docs
+  docs <page>            Print a docs page as markdown
 
 Scope syntax:
   system
@@ -89,6 +93,11 @@ Exec and bash options:
   exec prints the function's return value, strings verbatim, and its logs to stderr.
   bash prints the combined output and exits with the command's exit code.
 
+Docs options:
+  --lang LANG            The docs' language: en (default) or nl
+
+  The docs are public: they need no sign-in.
+
 Global options:
   --base-url URL         Select a Leyway server instead of auto-discovery
   -h, --help             Show this help
@@ -105,6 +114,8 @@ Examples:
   leyway bash org:acme --cwd /workspace 'find . -maxdepth 2'
   leyway upload org:acme ./report.pdf /workspace/reports/report.pdf
   leyway download org:acme /workspace/reports/report.pdf ./report.pdf
+  leyway docs
+  leyway docs mcp --lang nl
 
 Environment:
   LEYWAY_URL              Default Leyway server URL
@@ -454,6 +465,33 @@ async function downloadFile(args: string[]): Promise<void> {
   console.log(`Downloaded ${backofficePath} to ${destination} (${content.byteLength} bytes).`);
 }
 
+async function docs(args: string[]): Promise<void> {
+  const requestedBaseUrl = getFlag(args, "--base-url", configuredBaseUrl);
+  const language = getFlag(args, "--lang", undefined) ?? "en";
+  const page = args.shift();
+  if (args.length > 0) {
+    usage();
+  }
+  const baseUrl = await resolveCliBaseUrl(requestedBaseUrl);
+
+  if (page) {
+    process.stdout.write(await fetchBackofficeDocsPage({ baseUrl, language, slug: page }));
+    return;
+  }
+
+  const sections = await listBackofficeDocs({ baseUrl, language });
+  const slugWidth = Math.max(
+    ...sections.flatMap((section) => section.pages.map(({ slug }) => slug.length)),
+  );
+  for (const section of sections) {
+    console.log(section.title);
+    for (const { slug, title, description } of section.pages) {
+      console.log(`  ${slug.padEnd(slugWidth)}  ${title} — ${description}`);
+    }
+  }
+  console.log("\nPrint a page as markdown with 'leyway docs <page>'.");
+}
+
 async function execBash(args: string[]): Promise<void> {
   const requestedBaseUrl = getFlag(args, "--base-url", configuredBaseUrl);
   const timeout = parsePositiveInteger(getFlag(args, "--timeout", undefined), "--timeout");
@@ -516,6 +554,8 @@ export async function runLeywayCli(argv = process.argv.slice(2)): Promise<void> 
       await uploadFile(args);
     } else if (command === "download") {
       await downloadFile(args);
+    } else if (command === "docs") {
+      await docs(args);
     } else {
       console.error(`Unknown command: ${command}\n`);
       usage();
