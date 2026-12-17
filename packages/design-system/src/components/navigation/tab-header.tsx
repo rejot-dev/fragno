@@ -361,6 +361,7 @@ function SiblingMenu({
         {children}
       </Menu.Trigger>
       <SelectorMenuPopup
+        side="bottom"
         align="start"
         height="capped"
         width="content"
@@ -429,6 +430,7 @@ function OverflowOption({ tab }: { tab: TabHeaderItem }) {
       description={null}
       badge={null}
       current={Boolean(tab.active)}
+      disabled={false}
       onSelect={tab.onSelect}
     />
   );
@@ -606,6 +608,7 @@ function TabRow({
               />
             </Menu.Trigger>
             <SelectorMenuPopup
+              side="bottom"
               align="end"
               height="capped"
               width="content"

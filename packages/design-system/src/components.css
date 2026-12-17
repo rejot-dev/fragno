@@ -57,21 +57,6 @@
   }
 }
 
-.bo-panel-surface {
-  box-shadow: var(--bo-panel-shadow);
-}
-
-/* A box that stands out like the landing page's preview screen: a low block resting on the page,
-   its side a hard edge straight below in the border color, set down by a faint soft shadow. */
-.bo-screen-surface {
-  overflow: hidden;
-  border-radius: 10px;
-  background-color: var(--bo-panel);
-  box-shadow:
-    0 5px 0 0 var(--bo-border),
-    0 6px 16px -2px color-mix(in srgb, var(--bo-ink) 8%, transparent);
-}
-
 .bo-popover-surface {
   box-shadow: var(--bo-popover-shadow);
 }

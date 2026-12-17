@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { LandingHeader } from "./landing-header";
+import { Surface } from "./surface";
 
 /** Shared approval presentation; callers own grant validation and protocol-specific forms. */
 export function AuthorizationScreen({
@@ -25,14 +26,14 @@ export function AuthorizationScreen({
         <div className="w-full max-w-md">
           <h1 className="sr-only">{title}</h1>
           {/* Stands out like the landing page's preview screen. */}
-          <section className="bo-screen-surface p-space-150">
+          <Surface variant="screen" element="section" className="p-space-150">
             <div className="space-y-space-100 border-b border-[color:var(--bo-border)] pb-space-100">
               <p className="text-xs font-semibold text-[var(--bo-muted-2)]">{eyebrow}</p>
               <h2 className="text-xl font-semibold text-[var(--bo-fg)]">{title}</h2>
               <p className="text-sm text-[var(--bo-muted)]">{description}</p>
             </div>
             <div className="mt-space-100 space-y-space-100">{children}</div>
-          </section>
+          </Surface>
         </div>
       </div>
     </div>

@@ -7,27 +7,31 @@ const VARIANTS: { variant: ButtonVariant; label: string; description: string }[]
   {
     variant: "solid",
     label: "Install",
-    description: "Primary colour. The page-level call to action; use at most one per page.",
+    description:
+      "Active navigation item surface. The page-level call to action; use at most one per page.",
   },
   {
     variant: "accent",
     label: "Save changes",
-    description: "Tinted primary. The default action inside a form, panel, or dialog.",
+    description:
+      "Active navigation item surface. The default action inside a form, panel, or dialog.",
   },
   {
     variant: "secondary",
     label: "Cancel",
-    description: "Raised neutral surface. Alternative actions next to the default one.",
+    description: "Active navigation item surface. Alternative actions next to the default one.",
   },
   {
     variant: "ghost",
     label: "Skip",
-    description: "No surface until hover. Low-emphasis actions and toolbars.",
+    description:
+      "Active navigation item surface with a transparent background. Low-emphasis actions and toolbars.",
   },
   {
     variant: "danger",
     label: "Reject",
-    description: "Failure colour. Destructive or rejecting actions.",
+    description:
+      "Active navigation item surface with failure-coloured text. Destructive or rejecting actions.",
   },
 ];
 

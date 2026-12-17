@@ -357,7 +357,7 @@ export function ChatComposerAttachButton({
         aria-label="Attach files"
         title="Attach files"
         onClick={() => input.current?.click()}
-        className="inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35"
+        className="inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] border border-[color:var(--bo-selected-border)] text-[var(--bo-muted)] shadow-[var(--bo-selected-shadow)] transition-[background-color,color,scale] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35"
       >
         <Icon name="paperclip" className="size-4" />
       </button>

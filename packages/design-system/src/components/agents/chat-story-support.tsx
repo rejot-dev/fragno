@@ -1,12 +1,13 @@
 import { useState } from "react";
 
 import { CopyButton } from "../controls/copy-button";
-import { RadioMenu, type RadioMenuOption } from "../controls/radio-menu";
 import { ScrollablePre } from "../data/scrollable-pre";
 import { ChatActivity, ChatActivityStep } from "./chat-activity";
 import { ChatCodemodeStep } from "./chat-codemode-step";
 import {
   ChatComposer,
+  ChatComposerActionMenu,
+  type ChatComposerActionOption,
   ChatComposerButton,
   ChatComposerModel,
   ChatComposerNotice,
@@ -62,19 +63,17 @@ ${ANSWER}
 
 type ComposerAction = "message" | "compact";
 
-const COMPOSER_ACTIONS: RadioMenuOption<ComposerAction>[] = [
+const COMPOSER_ACTIONS: ChatComposerActionOption<ComposerAction>[] = [
   {
     value: "message",
     label: "Send message",
     description: "Start or continue the conversation",
-    icon: null,
     disabled: false,
   },
   {
     value: "compact",
     label: "Compact context",
     description: "Summarize durable history using the instructions above",
-    icon: null,
     disabled: false,
   },
 ];
@@ -258,12 +257,9 @@ function SampleComposerInput({ running }: { running: boolean }) {
               <ChatComposerButton tone="accent" joined type="submit">
                 {action === "compact" ? "Compact" : "Send"}
               </ChatComposerButton>
-              <RadioMenu
+              <ChatComposerActionMenu
                 label="Choose composer action"
                 heading="Composer action"
-                trigger={{ kind: "accent" }}
-                side="top"
-                disabled={false}
                 value={action}
                 options={COMPOSER_ACTIONS}
                 onValueChange={setAction}

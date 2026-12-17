@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { ChatComposerAttachButton } from "../agents/chat-attachment";
 import {
   ChatComposer,
+  ChatComposerActionMenu,
   ChatComposerButton,
   ChatComposerDictationButton,
   ChatComposerModelMenu,
@@ -14,7 +15,6 @@ import { ChatColumn, ChatThread, ChatViewport, ChatViewportFooter } from "../age
 import { ContextUsageMeter } from "../agents/context-usage-meter";
 import { AgentFace } from "../brand/agent-face";
 import { IconButton } from "../controls/button";
-import { RadioMenu } from "../controls/radio-menu";
 import {
   SelectorMenu,
   SelectorMenuPopup,
@@ -188,6 +188,7 @@ function TopBar({
           />
           {/* As the app's scope menu opens beside a collapsed sidebar (scope-menu.tsx). */}
           <SelectorMenuPopup
+            side="bottom"
             align="start"
             height="capped"
             width="content"
@@ -213,6 +214,7 @@ function TopBar({
           />
           {/* As the app's project menu opens (project-menu.tsx). */}
           <SelectorMenuPopup
+            side="bottom"
             align="start"
             height="capped"
             width="trigger"
@@ -281,7 +283,6 @@ const PREVIEW_COMPOSER_ACTIONS = [
     value: "message",
     label: "Send message",
     description: "Start or continue the conversation",
-    icon: null,
     disabled: false,
   },
 ] as const;
@@ -368,12 +369,9 @@ function AgentDrawer({ drawer, shaded }: { drawer: AppPreviewDrawer; shaded: boo
                         <ChatComposerButton tone="accent" joined type="submit">
                           Send
                         </ChatComposerButton>
-                        <RadioMenu
+                        <ChatComposerActionMenu
                           label="Choose composer action"
                           heading="Composer action"
-                          trigger={{ kind: "accent" }}
-                          side="top"
-                          disabled={false}
                           value="message"
                           options={PREVIEW_COMPOSER_ACTIONS}
                           onValueChange={() => undefined}

@@ -2,6 +2,12 @@ import { Menu } from "@base-ui/react/menu";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../../cn";
+import {
+  SelectorMenu,
+  SelectorMenuChoice,
+  SelectorMenuGroup,
+  SelectorMenuPopup,
+} from "../controls/selector-menu";
 import { WorkingIndicator } from "../feedback/working-indicator";
 import { Icon } from "../icon";
 
@@ -233,6 +239,64 @@ export function ChatComposerSplit({ children }: { children: ReactNode }) {
   );
 }
 
+export type ChatComposerActionOption<TValue extends string> = {
+  value: TValue;
+  label: string;
+  description: string;
+  disabled: boolean;
+};
+
+/**
+ * The second half of a ChatComposerSplit: switches what its button does. Its menu is the top bar's
+ * selector menu, unfolding upward from the trigger.
+ */
+export function ChatComposerActionMenu<TValue extends string>({
+  label,
+  heading,
+  value,
+  options,
+  onValueChange,
+}: {
+  /** Names the trigger for screen readers and its tooltip. */
+  label: string;
+  heading: string;
+  value: TValue;
+  options: readonly ChatComposerActionOption<TValue>[];
+  onValueChange: (value: TValue) => void;
+}) {
+  return (
+    <SelectorMenu onOpenChange={null}>
+      {/* Never looks disabled, like the button it belongs to; the button's edge is their seam. */}
+      <Menu.Trigger
+        type="button"
+        aria-label={label}
+        title={label}
+        className="inline-flex min-h-10 w-9 shrink-0 items-center justify-center rounded-r-[4px] border-y border-r border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] transition-[background-color,scale] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96] data-[popup-open]:bg-[var(--bo-panel-2)]"
+      >
+        <Icon name="chevron-down" className="size-3.5" />
+      </Menu.Trigger>
+      <SelectorMenuPopup side="top" align="end" height="content" width="content">
+        <SelectorMenuGroup label={heading}>
+          {options.map((option) => (
+            <SelectorMenuChoice
+              key={option.value}
+              tile={null}
+              label={option.label}
+              description={option.description}
+              badge={null}
+              current={option.value === value}
+              disabled={option.disabled}
+              onSelect={() => {
+                onValueChange(option.value);
+              }}
+            />
+          ))}
+        </SelectorMenuGroup>
+      </SelectorMenuPopup>
+    </SelectorMenu>
+  );
+}
+
 /**
  * Turns speech into composer text. The microphone stays until the speech service is listening,
  * then turns into a stop control.
@@ -249,10 +313,10 @@ export function ChatComposerDictationButton({
       type={type}
       {...props}
       className={cn(
-        "inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] shadow-[var(--bo-selected-shadow)] transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35",
+        "inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] border shadow-[var(--bo-selected-shadow)] transition-[background-color,border-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35",
         state === "idle"
-          ? "bg-[var(--bo-selected-bg)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]"
-          : "bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]",
+          ? "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]"
+          : "border-transparent bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]",
       )}
     >
       {state === "listening" ? (
@@ -265,10 +329,10 @@ export function ChatComposerDictationButton({
 }
 
 /**
- * Accent sends to the agent and never looks disabled, so the primary action stays legible while
- * there is nothing to send yet; in a side drawer it is raised like the sidebar's current item
- * (SidebarNavigationItem), quieter beside the page than the filled button. Neutral interrupts it. A joined button is the first half of a
- * ChatComposerSplit, which carries the shadow and rounds only its outer corners.
+ * Raised like Button and the sidebar's current item. Accent sends to the agent and never looks
+ * disabled, so the primary action stays legible while there is nothing to send yet; neutral
+ * interrupts it. A joined button is the first half of a ChatComposerSplit, which carries the shadow
+ * and rounds only its outer corners.
  */
 export function ChatComposerButton({
   tone,
@@ -284,10 +348,10 @@ export function ChatComposerButton({
       type={type}
       {...props}
       className={cn(
-        "inline-flex min-h-10 items-center text-sm font-semibold transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96]",
+        "inline-flex min-h-10 items-center border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96]",
         tone === "accent"
-          ? "bg-[var(--bo-fg)] px-space-150 text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]"
-          : "bg-[var(--bo-selected-bg)] px-space-100 text-[var(--bo-fg)] hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
+          ? "px-space-150 hover:not-disabled:bg-[var(--bo-panel-2)]"
+          : "px-space-100 hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
         // Joined, the split casts the shadow for both halves.
         joined ? "rounded-l-[4px]" : "rounded-[4px] shadow-[var(--bo-selected-shadow)]",
       )}

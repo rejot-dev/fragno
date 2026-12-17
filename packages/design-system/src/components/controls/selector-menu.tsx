@@ -288,7 +288,9 @@ const POPUP_SURFACE_CLASS_NAME =
 // width "trigger" keeps the popup as wide as its trigger, but no narrower than a readable minimum,
 // and wraps text that does not fit;
 // "content" starts at the trigger's width and grows when the options need more room.
+// side "top" unfolds upward, for a trigger near the bottom of the screen such as a composer's.
 export function SelectorMenuPopup({
+  side,
   align,
   height,
   width,
@@ -298,6 +300,7 @@ export function SelectorMenuPopup({
   align: "start" | "end";
   height: "capped" | "content";
   width: "trigger" | "content";
+  side: "top" | "bottom";
   className?: string;
   children: ReactNode;
 }) {
@@ -343,7 +346,7 @@ export function SelectorMenuPopup({
     <Menu.Portal style={{ position: "relative", zIndex: POPUP_Z_INDEX }}>
       {/* No gap to the trigger, so the menu reads as the selector unfolding. */}
       <Menu.Positioner
-        side="bottom"
+        side={side}
         align={align}
         sideOffset={0}
         // No horizontal padding, so a trigger at the screen's edge opens a menu that reaches it.
@@ -427,13 +430,14 @@ export function SelectorMenuOption({
 }
 
 // Like an option, but choosing it calls back instead of navigating, for selections that live
-// outside the URL.
+// outside the URL. A disabled choice shows faded and cannot be chosen.
 export function SelectorMenuChoice({
   tile,
   label,
   description,
   badge,
   current,
+  disabled,
   onSelect,
 }: {
   tile: SelectorMenuTile | null;
@@ -441,11 +445,12 @@ export function SelectorMenuChoice({
   description: string | null;
   badge: string | null;
   current: boolean;
+  disabled: boolean;
   onSelect: () => void;
 }) {
   return (
     <SelectorMenuRow
-      choose={{ kind: "callback", onSelect }}
+      choose={{ kind: "callback", onSelect, disabled }}
       tile={tile}
       label={label}
       description={description}
@@ -463,7 +468,9 @@ function SelectorMenuRow({
   badge,
   current,
 }: {
-  choose: { kind: "link"; to: string } | { kind: "callback"; onSelect: () => void };
+  choose:
+    | { kind: "link"; to: string }
+    | { kind: "callback"; onSelect: () => void; disabled: boolean };
   tile: SelectorMenuTile | null;
   label: string;
   description: string | null;
@@ -547,7 +554,15 @@ function SelectorMenuRow({
       {content}
     </Menu.Item>
   ) : (
-    <Menu.Item label={label} onClick={choose.onSelect} className={selectableClassName}>
+    <Menu.Item
+      label={label}
+      disabled={choose.disabled}
+      onClick={choose.onSelect}
+      className={cn(
+        selectableClassName,
+        "data-[disabled]:cursor-default data-[disabled]:opacity-35",
+      )}
+    >
       {content}
     </Menu.Item>
   );

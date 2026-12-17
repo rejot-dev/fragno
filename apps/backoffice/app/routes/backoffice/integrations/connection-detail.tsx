@@ -1,5 +1,6 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { integrationConnectionIdSchema } from "@leyway/api/v0/integrations";
+import { Surface } from "@leyway/design-system/layout/surface";
 import { isRouteErrorResponse, useNavigation, useOutletContext } from "react-router";
 
 import {
@@ -66,9 +67,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       ? error.message
       : "The connection could not be read.";
   return (
-    <p className="bo-panel-surface bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-failed)]">
-      {message}
-    </p>
+    <Surface variant="panel" element="div" className="p-space-150 text-sm text-[var(--bo-failed)]">
+      <p>{message}</p>
+    </Surface>
   );
 }
 
@@ -90,7 +91,11 @@ export default function BackofficeIntegrationConnectionDetail({
 
   return (
     <article className="flex min-w-0 flex-col gap-space-150">
-      <header className="bo-panel-surface flex items-start justify-between gap-space-100 bg-[var(--bo-panel)] p-space-150">
+      <Surface
+        variant="panel"
+        element="header"
+        className="flex items-start justify-between gap-space-100 p-space-150"
+      >
         <div className="min-w-0 space-y-space-050">
           <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
             {current ? describeIntegrationConnectionKind(current) : connection.integrationId}
@@ -114,19 +119,27 @@ export default function BackofficeIntegrationConnectionDetail({
             </ConnectorActionForm>
           ) : null}
         </div>
-      </header>
+      </Surface>
 
       {/* What the source reports gets the room; inspection and history are short lists beside it. */}
       <div className="grid items-start gap-space-150 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="bo-panel-surface flex min-w-0 flex-col gap-space-150 bg-[var(--bo-panel)] p-space-150">
+        <Surface
+          variant="panel"
+          element="div"
+          className="flex min-w-0 flex-col gap-space-150 p-space-150"
+        >
           <ConnectionSourceDetails
             details={details}
             selectedScope={selectedScope}
             replica={replica}
             service={connection.integrationId}
           />
-        </div>
-        <div className="bo-panel-surface flex min-w-0 flex-col gap-space-150 bg-[var(--bo-panel)] p-space-150">
+        </Surface>
+        <Surface
+          variant="panel"
+          element="div"
+          className="flex min-w-0 flex-col gap-space-150 p-space-150"
+        >
           <DetailSection title="Inspection">
             <AutomationDetailRows
               layout="inspector"
@@ -184,7 +197,7 @@ export default function BackofficeIntegrationConnectionDetail({
               </ol>
             )}
           </DetailSection>
-        </div>
+        </Surface>
       </div>
     </article>
   );

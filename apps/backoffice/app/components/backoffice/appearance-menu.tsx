@@ -66,6 +66,7 @@ export function BackofficeAppearanceMenu({
       {/* In the top bar, the agent button's divider sits just right of the icon trigger; the
           shift lays the menu's right border over it instead of beside it. */}
       <SelectorMenuPopup
+        side="bottom"
         align="end"
         height="content"
         width="content"

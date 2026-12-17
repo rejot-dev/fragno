@@ -118,6 +118,7 @@ export function BackofficeProjectMenu({
       {/* The top bar draws column dividers on both sides of the trigger; one extra pixel each way
           lays the menu's side borders over them instead of beside them. */}
       <SelectorMenuPopup
+        side="bottom"
         align="start"
         height="capped"
         width="trigger"

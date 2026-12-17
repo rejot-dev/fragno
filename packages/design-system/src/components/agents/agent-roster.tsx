@@ -5,6 +5,7 @@ import { AgentFace } from "../brand/agent-face";
 import { Button, ButtonLink } from "../controls/button";
 import { SparkBars } from "../data/spark-bars";
 import { Icon } from "../icon";
+import { Surface } from "../layout/surface";
 import { AgentMonogram } from "./agent-monogram";
 
 /** One agent as the overview shows it. */
@@ -39,9 +40,11 @@ export function AgentRosterAssistant({
   profileTo: string;
 }) {
   return (
-    <section
+    <Surface
+      variant="panel"
+      element="section"
       aria-label={agent.displayName}
-      className="bo-panel-surface flex flex-col gap-space-200 rounded-[8px] bg-[var(--bo-panel)] p-space-300 sm:flex-row sm:items-center sm:gap-space-300"
+      className="flex flex-col gap-space-200 p-space-300 sm:flex-row sm:items-center sm:gap-space-300"
     >
       <AgentFace size="peel" motion="lively" />
       <div className="min-w-0 flex-1">
@@ -70,7 +73,7 @@ export function AgentRosterAssistant({
           Write to the assistant
         </Button>
       </div>
-    </section>
+    </Surface>
   );
 }
 
@@ -102,14 +105,18 @@ export function AgentRosterGroup({
 function AgentRosterCard({ agent }: { agent: AgentRosterAgent & { to: string } }) {
   return (
     // The name's link covers the card, so the whole card opens the agent.
-    <article className="bo-panel-surface group relative flex h-full flex-col gap-space-150 rounded-[8px] bg-[var(--bo-panel)] p-space-200 transition-[background-color] duration-150 ease-out hover:bg-[var(--bo-panel-2)]">
+    <Surface
+      variant="panel"
+      element="article"
+      className="group relative flex h-full flex-col gap-space-150 p-space-200 transition-[background-color] duration-150 ease-out hover:bg-[var(--bo-panel-2)]"
+    >
       <div className="flex min-w-0 items-center gap-space-150">
         <AgentMonogram agentName={agent.agentName} displayName={agent.displayName} size="card" />
         <div className="min-w-0">
           <h4 className="truncate text-sm font-semibold text-[var(--bo-fg)]">
             <Link
               to={agent.to}
-              className="outline-none after:absolute after:inset-0 after:rounded-[8px] focus-visible:after:ring-2 focus-visible:after:ring-[color:var(--bo-accent)]/30"
+              className="outline-none after:absolute after:inset-0 after:rounded-[4px] focus-visible:after:ring-2 focus-visible:after:ring-[color:var(--bo-accent)]/30"
             >
               {agent.displayName}
             </Link>
@@ -125,7 +132,7 @@ function AgentRosterCard({ agent }: { agent: AgentRosterAgent & { to: string } }
         layout="spread"
         className="mt-auto border-t border-[color:var(--bo-border)] pt-space-150"
       />
-    </article>
+    </Surface>
   );
 }
 

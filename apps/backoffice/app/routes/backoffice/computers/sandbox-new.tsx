@@ -9,6 +9,7 @@ import { Checkbox } from "@leyway/design-system/controls/checkbox";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
 import { TimeUnitField } from "@leyway/design-system/forms/unit-fields";
+import { Surface } from "@leyway/design-system/layout/surface";
 import { useState, type ReactNode } from "react";
 import { Form, Link, redirect, useNavigation, useOutletContext } from "react-router";
 
@@ -53,7 +54,7 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
   const [startupTimeoutSeconds, setStartupTimeoutSeconds] = useState(values.startupTimeoutSeconds);
 
   return (
-    <section className="bo-panel-surface w-full max-w-3xl bg-[var(--bo-panel)] p-space-150">
+    <Surface variant="panel" element="section" className="w-full max-w-3xl p-space-150">
       <Link
         to={sandboxesPath(routeScope)}
         className="text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"
@@ -159,7 +160,7 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
           {navigation.state === "submitting" ? "Starting…" : "Start computer"}
         </Button>
       </Form>
-    </section>
+    </Surface>
   );
 }
 

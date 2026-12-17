@@ -179,7 +179,7 @@ export function TerminalScopeMenu({
           className="size-3 shrink-0 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-data-[popup-open]:rotate-180"
         />
       </Menu.Trigger>
-      <SelectorMenuPopup align="start" height="capped" width="content">
+      <SelectorMenuPopup side="bottom" align="start" height="capped" width="content">
         {groups.map((group) =>
           group.choices.length === 0 ? null : (
             <SelectorMenuGroup key={group.label} label={group.label}>
@@ -191,6 +191,7 @@ export function TerminalScopeMenu({
                   description={null}
                   badge={`use ${choice.name}`}
                   current={choice.current}
+                  disabled={false}
                   onSelect={() => {
                     onChoose(choice.id);
                   }}

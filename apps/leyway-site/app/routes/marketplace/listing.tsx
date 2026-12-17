@@ -6,6 +6,7 @@ import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { LandingFooter } from "@leyway/design-system/layout/landing-footer";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
+import { Surface } from "@leyway/design-system/layout/surface";
 import {
   MarketplaceListingIcon,
   MarketplaceListingScreenshots,
@@ -112,7 +113,11 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
           ← Marketplace
         </Link>
 
-        <header className="bo-panel-surface mt-space-150 bg-[var(--bo-panel)] p-space-200 md:p-space-300">
+        <Surface
+          variant="panel"
+          element="header"
+          className="mt-space-150 p-space-200 md:p-space-300"
+        >
           <div className="flex flex-col gap-space-200 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <MarketplaceListingIcon listing={listing} mediaPath={mediaPath} size="page" />
@@ -158,7 +163,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
             <span>{copy.updated(formatDate(listing.updatedAt))}</span>
             <span className="font-mono text-[var(--bo-fg)]">v{listing.latestVersion}</span>
           </div>
-        </header>
+        </Surface>
 
         <MarketplaceListingScreenshots
           listing={listing}
@@ -168,9 +173,11 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
         />
 
         <div className="mt-space-200 grid gap-space-200 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <section
+          <Surface
+            variant="panel"
+            element="section"
             aria-labelledby="public-listing-about"
-            className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] p-space-200 md:p-space-300"
+            className="min-w-0 p-space-200 md:p-space-300"
           >
             <h2
               id="public-listing-about"
@@ -181,11 +188,13 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
             <p className="mt-space-100 text-sm leading-7 text-pretty whitespace-pre-line text-[var(--bo-muted)]">
               {listing.description}
             </p>
-          </section>
+          </Surface>
 
-          <section
+          <Surface
+            variant="panel"
+            element="section"
             aria-labelledby="public-listing-releases"
-            className="bo-panel-surface bg-[var(--bo-panel)] p-space-200"
+            className="p-space-200"
           >
             <h2
               id="public-listing-releases"
@@ -222,7 +231,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
                 {copy.olderReleases}
               </Link>
             ) : null}
-          </section>
+          </Surface>
         </div>
       </main>
       <LandingFooter />
