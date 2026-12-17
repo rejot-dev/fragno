@@ -2107,7 +2107,55 @@ describe("Marketplace package publication scenarios", () => {
               (await publicListingMedia(ctx, { version: "1.1.0", path: ".marketplace/icon.png" }))
                 .status === 404,
             );
+
+            const state = sourceState(ctx, ORG_SCOPE);
+            await state.writeFile(
+              `${PACKAGE_ROOT}/manifest.json`,
+              JSON.stringify({
+                name: "@ada-labs/durable-package",
+                version: "1.2.0",
+                metadata: METADATA,
+                media: { icon: ".marketplace/icon.png", screenshots: [] },
+                files: ["README.md", ".marketplace/"],
+              }),
+            );
+            await publishFromShell(
+              await publisherShell(ctx, createBackofficeSystemExecution(ORG_SCOPE)),
+              "",
+            );
           }),
+          runner.drain(),
+          then.assert(
+            "publishing a draft from Manage leaves the listing without pictures",
+            async (ctx) => {
+              const marketplace = ctx.runtime.objects.marketplace.singleton().commands;
+              const owner = { scope: ORG_OWNER, publisherName: "Ada Labs" };
+              expect(
+                (await marketplace.getPublishedListing({ listingId: LISTING_ID }))?.listing.media,
+              ).toEqual({ icon: ".marketplace/icon.png", screenshots: [] });
+              assert(
+                (
+                  await marketplace.addDraftVersion({
+                    owner,
+                    listingId: LISTING_ID,
+                    version: "1.3.0",
+                  })
+                ).ok,
+              );
+              assert(
+                (
+                  await marketplace.publishVersion({
+                    owner,
+                    listingId: LISTING_ID,
+                    version: "1.3.0",
+                  })
+                ).ok,
+              );
+              expect(
+                (await marketplace.getPublishedListing({ listingId: LISTING_ID }))?.listing,
+              ).toMatchObject({ latestVersion: "1.3.0", media: { icon: null, screenshots: [] } });
+            },
+          ),
         ],
       }),
     );

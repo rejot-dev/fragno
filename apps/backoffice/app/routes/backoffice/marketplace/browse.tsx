@@ -8,7 +8,7 @@ import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
 import { useOutletContext } from "react-router";
 
-import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media";
+import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media-src";
 import { marketplaceOwnerScope } from "@/fragno/marketplace/owner";
 import {
   decodeMarketplaceListingCursor,

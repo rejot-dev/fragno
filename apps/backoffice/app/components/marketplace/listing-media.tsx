@@ -1,15 +1,8 @@
 import type { MarketplaceListing } from "@leyway/api/v0/marketplace";
 
-type ListingMedia = Pick<MarketplaceListing, "name" | "latestVersion" | "media">;
+import { marketplaceListingMediaSrc } from "./listing-media-src";
 
-/** A picture's address under its listing's page, in the public Marketplace and in Backoffice alike. */
-export function marketplaceListingMediaSrc(
-  listingPath: string,
-  listing: ListingMedia,
-  path: string,
-): string {
-  return `${listingPath}/media/${encodeURIComponent(listing.latestVersion)}/${path}`;
-}
+type ListingMedia = Pick<MarketplaceListing, "name" | "latestVersion" | "media">;
 
 /** The listing's icon, or its initial when its latest release has none. */
 export function MarketplaceListingIcon({

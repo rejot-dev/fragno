@@ -46,7 +46,8 @@ const releaseContentsSchema = z.strictObject({
   slug: marketplaceSlugSchema,
   version: marketplaceVersionSchema,
   metadata: z.lazy(() => marketplaceListingMetadataSchema._zod.innerType.strict()),
-  media: marketplaceListingMediaSchema,
+  // Publish requests queued before releases had pictures have none.
+  media: marketplaceListingMediaSchema.prefault({}),
   files: z.array(marketplaceReleaseFileSchema).min(1).max(MARKETPLACE_RELEASE_LIMITS.files),
 });
 
@@ -136,7 +137,11 @@ function marketplaceReleaseFingerprint(
         release.slug,
         release.version,
         release.metadata,
-        release.media,
+        // A release without pictures keeps the identity it had before releases had pictures, so
+        // republishing an unchanged release still finds it published.
+        ...(release.media.icon === null && release.media.screenshots.length === 0
+          ? []
+          : [release.media]),
         release.files.map(({ relativePath, checksum, sizeBytes }) => [
           relativePath,
           checksum,

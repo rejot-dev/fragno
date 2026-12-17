@@ -1211,6 +1211,8 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
                   publisherName: input.owner.publisherName,
                   status: "published",
                   latestPublishedVersion: input.version,
+                  // A draft version has no files, so the listing has no pictures to show.
+                  media: MARKETPLACE_NO_MEDIA,
                   publishedAt: now,
                   updatedAt: now,
                 })
