@@ -3,18 +3,24 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { cn } from "../../cn";
 import niklasKorsUrl from "../../team-portraits/niklas-kors.webp?url";
+import wilcoKruijerUrl from "../../team-portraits/wilco-kruijer.webp?url";
 import { IconButton } from "../controls/button";
 import { pillClassName, PillLabel } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon } from "../icon";
 
-type Person = "niklas-kors";
+type Person = "wilco-kruijer" | "niklas-kors";
 
-// The people a visitor may book a call with, in the order the panel lists them: each one's booking
-// page is the Google Meet appointments package in their own personal Leyway workspace, built
+// The people a visitor may book a call with, in the order the panel lists them, the About page's
+// team order: each one's booking page is the Google Meet appointments package in their own personal Leyway workspace, built
 // public. A page's site.json names the origins that may frame it, https://leyway.com among them;
 // elsewhere the browser refuses the frame.
 const PEOPLE: Record<Person, { name: string; portrait: string; bookingUrl: string }> = {
+  "wilco-kruijer": {
+    name: "Wilco Kruijer",
+    portrait: wilcoKruijerUrl,
+    bookingUrl: "https://cobalt-breezy-swan-public.ley.run/google-meet-appointments/booking.site/",
+  },
   "niklas-kors": {
     name: "Niklas Kors",
     portrait: niklasKorsUrl,
@@ -36,7 +42,7 @@ const COPY: Record<
   en: {
     open: "Book a call",
     choose: "Who would you like to talk to?",
-    roles: { "niklas-kors": "Founding engineer" },
+    roles: { "wilco-kruijer": "Founder", "niklas-kors": "Founding engineer" },
     callWith: (name) => `Book a call with ${name}`,
     back: "Choose someone else",
     close: "Close",
@@ -44,7 +50,7 @@ const COPY: Record<
   nl: {
     open: "Plan een gesprek",
     choose: "Met wie wil je praten?",
-    roles: { "niklas-kors": "Founding engineer" },
+    roles: { "wilco-kruijer": "Oprichter", "niklas-kors": "Founding engineer" },
     callWith: (name) => `Plan een gesprek met ${name}`,
     back: "Kies iemand anders",
     close: "Sluiten",
