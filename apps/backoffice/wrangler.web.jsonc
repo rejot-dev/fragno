@@ -62,6 +62,11 @@
     { "pattern": "leyway.com/pwa-*", "zone_name": "leyway.com" },
     { "pattern": "leyway.com/maskable-icon-512x512.png", "zone_name": "leyway.com" },
     { "pattern": "leyway.com/email-logo.png", "zone_name": "leyway.com" },
+    // The app's own host, where it serves every path, beside leyway.com/backoffice for now.
+    {
+      "pattern": "app.leyway.com",
+      "custom_domain": true,
+    },
     // The former domain keeps serving: webhook URLs already handed to providers point at it.
     {
       "pattern": "backoffice.rejot.dev",

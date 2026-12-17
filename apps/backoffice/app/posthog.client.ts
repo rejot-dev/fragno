@@ -62,11 +62,12 @@ function redactAnalyticsEvent(event: CaptureResult | null): CaptureResult | null
 }
 
 export async function loadPostHog(): Promise<PostHog | null> {
-  // Local preview serves the production build too, so the build target alone is insufficient.
+  // Local preview serves the production build too, so the build target alone is insufficient. The
+  // app's origins are comma-separated, as it serves both leyway.com/backoffice and app.leyway.com.
   if (
     import.meta.env.BACKOFFICE_TARGET !== "cloudflare" ||
     !import.meta.env.PROD ||
-    window.location.origin !== import.meta.env.VITE_POSTHOG_APP_ORIGIN
+    !(import.meta.env.VITE_POSTHOG_APP_ORIGINS ?? "").split(",").includes(window.location.origin)
   ) {
     return null;
   }

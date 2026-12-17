@@ -11,7 +11,7 @@
         "!build/**/.dev.vars",
         "!dist/**/.dev.vars"
       ],
-      "env": ["VITE_POSTHOG_PROJECT_TOKEN", "VITE_POSTHOG_HOST", "VITE_POSTHOG_APP_ORIGIN"]
+      "env": ["VITE_POSTHOG_PROJECT_TOKEN", "VITE_POSTHOG_HOST", "VITE_POSTHOG_APP_ORIGINS"]
     },
     // Vite's HMR is off (vite.config.ts), so the dev server keeps the code it started with;
     // `turbo watch dev` restarts it when Backoffice or a package it depends on changes.

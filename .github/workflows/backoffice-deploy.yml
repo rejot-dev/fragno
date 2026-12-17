@@ -140,7 +140,7 @@ jobs:
           # Embedded in the frontend at build time, so they stand in for the .env of a local deploy.
           VITE_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_POSTHOG_PROJECT_TOKEN }}
           VITE_POSTHOG_HOST: https://e.leyway.com
-          VITE_POSTHOG_APP_ORIGIN: https://leyway.com
+          VITE_POSTHOG_APP_ORIGINS: https://leyway.com,https://app.leyway.com
 
       # After Backoffice, whose API the site reads and whose routes on leyway.com run before the
       # site's custom domain.
