@@ -1,8 +1,8 @@
+import { DOCS_SECTIONS } from "@fragno-private/leyway-docs/pages";
 import { LOCALES, localizedPath } from "@leyway/design-system/i18n/locale";
 import { LANDING_CASES } from "@leyway/design-system/landing/cases";
 
 import { fetchMarketplaceListingRefs } from "../../backoffice.server";
-import { DOCS_SECTIONS } from "../docs/docs-pages";
 import type { Route } from "./+types/sitemap";
 
 /**

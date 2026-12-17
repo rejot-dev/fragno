@@ -47,6 +47,7 @@
         "apps/backoffice/**",
         "apps/bookkeeping/**",
         "apps/leyway-site/**",
+        "packages-private/leyway-docs/**",
         "packages/design-system/**",
         "packages-private/backoffice-ui/**",
         "packages-private/backoffice-chat/**",

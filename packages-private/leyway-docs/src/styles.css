@@ -1,0 +1,3 @@
+/* Lets Tailwind see the classes the docs' components use. An app that renders them imports this
+   from its own stylesheet. */
+@source "./";

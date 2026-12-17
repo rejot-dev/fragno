@@ -1,7 +1,7 @@
+import { DOCS_SECTIONS } from "@fragno-private/leyway-docs/pages";
 import { isLocale } from "@leyway/design-system/i18n/locale";
 
 import type { Route } from "./+types/docs-index";
-import { DOCS_SECTIONS } from "./docs-pages";
 
 /**
  * The docs' pages in one language, in the sidebar's order, for clients that list or download them,

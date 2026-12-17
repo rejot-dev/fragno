@@ -1,7 +1,7 @@
+import { docsMarkdownResponse } from "@fragno-private/leyway-docs/markdown.server";
 import { isLocale } from "@leyway/design-system/i18n/locale";
 
 import type { Route } from "./+types/docs-markdown-page";
-import { docsMarkdownResponse } from "./docs-markdown.server";
 
 /** A docs page as markdown at its own URL, `/en/docs/mcp.md`, for links and agents that cannot set `Accept`. */
 export async function loader({ request, params }: Route.LoaderArgs) {

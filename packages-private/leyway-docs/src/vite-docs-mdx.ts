@@ -6,19 +6,20 @@ import mdx from "@mdx-js/rollup";
 import rehypeShiki, { type RehypeShikiOptions } from "@shikijs/rehype";
 
 /**
- * Compiles the docs pages in content/docs from MDX, so their prose can place previews of the app
- * between paragraphs. It runs before React Router's plugin, which reads the compiled module.
+ * Compiles the docs pages in this package's content from MDX, so their prose can place previews of
+ * the app between paragraphs. Every app that renders the docs adds it to its Vite config, before
+ * React Router's plugin, which reads the compiled module.
  *
- * Code blocks are highlighted here, at build time, so the page ships colored spans rather than a
- * highlighter. Each span carries both themes' colors as variables, and docs-page.css picks one by
- * the page's theme. A block's language and its `title="…"` meta reach the docs' `pre` component
- * (docs-code.tsx) as data attributes.
+ * Code blocks are highlighted here, at build time, so a page ships colored spans rather than a
+ * highlighter. Each span carries both themes' colors as variables, and the docs page's stylesheet
+ * picks one by the page's theme. A block's language and its `title="…"` meta reach the docs' `pre`
+ * component as data attributes.
  */
 export function docsMdxPlugin(): Plugin {
   return {
     enforce: "pre",
     ...mdx({
-      include: /content\/docs\/.*\.mdx$/,
+      include: /leyway-docs\/content\/.*\.mdx$/,
       remarkPlugins: [remarkGfm],
       rehypePlugins: [
         rehypeSlug,

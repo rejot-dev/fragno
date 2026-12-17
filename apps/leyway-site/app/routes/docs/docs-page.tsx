@@ -1,6 +1,11 @@
 import "./docs-page.css";
 import "@leyway/design-system/components.css";
 
+import { AssistantAccess, AssistantIntro } from "@fragno-private/leyway-docs/assistant";
+import { docsMarkdownResponse, prefersMarkdown } from "@fragno-private/leyway-docs/markdown.server";
+import { VsCodeInstallButton } from "@fragno-private/leyway-docs/mcp-install";
+import { DOCS_SECTIONS, type DocsPage, docsMarkdownPath } from "@fragno-private/leyway-docs/pages";
+import { DocsScreenshot } from "@fragno-private/leyway-docs/screenshot";
 import {
   isLocale,
   type Locale,
@@ -16,11 +21,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, redirect } from "react-router";
 
 import type { Route } from "./+types/docs-page";
-import { AssistantAccess, AssistantIntro } from "./docs-assistant";
 import { DocsCode } from "./docs-code";
-import { docsMarkdownResponse, prefersMarkdown } from "./docs-markdown.server";
-import { VsCodeInstallButton } from "./docs-mcp-install";
-import { DOCS_SECTIONS, type DocsPage, docsMarkdownPath } from "./docs-pages";
 import {
   DashboardOverviewPreview,
   IntegrationsConnectPreview,
@@ -29,7 +30,6 @@ import {
   RequestToWorkflowPreview,
   ScopeSwitchPreview,
 } from "./docs-previews";
-import { DocsScreenshot } from "./docs-screenshot";
 
 const DOCS_PAGES = DOCS_SECTIONS.flatMap((section) =>
   section.pages.map((page) => ({ page, section: section.title })),

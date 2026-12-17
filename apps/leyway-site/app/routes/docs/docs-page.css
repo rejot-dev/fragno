@@ -173,7 +173,7 @@
 }
 
 /* A screenshot of a step, under the step it shows: framed like a code block, at its own width
-   (docs-screenshot.tsx) or the column's, whichever is narrower. */
+   (@fragno-private/leyway-docs/screenshot) or the column's, whichever is narrower. */
 .docs-screenshot {
   display: block;
   max-width: 100%;

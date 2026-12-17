@@ -1,11 +1,10 @@
+import { docsMdxPlugin } from "@fragno-private/leyway-docs/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { backofficeDevServerPort, leywaySiteDevServerPort } from "@fragno-private/dev-server-port";
 import tailwindcss from "@tailwindcss/vite";
-
-import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
 export default defineConfig(({ command }) => {
   const isDevServer = command === "serve";

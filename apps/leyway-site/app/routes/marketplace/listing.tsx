@@ -6,16 +6,15 @@ import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { LandingFooter } from "@leyway/design-system/layout/landing-footer";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
-import { Link } from "react-router";
-
 import {
   MarketplaceListingIcon,
   MarketplaceListingScreenshots,
 } from "@leyway/design-system/marketplace/listing-media";
+import { Link } from "react-router";
 
 import { fetchMarketplaceListing } from "../../backoffice.server";
-import { marketplaceMediaPath } from "./media-path";
 import type { Route } from "./+types/listing";
+import { marketplaceMediaPath } from "./media-path";
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: "short",

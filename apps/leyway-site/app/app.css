@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@leyway/design-system/theme.css";
+@import "@fragno-private/leyway-docs/styles.css";
 
 /* The legal pages render their Markdown with Streamdown. */
 @source "../node_modules/streamdown/dist/*.js";
