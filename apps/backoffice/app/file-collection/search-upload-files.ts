@@ -8,21 +8,18 @@ import {
   type FileSearchOptions,
 } from "./file-collection";
 
-const MAX_CANDIDATE_FILES = 100;
 const MAX_HYDRATION_BYTES = 30 * 1024 * 1024;
 const MAX_HYDRATION_MATCHES = 500;
 // One call keeps scanning candidates until its page is full, so a search whose matches are rare
-// stops here and hands back a cursor instead of scanning the whole workspace.
-const MAX_CANDIDATE_PAGES = 10;
+// stops here and hands back a cursor instead of scanning the whole workspace. A candidate page
+// reads the filters of up to 500 small and 64 large files.
+const MAX_CANDIDATE_PAGES = 40;
 const MAX_SCANNED_BYTES = 60 * 1024 * 1024;
 
-const candidateCursorSchema = z.object({
-  pass: z.number().int().nonnegative(),
-  indexCursor: z.string().optional(),
-});
+const candidateCursorSchema = z.object({ afterKey: z.string() });
 
 const uploadSearchCursorSchema = z.object({
-  version: z.literal(4),
+  version: z.literal(5),
   fingerprint: z.string(),
   candidateCursor: candidateCursorSchema.optional(),
   candidateOffset: z.number().int().nonnegative(),
@@ -52,7 +49,7 @@ export async function searchUploadFiles(input: {
 
   const fingerprint = createFileSearchFingerprint(input.glob, input.keywords, options);
   let position: UploadSearchCursor = {
-    version: 4,
+    version: 5,
     fingerprint,
     candidateOffset: 0,
     searchOffset: 0,
@@ -99,7 +96,6 @@ export async function searchUploadFiles(input: {
           remainingMatches,
           MAX_HYDRATION_BYTES,
         ),
-        excludedTerms: candidatePage.excludedTerms,
         searchOffset: position.searchOffset,
         maxMatches: remainingMatches,
       });
@@ -120,7 +116,7 @@ export async function searchUploadFiles(input: {
       return { matches, hasMore: false };
     }
     position = {
-      version: 4,
+      version: 5,
       fingerprint,
       candidateCursor: candidatePage.cursor,
       candidateOffset: 0,
@@ -137,29 +133,23 @@ export async function searchUploadFiles(input: {
 }
 
 /**
- * The candidates one hydration should scan: about as many as fill the remaining matches, and no
- * more than its byte budget scans, since hydration reads the content of every candidate it gets.
+ * The candidates one hydration should scan: at most one per remaining match, and no more than its
+ * byte budget scans, since hydration reads the content of every candidate it gets.
  */
 function selectHydrationBatch(
-  candidates: readonly { key: string; count: number; byteLength: number }[],
+  candidates: readonly { key: string; byteLength: number }[],
   maxMatches: number,
   maxBytes: number,
 ): string[] {
   const batch: string[] = [];
-  let estimatedMatches = 0;
   let bytes = 0;
   for (const candidate of candidates) {
-    const candidateEstimate = Math.max(1, candidate.count);
-    if (
-      batch.length > 0 &&
-      (estimatedMatches + candidateEstimate > maxMatches || bytes + candidate.byteLength > maxBytes)
-    ) {
+    if (batch.length > 0 && bytes + candidate.byteLength > maxBytes) {
       break;
     }
     batch.push(candidate.key);
-    estimatedMatches += candidateEstimate;
     bytes += candidate.byteLength;
-    if (estimatedMatches >= maxMatches) {
+    if (batch.length >= maxMatches) {
       break;
     }
   }
@@ -174,7 +164,8 @@ async function findCandidates(
     body: {
       glob: input.glob,
       keywords: [...input.keywords],
-      maxCandidateFiles: MAX_CANDIDATE_FILES,
+      // Whether keywords match case-sensitively decides which files their filters rule out.
+      options: { caseSensitive: input.options?.caseSensitive },
       ...(cursor ? { cursor } : {}),
     },
   });
@@ -194,7 +185,6 @@ async function hydrateMatches(
   input: Parameters<typeof searchUploadFiles>[0],
   batch: {
     candidateKeys: string[];
-    excludedTerms: string[];
     searchOffset: number;
     maxMatches: number;
   },
@@ -203,7 +193,6 @@ async function hydrateMatches(
     body: {
       candidateKeys: batch.candidateKeys,
       keywords: [...input.keywords],
-      excludedTerms: batch.excludedTerms,
       options: { ...input.options, maxMatches: batch.maxMatches },
       ...(batch.searchOffset > 0 ? { searchOffset: batch.searchOffset } : {}),
       maxBytes: MAX_HYDRATION_BYTES,

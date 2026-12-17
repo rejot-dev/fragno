@@ -556,39 +556,32 @@ export class MemoryUploadObject implements FetchCommands {
     const body = await request.json<{
       glob: string;
       keywords: string[];
-      maxCandidateFiles?: number;
-      cursor?: { pass: number; indexCursor?: string };
+      cursor?: { afterKey: string };
     }>();
     const expression = globToRegExp(body.glob);
     const keywords = body.keywords.map((keyword) => keyword.toLocaleLowerCase());
-    // Unlike the index, this fake finds every keyword in one pass, so nothing is excluded.
+    const afterKey = body.cursor?.afterKey;
     const matching = [...this.#records.values()]
       .filter((record) => {
         const text = new TextDecoder().decode(record.content).toLocaleLowerCase();
         return (
           record.status === "ready" &&
+          (afterKey === undefined || record.fileKey > afterKey) &&
           expression.test(record.fileKey) &&
           keywords.some((keyword) => text.includes(keyword))
         );
       })
-      .sort((left, right) => left.fileKey.localeCompare(right.fileKey));
-    const offset = Number(body.cursor?.indexCursor ?? 0);
-    const pageSize = body.maxCandidateFiles ?? 20;
-    const page = matching.slice(offset, offset + pageSize);
-    const nextOffset = offset + page.length;
+      .sort((left, right) => (left.fileKey < right.fileKey ? -1 : 1));
+    const page = matching.slice(0, 20);
+    const hasMore = matching.length > page.length;
 
     return Response.json({
       candidates: page.map((record) => ({
         key: record.fileKey,
-        count: 1,
         byteLength: record.content.byteLength,
       })),
-      candidateFiles: page.length,
-      excludedTerms: [],
-      ...(nextOffset < matching.length
-        ? { cursor: { pass: 0, indexCursor: String(nextOffset) } }
-        : {}),
-      hasMoreCandidates: nextOffset < matching.length,
+      ...(hasMore ? { cursor: { afterKey: page.at(-1)!.fileKey } } : {}),
+      hasMoreCandidates: hasMore,
     });
   }
 

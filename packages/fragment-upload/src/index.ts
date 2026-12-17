@@ -8,12 +8,7 @@ import { uploadRoutes } from "./routes";
 
 export type { FileHookPayload, UploadFragmentConfig, UploadTimeoutPayload } from "./config";
 export { uploadSchema } from "./schema";
-export type {
-  BuiltTextIndex,
-  StateSearchOptions,
-  StateTextMatch,
-  TextIndexOptions,
-} from "./text-index";
+export type { StateSearchOptions, StateTextMatch, TextIndexOptions } from "./text-index";
 export type { FileKey, FileKeyValidationResult } from "./file-key";
 export type { FileLinksConfig } from "./file-links";
 export { assertFileKey, splitFileKey, validateFileKey } from "./file-key";

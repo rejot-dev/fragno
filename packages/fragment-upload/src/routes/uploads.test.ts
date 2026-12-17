@@ -165,7 +165,6 @@ describe("upload sessions", async () => {
       body: {
         candidateKeys: ["notes/today.txt"],
         keywords: ["final"],
-        excludedTerms: [],
         maxBytes: 1024,
       },
     });
