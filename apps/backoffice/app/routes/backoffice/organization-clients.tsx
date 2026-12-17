@@ -1,7 +1,7 @@
 import { Button } from "@leyway/design-system/controls/button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -81,15 +81,14 @@ export default function BackofficeOrganizationClients({ actionData }: Route.Comp
         actions={null}
       >
         {clients.length === 0 ? (
-          <BackofficeSystemState
-            tone="empty"
+          <EmptyState
             title={`${organization.name} manages no organizations.`}
             description={
               adding
                 ? "Add a client to run Leyway for it. Your members act in it without being invited."
                 : "Its owners and admins add clients, which its members then act in without being invited."
             }
-            flush
+            action={null}
           />
         ) : (
           <SurfaceTable columns={CLIENT_COLUMNS}>

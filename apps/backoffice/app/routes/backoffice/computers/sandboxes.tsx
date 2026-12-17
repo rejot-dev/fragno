@@ -14,8 +14,8 @@ type SandboxListLoad =
 
 export function meta() {
   return [
-    { title: "Sandboxes" },
-    { name: "description", content: "Manage Cloudflare sandboxes for the selected scope." },
+    { title: "Computers" },
+    { name: "description", content: "Manage the computers of the selected workspace." },
   ];
 }
 
@@ -38,7 +38,7 @@ export default function BackofficeSandboxes({ loaderData }: Route.ComponentProps
       <BackofficeSystemState
         tone="error"
         label="Unavailable"
-        title="Sandboxes could not be loaded."
+        title="Computers could not be loaded."
         description={loaderData.message}
         flush
       />

@@ -1,4 +1,5 @@
 import { ListRow, RowList } from "@leyway/design-system/data/list-row";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
@@ -116,11 +117,10 @@ export default function BackofficeWorkflowsOrganization() {
               flush
             />
           ) : instances.length === 0 ? (
-            <BackofficeSystemState
-              tone="empty"
+            <EmptyState
               title="No workflow instances yet."
               description="Instances of the registered workflows appear here once they start."
-              flush
+              action={null}
             />
           ) : (
             <SurfacePanelRows>

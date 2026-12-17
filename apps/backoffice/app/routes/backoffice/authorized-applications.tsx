@@ -1,8 +1,8 @@
 import { oauthConsentPageSchema } from "@leyway/api/v0/account";
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { DetailList } from "@leyway/design-system/data/detail-list";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -20,7 +20,9 @@ import { appConnectionName } from "@/fragno/runtime-tools/families/integrations/
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/authorized-applications";
-import { SettingsTabs } from "./settings-tabs";
+import { SettingsTabs, settingsTabsHandle } from "./settings-tabs";
+
+export const handle = settingsTabsHandle;
 
 export async function loader({ request, context, url }: Route.LoaderArgs) {
   const user = await requireBackofficeBrowserSession({ request, context, url });
@@ -142,11 +144,10 @@ export default function AuthorizedApplications({
             </div>
           </SurfacePanelBody>
           {page.consents.length === 0 ? (
-            <BackofficeSystemState
-              tone="empty"
+            <EmptyState
               title="You have no authorized applications."
               description="Applications you approve, such as the Leyway CLI, appear here."
-              flush
+              action={null}
             />
           ) : (
             <ul className="divide-y divide-[color:var(--bo-border)] border-t border-[color:var(--bo-border)]">
@@ -263,11 +264,10 @@ function MemberReachConsents({
         </p>
       </SurfacePanelBody>
       {consents.length === 0 ? (
-        <BackofficeSystemState
-          tone="empty"
+        <EmptyState
           title="No app has access to your personal workspace."
           description="Apps that need it send you to Leyway to let them in."
-          flush
+          action={null}
         />
       ) : (
         <ul className="divide-y divide-[color:var(--bo-border)] border-t border-[color:var(--bo-border)]">

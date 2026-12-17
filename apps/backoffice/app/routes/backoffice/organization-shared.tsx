@@ -4,6 +4,7 @@ import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header
 import { isRouteErrorResponse } from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import type { SectionTab } from "@/components/backoffice/section-tabs";
 
 import type { ActionNotice, OrganizationTab } from "./organization-utils";
 import { getRouteErrorMessage, getBackofficeOrganizationNotFound } from "./route-errors";
@@ -26,23 +27,26 @@ export function Notice({ notice }: { notice: ActionNotice }) {
   );
 }
 
-/**
- * Better Auth lets only an organization's own members invite to it, so someone who acts in it
- * through the organization that manages it has no invites to manage. Clients are listed only by an
- * organization that manages some, or on their own page when opened directly.
- */
-export function OrganizationTabs({
-  orgSlug,
-  activeTab,
-  managed,
-  showsClients,
-}: {
+type OrganizationTabsInput = {
   orgSlug: string;
   activeTab: OrganizationTab | null;
   managed: boolean;
   /** Whether the organization manages clients, or the person may add its first. */
   showsClients: boolean;
-}) {
+};
+
+/**
+ * An organization's settings tabs, which the sidebar also lists. Better Auth lets only an
+ * organization's own members invite to it, so someone who acts in it through the organization that
+ * manages it has no invites to manage. Clients are listed only by an organization that manages
+ * some, or on their own page when opened directly.
+ */
+export function organizationTabs({
+  orgSlug,
+  activeTab,
+  managed,
+  showsClients,
+}: OrganizationTabsInput): SectionTab[] {
   const basePath = `/backoffice/organizations/${encodeURIComponent(orgSlug)}`;
   const tabs = [
     { id: "overview" as const, label: "Overview", to: basePath },
@@ -51,14 +55,28 @@ export function OrganizationTabs({
     { id: "clients" as const, label: "Clients", to: `${basePath}/clients` },
     { id: "billing" as const, label: "Billing", to: `${basePath}/billing` },
   ];
+  return tabs
+    .filter((tab) => !managed || tab.id !== "invites")
+    .filter((tab) => showsClients || activeTab === "clients" || tab.id !== "clients")
+    .map((tab) => ({ ...tab, active: tab.id === activeTab }));
+}
 
+/** The tab an organization's settings page sits in, from its path. */
+export function organizationTabFromPath(pathname: string): OrganizationTab {
+  const segments = pathname.split("/").filter(Boolean);
+  for (const tab of ["members", "invites", "clients", "billing"] as const) {
+    if (segments.includes(tab)) {
+      return tab;
+    }
+  }
+  return "overview";
+}
+
+export function OrganizationTabs(input: OrganizationTabsInput) {
   return (
     <BackofficeTabHeader
       trail={[]}
-      items={tabs
-        .filter((tab) => !managed || tab.id !== "invites")
-        .filter((tab) => showsClients || activeTab === "clients" || tab.id !== "clients")
-        .map((tab) => ({ ...tab, icon: null, active: tab.id === activeTab }))}
+      items={organizationTabs(input).map((tab) => ({ ...tab, icon: null }))}
       ariaLabel="Organization management tabs"
       trailing={null}
       options={null}

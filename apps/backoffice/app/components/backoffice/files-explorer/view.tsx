@@ -1,7 +1,7 @@
 import { pathBelowRoot } from "@leyway/api/v0/shared/file-system";
 import { CopyButton } from "@leyway/design-system/controls/copy-button";
 import { Input } from "@leyway/design-system/controls/input";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   FileTreeExplorer,
   type FileTreeExplorerNode,
@@ -179,11 +179,10 @@ export function FilesExplorerView({
       {loadError ? <MessageTone tone="error">{loadError}</MessageTone> : null}
 
       {tree.length === 0 ? (
-        <BackofficeSystemState
-          tone="empty"
-          label="No file sources"
+        <EmptyState
           title="This workspace has no files yet."
           description="Files will appear here when a collection becomes available."
+          action={null}
         />
       ) : (
         // The tree column plus the 1px gap divider matches the top bar's w-72 project selector,

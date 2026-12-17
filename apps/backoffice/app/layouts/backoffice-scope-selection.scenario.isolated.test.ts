@@ -21,7 +21,6 @@ import { loader as computersScopeLoader } from "@/routes/backoffice/computers/sc
 import { loader as dashboardLoader } from "@/routes/backoffice/dashboard/dashboard";
 import { loader as filesScopeLoader } from "@/routes/backoffice/files/scope-layout";
 import { loader as connectLoader } from "@/routes/backoffice/integrations/connect";
-import { loader as myListingsLoader } from "@/routes/backoffice/marketplace/my-listings";
 import { loader as marketplaceScopeLoader } from "@/routes/backoffice/marketplace/scope-layout";
 import { loader as pageLoader } from "@/routes/backoffice/pages/page";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
@@ -56,11 +55,6 @@ const pages = {
   files: { section: "files", leaf: "", loaders: [filesScopeLoader] },
   computers: { section: "computers", leaf: "", loaders: [computersScopeLoader] },
   marketplace: { section: "marketplace", leaf: "", loaders: [marketplaceScopeLoader] },
-  "my listings": {
-    section: "marketplace",
-    leaf: "/my-listings",
-    loaders: [marketplaceScopeLoader, myListingsLoader],
-  },
   dashboard: { section: "dashboard", leaf: "", loaders: [dashboardLoader] },
   // The page loader reports a missing page as data, and the scope lies within its orchestration.
   "workspace page": {
@@ -249,11 +243,6 @@ test("each section page selects the route's own scope, or reports a 404 inside t
                 projectLookups: 0,
               });
             }
-            // Personal and organization listings have no System owner.
-            expect(await openPage(ctx, "my listings", grace)).toMatchObject({
-              renders: "in-section",
-              status: 404,
-            });
             expect(
               await openPage(ctx, "files", {
                 kind: "system",

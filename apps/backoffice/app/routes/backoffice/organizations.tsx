@@ -1,8 +1,8 @@
 import { Button } from "@leyway/design-system/controls/button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -42,7 +42,9 @@ import {
   getErrorMessage,
 } from "./organization-utils";
 import { sortOrganizationsByPreference } from "./organizations-preference";
-import { SettingsTabs } from "./settings-tabs";
+import { SettingsTabs, settingsTabsHandle } from "./settings-tabs";
+
+export const handle = settingsTabsHandle;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   return await loadUserInvitations({ request, context });
@@ -148,11 +150,10 @@ export default function BackofficeOrganizations({ actionData }: Route.ComponentP
           }
         >
           {organizations.length === 0 ? (
-            <BackofficeSystemState
-              tone="empty"
+            <EmptyState
               title="You are not a member of any organization yet."
               description="Create one below or accept an invitation."
-              flush
+              action={null}
             />
           ) : (
             <SurfaceTable columns={ORGANIZATION_COLUMNS}>

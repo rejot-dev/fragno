@@ -1,6 +1,7 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { cn } from "@leyway/design-system/cn";
 import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { Icon } from "@leyway/design-system/icon";
@@ -30,7 +31,7 @@ import { loadPageSources } from "../pages/load.server";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/workflows";
 import { DashboardReplica } from "./dashboard-replica";
-import { DashboardTabs } from "./dashboard-tabs";
+import { DashboardTabs, dashboardTabsHandle } from "./dashboard-tabs";
 import {
   dashboardWorkflowStepCostsPath,
   dashboardWorkflowsPath,
@@ -46,6 +47,8 @@ import {
 } from "./workflow-health";
 import { WorkflowRunDetail } from "./workflow-run-detail";
 import { healthStepCosts, useWorkflowStepCosts } from "./workflow-step-costs-view";
+
+export const handle = dashboardTabsHandle;
 
 // Enough runs to see how a workflow on a five-minute schedule did over most of a day.
 const RUN_LIMIT = 200;
@@ -148,10 +151,10 @@ function WorkflowsWorkspace({
   const chosen = view.scriptPath ?? runScript;
   if (chosen === null && ownRun === null && workflows.length === 0) {
     return (
-      <BackofficeSystemState
-        tone="empty"
+      <EmptyState
         title="No workflows yet"
         description="Saved workflows appear here once they run or a route starts them, with how each of their runs went."
+        action={null}
       />
     );
   }

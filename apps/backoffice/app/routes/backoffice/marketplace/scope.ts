@@ -14,7 +14,17 @@ import type { BrowsableMarketplaceScope } from "@/fragno/marketplace/owner";
 /** Catalog route segments; "marketplace" keeps the public catalog's established URL. */
 export type MarketplaceCatalog = "marketplace" | "organization";
 
-export type MarketplaceTab = MarketplaceCatalog | "my-listings";
+/**
+ * A route below one of the Marketplace's tabs, such as a package or a listing, exports this as its
+ * `handle`; the tabs give way to the trail back that its page draws.
+ */
+export const BELOW_MARKETPLACE_TAB = { belowMarketplaceTab: true } as const;
+
+/** Each catalog's name in the catalog page's filter. */
+export const MARKETPLACE_CATALOG_LABELS = {
+  marketplace: "Public",
+  organization: "Organization",
+} satisfies Record<MarketplaceCatalog, string>;
 
 export const marketplaceCatalogVisibility = (catalog: MarketplaceCatalog): MarketplaceVisibility =>
   catalog === "organization" ? "organization" : "public";
@@ -30,7 +40,7 @@ const marketplaceScopeBasePath = (scope: BackofficeScopeSelection) =>
 
 export const marketplaceScopeTabPath = (
   scope: BackofficeScopeSelection,
-  tab: MarketplaceTab = "marketplace",
+  tab: MarketplaceCatalog = "marketplace",
 ) => `${marketplaceScopeBasePath(scope)}/${tab}`;
 
 /** Resolves a catalog route to the Marketplace it reads from the route's scope. */

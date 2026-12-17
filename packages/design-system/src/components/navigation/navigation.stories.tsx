@@ -46,7 +46,35 @@ export function Sidebar() {
   return (
     <div className="flex h-[32rem] border border-[color:var(--bo-border)]">
       <SidebarNavigation
+        currentSubItems={[]}
         sections={sections}
+        footerActions={footerActions}
+        secondaryItems={secondaryItems}
+        ariaLabel="Backoffice"
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+      />
+      <div className="flex-1 p-space-200 text-sm text-[var(--bo-muted)]">Page content</div>
+    </div>
+  );
+}
+
+/** The current section lists its places, its pages' tabs, under its item. */
+export function SidebarWithSubItems() {
+  const [collapsed, setCollapsed] = useState(false);
+  return (
+    <div className="flex h-[32rem] border border-[color:var(--bo-border)]">
+      <SidebarNavigation
+        currentSubItems={[
+          { id: "public", label: "Public", to: "/marketplace/public", active: true },
+          { id: "organization", label: "Organization", to: "/marketplace/org", active: false },
+        ]}
+        sections={[
+          {
+            label: null,
+            items: items.map((item) => ({ ...item, active: item.label === "Marketplace" })),
+          },
+        ]}
         footerActions={footerActions}
         secondaryItems={secondaryItems}
         ariaLabel="Backoffice"
@@ -63,6 +91,7 @@ export function SidebarCollapsed() {
   return (
     <div className="flex h-[32rem] border border-[color:var(--bo-border)]">
       <SidebarNavigation
+        currentSubItems={[]}
         sections={sections}
         footerActions={footerActions}
         secondaryItems={secondaryItems}

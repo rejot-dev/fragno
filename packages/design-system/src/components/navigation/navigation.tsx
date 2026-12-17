@@ -9,6 +9,7 @@ import {
   SidebarNavigationItem,
   type NavigationAction,
   type NavigationItem,
+  type NavigationSubItem,
 } from "./navigation-item";
 import { sidebarNavigationWidth } from "./sidebar-navigation-width";
 
@@ -27,11 +28,14 @@ export function SidebarNavigation({
   sections,
   footerActions,
   secondaryItems,
+  currentSubItems,
   ariaLabel,
   collapsed,
   onCollapsedChange,
 }: {
   sections: readonly NavigationSection[];
+  /** The places within the current section, which open under its item; empty for none. */
+  currentSubItems: readonly NavigationSubItem[];
   footerActions: readonly NavigationAction[];
   secondaryItems: NavigationItem[];
   ariaLabel: string;
@@ -48,7 +52,9 @@ export function SidebarNavigation({
       style={{ width: sidebarNavigationWidth(collapsed) }}
       className="sticky top-[calc(--spacing(16)+1px)] z-20 flex h-[calc(100svh-(--spacing(16)+1px))] shrink-0 flex-col self-start border-r border-[color:var(--bo-border)] bg-[color:var(--bo-sidebar-bg)] transition-[width] duration-150 ease-out"
     >
-      <nav aria-label={ariaLabel} className="flex min-h-0 flex-1 flex-col">
+      {/* A section's sub-items, such as Internals' tools in the footer, can outgrow a short
+          window, so the whole column scrolls rather than clipping the footer. */}
+      <nav aria-label={ariaLabel} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className={cn("flex flex-col gap-space-100 py-space-150", inset)}>
           {sections.map((section, index) => (
             // Sections are positional: the unlabelled ones have nothing else to tell them apart.
@@ -62,7 +68,12 @@ export function SidebarNavigation({
                 </p>
               )}
               {section.items.map((item) => (
-                <SidebarNavigationItem key={item.label} item={item} collapsed={collapsed} />
+                <SidebarNavigationItem
+                  key={item.label}
+                  item={item}
+                  subItems={item.active ? currentSubItems : []}
+                  collapsed={collapsed}
+                />
               ))}
             </div>
           ))}
@@ -78,17 +89,26 @@ export function SidebarNavigation({
             <SidebarNavigationButton key={action.label} action={action} collapsed={collapsed} />
           ))}
           {footerItems.map((item) => (
-            <SidebarNavigationItem key={item.label} item={item} collapsed={collapsed} />
+            <SidebarNavigationItem
+              key={item.label}
+              item={item}
+              subItems={item.active ? currentSubItems : []}
+              collapsed={collapsed}
+            />
           ))}
           <div
             className={cn(
               "flex gap-space-100",
-              collapsed ? "flex-col gap-space-100" : "items-center",
+              collapsed ? "flex-col gap-space-100" : "items-start",
             )}
           >
             {lastFooterItem ? (
               <div className={collapsed ? undefined : "min-w-0 flex-1"}>
-                <SidebarNavigationItem item={lastFooterItem} collapsed={collapsed} />
+                <SidebarNavigationItem
+                  item={lastFooterItem}
+                  subItems={lastFooterItem.active ? currentSubItems : []}
+                  collapsed={collapsed}
+                />
               </div>
             ) : null}
             {onCollapsedChange ? (
@@ -98,7 +118,13 @@ export function SidebarNavigation({
                 onClick={() => {
                   onCollapsedChange(!collapsed);
                 }}
-                className={collapsed ? "self-center" : "ml-auto shrink-0"}
+                // Expanded, the toggle centres on the item's own row, not on the sub-items the
+                // item may open below it: the item's min height less the button's size-9, halved.
+                className={
+                  collapsed
+                    ? "self-center"
+                    : "mt-[calc((round(up,calc(var(--spacing)*11),1px)-var(--spacing)*9)/2)] ml-auto shrink-0"
+                }
               >
                 {collapsed ? (
                   <Icon name="chevrons-right" className="size-4" strokeWidth={1.75} />

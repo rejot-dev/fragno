@@ -2,6 +2,7 @@ import type { DurableHookStatus } from "@fragno-dev/db/durable-hooks";
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { LocalTimestamp } from "@leyway/design-system/data/local-timestamp";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
@@ -325,15 +326,14 @@ export default function BackofficeDurableHooksScopeLayout({ loaderData }: Route.
                   flush
                 />
               ) : queueCount === 0 ? (
-                <BackofficeSystemState
-                  tone="empty"
+                <EmptyState
                   title={
                     status
                       ? `No ${durableHookStatusLabel(status).toLowerCase()} durable hooks.`
                       : "No durable hooks are queued right now."
                   }
                   description="Hooks appear here while they wait, retry, or after they settle."
-                  flush
+                  action={null}
                 />
               ) : (
                 <SurfaceTable columns={HOOK_COLUMNS}>

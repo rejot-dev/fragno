@@ -1,6 +1,7 @@
 import { Callout } from "@leyway/design-system/feedback/callout";
 import { Outlet } from "react-router";
 
+import { sectionTabsHandle } from "@/components/backoffice/section-tabs";
 import { getBackofficeShellRequest } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
@@ -9,9 +10,22 @@ import {
   OrganizationErrorBoundary,
   OrganizationTabs,
   organizationPageBodyClassName,
+  organizationTabFromPath,
+  organizationTabs,
 } from "./organization-shared";
-import { addsClients, type OrganizationTab } from "./organization-utils";
+import { addsClients } from "./organization-utils";
 import { throwBackofficeOrganizationNotFound } from "./route-errors";
+
+export const handle = sectionTabsHandle(({ loaderData }, pathname) => {
+  // The route's handle reads its own loader's data.
+  const data = loaderData as Route.ComponentProps["loaderData"];
+  return organizationTabs({
+    orgSlug: data.organization.slug,
+    activeTab: organizationTabFromPath(pathname),
+    managed: data.membership.through.kind === "managing-organization",
+    showsClients: data.relations.managedOrganizations.length > 0 || addsClients(data.membership),
+  });
+});
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   if (!params.orgSlug) {
@@ -58,18 +72,9 @@ export default function BackofficeOrganizationLayout({
 }: Route.ComponentProps) {
   const { organization, membership, me, relations } = loaderData;
 
-  let activeTab: OrganizationTab = "overview";
-  const currentPath = (matches[matches.length - 1]?.pathname || "").replace(/\/+$/, "");
-  const pathSegments = currentPath.split("/").filter(Boolean);
-  if (pathSegments.includes("members")) {
-    activeTab = "members";
-  } else if (pathSegments.includes("invites")) {
-    activeTab = "invites";
-  } else if (pathSegments.includes("clients")) {
-    activeTab = "clients";
-  } else if (pathSegments.includes("billing")) {
-    activeTab = "billing";
-  }
+  const activeTab = organizationTabFromPath(
+    (matches[matches.length - 1]?.pathname || "").replace(/\/+$/, ""),
+  );
 
   return (
     <div className="flex flex-1 flex-col">

@@ -68,6 +68,7 @@ export function AppShell({
       <div className="flex min-w-0">
         <div className="hidden min-[960px]:contents">
           <SidebarNavigation
+            currentSubItems={[]}
             sections={sections}
             footerActions={[]}
             secondaryItems={[]}

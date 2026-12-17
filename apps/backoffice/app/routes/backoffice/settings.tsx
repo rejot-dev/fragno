@@ -24,7 +24,9 @@ import type { BackofficeLayoutContext } from "@/layouts/backoffice-layout";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/settings";
-import { SettingsTabs } from "./settings-tabs";
+import { SettingsTabs, settingsTabsHandle } from "./settings-tabs";
+
+export const handle = settingsTabsHandle;
 
 export function meta() {
   return [

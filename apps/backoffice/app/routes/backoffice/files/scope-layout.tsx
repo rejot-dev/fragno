@@ -1,4 +1,8 @@
-import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
+import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
+import {
+  BackofficeTabHeader,
+  backofficePageColumnClassName,
+} from "@leyway/design-system/navigation/tab-header";
 import { Outlet, useLocation } from "react-router";
 
 import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
@@ -7,7 +11,7 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/scope-layout";
 import type { FilesLayoutContext } from "./layout-context";
-import { filesExplorerPath, largeFilesPath } from "./scope";
+import { filesViews } from "./scope";
 import { FilesErrorBoundary } from "./shared";
 
 export async function loader({ context, url }: Route.LoaderArgs) {
@@ -32,8 +36,7 @@ export function ErrorBoundary({ error, params }: Route.ErrorBoundaryProps) {
 export default function BackofficeFilesScopeLayout({ loaderData }: Route.ComponentProps) {
   const { selectedScope, hasLargeFiles } = loaderData;
   const { pathname } = useLocation();
-  const largeFilesTo = largeFilesPath(selectedScope);
-  const onLargeFiles = pathname === largeFilesTo;
+  const views = filesViews(selectedScope, hasLargeFiles, pathname);
   const outletContext = {
     scope: backofficeRuntimeScopeFromResolvedScope(selectedScope),
     selectedScope,
@@ -44,33 +47,21 @@ export default function BackofficeFilesScopeLayout({ loaderData }: Route.Compone
   return (
     <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
       <h1 className="sr-only">Files for {selectedScope.label}</h1>
-      {/* Large files sit in their own tab because the explorer's search never reaches them. */}
       <BackofficeTabHeader
         trail={[]}
-        items={[
-          {
-            id: "files",
-            icon: null,
-            label: "Files",
-            to: filesExplorerPath(selectedScope),
-            active: !onLargeFiles,
-          },
-          ...(hasLargeFiles || onLargeFiles
-            ? [
-                {
-                  id: "large-files",
-                  label: "Large files",
-                  icon: null,
-                  to: largeFilesTo,
-                  active: onLargeFiles,
-                },
-              ]
-            : []),
-        ]}
-        ariaLabel="File storage"
+        items={[{ id: "files", label: "Files", icon: null, siblings: null }]}
+        ariaLabel="Files"
         trailing={null}
         options={null}
       />
+      {/* Lined up with the page body below it, which pads its own top. */}
+      {views.length > 1 ? (
+        <div
+          className={`${backofficePageColumnClassName} px-space-150 pt-space-150 sm:px-space-200 sm:pt-space-200`}
+        >
+          <SegmentedNav label="File storage" options={views} />
+        </div>
+      ) : null}
       <div className="flex min-h-0 flex-1 flex-col">
         <Outlet context={outletContext} />
       </div>

@@ -748,7 +748,10 @@ function ConnectCatalog({
 
   return (
     <SourceCatalog
+      empty={null}
       label="Sources to connect"
+      itemNoun={{ one: "source", other: "sources" }}
+      searchExamples="like Gmail or Linear"
       items={sources.map((listed) => ({
         id: listed.id,
         label: listed.label,

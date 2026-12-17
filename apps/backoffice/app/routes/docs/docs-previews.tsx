@@ -1298,7 +1298,10 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
       overlay={null}
     >
       <SourceCatalog
+        empty={null}
         label="Sources to connect"
+        itemNoun={{ one: "source", other: "sources" }}
+        searchExamples="like Gmail or Linear"
         items={[...OTHER_SOURCES, stripeSource(scene.connected)]}
         leadingCategoryIds={[CONFIGURED.id, POPULAR.id]}
         expanded={

@@ -98,7 +98,10 @@ export function Sources() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
       <SourceCatalog
+        empty={null}
         label="Sources to connect"
+        itemNoun={{ one: "source", other: "sources" }}
+        searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
         complete
@@ -115,7 +118,10 @@ export function ExpandedSource() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
       <SourceCatalog
+        empty={null}
         label="Sources to connect"
+        itemNoun={{ one: "source", other: "sources" }}
+        searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
         complete
@@ -153,7 +159,10 @@ export function SourcesArriving() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
       <SourceCatalog
+        empty={null}
         label="Sources to connect"
+        itemNoun={{ one: "source", other: "sources" }}
+        searchExamples="like Gmail or Linear"
         items={ITEMS.filter((item) => item.categories[0]?.id === configured.id)}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
         complete={false}

@@ -12,6 +12,9 @@ export type NavigationItem = {
   active: boolean;
 };
 
+/** A place within the current section, such as one of the tabs its pages open with. */
+export type NavigationSubItem = { id: string; label: string; to: string; active: boolean };
+
 /** Something the sidebar opens rather than a place it goes to, such as a dialog to send feedback. */
 export type NavigationAction = {
   label: string;
@@ -66,15 +69,19 @@ function SidebarNavigationItemContent({
   );
 }
 
-// Collapsed, the label stays in the accessible name and moves to the tooltip.
+// Collapsed, the label stays in the accessible name and moves to the tooltip, and the sub-items,
+// which have no icons to stand for them, give way to the page's own tabs.
 export function SidebarNavigationItem({
   item,
+  subItems,
   collapsed,
 }: {
   item: NavigationItem;
+  /** Shown under the item, for the current section; empty for none. */
+  subItems: readonly NavigationSubItem[];
   collapsed: boolean;
 }) {
-  return (
+  const link = (
     <Link
       to={item.to}
       // A click otherwise discovers the route's chunks one import level at a time.
@@ -86,7 +93,49 @@ export function SidebarNavigationItem({
       <SidebarNavigationItemContent label={item.label} icon={item.icon} collapsed={collapsed} />
     </Link>
   );
+  if (collapsed || subItems.length === 0) {
+    return link;
+  }
+  return (
+    <div className="flex flex-col">
+      {link}
+      {/* Opening a section unfolds its places: the grid row grows from nothing to the list's
+          height as the list appears, which a plain height cannot animate to. */}
+      <div className="grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none starting:grid-rows-[0fr] starting:opacity-0">
+        <div className="min-h-0 overflow-hidden">
+          <ul aria-label={item.label} className={SUB_ITEM_LIST_CLASS_NAME}>
+            {subItems.map((subItem) => (
+              <li key={subItem.id}>
+                <Link
+                  to={subItem.to}
+                  prefetch="intent"
+                  aria-current={subItem.active ? "page" : undefined}
+                  className={cn(
+                    SUB_ITEM_CLASS_NAME,
+                    subItem.active
+                      ? "font-semibold text-[var(--bo-fg)] before:bg-[var(--bo-fg)]"
+                      : "text-[var(--bo-muted)] hover:text-[var(--bo-fg)]",
+                  )}
+                >
+                  <span className="truncate">{subItem.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// The guide runs down from the line between the item's icon and its label: past the item's border
+// and padding (space-200 - space-150), its size-8 icon slot, and the line's left margin. Each
+// sub-item's padding is the line's right margin, so its label starts where the item's does.
+const SUB_ITEM_LIST_CLASS_NAME =
+  "mt-space-050 ml-[calc(var(--spacing-space-200)-var(--spacing-space-150)+var(--spacing)*8+(var(--spacing-space-050)+var(--spacing-space-100)-1px-var(--spacing)*2)/2)] flex flex-col border-l border-[color:var(--bo-border)]";
+// The current sub-item darkens its stretch of the guide.
+const SUB_ITEM_CLASS_NAME =
+  "relative -ml-px flex min-h-8 items-center border-l border-transparent pr-space-100 pl-[calc((var(--spacing-space-050)+var(--spacing-space-100)-1px+var(--spacing)*2)/2)] text-sm transition-[color] duration-150 ease-out outline-none before:absolute before:inset-y-space-050 before:-left-px before:w-px focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
 
 /** A sidebar entry that opens a dialog, looking like the places beside it. */
 export function SidebarNavigationButton({

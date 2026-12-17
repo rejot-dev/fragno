@@ -3,9 +3,9 @@ import { Checkbox } from "@leyway/design-system/controls/checkbox";
 import { CopyButton } from "@leyway/design-system/controls/copy-button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -254,11 +254,10 @@ export default function BackofficeOrganizationInvites() {
         actions={null}
       >
         {invitations.length === 0 ? (
-          <BackofficeSystemState
-            tone="empty"
+          <EmptyState
             title="No invitations yet."
             description="Invitations you create appear here with a link to share."
-            flush
+            action={null}
           />
         ) : (
           <SurfaceTable columns={INVITATION_COLUMNS}>

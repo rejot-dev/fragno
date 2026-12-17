@@ -254,6 +254,7 @@ function Sidebar({ destination }: { destination: AppPreviewDestination }) {
         <div className="flex flex-col gap-space-100 px-space-100 py-space-150">
           {NAVIGATION.map((item) => (
             <SidebarNavigationItem
+              subItems={[]}
               key={item.label}
               item={{ ...item, active: item.label === destination }}
               collapsed
@@ -262,6 +263,7 @@ function Sidebar({ destination }: { destination: AppPreviewDestination }) {
         </div>
         <div className="mt-auto flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] px-space-100 py-space-100">
           <SidebarNavigationItem
+            subItems={[]}
             item={{ ...SETTINGS, active: destination === SETTINGS.label }}
             collapsed
           />

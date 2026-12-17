@@ -2,6 +2,7 @@ import { Button } from "@leyway/design-system/controls/button";
 import { Checkbox } from "@leyway/design-system/controls/checkbox";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
@@ -169,11 +170,10 @@ function SessionTargets({ sessionId }: { sessionId: string }) {
             Loading targets…
           </p>
         ) : targets.length === 0 ? (
-          <BackofficeSystemState
-            tone="empty"
+          <EmptyState
             title="No targets are reported for this session."
             description="Open a target above to load a page in this browser."
-            flush
+            action={null}
           />
         ) : (
           <ul className="divide-y divide-[color:var(--bo-border)] border-t border-[color:var(--bo-border)]">
@@ -416,11 +416,10 @@ export default function CloudflareBrowserRunInternals() {
               Loading sessions…
             </p>
           ) : sessions.length === 0 ? (
-            <BackofficeSystemState
-              tone="empty"
+            <EmptyState
               title="No active Browser Run sessions."
               description="Start one above to inspect its targets."
-              flush
+              action={null}
             />
           ) : (
             <SurfacePanelRows>

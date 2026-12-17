@@ -1,7 +1,7 @@
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfaceFacts,
   SurfacePanel,
@@ -94,11 +94,10 @@ export default function BackofficeInternalAccessCodeRedemptions() {
         ]}
       />
       {page.redemptions.length === 0 ? (
-        <BackofficeSystemState
-          tone="empty"
+        <EmptyState
           title="No accounts yet."
           description="Accounts created with this code appear here, newest first."
-          flush
+          action={null}
         />
       ) : (
         <SurfaceTable columns={REDEMPTION_COLUMNS}>

@@ -32,7 +32,7 @@ const INSTANCE_TYPE_DESCRIPTIONS: Record<SandboxInstanceType, string> = {
 };
 
 export function meta() {
-  return [{ title: "New sandbox" }];
+  return [{ title: "New computer" }];
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -58,14 +58,14 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
         to={sandboxesPath(routeScope)}
         className="text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"
       >
-        ← Sandboxes
+        ← Computers
       </Link>
-      <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">New sandbox</h2>
+      <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">New computer</h2>
 
       <Form method="post" className="mt-space-200 space-y-space-200">
         <div className="md:w-1/2">
           <Field
-            label="Sandbox id"
+            label="Computer id"
             description="Leave blank to generate one. An existing id resumes its saved workspace."
           >
             <Input
@@ -113,7 +113,7 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
             Advanced
           </summary>
           <div className="mt-space-150 grid gap-space-150 md:grid-cols-2">
-            <Field label="Startup command" description="Must succeed before the sandbox is ready.">
+            <Field label="Startup command" description="Must succeed before the computer is ready.">
               <Input
                 name="startupCommand"
                 defaultValue={values.startupCommand}
@@ -123,7 +123,7 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
             </Field>
             <TimeUnitField
               label="Sleep after"
-              hint="Saves the workspace and stops the sandbox after this long."
+              hint="Saves the workspace and stops the computer after this long."
               name="sleepAfter"
               value={keepAlive ? "" : sleepAfter}
               onChange={setSleepAfter}
@@ -156,7 +156,7 @@ export default function BackofficeNewSandbox({ actionData }: Route.ComponentProp
         ) : null}
 
         <Button variant="accent" type="submit" disabled={navigation.state === "submitting"}>
-          {navigation.state === "submitting" ? "Starting…" : "Start sandbox"}
+          {navigation.state === "submitting" ? "Starting…" : "Start computer"}
         </Button>
       </Form>
     </section>

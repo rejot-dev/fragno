@@ -1,72 +1,54 @@
-import { MARKETPLACE_CATEGORIES, marketplaceVisibilitySchema } from "@leyway/api/v0/marketplace";
+import { MARKETPLACE_CATEGORIES } from "@leyway/api/v0/marketplace";
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
 import { Select } from "@leyway/design-system/controls/select";
 import { TextArea } from "@leyway/design-system/controls/text-area";
-import { FormContainer } from "@leyway/design-system/forms/form-container";
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
-import { Form, redirect, useActionData, useNavigation } from "react-router";
+import { Icon } from "@leyway/design-system/icon";
+import { Form, redirect, useActionData, useNavigation, useOutletContext } from "react-router";
 
 import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolved-scope";
+import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { marketplaceCreateDraftListingInputSchema } from "@/fragno/marketplace/contracts";
-import { getBackofficeShellRequest } from "@/layouts/backoffice-shell-request.server";
+import { requireRouteScope } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/publish";
+import { MARKETPLACE_CATEGORY_DISPLAY } from "./categories";
+import type { MarketplaceLayoutContext } from "./layout-context";
 import { marketplaceListingManagePath } from "./navigation";
-import { marketplaceForPublisher, marketplaceOwnerForOrganization } from "./publisher.server";
-import { marketplaceScopeTabPath } from "./scope";
+import { marketplaceForPublisher, requireWorkspacePublisher } from "./publisher.server";
+import {
+  BELOW_MARKETPLACE_TAB,
+  marketplaceCatalogVisibility,
+  marketplaceForCatalog,
+  marketplaceScopeTabPath,
+} from "./scope";
+import { MarketplaceTabHeader } from "./tab-header";
+
+export const handle = BELOW_MARKETPLACE_TAB;
 
 type PublishActionData = { ok: false; message: string };
 
-export async function loader({ context, url }: Route.LoaderArgs) {
-  const { me } = getBackofficeShellRequest(context);
-
-  const organizations = me.organizations.map(({ organization }) => ({
-    id: organization.id,
-    slug: organization.slug,
-    jurisdiction: organization.jurisdiction,
-    name: organization.name,
-  }));
-  const requestedOrganizationSlug = url.searchParams.get("ownerOrgSlug")?.trim() || null;
-  const requestedOrganization = requestedOrganizationSlug
-    ? organizations.find(({ slug }) => slug === requestedOrganizationSlug)
-    : null;
-  if (requestedOrganizationSlug && !requestedOrganization) {
-    throw new Response("Publisher organization was not found.", { status: 404 });
-  }
-  const activeOrganization =
-    requestedOrganization ??
-    organizations.find(({ id }) => id === me.activeOrganization?.organization.id) ??
-    null;
-
-  return { organizations, activeOrganization };
+export async function loader({ params, context }: Route.LoaderArgs) {
+  const { organization } = requireWorkspacePublisher(context, null);
+  const { catalog } = marketplaceForCatalog(
+    requireRouteScope(context).execution.scope,
+    params.catalog,
+  );
+  return { organization: { slug: organization.slug, name: organization.name }, catalog };
 }
 
-export async function action({ request, context }: Route.ActionArgs) {
-  const { me } = getBackofficeShellRequest(context);
+export async function action({ request, params, context }: Route.ActionArgs) {
+  const { organization, owner } = requireWorkspacePublisher(context, null);
+  const organizationSlug = organization.slug;
+  // A draft is started from a catalog, which decides who will see it.
+  const { catalog } = marketplaceForCatalog(
+    requireRouteScope(context).execution.scope,
+    params.catalog,
+  );
 
   const formData = await request.formData();
-  const organizationSlug = String(formData.get("ownerOrgSlug") ?? "").trim();
-  const organization = me.organizations.find(
-    ({ organization: candidate }) => candidate.slug === organizationSlug,
-  )?.organization;
-  const owner = organization ? marketplaceOwnerForOrganization(me, organization.id) : null;
-  if (!organization || !owner) {
-    return {
-      ok: false,
-      message: "Select an organization you are allowed to publish for.",
-    } satisfies PublishActionData;
-  }
-
-  const visibility = marketplaceVisibilitySchema.safeParse(formData.get("visibility"));
-  if (!visibility.success) {
-    return {
-      ok: false,
-      message: "Choose who can see this listing.",
-    } satisfies PublishActionData;
-  }
 
   const input = marketplaceCreateDraftListingInputSchema.safeParse({
     owner,
@@ -93,7 +75,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const marketplace = marketplaceForPublisher(
     context.get(BackofficeWorkerContext).runtime.objects,
     backofficeOrganizationContextScope(organization),
-    visibility.data,
+    marketplaceCatalogVisibility(catalog),
   );
   const operation = await marketplace.createDraftListing(input.data);
   if (!operation.ok) {
@@ -105,7 +87,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     marketplaceListingManagePath({
       listingId: result.listingId,
       organizationSlug,
-      visibility: visibility.data,
+      catalog,
       result: {
         created: result.version,
         ...(result.created ? {} : { reused: "1" }),
@@ -123,118 +105,87 @@ export default function BackofficeMarketplacePublish({ loaderData }: Route.Compo
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
 
+  const { selectedScope } = useOutletContext<MarketplaceLayoutContext>();
+  const { catalog } = loaderData;
+
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Marketplace", to: "/backoffice/marketplace" },
-          { label: "New draft" },
-        ]}
-        eyebrow="Publisher workspace"
-        title="Create a marketplace draft."
-        description="Record the catalog metadata now. A named upload can be attached to a version later."
-        actions={
-          <ButtonLink
-            to={
-              loaderData.activeOrganization
-                ? marketplaceScopeTabPath(
-                    {
-                      kind: "org",
-                      organization: loaderData.activeOrganization,
-                      label: loaderData.activeOrganization.name,
-                    },
-                    "my-listings",
-                  )
-                : "/backoffice/marketplace"
-            }
-            variant="secondary"
-          >
-            My listings
-          </ButtonLink>
-        }
+    <>
+      <MarketplaceTabHeader
+        trailing={null}
+        selectedScope={selectedScope}
+        catalog={catalog}
+        page={{ id: "new-draft", label: "New draft" }}
       />
+      <div className={`${backofficePageBodyClassName} @container w-full`}>
+        <div className="max-w-2xl">
+          <h1 className="text-xl font-semibold text-[var(--bo-fg)]">New draft</h1>
+          <p className="mt-space-050 text-sm text-pretty text-[var(--bo-muted)]">
+            {loaderData.organization.name} will publish it{" "}
+            {catalog === "organization" ? "for its members only" : "publicly"}. It stays a private
+            draft until you publish a version.
+          </p>
 
-      <FormContainer
-        eyebrow="Catalog metadata"
-        title="Describe the automation"
-        description="No files or executable package contents are stored by the marketplace yet."
-      >
-        {actionData?.message ? (
-          <div className="mb-space-150 border border-red-400/40 bg-red-500/8 p-space-100 text-sm text-red-700 dark:text-red-200">
-            {actionData.message}
-          </div>
-        ) : null}
+          {actionData?.message ? (
+            <p
+              role="alert"
+              className="mt-space-200 flex items-center gap-space-100 text-sm text-pretty text-[var(--bo-failed)]"
+            >
+              <Icon name="alert-circle" className="size-4 shrink-0" />
+              {actionData.message}
+            </p>
+          ) : null}
 
-        <Form method="post" className="grid gap-space-150 md:grid-cols-2">
-          <Field label="Slug">
-            <Input name="slug" required placeholder="daily-operations-brief" className="w-full" />
-          </Field>
-          <Field label="Initial version">
-            <Input name="version" required placeholder="1.0.0" className="w-full" />
-          </Field>
-          <Field label="Name">
-            <Input name="name" required placeholder="Daily operations brief" className="w-full" />
-          </Field>
-          <Field label="Category">
-            <Select
-              name="category"
-              required
-              defaultValue="operations"
-              options={MARKETPLACE_CATEGORIES.map((category) => ({
-                label: category,
-                value: category,
-              }))}
-            />
-          </Field>
-          <Field label="Publisher organization" className="md:col-span-2">
-            <Select
-              name="ownerOrgSlug"
-              required
-              defaultValue={loaderData.activeOrganization?.slug ?? null}
-              placeholder="Select an organization"
-              options={loaderData.organizations.map((organization) => ({
-                label: organization.name,
-                value: organization.slug,
-              }))}
-            />
-          </Field>
-          <Field label="Visibility" className="md:col-span-2">
-            <Select
-              name="visibility"
-              required
-              defaultValue={null}
-              placeholder="Choose who can see this listing"
-              options={[
-                { label: "Organization members only", value: "organization" },
-                { label: "Public", value: "public" },
-              ]}
-            />
-          </Field>
-          <Field label="Summary" className="md:col-span-2">
-            <Input
-              name="summary"
-              required
-              placeholder="Build and deliver a concise daily operations report."
-              className="w-full"
-            />
-          </Field>
-          <Field label="Description" className="md:col-span-2">
-            <TextArea name="description" required rows={8} />
-          </Field>
-          <Field label="Tags" className="md:col-span-2">
-            <Input name="tags" placeholder="reporting, scheduled" className="w-full" />
-          </Field>
-          <Button
-            type="submit"
-            disabled={isSubmitting || loaderData.organizations.length === 0}
-            variant="accent"
-            className="md:col-span-2"
-          >
-            {isSubmitting ? "Creating draft…" : "Create private draft"}
-          </Button>
-        </Form>
-      </FormContainer>
-    </div>
+          <Form method="post" className="mt-space-300 grid gap-space-150 @xl:grid-cols-2">
+            <Field label="Name">
+              <Input name="name" required placeholder="Daily operations brief" className="w-full" />
+            </Field>
+            <Field label="Slug">
+              <Input
+                name="slug"
+                required
+                placeholder="daily-operations-brief"
+                className="w-full font-mono"
+              />
+            </Field>
+            <Field label="Summary" className="@xl:col-span-2">
+              <Input
+                name="summary"
+                required
+                placeholder="Build and deliver a concise daily operations report."
+                className="w-full"
+              />
+            </Field>
+            <Field label="Description" className="@xl:col-span-2">
+              <TextArea name="description" required rows={6} />
+            </Field>
+            <Field label="Category">
+              <Select
+                name="category"
+                required
+                defaultValue="operations"
+                options={MARKETPLACE_CATEGORIES.map((id) => ({
+                  label: MARKETPLACE_CATEGORY_DISPLAY[id].label,
+                  value: id,
+                }))}
+              />
+            </Field>
+            <Field label="Tags">
+              <Input name="tags" placeholder="reporting, scheduled" className="w-full" />
+            </Field>
+            <Field label="First version">
+              <Input name="version" required placeholder="1.0.0" className="w-full font-mono" />
+            </Field>
+            <div className="mt-space-100 flex items-center gap-space-100 @xl:col-span-2">
+              <Button type="submit" disabled={isSubmitting} variant="solid">
+                {isSubmitting ? "Creating draft…" : "Create draft"}
+              </Button>
+              <ButtonLink to={marketplaceScopeTabPath(selectedScope, catalog)} variant="ghost">
+                Cancel
+              </ButtonLink>
+            </div>
+          </Form>
+        </div>
+      </div>
+    </>
   );
 }
