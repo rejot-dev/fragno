@@ -39,6 +39,7 @@ type Installation = z.output<typeof packagesInstallResultSchema>;
 const OWNER = { kind: "user", userId: "user-1", jurisdiction: null } as const;
 const ORG_SCOPE = { kind: "org", orgId: "org-1", jurisdiction: null } as const;
 const LISTING_ID = "system#google-meet-appointments";
+const LATEST_VERSION = "1.0.1";
 const INSTALLATION_ROOT = "/workspace/google-meet";
 const SITE_PATH = `${INSTALLATION_ROOT}/booking.site`;
 const PERMISSIONS = [
@@ -368,11 +369,15 @@ async function connectGoogleCalendar(ctx: BackofficeScenarioContext, gateway: Te
   expect(checked.result).toEqual({ connectionId: CALENDAR_CONNECTION, status: "ready" });
 }
 
-/** Starts installing the package into the workspace, approving what it declares. */
-async function install(ctx: BackofficeScenarioContext, scope: BackofficeContextScope) {
+/** Starts installing `version` of the package into the workspace, approving what it declares. */
+async function install(
+  ctx: BackofficeScenarioContext,
+  scope: BackofficeContextScope,
+  version: string,
+) {
   const bash = await shellFor(ctx, createBackofficeSystemExecution(scope));
   const installed = await bash.exec(
-    `packages.install --listing-id '${LISTING_ID}' --version 1.0.1 --installation-root ${INSTALLATION_ROOT} ${PERMISSIONS.map((permission) => `--permission ${permission}`).join(" ")} --format json`,
+    `packages.install --listing-id '${LISTING_ID}' --version ${version} --installation-root ${INSTALLATION_ROOT} ${PERMISSIONS.map((permission) => `--permission ${permission}`).join(" ")} --format json`,
   );
   assert(installed.exitCode === 0, installed.stderr);
   return packagesInstallResultSchema.parse(JSON.parse(installed.stdout));
@@ -395,10 +400,14 @@ async function installStatus(
   return packageInstallStatusSchema.parse(run.result);
 }
 
-/** Connects Google Calendar and installs the package into the owner's personal workspace. */
-async function connectAndInstall(ctx: BackofficeScenarioContext, gateway: TestGateway) {
+/** Connects Google Calendar and installs `version` into the owner's personal workspace. */
+async function connectAndInstall(
+  ctx: BackofficeScenarioContext,
+  gateway: TestGateway,
+  version: string,
+) {
   await connectGoogleCalendar(ctx, gateway);
-  return await install(ctx, OWNER);
+  return await install(ctx, OWNER, version);
 }
 
 /** The owner asks for a change, as an agent acting for them would; answers the run it starts. */
@@ -503,7 +512,7 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
         then.assert("publish the package", publishPackage),
         runner.drain(),
         then.assert("an organization starts installing the package", async (ctx) => {
-          ctx.vars.installation = await install(ctx, ORG_SCOPE);
+          ctx.vars.installation = await install(ctx, ORG_SCOPE, LATEST_VERSION);
         }),
         runner.drain(),
         then.assert("the package refuses organizations", async (ctx) => {
@@ -513,7 +522,7 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
           });
         }),
         then.assert("the owner installs it before connecting Google Calendar", async (ctx) => {
-          ctx.vars.installation = await install(ctx, OWNER);
+          ctx.vars.installation = await install(ctx, OWNER, LATEST_VERSION);
         }),
         runner.drain(),
         then.assert("the install asks for Google Calendar first", async (ctx) => {
@@ -524,7 +533,7 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
           );
         }),
         then.assert("connect Google Calendar and install the package", async (ctx) => {
-          ctx.vars.installation = await connectAndInstall(ctx, gateway);
+          ctx.vars.installation = await connectAndInstall(ctx, gateway, LATEST_VERSION);
         }),
         runner.drain(),
         then.assert(
@@ -775,13 +784,17 @@ test("visitors book free slots on the booking site, one upcoming call per email"
     (await Promise.all(requests.map(async (id) => (await statusOf(ctx, id))?.outcome))).sort(
       (a, b) => String(a).localeCompare(String(b)),
     );
-  await runGoogleCalendarScenario<{ slots: number[]; requests: string[] }>((google, gateway) => {
+  await runGoogleCalendarScenario<{
+    slots: number[];
+    requests: string[];
+    upgrade: Installation | null;
+  }>((google, gateway) => {
     return {
       objects: allLocalObjects,
       env: { SITES_ENABLED: "true" },
       name: "Visitors book Google Meet calls through the package's booking site",
       files: backofficeFiles.workspace(),
-      vars: () => ({ slots: [], requests: [] }),
+      vars: () => ({ slots: [], requests: [], upgrade: null }),
       // Installing runs in an organization the owner belongs to, even into a personal workspace.
       setup: ({ given }) => [
         given.organization.exists({ id: ORG_SCOPE.orgId, name: "Ada Clinic" }),
@@ -789,8 +802,9 @@ test("visitors book free slots on the booking site, one upcoming call per email"
       steps: ({ when, then, runner }) => [
         then.assert("publish the package", publishPackage),
         runner.drain(),
+        // Installs the first release, to upgrade the configured site from it.
         then.assert("connect Google Calendar and install the package", async (ctx) => {
-          await connectAndInstall(ctx, gateway);
+          await connectAndInstall(ctx, gateway, "1.0.0");
         }),
         runner.drain(),
         then.assert("the owner sets opening hours and builds the public site", async (ctx) => {
@@ -822,6 +836,35 @@ test("visitors book free slots on the booking site, one upcoming call per email"
           });
           expect(built.result).toMatchObject({ status: "built", firesEvents: true });
         }),
+        then.assert("the owner upgrades the package", async (ctx) => {
+          ctx.vars.upgrade = await install(ctx, OWNER, LATEST_VERSION);
+        }),
+        runner.drain(),
+        then.assert(
+          "the upgrade keeps the website the owner allowed and brings the new page",
+          async (ctx) => {
+            expect(await installStatus(ctx, OWNER, ctx.vars.upgrade)).toMatchObject({
+              version: LATEST_VERSION,
+              status: "complete",
+            });
+            const rebuilt = await ctx.runCodemode({
+              scope: OWNER,
+              code: `async () => ({
+                settings: await state.readJson({ path: ${JSON.stringify(`${SITE_PATH}/site.json`)} }),
+                main: await state.readFile({ path: ${JSON.stringify(`${SITE_PATH}/src/main.jsx`)} }),
+                build: await artifacts.buildSite({ path: ${JSON.stringify(SITE_PATH)} }),
+              })`,
+            });
+            const { settings, main, build } = rebuilt.result as {
+              settings: { embedOrigins: string[] };
+              main: string;
+              build: { status: string };
+            };
+            expect(settings.embedOrigins).toEqual(["https://clinic.example"]);
+            expect(main).not.toContain("prefers-color-scheme");
+            assert(build.status === "built", JSON.stringify(build));
+          },
+        ),
         then.assert("the page is built on the design system", async (ctx) => {
           const page = await openFile(ctx, "/");
           expect(page).toMatchObject({ status: 200 });
