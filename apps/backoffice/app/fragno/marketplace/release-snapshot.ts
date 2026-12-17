@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import {
   marketplaceListingIdSchema,
+  marketplaceListingMediaSchema,
   marketplaceListingMetadataSchema,
   marketplaceOwnerSchema,
   marketplaceSlugSchema,
@@ -45,6 +46,7 @@ const releaseContentsSchema = z.strictObject({
   slug: marketplaceSlugSchema,
   version: marketplaceVersionSchema,
   metadata: z.lazy(() => marketplaceListingMetadataSchema._zod.innerType.strict()),
+  media: marketplaceListingMediaSchema,
   files: z.array(marketplaceReleaseFileSchema).min(1).max(MARKETPLACE_RELEASE_LIMITS.files),
 });
 
@@ -99,11 +101,19 @@ export async function marketplaceFileSnapshotId(
 export async function captureMarketplaceReleaseSnapshot(
   rawInput: z.input<typeof releaseContentsSchema>,
 ): Promise<MarketplaceReleaseSnapshot> {
-  const { owner, slug, version, metadata, files: inputFiles } = rawInput;
-  const input = releaseContentsSchema.parse({ owner, slug, version, metadata, files: inputFiles });
+  const { owner, slug, version, metadata, media, files: inputFiles } = rawInput;
+  const input = releaseContentsSchema.parse({
+    owner,
+    slug,
+    version,
+    metadata,
+    media,
+    files: inputFiles,
+  });
   const files = [...input.files].sort((left, right) =>
     left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0,
   );
+  assertMarketplaceReleaseMedia({ media: input.media, files });
   const snapshotId = await marketplaceReleaseFingerprint({ ...input, files });
   return {
     ...input,
@@ -114,7 +124,10 @@ export async function captureMarketplaceReleaseSnapshot(
 }
 
 function marketplaceReleaseFingerprint(
-  release: Pick<MarketplaceReleaseSnapshot, "owner" | "slug" | "version" | "metadata" | "files">,
+  release: Pick<
+    MarketplaceReleaseSnapshot,
+    "owner" | "slug" | "version" | "metadata" | "media" | "files"
+  >,
 ): Promise<string> {
   return sha256Hex(
     new TextEncoder().encode(
@@ -123,6 +136,7 @@ function marketplaceReleaseFingerprint(
         release.slug,
         release.version,
         release.metadata,
+        release.media,
         release.files.map(({ relativePath, checksum, sizeBytes }) => [
           relativePath,
           checksum,
@@ -159,6 +173,68 @@ export async function verifyMarketplaceReleaseSnapshot(
     throw new Error(
       "Marketplace release exceeds capture limits or has an invalid snapshot fingerprint.",
     );
+  }
+  assertMarketplaceReleaseMedia(release);
+}
+
+/** Icons show on every catalog card, so they stay small. */
+const MARKETPLACE_ICON_MAX_BYTES = 131_072;
+
+const IMAGE_SIGNATURES: ReadonlyArray<{
+  extension: RegExp;
+  matches: (bytes: Uint8Array) => boolean;
+}> = [
+  {
+    extension: /\.png$/u,
+    matches: (bytes) =>
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(
+        (byte, index) => bytes[index] === byte,
+      ),
+  },
+  {
+    extension: /\.jpe?g$/u,
+    matches: (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+  },
+  {
+    extension: /\.webp$/u,
+    matches: (bytes) =>
+      String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP",
+  },
+];
+
+/**
+ * A listing's pictures are files of the release that shows them, and are the images their names
+ * say, because they are served with the type their extension names and browsers don't sniff it.
+ */
+function assertMarketplaceReleaseMedia(
+  release: Pick<MarketplaceReleaseSnapshot, "media" | "files">,
+): void {
+  const files = new Map(release.files.map((file) => [file.relativePath, file]));
+  const images = [
+    ...(release.media.icon
+      ? [{ path: release.media.icon, maxBytes: MARKETPLACE_ICON_MAX_BYTES }]
+      : []),
+    ...release.media.screenshots.map(({ path }) => ({
+      path,
+      maxBytes: MARKETPLACE_RELEASE_LIMITS.bytes,
+    })),
+  ];
+  for (const image of images) {
+    const file = files.get(image.path);
+    if (!file) {
+      throw new Error(`Marketplace package image '${image.path}' is not a file of this release.`);
+    }
+    if (file.sizeBytes > image.maxBytes) {
+      throw new Error(`Marketplace package image '${image.path}' exceeds ${image.maxBytes} bytes.`);
+    }
+    const bytes = decodeMarketplaceReleaseBytes(file.content);
+    const signature = IMAGE_SIGNATURES.find(({ extension }) => extension.test(image.path));
+    if (!signature?.matches(bytes)) {
+      throw new Error(
+        `Marketplace package image '${image.path}' is not the image its extension names.`,
+      );
+    }
   }
 }
 

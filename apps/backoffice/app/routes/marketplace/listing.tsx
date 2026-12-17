@@ -7,6 +7,10 @@ import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { Link } from "react-router";
 
 import {
+  MarketplaceListingIcon,
+  MarketplaceListingScreenshots,
+} from "@/components/marketplace/listing-media";
+import {
   decodeMarketplacePublishedVersionCursor,
   MarketplaceListingCursorError,
 } from "@/fragno/marketplace/pagination";
@@ -35,6 +39,7 @@ const COPY: Record<
     releases: string;
     latest: string;
     olderReleases: string;
+    screenshots: string;
   }
 > = {
   en: {
@@ -46,6 +51,7 @@ const COPY: Record<
     releases: "Releases",
     latest: "Latest",
     olderReleases: "Older releases →",
+    screenshots: "Screenshots",
   },
   nl: {
     dateFormatter: new Intl.DateTimeFormat("nl-NL", DATE_FORMAT),
@@ -56,6 +62,7 @@ const COPY: Record<
     releases: "Versies",
     latest: "Nieuwste",
     olderReleases: "Oudere versies →",
+    screenshots: "Schermafbeeldingen",
   },
 };
 
@@ -105,6 +112,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
   const copy = COPY[useLocale()];
   const localize = useLocalizedPath();
   const formatDate = (value: string) => copy.dateFormatter.format(new Date(value));
+  const listingPath = localize(`/marketplace/${loaderData.listingRef}`);
 
   return (
     <div
@@ -123,7 +131,8 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
         <header className="bo-panel-surface mt-space-150 bg-[var(--bo-panel)] p-space-200 md:p-space-300">
           <div className="flex flex-col gap-space-200 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-space-100">
+              <MarketplaceListingIcon listing={listing} listingPath={listingPath} size="page" />
+              <div className="mt-space-150 flex flex-wrap items-center gap-space-100">
                 <span className="bo-product-code">PKG</span>
                 <p className="text-[10px] tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
                   {listing.category}
@@ -164,6 +173,13 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
             <span className="font-mono text-[var(--bo-fg)]">v{listing.latestVersion}</span>
           </div>
         </header>
+
+        <MarketplaceListingScreenshots
+          listing={listing}
+          listingPath={listingPath}
+          label={copy.screenshots}
+          className="mt-space-200"
+        />
 
         <div className="mt-space-200 grid gap-space-200 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section

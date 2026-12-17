@@ -1,5 +1,6 @@
 import {
   MARKETPLACE_FEATURED_LIMIT,
+  MARKETPLACE_NO_MEDIA,
   marketplaceListingPageInputSchema,
   marketplacePublishedListingInputSchema,
   type MarketplaceCategory,
@@ -7,6 +8,7 @@ import {
   type MarketplaceListing,
   type MarketplaceListingContent,
   type MarketplaceListingDetail,
+  type MarketplaceListingMedia,
   type MarketplaceListingPageInput,
   type MarketplaceOwner,
   type MarketplacePublishedListingInput,
@@ -178,6 +180,7 @@ type MarketplaceListingRow = {
   id: { externalId: string };
   publisherName: string;
   metadata: MarketplaceListingContent;
+  media: MarketplaceListingMedia | null;
   category: MarketplaceCategory;
   status: MarketplaceListingStatus;
   latestPublishedVersion: string | null;
@@ -202,6 +205,7 @@ function publishedMarketplaceListing(
     latestVersion: listing.latestPublishedVersion,
     publishedAt: listing.publishedAt.toISOString(),
     updatedAt: listing.updatedAt.toISOString(),
+    media: listing.media ?? MARKETPLACE_NO_MEDIA,
     featured,
   };
 }
@@ -872,6 +876,8 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
                       .set({
                         publisherName: entry.owner.publisherName,
                         metadata,
+                        // Static entries are text, so the new latest release has no pictures.
+                        media: MARKETPLACE_NO_MEDIA,
                         category,
                         status: "published",
                         latestPublishedVersion: entry.version,
@@ -1444,6 +1450,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
                     ? {
                         publisherName: intent.owner.publisherName,
                         metadata,
+                        media: intent.media,
                         category,
                         latestPublishedVersion: requestedVersion,
                       }

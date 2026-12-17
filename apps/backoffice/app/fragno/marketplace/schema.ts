@@ -2,6 +2,7 @@ import { column, idColumn, referenceColumn, schema, type Column } from "@fragno-
 import type {
   MarketplaceCategory,
   MarketplaceListingContent,
+  MarketplaceListingMedia,
   MarketplaceOwnerScope,
 } from "@leyway/api/v0/marketplace";
 
@@ -112,5 +113,10 @@ export const marketplaceFragmentSchema = schema("marketplace", (s) =>
         .addColumn("featuredBy", column("string"))
         .addColumn("createdAt", column("timestamp"))
         .addColumn("updatedAt", column("timestamp")),
+    )
+    // The latest release's pictures, which only publishing that release sets. Null on listings
+    // whose latest release was published before releases had pictures.
+    .alterTable("marketplace_listing", (t) =>
+      t.addColumn("media", jsonColumn<MarketplaceListingMedia>().nullable()),
     ),
 );

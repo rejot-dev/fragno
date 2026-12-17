@@ -135,6 +135,50 @@ export const marketplaceListingContentSchema = z.lazy(() =>
 
 export type MarketplaceListingContent = z.infer<typeof marketplaceListingContentSchema>;
 
+/**
+ * A package image's path within its release. Images live under `.marketplace/`, which is published
+ * but never installed, so a listing's pictures don't end up in the workspaces that install it.
+ */
+export const marketplaceMediaPathSchema = z
+  .lazy(() =>
+    z
+      .string()
+      .max(512)
+      .regex(
+        /^\.marketplace\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:png|jpe?g|webp)$/u,
+        "Package images are .png, .jpg, or .webp files under .marketplace/.",
+      ),
+  )
+  .meta({ examples: [".marketplace/icon.png", ".marketplace/screenshots/booking-page.png"] });
+
+export const MARKETPLACE_MAX_SCREENSHOTS = 8;
+
+/** The pictures a release shows its listing with, as files in that release. */
+export const marketplaceListingMediaSchema = z.lazy(() =>
+  z.strictObject({
+    icon: marketplaceMediaPathSchema.nullable().default(null),
+    screenshots: z
+      .array(
+        z.strictObject({
+          path: marketplaceMediaPathSchema,
+          alt: z.string().trim().min(3).max(200),
+        }),
+      )
+      .max(MARKETPLACE_MAX_SCREENSHOTS)
+      .refine(
+        (screenshots) =>
+          new Set(screenshots.map((screenshot) => screenshot.path)).size === screenshots.length,
+        "Each screenshot is a different file.",
+      )
+      .default([]),
+  }),
+);
+
+export type MarketplaceListingMedia = z.infer<typeof marketplaceListingMediaSchema>;
+
+/** What a listing shows before a release gives it pictures, and what a release without any shows. */
+export const MARKETPLACE_NO_MEDIA: MarketplaceListingMedia = { icon: null, screenshots: [] };
+
 export const MARKETPLACE_RELEASE_IDENTIFIER = String.raw`(?:0|[1-9]\d*)`;
 
 export const MARKETPLACE_PRERELEASE_IDENTIFIER = String.raw`(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)`;
@@ -273,6 +317,8 @@ export const marketplacePublicListingSchema = z.lazy(() =>
     latestVersion: marketplaceVersionSchema,
     publishedAt: z.string(),
     updatedAt: z.string(),
+    /** Files of the latest release. */
+    media: marketplaceListingMediaSchema,
     /** The listing has a feature entry whose window is open now. */
     featured: z.boolean(),
   }),

@@ -1,4 +1,5 @@
 import type { PreparedFileBatchEntry } from "@fragno-dev/upload/types";
+import { MARKETPLACE_NO_MEDIA } from "@leyway/api/v0/marketplace";
 
 import { getUploadFileSnapshots } from "@/file-collection/get-upload-file-snapshots";
 import {
@@ -45,7 +46,8 @@ export async function captureBundledMarketplaceRelease(
       };
     }),
   );
-  return captureMarketplaceReleaseSnapshot({ ...identity, files });
+  // Bundled and app packages are text files, so they bring no pictures.
+  return captureMarketplaceReleaseSnapshot({ ...identity, media: MARKETPLACE_NO_MEDIA, files });
 }
 
 /** Listing-root documents are initialized once, independently from immutable version publication. */

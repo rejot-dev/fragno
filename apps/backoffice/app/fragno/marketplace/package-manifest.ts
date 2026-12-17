@@ -1,4 +1,5 @@
 import {
+  marketplaceListingMediaSchema,
   marketplaceListingMetadataSchema,
   marketplaceSlugSchema,
   marketplaceVersionSchema,
@@ -43,6 +44,7 @@ export const marketplacePackageManifestSchema = z.strictObject({
     ),
   version: marketplaceVersionSchema,
   metadata: z.lazy(() => marketplaceListingMetadataSchema._zod.innerType.strict()),
+  media: marketplaceListingMediaSchema.prefault({}),
   files: z
     .array(packagePathSchema)
     .min(1)

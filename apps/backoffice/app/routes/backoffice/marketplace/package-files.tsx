@@ -56,7 +56,8 @@ function ReadyMarketplacePackageFiles({
   const location = useLocation();
   const overview = useFetcher<string>();
   const [requestedOverviewPath, setRequestedOverviewPath] = useState<string | null>(null);
-  const activeTab = marketplacePackageTabFromSearch(location.search);
+  // The listing page shows the Screenshots tab itself, never through this outlet.
+  const activeTab = marketplacePackageTabFromSearch(location.search, { screenshots: false });
   const overviewResourcePath = data.overviewPath
     ? buildPackageFileResourcePath(location.pathname, data.overviewPath)
     : null;

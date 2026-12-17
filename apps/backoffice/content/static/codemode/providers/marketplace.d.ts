@@ -385,6 +385,13 @@ type MarketplaceViewOutput = {
     latestVersion: string;
     publishedAt: string;
     updatedAt: string;
+    media: {
+      icon: string | null;
+      screenshots: {
+        path: string;
+        alt: string;
+      }[];
+    };
     featured: boolean;
   };
   versions: {

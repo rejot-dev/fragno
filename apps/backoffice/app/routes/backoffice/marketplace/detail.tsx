@@ -30,6 +30,7 @@ import {
 
 import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";
@@ -455,6 +456,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
     packageFiles,
   } = loaderData;
   const category = MARKETPLACE_CATEGORY_DISPLAY[listing.category];
+  const listingPath = marketplaceListingPath(loaderData.listingRef, selectedScope, catalog);
   const installation = useFetcher<IngestionActionData>();
   const navigationActionData = useActionData<IngestionActionData>();
   const actionData = installation.data ?? navigationActionData;
@@ -465,7 +467,10 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const search = new URLSearchParams(location.search);
-  const activeTab = marketplacePackageTabFromSearch(location.search);
+  const hasScreenshots = listing.media.screenshots.length > 0;
+  const activeTab = marketplacePackageTabFromSearch(location.search, {
+    screenshots: hasScreenshots,
+  });
   const installationTabPath = buildMarketplacePackageTabPath(
     location.pathname,
     location.search,
@@ -512,7 +517,15 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
       <div className={`${backofficePageBodyClassName} @container w-full`}>
         <header className="flex items-start gap-space-150">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)]">
-            <Icon name={category.icon} className="size-6 text-[var(--bo-muted)]" />
+            {listing.media.icon ? (
+              <img
+                src={marketplaceListingMediaSrc(listingPath, listing, listing.media.icon)}
+                alt=""
+                className="size-8 object-contain"
+              />
+            ) : (
+              <Icon name={category.icon} className="size-6 text-[var(--bo-muted)]" />
+            )}
           </span>
           {/* Narrow, the actions wrap under the text, in its column rather than under the icon. */}
           <div className="flex min-w-0 flex-1 flex-col gap-space-200 @2xl:flex-row @2xl:items-start @2xl:justify-between">
@@ -585,11 +598,29 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
         ) : null}
 
         <section aria-label="Package" className="mt-space-300 min-w-0">
-          <MarketplacePackageTabs />
+          <MarketplacePackageTabs screenshots={hasScreenshots} />
           {/* Inset to line up with the first tab's label, the way the page body lines up with
               the page's own tabs. */}
           <div className="px-space-150 pt-space-300 pb-space-200">
-            {activeTab !== "install" ? (
+            {activeTab === "screenshots" ? (
+              <ul aria-label="Screenshots" className="flex flex-col gap-space-300">
+                {listing.media.screenshots.map((screenshot) => (
+                  <li key={screenshot.path}>
+                    <figure>
+                      <img
+                        src={marketplaceListingMediaSrc(listingPath, listing, screenshot.path)}
+                        alt={screenshot.alt}
+                        loading="lazy"
+                        className="w-full max-w-4xl rounded-[4px] border border-[color:var(--bo-border)]"
+                      />
+                      <figcaption className="mt-space-100 text-sm text-[var(--bo-muted)]">
+                        {screenshot.alt}
+                      </figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            ) : activeTab !== "install" ? (
               packageContent
             ) : (
               <div>
