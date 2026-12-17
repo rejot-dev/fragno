@@ -15,6 +15,7 @@ import {
   isTerminalStatus,
   WorkflowFailedStepNotRetryableError,
   WorkflowInstanceNotErroredError,
+  WorkflowParamsInvalidError,
   type InstanceStatus,
   type WorkflowInstanceStatus,
   type WorkflowsRegistry,
@@ -344,6 +345,29 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
       throw err;
     };
 
+    const workflowsByName = new Map(
+      Object.values(config.workflows ?? {}).map((workflow) => [workflow.name, workflow]),
+    );
+    /**
+     * Validates the params of the runs a route is asked to create, and prepares them as the
+     * integrator asks; see `prepareCreationParams`.
+     */
+    const prepareCreation = async (workflowName: string, params: readonly unknown[]) => {
+      const validated = await Promise.all(
+        params.map((runParams) => validateWorkflowParams(workflowsByName, workflowName, runParams)),
+      );
+      const prepared = config.prepareCreationParams?.(workflowName, validated) ?? {
+        params: validated,
+        serviceCalls: () => [],
+      };
+      if (prepared.params.length !== params.length) {
+        throw new Error(
+          `prepareCreationParams returned ${prepared.params.length} params for ${params.length} runs.`,
+        );
+      }
+      return prepared;
+    };
+
     return [
       defineRoute({
         method: "GET",
@@ -445,21 +469,20 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           }
 
           try {
-            const params = await validateWorkflowParams(
-              new Map(
-                Object.values(config.workflows ?? {}).map((workflow) => [workflow.name, workflow]),
-              ),
-              workflowName,
-              payload.params,
-            );
+            const creation = await prepareCreation(workflowName, [payload.params]);
+            const [params] = creation.params;
             if (!payload.id) {
               const result = await this.handlerTx()
-                .withServiceCalls(() => [
-                  services.createInstance(workflowName, {
-                    params,
-                    remoteWorkflowName: payload.remoteWorkflowName,
-                  }),
-                ])
+                .withServiceCalls(
+                  () =>
+                    [
+                      services.createInstance(workflowName, {
+                        params,
+                        remoteWorkflowName: payload.remoteWorkflowName,
+                      }),
+                      ...creation.serviceCalls(),
+                    ] as const,
+                )
                 .transform(({ serviceResult: [createdInstance] }) => createdInstance)
                 .execute();
 
@@ -488,13 +511,18 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
                   details: buildInstanceStatus(existingInstance),
                 });
               })
-              .withServiceCalls(() => [
-                services.createInstance(workflowName, {
-                  id: requestedInstanceId,
-                  params,
-                  remoteWorkflowName: payload.remoteWorkflowName,
-                }),
-              ])
+              // Returning early skips the service calls' writes too.
+              .withServiceCalls(
+                () =>
+                  [
+                    services.createInstance(workflowName, {
+                      id: requestedInstanceId,
+                      params,
+                      remoteWorkflowName: payload.remoteWorkflowName,
+                    }),
+                    ...creation.serviceCalls(),
+                  ] as const,
+              )
               .transform(({ serviceResult: [createdInstance] }) => createdInstance)
               .execute();
 
@@ -528,8 +556,18 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
 
           try {
             const payload = await input.valid();
+            // A run that exists keeps its params, so only a missing run needs them valid.
+            const creation = await prepareCreation(workflowName, [payload.create.params]).then(
+              (prepared) => ({ valid: true as const, ...prepared }),
+              (rejection: unknown) => {
+                if (!(rejection instanceof WorkflowParamsInvalidError)) {
+                  throw rejection;
+                }
+                return { valid: false as const, rejection };
+              },
+            );
             const create = {
-              params: payload.create.params,
+              params: creation.valid ? creation.params[0] : payload.create.params,
               remoteWorkflowName: payload.create.remoteWorkflowName,
             };
             const statuses = payload.restart.precondition.status.in as [
@@ -547,34 +585,29 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
                   ),
                 ),
               )
-              .afterRetrieve(async (_uow, [existingInstance]) => {
-                if (!existingInstance) {
-                  create.params = await validateWorkflowParams(
-                    new Map(
-                      Object.values(config.workflows ?? {}).map((workflow) => [
-                        workflow.name,
-                        workflow,
-                      ]),
-                    ),
-                    workflowName,
-                    create.params,
-                  );
+              .afterRetrieve((_uow, [existingInstance]) => {
+                if (!existingInstance && !creation.valid) {
+                  throw creation.rejection;
                 }
               })
-              .withServiceCalls(() => [
-                services.restartOrCreateInstance(workflowName, {
-                  id: instanceId,
-                  create,
-                  restart: {
-                    precondition: {
-                      status: { in: statuses },
-                      ...(payload.restart.precondition.runGeneration
-                        ? { runGeneration: payload.restart.precondition.runGeneration }
-                        : {}),
-                    },
-                  },
-                }),
-              ])
+              .withServiceCalls(
+                () =>
+                  [
+                    services.restartOrCreateInstance(workflowName, {
+                      id: instanceId,
+                      create,
+                      restart: {
+                        precondition: {
+                          status: { in: statuses },
+                          ...(payload.restart.precondition.runGeneration
+                            ? { runGeneration: payload.restart.precondition.runGeneration }
+                            : {}),
+                        },
+                      },
+                    }),
+                    ...(creation.valid ? creation.serviceCalls() : []),
+                  ] as const,
+              )
               .transform(({ serviceResult: [restartOrCreateResult] }) => restartOrCreateResult)
               .execute();
 
@@ -621,27 +654,25 @@ export const workflowsRoutesFactory = defineRoutes(workflowsFragmentDefinition).
           }
 
           try {
-            const validatedInstances = await Promise.all(
-              payload.instances.map(async (instance) => ({
-                id: instance.id,
-                params: await validateWorkflowParams(
-                  new Map(
-                    Object.values(config.workflows ?? {}).map((workflow) => [
-                      workflow.name,
-                      workflow,
-                    ]),
-                  ),
-                  workflowName,
-                  instance.params,
-                ),
-              })),
+            const creation = await prepareCreation(
+              workflowName,
+              payload.instances.map((instance) => instance.params),
             );
             const result = await this.handlerTx()
-              .withServiceCalls(() => [
-                services.createBatch(workflowName, validatedInstances, {
-                  remoteWorkflowName: payload.remoteWorkflowName,
-                }),
-              ])
+              .withServiceCalls(
+                () =>
+                  [
+                    services.createBatch(
+                      workflowName,
+                      payload.instances.map((instance, index) => ({
+                        id: instance.id,
+                        params: creation.params[index],
+                      })),
+                      { remoteWorkflowName: payload.remoteWorkflowName },
+                    ),
+                    ...creation.serviceCalls(),
+                  ] as const,
+              )
               .transform(({ serviceResult: [result] }) => result)
               .execute();
 

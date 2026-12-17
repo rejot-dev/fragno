@@ -743,6 +743,22 @@ export interface WorkflowsFragmentConfig<TRegistry extends WorkflowsRegistry = W
    */
   autoTickHooks?: boolean;
   /**
+   * Prepares the params of the runs a route is asked to create, once their workflow's schema
+   * accepted them: returns the params the runs keep, in order, and service calls that commit with
+   * them, in the route's transaction, such as ones storing what the params leave out. Throw a
+   * `WorkflowParamsInvalidError` to reject them. The service calls commit whether or not the route
+   * then creates every run: a batch skips runs that exist, and `restart-or-create` restarts one,
+   * ignoring its params.
+   */
+  prepareCreationParams?: (
+    workflowName: string,
+    params: readonly unknown[],
+  ) => {
+    params: readonly unknown[];
+    /** Called in each attempt at the transaction. */
+    serviceCalls: () => readonly AnyTxResult[];
+  };
+  /**
    * Optional logging config for internal workflows diagnostics.
    */
   logging?: WorkflowsLoggerConfig;
