@@ -43,7 +43,7 @@ import {
   traceEffectsIcon,
 } from "./activity-parts";
 import { DashboardReplica } from "./dashboard-replica";
-import { DashboardTabs, dashboardTabsHandle } from "./dashboard-tabs";
+import { DashboardTabs } from "./dashboard-tabs";
 import {
   describeRouteDispatchProgress,
   describeRouteDispatchSkipReason,
@@ -70,8 +70,6 @@ import {
 } from "./path";
 import { retryEventRoute, type RouteRetryActionData } from "./route-retry.server";
 import { WorkflowRunDetail } from "./workflow-run-detail";
-
-export const handle = dashboardTabsHandle;
 
 const TRACE_LIMIT = 100;
 const CLOCK_TICK_MS = 60_000;

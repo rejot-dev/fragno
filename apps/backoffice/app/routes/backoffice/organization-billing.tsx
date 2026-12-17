@@ -27,11 +27,9 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/organization-billing";
 import { throwBackofficeOrganizationNotFound } from "./route-errors";
-import { SettingsTabs, settingsTabsHandle } from "./settings-tabs";
+import { SettingsTabs } from "./settings-tabs";
 import { UsageExplorer } from "./usage-explorer";
 import { readUsageExplorer } from "./usage-explorer.server";
-
-export const handle = settingsTabsHandle;
 
 const TOTAL_COST_METER = "ai.cost.total";
 

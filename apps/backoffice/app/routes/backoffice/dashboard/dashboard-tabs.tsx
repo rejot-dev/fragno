@@ -1,4 +1,3 @@
-import { BackofficeScopeParseError } from "@leyway/api/v0/shared/scope";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import {
   TabPinMenu,
@@ -6,18 +5,12 @@ import {
   type TabPinMenuItems,
 } from "@leyway/design-system/navigation/tab-pin-menu";
 import { useEffect, useMemo } from "react";
-import type { Params } from "react-router";
 
 import {
   backofficeRouteScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
-import {
-  backofficeRouteScopeFromParams,
-  backofficeRouteScopePath,
-  type BackofficeRouteScope,
-} from "@/backoffice-runtime/route-scope";
-import { type SectionTab, urlSectionTabsHandle } from "@/components/backoffice/section-tabs";
+import { backofficeRouteScopePath } from "@/backoffice-runtime/route-scope";
 
 import type { PageSources } from "../pages/load.server";
 import { pageName, pagePath } from "../pages/path";
@@ -36,58 +29,6 @@ export type DashboardTab =
   | { kind: "workflows" }
   | { kind: "map" }
   | { kind: "page"; name: string };
-
-/** The Dashboard's own views, which the sidebar also lists; pinned pages follow them in the row. */
-function dashboardSectionTabs(scope: BackofficeRouteScope, active: DashboardTab): SectionTab[] {
-  return [
-    { id: "overview", label: "Overview", to: dashboardPath(scope) },
-    {
-      id: "activity",
-      label: "Activity",
-      to: dashboardActivityPath(scope, { trace: null, filter: "all" }),
-    },
-    {
-      id: "workflows",
-      label: "Workflows",
-      to: dashboardWorkflowsPath(scope, { scriptPath: null, filter: { kind: "all" }, run: null }),
-    },
-    { id: "map", label: "Map", to: dashboardMapPath(scope) },
-  ].map((tab) => ({ ...tab, active: tab.id === active.kind }));
-}
-
-// Paths are /backoffice/dashboard/:scopeKind/:scopeId/:view/...
-function dashboardTabFromPath(pathname: string): DashboardTab {
-  const [view, ...rest] = pathname.split("/").filter(Boolean).slice(4);
-  switch (view) {
-    case "activity":
-    case "workflows":
-    case "map":
-      return { kind: view };
-    case "pages":
-      return { kind: "page", name: rest.join("/") };
-    default:
-      return { kind: "overview" };
-  }
-}
-
-/** The `handle` of each Dashboard page; they share no layout route. */
-export const dashboardTabsHandle = urlSectionTabsHandle((params, pathname) => {
-  const scope = dashboardRouteScope(params);
-  return scope ? dashboardSectionTabs(scope, dashboardTabFromPath(pathname)) : [];
-});
-
-// The page's own loader turns a malformed scope into its not-found page; the sidebar, drawn
-// around that page, lists no tabs for it.
-function dashboardRouteScope(params: Params): BackofficeRouteScope | null {
-  try {
-    return backofficeRouteScopeFromParams(params);
-  } catch (error) {
-    if (error instanceof BackofficeScopeParseError) {
-      return null;
-    }
-    throw error;
-  }
-}
 
 export function DashboardTabs({
   selectedScope,
@@ -150,11 +91,42 @@ export function DashboardTabs({
     <BackofficeTabHeader
       trail={[]}
       items={[
-        ...dashboardSectionTabs(scope, active).map((tab) => ({
-          ...tab,
+        {
+          id: "overview",
           icon: null,
+          label: "Overview",
+          to: dashboardPath(scope),
           groupId: "dashboard",
-        })),
+          active: active.kind === "overview",
+        },
+        {
+          id: "activity",
+          icon: null,
+          label: "Activity",
+          to: dashboardActivityPath(scope, { trace: null, filter: "all" }),
+          groupId: "dashboard",
+          active: active.kind === "activity",
+        },
+        {
+          id: "workflows",
+          icon: null,
+          label: "Workflows",
+          to: dashboardWorkflowsPath(scope, {
+            scriptPath: null,
+            filter: { kind: "all" },
+            run: null,
+          }),
+          groupId: "dashboard",
+          active: active.kind === "workflows",
+        },
+        {
+          id: "map",
+          icon: null,
+          label: "Map",
+          to: dashboardMapPath(scope),
+          groupId: "dashboard",
+          active: active.kind === "map",
+        },
         ...pageTabs.map((name) => ({
           id: `page:${name}`,
           icon: null,

@@ -8,7 +8,6 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
-import { sectionTabsHandle } from "@/components/backoffice/section-tabs";
 import type { BackofficeLayoutContext } from "@/layouts/backoffice-layout";
 import {
   getBackofficeShellRequest,
@@ -18,13 +17,6 @@ import {
 import { isBackofficeSystemAdministrator } from "../scope-labels";
 import type { Route } from "./+types/layout";
 import { internalsScopeBasePath } from "./internals-scope";
-import { internalsTabs } from "./tabs";
-
-export const handle = sectionTabsHandle(({ loaderData }, pathname) => {
-  // The route's handle reads its own loader's data.
-  const data = loaderData as Route.ComponentProps["loaderData"];
-  return internalsTabs(internalsScopeBasePath(data.selectedRouteScope), pathname);
-});
 
 export const middleware: Route.MiddlewareFunction[] = [
   ({ context }) => {
@@ -48,9 +40,22 @@ export function loader({ context }: Route.LoaderArgs) {
   };
 }
 
+// Paths are relative to the scope's Internals root; the overview is the root itself.
+const INTERNALS_TABS = [
+  { id: "overview", label: "Overview", path: "" },
+  { id: "users", label: "Users", path: "/users" },
+  { id: "access-codes", label: "Access codes", path: "/access-codes" },
+  { id: "github", label: "GitHub", path: "/github" },
+  { id: "browser-run", label: "Browser Run", path: "/cloudflare/browser-run" },
+  { id: "generated-ui", label: "Generated UI", path: "/generated-ui" },
+  { id: "durable-hooks", label: "Durable hooks", path: "/durable-hooks" },
+  { id: "codemode", label: "Codemode runs", path: "/codemode" },
+  { id: "workflows", label: "Workflows", path: "/workflows" },
+] as const;
+
 export default function BackofficeInternalsLayout({ loaderData }: Route.ComponentProps) {
   const backofficeContext = useOutletContext<BackofficeLayoutContext>();
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/\/+$/, "");
   const basePath = internalsScopeBasePath(loaderData.selectedRouteScope);
 
   return (
@@ -58,7 +63,17 @@ export default function BackofficeInternalsLayout({ loaderData }: Route.Componen
       <h1 className="sr-only">Internals</h1>
       <BackofficeTabHeader
         trail={[]}
-        items={internalsTabs(basePath, pathname).map((tab) => ({ ...tab, icon: null }))}
+        items={INTERNALS_TABS.map((tab) => ({
+          id: tab.id,
+          icon: null,
+          label: tab.label,
+          to: `${basePath}${tab.path}`,
+          active:
+            tab.path === ""
+              ? pathname === basePath
+              : pathname === `${basePath}${tab.path}` ||
+                pathname.startsWith(`${basePath}${tab.path}/`),
+        }))}
         ariaLabel="Internals tools"
         trailing={null}
         options={null}

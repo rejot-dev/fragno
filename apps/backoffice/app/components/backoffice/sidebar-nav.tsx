@@ -13,7 +13,6 @@ import {
 import type { BackofficeMeData, Organization } from "@/fragno/auth/contracts";
 
 import { scopeSwitchPath } from "./scope-switch-path";
-import { useSectionTabs } from "./section-tabs";
 import { SendFeedbackDialog } from "./send-feedback-dialog";
 
 type PrimaryNavigationItem = {
@@ -178,7 +177,6 @@ export function BackofficeSidebarNav({
   collapsed: boolean;
   onCollapsedChange: ((collapsed: boolean) => void) | null;
 }) {
-  const sectionTabs = useSectionTabs();
   // Each opening mounts a fresh dialog, so it starts on an empty message.
   const [feedback, setFeedback] = useState({ open: false, opened: 0 });
   return (
@@ -199,8 +197,6 @@ export function BackofficeSidebarNav({
               ]
         }
         secondaryItems={sections.context}
-        // A section with one tab has nowhere within it to go.
-        currentSubItems={sectionTabs.length > 1 ? sectionTabs : []}
         ariaLabel="Leyway"
         collapsed={collapsed}
         onCollapsedChange={onCollapsedChange}

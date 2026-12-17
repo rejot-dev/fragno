@@ -31,7 +31,7 @@ import { loadPageSources } from "../pages/load.server";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/workflows";
 import { DashboardReplica } from "./dashboard-replica";
-import { DashboardTabs, dashboardTabsHandle } from "./dashboard-tabs";
+import { DashboardTabs } from "./dashboard-tabs";
 import {
   dashboardWorkflowStepCostsPath,
   dashboardWorkflowsPath,
@@ -47,8 +47,6 @@ import {
 } from "./workflow-health";
 import { WorkflowRunDetail } from "./workflow-run-detail";
 import { healthStepCosts, useWorkflowStepCosts } from "./workflow-step-costs-view";
-
-export const handle = dashboardTabsHandle;
 
 // Enough runs to see how a workflow on a five-minute schedule did over most of a day.
 const RUN_LIMIT = 200;

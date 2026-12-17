@@ -16,7 +16,7 @@ import { useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { LofiReplicaGate } from "@/fragno/lofi/replica-gate";
 import { useReadyUploadFiles } from "@/fragno/upload/lofi/replica";
 
-import { DashboardTabs, dashboardTabsHandle } from "../dashboard/dashboard-tabs";
+import { DashboardTabs } from "../dashboard/dashboard-tabs";
 import { loadOrchestration } from "../dashboard/orchestration-loader.server";
 import type { OrchestrationLoaderData } from "../dashboard/orchestration-panel";
 import { shouldRevalidateOrchestration } from "../dashboard/path";
@@ -28,8 +28,6 @@ import {
   type PageBuildVersion,
   type PageUploadSource,
 } from "./load.server";
-
-export const handle = dashboardTabsHandle;
 
 // A missing page is data, not a thrown response, so previews that fetch this loader can show it.
 export async function loader({ request, context, params, url }: Route.LoaderArgs) {

@@ -42,9 +42,7 @@ import {
   getErrorMessage,
 } from "./organization-utils";
 import { sortOrganizationsByPreference } from "./organizations-preference";
-import { SettingsTabs, settingsTabsHandle } from "./settings-tabs";
-
-export const handle = settingsTabsHandle;
+import { SettingsTabs } from "./settings-tabs";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   return await loadUserInvitations({ request, context });

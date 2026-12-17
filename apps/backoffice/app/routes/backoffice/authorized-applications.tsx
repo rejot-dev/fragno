@@ -20,9 +20,7 @@ import { appConnectionName } from "@/fragno/runtime-tools/families/integrations/
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/authorized-applications";
-import { SettingsTabs, settingsTabsHandle } from "./settings-tabs";
-
-export const handle = settingsTabsHandle;
+import { SettingsTabs } from "./settings-tabs";
 
 export async function loader({ request, context, url }: Route.LoaderArgs) {
   const user = await requireBackofficeBrowserSession({ request, context, url });

@@ -30,12 +30,10 @@ import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/dashboard";
 import { DashboardReplica } from "./dashboard-replica";
 import { DashboardSections, type DashboardLoaderData } from "./dashboard-sections";
-import { DashboardTabs, dashboardTabsHandle } from "./dashboard-tabs";
+import { DashboardTabs } from "./dashboard-tabs";
 import { projectEventTraceList } from "./event-traces";
 import { dashboardBucketStarts, projectBackofficeDashboard } from "./overview";
 import { dashboardPath } from "./path";
-
-export const handle = dashboardTabsHandle;
 
 const CLOCK_TICK_MS = 60_000;
 // Enough traces that, with repeats folded into one row, recent activity still fills its rows.

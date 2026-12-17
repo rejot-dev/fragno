@@ -6,13 +6,11 @@ import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { loadPageSources } from "../pages/load.server";
 import type { Route } from "./+types/map";
 import { DashboardReplica } from "./dashboard-replica";
-import { DashboardTabs, dashboardTabsHandle } from "./dashboard-tabs";
+import { DashboardTabs } from "./dashboard-tabs";
 import { loadOrchestration } from "./orchestration-loader.server";
 import { ScopeOrchestration } from "./orchestration-panel";
 import { OrganizationUniverse } from "./orchestration-universe-panel";
 import { dashboardMapViewPath, shouldRevalidateOrchestration, type DashboardMapView } from "./path";
-
-export const handle = dashboardTabsHandle;
 
 const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 

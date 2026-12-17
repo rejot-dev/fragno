@@ -237,7 +237,7 @@ function PhoneMenu({
       <SheetSection label="Sections">
         <nav aria-label="All sections" className="grid grid-cols-2 gap-space-100">
           {sections.map((item) => (
-            <SidebarNavigationItem subItems={[]} key={item.label} item={item} collapsed={false} />
+            <SidebarNavigationItem key={item.label} item={item} collapsed={false} />
           ))}
         </nav>
       </SheetSection>
