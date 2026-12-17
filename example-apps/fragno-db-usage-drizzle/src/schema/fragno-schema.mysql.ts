@@ -522,10 +522,12 @@ export const workflow_instance_workflows = mysqlTable("workflow_instance_workflo
   errorMessage: varchar("errorMessage", { length: 191 }),
   _internalId: bigint("_internalId", { mode: "number" }).primaryKey().autoincrement().notNull(),
   _version: int("_version").notNull().default(0),
-  interruptedTicks: int("interruptedTicks").notNull().default(0)
+  interruptedTicks: int("interruptedTicks").notNull().default(0),
+  stepsExpiredAt: datetime("stepsExpiredAt")
 }, (table) => [
   uniqueIndex("uidx_workflow_instance_idx_workflow_instance_workflowNa12b3a436").on(table.workflowName, table.instanceId),
-  index("idx_workflow_instance_idx_workflow_instance_list_workfl9c4bc4aa").on(table.workflowName, table.createdAt, table.instanceId, table.remoteWorkflowName, table.status)
+  index("idx_workflow_instance_idx_workflow_instance_list_workfl9c4bc4aa").on(table.workflowName, table.createdAt, table.instanceId, table.remoteWorkflowName, table.status),
+  index("idx_workflow_instance_idx_workflow_instance_completedAt2f8f1250").on(table.completedAt, table.id)
 ])
 
 export const workflow_step_workflows = mysqlTable("workflow_step_workflows", {
@@ -659,5 +661,5 @@ export const workflows_schema = {
   workflow_step_emission_workflowsRelations: workflow_step_emission_workflowsRelations,
   workflow_step_emission: workflow_step_emission_workflows,
   workflow_step_emissionRelations: workflow_step_emission_workflowsRelations,
-  schemaVersion: 9
+  schemaVersion: 11
 }
