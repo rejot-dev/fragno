@@ -54,40 +54,59 @@ const COPY: Record<
   },
 };
 
-/** The two ways to reach the assistant today: the app's drawer, or your own agent over MCP. */
-export function AssistantAccess() {
-  const copy = COPY[useLocale()];
-  const localized = useLocalizedPath();
-  return (
-    <div className="docs-assistant-access grid gap-cards sm:grid-cols-2">
-      <AccessCard
-        icon="sidebar"
-        title={copy.app.title}
-        description={copy.app.description}
-        // Logging in keeps its path in every language; it reads the visitor's language itself.
-        action={{ label: copy.app.action, to: "/backoffice/login" }}
-      />
-      <AccessCard
-        icon="terminal"
-        title={copy.agent.title}
-        description={copy.agent.description}
-        action={{ label: copy.agent.action, to: localized("/docs/mcp") }}
-      />
-    </div>
-  );
-}
-
-function AccessCard({
-  icon,
-  title,
-  description,
-  action,
-}: {
+type AccessWay = {
   icon: IconName;
   title: string;
   description: string;
   action: { label: string; to: string };
-}) {
+};
+
+/** The two ways to reach the assistant today: the app's drawer, or your own agent over MCP. */
+function useAccessWays(): readonly AccessWay[] {
+  const copy = COPY[useLocale()];
+  const localized = useLocalizedPath();
+  return [
+    {
+      icon: "sidebar",
+      title: copy.app.title,
+      description: copy.app.description,
+      // Logging in keeps its path in every language; it reads the visitor's language itself.
+      action: { label: copy.app.action, to: "/backoffice/login" },
+    },
+    {
+      icon: "terminal",
+      title: copy.agent.title,
+      description: copy.agent.description,
+      action: { label: copy.agent.action, to: localized("/docs/mcp") },
+    },
+  ];
+}
+
+export function AssistantAccess() {
+  return (
+    <div className="docs-assistant-access grid gap-cards sm:grid-cols-2">
+      {useAccessWays().map((way) => (
+        <AccessCard key={way.icon} {...way} />
+      ))}
+    </div>
+  );
+}
+
+/** The ways to reach the assistant as a list, for the docs' markdown, where cards would run together. */
+export function AssistantAccessList() {
+  return (
+    <ul>
+      {useAccessWays().map((way) => (
+        <li key={way.icon}>
+          <strong>{way.title}</strong>: {way.description}{" "}
+          <a href={way.action.to}>{way.action.label}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AccessCard({ icon, title, description, action }: AccessWay) {
   return (
     <div className="flex flex-col rounded-[10px] border border-[var(--bo-border)] p-card">
       <span className="flex items-center gap-space-100 font-semibold text-[var(--bo-fg)]">

@@ -33,6 +33,7 @@ export default [
       route("cases/:case", "routes/cases/case.tsx"),
       route("about", "routes/about/about.tsx"),
       route("docs/:page?", "routes/docs/docs-page.tsx", { id: DOCS_PAGE_ROUTE_ID }),
+      route("docs/:page.md", "routes/docs/docs-markdown-page.ts"),
       // Sales pages, one per kind of organization; they are shared directly rather than linked
       // from the site.
       route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),
