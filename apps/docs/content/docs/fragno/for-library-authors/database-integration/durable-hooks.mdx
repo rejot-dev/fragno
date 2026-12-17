@@ -47,6 +47,9 @@ Hook functions receive a `this` context that includes:
 - `propagationContext`: the propagation carrier captured when the hook was enqueued
 - `capturePropagationContext()`: captures the currently active attempt context for an outbound call
 - `handlerTx()`: starts a transaction from the hook handler
+- `defer(delayMs)`: ends this attempt without counting it; the hook goes back to pending and runs
+  again after `delayMs`, even if this process stops first. Use it when the hook cannot do its work
+  yet, such as while the same work is in progress elsewhere. Call it at most once per attempt.
 
 When a Fragment exposes its own hook callback configuration, pass the complete context through
 rather than projecting a smaller context type:
@@ -277,10 +280,10 @@ policy. A typical OpenTelemetry adapter extracts `attempt.propagationContext`, s
 span, makes that span active while `execute()` runs, records failures, and ends the span.
 
 To count or alert on hook outcomes, implement `observeAttemptOutcome()`. Fragno calls it once per
-attempt after the attempt's outcome is committed, with `completed`, `retry-scheduled`, or `failed`
-(the hook used up its attempts, or its retry policy deemed the error not retryable). The two failure
-outcomes carry the error the hook threw. Errors thrown by the observer are logged and never change
-the outcome.
+attempt after the attempt's outcome is committed, with `completed`, `retry-scheduled`, `failed` (the
+hook used up its attempts, or its retry policy deemed the error not retryable), or `deferred` (the
+hook called `defer()`). The two failure outcomes carry the error the hook threw. Errors thrown by
+the observer are logged and never change the outcome.
 
 ```ts
 const instrumentation: DurableHooksInstrumentation = {
