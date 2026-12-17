@@ -70,12 +70,13 @@ export function LandingBookACall() {
         setOpen(next);
       }}
     >
-      {/* Pinned to the corner of whichever page shows it, as a root of the theme of its own, and
+      {/* Pinned close in the corner of whichever page shows it, nearer than the page's column, as
+          a chat widget sits; the panel opens at the same offsets. A root of the theme of its own,
           stepping away while the panel is open. The pill's ring CSS positions it relative, over
           any utility, so this wrapper pins it. */}
       <div
         data-backoffice-root
-        className="fixed right-page bottom-space-300 z-40 font-sans transition-[opacity,translate] duration-150 ease-out has-[[data-popup-open]]:pointer-events-none has-[[data-popup-open]]:translate-y-space-100 has-[[data-popup-open]]:opacity-0 sm:bottom-space-400"
+        className="fixed right-space-200 bottom-space-200 z-40 font-sans transition-[opacity,translate] duration-150 ease-out has-[[data-popup-open]]:pointer-events-none has-[[data-popup-open]]:translate-y-space-100 has-[[data-popup-open]]:opacity-0 sm:right-space-300 sm:bottom-space-300"
       >
         {/* Its ink swapped, the filled pill draws white with the ink as its label, as the About
             closing's does, in the portraits' lavender ring; the shadow lifts it off the page. The
@@ -97,7 +98,7 @@ export function LandingBookACall() {
       <Dialog.Portal keepMounted={person !== null}>
         <Dialog.Popup
           data-backoffice-root
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--bo-panel)] text-[var(--bo-fg)] transition-[opacity,translate] duration-200 ease-out outline-none data-[ending-style]:translate-y-space-200 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-space-200 data-[starting-style]:opacity-0 sm:inset-auto sm:right-page sm:bottom-space-400 sm:h-[min(44rem,calc(100dvh-var(--spacing-space-800)))] sm:w-[26rem] sm:rounded-2xl sm:border sm:border-[var(--bo-border)] sm:shadow-[0_1.5rem_4rem_rgb(17_24_39/0.24)] [&[hidden]]:hidden"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--bo-panel)] text-[var(--bo-fg)] transition-[opacity,translate] duration-200 ease-out outline-none data-[ending-style]:translate-y-space-200 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-space-200 data-[starting-style]:opacity-0 sm:inset-auto sm:right-space-300 sm:bottom-space-300 sm:h-[min(44rem,calc(100dvh-var(--spacing-space-800)))] sm:w-[26rem] sm:rounded-2xl sm:border sm:border-[var(--bo-border)] sm:shadow-[0_1.5rem_4rem_rgb(17_24_39/0.24)] [&[hidden]]:hidden"
         >
           {person === null ? (
             <PersonChoice
