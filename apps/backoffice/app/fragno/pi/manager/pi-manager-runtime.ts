@@ -39,7 +39,7 @@ import {
   backofficeOperationErrorKindForStatus,
 } from "@/backoffice-runtime/operation-error";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
-import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
+import { installedAppBrowserOrigins } from "@/fragno/app-installations/browser-origins";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import type { PiAgentAddress } from "@/fragno/pi/agent/pi-agent-contract";
 import {
@@ -391,16 +391,10 @@ export function createPiManagerRuntime(input: {
       return await request<PiAgentActivity>(`${agentRoute(agentName)}/activity${query}`, null);
     },
     async issueWatchTicket({ agentName }) {
-      const { auth, apps } = input.runtime.objects;
-      // An app's browser connects from where it signs people in.
-      const appId = installedAppIdOfActors(input.execution.actors);
-      const app = appId === null ? null : await apps.singleton().commands.getApp({ appId });
-      const client = app
-        ? await auth.singleton().commands.getOAuthClientFacts({ clientId: app.oauthClientId })
-        : null;
-      const origins = [...new Set(client?.redirectUris.map((uri) => new URL(uri).origin))];
+      const { objects } = input.runtime;
+      const origins = await installedAppBrowserOrigins(objects, input.execution);
       return await awaitRequest(
-        auth.singleton().commands.issuePiAgentWatchTicket({
+        objects.auth.singleton().commands.issuePiAgentWatchTicket({
           agentName,
           execution: deferBackofficeExecution(input.execution),
           origins,

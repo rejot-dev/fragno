@@ -1,3 +1,4 @@
+import { createReson8DictationAdapter } from "@fragno-private/backoffice-chat/dictation/reson8-dictation";
 import { ChatExtensionsProvider } from "@fragno-private/backoffice-chat/extensions";
 import {
   SessionThread,
@@ -67,7 +68,6 @@ import {
   withSubagentBatches,
 } from "./agent-subagent-batches";
 import { backofficeChatExtensions } from "./session-detail/backoffice-chat-extensions";
-import { createReson8DictationAdapter } from "./session-detail/reson8-dictation";
 import { SessionWorkflowsProvider } from "./session-detail/session-workflow";
 
 const PI_COMPACTION_POLL_MS = 250;
@@ -523,7 +523,10 @@ function AgentConversationThread({
   );
 
   const dictation = useMemo(
-    () => (dictationMountRoute ? createReson8DictationAdapter(dictationMountRoute) : undefined),
+    () =>
+      dictationMountRoute
+        ? createReson8DictationAdapter(async () => `${dictationMountRoute}/realtime`)
+        : undefined,
     [dictationMountRoute],
   );
   const runtime = useExternalStoreRuntime({

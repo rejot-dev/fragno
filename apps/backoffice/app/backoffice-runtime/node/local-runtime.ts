@@ -183,6 +183,8 @@ export async function createLocalBackofficeRuntime(
     reson8: options.runtimeEnv.RESON8_API_KEY
       ? createReson8Server(options.runtimeEnv.RESON8_API_KEY)
       : null,
+    // Node cannot relay WebSockets, as it cannot serve agents' view sockets.
+    reson8Realtime: null,
     webFetch: options.webFetch ?? null,
     fragnoRuntime: {
       ...defaultFragnoRuntime,

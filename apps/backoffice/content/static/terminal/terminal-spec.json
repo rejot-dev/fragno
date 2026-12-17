@@ -5602,8 +5602,8 @@
     ]
   },
   {
-    "command": "reson8.realtime.token",
-    "summary": "Mint a short-lived token for streaming audio to Reson8 directly.",
+    "command": "reson8.realtime.ticket",
+    "summary": "Issue a one-minute ticket that opens a realtime transcription stream.",
     "options": [
       {
         "name": "help",

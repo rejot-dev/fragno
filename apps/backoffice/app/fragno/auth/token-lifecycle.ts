@@ -127,6 +127,24 @@ const piAgentWatchTicketPayloadSchema = z.object({
 
 export type PiAgentWatchTicketPayload = z.infer<typeof piAgentWatchTicketPayloadSchema>;
 
+/**
+ * Opens a Reson8 realtime stream in its execution's scope for a browser, as a watch ticket opens an
+ * agent's socket: its own audience, the execution resolved live on connecting, and a short life.
+ */
+const RESON8_REALTIME_TICKET_AUDIENCE = "fragno-backoffice-reson8-realtime-ticket";
+const RESON8_REALTIME_TICKET_LIFETIME_SECONDS = 60;
+
+const reson8RealtimeTicketPayloadSchema = z.object({
+  execution: backofficeDeferredExecutionSchema,
+  /** The browser origins it opens the stream from; clients that send no origin are servers. */
+  origins: z.array(z.url()),
+  iss: z.literal(ACCESS_TOKEN_ISSUER),
+  aud: z.literal(RESON8_REALTIME_TICKET_AUDIENCE),
+  exp: z.number().int().positive(),
+});
+
+type Reson8RealtimeTicketPayload = z.infer<typeof reson8RealtimeTicketPayloadSchema>;
+
 const betterAuthJwksSchema = z.object({
   keys: z.array(
     z.looseObject({
@@ -337,6 +355,24 @@ export async function issuePiAgentWatchTicket(
   );
 }
 
+/** Everything a realtime ticket asserts except the timing fields signing adds. */
+export type Reson8RealtimeTicketInput = {
+  execution: BackofficeDeferredExecution;
+  origins: string[];
+};
+
+export async function issueReson8RealtimeTicket(
+  context: BackofficeJwtSigningContext,
+  ticket: Reson8RealtimeTicketInput,
+): Promise<{ token: string; expiresAt: Date }> {
+  return await signBackofficeAccessToken(
+    context,
+    RESON8_REALTIME_TICKET_AUDIENCE,
+    { ...ticket },
+    RESON8_REALTIME_TICKET_LIFETIME_SECONDS,
+  );
+}
+
 type JwksFetchObject = {
   fetch(request: Request): Promise<Response>;
 };
@@ -524,6 +560,17 @@ const verifyPiAgentWatchTicketWithJwks: JwtPayloadVerifier<PiAgentWatchTicketPay
   return piAgentWatchTicketPayloadSchema.parse(verification.payload);
 };
 
+const verifyReson8RealtimeTicketWithJwks: JwtPayloadVerifier<Reson8RealtimeTicketPayload> = async (
+  token,
+  resolver,
+) => {
+  const verification = await jwtVerify(token, resolver, {
+    issuer: ACCESS_TOKEN_ISSUER,
+    audience: RESON8_REALTIME_TICKET_AUDIENCE,
+  });
+  return reson8RealtimeTicketPayloadSchema.parse(verification.payload);
+};
+
 export type JwtVerificationResult<TPayload> =
   | { ok: true; payload: TPayload }
   | { ok: false; reason: "missing" | "expired" | "invalid" };
@@ -627,6 +674,19 @@ export async function verifyPiAgentWatchTicket(
     requestUrl,
     authObject,
     verifyPiAgentWatchTicketWithJwks,
+  );
+}
+
+export async function verifyReson8RealtimeTicket(
+  ticket: string,
+  requestUrl: string,
+  authObject: JwksFetchObject,
+): Promise<JwtVerificationResult<Reson8RealtimeTicketPayload>> {
+  return await verifyWithBackofficeJwks(
+    ticket,
+    requestUrl,
+    authObject,
+    verifyReson8RealtimeTicketWithJwks,
   );
 }
 

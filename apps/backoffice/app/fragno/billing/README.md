@@ -23,6 +23,19 @@ Recorders have no optional callback or nullable payer. System work explicitly ha
 - Prerecorded Reson8 transcription awaits recording its request and reported duration. This
   synchronous producer has no durable outbox; provider success followed by a recording failure fails
   the call rather than pretending it was recorded.
+- Realtime Reson8 transcription is relayed through Backoffice (`reson8-realtime.ts`), which counts
+  the audio by its bytes, as 16-bit PCM, and records an event every 30 seconds of audio and when the
+  stream ends, under IDs of the stream and its sequence. Each event is built once and recorded as
+  built, one at a time, so an event whose reply was lost is recorded once. An open stream retries an
+  event with backoff for as long as it takes: dictation rides out a Billing outage until more than a
+  minute of audio waits to be recorded, and is then closed (1013). A closed stream retries what is
+  left for 25 seconds, within the 30 seconds `waitUntil` gives it, and fails its `waitUntil` if
+  usage could not all be recorded. There is no durable outbox: a Worker that dies with a stream
+  loses its unrecorded audio, under a minute and a half.
+- Transcription records its cost at the source, in the provider's currency: `transcription.cost` in
+  nano-EUR at Reson8's list price for `rumble-2`, the model Backoffice asks for, by the started
+  second (`reson8-usage.ts`), beside `transcription.audio` in milliseconds. It is no AI cost in
+  nano-USD, and not limited; what clients pay for it is decided from it later.
 - Browser Run Quick Actions, `web.extract` and `cloudflare.browserRunCapture`, record the
   `browser-run.time` milliseconds Cloudflare reports in each response's `x-browser-ms-used`, the
   unit it bills by. They record like Reson8, after the provider succeeds and without an outbox.
@@ -127,13 +140,14 @@ agents' turns, `ai.cost.models` for classification, extraction, and image genera
 total only.
 
 An owner's allocations are trees, one per axis, and `billing_allocation_tracker` keeps what AI cost
-at each node, per period and cost meter; it tracks no other meters. A node's path is its owner's
-key, which keeps owners apart, then the axis and the node's segments, joined by a control character
-no part may hold (`allocation-paths.ts`); its depth is its number of segments. Each charge adds to
-every node on its allocation's paths, from each axis's root to the path itself, in the unit of work
-that records the event, so nodes are exact as the existing trackers are. A node therefore holds
-everything under it, and a node with its children is one index range,
-`(period, depth, path, meter)`, whatever is deeper. `billing_event` keeps the allocation.
+at each node, per period and cost meter, and transcription's audio and cost in nano-EUR, which a
+node's cost reports apart, as `transcription`; it tracks no other meters. Children rank by AI cost
+alone. A node's path is its owner's key, which keeps owners apart, then the axis and the node's
+segments, joined by a control character no part may hold (`allocation-paths.ts`); its depth is its
+number of segments. Each charge adds to every node on its allocation's paths, from each axis's root
+to the path itself, in the unit of work that records the event, so nodes are exact as the existing
+trackers are. A node therefore holds everything under it, and a node with its children is one index
+range, `(period, depth, path, meter)`, whatever is deeper. `billing_event` keeps the allocation.
 Unallocated usage has no allocation rows, so an axis's root reconciles to the owner's allocated
 cost, not to the ledger's total.
 

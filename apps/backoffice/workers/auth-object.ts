@@ -27,6 +27,7 @@ import {
   type ProvisionOrganizationInput,
   type ProvisionOrganizationResult,
 } from "@leyway/api/v0/provisioning";
+import type { Reson8RealtimeTicket } from "@leyway/api/v0/reson8";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
 import {
@@ -139,8 +140,10 @@ import {
   issueAppActionToken,
   issueAppInstallationCode,
   issuePiAgentWatchTicket,
+  issueReson8RealtimeTicket,
   type AppActionTokenInput,
   type PiAgentWatchTicketInput,
+  type Reson8RealtimeTicketInput,
 } from "@/fragno/auth/token-lifecycle";
 import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 import {
@@ -1784,6 +1787,16 @@ export class AuthObject implements AuthCommands {
     const authContext = await this.#authContext();
     const issued = await issuePiAgentWatchTicket(
       { context: authContext } as Parameters<typeof issuePiAgentWatchTicket>[0],
+      input,
+    );
+    return { ticket: issued.token, expiresAt: issued.expiresAt.toISOString() };
+  }
+
+  /** Callers name the execution the ticket opens the stream with, already authorized to transcribe. */
+  async issueReson8RealtimeTicket(input: Reson8RealtimeTicketInput): Promise<Reson8RealtimeTicket> {
+    const authContext = await this.#authContext();
+    const issued = await issueReson8RealtimeTicket(
+      { context: authContext } as Parameters<typeof issueReson8RealtimeTicket>[0],
       input,
     );
     return { ticket: issued.token, expiresAt: issued.expiresAt.toISOString() };

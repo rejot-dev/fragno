@@ -328,6 +328,11 @@ export class FakeBackoffice {
   readonly #histories = new Map<string, readonly { id: number }[]>();
   /** Who read agents' earlier history, in the order they read it. */
   readonly #historyReads: { scope: string; agentName: string; reader: Principal }[] = [];
+  readonly #realtimeTickets: {
+    scope: string;
+    transcriber: Principal;
+    allocation: BackofficeAllocationRequest | null;
+  }[] = [];
   /**
    * Blobs one scope shares with another, by share ID; revoking the share deletes it. The app
    * shares no folders, so neither does this fake.
@@ -957,6 +962,23 @@ export class FakeBackoffice {
   }
 
   /**
+   * Who asked for Reson8 realtime tickets in one of the organization's projects, as `prompts`
+   * names them, and the allocation Backoffice bills the streams they open to.
+   */
+  transcribers(
+    slug: string,
+    project: string,
+  ): { transcriber: string; allocation: BackofficeAllocationRequest | null }[] {
+    const scope = this.#workspaceKey(slug, project, "");
+    return this.#realtimeTickets
+      .filter((ticket) => ticket.scope === scope)
+      .map((ticket) => ({
+        transcriber: this.#who(ticket.transcriber),
+        allocation: ticket.allocation,
+      }));
+  }
+
+  /**
    * The agent answering the prompt submitted as `requestId` used `nanoUsd` of AI on its turns, which
    * the ledger of the organization it runs in records for the prompt's allocation, as Backoffice
    * does: as AI cost, and as cost of agents' turns.
@@ -1012,6 +1034,7 @@ export class FakeBackoffice {
             workersAi: "0",
             webSearch: "0",
             uncategorized: "0",
+            transcription: { audioMs: "0", nanoEur: "0" },
           };
         };
         const spent = (child: string, period: string) =>
@@ -2166,6 +2189,14 @@ export class FakeBackoffice {
           return {
             url: `${this.origin}/storage/downloads/${token}`,
             expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          };
+        });
+      case "reson8.realtime.ticket":
+        return respond("reson8.realtime.ticket", body, () => {
+          this.#realtimeTickets.push({ scope: key(""), transcriber: principal, allocation });
+          return {
+            ticket: randomToken(),
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
           };
         });
       default:

@@ -39,6 +39,7 @@ const NO_COSTS: BillingAiCost = {
   workersAi: "0",
   webSearch: "0",
   uncategorized: "0",
+  transcription: { audioMs: "0", nanoEur: "0" },
 };
 
 /**

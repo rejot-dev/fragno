@@ -30,7 +30,7 @@ export async function loadPiLayoutData(request: Request, context: Readonly<Route
     scopeLabel: backofficeContextScopeLabel(execution.scope),
     usageLabel,
     availableModelOptions,
-    dictationMountRoute: context.get(BackofficeWorkerContext).runtime.reson8
+    dictationMountRoute: context.get(BackofficeWorkerContext).runtime.reson8Realtime
       ? `/api/reson8/${backofficeScopePathSegment(execution.scope)}`
       : null,
   };

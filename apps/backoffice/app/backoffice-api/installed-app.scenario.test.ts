@@ -793,6 +793,7 @@ describe("installed-app event delivery SQLite scenarios", () => {
             workersAi: "0",
             webSearch: "0",
             uncategorized: "0",
+            transcription: { audioMs: "0", nanoEur: "0" },
           });
           // A cost in classifications.
           const times = (cost: { total: string }) => Number(BigInt(cost.total) / each);

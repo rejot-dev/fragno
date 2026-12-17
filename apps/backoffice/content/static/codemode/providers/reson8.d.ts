@@ -8,10 +8,10 @@ type Reson8CodemodeProvider = {
     input: Reson8TranscribePrerecordedInput,
   ): Promise<Reson8TranscribePrerecordedOutput>;
   /**
-   * Mint a short-lived Reson8 token for streaming audio to Reson8 directly. Open a WebSocket to url with the subprotocols bearer and the access token, send audio as binary frames, and read transcript messages. The audio does not pass through Backoffice, so realtime transcription is not billed.
+   * A ticket that opens the `reson8.realtime.stream` WebSocket in this scope, with your permissions, as the `ticket` query parameter instead of a bearer credential: for an app's browser, which cannot send WebSocket headers. Connect within a minute; the socket stays open after the ticket expires. An app's ticket opens the socket only from its registered origins. The stream relays Reson8's realtime transcription: send audio as binary frames of raw 16-bit little-endian PCM (query `encoding=pcm_s16le`, `sample_rate`, and `channels`) and `{"type":"flush_request"}` text frames, and read Reson8's transcript messages. Backoffice records the audio's duration and its cost at Reson8's price, in euros, for the scope's owner and the allocation the ticket was asked with.
    * Requires `reson8.transcribe`.
    */
-  createRealtimeToken(): Promise<Reson8CreateRealtimeTokenOutput>;
+  createRealtimeTicket(): Promise<Reson8CreateRealtimeTicketOutput>;
 };
 declare const reson8: Reson8CodemodeProvider;
 
@@ -40,11 +40,8 @@ type Reson8TranscribePrerecordedOutput = {
     confidence?: number;
   }[];
 };
-type Reson8CreateRealtimeTokenOutput = {
-  /** Short-lived Reson8 token; it is not a Backoffice credential */
-  accessToken: string;
-  /** Seconds until the token expires */
-  expiresIn: number;
-  /** Realtime WebSocket endpoint; append query options such as encoding, sample_rate, or include_interim */
-  url: string;
+type Reson8CreateRealtimeTicketOutput = {
+  ticket: string;
+  /** ISO 8601 datetime string. */
+  expiresAt: string;
 };

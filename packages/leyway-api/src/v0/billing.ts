@@ -23,6 +23,15 @@ export const BACKOFFICE_AI_COST_METERS = {
   webSearch: "ai.cost.web-search",
 } as const;
 
+/**
+ * Speech-to-text, which Reson8 prices in euros: the audio transcribed, in milliseconds, and what it
+ * cost at Reson8's price, in nano-EUR. It is no part of the AI cost in nano-USD.
+ */
+export const BACKOFFICE_TRANSCRIPTION_METERS = {
+  audio: "transcription.audio",
+  cost: "transcription.cost",
+} as const;
+
 const billingPeriodSchema = z
   .string()
   .regex(/^\d{4}-(?:0[1-9]|1[0-2])$/u, "A period is a UTC month: YYYY-MM.");
@@ -38,7 +47,8 @@ const nanoUsdSchema = z.string().regex(/^\d+$/u);
 
 /**
  * What AI cost, in nano-USD, by the kind of work it paid for. `uncategorized` is what was charged
- * before Backoffice recorded kinds; the kinds and it add up to `total`.
+ * before Backoffice recorded kinds; the kinds and it add up to `total`. Transcription is priced in
+ * euros, as Reson8 charges it, so it stands apart, in its own units.
  */
 export const billingAiCostSchema = z.lazy(() =>
   z.object({
@@ -48,6 +58,14 @@ export const billingAiCostSchema = z.lazy(() =>
     workersAi: nanoUsdSchema,
     webSearch: nanoUsdSchema,
     uncategorized: nanoUsdSchema.describe("Charged before Backoffice recorded kinds."),
+    transcription: z
+      .object({
+        audioMs: z.string().regex(/^\d+$/u),
+        nanoEur: z.string().regex(/^\d+$/u),
+      })
+      .describe(
+        "Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`.",
+      ),
   }),
 );
 

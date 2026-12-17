@@ -32,15 +32,27 @@ const reson8TranscriptionSchema = z.object({
   words: z.array(reson8WordSchema).optional(),
 });
 
-const reson8RealtimeTokenSchema = z.object({
-  accessToken: z.string().describe("Short-lived Reson8 token; it is not a Backoffice credential"),
-  expiresIn: z.number().describe("Seconds until the token expires"),
-  url: z
-    .string()
-    .describe(
-      "Realtime WebSocket endpoint; append query options such as encoding, sample_rate, or include_interim",
-    ),
+/**
+ * What a realtime stream's audio is: raw 16-bit little-endian PCM, whose length gives the audio's
+ * duration, which Backoffice bills; Reson8's other options pass through. The model is Backoffice's.
+ */
+export const reson8RealtimeStreamQuerySchema = z.object({
+  encoding: z.literal("pcm_s16le"),
+  sample_rate: z.coerce.number().int().min(8_000).max(48_000),
+  channels: z.coerce.number().int().min(1).max(2),
+  custom_model_id: z.string().trim().min(1).nullable().default(null),
+  include_interim: z.stringbool().default(false),
+  include_timestamps: z.stringbool().default(false),
+  include_words: z.stringbool().default(false),
+  include_confidence: z.stringbool().default(false),
 });
+export type Reson8RealtimeStreamQuery = z.output<typeof reson8RealtimeStreamQuerySchema>;
+
+export const reson8RealtimeTicketSchema = z.object({
+  ticket: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+});
+export type Reson8RealtimeTicket = z.output<typeof reson8RealtimeTicketSchema>;
 
 export const reson8Operations = {
   "reson8.prerecorded.transcribe": {
@@ -49,11 +61,11 @@ export const reson8Operations = {
     input: reson8TranscribeInputSchema,
     output: reson8TranscriptionSchema,
   },
-  "reson8.realtime.token": {
+  "reson8.realtime.ticket": {
     description:
-      "Mint a short-lived Reson8 token for streaming audio to Reson8 directly. Open a WebSocket to url with the subprotocols bearer and the access token, send audio as binary frames, and read transcript messages. The audio does not pass through Backoffice, so realtime transcription is not billed.",
+      "A ticket that opens the `reson8.realtime.stream` WebSocket in this scope, with your permissions, as the `ticket` query parameter instead of a bearer credential: for an app's browser, which cannot send WebSocket headers. Connect within a minute; the socket stays open after the ticket expires. An app's ticket opens the socket only from its registered origins. The stream relays Reson8's realtime transcription: send audio as binary frames of raw 16-bit little-endian PCM (query `encoding=pcm_s16le`, `sample_rate`, and `channels`) and `{\"type\":\"flush_request\"}` text frames, and read Reson8's transcript messages. Backoffice records the audio's duration and its cost at Reson8's price, in euros, for the scope's owner and the allocation the ticket was asked with.",
     permissions: [BACKOFFICE_PERMISSION.reson8.transcribe],
     input: z.void(),
-    output: reson8RealtimeTokenSchema,
+    output: reson8RealtimeTicketSchema,
   },
 } satisfies Record<string, BackofficeApiOperation>;

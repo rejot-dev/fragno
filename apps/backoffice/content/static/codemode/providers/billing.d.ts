@@ -47,6 +47,11 @@ type BillingAllocationBranchOutput = {
       webSearch: string;
       /** Charged before Backoffice recorded kinds. */
       uncategorized: string;
+      /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+      transcription: {
+        audioMs: string;
+        nanoEur: string;
+      };
     };
   }[];
   /** The cost allocated to the node's path itself, in none of its children, in each period the children are read in, in order. */
@@ -62,6 +67,11 @@ type BillingAllocationBranchOutput = {
       webSearch: string;
       /** Charged before Backoffice recorded kinds. */
       uncategorized: string;
+      /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+      transcription: {
+        audioMs: string;
+        nanoEur: string;
+      };
     };
   }[];
   /** The node's costliest children over the periods they are read in, costliest first, each with each of those periods. */
@@ -79,6 +89,11 @@ type BillingAllocationBranchOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     }[];
   }[];
@@ -97,6 +112,11 @@ type BillingAllocationBranchOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     }[];
   };
@@ -130,6 +150,11 @@ type BillingAllocationNodeOutput = {
       webSearch: string;
       /** Charged before Backoffice recorded kinds. */
       uncategorized: string;
+      /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+      transcription: {
+        audioMs: string;
+        nanoEur: string;
+      };
     };
     /** The cost allocated to the node's path itself, in none of its children. */
     own: {
@@ -142,6 +167,11 @@ type BillingAllocationNodeOutput = {
       webSearch: string;
       /** Charged before Backoffice recorded kinds. */
       uncategorized: string;
+      /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+      transcription: {
+        audioMs: string;
+        nanoEur: string;
+      };
     };
   }[];
   /** The node's costliest children in the ranking period, costliest first, each with every period asked for. */
@@ -159,6 +189,11 @@ type BillingAllocationNodeOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     }[];
   }[];
@@ -177,6 +212,11 @@ type BillingAllocationNodeOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     }[];
   };
@@ -215,6 +255,11 @@ type BillingScopeUsageOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     }[];
     /** The other workflow files that cost anything: how many, and their cost. */
@@ -230,6 +275,11 @@ type BillingScopeUsageOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     };
   };

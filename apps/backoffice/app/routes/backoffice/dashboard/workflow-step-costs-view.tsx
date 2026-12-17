@@ -195,6 +195,7 @@ const NO_AI_COST: BillingAiCost = {
   workersAi: "0",
   webSearch: "0",
   uncategorized: "0",
+  transcription: { audioMs: "0", nanoEur: "0" },
 };
 
 function Note({ children }: { children: ReactNode }) {

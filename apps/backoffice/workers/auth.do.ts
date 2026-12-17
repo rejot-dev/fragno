@@ -15,6 +15,7 @@ import type {
   ProvisionManagedOrganizationInput,
   ProvisionManagedOrganizationResult,
 } from "@leyway/api/v0/provisioning";
+import type { Reson8RealtimeTicket } from "@leyway/api/v0/reson8";
 import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
 import type { BackofficeJurisdiction } from "@leyway/api/v0/shared/scope";
 import { DurableObject } from "cloudflare:workers";
@@ -49,7 +50,11 @@ import type {
   BackofficeOAuthClientUpdateInput,
   BackofficeOAuthClientRotateSecretInput,
 } from "@/fragno/auth/oauth-client";
-import type { AppActionTokenInput, PiAgentWatchTicketInput } from "@/fragno/auth/token-lifecycle";
+import type {
+  AppActionTokenInput,
+  PiAgentWatchTicketInput,
+  Reson8RealtimeTicketInput,
+} from "@/fragno/auth/token-lifecycle";
 import type { DurableHookQueueOptions } from "@/fragno/durable-hooks";
 
 import type { AuthObject } from "./auth-object";
@@ -160,6 +165,10 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
 
   async issuePiAgentWatchTicket(input: PiAgentWatchTicketInput): Promise<PiAgentWatchTicket> {
     return await this.#object.issuePiAgentWatchTicket(input);
+  }
+
+  async issueReson8RealtimeTicket(input: Reson8RealtimeTicketInput): Promise<Reson8RealtimeTicket> {
+    return await this.#object.issueReson8RealtimeTicket(input);
   }
 
   async getLeywayCliOAuthConfig(input: { requestUrl: string }): Promise<LeywayCliOAuthConfig> {
