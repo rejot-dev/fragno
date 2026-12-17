@@ -298,6 +298,10 @@ A race can include waits, such as an event against a sleep that acts as a deadli
 promise stays pending until a later passage resumes it, so a branch that waits holds back only the
 code awaiting it.
 
+When a passage runs late and several waits in a race are already due, the wait that fell due first
+wins, as it would have on time: a sleep falls due at its deadline, an event when it was sent. Waits
+that fell due at the same moment settle in the order the code called them.
+
 The losing branch is not cancelled: a step it already started finishes in the same passage, and a
 wait it reached stays waiting. Keep every branch idempotent all the same: a step that fails runs
 again.

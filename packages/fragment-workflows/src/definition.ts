@@ -333,7 +333,10 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
       workflowsByName.set(entry.name, entry);
     }
 
-    return { stepEmissions, workflowsByName };
+    /** The ticks running in this process; see `runWorkflowsTick`. */
+    const runningTicks = new Set<string>();
+
+    return { stepEmissions, workflowsByName, runningTicks };
   })
   .provideHooks(({ defineHook, config, deps }) => {
     return {
@@ -346,6 +349,9 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
         }
         // nextRetryAt is null if the try is immediate, in that case we can use createdAt.
         const timestamp = this.nextRetryAt ?? this.createdAt;
+        // Stored by either runner, so the mark may be missing whatever the type says.
+        const queuedByEarlierRunner =
+          (payload as { runnerVersion?: unknown }).runnerVersion === undefined;
         await runWorkflowsTick({
           handlerTx: this.handlerTx,
           busHandlerTx: this.handlerTx,
@@ -354,8 +360,15 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
           createExecutionId: () => config.runtime.random.uuid(),
           createEpoch: () => config.runtime.random.uuid(),
           random: () => config.runtime.random.float(),
+          now: () => config.runtime.time.now(),
+          runningTicks: deps.runningTicks,
+          hook: {
+            defer: (delayMs) => {
+              this.defer(delayMs);
+            },
+          },
           stepEmissions: deps.stepEmissions,
-          payload: { ...payload, timestamp },
+          payload: { ...payload, timestamp, queuedByEarlierRunner },
         });
       }),
       onWorkflowRestarted: defineHook(async function (payload: WorkflowRestartedHookPayload) {
@@ -505,6 +518,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceId,
               instanceRef: String(instanceRef),
               reason: "create",
+              runnerVersion: 2,
             });
 
             return {
@@ -588,6 +602,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 instanceId,
                 instanceRef: String(createdInstanceRef),
                 reason: "create",
+                runnerVersion: 2,
               });
 
               return {
@@ -656,6 +671,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceId,
               instanceRef: String(instance.id),
               reason: "create",
+              runnerVersion: 2,
             });
 
             return {
@@ -739,6 +755,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 instanceId: instance.id,
                 instanceRef: String(instanceRef),
                 reason: "create",
+                runnerVersion: 2,
               });
 
               created.push({
@@ -1143,6 +1160,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceId: instance.instanceId,
               instanceRef: String(instance.id),
               reason: "event",
+              runnerVersion: 2,
             });
 
             return buildInstanceStatus(instance);
@@ -1185,6 +1203,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceId: instance.instanceId,
               instanceRef: String(instance.id),
               reason: "resume",
+              runnerVersion: 2,
             });
 
             return buildInstanceStatus({
@@ -1268,6 +1287,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceId: instance.instanceId,
               instanceRef: String(instance.id),
               reason: "create",
+              runnerVersion: 2,
             });
 
             return buildInstanceStatus({
@@ -1415,6 +1435,10 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               }
             }
 
+            // A retried `do` step waits for its retry time, which a tick sees on its row. A retried
+            // wait has no row until the code reaches it again, so nothing that is waiting would
+            // tell a tick to run: the instance is active until then.
+            const retriedStatus = failedStep.type === "do" ? "waiting" : "active";
             const maxAttempts =
               failedStep.type === "do"
                 ? Math.max(failedStep.maxAttempts, failedStep.attempts + 1)
@@ -1446,7 +1470,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
             uow.update("workflow_instance", instance.id, (b) =>
               b
                 .set({
-                  status: "waiting",
+                  status: retriedStatus,
                   output: null,
                   errorName: null,
                   errorMessage: null,
@@ -1462,6 +1486,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 instanceId: instance.instanceId,
                 instanceRef: String(instance.id),
                 reason: "retry",
+                runnerVersion: 2,
               },
               { processAt: scheduledAt },
             );
@@ -1471,7 +1496,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instance: {
                 id: instance.instanceId,
                 details: buildInstanceStatus({
-                  status: "waiting",
+                  status: retriedStatus,
                   runGeneration: instance.runGeneration,
                   output: null,
                   errorName: null,
@@ -1586,6 +1611,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceId: instance.instanceId,
               instanceRef: String(instance.id),
               reason: "event",
+              runnerVersion: 2,
             });
 
             return buildInstanceStatus(instance);

@@ -40,6 +40,7 @@ describe("createWorkflowsTestHarness", () => {
       instanceId: instance.instanceId,
       instanceRef: instance.id.toString(),
       reason,
+      runnerVersion: 2,
     };
   };
 
@@ -143,8 +144,9 @@ describe("createWorkflowsTestHarness", () => {
     let sleepStatus = await harness.getStatus("sleep", sleepId);
     assert(sleepStatus.status === "waiting");
 
+    // An early wake finds nothing due, so it runs no workflow code.
     const processed = await harness.tick(buildPayload(sleepInstance, "wake"));
-    expect(processed).toBe(1);
+    expect(processed).toBe(0);
 
     sleepStatus = await harness.getStatus("sleep", sleepId);
     assert(sleepStatus.status === "waiting");

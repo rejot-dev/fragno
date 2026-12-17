@@ -14,7 +14,11 @@ import {
 } from "../step-emission-control";
 import { createWorkflowsTestHarness, type WorkflowsTestHarness } from "../test";
 import { defineWorkflow, type WorkflowEnqueuedHookPayload } from "../workflow";
-import { createWorkflowStepLivePump, workflowStepLivePumpKey } from "./step-live-pump";
+import {
+  createWorkflowStepLivePump,
+  workflowStepLivePumpKey,
+  workflowStepScopeKey,
+} from "./step-live-pump";
 import type { WorkflowStepLivePump, WorkflowStepLivePumpRegistry } from "./step-live-pump";
 
 function openBus<TOutEmission = unknown, TInEmission = unknown>(
@@ -127,7 +131,7 @@ describe("WorkflowStepLivePump", () => {
           .map((row) => row.actor)
           .sort(),
       ).toEqual(["system", "user"]);
-      const scope = emissionBus.getScopeMeta("do:interactive");
+      const scope = emissionBus.getScopeMeta(workflowStepScopeKey(1, "do:interactive"));
       expect(scope?.flushCount).toBeGreaterThanOrEqual(1);
       await flushBus(harness, emissionBus);
       assert(scope?.applicationEmissionsFlushed === 1);
@@ -665,16 +669,20 @@ describe("WorkflowStepLivePump", () => {
       expect(consumptionEmission).toBeTruthy();
 
       const competingEventConsumptions = new Map();
-      competingScope = competingBus.openScope(consumptionEmission!.stepKey, {
-        stepKey: consumptionEmission!.stepKey,
-        executionId: "competing-execution",
-        epoch: "competing-epoch",
-        eventConsumptions: competingEventConsumptions,
-        queueEventConsumption: (event) => {
-          competingEventConsumptions.set(event.id.toString(), event);
+      competingScope = competingBus.openScope(
+        workflowStepScopeKey(1, consumptionEmission!.stepKey),
+        {
+          stepKey: consumptionEmission!.stepKey,
+          runGeneration: 1,
+          executionId: "competing-execution",
+          epoch: "competing-epoch",
+          eventConsumptions: competingEventConsumptions,
+          queueEventConsumption: (event) => {
+            competingEventConsumptions.set(event.id.toString(), event);
+          },
+          isEventConsumptionQueued: (event) => competingEventConsumptions.has(event.id.toString()),
         },
-        isEventConsumptionQueued: (event) => competingEventConsumptions.has(event.id.toString()),
-      });
+      );
       competingScope.meta.eventTypeCounts.set("command", 1);
       const competingDeliveries: unknown[] = [];
       competingScope.onDelivery((event) => {
@@ -771,8 +779,9 @@ describe("WorkflowStepLivePump", () => {
       });
     });
     const eventConsumptions = new Map();
-    const scope = bus.openScope("do:active", {
+    const scope = bus.openScope(workflowStepScopeKey(1, "do:active"), {
       stepKey: "do:active",
+      runGeneration: 1,
       executionId: "active-execution",
       epoch: "active-epoch",
       eventConsumptions,
@@ -992,4 +1001,5 @@ const buildPayload = (
   instanceId: instance.instanceId,
   instanceRef: String(instance.id),
   reason,
+  runnerVersion: 2,
 });

@@ -3361,17 +3361,13 @@ describe("Interactive chat workflow scenarios", () => {
                   body: { kind: "prompt", input: { text: "inspect the repository" } },
                 }),
             }),
-            runners.agent.tick({
-              workflow: interactiveChatWorkflow.name,
-              instanceId: (ctx) => ctx.vars.sessionId!,
-              reason: "event",
-            }),
             concurrent({
               agent: [
+                // Commits the consumed command at the checkpoint, then runs its tool loop.
                 runners.agent.tick({
                   workflow: interactiveChatWorkflow.name,
                   instanceId: (ctx) => ctx.vars.sessionId!,
-                  reason: "wake",
+                  reason: "event",
                 }),
               ],
               recovery: [

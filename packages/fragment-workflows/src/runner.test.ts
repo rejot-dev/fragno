@@ -1,7 +1,8 @@
 // Tests for the new runner using the workflows test harness.
-import { afterEach, describe, expect, test, assert } from "vitest";
+import { afterEach, describe, expect, test, assert, onTestFinished, vi } from "vitest";
 
 import { BufferedPumpRegistry } from "@fragno-dev/db/buffered-pump";
+import { createDurableHooksProcessor } from "@fragno-dev/db/dispatchers/node";
 import { column, idColumn, schema } from "@fragno-dev/db/schema";
 import { z } from "zod";
 
@@ -9,11 +10,13 @@ import { defineFragment, instantiate, type AnyFragnoInstantiatedFragment } from 
 import {
   ConcurrencyConflictError,
   DatabaseConstraintError,
+  getDurableHooksService,
   withDatabase,
   type DatabaseRequestContext,
 } from "@fragno-dev/db";
 import { buildDatabaseFragmentsTest, drainDurableHooks } from "@fragno-dev/test";
 
+import { buildScopedInstanceRowId } from "./instance-ref";
 import { runWorkflowsTick } from "./new-runner";
 import { createWorkflowStepLivePump, workflowStepLivePumpKey } from "./runner/step-live-pump";
 import type { WorkflowStepLivePump, WorkflowStepLivePumpRegistry } from "./runner/step-live-pump";
@@ -1060,6 +1063,7 @@ describe("Workflows Runner", () => {
     instanceId: instance.instanceId,
     instanceRef: String(instance.id),
     reason,
+    runnerVersion: 2,
   });
 
   test("marks workflow errored when completed output violates outputSchema", async () => {
@@ -2378,10 +2382,17 @@ describe("Workflows Runner", () => {
         handlerTx: retryingHandlerTx,
         busHandlerTx: baseHandlerTx,
         workflows,
-        payload: { ...buildPayload(instance!, "create"), timestamp: harness.clock.now() },
+        payload: {
+          ...buildPayload(instance!, "create"),
+          timestamp: harness.clock.now(),
+          queuedByEarlierRunner: false,
+        },
         createExecutionId: () => `execution-${(allocatedExecutions += 1)}`,
         createEpoch: () => `epoch-${allocatedExecutions}`,
         random: Math.random,
+        now: () => harness.clock.now(),
+        runningTicks: new Set(),
+        hook: null,
         stepEmissions,
       });
     });
@@ -2519,85 +2530,1205 @@ describe("Workflows Runner", () => {
     });
   });
 
-  test("concurrent create and event ticks converge on the first committed wait step", async () => {
-    const firstPassageStarted = Promise.withResolvers<void>();
-    const releaseFirstPassage = Promise.withResolvers<void>();
-    const eventPassageStarted = Promise.withResolvers<void>();
-    const releaseEventPassage = Promise.withResolvers<void>();
-    let passageCount = 0;
-
-    const ConcurrentCreateEventWorkflow = defineWorkflow(
-      { name: "concurrent-create-event-workflow" },
-      async (_event, step) => {
-        passageCount += 1;
-        if (passageCount === 1) {
-          firstPassageStarted.resolve();
-          await releaseFirstPassage.promise;
-        }
-
-        const command = await step.waitForEvent<{ text: string }>("wait-command", {
-          type: "command",
-          onConsume: async () => {
-            eventPassageStarted.resolve();
-            await releaseEventPassage.promise;
-          },
-        });
-        return command.payload;
-      },
+  test("a checkpointed workflow completes when a concurrent request changes a row its step mutates", async () => {
+    const counterSchema = schema("checkpoint_conflict_test", (s) =>
+      s.addTable("counter", (t) =>
+        t.addColumn("id", idColumn()).addColumn("value", column("integer")),
+      ),
     );
+    const counterFragmentDefinition = defineFragment("checkpoint-conflict-fragment")
+      .extend(withDatabase(counterSchema))
+      .build();
+    const readCounter = async () =>
+      (
+        await harness.fragments["counter"].db
+          .createUnitOfWork("read-counter")
+          .forSchema(counterSchema)
+          .find("counter", (b) => b.whereIndex("primary"))
+          .executeRetrieve()
+      )[0][0];
+    let concurrentRequestSent = false;
 
     const harness = await createWorkflowsTestHarness({
-      workflows: { CONCURRENT_CREATE_EVENT: ConcurrentCreateEventWorkflow },
+      workflows: {
+        COUNTER: defineWorkflow(
+          { name: "checkpoint-application-conflict-workflow", checkpoint: "step" },
+          async (_event, step) => {
+            await step.do("increment", async (tx) => {
+              const counter = await readCounter();
+              assert(counter);
+              if (!concurrentRequestSent) {
+                concurrentRequestSent = true;
+                const request = harness.fragments["counter"].db
+                  .createUnitOfWork("concurrent-request")
+                  .forSchema(counterSchema);
+                request.update("counter", counter.id, (b) => b.set({ value: 10 }).check());
+                assert((await request.executeMutations()).success);
+              }
+              tx.mutate((ctx) => {
+                ctx
+                  .forSchema(counterSchema)
+                  .update("counter", counter.id, (b) =>
+                    b.set({ value: counter.value + 1 }).check(),
+                  );
+              });
+            });
+            await step.do("after increment", () => "done");
+          },
+        ),
+      },
       adapter: { type: "kysely-sqlite" },
       testBuilder: buildDatabaseFragmentsTest(),
       autoTickHooks: false,
+      configureBuilder: (builder) =>
+        builder.withFragment("counter", instantiate(counterFragmentDefinition)),
+    });
+    const seed = harness.fragments["counter"].db
+      .createUnitOfWork("seed-counter")
+      .forSchema(counterSchema);
+    seed.create("counter", { value: 0 });
+    assert((await seed.executeMutations()).success);
+
+    const instanceId = await harness.createInstance("COUNTER");
+    await harness.runUntilIdle({
+      workflowName: "checkpoint-application-conflict-workflow",
+      instanceId,
+      reason: "create",
     });
 
-    const instanceId = await harness.createInstance("CONCURRENT_CREATE_EVENT", {
-      id: "concurrent-create-event-1",
+    await expect(harness.getStatus("COUNTER", instanceId)).resolves.toMatchObject({
+      status: "complete",
     });
+    assert((await readCounter())?.value === 11);
+  });
+
+  test.each([{ first: "do" }, { first: "waitForEvent" }])(
+    "steps started together after a checkpointed step all record their results (%o)",
+    async ({ first }) => {
+      const harness = await createWorkflowsTestHarness({
+        workflows: {
+          PARALLEL: defineWorkflow(
+            { name: "checkpoint-parallel-workflow", checkpoint: "step" },
+            async (_event, step) => {
+              await step.do("first", () => 1);
+              const second = () => step.do("second", () => 2);
+              const ready = () => step.waitForEvent("ready", { type: "ready" });
+              await Promise.all(first === "do" ? [second(), ready()] : [ready(), second()]);
+            },
+          ),
+        },
+        adapter: { type: "kysely-sqlite" },
+        testBuilder: buildDatabaseFragmentsTest(),
+        autoTickHooks: false,
+      });
+      const instanceId = await harness.createInstance("PARALLEL");
+      await harness.sendEvent("PARALLEL", instanceId, { type: "ready" });
+
+      await harness.runUntilIdle({
+        workflowName: "checkpoint-parallel-workflow",
+        instanceId,
+        reason: "create",
+      });
+
+      const history = await harness.getHistory("PARALLEL", instanceId);
+      expect(history.steps.map(({ stepKey, status }) => `${stepKey} ${status}`).toSorted()).toEqual(
+        ["do:first completed", "do:second completed", "waitForEvent:ready completed"],
+      );
+      expect(history.events).toMatchObject([
+        { type: "ready", consumedByStepKey: "waitForEvent:ready" },
+      ]);
+      await expect(harness.getStatus("PARALLEL", instanceId)).resolves.toMatchObject({
+        status: "complete",
+      });
+    },
+  );
+
+  test("wakeups of a running instance leave hook capacity for other instances", async () => {
+    const busyStarted = Promise.withResolvers<void>();
+    const releaseBusy = Promise.withResolvers<void>();
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        BUSY: defineWorkflow({ name: "busy-workflow" }, async (_event, step) => {
+          await step.do("work", async () => {
+            busyStarted.resolve();
+            await releaseBusy.promise;
+          });
+        }),
+        QUICK: defineWorkflow({ name: "quick-workflow" }, async (_event, step) => {
+          await step.do("work", () => "done");
+        }),
+      },
+      adapter: { type: "kysely-sqlite" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const dispatcher = createDurableHooksProcessor([harness.fragment], { pollIntervalMs: 10 });
+    dispatcher.startPolling();
+    onTestFinished(() => {
+      dispatcher.stopPolling();
+    });
+
+    const busyId = await harness.createInstance("BUSY");
+    await busyStarted.promise;
+    // With the busy tick's own hook, these fill all 16 hook slots.
+    for (let index = 0; index < 15; index += 1) {
+      await harness.sendEvent("BUSY", busyId, { type: "nudge" });
+    }
+    const quickId = await harness.createInstance("QUICK");
+
+    await vi.waitFor(async () => {
+      await expect(harness.getStatus("QUICK", quickId)).resolves.toMatchObject({
+        status: "complete",
+      });
+    });
+    releaseBusy.resolve();
+    await vi.waitFor(async () => {
+      await expect(harness.getStatus("BUSY", busyId)).resolves.toMatchObject({
+        status: "complete",
+      });
+    });
+  });
+
+  test("an event sent while a restart commits wakes the run that has it", async () => {
+    const workflows = {
+      GO: defineWorkflow({ name: "go-after-restart-workflow" }, async (_event, step) => {
+        return (await step.waitForEvent<string>("go", { type: "go" })).payload;
+      }),
+    };
+    // Durable hooks fall due by database time, which follows the test clock only in memory.
+    const harness = await createWorkflowsTestHarness({
+      workflows,
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("GO");
+    await drainDurableHooks(harness.fragment);
+
+    // The send reads the instance, then the instance restarts and its new run parks, and then the
+    // send inserts its event.
+    await harness.fragment.inContext(async function () {
+      await this.handlerTx({
+        onAfterRetrieve: async () => {
+          await harness.restartInstance("GO", instanceId);
+          await drainDurableHooks(harness.fragment);
+        },
+      })
+        .withServiceCalls(
+          () =>
+            [
+              harness.fragment.services.sendEvent("go-after-restart-workflow", instanceId, {
+                type: "go",
+                payload: "went",
+              }),
+            ] as const,
+        )
+        .execute();
+    });
+    await drainDurableHooks(harness.fragment);
+
+    await expect(harness.getStatus("GO", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      runGeneration: 2,
+      output: "went",
+    });
+  });
+
+  test("a failed write does not end a run that a restart started meanwhile", async () => {
+    const uniqueNoteSchema = schema("restart_after_failure_test", (s) =>
+      s.addTable("note", (t) =>
+        t
+          .addColumn("id", idColumn())
+          .addColumn("text", column("string"))
+          .createIndex("idx_note_text_unique", ["text"], { unique: true }),
+      ),
+    );
+    const uniqueNoteFragmentDefinition = defineFragment("restart-after-failure-fragment")
+      .extend(withDatabase(uniqueNoteSchema))
+      .build();
+    const workflows = {
+      FAILING: defineWorkflow(
+        { name: "restarted-after-failure-workflow" },
+        async (_event, step) => {
+          await step.do("duplicate notes", (tx) => {
+            // Fails only when the tick commits it.
+            tx.mutate((ctx) => {
+              const uow = ctx.forSchema(uniqueNoteSchema);
+              uow.create("note", { text: "same" });
+              uow.create("note", { text: "same" });
+            });
+          });
+        },
+      ),
+    };
+    const harness = await createWorkflowsTestHarness({
+      workflows,
+      adapter: { type: "kysely-sqlite" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+      configureBuilder: (builder) =>
+        builder.withFragment("uniqueNote", instantiate(uniqueNoteFragmentDefinition)),
+    });
+    const instanceId = await harness.createInstance("FAILING");
     const [instance] = (
       await harness.db
-        .createUnitOfWork("read-concurrent-create-event-instance")
+        .createUnitOfWork("read")
         .forSchema(workflowsSchema)
         .find("workflow_instance", (b) => b.whereIndex("primary"))
         .executeRetrieve()
     )[0];
     assert(instance);
 
-    const createTick = harness.tick(buildPayload(instance, "create"));
-    await firstPassageStarted.promise;
-
-    await harness.sendEvent("CONCURRENT_CREATE_EVENT", instanceId, {
-      type: "command",
-      payload: { text: "hello" },
+    // The tick's write fails; before the tick records the failure, the instance restarts.
+    let transactions = 0;
+    await harness.fragment.inContext(async function () {
+      const baseHandlerTx = this.handlerTx.bind(this);
+      const handlerTx = ((txOptions) =>
+        baseHandlerTx({
+          ...txOptions,
+          onAfterRetrieve: async (uow, results) => {
+            transactions += 1;
+            if (transactions === 2) {
+              await harness.restartInstance("FAILING", instanceId);
+            }
+            await txOptions?.onAfterRetrieve?.(uow, results);
+          },
+        })) as DatabaseRequestContext["handlerTx"];
+      return await runWorkflowsTick({
+        handlerTx,
+        busHandlerTx: baseHandlerTx,
+        workflows,
+        payload: {
+          ...buildPayload(instance, "create"),
+          timestamp: harness.clock.now(),
+          queuedByEarlierRunner: false,
+        },
+        createExecutionId: () => harness.runtime.random.uuid(),
+        createEpoch: () => harness.runtime.random.uuid(),
+        random: Math.random,
+        now: () => harness.clock.now(),
+        runningTicks: new Set(),
+        hook: null,
+      });
     });
-    const eventTick = harness.tick(buildPayload(instance, "event"));
-    await eventPassageStarted.promise;
 
-    releaseFirstPassage.resolve();
-    await createTick;
-    releaseEventPassage.resolve();
+    await expect(harness.getStatus("FAILING", instanceId)).resolves.toMatchObject({
+      status: "active",
+      runGeneration: 2,
+    });
+  });
 
-    await expect(eventTick).resolves.toBeGreaterThanOrEqual(0);
-    await expect(harness.getStatus("CONCURRENT_CREATE_EVENT", instanceId)).resolves.toMatchObject({
+  test.each([{ first: "do" }, { first: "waitForEvent" }])(
+    "a failed checkpoint stops a parallel waitForEvent before it consumes (%o)",
+    async ({ first }) => {
+      const uniqueNoteSchema = schema("checkpoint_failure_test", (s) =>
+        s.addTable("note", (t) =>
+          t
+            .addColumn("id", idColumn())
+            .addColumn("text", column("string"))
+            .createIndex("idx_note_text_unique", ["text"], { unique: true }),
+        ),
+      );
+      const uniqueNoteFragmentDefinition = defineFragment("checkpoint-failure-fragment")
+        .extend(withDatabase(uniqueNoteSchema))
+        .build();
+      let consumeCalls = 0;
+      let mutateCalls = 0;
+
+      const harness = await createWorkflowsTestHarness({
+        workflows: {
+          FAILING: defineWorkflow(
+            { name: "checkpoint-failure-workflow", checkpoint: "step" },
+            async (_event, step) => {
+              await step.do("duplicate notes", (tx) => {
+                // Fails only when the checkpoint commits it.
+                tx.mutate((ctx) => {
+                  mutateCalls += 1;
+                  const uow = ctx.forSchema(uniqueNoteSchema);
+                  uow.create("note", { text: "same" });
+                  uow.create("note", { text: "same" });
+                });
+              });
+              const second = () => step.do("second", () => 2);
+              const ready = () =>
+                step.waitForEvent("ready", {
+                  type: "ready",
+                  onConsume: () => {
+                    consumeCalls += 1;
+                  },
+                });
+              await Promise.all(first === "do" ? [second(), ready()] : [ready(), second()]);
+            },
+          ),
+        },
+        adapter: { type: "kysely-sqlite" },
+        testBuilder: buildDatabaseFragmentsTest(),
+        autoTickHooks: false,
+        configureBuilder: (builder) =>
+          builder.withFragment("uniqueNote", instantiate(uniqueNoteFragmentDefinition)),
+      });
+      const instanceId = await harness.createInstance("FAILING");
+      await harness.sendEvent("FAILING", instanceId, { type: "ready" });
+
+      await harness.runUntilIdle({
+        workflowName: "checkpoint-failure-workflow",
+        instanceId,
+        reason: "create",
+      });
+
+      await expect(harness.getStatus("FAILING", instanceId)).resolves.toMatchObject({
+        status: "errored",
+      });
+      assert(consumeCalls === 0);
+      // The checkpoint already ran it; the tick's final commit must not run it again.
+      assert(mutateCalls === 1);
+    },
+  );
+
+  test("a pause requested mid-tick stops a checkpointed workflow before its next step", async () => {
+    let consumeCalls = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        PAUSED: defineWorkflow(
+          { name: "checkpoint-pause-workflow", checkpoint: "step" },
+          async (_event, step) => {
+            await step.do("first", async () => {
+              await harness.pauseInstance("PAUSED", "paused-1");
+            });
+            try {
+              await step.waitForEvent("ready", {
+                type: "ready",
+                onConsume: () => {
+                  consumeCalls += 1;
+                },
+              });
+            } catch {
+              // Workflow code cannot keep the tick from yielding to the pause.
+              return "fallback";
+            }
+            return "done";
+          },
+        ),
+      },
+      adapter: { type: "kysely-sqlite" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("PAUSED", { id: "paused-1" });
+    await harness.sendEvent("PAUSED", instanceId, { type: "ready" });
+
+    await harness.runUntilIdle({
+      workflowName: "checkpoint-pause-workflow",
+      instanceId,
+      reason: "create",
+    });
+
+    await expect(harness.getStatus("PAUSED", instanceId)).resolves.toMatchObject({
+      status: "paused",
+    });
+    assert(consumeCalls === 0);
+  });
+
+  test("a tick whose checkpoint cannot read the database fails, leaving the instance to retry", async () => {
+    const workflows = {
+      TRANSIENT: defineWorkflow(
+        { name: "checkpoint-transient-error-workflow", checkpoint: "step" },
+        async (_event, step) => {
+          await step.do("first", () => 1);
+          await step.do("second", () => 2);
+          return "done";
+        },
+      ),
+    };
+    const stepEmissions = createStepEmissions();
+    const harness = await createWorkflowsTestHarness({
+      workflows,
+      adapter: { type: "kysely-sqlite" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+      fragmentConfig: { stepEmissions },
+    });
+    const instanceId = await harness.createInstance("TRANSIENT");
+    const [instance] = (
+      await harness.db
+        .createUnitOfWork("read")
+        .forSchema(workflowsSchema)
+        .find("workflow_instance", (b) => b.whereIndex("primary"))
+        .executeRetrieve()
+    )[0];
+    assert(instance);
+
+    const tick = harness.fragment.inContext(async function () {
+      const baseHandlerTx = this.handlerTx.bind(this);
+      let handlerTxCalls = 0;
+      // The tick's own transaction is the first call; the second is the first checkpoint.
+      const handlerTx = ((txOptions) => {
+        handlerTxCalls += 1;
+        if (handlerTxCalls !== 2) {
+          return baseHandlerTx(txOptions);
+        }
+        return baseHandlerTx({
+          ...txOptions,
+          onAfterRetrieve: () => {
+            throw new Error("TRANSIENT_DATABASE_ERROR");
+          },
+        });
+      }) as DatabaseRequestContext["handlerTx"];
+
+      return await runWorkflowsTick({
+        handlerTx,
+        busHandlerTx: baseHandlerTx,
+        workflows,
+        payload: {
+          ...buildPayload(instance, "create"),
+          timestamp: harness.clock.now(),
+          queuedByEarlierRunner: false,
+        },
+        createExecutionId: () => harness.runtime.random.uuid(),
+        createEpoch: () => harness.runtime.random.uuid(),
+        random: Math.random,
+        now: () => harness.clock.now(),
+        runningTicks: new Set(),
+        hook: null,
+        stepEmissions,
+      });
+    });
+
+    // Failing the tick fails its durable hook, which retries it.
+    await expect(tick).rejects.toThrow("TRANSIENT_DATABASE_ERROR");
+    await harness.runUntilIdle({
+      workflowName: "checkpoint-transient-error-workflow",
+      instanceId,
+      reason: "create",
+    });
+    await expect(harness.getStatus("TRANSIENT", instanceId)).resolves.toMatchObject({
       status: "complete",
-      output: { text: "hello" },
+      output: "done",
     });
-    await expect(harness.getHistory("CONCURRENT_CREATE_EVENT", instanceId)).resolves.toMatchObject({
-      steps: [
-        expect.objectContaining({
-          stepKey: "waitForEvent:wait-command",
-          status: "completed",
+  });
+
+  test("a restart runs while a tick of the run it replaced hangs", async () => {
+    const hung = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let runs = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        RESTARTED: defineWorkflow({ name: "restarted-workflow" }, async (_event, step) => {
+          runs += 1;
+          const run = runs;
+          // Each run names its step apart, so the runs share no step.
+          return await step.do(`work ${run}`, async () => {
+            if (run === 1) {
+              hung.resolve();
+              await release.promise;
+            }
+            return run;
+          });
         }),
-      ],
-      events: [
-        expect.objectContaining({
-          type: "command",
-          consumedByStepKey: "waitForEvent:wait-command",
-        }),
-      ],
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
     });
+    const instanceId = await harness.createInstance("RESTARTED");
+    const payload = { workflowName: "restarted-workflow", instanceId, reason: "create" } as const;
+
+    const hungTick = harness.tick(payload);
+    await hung.promise;
+    await harness.restartInstance("RESTARTED", instanceId);
+    await harness.tick(payload);
+
+    await expect(harness.getStatus("RESTARTED", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: 2,
+    });
+    release.resolve();
+    await hungTick;
+    await expect(harness.getStatus("RESTARTED", instanceId)).resolves.toMatchObject({
+      output: 2,
+    });
+  });
+
+  test("a restart runs the step a tick of the run it replaced never returns from", async () => {
+    const hung = Promise.withResolvers<void>();
+    const never = Promise.withResolvers<void>();
+    onTestFinished(() => {
+      never.resolve();
+    });
+    let runs = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        RESTARTED: defineWorkflow({ name: "restarted-in-step-workflow" }, async (_event, step) => {
+          return await step.do("work", async (tx) => {
+            runs += 1;
+            const run = runs;
+            if (run === 1) {
+              hung.resolve();
+              await never.promise;
+            }
+            tx.emit({ run });
+            return run;
+          });
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("RESTARTED");
+    const payload = {
+      workflowName: "restarted-in-step-workflow",
+      instanceId,
+      reason: "create",
+    } as const;
+    void harness.tick(payload);
+    await hung.promise;
+
+    await harness.restartInstance("RESTARTED", instanceId);
+    await harness.tick(payload);
+
+    await expect(harness.getStatus("RESTARTED", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      runGeneration: 2,
+      output: 2,
+    });
+  });
+
+  test("a continuation the earlier runner queued runs the code beside a wait that cannot resume", async () => {
+    let continued = false;
+    let secondRuns = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        CONTINUED: defineWorkflow(
+          { name: "earlier-continuation-workflow", checkpoint: "step" },
+          async (_event, step) => {
+            await Promise.all([
+              step.waitForEvent("approval", { type: "approval" }),
+              (async () => {
+                await step.do("first", () => 1);
+                if (continued) {
+                  await step.do("second", () => {
+                    secondRuns += 1;
+                  });
+                }
+              })(),
+            ]);
+          },
+        ),
+      },
+      // Durable hooks fall due by database time, which follows the test clock only in memory.
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("CONTINUED");
+    await drainDurableHooks(harness.fragment);
+
+    // As the earlier runner left it at the checkpoint before "second": waiting, beside a wait no
+    // event will resume, with a continuation queued.
+    continued = true;
+    await harness.fragment.inContext(async function () {
+      await this.handlerTx()
+        .mutate(({ forSchema }) => {
+          forSchema(workflowsSchema).triggerHook("onWorkflowEnqueued", {
+            workflowName: "earlier-continuation-workflow",
+            instanceId,
+            instanceRef: buildScopedInstanceRowId("earlier-continuation-workflow", instanceId),
+            reason: "wake",
+          } as WorkflowEnqueuedHookPayload);
+        })
+        .execute();
+    });
+    await drainDurableHooks(harness.fragment);
+
+    assert.equal(secondRuns, 1);
+  });
+
+  test("a wait the code no longer reaches, overdue, does not make its ticks run again and again", async () => {
+    let version = 1;
+    let passages = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        CHANGED: defineWorkflow({ name: "changed-wait-workflow" }, async (_event, step) => {
+          passages += 1;
+          if (version === 1) {
+            await step.sleep("pause", "1 second");
+          } else {
+            await step.waitForEvent("go", { type: "go" });
+          }
+        }),
+      },
+      // Durable hooks fall due by database time, which follows the test clock only in memory.
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("CHANGED");
+    await drainDurableHooks(harness.fragment);
+
+    // A deploy replaces the sleep with an event wait; the sleep's row stays waiting, and overdue.
+    version = 2;
+    harness.clock.advanceBy("1 second");
+    await drainDurableHooks(harness.fragment);
+
+    assert.equal(passages, 2);
+    await expect(harness.getStatus("CHANGED", instanceId)).resolves.toMatchObject({
+      status: "waiting",
+    });
+  });
+
+  test("an event sent after its wait's deadline neither resumes the wait nor runs its tick", async () => {
+    let passages = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        DEADLINE: defineWorkflow({ name: "late-event-workflow" }, async (_event, step) => {
+          passages += 1;
+          await step.waitForEvent("go", { type: "go", timeout: "1 minute" });
+        }),
+      },
+      // Durable hooks fall due by database time, which follows the test clock only in memory.
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("DEADLINE");
+    await drainDurableHooks(harness.fragment);
+
+    await harness.sendEvent("DEADLINE", instanceId, {
+      type: "go",
+      createdAt: new Date(harness.clock.now().getTime() + 2 * 60_000),
+    });
+    await drainDurableHooks(harness.fragment);
+
+    assert.equal(passages, 1);
+    await expect(harness.getStatus("DEADLINE", instanceId)).resolves.toMatchObject({
+      status: "waiting",
+    });
+  });
+
+  test("a tick of a waiting instance with nothing due runs no workflow code", async () => {
+    let passages = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        SIGNAL: defineWorkflow({ name: "awaiting-signal-workflow" }, async (_event, step) => {
+          passages += 1;
+          return (await step.waitForEvent("signal", { type: "signal" })).payload;
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("SIGNAL");
+    const tick = () =>
+      harness.tick({ workflowName: "awaiting-signal-workflow", instanceId, reason: "event" });
+    await tick();
+
+    // No step waits for this event, so its tick moves nothing.
+    await harness.sendEvent("SIGNAL", instanceId, { type: "noise" });
+    await tick();
+    assert.equal(passages, 1);
+
+    await harness.sendEvent("SIGNAL", instanceId, { type: "signal", payload: "go" });
+    await tick();
+    assert.equal(passages, 2);
+    await expect(harness.getStatus("SIGNAL", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: "go",
+    });
+  });
+
+  test.each([{ sibling: "sleep" as const }, { sibling: "waitForEvent" as const }])(
+    "a retried wait runs again while a sibling $sibling cannot resume",
+    async ({ sibling }) => {
+      const harness = await createWorkflowsTestHarness({
+        workflows: {
+          APPROVAL: defineWorkflow(
+            { name: "approval-with-sibling-workflow" },
+            async (_event, step) => {
+              const [, approval] = await Promise.all([
+                sibling === "sleep"
+                  ? step.sleep("cool down", "1 day")
+                  : step.waitForEvent("countersigned", { type: "countersigned" }),
+                step.waitForEvent<string>("approval", { type: "approved", timeout: "1 hour" }),
+              ]);
+              return approval.payload;
+            },
+          ),
+        },
+        adapter: { type: "in-memory" },
+        testBuilder: buildDatabaseFragmentsTest(),
+        autoTickHooks: false,
+      });
+      const instanceId = await harness.createInstance("APPROVAL");
+      const tick = (reason: "create" | "wake" | "retry" | "event") =>
+        harness.tick({ workflowName: "approval-with-sibling-workflow", instanceId, reason });
+      await tick("create");
+      harness.clock.advanceBy("1 hour");
+      await tick("wake");
+      await expect(harness.getStatus("APPROVAL", instanceId)).resolves.toMatchObject({
+        status: "errored",
+      });
+
+      await harness.retryFailedStep("APPROVAL", instanceId);
+      await harness.sendEvent("APPROVAL", instanceId, { type: "approved", payload: "yes" });
+      // The sibling cannot resume yet, so only the retried wait can move the instance on.
+      await tick("retry");
+
+      const history = await harness.getHistory("APPROVAL", instanceId);
+      expect(history.steps.find((step) => step.stepKey === "waitForEvent:approval")).toMatchObject({
+        status: "completed",
+      });
+      if (sibling === "sleep") {
+        harness.clock.advanceBy("1 day");
+        await tick("wake");
+      } else {
+        await harness.sendEvent("APPROVAL", instanceId, { type: "countersigned" });
+        await tick("event");
+      }
+      await expect(harness.getStatus("APPROVAL", instanceId)).resolves.toMatchObject({
+        status: "complete",
+        output: "yes",
+      });
+    },
+  );
+
+  test.each([{ checkpoint: "step" as const }, { checkpoint: undefined }])(
+    "a commit whose notification fails fails the tick's hook, not its workflow (%o)",
+    async ({ checkpoint }) => {
+      let firstRuns = 0;
+      const workflows = {
+        NOTIFIED: defineWorkflow(
+          { name: "notified-workflow", checkpoint },
+          async (_event, step) => {
+            await step.do("first", () => {
+              firstRuns += 1;
+            });
+            return await step.do("second", () => "done");
+          },
+        ),
+      };
+      const harness = await createWorkflowsTestHarness({
+        workflows,
+        adapter: { type: "in-memory" },
+        testBuilder: buildDatabaseFragmentsTest(),
+        autoTickHooks: false,
+      });
+      const instanceId = await harness.createInstance("NOTIFIED");
+      const [instance] = (
+        await harness.db
+          .createUnitOfWork("read")
+          .forSchema(workflowsSchema)
+          .find("workflow_instance", (b) => b.whereIndex("primary"))
+          .executeRetrieve()
+      )[0];
+      assert(instance);
+
+      // The tick's first commit succeeds, and what runs after it, which notifies the hook
+      // dispatcher, fails.
+      let failNextNotification = true;
+      const failingTick = harness.fragment.inContext(async function () {
+        const baseHandlerTx = this.handlerTx.bind(this);
+        const handlerTx = ((txOptions) =>
+          baseHandlerTx({
+            ...txOptions,
+            onAfterMutate: async (uow) => {
+              await txOptions?.onAfterMutate?.(uow);
+              if (failNextNotification) {
+                failNextNotification = false;
+                throw new Error("DISPATCHER_UNREACHABLE");
+              }
+            },
+          })) as DatabaseRequestContext["handlerTx"];
+        return await runWorkflowsTick({
+          handlerTx,
+          busHandlerTx: baseHandlerTx,
+          workflows,
+          payload: {
+            ...buildPayload(instance, "create"),
+            timestamp: harness.clock.now(),
+            queuedByEarlierRunner: false,
+          },
+          createExecutionId: () => harness.runtime.random.uuid(),
+          createEpoch: () => harness.runtime.random.uuid(),
+          random: Math.random,
+          now: () => harness.clock.now(),
+          runningTicks: new Set(),
+          hook: null,
+        });
+      });
+      await expect(failingTick).rejects.toThrow("WORKFLOW_TICK_NOTIFICATION_FAILED");
+      const status = await harness.getStatus("NOTIFIED", instanceId);
+      assert(status.status !== "errored");
+
+      // The hook's retry replays from what the failed tick committed.
+      await harness.tick({ workflowName: "notified-workflow", instanceId, reason: "create" });
+      await expect(harness.getStatus("NOTIFIED", instanceId)).resolves.toMatchObject({
+        status: "complete",
+        output: "done",
+      });
+      assert.equal(firstRuns, 1);
+    },
+  );
+
+  test("a step of a replaced run that consumed an event does not hide one with its ID from the new run", async () => {
+    const oldHeard = Promise.withResolvers<void>();
+    const never = Promise.withResolvers<void>();
+    onTestFinished(() => {
+      never.resolve();
+    });
+    const received: number[] = [];
+    let runs = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        LISTENER: defineWorkflow({ name: "reused-event-id-workflow" }, async (_event, step) => {
+          return await step.do("listen", async (tx) => {
+            runs += 1;
+            const run = runs;
+            const heard = Promise.withResolvers<void>();
+            tx.onEvent("go", (event) => {
+              received.push(run);
+              event.consume();
+              heard.resolve();
+            });
+            await heard.promise;
+            if (run === 1) {
+              oldHeard.resolve();
+              await never.promise;
+            }
+            return run;
+          });
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("LISTENER");
+    const payload = {
+      workflowName: "reused-event-id-workflow",
+      instanceId,
+      reason: "create",
+    } as const;
+    void harness.tick(payload);
+    await harness.sendEvent("LISTENER", instanceId, { id: "go-1", type: "go" });
+    await oldHeard.promise;
+
+    // The restart deletes the event, so the new run can be sent one with the same ID.
+    await harness.restartInstance("LISTENER", instanceId);
+    const newTick = harness.tick(payload);
+    await harness.sendEvent("LISTENER", instanceId, { id: "go-1", type: "go" });
+    await newTick;
+
+    await expect(harness.getStatus("LISTENER", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: 2,
+    });
+    expect(received).toEqual([1, 2]);
+  });
+
+  test("a step of a replaced run that still runs receives none of the new run's events", async () => {
+    const oldListening = Promise.withResolvers<void>();
+    const never = Promise.withResolvers<void>();
+    onTestFinished(() => {
+      never.resolve();
+    });
+    const received: number[] = [];
+    let runs = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        LISTENER: defineWorkflow({ name: "replaced-listener-workflow" }, async (_event, step) => {
+          return await step.do("listen", async (tx) => {
+            runs += 1;
+            const run = runs;
+            const heard = Promise.withResolvers<void>();
+            tx.onEvent("go", (event) => {
+              received.push(run);
+              event.consume();
+              heard.resolve();
+            });
+            if (run === 1) {
+              oldListening.resolve();
+              await never.promise;
+            }
+            await heard.promise;
+            return run;
+          });
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("LISTENER");
+    const payload = {
+      workflowName: "replaced-listener-workflow",
+      instanceId,
+      reason: "create",
+    } as const;
+    void harness.tick(payload);
+    await oldListening.promise;
+
+    await harness.restartInstance("LISTENER", instanceId);
+    const newTick = harness.tick(payload);
+    await harness.sendEvent("LISTENER", instanceId, { type: "go" });
+    await newTick;
+
+    await expect(harness.getStatus("LISTENER", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: 2,
+    });
+    expect(received).toEqual([2]);
+  });
+
+  test("ticks that find their run's tick running each wait in the database, and none is lost", async () => {
+    const tickStarted = Promise.withResolvers<void>();
+    const releaseTick = Promise.withResolvers<void>();
+    let passages = 0;
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        INBOX: defineWorkflow({ name: "inbox-workflow" }, async (_event, step) => {
+          passages += 1;
+          if (passages === 1) {
+            tickStarted.resolve();
+            await releaseTick.promise;
+          }
+          const first = await step.waitForEvent<number>("first", { type: "message" });
+          const second = await step.waitForEvent<number>("second", { type: "message" });
+          return first.payload + second.payload;
+        }),
+      },
+      // Durable hooks fall due by database time, which follows the test clock only in memory.
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("INBOX");
+    const runningTick = harness.tick({
+      workflowName: "inbox-workflow",
+      instanceId,
+      reason: "create",
+    });
+    await tickStarted.promise;
+    for (const payload of [1, 2, 3]) {
+      await harness.sendEvent("INBOX", instanceId, { type: "message", payload });
+    }
+    await drainDurableHooks(harness.fragment);
+
+    const { hookService, namespace } = getDurableHooksService(harness.fragment);
+    const pendingTicks = async () =>
+      (
+        await harness.fragment.inContext(async function () {
+          return await this.handlerTx()
+            .withServiceCalls(() => [hookService.getHooksByNamespace(namespace)] as const)
+            .transform(({ serviceResult: [hooks] }) => hooks)
+            .execute();
+        })
+      ).filter((hook) => hook.hookName === "onWorkflowEnqueued" && hook.status === "pending");
+    // The create hook and the three event hooks found the tick running, and each defers.
+    expect(await pendingTicks()).toHaveLength(4);
+
+    releaseTick.resolve();
+    await runningTick;
+    // The running tick read the instance before the messages arrived.
+    await expect(harness.getStatus("INBOX", instanceId)).resolves.toMatchObject({
+      status: "waiting",
+    });
+    harness.clock.advanceBy("5 seconds");
+    await drainDurableHooks(harness.fragment);
+    await expect(harness.getStatus("INBOX", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: 3,
+    });
+    assert.equal(passages, 2);
+  });
+
+  test("a tick that waits for its instance's running tick still runs when that tick fails", async () => {
+    const tickStarted = Promise.withResolvers<void>();
+    const releaseTick = Promise.withResolvers<void>();
+    let blockNextPassage = true;
+    const workflows = {
+      SIGNALLED: defineWorkflow({ name: "deferred-event-workflow" }, async (_event, step) => {
+        if (blockNextPassage) {
+          blockNextPassage = false;
+          tickStarted.resolve();
+          await releaseTick.promise;
+        }
+        await step.waitForEvent("go", { type: "go" });
+        return "went";
+      }),
+    };
+    // Durable hooks fall due by database time, which follows the test clock only in memory.
+    const harness = await createWorkflowsTestHarness({
+      workflows,
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("SIGNALLED");
+    const [instance] = (
+      await harness.db
+        .createUnitOfWork("read")
+        .forSchema(workflowsSchema)
+        .find("workflow_instance", (b) => b.whereIndex("primary"))
+        .executeRetrieve()
+    )[0];
+    assert(instance);
+
+    // A tick of the instance runs, then fails, and nothing retries it.
+    const failingTick = harness.fragment.inContext(async function () {
+      const baseHandlerTx = this.handlerTx.bind(this);
+      const handlerTx = ((txOptions) =>
+        baseHandlerTx({
+          ...txOptions,
+          onAfterRetrieve: async (uow, results) => {
+            await txOptions?.onAfterRetrieve?.(uow, results);
+            throw new Error("TRANSIENT_DATABASE_ERROR");
+          },
+        })) as DatabaseRequestContext["handlerTx"];
+      return await runWorkflowsTick({
+        handlerTx,
+        busHandlerTx: baseHandlerTx,
+        workflows,
+        payload: {
+          ...buildPayload(instance, "create"),
+          timestamp: harness.clock.now(),
+          queuedByEarlierRunner: false,
+        },
+        createExecutionId: () => harness.runtime.random.uuid(),
+        createEpoch: () => harness.runtime.random.uuid(),
+        random: Math.random,
+        now: () => harness.clock.now(),
+        runningTicks: harness.fragment.$internal.deps.runningTicks,
+        hook: null,
+      });
+    });
+    await tickStarted.promise;
+    // Meanwhile the instance's hooks find it running, and defer.
+    await harness.sendEvent("SIGNALLED", instanceId, { type: "go" });
+    await drainDurableHooks(harness.fragment);
+    releaseTick.resolve();
+    await expect(failingTick).rejects.toThrow("TRANSIENT_DATABASE_ERROR");
+    await expect(harness.getStatus("SIGNALLED", instanceId)).resolves.toMatchObject({
+      status: "active",
+    });
+
+    // The deferred hooks stayed in the database, so they run once their delay passes.
+    harness.clock.advanceBy("31 seconds");
+    await drainDurableHooks(harness.fragment);
+    await expect(harness.getStatus("SIGNALLED", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: "went",
+    });
+  });
+
+  test("a step that sends its instance the event its next wait takes, with no hook, resumes it", async () => {
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        SELF: defineWorkflow({ name: "self-addressed-workflow" }, async (_event, step) => {
+          await step.do("send a reminder", (tx) => {
+            // A raw insert, which queues no hook for the event.
+            tx.mutate((ctx) => {
+              ctx.forSchema(workflowsSchema).create("workflow_event", {
+                instanceRef: buildScopedInstanceRowId("self-addressed-workflow", "self-1"),
+                actor: "user",
+                type: "reminder",
+                payload: "remember",
+                deliveredAt: null,
+                consumedByStepKey: null,
+              });
+            });
+          });
+          return (await step.waitForEvent<string>("reminder", { type: "reminder" })).payload;
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: true,
+    });
+    const instanceId = await harness.createInstance("SELF", { id: "self-1" });
+    await drainDurableHooks(harness.fragment);
+
+    await expect(harness.getStatus("SELF", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: "remember",
+    });
+  });
+
+  test("a step's event handler that the step's end delivers to can still use its tx", async () => {
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        LISTENER: defineWorkflow({ name: "late-delivery-workflow" }, async (_event, step) => {
+          return await step.do("listen", (tx) => {
+            tx.onEvent("note", (event) => {
+              event.consume();
+              tx.mutate(() => {});
+            });
+            // Returns at once: the event already waiting reaches the handler as the step ends.
+            return "listened";
+          });
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("LISTENER");
+    await harness.sendEvent("LISTENER", instanceId, { type: "note" });
+
+    await harness.tick({ workflowName: "late-delivery-workflow", instanceId, reason: "create" });
+
+    await expect(harness.getStatus("LISTENER", instanceId)).resolves.toMatchObject({
+      status: "complete",
+      output: "listened",
+    });
+  });
+
+  test("work a step leaves running cannot write through its tx once the step settled", async () => {
+    const lateWrite = Promise.withResolvers<unknown>();
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        LEFTOVER: defineWorkflow({ name: "leftover-work-workflow" }, async (_event, step) => {
+          await step.do("first", (tx) => {
+            setTimeout(() => {
+              try {
+                tx.mutate((ctx) => {
+                  ctx.forSchema(workflowsSchema).create("workflow_event", {
+                    instanceRef: buildScopedInstanceRowId("leftover-work-workflow", "leftover-1"),
+                    actor: "user",
+                    type: "late",
+                    payload: null,
+                    deliveredAt: null,
+                    consumedByStepKey: null,
+                  });
+                });
+                lateWrite.resolve("accepted");
+              } catch (error) {
+                lateWrite.resolve(error);
+              }
+            }, 0);
+          });
+          // Runs until the leftover work tried its write, before the tick commits "first".
+          await step.do("second", async () => {
+            await lateWrite.promise;
+          });
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("LEFTOVER", { id: "leftover-1" });
+
+    await harness.tick({ workflowName: "leftover-work-workflow", instanceId, reason: "create" });
+
+    await expect(lateWrite.promise).resolves.toMatchObject({
+      message: expect.stringContaining("WORKFLOW_STEP_ATTEMPT_ENDED"),
+    });
+    await expect(harness.getStatus("LEFTOVER", instanceId)).resolves.toMatchObject({
+      status: "complete",
+    });
+    expect((await harness.getHistory("LEFTOVER", instanceId)).events).toEqual([]);
   });
 
   test("terminate during in-flight tick does not get overwritten", async () => {

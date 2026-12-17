@@ -1,7 +1,9 @@
 // Shared utilities for runner helpers.
 
+import { isSystemEventActor } from "../system-events";
 import type { AnyTxResult } from "../workflow";
 import { NonRetryableError } from "../workflow";
+import type { WorkflowEventRecord } from "./types";
 
 /**
  * Normalize thrown values into a real Error instance.
@@ -37,4 +39,21 @@ export function isMutateOnlyTx(tx: AnyTxResult): boolean {
     return false;
   }
   return !serviceCalls || serviceCalls.every(isMutateOnlyTx);
+}
+
+/**
+ * Whether `event` resumes a wait for events of `type` whose deadline is `deadline`: a wait takes
+ * only an unconsumed event sent no later than its deadline. Ticks and the checks that decide
+ * whether a tick has work both apply it, so the two never disagree.
+ */
+export function resumesWait(
+  event: WorkflowEventRecord,
+  wait: { type: string; deadline: Date | null },
+): boolean {
+  return (
+    !isSystemEventActor(event.actor) &&
+    !event.consumedByStepKey &&
+    event.type === wait.type &&
+    (wait.deadline === null || event.createdAt <= wait.deadline)
+  );
 }

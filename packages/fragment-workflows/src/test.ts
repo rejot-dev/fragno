@@ -142,7 +142,10 @@ export type WorkflowsTestHarnessOptions<
   fragmentOptions?: FragnoPublicConfigWithDatabase;
 };
 
-export type WorkflowsTestRunPayload = Omit<WorkflowEnqueuedHookPayload, "instanceRef"> & {
+export type WorkflowsTestRunPayload = Omit<
+  WorkflowEnqueuedHookPayload,
+  "instanceRef" | "runnerVersion"
+> & {
   instanceRef?: string;
 };
 
@@ -166,12 +169,18 @@ export async function runWorkflowsTestTick<TRegistry extends WorkflowsRegistry>(
       createExecutionId: () => config.runtime.random.uuid(),
       createEpoch: () => config.runtime.random.uuid(),
       random: () => config.runtime.random.float(),
+      now: () => config.runtime.time.now(),
+      runningTicks: fragment.$internal.deps.runningTicks,
+      // A harness tick is no durable hook, so nothing redelivers it, as when it finds its
+      // instance's tick running; tests run that tick again themselves.
+      hook: null,
       stepEmissions: fragment.$internal.deps.stepEmissions,
       payload: {
         ...payload,
         instanceRef:
           payload.instanceRef ?? buildScopedInstanceRowId(payload.workflowName, payload.instanceId),
         timestamp: config.runtime.time.now(),
+        queuedByEarlierRunner: false,
       },
     });
   });
@@ -254,6 +263,7 @@ export type WorkflowsTestHarness<
       workflowNameOrKey: K,
       instanceId: string,
       options: {
+        id?: string;
         type: string;
         payload?: unknown;
         expectedRemoteWorkflowName?: string;
@@ -264,6 +274,7 @@ export type WorkflowsTestHarness<
       workflowNameOrKey: string,
       instanceId: string,
       options: {
+        id?: string;
         type: string;
         payload?: unknown;
         expectedRemoteWorkflowName?: string;
@@ -477,7 +488,7 @@ export async function recordWorkflowStepRunForTest<TOutput = unknown>(
   const stepEmissions = options.stepEmissions ?? new BufferedPumpRegistry<WorkflowStepLivePump>();
   const step = new RunnerStep({
     state,
-    task: { kind: "run" },
+    task: { at: new Date() },
     execution: "local",
     workflowName: options.workflowName,
     instanceId: options.instanceId,
@@ -486,6 +497,8 @@ export async function recordWorkflowStepRunForTest<TOutput = unknown>(
     createEpoch: options.createEpoch ?? (() => `test-epoch-${(epoch += 1)}`),
     stepEmissions,
     workflowsByName: new Map(options.workflowsByName ?? []),
+    checkpoint: null,
+    now: () => new Date(),
   });
 
   const end = await step.runTick(async () => await options.run(step));
@@ -511,7 +524,12 @@ export async function recordWorkflowStepRunForTest<TOutput = unknown>(
         idempotencyKey: ctx.idempotencyKey,
         triggerHook: () => undefined,
       } as unknown as IUnitOfWork;
-      applyRunnerMutations(uow, state, new Map(options.workflowsByName ?? []), executionId);
+      applyRunnerMutations(
+        uow,
+        state.mutations,
+        new Map(options.workflowsByName ?? []),
+        executionId,
+      );
       // Only an interrupted outcome reads its trigger, and this helper never produces one.
       applyOutcome(uow, instance, outcome, "create", state.mutations);
     })
@@ -926,6 +944,7 @@ export async function createWorkflowsTestHarness<
       workflowNameOrKey: (keyof TRegistry & string) | string,
       instanceId: string,
       eventOptions: {
+        id?: string;
         type: string;
         payload?: unknown;
         expectedRemoteWorkflowName?: string;

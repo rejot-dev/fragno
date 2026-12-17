@@ -32,6 +32,11 @@ const WORKFLOW_STEP_EMISSION_PUMP_INTERVAL_MS = 100;
 
 type StepEmissionOpenScopeMeta = {
   stepKey: string;
+  /**
+   * The run whose step this is. Once a restart starts another run, the scope writes and receives
+   * nothing more, so a step of the replaced run that still runs cannot touch the new run's events.
+   */
+  runGeneration: number;
   executionId: string;
   epoch: string;
   eventConsumptions: ReadonlyMap<string, WorkflowEventRecord>;
@@ -87,6 +92,10 @@ export type WorkflowStepLivePumpHandle<
 
 export const workflowStepLivePumpKey = (workflowName: string, instanceId: string): string =>
   `${workflowName}\u0000${instanceId}`;
+
+/** A step's scope within its instance's pump, apart for each run, which have the same steps. */
+export const workflowStepScopeKey = (runGeneration: number, stepKey: string): string =>
+  `${runGeneration}\u0000${stepKey}`;
 
 type LogicalStepEmissionRow = {
   id: string;
@@ -159,12 +168,13 @@ export function createWorkflowStepLivePump<TOutEmission = unknown, TInEvent = un
       if (!meta) {
         throw new Error("STEP_SCOPE_META_REQUIRED");
       }
-      if (meta.stepKey !== key) {
+      if (workflowStepScopeKey(meta.runGeneration, meta.stepKey) !== key) {
         throw new Error("STEP_SCOPE_KEY_MISMATCH");
       }
 
       return {
-        stepKey: key,
+        stepKey: meta.stepKey,
+        runGeneration: meta.runGeneration,
         executionId: meta.executionId,
         epoch: meta.epoch,
         eventConsumptions: meta.eventConsumptions,
@@ -278,11 +288,12 @@ const writeWorkflowStepEmissionFlush = async <TOutEmission, TInEvent>(options: {
         createdRows.push({ ...row, createdAt: localObservedAt, id: id.toString() });
       };
 
-      for (const [stepKey, scope] of options.scopes) {
-        if (scope.closed) {
+      for (const [scopeKey, scope] of options.scopes) {
+        if (scope.closed || scope.meta.runGeneration !== instance.runGeneration) {
           continue;
         }
         const step = scope.meta;
+        const { stepKey } = step;
         const existingRows = retrievedRows.filter(
           (row) =>
             row.stepKey === stepKey &&
@@ -334,7 +345,7 @@ const writeWorkflowStepEmissionFlush = async <TOutEmission, TInEvent>(options: {
           });
         }
 
-        for (const payload of options.batch.outgoingByScope.get(stepKey) ?? []) {
+        for (const payload of options.batch.outgoingByScope.get(scopeKey) ?? []) {
           appendRow({
             stepKey,
             executionId: step.executionId,
@@ -346,7 +357,13 @@ const writeWorkflowStepEmissionFlush = async <TOutEmission, TInEvent>(options: {
         }
       }
 
-      return { retrievedRows, createdRows, noncanonicalExecutionIds, events };
+      return {
+        retrievedRows,
+        createdRows,
+        noncanonicalExecutionIds,
+        events,
+        runGeneration: instance.runGeneration,
+      };
     })
     .execute();
 
@@ -366,9 +383,11 @@ const writeWorkflowStepEmissionFlush = async <TOutEmission, TInEvent>(options: {
       createdAt: row.createdAt,
     }));
 
-  const queuedConsumptionPredicates = [...options.scopes.values()].map(
-    (scope) => scope.meta.isEventConsumptionQueued,
-  );
+  // Only the current run's steps: a step of a replaced run consumes none of its events, even one
+  // with the ID of an event that step consumed.
+  const queuedConsumptionPredicates = [...options.scopes.values()]
+    .filter((scope) => scope.meta.runGeneration === result.runGeneration)
+    .map((scope) => scope.meta.isEventConsumptionQueued);
   const consumedEventIds = workflowEventConsumptionIds(canonicalRows);
   const pendingEvents = [...result.events]
     .filter(
@@ -385,15 +404,19 @@ const writeWorkflowStepEmissionFlush = async <TOutEmission, TInEvent>(options: {
 
   return {
     observedItems,
-    scopeDeliveries: [...options.scopes.values()].flatMap((scope) => {
-      if (scope.closed || scope.meta.eventTypeCounts.size === 0) {
+    scopeDeliveries: [...options.scopes].flatMap(([scopeKey, scope]) => {
+      if (
+        scope.closed ||
+        scope.meta.runGeneration !== result.runGeneration ||
+        scope.meta.eventTypeCounts.size === 0
+      ) {
         return [];
       }
       return pendingEvents.flatMap((event) =>
         scope.meta.eventTypeCounts.has(event.type)
           ? [
               {
-                scopeKey: scope.meta.stepKey,
+                scopeKey,
                 message: buildWorkflowStepEvent<TInEvent>(event, scope.meta),
                 cursor: event.id.toString(),
               },

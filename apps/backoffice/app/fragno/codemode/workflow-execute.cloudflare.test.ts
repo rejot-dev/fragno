@@ -72,7 +72,7 @@ const createSystemWorkflowOptions = () => ({
 });
 
 describe("codemode workflow execution", () => {
-  test("checkpoints each step without repeating committed effects across runner restarts", async () => {
+  test("runs checkpointed steps in one Codemode run, and replays them without repeating effects", async () => {
     const Workflow = defineRemoteWorkflow(
       { name: "codemode-checkpointed", checkpoint: "step" },
       defineCodemodeWorkflowRun<undefined, number>(
@@ -82,6 +82,7 @@ describe("codemode workflow execution", () => {
             return 1;
           });
           const second = await step.do("second", async () => first + 1);
+          await step.sleep("pause", "1 hour");
           return await step.do("third", async () => second + 1);
         }`),
         codemode,
@@ -101,22 +102,21 @@ describe("codemode workflow execution", () => {
         instanceId,
         reason: "create",
       });
-      expect((await harness.getHistory("WORKFLOW", instanceId)).steps).toMatchObject([
-        { stepKey: "do:first", status: "completed", result: 1 },
+      // One run took the workflow to its sleep.
+      expect(
+        (await harness.getHistory("WORKFLOW", instanceId)).steps.map(({ stepKey, status }) => ({
+          stepKey,
+          status,
+        })),
+      ).toEqual([
+        { stepKey: "do:first", status: "completed" },
+        { stepKey: "do:second", status: "completed" },
+        { stepKey: "sleep:pause", status: "waiting" },
       ]);
 
+      // A fresh activation replays the committed steps and finishes the workflow.
       await harness.restart();
-      await harness.tick({
-        workflowName: "codemode-checkpointed",
-        instanceId,
-        reason: "wake",
-      });
-      expect((await harness.getHistory("WORKFLOW", instanceId)).steps).toMatchObject([
-        { stepKey: "do:first", status: "completed", result: 1 },
-        { stepKey: "do:second", status: "completed", result: 2 },
-      ]);
-
-      await harness.restart();
+      harness.clock.advanceBy("1 hour");
       await harness.tick({
         workflowName: "codemode-checkpointed",
         instanceId,
@@ -130,6 +130,7 @@ describe("codemode workflow execution", () => {
       expect(history.steps.map((step) => step.stepKey)).toEqual([
         "do:first",
         "do:second",
+        "sleep:pause",
         "do:third",
       ]);
       expect(history.emissions.filter((emission) => emission.actor === "user")).toEqual([

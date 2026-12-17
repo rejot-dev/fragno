@@ -665,12 +665,22 @@ export class WaitForEventTimeoutError extends NonRetryableError {
   }
 }
 
-/** Durable hook payload emitted when a workflow is ready to run. */
+/**
+ * Durable hook payload emitted when a workflow may have work to do. It names the instance only:
+ * each tick reads what the instance's current run has to do, so any of its hooks serves as well as
+ * another.
+ */
 export type WorkflowEnqueuedHookPayload = {
   workflowName: string;
   instanceId: string;
   instanceRef: string;
   reason: "create" | "event" | "resume" | "retry" | "wake";
+  /**
+   * Marks a hook this runner queued. The earlier runner also marked an instance waiting when its
+   * code went on in a new tick, so the tick of a hook without this mark runs the code whatever the
+   * instance's status says. Remove once no hook the earlier runner queued is left.
+   */
+  runnerVersion: 2;
 };
 
 export type WorkflowStepEmissionsCleanupHookPayload = {

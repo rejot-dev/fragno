@@ -2537,6 +2537,7 @@ export async function runScenario<
       instanceId: instance.instanceId,
       instanceRef: String(instance.id),
       reason: options.reason,
+      runnerVersion: 2,
     };
   };
 
