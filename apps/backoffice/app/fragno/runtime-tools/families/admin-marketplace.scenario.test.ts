@@ -85,6 +85,18 @@ describe("static Marketplace publication scenarios", () => {
                 versions: expect.arrayContaining([entry.version]),
               });
             }
+            // A bundled release's pictures are captured as bytes: capture rejects an image that
+            // is not the image its extension names, as one read as text would be.
+            expect(
+              (
+                await ctx.runtime.objects.marketplace
+                  .singleton()
+                  .commands.getPublishedListing({ listingId: "system#google-meet-appointments" })
+              )?.listing.media,
+            ).toMatchObject({
+              icon: ".marketplace/icon.png",
+              screenshots: [{ path: ".marketplace/screenshots/booking-page.png" }, {}],
+            });
             const context = createRouteBackedRuntimeContext({
               emitter: { kind: "caller" },
               runtime: ctx.runtime.services,

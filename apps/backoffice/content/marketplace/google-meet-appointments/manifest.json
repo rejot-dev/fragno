@@ -13,5 +13,20 @@
     "category": "productivity",
     "tags": ["google", "google-meet", "google-calendar", "appointments", "scheduling"]
   },
-  "versions": ["1.0.0", "1.0.1"]
+  "versions": ["1.0.0", "1.0.1"],
+  "media": {
+    "1.0.1": {
+      "icon": ".marketplace/icon.png",
+      "screenshots": [
+        {
+          "path": ".marketplace/screenshots/booking-page.png",
+          "alt": "The booking page, where a visitor picks a free time and leaves their details"
+        },
+        {
+          "path": ".marketplace/screenshots/booked.png",
+          "alt": "The booking page after a call is booked, with a link to its Google Meet"
+        }
+      ]
+    }
+  }
 }

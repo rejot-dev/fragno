@@ -1,5 +1,7 @@
 import { assert, expect, test } from "vitest";
 
+import { MARKETPLACE_NO_MEDIA } from "@leyway/api/v0/marketplace";
+
 import {
   createBackofficeSystemExecution,
   createBackofficeUserExecution,
@@ -60,6 +62,8 @@ function bundledEntry(): MarketplaceStaticPackageEntry & {
       tags: [],
     },
     files: { "README.md": "Captured bytes", "obsolete.txt": "Remove on replacement" },
+    media: MARKETPLACE_NO_MEDIA,
+    images: {},
     rootFiles: { "README.md": "Listing documentation" },
   };
 }

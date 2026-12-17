@@ -1,5 +1,4 @@
 import type { PreparedFileBatchEntry } from "@fragno-dev/upload/types";
-import { MARKETPLACE_NO_MEDIA } from "@leyway/api/v0/marketplace";
 
 import { getUploadFileSnapshots } from "@/file-collection/get-upload-file-snapshots";
 import {
@@ -21,6 +20,7 @@ import {
 } from "./package-files";
 import {
   captureMarketplaceReleaseSnapshot,
+  decodeMarketplaceReleaseBytes,
   encodeMarketplaceReleaseBytes,
   type MarketplaceReleaseSnapshot,
 } from "./release-snapshot";
@@ -35,8 +35,8 @@ export async function captureBundledMarketplaceRelease(
     version: entry.version,
     metadata: entry.metadata,
   });
-  const files = await Promise.all(
-    prepareMarketplacePackageFiles(entry.files).map(async (file) => {
+  const files = await Promise.all([
+    ...prepareMarketplacePackageFiles(entry.files).map(async (file) => {
       const bytes = new TextEncoder().encode(file.content);
       return {
         relativePath: file.relativePath,
@@ -45,9 +45,17 @@ export async function captureBundledMarketplaceRelease(
         checksum: await sha256Hex(bytes),
       };
     }),
-  );
-  // Bundled and app packages are text files, so they bring no pictures.
-  return captureMarketplaceReleaseSnapshot({ ...identity, media: MARKETPLACE_NO_MEDIA, files });
+    ...prepareMarketplacePackageFiles(entry.images).map(async (image) => {
+      const bytes = decodeMarketplaceReleaseBytes(image.content);
+      return {
+        relativePath: image.relativePath,
+        content: image.content,
+        sizeBytes: bytes.length,
+        checksum: await sha256Hex(bytes),
+      };
+    }),
+  ]);
+  return captureMarketplaceReleaseSnapshot({ ...identity, media: entry.media, files });
 }
 
 /** Listing-root documents are initialized once, independently from immutable version publication. */
