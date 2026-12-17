@@ -90,6 +90,9 @@ export async function loadPostHog(): Promise<PostHog | null> {
       // The host may be our reverse proxy, which serves no PostHog UI; the toolbar needs the app host.
       ui_host: "https://eu.posthog.com",
       defaults: "2026-05-30",
+      // Each host the app serves signs people in on its own, so each keeps its own analytics
+      // identity, rather than sharing one across leyway.com's subdomains.
+      cross_subdomain_cookie: false,
       before_send: redactAnalyticsEvent,
       save_campaign_params: false,
       save_referrer: false,
