@@ -271,6 +271,23 @@ describe("scope navigation scenarios", () => {
     },
   );
 
+  test("Marketplace returns to the catalog it was left in, not a package opened from it", async () => {
+    const router = await renderNavigation(
+      "/backoffice/marketplace/org/agency/organization/@agency/weekly-digest/manage",
+      "desktop",
+    );
+    const marketplace = () =>
+      within(screen.getByRole("navigation", { name: "Leyway" })).getByRole("link", {
+        name: "Marketplace",
+      });
+
+    await act(() => router.navigate("/backoffice/files/org/agency"));
+    await screen.findByRole("navigation", { name: "Leyway" });
+    assert(
+      marketplace().getAttribute("href") === "/backoffice/marketplace/org/agency/organization",
+    );
+  });
+
   test("the top bar switches to the personal workspace, which leads the scope menu", async () => {
     const warm = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", warm);

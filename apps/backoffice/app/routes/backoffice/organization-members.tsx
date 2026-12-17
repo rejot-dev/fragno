@@ -2,7 +2,7 @@ import { cn } from "@leyway/design-system/cn";
 import { Button } from "@leyway/design-system/controls/button";
 import { Checkbox } from "@leyway/design-system/controls/checkbox";
 import { Input } from "@leyway/design-system/controls/input";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   SurfacePanel,
   SurfacePanelFooter,
@@ -142,10 +142,14 @@ export default function BackofficeOrganizationMembers() {
       }
     >
       {filteredMembers.length === 0 ? (
-        <BackofficeSystemState
-          tone="empty"
+        <EmptyState
           title={hasMemberSearch ? "No members match your search." : "No members found."}
-          flush
+          description={
+            hasMemberSearch
+              ? "Search by name or email address."
+              : "People appear here once they accept an invitation."
+          }
+          action={null}
         />
       ) : (
         <SurfaceTable columns={columns}>

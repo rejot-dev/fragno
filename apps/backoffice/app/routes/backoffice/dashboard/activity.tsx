@@ -4,6 +4,7 @@ import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import { cn } from "@leyway/design-system/cn";
 import { Button } from "@leyway/design-system/controls/button";
 import { CopyButton } from "@leyway/design-system/controls/copy-button";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
@@ -207,10 +208,10 @@ function ActivityWorkspace({
   }
   if (summaries.length === 0) {
     return (
-      <BackofficeSystemState
-        tone="empty"
+      <EmptyState
         title="Nothing has happened yet"
         description="What schedules, events from integrations, and agents set in motion appears here."
+        action={null}
       />
     );
   }

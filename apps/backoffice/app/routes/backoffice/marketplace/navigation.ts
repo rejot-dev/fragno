@@ -1,7 +1,8 @@
-import { marketplaceSlugSchema, type MarketplaceVisibility } from "@leyway/api/v0/marketplace";
+import { marketplaceSlugSchema } from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
+import { backofficeRouteScopePath } from "@/backoffice-runtime/route-scope";
 import { marketplaceListingSlug } from "@/fragno/marketplace/owner";
 
 import { marketplaceScopeTabPath, type MarketplaceCatalog } from "./scope";
@@ -16,14 +17,6 @@ export const marketplaceListingRouteSchema = z.object({
 /** Public listing pages hand installation to the signed-in user's active workspace. */
 export function marketplaceInstallEntryPath(listingRef: string): string {
   return `/backoffice/marketplace?${new URLSearchParams({ listing: listingRef })}`;
-}
-
-/** Catalogs open on their featured listings; this view lists every published listing. */
-export function marketplaceCatalogAllPath(
-  scope: BackofficeScopeSelection,
-  catalog: MarketplaceCatalog,
-): string {
-  return `${marketplaceScopeTabPath(scope, catalog)}/all`;
 }
 
 export function marketplaceListingPath(
@@ -55,20 +48,33 @@ export function buildPackageVersionPath(
   return `${pathname}?${search}`;
 }
 
+/**
+ * Where an organization manages one of its listings: below the catalog the listing is in, in the
+ * organization's own workspace, since only an organization publishes.
+ */
 export function marketplaceListingManagePath({
   listingId,
   organizationSlug,
-  visibility,
+  catalog,
   result,
 }: {
   listingId: string;
   organizationSlug: string;
-  visibility: MarketplaceVisibility;
-  result?: Readonly<Record<string, string>>;
+  catalog: MarketplaceCatalog;
+  result: Readonly<Record<string, string>> | null;
 }): string {
-  const search = new URLSearchParams({ visibility });
-  for (const [name, value] of Object.entries(result ?? {})) {
-    search.set(name, value);
-  }
-  return `/backoffice/marketplace/@${organizationSlug}/${marketplaceListingSlug(listingId)}/manage?${search.toString()}`;
+  const query = new URLSearchParams(result ?? {}).toString();
+  return `${organizationCatalogPath(organizationSlug, catalog)}/@${organizationSlug}/${marketplaceListingSlug(listingId)}/manage${query ? `?${query}` : ""}`;
+}
+
+/** Where an organization starts a draft for one of its catalogs. */
+export function marketplaceNewDraftPath(
+  organizationSlug: string,
+  catalog: MarketplaceCatalog,
+): string {
+  return `${organizationCatalogPath(organizationSlug, catalog)}/new`;
+}
+
+function organizationCatalogPath(organizationSlug: string, catalog: MarketplaceCatalog): string {
+  return `/backoffice/marketplace/${backofficeRouteScopePath({ kind: "org", orgSlug: organizationSlug })}/${catalog}`;
 }

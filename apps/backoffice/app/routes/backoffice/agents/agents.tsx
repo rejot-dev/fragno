@@ -3,6 +3,7 @@ import {
   AgentRosterGroup,
   type AgentRosterAgent,
 } from "@leyway/design-system/agents/agent-roster";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
@@ -150,10 +151,10 @@ function AgentRoster({
       )}
       <section aria-label="Agents" className="flex flex-col gap-space-300">
         {groups.length === 0 ? (
-          <BackofficeSystemState
-            tone="empty"
+          <EmptyState
             title="No other agents yet."
             description="Ask the assistant to define one, or install one with a Marketplace package."
+            action={null}
           />
         ) : (
           groups.map(([title, cards]) => (

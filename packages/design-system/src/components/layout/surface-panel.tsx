@@ -25,7 +25,11 @@ export function SurfacePanel({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={caption} className="bo-panel-surface min-w-0 bg-[var(--bo-panel)]">
+    // --bo-surface tells what sits on the panel, such as an empty state, what color it sits on.
+    <section
+      aria-label={caption}
+      className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] [--bo-surface:var(--bo-panel)]"
+    >
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
           {caption}

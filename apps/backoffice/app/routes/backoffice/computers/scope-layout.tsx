@@ -59,7 +59,7 @@ export default function BackofficeComputersScopeLayout({ loaderData }: Route.Com
         items={[
           {
             id: "sandboxes",
-            label: "Sandboxes",
+            label: "Computers",
             icon: null,
             to: sandboxesPath(routeScope),
             active: true,

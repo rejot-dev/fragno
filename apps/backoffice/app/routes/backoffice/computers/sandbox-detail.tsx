@@ -29,7 +29,7 @@ type CommandRun = {
 type SandboxActionError = { intent: "resume" | "kill"; message: string };
 
 export function meta({ params }: Route.MetaArgs) {
-  return [{ title: `Sandbox ${params.sandboxId}` }];
+  return [{ title: `Computer ${params.sandboxId}` }];
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -102,11 +102,11 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
       <BackofficeSystemState
         tone="empty"
         label="Not found"
-        title="This sandbox is no longer available."
+        title="This computer is no longer available."
         description={params.sandboxId}
         actions={
           <ButtonLink variant="secondary" to={sandboxesPath(routeScope)}>
-            All sandboxes
+            All computers
           </ButtonLink>
         }
       />
@@ -122,7 +122,7 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
               to={sandboxesPath(routeScope)}
               className="text-xs text-[var(--bo-muted)] hover:text-[var(--bo-fg)]"
             >
-              ← Sandboxes
+              ← Computers
             </Link>
             <div className="mt-space-100 flex min-w-0 flex-wrap items-center gap-space-100">
               <h2 className="truncate font-mono text-xl font-semibold text-[var(--bo-fg)]">
@@ -191,7 +191,7 @@ function SandboxLifecycleAction({ sandbox }: { sandbox: SandboxView }) {
         variant="secondary"
         type="submit"
         disabled={submitting}
-        title="Saves the workspace, then stops the sandbox"
+        title="Saves the workspace, then stops the computer"
       >
         {submitting ? "Stopping…" : "Stop"}
       </Button>
@@ -231,12 +231,12 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const COMMAND_PLACEHOLDERS: Record<SandboxView["status"], string> = {
-  requested: "Waiting for the sandbox to start…",
-  starting: "Waiting for the sandbox to start…",
+  requested: "Waiting for the computer to start…",
+  starting: "Waiting for the computer to start…",
   running: "ls -la",
-  stopping: "The sandbox is stopping",
-  stopped: "Start the sandbox to run commands",
-  error: "Start the sandbox to run commands",
+  stopping: "The computer is stopping",
+  stopped: "Start the computer to run commands",
+  error: "Start the computer to run commands",
 };
 
 function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {

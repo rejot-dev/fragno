@@ -36,12 +36,28 @@ context.set(BackofficeWorkerContext, {
 } as never);
 provideBackofficeShellRequest(context, {
   me: authenticatedUser as unknown as BackofficeMeData,
-  routeScope: null,
+  routeScope: {
+    kind: "org",
+    organization: authenticatedUser.organizations[0].organization,
+  } as never,
+});
+// A workspace that is not an organization's, such as a personal one, has nothing to publish as.
+const personalContext = new RouterContextProvider();
+personalContext.set(BackofficeWorkerContext, {
+  runtime: { objects: { marketplace: { for: marketplaceForMock } } },
+} as never);
+provideBackofficeShellRequest(personalContext, {
+  me: authenticatedUser as unknown as BackofficeMeData,
+  routeScope: authenticatedUser.user.personalScope as never,
 });
 
-const publishRequest = (organizationSlug = "acme") => {
+const NEW_DRAFT_URL = "https://example.test/backoffice/marketplace/org/acme/organization/new";
+const NEW_DRAFT_PARAMS = { scopeKind: "org", scopeId: "acme", catalog: "organization" };
+
+const publishRequest = (submittedOrganizationSlug = "acme") => {
   const formData = new FormData();
-  formData.set("ownerOrgSlug", organizationSlug);
+  // The workspace names the publisher; a submitted organization is ignored.
+  formData.set("ownerOrgSlug", submittedOrganizationSlug);
   formData.set("visibility", "organization");
   formData.set("slug", "daily-operations-brief");
   formData.set("version", "1.0.0");
@@ -53,7 +69,7 @@ const publishRequest = (organizationSlug = "acme") => {
   );
   formData.set("category", "operations");
   formData.set("tags", "reporting, scheduled");
-  return new Request("https://example.test/backoffice/marketplace/publish", {
+  return new Request(NEW_DRAFT_URL, {
     method: "POST",
     body: formData,
   });
@@ -75,44 +91,40 @@ beforeEach(() => {
 });
 
 describe("marketplace draft loader", () => {
-  test("rejects a requested organization outside the authenticated memberships", async () => {
-    const url = new URL(
-      "https://example.test/backoffice/marketplace/publish?ownerOrgSlug=org-other",
-    );
-
-    const response = await loader({
-      request: new Request(url),
-      context,
-      url,
-    } as never).catch((error: unknown) => error);
-
-    expect(response).toBeInstanceOf(Response);
-    assert((response as Response).status === 404);
-    await expect((response as Response).text()).resolves.toBe(
-      "Publisher organization was not found.",
-    );
-  });
-
-  test("uses the active organization when no owner is requested", async () => {
-    const url = new URL("https://example.test/backoffice/marketplace/publish");
-
+  test("publishes as the workspace's organization", async () => {
+    const url = new URL(NEW_DRAFT_URL);
     const result = await loader({
+      params: NEW_DRAFT_PARAMS,
       request: new Request(url),
       context,
       url,
     } as never);
 
     assert(!(result instanceof Response));
-    assert(result.activeOrganization?.id === "org-1");
+    expect(result.organization).toEqual({ slug: "acme", name: "Acme" });
+  });
+
+  test("is not found outside an organization's workspace", async () => {
+    const url = new URL("https://example.test/backoffice/marketplace/user/user-1/marketplace/new");
+    const response = await loader({
+      params: NEW_DRAFT_PARAMS,
+      request: new Request(url),
+      context: personalContext,
+      url,
+    } as never).catch((error: unknown) => error);
+
+    assert(response instanceof Response);
+    assert(response.status === 404);
   });
 });
 
 describe("marketplace draft creation action", () => {
   test("creates a metadata-only draft using authenticated publisher identity", async () => {
     const response = await action({
+      params: NEW_DRAFT_PARAMS,
       request: publishRequest(),
       context,
-      url: new URL("https://example.test/backoffice/marketplace/publish"),
+      url: new URL(NEW_DRAFT_URL),
     } as never);
 
     assert(response instanceof Response);
@@ -122,7 +134,7 @@ describe("marketplace draft creation action", () => {
         marketplaceListingManagePath({
           listingId,
           organizationSlug: "acme",
-          visibility: "organization",
+          catalog: "organization",
           result: { created: "1.0.0" },
         }),
     );
@@ -155,9 +167,10 @@ describe("marketplace draft creation action", () => {
     });
 
     const result = await action({
+      params: NEW_DRAFT_PARAMS,
       request: publishRequest(),
       context,
-      url: new URL("https://example.test/backoffice/marketplace/publish"),
+      url: new URL(NEW_DRAFT_URL),
     } as never);
 
     expect(result).toEqual({
@@ -166,17 +179,19 @@ describe("marketplace draft creation action", () => {
     });
   });
 
-  test("rejects an organization outside the authenticated memberships", async () => {
-    const result = await action({
+  test("publishes as the workspace's organization whatever organization is submitted", async () => {
+    const response = await action({
+      params: NEW_DRAFT_PARAMS,
       request: publishRequest("org-other"),
       context,
-      url: new URL("https://example.test/backoffice/marketplace/publish"),
+      url: new URL(NEW_DRAFT_URL),
     } as never);
 
-    expect(result).toEqual({
-      ok: false,
-      message: "Select an organization you are allowed to publish for.",
-    });
-    expect(createDraftListingMock).not.toHaveBeenCalled();
+    assert(response instanceof Response);
+    expect(createDraftListingMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        owner: { scope: { kind: "org", orgId: "org-1" }, publisherName: "Acme" },
+      }),
+    );
   });
 });

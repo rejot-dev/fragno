@@ -1,6 +1,7 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { cn } from "@leyway/design-system/cn";
 import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { Icon } from "@leyway/design-system/icon";
@@ -148,10 +149,10 @@ function WorkflowsWorkspace({
   const chosen = view.scriptPath ?? runScript;
   if (chosen === null && ownRun === null && workflows.length === 0) {
     return (
-      <BackofficeSystemState
-        tone="empty"
+      <EmptyState
         title="No workflows yet"
         description="Saved workflows appear here once they run or a route starts them, with how each of their runs went."
+        action={null}
       />
     );
   }

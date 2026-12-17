@@ -7,7 +7,7 @@ import {
 
 const SCOPE_ROUTE_KINDS = new Set(["system", "org", "project", "user"]);
 
-const MARKETPLACE_TABS = new Set(["marketplace", "installed", "my-listings"]);
+const MARKETPLACE_TABS = new Set(["marketplace", "installed"]);
 
 // Every organization has these tabs, so they carry over; the others depend on how the user acts in
 // the organization or what it manages.

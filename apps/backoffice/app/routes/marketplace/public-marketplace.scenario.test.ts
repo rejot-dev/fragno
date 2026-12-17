@@ -22,8 +22,7 @@ import { OtpObject } from "../../../workers/otp-object";
 import { TelegramObject } from "../../../workers/telegram-object";
 import { UploadObject } from "../../../workers/upload-object";
 import { buildBackofficeLoginPath } from "../backoffice/auth-navigation";
-import { loader as browseLoaderRaw } from "../backoffice/marketplace/browse";
-import { loader as browseAllLoader } from "../backoffice/marketplace/browse-all";
+import { loader as catalogLoaderRaw } from "../backoffice/marketplace/browse";
 import { loader as detailLoader } from "../backoffice/marketplace/detail";
 import { loader as marketplaceIndexLoader } from "../backoffice/marketplace/index";
 import {
@@ -37,8 +36,7 @@ import { loader as browseLoader } from "./index";
 import { loader as listingLoader } from "./listing";
 
 const loadMarketplacePackageFile = behindBackofficeLayout(packageFileLoader);
-const catalogFeaturedLoader = behindBackofficeLayout(browseLoaderRaw);
-const catalogAllLoader = behindBackofficeLayout(browseAllLoader);
+const catalogLoader = behindBackofficeLayout(catalogLoaderRaw);
 const catalogListingLoader = behindBackofficeLayout(detailLoader);
 const backofficeMarketplaceLoader = behindBackofficeLayout(marketplaceIndexLoader);
 const manageLoader = behindBackofficeLayout(manageLoaderRaw);
@@ -220,29 +218,23 @@ async function browseCatalog(
   ctx: BackofficeScenarioContext,
   scope: CatalogScope,
   catalog: "marketplace" | "organization",
-  view: "featured" | "all",
   cookie: string,
 ) {
-  const args = catalogRequest(
-    ctx,
-    scope,
-    `/${catalog}${view === "all" ? "/all" : ""}`,
-    { catalog },
-    cookie,
-  );
-  const result =
-    view === "featured"
-      ? await catalogFeaturedLoader(args).then((data) => {
-          assert(!(data instanceof Response));
-          return data.listings.map(({ listing }) => listing.name);
-        })
-      : await catalogAllLoader(args).then((data) => {
-          assert(!(data instanceof Response));
-          return data.listings.map(
-            ({ name, featured }) => `${name}${featured ? " (featured)" : ""}`,
-          );
-        });
-  return result;
+  const data = await catalogLoader(catalogRequest(ctx, scope, `/${catalog}`, { catalog }, cookie));
+  assert(!(data instanceof Response));
+  return data.listings.map(({ name, featured }) => `${name}${featured ? " (featured)" : ""}`);
+}
+
+/** The workspace's own listings that a catalog files under My listings, with their status. */
+async function ownedInCatalog(
+  ctx: BackofficeScenarioContext,
+  scope: CatalogScope,
+  catalog: "marketplace" | "organization",
+  cookie: string,
+) {
+  const data = await catalogLoader(catalogRequest(ctx, scope, `/${catalog}`, { catalog }, cookie));
+  assert(!(data instanceof Response));
+  return data.ownedListings.map(({ name, status }) => `${name} (${status})`).sort();
 }
 
 async function sessionUser(ctx: BackofficeScenarioContext) {
@@ -356,25 +348,30 @@ describe("Marketplace browsing scenarios", () => {
             },
           ),
           then.assert(
-            "management reads and updates the URL's publisher, not a submitted organization override",
+            "management reads and updates the workspace's own listing, not a submitted organization override",
             async (ctx) => {
               const url = new URL(
-                "https://backoffice.test/backoffice/marketplace/@ada-labs/invoice-digest/manage?visibility=public",
+                "https://backoffice.test/backoffice/marketplace/org/ada-labs/marketplace/@ada-labs/invoice-digest/manage",
               );
               const request = new Request(url, { headers: { cookie: ctx.vars.cookie } });
               const args = {
                 url,
                 request,
                 context: routeContext(ctx, request),
-                pattern: "/backoffice/marketplace/:publisher/:packageSlug/manage",
-                params: { publisher: "@ada-labs", packageSlug: "invoice-digest" },
+                pattern:
+                  "/backoffice/marketplace/:scopeKind/:scopeId/:catalog/:publisher/:packageSlug/manage",
+                params: {
+                  ...ORG_SCOPE,
+                  catalog: "marketplace",
+                  publisher: "@ada-labs",
+                  packageSlug: "invoice-digest",
+                },
               };
               const detail = await manageLoader(args);
               assert(!(detail instanceof Response));
               expect(detail.listing.listingId).toBe(listingIdOf(INVOICE_DIGEST));
               const form = new FormData();
               form.set("intent", "update");
-              form.set("visibility", "public");
               form.set("organizationSlug", "other-labs");
               for (const [key, value] of Object.entries(INVOICE_DIGEST.metadata)) {
                 form.set(key, Array.isArray(value) ? value.join(",") : value);
@@ -393,7 +390,7 @@ describe("Marketplace browsing scenarios", () => {
               assert(result instanceof Response);
               assert(
                 result.headers.get("location") ===
-                  "/backoffice/marketplace/@ada-labs/invoice-digest/manage?visibility=public&updated=1",
+                  "/backoffice/marketplace/org/ada-labs/marketplace/@ada-labs/invoice-digest/manage?updated=1",
               );
               assert(
                 (await viewListing(ctx, "@ada-labs/invoice-digest")).listing.summary ===
@@ -571,27 +568,32 @@ describe("Marketplace browsing scenarios", () => {
               );
             },
           ),
+          then.assert("each catalog lists every listing, marking featured ones", async (ctx) => {
+            const { cookie } = ctx.vars;
+            expect((await browseCatalog(ctx, ORG_SCOPE, "marketplace", cookie)).sort()).toEqual([
+              "Invoice digest (featured)",
+              "Telegram alerts",
+            ]);
+            expect(await browseCatalog(ctx, ORG_SCOPE, "organization", cookie)).toEqual([
+              "Payroll sync (featured)",
+            ]);
+          }),
           then.assert(
-            "each catalog opens on its featured listings with every listing under All",
+            "each catalog files the workspace's own listings, in that catalog only, under My listings",
             async (ctx) => {
               const { cookie } = ctx.vars;
-              expect(
-                await browseCatalog(ctx, ORG_SCOPE, "marketplace", "featured", cookie),
-              ).toEqual(["Invoice digest"]);
-              expect(
-                (await browseCatalog(ctx, ORG_SCOPE, "marketplace", "all", cookie)).sort(),
-              ).toEqual(["Invoice digest (featured)", "Telegram alerts"]);
-              expect(
-                await browseCatalog(ctx, ORG_SCOPE, "organization", "featured", cookie),
-              ).toEqual(["Payroll sync"]);
-              expect(await browseCatalog(ctx, ORG_SCOPE, "organization", "all", cookie)).toEqual([
-                "Payroll sync (featured)",
+              expect(await ownedInCatalog(ctx, ORG_SCOPE, "marketplace", cookie)).toEqual([
+                "Invoice digest (published)",
+                "Telegram alerts (published)",
+              ]);
+              expect(await ownedInCatalog(ctx, ORG_SCOPE, "organization", cookie)).toEqual([
+                "Payroll sync (published)",
               ]);
             },
           ),
           then.assert("System scope is hidden from organization members", async (ctx) => {
             await expect(
-              browseCatalog(ctx, SYSTEM_SCOPE, "marketplace", "featured", ctx.vars.cookie),
+              browseCatalog(ctx, SYSTEM_SCOPE, "marketplace", ctx.vars.cookie),
             ).rejects.toMatchObject({ status: 404 });
             await expect(
               marketplaceWorkspace(ctx, SYSTEM_SCOPE, ctx.vars.cookie),
@@ -611,13 +613,10 @@ describe("Marketplace browsing scenarios", () => {
                 label: "System",
               });
               expect(
-                await browseCatalog(ctx, SYSTEM_SCOPE, "marketplace", "featured", cookie),
-              ).toEqual(["Invoice digest"]);
-              expect(
-                (await browseCatalog(ctx, SYSTEM_SCOPE, "marketplace", "all", cookie)).sort(),
+                (await browseCatalog(ctx, SYSTEM_SCOPE, "marketplace", cookie)).sort(),
               ).toEqual(["Invoice digest (featured)", "Telegram alerts"]);
               await expect(
-                browseCatalog(ctx, SYSTEM_SCOPE, "organization", "featured", cookie),
+                browseCatalog(ctx, SYSTEM_SCOPE, "organization", cookie),
               ).rejects.toMatchObject({ status: 404 });
               const detail = await viewCatalogListing(
                 ctx,

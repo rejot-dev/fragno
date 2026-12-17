@@ -212,6 +212,8 @@ function ExpandedSourceCard({
  */
 export function SourceCatalog({
   label,
+  itemNoun,
+  searchExamples,
   items,
   leadingCategoryIds,
   pendingCategories,
@@ -219,9 +221,14 @@ export function SourceCatalog({
   expanded,
   scrollsToExpanded,
   footer,
+  empty,
 }: {
   /** Names the catalog for screen readers, e.g. "Sources to connect". */
   label: string;
+  /** What the catalog lists, e.g. source and sources, for its search and counts. */
+  itemNoun: CatalogNoun;
+  /** Closes the search placeholder with familiar items, e.g. "like Gmail or Linear". */
+  searchExamples: string;
   items: readonly SourceCatalogItem[];
   /** The categories listed before all others, in this order, such as Configured and Popular. */
   leadingCategoryIds: readonly string[];
@@ -243,6 +250,11 @@ export function SourceCatalog({
   scrollsToExpanded: boolean;
   /** Shown at the end of the list, such as that more sources are loading; or null. */
   footer: ReactNode;
+  /**
+   * Shown under the search and filters once the catalog is complete with nothing in it at all,
+   * such as an EmptyState; null for nothing. A search that matches nothing says so itself.
+   */
+  empty: ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -329,8 +341,9 @@ export function SourceCatalog({
             chosen category's. Screen readers hear the count as it changes. */}
         <Input
           type="search"
-          aria-label="Search sources"
-          placeholder={`Search ${sourceCount(searchable)}, like Gmail or Linear`}
+          aria-label={`Search ${itemNoun.other}`}
+          // An empty catalog has no count worth giving.
+          placeholder={`Search ${items.length === 0 && complete ? itemNoun.other : itemCount(searchable, itemNoun)}, ${searchExamples}`}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -339,7 +352,7 @@ export function SourceCatalog({
           className="w-full"
         />
         <p aria-live="polite" className="sr-only">
-          {`${sourceCount(total)} shown`}
+          {`${itemCount(total, itemNoun)} shown`}
         </p>
         {/* One line that scrolls sideways rather than wrapping, so the toolbar keeps its height. */}
         <nav
@@ -374,9 +387,11 @@ export function SourceCatalog({
         ref={listRef}
         className="backoffice-scroll min-h-0 flex-1 overflow-y-scroll pr-space-100"
       >
-        {total === 0 && normalizedQuery !== "" && complete ? (
+        {items.length === 0 && complete ? (
+          empty
+        ) : total === 0 && normalizedQuery !== "" && complete ? (
           <p className="py-space-400 text-center text-sm text-[var(--bo-muted)]">
-            No source matches “{query.trim()}”.
+            No {itemNoun.one} matches “{query.trim()}”.
           </p>
         ) : (
           shownGroups.map((group) => {
@@ -515,8 +530,10 @@ function cardPlaces(grid: HTMLElement): Map<HTMLElement, CardPlace> {
   return places;
 }
 
-function sourceCount(count: number): string {
-  return count === 1 ? "1 source" : `${count} sources`;
+type CatalogNoun = { one: string; other: string };
+
+function itemCount(count: number, noun: CatalogNoun): string {
+  return `${count} ${count === 1 ? noun.one : noun.other}`;
 }
 
 function sourceGroupElementId(groupId: string): string {

@@ -95,13 +95,10 @@ export default [
       ),
       route("connections/upload", "routes/backoffice/connections/upload/index.tsx"),
       route("marketplace", "routes/backoffice/marketplace/index.tsx"),
-      route("marketplace/publish", "routes/backoffice/marketplace/publish.tsx"),
-      route("marketplace/mine", "routes/backoffice/marketplace/mine.tsx"),
       route("marketplace/:scopeKind/:scopeId", "routes/backoffice/marketplace/scope-layout.tsx", [
         index("routes/backoffice/marketplace/scope-index.tsx"),
         route(":catalog", "routes/backoffice/marketplace/marketplace-view.tsx", [
           index("routes/backoffice/marketplace/browse.tsx"),
-          route("all", "routes/backoffice/marketplace/browse-all.tsx"),
           route(
             ":publisher/:packageSlug/package-file",
             "routes/backoffice/marketplace/package-file.ts",
@@ -109,13 +106,10 @@ export default [
           route(":publisher/:packageSlug", "routes/backoffice/marketplace/detail.tsx", [
             index("routes/backoffice/marketplace/package-selection.tsx"),
           ]),
+          route(":publisher/:packageSlug/manage", "routes/backoffice/marketplace/manage.tsx"),
+          route("new", "routes/backoffice/marketplace/publish.tsx"),
         ]),
-        route("my-listings", "routes/backoffice/marketplace/my-listings.tsx"),
       ]),
-      route(
-        "marketplace/:publisher/:packageSlug/manage",
-        "routes/backoffice/marketplace/manage.tsx",
-      ),
       route("claims/:orgSlug/complete", "routes/backoffice/claims-complete.tsx"),
       route("terminal/:scopeKind/:scopeId", "routes/backoffice/terminal-command.ts"),
 

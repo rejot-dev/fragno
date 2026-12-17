@@ -1,7 +1,7 @@
 import { Button } from "@leyway/design-system/controls/button";
 import { Input } from "@leyway/design-system/controls/input";
 import { Select } from "@leyway/design-system/controls/select";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   SurfacePanel,
   SurfacePanelFooter,
@@ -120,11 +120,10 @@ export default function BackofficeInternalUsers() {
       }
     >
       {users.length === 0 ? (
-        <BackofficeSystemState
-          tone="empty"
+        <EmptyState
           title={search ? `No accounts match “${search}”.` : "No accounts yet."}
           description="Every account known to Auth appears here, with its global role. Organization roles are managed per organization."
-          flush
+          action={null}
         />
       ) : (
         <SurfaceTable columns={USER_COLUMNS}>

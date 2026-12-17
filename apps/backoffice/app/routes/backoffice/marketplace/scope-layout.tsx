@@ -1,29 +1,19 @@
-import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
-import { Outlet } from "react-router";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { Icon } from "@leyway/design-system/icon";
+import { Outlet, useMatches } from "react-router";
 
-import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
 import type { Route } from "./+types/scope-layout";
 import type { MarketplaceLayoutContext } from "./layout-context";
-import {
-  marketplaceScopeTabPath,
-  marketplaceCatalogsForScope,
-  type MarketplaceCatalog,
-  type MarketplaceTab,
-} from "./scope";
+import { marketplaceNewDraftPath } from "./navigation";
+import { BELOW_MARKETPLACE_TAB } from "./scope";
+import { MarketplaceTabHeader, marketplaceCatalogFromPath } from "./tab-header";
 
-const MARKETPLACE_CATALOG_LABELS = {
-  marketplace: "Public",
-  organization: "Organization",
-} satisfies Record<MarketplaceCatalog, string>;
-
-// Paths are /backoffice/marketplace/:scopeKind/:scopeId/:tab/...
-const currentTabFromPath = (pathname: string): MarketplaceTab => {
-  const segment = pathname.split("/")[5];
-  return segment === "organization" || segment === "my-listings" ? segment : "marketplace";
-};
+function isBelowTab(handle: unknown): boolean {
+  return handle === BELOW_MARKETPLACE_TAB;
+}
 
 /** System administrators browse the public Marketplace they curate from System scope. */
 export async function loader({ context }: Route.LoaderArgs) {
@@ -39,49 +29,39 @@ export default function BackofficeMarketplaceScopeLayout({
   matches,
 }: Route.ComponentProps) {
   const currentPath = (matches[matches.length - 1]?.pathname || "").replace(/\/+$/u, "");
-  const activeTab = currentTabFromPath(currentPath);
+  const catalog = marketplaceCatalogFromPath(currentPath);
+  const context = { selectedScope: loaderData.selectedScope } satisfies MarketplaceLayoutContext;
+  const pageMatches = useMatches();
+
+  // A package's page, and a listing's, sit below a tab, so they draw the tabs themselves, with
+  // their own tab next to the one they sit below.
+  if (pageMatches.some((match) => isBelowTab(match.handle))) {
+    return <Outlet context={context} />;
+  }
 
   return (
     <div className="flex flex-1 flex-col">
-      <MarketplaceWorkspaceHeader selectedScope={loaderData.selectedScope} activeTab={activeTab} />
+      <h1 className="sr-only">Marketplace for {loaderData.selectedScope.label}</h1>
+      <MarketplaceTabHeader
+        selectedScope={loaderData.selectedScope}
+        catalog={catalog}
+        page={null}
+        trailing={
+          // Only an organization publishes, from its own workspace, into either of its catalogs.
+          loaderData.selectedScope.kind === "org" ? (
+            <ButtonLink
+              to={marketplaceNewDraftPath(loaderData.selectedScope.organization.slug, catalog)}
+              variant="ghost"
+            >
+              <Icon name="plus" className="size-4" />
+              New draft
+            </ButtonLink>
+          ) : null
+        }
+      />
       <div className={`${backofficePageBodyClassName} flex flex-1 flex-col`}>
-        <Outlet
-          context={
-            {
-              selectedScope: loaderData.selectedScope,
-            } satisfies MarketplaceLayoutContext
-          }
-        />
+        <Outlet context={context} />
       </div>
     </div>
-  );
-}
-
-function MarketplaceWorkspaceHeader({
-  selectedScope,
-  activeTab,
-}: {
-  selectedScope: BackofficeScopeSelection;
-  activeTab: MarketplaceTab;
-}) {
-  const tabs = marketplaceCatalogsForScope(selectedScope).map((catalog) => ({
-    id: catalog,
-    label: MARKETPLACE_CATALOG_LABELS[catalog],
-    icon: null,
-    to: marketplaceScopeTabPath(selectedScope, catalog),
-    active: activeTab === catalog,
-  }));
-
-  return (
-    <>
-      <h1 className="sr-only">Marketplace for {selectedScope.label}</h1>
-      <BackofficeTabHeader
-        trail={[]}
-        items={tabs}
-        ariaLabel="Marketplace workspace sections"
-        trailing={null}
-        options={null}
-      />
-    </>
   );
 }

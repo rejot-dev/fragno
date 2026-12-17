@@ -1,5 +1,6 @@
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { DetailList } from "@leyway/design-system/data/detail-list";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
@@ -297,11 +298,10 @@ export default function BackofficeInternalsGitHub() {
             actions={null}
           >
             {snapshot.installationMappings.length === 0 ? (
-              <BackofficeSystemState
-                tone="empty"
+              <EmptyState
                 title="No installations are linked to a workspace yet."
                 description="Installing the GitHub App from an organization or personal workspace links the installation here."
-                flush
+                action={null}
               />
             ) : (
               <SurfaceTable columns={MAPPING_COLUMNS}>
@@ -344,11 +344,10 @@ export default function BackofficeInternalsGitHub() {
             actions={null}
           >
             {snapshot.pendingWebhooks.length === 0 ? (
-              <BackofficeSystemState
-                tone="empty"
+              <EmptyState
                 title="No webhooks are waiting to be routed."
                 description="Webhooks wait here while their installation has no workspace."
-                flush
+                action={null}
               />
             ) : (
               <SurfaceTable columns={WEBHOOK_COLUMNS}>
@@ -380,11 +379,10 @@ export default function BackofficeInternalsGitHub() {
             actions={null}
           >
             {snapshot.activeInstallStates.length === 0 ? (
-              <BackofficeSystemState
-                tone="empty"
+              <EmptyState
                 title="No installs are in progress."
                 description="An install state lives from starting a GitHub App install until its callback returns."
-                flush
+                action={null}
               />
             ) : (
               <SurfaceTable columns={INSTALL_STATE_COLUMNS}>

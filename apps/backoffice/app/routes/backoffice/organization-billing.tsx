@@ -1,7 +1,7 @@
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { Input } from "@leyway/design-system/controls/input";
 import { ProgressMeter } from "@leyway/design-system/data/progress-meter";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   SurfaceFacts,
   SurfacePanel,
@@ -212,11 +212,10 @@ function BillingUsage({
 
       <SurfacePanel caption="Usage ledger" actions={null}>
         {trackers.length === 0 ? (
-          <BackofficeSystemState
-            tone="empty"
+          <EmptyState
             title={`No measurements were recorded for ${formatPeriod(period)}.`}
             description="Model calls and other metered work appear here as they are recorded."
-            flush
+            action={null}
           />
         ) : (
           <SurfaceTable columns={LEDGER_COLUMNS}>

@@ -1,4 +1,5 @@
 import { Button } from "@leyway/design-system/controls/button";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFetcher, useLocation } from "react-router";
@@ -29,7 +30,7 @@ export function MarketplacePackageFiles({
 }) {
   if (data.state !== "ready") {
     return (
-      <section className="mt-space-200">
+      <section>
         <h3 className="text-lg font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
           Package contents unavailable
         </h3>
@@ -140,7 +141,7 @@ function MarketplacePackageExplorer({
   );
 
   return (
-    <div className="mt-space-200">
+    <div>
       <FilesExplorerView
         sources={sources}
         selectedPath={selectedPath}
@@ -226,7 +227,7 @@ function MarketplacePackageWorkflows({
   }
 
   return (
-    <div className="mt-space-200">
+    <div>
       <BackofficeTabHeader
         trail={[]}
         items={workflowPaths.map((path) => ({
@@ -299,9 +300,10 @@ function MarketplacePackageOverview({
 }) {
   if (!path) {
     return (
-      <MarketplacePackageMessage
-        title="No package overview"
-        description="Add a README.md at the top level or in this release to provide an overview for this Marketplace listing."
+      <EmptyState
+        title="No package overview."
+        description="Add a README.md at the top level or in this release to describe this package."
+        action={null}
       />
     );
   }
@@ -318,7 +320,7 @@ function MarketplacePackageOverview({
   }
 
   return (
-    <article className="mt-space-200">
+    <article>
       <Streamdown
         mode="streaming"
         className="bo-session-markdown max-w-4xl text-sm leading-7 text-pretty [&_h1]:text-2xl [&_h2]:text-xl"
@@ -341,7 +343,7 @@ function MarketplacePackageMessage({
   action?: ReactNode;
 }) {
   return (
-    <div className="mt-space-200 flex min-h-64 items-center justify-center bg-[var(--bo-panel-2)] p-space-200 text-center shadow-[inset_0_0_0_1px_var(--bo-border)]">
+    <div className="flex justify-center px-space-200 py-section text-center">
       <div className="max-w-sm">
         <p className="text-sm font-medium text-[var(--bo-fg)]">{title}</p>
         {description ? (

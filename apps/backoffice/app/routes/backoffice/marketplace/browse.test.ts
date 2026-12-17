@@ -1,5 +1,6 @@
 import { assert, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { MARKETPLACE_MAX_PAGE_SIZE } from "@leyway/api/v0/marketplace";
 import { RouterContextProvider } from "react-router";
 
 import type {
@@ -15,7 +16,7 @@ const { listPublishedListingsMock, marketplaceForMock } = vi.hoisted(() => ({
   marketplaceForMock: vi.fn(),
 }));
 
-import { loader } from "./browse-all";
+import { loader } from "./browse";
 
 const authenticatedUser = {
   user: {
@@ -28,7 +29,11 @@ const authenticatedUser = {
     organization: { id: "org-1", slug: "ada-labs", name: "Ada Labs" },
   },
 };
-const marketplace = { listPublishedListings: listPublishedListingsMock };
+// The workspace owns no listings here; the catalog lists what is published.
+const marketplace = {
+  listPublishedListings: listPublishedListingsMock,
+  listOwnedListings: () => Promise.resolve({ listings: [], hasNextPage: false }),
+};
 function routeContext(routeScope: BackofficeResolvedScope<Organization, BackofficeNamedProject>) {
   const context = new RouterContextProvider();
   context.set(BackofficeWorkerContext, {
@@ -71,7 +76,7 @@ beforeEach(() => {
 describe("Marketplace catalog listing", () => {
   test("ignores legacy category filters and always requests the unfiltered Marketplace", async () => {
     const url = new URL(
-      "https://example.test/backoffice/marketplace/org/ada-labs/marketplace/all?category=communication",
+      "https://example.test/backoffice/marketplace/org/ada-labs/marketplace?category=communication",
     );
 
     const result = await loader({
@@ -82,7 +87,7 @@ describe("Marketplace catalog listing", () => {
     } as never);
 
     assert(!(result instanceof Response));
-    expect(listPublishedListingsMock).toHaveBeenCalledWith({});
+    expect(listPublishedListingsMock).toHaveBeenCalledWith({ pageSize: MARKETPLACE_MAX_PAGE_SIZE });
     assert(!("category" in result));
   });
 
@@ -92,7 +97,7 @@ describe("Marketplace catalog listing", () => {
       scopeId: string,
     ) => {
       const url = new URL(
-        `https://example.test/backoffice/marketplace/${routeScope.kind}/${scopeId}/organization/all`,
+        `https://example.test/backoffice/marketplace/${routeScope.kind}/${scopeId}/organization`,
       );
       return loader({
         request: new Request(url),

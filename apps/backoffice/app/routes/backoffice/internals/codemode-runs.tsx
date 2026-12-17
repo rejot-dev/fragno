@@ -1,7 +1,7 @@
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { ListRow, RowList } from "@leyway/design-system/data/list-row";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelFooter,
@@ -66,11 +66,10 @@ export default function BackofficeCodemodeRuns() {
           actions={null}
         >
           {runs.length === 0 ? (
-            <BackofficeSystemState
-              tone="empty"
+            <EmptyState
               title="No codemode runs in this scope."
               description="Runs and their tool calls are kept for 7 days."
-              flush
+              action={null}
             />
           ) : (
             <SurfacePanelRows>

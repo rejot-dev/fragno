@@ -3,9 +3,9 @@ import { Checkbox } from "@leyway/design-system/controls/checkbox";
 import { CopyButton } from "@leyway/design-system/controls/copy-button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
+import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import {
   SurfacePanel,
   SurfacePanelBody,
@@ -195,11 +195,10 @@ export default function BackofficeInternalAccessCodes() {
 
       <SurfacePanel caption="Access codes" actions={null}>
         {accessCodes.length === 0 ? (
-          <BackofficeSystemState
-            tone="empty"
+          <EmptyState
             title="No access codes yet."
             description="People need an access code to create their own accounts. Codes created here appear newest first."
-            flush
+            action={null}
           />
         ) : (
           <SurfaceTable columns={ACCESS_CODE_COLUMNS}>

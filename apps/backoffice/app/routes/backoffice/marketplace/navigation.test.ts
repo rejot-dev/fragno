@@ -146,16 +146,16 @@ describe("Marketplace listing navigation scenarios", () => {
             },
           ),
           then.assert(
-            "management links use the same scoped name and retain visibility and result parameters",
+            "management links use the same scoped name below their catalog and retain result parameters",
             async (ctx) => {
               const path = marketplaceListingManagePath({
                 listingId,
                 organizationSlug: "acme",
-                visibility: "organization",
+                catalog: "organization",
                 result: { created: "1.0.0" },
               });
               expect(path).toBe(
-                "/backoffice/marketplace/@acme/daily-operations-brief/manage?visibility=organization&created=1.0.0",
+                "/backoffice/marketplace/org/acme/organization/@acme/daily-operations-brief/manage?created=1.0.0",
               );
               expect(
                 await resolveMarketplaceListingRoute(ctx.runtime.objects, routeParams(path)),

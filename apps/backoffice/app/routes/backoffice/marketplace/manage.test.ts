@@ -48,23 +48,41 @@ context.set(BackofficeWorkerContext, {
 } as never);
 provideBackofficeShellRequest(context, {
   me: authenticatedUser as unknown as BackofficeMeData,
-  routeScope: null,
+  routeScope: {
+    kind: "org",
+    organization: authenticatedUser.organizations[0].organization,
+  } as never,
 });
 
 const runAction = (formData: FormData) => {
-  formData.set("visibility", "public");
   return action({
     request: new Request(
       new URL(
-        marketplaceListingManagePath({ listingId, organizationSlug: "acme", visibility: "public" }),
+        marketplaceListingManagePath({
+          listingId,
+          organizationSlug: "acme",
+          catalog: "marketplace",
+          result: null,
+        }),
         "https://example.test",
       ),
       { method: "POST", body: formData },
     ),
-    params: { publisher: "@acme", packageSlug: "daily-operations-brief" },
+    params: {
+      scopeKind: "org",
+      scopeId: "acme",
+      catalog: "marketplace",
+      publisher: "@acme",
+      packageSlug: "daily-operations-brief",
+    },
     context,
     url: new URL(
-      marketplaceListingManagePath({ listingId, organizationSlug: "acme", visibility: "public" }),
+      marketplaceListingManagePath({
+        listingId,
+        organizationSlug: "acme",
+        catalog: "marketplace",
+        result: null,
+      }),
       "https://example.test",
     ),
   } as never);
