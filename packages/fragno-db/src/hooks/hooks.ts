@@ -82,6 +82,13 @@ export interface HookContext {
    * Create a handler transaction builder to run atomic operations.
    */
   handlerTx: HookHandlerTx;
+  /**
+   * Ends this attempt without counting it: once the hook returns, it goes back to pending and runs
+   * again after `delayMs`. It stays in the database meanwhile, so it runs again even if this
+   * process stops. For a hook that cannot do its work yet, such as one whose work is in progress
+   * elsewhere. Call it at most once per attempt. An attempt that defers and then throws fails.
+   */
+  defer(delayMs: number): void;
 }
 
 export const hookStatusValues = ["pending", "processing", "completed", "failed"] as const;
@@ -169,6 +176,8 @@ export type DurableHookAttempt = {
 export type DurableHookAttemptOutcome =
   | { status: "completed" }
   | { status: "retry-scheduled"; error: unknown }
+  /** The hook deferred itself, so the attempt did not count. */
+  | { status: "deferred" }
   /** The hook used up its attempts or its retry policy deemed the error not retryable. */
   | { status: "failed"; error: unknown };
 
@@ -263,6 +272,16 @@ export type HookNotifier = {
 
 export type DurableHooksRun = {
   claimedCount: number;
+  /** The claim took as many hooks as it had capacity for, so more may still be due. */
+  claimLimitReached: boolean;
+  /**
+   * Each claimed hook's attempt, settled once it is done with its hook, which frees its capacity,
+   * with when the hook falls due again: after a deferral or a retry delay, or null once it completed,
+   * failed, or changed under the attempt. They never reject; `completion` reports failures.
+   */
+  attempts: readonly Promise<Date | null>[];
+  /** When the earliest hook the claim left pending, not yet due, falls due, as the claim read. */
+  nextDueAt: Date | null;
   completion: Promise<number>;
 };
 
@@ -738,6 +757,9 @@ export async function processHooks<THooks extends HooksMap>(
     });
     return {
       claimedCount: 0,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: result.nextDueAt,
       completion: Promise.resolve(0),
     };
   }
@@ -759,6 +781,7 @@ export async function processHooks<THooks extends HooksMap>(
       propagationContext: event.propagationContext,
     };
 
+    let deferredMs: number | null = null;
     try {
       const executeHook = async () => {
         if (!hookFn) {
@@ -802,6 +825,15 @@ export async function processHooks<THooks extends HooksMap>(
           createdAt: event.createdAt,
           order: hookOrder(event.id),
           handlerTx: config.handlerTx,
+          defer: (delayMs) => {
+            if (deferredMs !== null) {
+              throw new Error(`Hook '${event.hookName}' deferred its attempt twice.`);
+            }
+            if (!Number.isFinite(delayMs) || delayMs < 0) {
+              throw new Error(`Hook '${event.hookName}' deferred by an invalid delay.`);
+            }
+            deferredMs = delayMs;
+          },
         };
         await hookFn.call(hookContext, event.payload);
         DurableHooksLogger.debug("Hook completed", {
@@ -820,6 +852,14 @@ export async function processHooks<THooks extends HooksMap>(
         await executeHook();
       }
 
+      if (deferredMs !== null) {
+        return {
+          eventId: event.id,
+          attempt,
+          status: "deferred" as const,
+          delayMs: deferredMs,
+        };
+      }
       return {
         eventId: event.id,
         attempt,
@@ -873,22 +913,30 @@ export async function processHooks<THooks extends HooksMap>(
         .set(
           processed.status === "completed"
             ? { status: "completed", lastAttemptAt: now }
-            : processed.retryDelayMs === null
+            : processed.status === "deferred"
               ? {
-                  status: "failed",
-                  attempts: processed.attempt.attempt,
-                  maxAttempts: processed.attempt.maxAttempts,
-                  lastAttemptAt: now,
-                  error: processed.errorMessage,
-                }
-              : {
+                  // Back to pending, and its claim's count of the attempt taken back.
                   status: "pending",
-                  attempts: processed.attempt.attempt,
-                  maxAttempts: processed.attempt.maxAttempts,
+                  attempts: processed.attempt.attempt - 1,
                   lastAttemptAt: now,
-                  nextRetryAt: now.plus({ ms: processed.retryDelayMs }),
-                  error: processed.errorMessage,
-                },
+                  nextRetryAt: now.plus({ ms: processed.delayMs }),
+                }
+              : processed.retryDelayMs === null
+                ? {
+                    status: "failed",
+                    attempts: processed.attempt.attempt,
+                    maxAttempts: processed.attempt.maxAttempts,
+                    lastAttemptAt: now,
+                    error: processed.errorMessage,
+                  }
+                : {
+                    status: "pending",
+                    attempts: processed.attempt.attempt,
+                    maxAttempts: processed.attempt.maxAttempts,
+                    lastAttemptAt: now,
+                    nextRetryAt: now.plus({ ms: processed.retryDelayMs }),
+                    error: processed.errorMessage,
+                  },
         )
         .check(),
     );
@@ -958,9 +1006,11 @@ export async function processHooks<THooks extends HooksMap>(
     const outcome: DurableHookAttemptOutcome =
       processed.status === "completed"
         ? { status: "completed" }
-        : processed.retryDelayMs === null
-          ? { status: "failed", error: processed.error }
-          : { status: "retry-scheduled", error: processed.error };
+        : processed.status === "deferred"
+          ? { status: "deferred" }
+          : processed.retryDelayMs === null
+            ? { status: "failed", error: processed.error }
+            : { status: "retry-scheduled", error: processed.error };
     try {
       instrumentation.observeAttemptOutcome(processed.attempt, outcome);
     } catch (error) {
@@ -974,20 +1024,21 @@ export async function processHooks<THooks extends HooksMap>(
     }
   };
 
+  const attempts = claimedEvents.map(async (event) => {
+    try {
+      const processed = await attemptHook(event);
+      const recorded = await recordAttemptOutcome(processed);
+      if (recorded) {
+        observeAttemptOutcome(processed);
+      }
+      return { ...processed, recorded };
+    } finally {
+      onAttemptSettled();
+    }
+  });
+
   const completion = (async () => {
-    const processedEvents = await Promise.allSettled(
-      claimedEvents.map(async (event) => {
-        try {
-          const processed = await attemptHook(event);
-          if (await recordAttemptOutcome(processed)) {
-            observeAttemptOutcome(processed);
-          }
-          return processed;
-        } finally {
-          onAttemptSettled();
-        }
-      }),
-    );
+    const processedEvents = await Promise.allSettled(attempts);
 
     // An outcome that failed to record leaves its hook processing, so the run fails, once every
     // other attempt has recorded its own.
@@ -1032,6 +1083,25 @@ export async function processHooks<THooks extends HooksMap>(
 
   return {
     claimedCount: claimedEvents.length,
+    claimLimitReached: claimedEvents.length >= claimLimit,
+    nextDueAt: result.nextDueAt,
+    attempts: attempts.map(async (attempt) => {
+      try {
+        const processed = await attempt;
+        // From when its outcome was recorded, as the database scheduled it, on this clock.
+        const delayMs = !processed.recorded
+          ? null
+          : processed.status === "deferred"
+            ? processed.delayMs
+            : processed.status === "failed"
+              ? processed.retryDelayMs
+              : null;
+        return delayMs === null ? null : new Date(Date.now() + delayMs);
+      } catch {
+        // The outcome was not recorded, so the hook is still processing.
+        return null;
+      }
+    }),
     completion,
   };
 }
@@ -1083,6 +1153,9 @@ export function createDurableHooksRunner(config: HookProcessorConfig): DurableHo
 
       return {
         claimedCount: run.claimedCount,
+        claimLimitReached: run.claimLimitReached,
+        attempts: run.attempts,
+        nextDueAt: run.nextDueAt,
         completion,
       };
     });

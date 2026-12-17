@@ -9,6 +9,9 @@ import { createDurableHooksDispatcherDurableObject } from "./dispatcher";
 
 const completedRun = (count = 0) => ({
   claimedCount: count,
+  claimLimitReached: false,
+  attempts: [],
+  nextDueAt: null,
   completion: Promise.resolve(count),
 });
 
@@ -421,9 +424,13 @@ describe("createDurableHooksDispatcherDurableObject", () => {
     const start = new Date("2024-01-01T00:00:00Z");
     vi.setSystemTime(start);
     const completion = Promise.withResolvers<number>();
-    const processDue = vi
-      .fn()
-      .mockResolvedValue({ claimedCount: 1, completion: completion.promise });
+    const processDue = vi.fn().mockResolvedValue(completedRun()).mockResolvedValueOnce({
+      claimedCount: 1,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: null,
+      completion: completion.promise,
+    });
     let nextWakeAt: Date | null = null;
     // An outbox retry the host scheduled before handing its alarm to the dispatcher.
     const retryAt = start.getTime() + 30_000;
@@ -470,42 +477,406 @@ describe("createDurableHooksDispatcherDurableObject", () => {
     assert(alarmTimestamp === retryAt);
   });
 
-  it("should serialize concurrent alarms behind active hook completion", async () => {
-    const firstCompletion = Promise.withResolvers<number>();
+  it("should claim hooks notified during an alarm while earlier hooks still run", async () => {
+    const slowCompletion = Promise.withResolvers<number>();
     const processDue = vi
       .fn()
+      .mockResolvedValue(completedRun())
       .mockResolvedValueOnce({
         claimedCount: 1,
-        completion: firstCompletion.promise,
+        claimLimitReached: false,
+        attempts: [],
+        nextDueAt: null,
+        completion: slowCompletion.promise,
       })
       .mockResolvedValueOnce(completedRun(1));
-    const getNextWakeAt = vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true });
-    const drain = vi.fn().mockResolvedValue(undefined);
-    const setAlarm = vi.fn().mockResolvedValue(undefined);
-
     const handlerFactory = createDurableHooksDispatcherDurableObject({
       createProcessor: () => ({
         processDue,
-        getNextWakeAt,
-        drain,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
         namespace: "test",
       }),
     });
-
-    const handler = handlerFactory({ storage: { setAlarm } }, {});
+    const handler = handlerFactory(
+      { storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } },
+      {},
+    );
     await handler.initialize?.();
 
-    const firstAlarm = handler.alarm?.();
-    assert(firstAlarm);
+    let alarmCompleted = false;
+    const alarm = handler.alarm?.().then(() => {
+      alarmCompleted = true;
+    });
+    assert(alarm);
     await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
-    const secondAlarm = handler.alarm?.();
-    assert(secondAlarm);
-    await Promise.resolve();
-    expect(processDue).toHaveBeenCalledTimes(1);
 
-    firstCompletion.resolve(1);
-    await Promise.all([firstAlarm, secondAlarm]);
-    expect(processDue).toHaveBeenCalledTimes(2);
+    await handler.notify?.({ source: "hook", dueAt: null });
+    await vi.waitFor(() => expect(processDue.mock.calls.length).toBeGreaterThanOrEqual(2));
+    assert(!alarmCompleted);
+
+    slowCompletion.resolve(1);
+    await alarm;
+  });
+
+  it("should leave alarm scheduling for work notified during an alarm to that alarm", async () => {
+    const slowCompletion = Promise.withResolvers<number>();
+    const processDue = vi.fn().mockResolvedValue(completedRun()).mockResolvedValueOnce({
+      claimedCount: 1,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: null,
+      completion: slowCompletion.promise,
+    });
+    // The notified hook is due later, so the alarm cannot claim it and must schedule it.
+    const laterWakeAt = new Date(Date.now() + 60_000);
+    const getNextWakeAt = vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true });
+    const setAlarm = vi.fn().mockResolvedValue(undefined);
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt,
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { getAlarm: vi.fn().mockResolvedValue(null), setAlarm } }, {});
+    await handler.initialize?.();
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    getNextWakeAt.mockResolvedValue({ nextWakeAt: laterWakeAt, complete: true });
+    await handler.notify?.({ source: "hook", dueAt: laterWakeAt });
+    expect(getNextWakeAt).toHaveBeenCalledTimes(1);
+
+    slowCompletion.resolve(1);
+    await alarm;
+    expect(setAlarm).toHaveBeenCalledWith(laterWakeAt);
+  });
+
+  it.each([
+    { claimLimitReached: false, claims: 1 },
+    { claimLimitReached: true, claims: 2 },
+  ])(
+    "should claim again after a hook finishes only if its claim left no capacity (%o)",
+    async ({ claimLimitReached, claims }) => {
+      const completion = Promise.withResolvers<number>();
+      const processDue = vi
+        .fn()
+        .mockResolvedValue(completedRun())
+        .mockResolvedValueOnce({
+          claimedCount: 1,
+          claimLimitReached,
+          attempts: [completion.promise.then(() => null)],
+          nextDueAt: null,
+          completion: completion.promise,
+        });
+      const handler = createDurableHooksDispatcherDurableObject({
+        createProcessor: () => ({
+          processDue,
+          getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+          drain: vi.fn().mockResolvedValue(undefined),
+          namespace: "test",
+        }),
+      })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+      const alarm = handler.alarm?.();
+      assert(alarm);
+      await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+      completion.resolve(1);
+      await alarm;
+
+      expect(processDue).toHaveBeenCalledTimes(claims);
+    },
+  );
+
+  it("should claim again as soon as one hook of a full claim finishes, while the rest run", async () => {
+    const firstAttempt = Promise.withResolvers<Date | null>();
+    const hanging = Promise.withResolvers<Date | null>();
+    const completion = Promise.withResolvers<number>();
+    const processDue = vi
+      .fn()
+      .mockResolvedValue(completedRun())
+      .mockResolvedValueOnce({
+        claimedCount: 16,
+        claimLimitReached: true,
+        attempts: [firstAttempt.promise, ...Array.from({ length: 15 }, () => hanging.promise)],
+        nextDueAt: null,
+        completion: completion.promise,
+      });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    firstAttempt.resolve(null);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(2));
+
+    hanging.resolve(null);
+    completion.resolve(16);
+    await alarm;
+  });
+
+  it("should claim a hook that an attempt deferred while another claimed with it runs", async () => {
+    const deferred = Promise.withResolvers<Date | null>();
+    const hanging = Promise.withResolvers<Date | null>();
+    const completion = Promise.withResolvers<number>();
+    const processDue = vi
+      .fn()
+      .mockResolvedValue(completedRun())
+      .mockResolvedValueOnce({
+        claimedCount: 2,
+        claimLimitReached: false,
+        attempts: [deferred.promise, hanging.promise],
+        nextDueAt: null,
+        completion: completion.promise,
+      });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    // The hook went back to pending, due at once, and nothing announces it.
+    deferred.resolve(new Date());
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(2));
+
+    hanging.resolve(null);
+    completion.resolve(2);
+    await alarm;
+  });
+
+  it("should stop waking for due hooks once its alarm stops claiming", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const hanging = Promise.withResolvers<Date | null>();
+    const completion = Promise.withResolvers<number>();
+    const processDue = vi
+      .fn()
+      .mockResolvedValue(completedRun())
+      .mockResolvedValueOnce({
+        claimedCount: 1,
+        claimLimitReached: false,
+        attempts: [hanging.promise],
+        // Due just before the alarm stops claiming.
+        nextDueAt: new Date(Date.now() + 29_999),
+        completion: completion.promise,
+      });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(processDue).toHaveBeenCalledTimes(1);
+    // The wake fires late, once the alarm stopped claiming.
+    vi.setSystemTime(Date.now() + 1_000);
+    await vi.advanceTimersByTimeAsync(29_999);
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(setTimeoutSpy).not.toHaveBeenCalled();
+    expect(processDue).toHaveBeenCalledTimes(1);
+    hanging.resolve(null);
+    completion.resolve(1);
+    await alarm;
+  });
+
+  it("should claim a hook that falls due while the claimed hooks run", async () => {
+    const completion = Promise.withResolvers<number>();
+    const processDue = vi
+      .fn()
+      .mockResolvedValue(completedRun())
+      .mockResolvedValueOnce({
+        claimedCount: 1,
+        claimLimitReached: false,
+        attempts: [completion.promise.then(() => null)],
+        nextDueAt: new Date(Date.now() + 20),
+        completion: completion.promise,
+      });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    // No notification announces it: it was queued before the alarm, to fall due later.
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(2));
+
+    completion.resolve(1);
+    await alarm;
+  });
+
+  it("should claim again when any hook finishes while capacity is exhausted", async () => {
+    const partialCompletion = Promise.withResolvers<number>();
+    const fillingCompletion = Promise.withResolvers<number>();
+    const processDue = vi
+      .fn()
+      .mockResolvedValue(completedRun())
+      .mockResolvedValueOnce({
+        claimedCount: 1,
+        claimLimitReached: false,
+        attempts: [partialCompletion.promise.then(() => null)],
+        nextDueAt: null,
+        completion: partialCompletion.promise,
+      })
+      .mockResolvedValueOnce({
+        claimedCount: 15,
+        claimLimitReached: true,
+        attempts: Array.from({ length: 15 }, () => fillingCompletion.promise.then(() => null)),
+        nextDueAt: null,
+        completion: fillingCompletion.promise,
+      });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    await handler.notify?.({ source: "hook", dueAt: null });
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(2));
+
+    // The hook that frees a slot was not the one whose claim ran out of capacity.
+    partialCompletion.resolve(1);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(3));
+
+    fillingCompletion.resolve(15);
+    await alarm;
+  });
+
+  it("should wake for a hook announced during an alarm even when the final read fails", async () => {
+    const slowCompletion = Promise.withResolvers<number>();
+    const processDue = vi.fn().mockResolvedValue(completedRun()).mockResolvedValueOnce({
+      claimedCount: 1,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: null,
+      completion: slowCompletion.promise,
+    });
+    const laterDueAt = new Date(Date.now() + 60_000);
+    // A fragment fails its read once the alarm's hooks are done.
+    const getNextWakeAt = vi.fn().mockResolvedValue({ nextWakeAt: null, complete: false });
+    let alarmTimestamp: number | null = null;
+    const setAlarm = vi.fn(async (timestamp: number | Date) => {
+      alarmTimestamp = timestamp instanceof Date ? timestamp.getTime() : timestamp;
+    });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt,
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { getAlarm: async () => alarmTimestamp, setAlarm } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    await handler.notify?.({ source: "request", dueAt: laterDueAt });
+    slowCompletion.resolve(1);
+    await alarm;
+
+    assert(alarmTimestamp === laterDueAt.getTime());
+  });
+
+  it("should keep another owner's alarm it replaced for a hook that was already processed", async () => {
+    const slowCompletion = Promise.withResolvers<number>();
+    const processDue = vi.fn().mockResolvedValue(completedRun()).mockResolvedValueOnce({
+      claimedCount: 1,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: null,
+      completion: slowCompletion.promise,
+    });
+    // An outbox retry, due in a minute, holds the object's alarm.
+    const outboxRetryAt = Date.now() + 60_000;
+    let alarmTimestamp: number | null = outboxRetryAt;
+    const setAlarm = vi.fn(async (timestamp: number | Date) => {
+      alarmTimestamp = timestamp instanceof Date ? timestamp.getTime() : timestamp;
+    });
+    const deleteAlarm = vi.fn(async () => {
+      alarmTimestamp = null;
+    });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        // The announced hook was claimed during the alarm, so none is left.
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { getAlarm: async () => alarmTimestamp, setAlarm, deleteAlarm } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    await handler.notify?.({ source: "request", dueAt: new Date() });
+    slowCompletion.resolve(1);
+    await alarm;
+
+    assert(alarmTimestamp === outboxRetryAt);
+  });
+
+  it("should stop claiming for notifications once the alarm's claim window closed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2024-01-01T00:00:00Z"));
+    const slowCompletion = Promise.withResolvers<number>();
+    const processDue = vi.fn().mockResolvedValue(completedRun()).mockResolvedValueOnce({
+      claimedCount: 1,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: null,
+      completion: slowCompletion.promise,
+    });
+    const handler = createDurableHooksDispatcherDurableObject({
+      createProcessor: () => ({
+        processDue,
+        getNextWakeAt: vi.fn().mockResolvedValue({ nextWakeAt: null, complete: true }),
+        drain: vi.fn().mockResolvedValue(undefined),
+        namespace: "test",
+      }),
+    })({ storage: { setAlarm: vi.fn().mockResolvedValue(undefined) } }, {});
+
+    const alarm = handler.alarm?.();
+    assert(alarm);
+    await vi.waitFor(() => expect(processDue).toHaveBeenCalledTimes(1));
+    vi.setSystemTime(new Date("2024-01-01T00:01:00Z"));
+    for (let notification = 0; notification < 3; notification += 1) {
+      await handler.notify?.({ source: "hook", dueAt: new Date() });
+    }
+    slowCompletion.resolve(1);
+    await alarm;
+
+    expect(processDue).toHaveBeenCalledTimes(1);
   });
 
   it("should delete the processing-timeout alarm after the last hook completes", async () => {
@@ -513,8 +884,11 @@ describe("createDurableHooksDispatcherDurableObject", () => {
     vi.setSystemTime(new Date("2024-01-01T00:00:00Z"));
     const completion = Promise.withResolvers<number>();
     const wakeAt = new Date("2024-01-01T00:10:00Z");
-    const processDue = vi.fn().mockResolvedValue({
+    const processDue = vi.fn().mockResolvedValue(completedRun()).mockResolvedValueOnce({
       claimedCount: 1,
+      claimLimitReached: false,
+      attempts: [],
+      nextDueAt: null,
       completion: completion.promise,
     });
     const getNextWakeAt = vi

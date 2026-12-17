@@ -779,6 +779,39 @@ describe("Hook System", () => {
       expect(await getHook(exhaustedId)).toMatchObject({ status: "failed", attempts: 1 });
     });
 
+    it("should put a deferred hook back to pending without counting its attempt", async () => {
+      const namespace = "test-deferred-attempt";
+      const deferredId = await createPendingHook(namespace, "onDeferred");
+      const outcomes: DurableHookAttemptOutcome[] = [];
+
+      await processHooksToCompletion({
+        hooks: {
+          onDeferred: defineDurableHook(function () {
+            this.defer(60_000);
+          }),
+        },
+        namespace,
+        internalFragment,
+        handlerTx,
+        instrumentation: {
+          captureContext: () => null,
+          runAttempt: async (_attempt, execute) => await execute(),
+          observeAttemptOutcome(_attempt, outcome) {
+            outcomes.push(outcome);
+          },
+        },
+      });
+
+      expect(outcomes).toEqual([{ status: "deferred" }]);
+      const hook = await getHook(deferredId);
+      expect(hook).toMatchObject({ status: "pending", attempts: 0 });
+      // Both from the database's clock, in the write that deferred it.
+      assert(hook?.nextRetryAt && hook.lastAttemptAt);
+      expect(hook.nextRetryAt.getTime() - hook.lastAttemptAt.getTime()).toBeGreaterThanOrEqual(
+        59_000,
+      );
+    });
+
     it("should keep the state of a writer that changed a hook during its attempt", async () => {
       const namespace = "test-claim-conflict";
       let eventId!: FragnoId;

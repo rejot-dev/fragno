@@ -37,7 +37,10 @@ export type DurableHooksDispatcherDurableObjectHandler = {
   fetch?: (request: Request) => Promise<Response>;
   /** Reconciles the initial durable hook alarm before the hosted runtime is exposed. */
   initialize?: () => Promise<void>;
-  /** Resolves after the durable hook alarm has been reconciled for newly committed work. */
+  /**
+   * Resolves once newly committed work is sure to run: the alarm has been reconciled for it, or a
+   * running alarm will claim it or reconcile the alarm for it when it finishes.
+   */
   notify?: (context: HookNotifyContext) => Promise<void>;
   /** Owns claimed durable hook processing and follow-up alarm reconciliation. */
   alarm?: () => Promise<void>;
@@ -58,6 +61,13 @@ export type DurableHooksDispatcherDurableObjectOptions<TEnv = unknown> = {
   /** Called after the dispatcher replaced an alarm that never fired. */
   onLostAlarm?: (alarm: DurableHooksLostAlarm) => void;
 };
+
+/**
+ * How long one alarm keeps claiming hooks that become due while it runs. Past it, the alarm only
+ * waits for its claimed hooks, and the follow-up alarm claims the rest, so a steady stream of work
+ * cannot hold one alarm open indefinitely.
+ */
+const ALARM_CLAIM_WINDOW_MS = 30_000;
 
 export function createDurableHooksDispatcherDurableObject<TEnv>(
   options: DurableHooksDispatcherDurableObjectOptions<TEnv>,
@@ -109,9 +119,16 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
     const setAlarm = rawSetAlarm.bind(state.storage);
     const deleteAlarm = rawDeleteAlarm?.bind(state.storage);
 
-    let processing = false;
-    let queued = false;
-    let currentPromise: Promise<void> | undefined;
+    let processing: Promise<void> | undefined;
+    let claimRequested = false;
+    // Until when the running alarm claims hooks that become due; see ALARM_CLAIM_WINDOW_MS.
+    let claimingUntil = 0;
+    // Wakes the running alarm's loop, which then waits on a fresh signal; one signal at a time, so
+    // notifications leave nothing attached to the hooks still running.
+    let wakeProcessing: (() => void) | undefined;
+    // The earliest due time announced while hooks were processed, which the alarm schedules by
+    // when it finishes, even if its own read of the hooks fails.
+    let announcedWhileProcessing: number | null = null;
     let alarmRefreshQueued = false;
     // The earliest due time announced by notifications that waited for a running refresh.
     let queuedDueAt: number | null = null;
@@ -130,64 +147,180 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
       hookSchedule = { known: false };
     };
     let scheduledHookAlarm: number | null = null;
+    // The earliest alarm of other work, such as an outbox retry, that a hook alarm replaced. The
+    // object has one alarm, so the dispatcher sets it back whenever it would otherwise move the
+    // alarm past it or delete it, until an alarm fires at or after its time.
+    let displacedAlarm: number | null = null;
     // Cloudflare runs one alarm handler at a time and holds back alarms set during it, so while this
     // handler runs, an overdue alarm is waiting rather than lost.
     let activeAlarmHandlers = 0;
 
-    const runProcess = () => {
+    const requestClaim = () => {
+      claimRequested = true;
+      if (Date.now() < claimingUntil) {
+        wakeProcessing?.();
+      }
+    };
+
+    const observeRun = async (claimedCount: number, completion: Promise<number>) => {
+      const startedAt = Date.now();
+      try {
+        await completion;
+      } catch (error) {
+        DurableHooksLogger.error("Durable hooks run failed", {
+          namespace: processor.namespace,
+          fields: { error: DurableHooksLogger.toErrorMessage(error) },
+        });
+        await reportProcessError(error);
+      }
+      DurableHooksLogger.debug("Durable hooks run processed", {
+        namespace: processor.namespace,
+        fields: { claimed: claimedCount, ms: Date.now() - startedAt },
+      });
+    };
+
+    /**
+     * Claims due hooks without waiting for earlier ones to finish, so one long hook does not hold
+     * back the rest. Cloudflare starts no other alarm while this one runs, so hooks notified
+     * meanwhile, or left waiting for capacity, are claimed here.
+     */
+    const runProcess = (): Promise<void> => {
       if (processing) {
-        queued = true;
-        return currentPromise ?? Promise.resolve();
+        requestClaim();
+        return processing;
       }
 
-      processing = true;
-      currentPromise = (async () => {
+      processing = (async () => {
+        claimingUntil = Date.now() + ALARM_CLAIM_WINDOW_MS;
+        const activeRuns = new Set<Promise<void>>();
+        // Set by the latest claim: whether hooks may still be waiting for a free slot.
+        let capacityExhausted = false;
+        // When the earliest hook known to be pending falls due: as the latest claim read it, or as
+        // an attempt left its hook since, deferred or retrying.
+        let nextDueAt: number | null = null;
+        // What attempts reported while a claim ran, which may have read the hooks before.
+        let dueDuringClaim: number | null = null;
+        let claiming = false;
+        const earliest = (a: number | null, b: number | null) =>
+          a === null ? b : b === null ? a : Math.min(a, b);
+        const dueBy = (dueAt: number) => {
+          nextDueAt = earliest(nextDueAt, dueAt);
+          if (claiming) {
+            dueDuringClaim = earliest(dueDuringClaim, dueAt);
+          }
+        };
+        claimRequested = true;
         try {
-          do {
-            queued = false;
-            try {
-              const startedAt = Date.now();
-              DurableHooksLogger.debug("Durable hooks alarm start", {
-                namespace: processor.namespace,
-              });
-              const run = await processor.processDue();
+          while (true) {
+            if (claimRequested && Date.now() < claimingUntil) {
+              claimRequested = false;
               try {
-                await run.completion;
+                claiming = true;
+                dueDuringClaim = null;
+                let run;
+                try {
+                  run = await processor.processDue();
+                } finally {
+                  claiming = false;
+                }
+                capacityExhausted = run.claimLimitReached;
+                nextDueAt = earliest(
+                  run.nextDueAt ? run.nextDueAt.getTime() : null,
+                  dueDuringClaim,
+                );
+                for (const attempt of run.attempts) {
+                  // Each hook frees its slot as it finishes, whatever the others claimed with it
+                  // do. Work the hooks committed was notified, and work due later is woken for
+                  // below, so only hooks still waiting for capacity need a claim.
+                  void attempt.then((dueAgainAt) => {
+                    if (capacityExhausted) {
+                      claimRequested = true;
+                    }
+                    // A hook its attempt put back to pending sends no notification.
+                    if (dueAgainAt !== null) {
+                      dueBy(dueAgainAt.getTime());
+                    }
+                    wakeProcessing?.();
+                  });
+                }
+                if (run.claimedCount > 0) {
+                  const observed = observeRun(run.claimedCount, run.completion).finally(() => {
+                    activeRuns.delete(observed);
+                    wakeProcessing?.();
+                  });
+                  activeRuns.add(observed);
+                }
               } catch (error) {
-                DurableHooksLogger.error("Durable hooks run failed", {
+                DurableHooksLogger.error("Durable hooks alarm failed", {
                   namespace: processor.namespace,
                   fields: { error: DurableHooksLogger.toErrorMessage(error) },
                 });
                 await reportProcessError(error);
               }
-              DurableHooksLogger.debug("Durable hooks alarm processed", {
-                namespace: processor.namespace,
-                fields: {
-                  claimed: run.claimedCount,
-                  ms: Date.now() - startedAt,
-                },
-              });
-            } catch (error) {
-              DurableHooksLogger.error("Durable hooks alarm failed", {
-                namespace: processor.namespace,
-                fields: { error: DurableHooksLogger.toErrorMessage(error) },
-              });
-              await reportProcessError(error);
+              continue;
             }
-          } while (queued);
+            if (activeRuns.size === 0) {
+              return;
+            }
+            let dueTimer: ReturnType<typeof setTimeout> | undefined;
+            await new Promise<void>((resolve) => {
+              wakeProcessing = resolve;
+              // A hook that falls due while the claimed ones run sends no notification. Only while
+              // the alarm still claims: once it stops, its final reconcile schedules the hook.
+              const dueAt = nextDueAt;
+              if (dueAt !== null && Date.now() < claimingUntil && dueAt < claimingUntil) {
+                // At least a millisecond, so a database clock behind this one cannot spin the loop.
+                dueTimer = setTimeout(
+                  () => {
+                    // The claim this starts reads the next one afresh.
+                    nextDueAt = null;
+                    claimRequested = true;
+                    resolve();
+                  },
+                  Math.max(dueAt - Date.now(), 1),
+                );
+              }
+            });
+            clearTimeout(dueTimer);
+            wakeProcessing = undefined;
+          }
         } finally {
-          processing = false;
-          currentPromise = undefined;
+          wakeProcessing = undefined;
+          claimingUntil = 0;
+          processing = undefined;
         }
       })();
 
-      return currentPromise;
+      return processing;
+    };
+
+    /** Sets the alarm back to the displaced alarm's time, unless an earlier alarm is set. */
+    const restoreDisplacedAlarm = async (existingAlarm: number | null | undefined) => {
+      const restored = displacedAlarm;
+      if (restored === null) {
+        return;
+      }
+      displacedAlarm = null;
+      if (
+        existingAlarm === undefined ||
+        existingAlarm === null ||
+        existingAlarm === scheduledHookAlarm ||
+        existingAlarm > restored
+      ) {
+        await setAlarm(new Date(restored));
+      }
+      // Its owner's alarm, which an idle dispatcher must not delete.
+      scheduledHookAlarm = null;
     };
 
     const scheduleAlarmBy = async (nextWakeAt: number, source: HookNotifySource) => {
       const now = Date.now();
-      const scheduledAt = new Date(Math.max(nextWakeAt, now));
       const existingAlarm = await getAlarm?.();
+      if (displacedAlarm !== null && displacedAlarm <= nextWakeAt) {
+        await restoreDisplacedAlarm(existingAlarm);
+        return;
+      }
+      const scheduledAt = new Date(Math.max(nextWakeAt, now));
       const lostAlarm =
         activeAlarmHandlers === 0 &&
         existingAlarm !== undefined &&
@@ -199,12 +332,22 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
         existingAlarm > scheduledAt.getTime() ||
         lostAlarm
       ) {
+        const foreignAlarm =
+          existingAlarm !== undefined &&
+          existingAlarm !== null &&
+          existingAlarm !== scheduledHookAlarm
+            ? existingAlarm
+            : null;
         await setAlarm(scheduledAt);
         // The object shares its alarm with other work, such as an outbox retry. A lost alarm this
         // dispatcher did not schedule is replaced but not claimed, so going idle never deletes it:
         // an extra alarm finds nothing to do, while a deleted one strands its owner's work.
         scheduledHookAlarm =
           lostAlarm && existingAlarm !== scheduledHookAlarm ? null : scheduledAt.getTime();
+        if (foreignAlarm !== null && !lostAlarm) {
+          displacedAlarm =
+            displacedAlarm === null ? foreignAlarm : Math.min(displacedAlarm, foreignAlarm);
+        }
       }
       if (lostAlarm) {
         reportLostAlarm(new Date(existingAlarm));
@@ -240,7 +383,9 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
           return;
         }
         const existingAlarm = await getAlarm?.();
-        if (existingAlarm !== null && existingAlarm === scheduledHookAlarm) {
+        if (displacedAlarm !== null) {
+          await restoreDisplacedAlarm(existingAlarm);
+        } else if (existingAlarm !== null && existingAlarm === scheduledHookAlarm) {
           await deleteAlarm?.();
           scheduledHookAlarm = null;
         }
@@ -272,6 +417,10 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
         recordAnnouncedHook(dueAt.getTime());
       }
       if (!hookSchedule.known) {
+        // Before the read, which may fail or miss a fragment: the announced hooks wake regardless.
+        if (dueAt) {
+          await scheduleAlarmBy(dueAt.getTime(), source);
+        }
         await scheduleNextAlarm(source);
         return;
       }
@@ -347,9 +496,24 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
         await reconcileHookAlarm("alarm", null);
       },
       notify: async (context) => {
+        // The running alarm reconciles once it finishes, after this notification's commit, so
+        // reconciling for every notification during it would only repeat that work.
+        if (processing) {
+          if (context.dueAt) {
+            const dueAt = context.dueAt.getTime();
+            announcedWhileProcessing =
+              announcedWhileProcessing === null ? dueAt : Math.min(announcedWhileProcessing, dueAt);
+          }
+          requestClaim();
+          return;
+        }
         await reconcileHookAlarm(context.source, context.dueAt);
       },
       alarm: async () => {
+        // This alarm runs the displaced alarm's work too, once that is due.
+        if (displacedAlarm !== null && displacedAlarm <= Date.now()) {
+          displacedAlarm = null;
+        }
         activeAlarmHandlers += 1;
         try {
           forgetHookSchedule();
@@ -358,7 +522,9 @@ export function createDurableHooksDispatcherDurableObject<TEnv>(
           } finally {
             forgetHookSchedule();
           }
-          await reconcileHookAlarm("alarm", null);
+          const announced = announcedWhileProcessing;
+          announcedWhileProcessing = null;
+          await reconcileHookAlarm("alarm", announced === null ? null : new Date(announced));
         } finally {
           activeAlarmHandlers -= 1;
         }

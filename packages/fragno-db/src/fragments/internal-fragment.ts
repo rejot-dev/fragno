@@ -382,9 +382,23 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
                   )
                   .select(["id"])
                   .pageSize(COMPLETED_HOOKS_DELETED_PER_CLAIM),
+              )
+              .find("fragno_hooks", (b) =>
+                b
+                  .whereIndex("idx_namespace_status_retry", (eb) =>
+                    eb.and(
+                      eb("namespace", "=", namespace),
+                      eb("status", "=", "pending"),
+                      eb.isNotNull("nextRetryAt"),
+                      eb("nextRetryAt", ">", now),
+                    ),
+                  )
+                  .orderByIndex("idx_namespace_status_retry", "asc")
+                  .pageSize(1)
+                  .select(["nextRetryAt"]),
               ),
           )
-          .transformRetrieve(([pendingEvents, stuckEvents, expiredEvents]) => {
+          .transformRetrieve(([pendingEvents, stuckEvents, expiredEvents, laterEvents]) => {
             const toHookEvent = (event: (typeof pendingEvents)[number]) => ({
               id: event.id,
               hookName: event.hookName,
@@ -419,6 +433,7 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
               exhaustedEventIds: exhaustedStuckEvents.map((event) => event.id),
               expiredEventIds: expiredEvents.map((event) => event.id),
               pendingCount: selectedPendingEvents.length,
+              nextDueAt: laterEvents[0]?.nextRetryAt ?? null,
               stuckEvents: selectedStuckEvents.map((event) => ({
                 id: event.id,
                 hookName: event.hookName,
@@ -468,6 +483,7 @@ export const internalFragmentDef = new DatabaseFragmentDefinitionBuilder(
             })),
             pendingCount: retrieveResult.pendingCount,
             stuckEvents: retrieveResult.stuckEvents,
+            nextDueAt: retrieveResult.nextDueAt,
           }))
           .build();
       },

@@ -156,6 +156,15 @@ export function createDurableHooksProcessorGroupFromProcessors(
 
     return {
       claimedCount: runs.reduce((count, run) => count + run.claimedCount, 0),
+      claimLimitReached: runs.some((run) => run.claimLimitReached),
+      attempts: runs.flatMap((run) => run.attempts),
+      nextDueAt: runs.reduce<Date | null>(
+        (earliest, run) =>
+          run.nextDueAt !== null && (earliest === null || run.nextDueAt < earliest)
+            ? run.nextDueAt
+            : earliest,
+        null,
+      ),
       completion: Promise.allSettled(runs.map((run) => run.completion)).then(
         async (completionResults) => {
           let processed = 0;
