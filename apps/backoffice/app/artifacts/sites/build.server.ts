@@ -101,6 +101,9 @@ const siteDependenciesSchema = z
   .record(z.string().trim().min(1), z.string().trim().min(1))
   .default({});
 
+// frame-ancestors' port wildcard on a loopback host, such as http://localhost:*.
+const LOOPBACK_ANY_PORT = /^https?:\/\/(?:localhost|[a-z0-9-]+\.localhost|127\.0\.0\.1):\*$/u;
+
 /** A site's settings, which its `site.json` holds when it has them. */
 const siteSettingsSchema = z
   .strictObject({
@@ -109,9 +112,21 @@ const siteSettingsSchema = z
     /** Origins of other websites that may show the site in a frame, such as a booking popup. */
     embedOrigins: z
       .array(
-        z.url({ protocol: /^https?$/u }).refine((value) => new URL(value).origin === value, {
-          message: "An embed origin is a scheme and host alone, such as https://example.com.",
-        }),
+        z.union(
+          [
+            // The refinement runs on values z.url refused too, which new URL would throw on.
+            z
+              .url({ protocol: /^https?$/u })
+              .refine((value) => URL.canParse(value) && new URL(value).origin === value),
+            // Any port of the developer's own machine, so the website showing the site can be run
+            // locally: only loopback hosts, which no one else can serve a visitor from.
+            z.string().regex(LOOPBACK_ANY_PORT),
+          ],
+          {
+            error:
+              "An embed origin is a scheme and host alone, such as https://example.com, or http://localhost:* for any local port.",
+          },
+        ),
       )
       .default([]),
     /** The npm packages the Worker imports, each with its version, as `package.json` lists them. */

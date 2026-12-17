@@ -1,6 +1,10 @@
 import { type RouteConfig, index, layout, prefix, route } from "@react-router/dev/routes";
 
-import { BACKOFFICE_LAYOUT_ROUTE_ID, LOCALE_LAYOUT_ROUTE_ID } from "./routes/backoffice/route-ids";
+import {
+  BACKOFFICE_LAYOUT_ROUTE_ID,
+  DOCS_PAGE_ROUTE_ID,
+  LOCALE_LAYOUT_ROUTE_ID,
+} from "./routes/backoffice/route-ids";
 
 // The localized public pages' paths without a language, as older links name them.
 const LOCALIZED_PUBLIC_PATHS = [
@@ -28,7 +32,7 @@ export default [
       route("marketplace/:publisher/:packageSlug", "routes/marketplace/listing.tsx"),
       route("cases/:case", "routes/cases/case.tsx"),
       route("about", "routes/about/about.tsx"),
-      route("docs/:page?", "routes/docs/docs-page.tsx"),
+      route("docs/:page?", "routes/docs/docs-page.tsx", { id: DOCS_PAGE_ROUTE_ID }),
       // Sales pages, one per kind of organization; they are shared directly rather than linked
       // from the site.
       route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),

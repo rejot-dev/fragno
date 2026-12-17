@@ -2,6 +2,7 @@ import "./legal-document.css";
 import "@leyway/design-system/components.css";
 
 import { LocaleProvider } from "@leyway/design-system/i18n/locale";
+import { LandingBookACall } from "@leyway/design-system/landing/book-a-call";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { Link } from "react-router";
 import rehypeSlug from "rehype-slug";
@@ -87,6 +88,8 @@ export default function LegalDocument({ loaderData }: Route.ComponentProps) {
         </main>
         <LandingFooter />
       </div>
+      {/* Outside the language layout, which shows it on the other public pages. */}
+      <LandingBookACall />
     </LocaleProvider>
   );
 }

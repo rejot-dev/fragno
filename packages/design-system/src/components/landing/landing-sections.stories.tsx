@@ -4,6 +4,7 @@ import { LandingAgencyClients } from "./agency-clients";
 import { LandingAgentsWrite } from "./agents-write";
 import { LandingAppsPlatform } from "./apps-platform";
 import { LandingAuditTrail } from "./audit-trail";
+import { LandingBookACall } from "./book-a-call";
 import { LandingCase, LandingCases } from "./cases";
 import { LandingComputers } from "./computers";
 import { LandingGenerativeUi } from "./generative-ui";
@@ -205,4 +206,9 @@ export function GetStarted() {
 
 export function Pricing() {
   return <LandingPricing />;
+}
+
+/** The "Book a call" pill every public page but the docs shows in its bottom right corner. */
+export function BookACall() {
+  return <LandingBookACall />;
 }

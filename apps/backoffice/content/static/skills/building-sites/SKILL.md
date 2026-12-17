@@ -268,8 +268,9 @@ the public address once it is private again.
 - **Embedding:** only the site itself may show its pages in a frame. To show a public site on
   another website, such as a booking form in a popup, list that website's origins in `site.json`,
   such as `{ "public": true, "embedOrigins": ["https://example.com"] }`, and build again. Each is a
-  scheme and host alone; a private site names none. Give the user a snippet for their website that
-  opens the site's `url` in an `<iframe>`; the page in the frame asks the website to close it with
+  scheme and host alone, or `http://localhost:*` to allow any local port while the website is
+  developed; a private site names none. Give the user a snippet for their website that opens the
+  site's `url` in an `<iframe>`; the page in the frame asks the website to close it with
   `parent.postMessage`, which the snippet accepts only from the site's origin.
 
 ## Writing data
