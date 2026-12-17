@@ -28,7 +28,7 @@
       // destination is configured in the Cloudflare dashboard, where its API key lives.
       "destinations": ["moyai-traces"],
     },
-    // Feeds the "new Worker issue" alert in apps/infra.
+    // Feeds the "new Worker issue" alert in rejot-dev/leyway-infra.
     "issues": {
       "enabled": true,
     },

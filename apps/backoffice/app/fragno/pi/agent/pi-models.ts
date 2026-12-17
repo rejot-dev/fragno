@@ -63,7 +63,7 @@ const BEDROCK_MODEL_IDS: ReadonlySet<string> = new Set(
 type BedrockProfile = { prefix: string; region: string };
 
 // The inference profile that keeps a jurisdiction's prompts in its regions. A scope without one
-// runs the global profile, which routes anywhere and costs less. The IAM policy of apps/infra
+// runs the global profile, which routes anywhere and costs less. The IAM policy in leyway-infra
 // (`PROFILE_REGIONS`) allows each profile only from its region.
 const BEDROCK_PROFILES: Record<BackofficeJurisdiction, BedrockProfile> = {
   eu: { prefix: "eu", region: "eu-central-1" },
@@ -107,7 +107,7 @@ export function createPiModels(env: PiModelsEnv): Models {
 
 /**
  * Bedrock on Leyway's AWS account, signed with the access key of its `leyway-bedrock` IAM user
- * (apps/infra). `piAgentModels` names each call's region.
+ * (rejot-dev/leyway-infra). `piAgentModels` names each call's region.
  */
 function leywayBedrockProvider(
   env: Pick<BackofficeRuntimeEnv, "BEDROCK_AWS_ACCESS_KEY_ID" | "BEDROCK_AWS_SECRET_ACCESS_KEY">,
