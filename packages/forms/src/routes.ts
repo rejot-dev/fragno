@@ -159,15 +159,32 @@ export const publicRoutes = defineRoutes(formsFragmentDef).create(
           // Extract and validate request metadata from headers
           const metadata = extractRequestMetadata(headers);
 
-          const responseId = await this.handlerTx()
+          const createResult = await this.handlerTx()
             .withServiceCalls(
               () =>
-                [services.createResponse(form.id, form.version, result.data, metadata)] as const,
+                [
+                  services.createResponse(form.id, form.version, result.data, metadata, {
+                    isStatic: Boolean(staticFormConfig),
+                  }),
+                ] as const,
             )
-            .transform(({ serviceResult: [result] }) => result)
+            .transform(({ serviceResult: [res] }) => res)
             .execute();
 
-          return json(responseId);
+          if (!createResult.ok) {
+            if (createResult.reason === "NOT_FOUND") {
+              return error({ message: "Form not found", code: "NOT_FOUND" }, 404);
+            }
+            return error(
+              {
+                message: "Form is not open, has status " + createResult.status,
+                code: "FORM_NOT_OPEN",
+              },
+              400,
+            );
+          }
+
+          return json(createResult.id);
         },
       }),
     ];
@@ -331,7 +348,7 @@ export const adminRoutes = defineRoutes(formsFragmentDef).create(
       defineRoute({
         method: "DELETE",
         path: "/admin/forms/:id",
-        errorCodes: ["NOT_FOUND", "STATIC_FORM_READ_ONLY"] as const,
+        errorCodes: ["NOT_FOUND", "STATIC_FORM_READ_ONLY", "FORM_HAS_RESPONSES"] as const,
         handler: async function ({ pathParams }, { json, error }) {
           const isStatic = config.staticForms?.some((f) => f.id === pathParams.id);
           if (isStatic) {
@@ -340,11 +357,20 @@ export const adminRoutes = defineRoutes(formsFragmentDef).create(
               403,
             );
           }
-          const { success } = await this.handlerTx()
+          const deleteResult = await this.handlerTx()
             .withServiceCalls(() => [services.deleteForm(pathParams.id)] as const)
             .transform(({ serviceResult: [result] }) => result)
             .execute();
-          if (!success) {
+          if (!deleteResult.success) {
+            if (deleteResult.reason === "FORM_HAS_RESPONSES") {
+              return error(
+                {
+                  message: "Form has existing responses and cannot be deleted",
+                  code: "FORM_HAS_RESPONSES",
+                },
+                409,
+              );
+            }
             return error({ message: "Form not found", code: "NOT_FOUND" }, 404);
           }
           return json(true);

@@ -178,11 +178,18 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
       deleteForm: function (id: string) {
         return this.serviceTx(formsSchema)
           .retrieve((uow) =>
-            uow.findFirst("form", (b) => b.whereIndex("primary", (eb) => eb("id", "=", id))),
+            uow
+              .findFirst("form", (b) => b.whereIndex("primary", (eb) => eb("id", "=", id)))
+              .findFirst("response", (b) =>
+                b.whereIndex(FORM_RESPONSE_PAGINATION_INDEX_NAME, (eb) => eb("formId", "=", id)),
+              ),
           )
-          .mutate(({ uow, retrieveResult: [currentForm] }) => {
+          .mutate(({ uow, retrieveResult: [currentForm, existingResponse] }) => {
             if (!currentForm) {
-              return { success: false };
+              return { success: false as const, reason: "NOT_FOUND" as const };
+            }
+            if (existingResponse) {
+              return { success: false as const, reason: "FORM_HAS_RESPONSES" as const };
             }
 
             const deletedAt = new Date();
@@ -191,7 +198,7 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
               ...serializeStoredFormHookPayload(asExternalForm(currentForm)),
               deletedAt: deletedAt.toISOString(),
             });
-            return { success: true };
+            return { success: true as const };
           })
           .build();
       },
@@ -221,9 +228,27 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
         formVersion: number,
         data: ValidatedData,
         metadata?: { ip?: string | null; userAgent?: string | null },
+        options?: { isStatic?: boolean },
       ) {
+        const isStatic = Boolean(options?.isStatic);
         return this.serviceTx(formsSchema)
-          .mutate(({ uow }) => {
+          .retrieve((uow) =>
+            uow.findFirst("form", (b) => b.whereIndex("primary", (eb) => eb("id", "=", formId))),
+          )
+          .mutate(({ uow, retrieveResult: [currentForm] }) => {
+            if (!isStatic) {
+              if (!currentForm) {
+                return { ok: false as const, reason: "NOT_FOUND" as const };
+              }
+              if (currentForm.status !== "open") {
+                return {
+                  ok: false as const,
+                  reason: "FORM_NOT_OPEN" as const,
+                  status: currentForm.status,
+                };
+              }
+            }
+
             const submittedAt = new Date();
             const responseId = uow.create("response", {
               formId,
@@ -242,9 +267,9 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
               ip: metadata?.ip ?? null,
               userAgent: metadata?.userAgent ?? null,
             });
-            return responseId;
+            return { ok: true as const, id: responseId.externalId };
           })
-          .transform(({ mutateResult }) => mutateResult.externalId)
+          .transform(({ mutateResult }) => mutateResult)
           .build();
       },
 
