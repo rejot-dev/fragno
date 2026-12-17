@@ -56,13 +56,13 @@ model where Bedrock is not configured, as in scenarios. Notifications and compac
 conversation's model.
 
 Claude runs on Amazon Bedrock, on Leyway's AWS account, with the access key of the `leyway-bedrock`
-IAM user that `apps/infra` manages (`BEDROCK_AWS_ACCESS_KEY_ID` and
-`BEDROCK_AWS_SECRET_ACCESS_KEY`). Agents name a Claude model without a region, such as
-`amazon-bedrock/anthropic.claude-opus-5-5`. When the agent object opens, `piAgentModels` runs those
-models through the inference profile of the scope's jurisdiction, where the object itself is kept:
-`eu.` from eu-central-1, `us.` from us-east-1, and `global.`, which routes anywhere and costs less,
-for a scope without one. Billing prices a turn at the profile it ran on. Only Bedrock follows the
-jurisdiction; the other providers run where they run (LW-114).
+IAM user that [leyway-infra](https://github.com/rejot-dev/leyway-infra) manages
+(`BEDROCK_AWS_ACCESS_KEY_ID` and `BEDROCK_AWS_SECRET_ACCESS_KEY`). Agents name a Claude model
+without a region, such as `amazon-bedrock/anthropic.claude-opus-5-5`. When the agent object opens,
+`piAgentModels` runs those models through the inference profile of the scope's jurisdiction, where
+the object itself is kept: `eu.` from eu-central-1, `us.` from us-east-1, and `global.`, which
+routes anywhere and costs less, for a scope without one. Billing prices a turn at the profile it ran
+on. Only Bedrock follows the jurisdiction; the other providers run where they run (LW-114).
 
 When Backoffice replaces a model, `PI_MODEL_SUCCESSORS` (`agent/agent-definitions.ts`) names its
 successor, such as GPT-6.2 Sol for GPT-6.1 Sol, or Claude Opus 5.5 on Bedrock for Anthropic's own.

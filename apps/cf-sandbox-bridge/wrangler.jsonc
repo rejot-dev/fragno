@@ -21,7 +21,7 @@
       // it to reduce overhead and cost under high traffic.
       "head_sampling_rate": 1,
     },
-    // Feeds the "new Worker issue" alert in apps/infra.
+    // Feeds the "new Worker issue" alert in rejot-dev/leyway-infra.
     "issues": {
       "enabled": true,
     },
