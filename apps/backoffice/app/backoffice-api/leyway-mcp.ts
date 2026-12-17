@@ -1,4 +1,6 @@
 import { codemodeLogLineSchema } from "@fragno-dev/codemode/runtime-api";
+import { docsPageMarkdown } from "@fragno-private/leyway-docs/markdown.server";
+import { DOCS_SECTIONS } from "@fragno-private/leyway-docs/pages";
 import { codemodeCallsSchema } from "@leyway/api/v0/pi";
 import { type Locale, LOCALES, localizedPath } from "@leyway/design-system/i18n/locale";
 import { z } from "zod";
@@ -17,8 +19,6 @@ import {
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import { codemodeCallsDetail } from "@/fragno/pi/extensions/backoffice/codemode-call-details";
 import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
-import { docsPageMarkdown } from "@/routes/docs/docs-markdown.server";
-import { DOCS_SECTIONS } from "@/routes/docs/docs-pages";
 
 import { apiError } from "./api-error";
 

@@ -1,15 +1,15 @@
 import { fileURLToPath } from "node:url";
 
+import { docsMdxPlugin } from "@fragno-private/leyway-docs/vite";
 import { defineProject } from "vitest/config";
 
 import { globModuleCache } from "@fragno-private/vitest-config";
 
-import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 import { docsVitestResolveConfig, marketplaceStylesheetsVitestCss } from "./vitest.shared";
 
 export default defineProject({
   // Projects do not inherit the root config's plugins, so this one adds the base config's own, and
-  // the docs' MDX, which the sitemap reaches through the docs' pages.
+  // the docs' MDX, which the MCP server's docs tool renders.
   plugins: [globModuleCache(), docsMdxPlugin()],
   resolve: {
     alias: [
