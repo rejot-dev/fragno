@@ -167,7 +167,9 @@ Leyway is built from these concepts:
 ## Deploy
 
 Leyway deploys to Cloudflare Workers: a web Worker, and an object Worker with Durable Objects and R2
-for large files. See [Release](apps/backoffice/README.md#release) in the application's README.
+for large files. See [Release](apps/backoffice/README.md#release) in the application's README. The
+public site at leyway.com, its landing page, docs, and public Marketplace, is a Worker of its own,
+[`apps/leyway-site`](apps/leyway-site).
 
 <!-- prettier-ignore -->
 > [!IMPORTANT]

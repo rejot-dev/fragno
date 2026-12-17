@@ -30,7 +30,7 @@ import {
 
 import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
-import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media-src";
+import { marketplaceListingMediaSrc } from "@leyway/design-system/marketplace/listing-media-src";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";

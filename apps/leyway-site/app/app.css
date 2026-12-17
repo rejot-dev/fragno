@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "@leyway/design-system/theme.css";
+
+/* The legal pages render their Markdown with Streamdown. */
+@source "../node_modules/streamdown/dist/*.js";
+
+/* The viewport covers the whole screen (viewport-fit=cover); pages stay clear of a landscape
+   phone's notch. */
+body {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}

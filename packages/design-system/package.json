@@ -31,6 +31,7 @@
     "./navigation/sidebar-navigation-width": "./src/components/navigation/sidebar-navigation-width.ts",
     "./overlays/side-drawer-page-width": "./src/components/overlays/side-drawer-page-width.ts",
     "./i18n/language-options": "./src/components/i18n/language-options.ts",
+    "./i18n/request-locale": "./src/components/i18n/request-locale.ts",
     "./overlays/on-screen-keyboard": "./src/components/overlays/on-screen-keyboard.ts",
     "./orchestration/orchestration-graph-model": "./src/components/orchestration/orchestration-graph-model.ts",
     "./orchestration/orchestration-graph-story-support": "./src/components/orchestration/orchestration-graph-story-support.ts",

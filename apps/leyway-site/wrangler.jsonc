@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "leyway-site",
+  "main": "workers/app.ts",
+  "compatibility_date": "2026-08-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // The site owns leyway.com. Backoffice's Worker answers its own paths there, /backoffice and
+  // /api among them, through routes, which run before this custom domain (see Backoffice's
+  // wrangler.web.jsonc).
+  "routes": [{ "pattern": "leyway.com", "custom_domain": true }],
+  // The public Marketplace's listings, which Backoffice keeps.
+  "services": [{ "binding": "BACKOFFICE", "service": "rejot-backoffice-web" }],
+}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
+import { useAppOrigins } from "../layout/app-origins";
 import { LANDING_SECTION_TITLE_CLASS_NAME, LandingColumn } from "./landing-section";
 
 // The businesses already running on Leyway, by their own logos. Each logo's height is set by eye, so
@@ -82,6 +83,7 @@ export function LandingGetStarted({
   velocityMark: ReactNode;
 }) {
   const copy = COPY[useLocale()];
+  const origins = useAppOrigins();
   return (
     // A full-width band in the hero sky's violet, in both themes. It redefines the page's colors, as
     // the footer does, so the rule, the text, and the pills take white ink without saying so.
@@ -100,7 +102,13 @@ export function LandingGetStarted({
             body={copy.app.body}
             action={
               // The page's call to action again, as the hero's filled pill.
-              <PillButtonLink to="/backoffice" variant="filled" size="default" ring={false}>
+              <PillButtonLink
+                to={`${origins.app}/backoffice`}
+                reloadDocument
+                variant="filled"
+                size="default"
+                ring={false}
+              >
                 <PillLabel>{copy.app.action}</PillLabel>
                 <PillArrow />
               </PillButtonLink>

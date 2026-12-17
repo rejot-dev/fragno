@@ -46,6 +46,7 @@
       "files": [
         "apps/backoffice/**",
         "apps/bookkeeping/**",
+        "apps/leyway-site/**",
         "packages/design-system/**",
         "packages-private/backoffice-ui/**",
         "packages-private/backoffice-chat/**",

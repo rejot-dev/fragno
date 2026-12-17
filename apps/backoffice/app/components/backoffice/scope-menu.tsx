@@ -1,16 +1,12 @@
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
 import {
   SelectorMenu,
-  SelectorMenuButton,
-  SelectorMenuGroup,
-  SelectorMenuLink,
-  SelectorMenuNote,
-  SelectorMenuOption,
   SelectorMenuPopup,
   SelectorMenuQuickSwitch,
   SelectorMenuTrigger,
   type SelectorMenuTile,
 } from "@leyway/design-system/controls/selector-menu";
+import { ScopeMenuItems } from "@leyway/design-system/controls/workspace-menu-items";
 import type { IconName } from "@leyway/design-system/icon";
 import { SheetOption, SheetSection } from "@leyway/design-system/overlays/sheet";
 import { useLocation } from "react-router";
@@ -169,11 +165,8 @@ export const currentScopeLabel = (
   }
 };
 
-/**
- * What the scope menu's trigger shows for `scope`: the kind of scope over its name, and its tile.
- * The docs draw it too, in pictures of the menu.
- */
-export function scopeMenuTrigger(
+/** What the scope menu's trigger shows for `scope`: the kind of scope over its name, and its tile. */
+function scopeMenuTrigger(
   scope: BackofficeResolvedScope<Organization>,
   me: BackofficeMeData,
   administeredMember: AdministeredMember | null,
@@ -249,11 +242,8 @@ export function BackofficeScopeMenu({
   );
 }
 
-/**
- * The scope menu's groups and its sign-out, as its popup lists them. The docs draw them too, from
- * made-up people, in pictures of the menu.
- */
-export function BackofficeScopeMenuItems({
+/** The scope menu's groups and its sign-out, as its popup lists them. */
+function BackofficeScopeMenuItems({
   me,
   administeredMember,
   currentScope,
@@ -267,69 +257,43 @@ export function BackofficeScopeMenuItems({
   signOut: { onClick: () => void; signingOut: boolean; error: unknown };
 }) {
   const selectedId = scopeOptionId(currentScope);
-  return (
-    <>
-      {scopeMenuGroups(me, administeredMember, selectedId).map((group) => (
-        <SelectorMenuGroup key={group.key} label={group.label}>
-          {group.options.map((option) => {
-            const warmable = warmableScope(option, me, selectedId);
-            const warm = () => {
-              if (warmable) {
+  const groups = scopeMenuGroups(me, administeredMember, selectedId).map((group) => ({
+    key: group.key,
+    label: group.label,
+    options: [
+      ...group.options.map((option) => {
+        const warmable = warmableScope(option, me, selectedId);
+        return {
+          key: option.id,
+          to: scopeSwitchPath(
+            pathname,
+            backofficeRouteScopeFromResolvedScope(option.scope),
+            me.user.id,
+          ),
+          tile: { mark: scopeMark(option.scope), color: scopeColor(option.scope, me, option.id) },
+          label: option.label,
+          description: option.description,
+          current: option.id === selectedId,
+          warm: warmable
+            ? () => {
                 warmScope(warmable);
               }
-            };
-            return (
-              // Pointing at or moving to an option warms it, beyond the ones opening warmed.
-              <span key={option.id} className="contents" onPointerEnter={warm} onFocus={warm}>
-                <SelectorMenuOption
-                  to={scopeSwitchPath(
-                    pathname,
-                    backofficeRouteScopeFromResolvedScope(option.scope),
-                    me.user.id,
-                  )}
-                  tile={{
-                    mark: scopeMark(option.scope),
-                    color: scopeColor(option.scope, me, option.id),
-                  }}
-                  label={option.label}
-                  description={option.description}
-                  badge={null}
-                  current={option.id === selectedId}
-                />
-              </span>
-            );
-          })}
-          {group.shortcuts.map((shortcut) => (
-            <SelectorMenuOption
-              key={shortcut.key}
-              to={shortcut.to}
-              tile={shortcut.tile}
-              label={shortcut.label}
-              description={shortcut.description}
-              badge={null}
-              current={false}
-            />
-          ))}
-          {group.more ? (
-            <SelectorMenuLink to={group.more.to} icon="layers">
-              {group.more.label}
-            </SelectorMenuLink>
-          ) : null}
-        </SelectorMenuGroup>
-      ))}
-      {/* Signing out leaves every scope, so it closes the list of them. */}
-      <SelectorMenuGroup label={null}>
-        <SelectorMenuButton icon="log-out" disabled={signOut.signingOut} onClick={signOut.onClick}>
-          {signOut.signingOut ? "Signing out…" : "Sign out"}
-        </SelectorMenuButton>
-        {signOut.error ? (
-          <SelectorMenuNote tone="error">
-            {signOut.error instanceof Error ? signOut.error.message : "Unable to sign out."}
-          </SelectorMenuNote>
-        ) : null}
-      </SelectorMenuGroup>
-    </>
-  );
+            : null,
+        };
+      }),
+      ...group.shortcuts.map((shortcut) => ({
+        key: shortcut.key,
+        to: shortcut.to,
+        tile: shortcut.tile,
+        label: shortcut.label,
+        description: shortcut.description,
+        current: false,
+        warm: null,
+      })),
+    ],
+    more: group.more,
+  }));
+  return <ScopeMenuItems groups={groups} signOut={signOut} />;
 }
 
 /** The user's own workspace one click from any other, beside the scope menu, which already shows it

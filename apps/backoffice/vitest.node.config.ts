@@ -4,13 +4,11 @@ import { defineProject } from "vitest/config";
 
 import { globModuleCache } from "@fragno-private/vitest-config";
 
-import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 import { docsVitestResolveConfig, marketplaceStylesheetsVitestCss } from "./vitest.shared";
 
 export default defineProject({
-  // Projects do not inherit the root config's plugins, so this one adds the base config's own, and
-  // the docs' MDX, which the sitemap reaches through the docs' pages.
-  plugins: [globModuleCache(), docsMdxPlugin()],
+  // Projects do not inherit the root config's plugins, so this one adds the base config's own.
+  plugins: [globModuleCache()],
   resolve: {
     alias: [
       ...docsVitestResolveConfig.alias,

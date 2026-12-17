@@ -4,6 +4,7 @@ import { cn } from "../../cn";
 import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
+import { useAppOrigins } from "../layout/app-origins";
 import {
   LANDING_SECTION_INTRO_CLASS_NAME,
   LANDING_SECTION_TITLE_CLASS_NAME,
@@ -122,6 +123,7 @@ const COPY: Record<
  */
 export function LandingPricing() {
   const copy = COPY[useLocale()];
+  const origins = useAppOrigins();
   return (
     <section aria-labelledby="landing-pricing" className="text-(--bo-fg)">
       <LandingColumn>
@@ -142,7 +144,8 @@ export function LandingPricing() {
             featured={false}
             action={
               <PillButtonLink
-                to="/backoffice/sign-up"
+                to={`${origins.app}/backoffice/sign-up`}
+                reloadDocument
                 variant="outlined"
                 size="default"
                 ring={true}

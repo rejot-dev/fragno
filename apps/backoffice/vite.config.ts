@@ -10,12 +10,15 @@ import type { EnvironmentOptions, Plugin, PreviewServer, ViteDevServer } from "v
 import devtoolsJson from "vite-plugin-devtools-json";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { backofficeDevServerPort, backofficeInspectorPort } from "@fragno-private/dev-server-port";
+import {
+  backofficeDevServerPort,
+  backofficeInspectorPort,
+  leywaySiteDevServerPort,
+} from "@fragno-private/dev-server-port";
 import tailwindcss from "@tailwindcss/vite";
 
 import { withLocalModelSecrets } from "./scripts/local-model-secrets.mjs";
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";
-import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
 // Warm the public Worker entry during dev-server boot instead of on the first SSR request.
 const workerWarmupFiles = ["./workers/app.ts"];
@@ -310,6 +313,14 @@ export default defineConfig(({ command }) => {
     envDir: isDevServer ? undefined : false,
     define: {
       "import.meta.env.BACKOFFICE_TARGET": JSON.stringify("cloudflare"),
+      // Links to Leyway's site, which builds reach on Backoffice's own domain.
+      ...(isDevServer
+        ? {
+            "import.meta.env.LEYWAY_SITE_DEV_ORIGIN": JSON.stringify(
+              `http://127.0.0.1:${leywaySiteDevServerPort(__dirname)}`,
+            ),
+          }
+        : {}),
     },
     resolve: {
       tsconfigPaths: true,
@@ -345,7 +356,6 @@ export default defineConfig(({ command }) => {
         inspectorPort: isDevServer ? backofficeInspectorPort(__dirname) : false,
       }),
       tailwindcss(),
-      docsMdxPlugin(),
       reactRouter(),
       devtoolsJson(),
       emitWaSqliteWasmAssetPlugin(),
