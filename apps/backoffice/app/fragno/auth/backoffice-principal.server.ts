@@ -77,6 +77,16 @@ export function routerContextIdentities(
   };
 }
 
+/**
+ * Whether a WebSocket upgrade comes from another origin's page. Browsers send a site's cookies
+ * with upgrades from any of its origins, and no CORS check guards a WebSocket, so the sockets
+ * Backoffice authorizes by cookie refuse them. Clients that send no origin are no browsers.
+ */
+export function isCrossOriginWebSocket(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  return origin !== null && origin !== new URL(request.url).origin;
+}
+
 export const requireBackofficeContext = async (
   request: Request,
   routerContext: Readonly<RouterContextProvider>,

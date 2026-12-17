@@ -10,7 +10,10 @@ import {
   backofficeExecutionScopeRestriction,
   type BackofficeExecutionContext,
 } from "@/backoffice-runtime/context";
-import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import {
+  isCrossOriginWebSocket,
+  requireBackofficeContext,
+} from "@/fragno/auth/backoffice-principal.server";
 import {
   piAgentViewSocketRequest,
   type PiAgentCompactionStatus,
@@ -142,6 +145,9 @@ export async function openPiAgentViewSocket(
   // The agent upgrades whatever it is handed, so a plain GET must not reach it.
   if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
     return new Response("The agent's view is a WebSocket; request an upgrade.", { status: 426 });
+  }
+  if (isCrossOriginWebSocket(request)) {
+    return new Response("The agent's view opens only from Backoffice's pages.", { status: 403 });
   }
   const execution = await requireBackofficeContext(request, context, scope);
   const { runtime } = context.get(BackofficeWorkerContext);
