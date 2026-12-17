@@ -13,6 +13,7 @@ import {
   createReson8AccessTokenStore,
   createReson8MicrophoneCapture,
   createReson8RealtimeSessionStore,
+  openReson8RealtimeSocketWithToken,
   createReson8RealtimeTranscriberStore,
 } from "./client";
 
@@ -216,12 +217,14 @@ describe("reson8 client helpers", () => {
         include_interim: true,
         include_words: true,
       },
-      ensureToken: async () => token("access_123"),
+      openSocket: openReson8RealtimeSocketWithToken({
+        ensureToken: async () => token("access_123"),
+      }),
       createWebSocket,
     });
 
     const connectPromise = store.connect();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const socket = FakeWebSocket.instances[0];
     if (!socket) {
       throw new Error("Expected a fake websocket instance.");
@@ -283,6 +286,9 @@ describe("reson8 client helpers", () => {
         query: { include_interim: true },
       },
       accessTokenStore: accessToken,
+      openSocket: openReson8RealtimeSocketWithToken({
+        ensureToken: (options) => accessToken.ensureToken(options),
+      }),
       createWebSocket: ((url, protocols) =>
         new FakeWebSocket(url, protocols)) satisfies CreateReson8WebSocket,
       getUserMedia: (async () => stream) satisfies GetReson8UserMedia,
@@ -331,6 +337,9 @@ describe("reson8 client helpers", () => {
         },
         accessTokenStore: createReson8AccessTokenStore({
           requestToken: async () => token("transcriber_token"),
+        }),
+        openSocket: openReson8RealtimeSocketWithToken({
+          ensureToken: async () => token("transcriber_token"),
         }),
         createWebSocket: ((url, protocols) =>
           new FakeWebSocket(url, protocols)) satisfies CreateReson8WebSocket,
@@ -382,6 +391,9 @@ describe("reson8 client helpers", () => {
       },
       accessTokenStore: createReson8AccessTokenStore({
         requestToken: async () => token("transcriber_token"),
+      }),
+      openSocket: openReson8RealtimeSocketWithToken({
+        ensureToken: async () => token("transcriber_token"),
       }),
       createWebSocket: ((url, protocols) =>
         new FakeWebSocket(url, protocols)) satisfies CreateReson8WebSocket,

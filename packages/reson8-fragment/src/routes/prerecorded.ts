@@ -10,6 +10,7 @@ export type Reson8BinaryBody = ArrayBuffer | ArrayBufferView | Blob | ReadableSt
 export const reson8BinaryBodySchema = z.custom<Reson8BinaryBody>();
 
 export const reson8PrerecordedQueryParameterNames = [
+  "model",
   "encoding",
   "sample_rate",
   "channels",
@@ -20,6 +21,7 @@ export const reson8PrerecordedQueryParameterNames = [
 ] as const;
 
 export type Reson8PrerecordedQuery = {
+  model?: string;
   encoding?: "auto" | "pcm_s16le";
   sample_rate?: number;
   channels?: number;
@@ -84,10 +86,12 @@ const parsePrerecordedQuery = (
     const includeWords = query.get("include_words");
     const includeConfidence = query.get("include_confidence");
     const customModelId = query.get("custom_model_id");
+    const model = query.get("model");
 
     return {
       success: true,
       data: {
+        model: model ?? undefined,
         encoding,
         sample_rate: sampleRate ? parsePositiveInteger(sampleRate, "sample_rate") : undefined,
         channels: channels ? parsePositiveInteger(channels, "channels") : undefined,

@@ -26,8 +26,10 @@ import {
 import {
   buildReson8RealtimeUrl,
   createReson8RealtimeSessionStore,
+  openReson8RealtimeSocketWithToken,
   type CreateReson8RealtimeSessionStoreArgs,
   type CreateReson8WebSocket,
+  type Reson8OpenRealtimeSocket,
   type Reson8RealtimeCloseEvent,
   type Reson8RealtimeConnectionState,
   type Reson8RealtimeFlushConfirmation,
@@ -50,6 +52,11 @@ const routes = [reson8RoutesFactory] as const;
 
 export type Reson8FragmentClientConfig = FragnoPublicClientConfig & {
   realtimeBaseUrl?: string;
+  /**
+   * Where realtime sessions connect instead of Reson8 with a token from the fragment's
+   * `/auth/token`: a relay that holds the credentials, such as one that bills the audio.
+   */
+  openRealtimeSocket?: Reson8OpenRealtimeSocket;
   tokenRefreshBufferMs?: number;
   now?: () => number;
   createWebSocket?: CreateReson8WebSocket;
@@ -73,6 +80,12 @@ export function createReson8FragmentClients(config: Reson8FragmentClientConfig =
     now: config.now,
     refreshBufferMs: config.tokenRefreshBufferMs,
   } satisfies CreateReson8AccessTokenStoreOptions);
+  const openSocket =
+    config.openRealtimeSocket ??
+    openReson8RealtimeSocketWithToken({
+      ensureToken: (options) => accessTokenStore.ensureToken(options),
+      realtimeBaseUrl: config.realtimeBaseUrl,
+    });
 
   return {
     useRequestToken,
@@ -91,17 +104,16 @@ export function createReson8FragmentClients(config: Reson8FragmentClientConfig =
       createReson8RealtimeSessionStore({
         query: args.query,
         autoConnect: args.autoConnect,
-        ensureToken: (options) => accessTokenStore.ensureToken(options),
+        openSocket,
         createWebSocket: config.createWebSocket,
-        realtimeBaseUrl: config.realtimeBaseUrl,
       }),
     ),
     useRealtimeTranscriber: builder.createStore((args: CreateReson8RealtimeTranscriberArgs = {}) =>
       createReson8RealtimeTranscriberStore({
         args,
         accessTokenStore,
+        openSocket,
         createWebSocket: config.createWebSocket,
-        realtimeBaseUrl: config.realtimeBaseUrl,
         getUserMedia: config.getUserMedia,
         createAudioContext: config.createAudioContext,
       } satisfies CreateReson8RealtimeTranscriberOptions),
@@ -111,6 +123,7 @@ export function createReson8FragmentClients(config: Reson8FragmentClientConfig =
 
 export {
   buildReson8RealtimeUrl,
+  openReson8RealtimeSocketWithToken,
   createReson8AccessTokenStore,
   createReson8MicrophoneCapture,
   createReson8RealtimeSessionStore,
@@ -134,6 +147,7 @@ export type {
   Reson8MediaStreamTrackLike,
   Reson8MicrophoneCapture,
   Reson8MicrophonePermissionState,
+  Reson8OpenRealtimeSocket,
   Reson8RealtimeCloseEvent,
   Reson8RealtimeConnectionState,
   Reson8RealtimeFlushConfirmation,
