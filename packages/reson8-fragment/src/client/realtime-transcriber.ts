@@ -154,6 +154,11 @@ export class Reson8RealtimeTranscriberStore {
     "createWebSocket" | "openSocket"
   >;
   readonly #recordAudio: boolean = false;
+  /**
+   * Counts starts, and the stops and disconnects that cancel them: a start that finds the count
+   * moved on while it waited for the microphone or the socket was cancelled, and sends nothing.
+   */
+  #startGeneration = 0;
   #recordedChunks: Uint8Array[] = [];
   #recordedAudioSampleRate: number | null = null;
   #recordedAudioChannels: number | null = null;
@@ -298,6 +303,8 @@ export class Reson8RealtimeTranscriberStore {
     }
 
     this.starting.set(true);
+    const generation = ++this.#startGeneration;
+    const cancelled = () => generation !== this.#startGeneration;
     const bufferedChunks: Uint8Array[] = [];
     this.#prepareRecordedAudioCapture();
 
@@ -307,6 +314,9 @@ export class Reson8RealtimeTranscriberStore {
         bufferSize: this.#microphoneConfig.bufferSize,
         constraints: this.#microphoneConfig.constraints,
         onAudioChunk: (chunk) => {
+          if (cancelled()) {
+            return;
+          }
           if (this.#recordAudio) {
             this.#recordedChunks.push(new Uint8Array(chunk));
           }
@@ -319,6 +329,13 @@ export class Reson8RealtimeTranscriberStore {
           bufferedChunks.push(chunk);
         },
       });
+
+      // Stopped while the browser asked for the microphone, which it has now started.
+      if (cancelled()) {
+        logReson8Transcriber("start() cancelled once the microphone started.");
+        await this.#stopMicrophoneAndFinalizeRecording();
+        return;
+      }
 
       this.#recordedAudioSampleRate = microphone.sampleRate;
       this.#recordedAudioChannels = microphone.channels;
@@ -333,6 +350,12 @@ export class Reson8RealtimeTranscriberStore {
         forceRefreshToken: options.forceRefreshToken,
         sampleRate: microphone.sampleRate,
       });
+
+      if (cancelled()) {
+        logReson8Transcriber("start() cancelled once the session connected.");
+        session.disconnect(1000, "Cancelled");
+        return;
+      }
 
       logReson8Transcriber("Realtime session connected from transcriber.", {
         bufferedChunkCount: bufferedChunks.length,
@@ -367,6 +390,7 @@ export class Reson8RealtimeTranscriberStore {
       flush: options.flush !== false,
       connectionState: this.connectionState.get(),
     });
+    this.#startGeneration++;
     await this.#stopMicrophoneAndFinalizeRecording();
 
     if (options.flush !== false && this.#session && this.connectionState.get() === "open") {
@@ -382,6 +406,7 @@ export class Reson8RealtimeTranscriberStore {
       reason,
       connectionState: this.connectionState.get(),
     });
+    this.#startGeneration++;
     await this.#stopMicrophoneAndFinalizeRecording();
     this.#session?.disconnect(code, reason);
   }

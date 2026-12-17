@@ -257,6 +257,11 @@ export class Reson8RealtimeSessionStore {
   readonly #createWebSocket: CreateReson8WebSocket;
   #socket: Reson8WebSocketLike | null = null;
   #connectPromise: Promise<void> | null = null;
+  /**
+   * Counts disconnects, so a connect that finds the count moved on while it resolved the socket's
+   * URL, such as a relay's ticket, opens nothing: there is no socket yet to close.
+   */
+  #disconnects = 0;
 
   constructor(options: CreateReson8RealtimeSessionStoreOptions) {
     this.query = options.query ?? {};
@@ -306,6 +311,7 @@ export class Reson8RealtimeSessionStore {
   }
 
   disconnect(code = 1000, reason = "Normal Closure") {
+    this.#disconnects++;
     logReson8Realtime("disconnect() called.", {
       code,
       reason,
@@ -373,6 +379,7 @@ export class Reson8RealtimeSessionStore {
       query: this.query,
     });
 
+    const disconnects = this.#disconnects;
     let target: { url: string; protocols: string[] };
     try {
       target = await this.#resolveSocket(this.query, { forceRefreshToken });
@@ -385,6 +392,12 @@ export class Reson8RealtimeSessionStore {
       });
       console.error("[reson8/realtime] Failed to resolve the realtime socket.", error);
       throw error;
+    }
+
+    if (disconnects !== this.#disconnects) {
+      logReson8Realtime("Disconnected while resolving the socket; not opening it.");
+      this.connectionState.set("closed");
+      return;
     }
 
     const { url, protocols } = target;

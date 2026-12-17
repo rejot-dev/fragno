@@ -317,6 +317,70 @@ describe("reson8 client helpers", () => {
     assert(stream.track.stopped);
   });
 
+  test("createReson8RealtimeTranscriberStore sends nothing when disconnected while the microphone starts", async () => {
+    FakeWebSocket.instances = [];
+    const stream = new FakeMediaStream();
+    let grantMicrophone: (stream: FakeMediaStream) => void = () => {};
+    const transcriber = createReson8RealtimeTranscriberStore({
+      accessTokenStore: createReson8AccessTokenStore({
+        requestToken: async () => token("transcriber_token"),
+      }),
+      openSocket: openReson8RealtimeSocketWithToken({
+        ensureToken: async () => token("transcriber_token"),
+      }),
+      createWebSocket: ((url, protocols) =>
+        new FakeWebSocket(url, protocols)) satisfies CreateReson8WebSocket,
+      getUserMedia: (() =>
+        new Promise<FakeMediaStream>((resolve) => {
+          grantMicrophone = resolve;
+        })) satisfies GetReson8UserMedia,
+      createAudioContext: (() => new FakeAudioContext(16_000)) satisfies CreateReson8AudioContext,
+    });
+
+    const started = transcriber.start();
+    await transcriber.disconnect();
+    grantMicrophone(stream);
+    await started;
+
+    // The microphone the browser granted afterwards is released, and no socket is opened.
+    assert(stream.track.stopped);
+    assert(!transcriber.microphoneCapturing.get());
+    expect(FakeWebSocket.instances).toEqual([]);
+  });
+
+  test("createReson8RealtimeTranscriberStore opens no socket when disconnected while its URL resolves", async () => {
+    FakeWebSocket.instances = [];
+    let resolveTarget: (target: { url: string; protocols: string[] }) => void = () => {};
+    let resolving: () => void = () => {};
+    const targetRequested = new Promise<void>((resolve) => {
+      resolving = resolve;
+    });
+    const transcriber = createReson8RealtimeTranscriberStore({
+      accessTokenStore: createReson8AccessTokenStore({
+        requestToken: async () => token("transcriber_token"),
+      }),
+      // A relay whose ticket is still on its way.
+      openSocket: () =>
+        new Promise((resolve) => {
+          resolveTarget = resolve;
+          resolving();
+        }),
+      createWebSocket: ((url, protocols) =>
+        new FakeWebSocket(url, protocols)) satisfies CreateReson8WebSocket,
+      getUserMedia: (async () => new FakeMediaStream()) satisfies GetReson8UserMedia,
+      createAudioContext: (() => new FakeAudioContext(16_000)) satisfies CreateReson8AudioContext,
+    });
+
+    const started = transcriber.start();
+    await targetRequested;
+    await transcriber.disconnect();
+    resolveTarget({ url: "wss://relay.example/stream?ticket=secret", protocols: [] });
+    await started;
+
+    expect(FakeWebSocket.instances).toEqual([]);
+    assert(!transcriber.microphoneCapturing.get());
+  });
+
   test("createReson8RealtimeTranscriberStore can export a local wav recording after stop", async () => {
     FakeWebSocket.instances = [];
 
