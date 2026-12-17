@@ -49,6 +49,9 @@ leyway download org:acme /workspace/reports/report.pdf ./report.pdf
 leyway download org:acme /static/SYSTEM.md ./SYSTEM.md
 ```
 
+`leyway docs` lists the pages of the Leyway docs and `leyway docs <page>` prints one as markdown.
+`--lang nl` selects Dutch. The docs are public, so these commands need no sign-in.
+
 `leyway login` waits for approval of the sign-in it requests. To ask for approval in one process and
 wait in another, as an agent that shows the URL in chat does, run `leyway login --start`, then
 `leyway login --wait`; running `--wait` again resumes the same approval.

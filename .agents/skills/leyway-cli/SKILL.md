@@ -4,7 +4,7 @@ description:
   Run programs, shell commands, and file operations in a live Backoffice scope with the `leyway`
   CLI. Use when developing Backoffice and trying a change on the local dev server (codemode, `state`
   providers, workflows, `/static` skills), or when inspecting or changing a scope's files, programs,
-  or Automations stream, locally or on Leyway Cloud.
+  or Automations stream, locally or on Leyway Cloud, or when reading Leyway's product docs.
 ---
 
 # Operate on a Backoffice scope
@@ -51,3 +51,9 @@ reference for the runtime; where it says `codemode`, run `leyway exec`.
 - **Quick looks**: `pnpm -w -s leyway bash <scope> 'grep -rn invoice /workspace | head'` runs a
   shell over the same filesystem.
 - **Transfers**: `upload` writes only under `/workspace`; `download` also reads `/static`.
+
+## Read the docs
+
+The product docs, the pages at leyway.com/docs, are public: they take no scope and no sign-in.
+`pnpm -w -s leyway docs` lists their pages and `pnpm -w -s leyway docs <page>` prints one as
+markdown. Add `--base-url https://leyway.com` for the published docs rather than this worktree's.

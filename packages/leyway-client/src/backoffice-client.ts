@@ -18,6 +18,7 @@ import {
   mapBackofficeScopeNames,
   parseBackofficeScopeSegment,
 } from "@leyway/api/v0/shared/scope";
+import { z } from "zod";
 
 import { backofficeDevServerPorts } from "@fragno-private/dev-server-port";
 
@@ -1106,4 +1107,44 @@ export async function executeBackofficeBash(options: {
     },
   );
   return await assertOk(response, "Bash execution");
+}
+
+const docsIndexSchema = z.object({
+  sections: z.array(
+    z.object({
+      title: z.string(),
+      pages: z.array(z.object({ slug: z.string(), title: z.string(), description: z.string() })),
+    }),
+  ),
+});
+
+export type BackofficeDocsSection = z.infer<typeof docsIndexSchema>["sections"][number];
+
+/** The Leyway docs' pages in `language`, in the order the docs list them. The docs are public. */
+export async function listBackofficeDocs(options: {
+  baseUrl: string;
+  language: string;
+}): Promise<BackofficeDocsSection[]> {
+  const response = await fetchBackofficeWithoutRedirect(
+    `${options.baseUrl}/${encodeURIComponent(options.language)}/docs.json`,
+    {},
+  );
+  const body = await assertOk(response, `List the '${options.language}' docs`);
+  return docsIndexSchema.parse(body).sections;
+}
+
+/** One page of the Leyway docs in `language`, as markdown. */
+export async function fetchBackofficeDocsPage(options: {
+  baseUrl: string;
+  language: string;
+  slug: string;
+}): Promise<string> {
+  const response = await fetchBackofficeWithoutRedirect(
+    `${options.baseUrl}/${encodeURIComponent(options.language)}/docs/${encodeURIComponent(options.slug)}.md`,
+    {},
+  );
+  if (!response.ok) {
+    await assertOk(response, `Fetch the '${options.language}' docs page '${options.slug}'`);
+  }
+  return await response.text();
 }
