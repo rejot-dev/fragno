@@ -1,5 +1,6 @@
 import { codemodeLogLineSchema } from "@fragno-dev/codemode/runtime-api";
 import { codemodeCallsSchema } from "@leyway/api/v0/pi";
+import { type Locale, LOCALES, localizedPath } from "@leyway/design-system/i18n/locale";
 import { z } from "zod";
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
@@ -16,6 +17,8 @@ import {
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
 import { codemodeCallsDetail } from "@/fragno/pi/extensions/backoffice/codemode-call-details";
 import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
+import { docsPageMarkdown } from "@/routes/docs/docs-markdown.server";
+import { DOCS_SECTIONS } from "@/routes/docs/docs-pages";
 
 import { apiError } from "./api-error";
 
@@ -40,6 +43,20 @@ const codemodeToolDescription = [
   "Use context handles to call tools in another workspace you can access: context.org(organizationId), context.user(userId), and nested in them context.org(organizationId).project(projectId) and .app(appId).",
   "From a script, pass `code` as a String.raw template literal so its backslashes reach the program as written.",
 ].join(" ");
+
+// The docs are for people, so the agent reads them to help a person, not to work in Leyway.
+const docsToolDescription = [
+  "Leyway's docs, written for people learning Leyway.",
+  "Read them to answer the person's questions about Leyway and link them to the right page.",
+  "page null lists the pages; a slug returns one as markdown.",
+].join(" ");
+
+const docsInputSchema = z.strictObject({
+  page: z.string().nullable().describe("A page's slug from the list, or null to list the pages."),
+  language: z
+    .enum(LOCALES)
+    .describe("The docs' language: the person's, when the docs have it; else en."),
+});
 
 export async function serveLeywayMcp(
   request: Request,
@@ -125,6 +142,36 @@ export async function serveLeywayMcp(
           };
         },
       );
+      server.registerTool(
+        "docs",
+        {
+          description: docsToolDescription,
+          inputSchema: docsInputSchema,
+          annotations: { readOnlyHint: true, openWorldHint: false },
+        },
+        async ({ page, language }) => {
+          if (page === null) {
+            return { content: [{ type: "text", text: docsIndex(url.origin, language) }] };
+          }
+          const markdown = await docsPageMarkdown({
+            origin: url.origin,
+            locale: language,
+            slug: page,
+          });
+          if (markdown === null) {
+            return {
+              isError: true,
+              content: [
+                {
+                  type: "text",
+                  text: `The docs have no page '${page}'.\n\n${docsIndex(url.origin, language)}`,
+                },
+              ],
+            };
+          }
+          return { content: [{ type: "text", text: markdown }] };
+        },
+      );
       return server;
     },
     // 2025-11-25 clients such as pi connect with `initialize`; each of their requests is answered on its own.
@@ -133,4 +180,17 @@ export async function serveLeywayMcp(
   const response = await mcp.fetch(request);
   response.headers.set("cache-control", "no-store");
   return response;
+}
+
+/** The docs' pages in `locale` as markdown: each section's pages, with slug, link, and summary. */
+function docsIndex(origin: string, locale: Locale): string {
+  return DOCS_SECTIONS.map((section) =>
+    [
+      `## ${section.title[locale]}`,
+      ...section.pages.map(
+        (page) =>
+          `- \`${page.slug}\`: [${page.title[locale]}](${origin}${localizedPath(locale, `/docs/${page.slug}`)}). ${page.description[locale]}`,
+      ),
+    ].join("\n"),
+  ).join("\n\n");
 }

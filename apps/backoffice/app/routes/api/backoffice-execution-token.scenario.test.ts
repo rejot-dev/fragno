@@ -432,8 +432,28 @@ describe("Backoffice execution token SQLite scenarios", () => {
         const { tools } = await client.listTools();
         assert.deepEqual(
           tools.map(({ name }) => name),
-          ["codemode"],
+          ["codemode", "docs"],
         );
+        // The agent finds the page that answers a person's question, then reads it.
+        const docsIndex = await client.callTool({
+          name: "docs",
+          arguments: { page: null, language: "nl" },
+        });
+        expect(docsIndex).toMatchObject({
+          content: [{ type: "text", text: expect.stringContaining(`${origin}/nl/docs/mcp`) }],
+        });
+        const integrations = z.object({ content: z.tuple([z.object({ text: z.string() })]) }).parse(
+          await client.callTool({
+            name: "docs",
+            arguments: { page: "integrations", language: "nl" },
+          }),
+        ).content[0].text;
+        assert.match(integrations, /^# Integraties\n/u);
+        // A link to a heading on the same page stays on that page.
+        assert.include(integrations, `(${origin}/nl/docs/integrations#je-e-mailadres)`);
+        expect(
+          await client.callTool({ name: "docs", arguments: { page: "nope", language: "en" } }),
+        ).toMatchObject({ isError: true });
         const { resources } = await client.listResources();
         assert.deepEqual(
           resources.map(({ uri }) => uri),
