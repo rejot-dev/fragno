@@ -23,6 +23,7 @@ export {
   createReson8MicrophoneCapture,
   createReson8RealtimeSessionStore,
   createReson8RealtimeTranscriberStore,
+  openReson8RealtimeSocketWithToken,
 } from "./client/client";
 export { reson8FragmentDefinition } from "./definition";
 export {
@@ -50,6 +51,7 @@ export type {
   Reson8MediaStreamTrackLike,
   Reson8MicrophoneCapture,
   Reson8MicrophonePermissionState,
+  Reson8OpenRealtimeSocket,
   Reson8RealtimeCloseEvent,
   Reson8RealtimeConnectionState,
   Reson8RealtimeFlushConfirmation,

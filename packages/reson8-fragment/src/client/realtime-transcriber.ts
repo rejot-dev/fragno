@@ -14,6 +14,7 @@ import {
   type CreateReson8RealtimeSessionStoreOptions,
   type CreateReson8WebSocket,
   type Reson8RealtimeCloseEvent,
+  type Reson8OpenRealtimeSocket,
   type Reson8RealtimeConnectionState,
   type Reson8RealtimeFlushConfirmation,
   type Reson8RealtimeQuery,
@@ -38,8 +39,8 @@ export type CreateReson8RealtimeTranscriberArgs = {
 export type CreateReson8RealtimeTranscriberOptions = {
   args?: CreateReson8RealtimeTranscriberArgs;
   accessTokenStore: Reson8AccessTokenStore;
+  openSocket: Reson8OpenRealtimeSocket;
   createWebSocket?: CreateReson8WebSocket;
-  realtimeBaseUrl?: string;
   getUserMedia?: GetReson8UserMedia;
   createAudioContext?: CreateReson8AudioContext;
 };
@@ -150,7 +151,7 @@ export class Reson8RealtimeTranscriberStore {
   #sessionUnsubscribers: Array<() => void> = [];
   readonly #createSessionOptions: Pick<
     CreateReson8RealtimeSessionStoreOptions,
-    "createWebSocket" | "realtimeBaseUrl"
+    "createWebSocket" | "openSocket"
   >;
   readonly #recordAudio: boolean = false;
   #recordedChunks: Uint8Array[] = [];
@@ -169,7 +170,7 @@ export class Reson8RealtimeTranscriberStore {
     };
     this.#createSessionOptions = {
       createWebSocket: options.createWebSocket,
-      realtimeBaseUrl: options.realtimeBaseUrl,
+      openSocket: options.openSocket,
     };
     this.microphone = createReson8MicrophoneCapture({
       getUserMedia: options.getUserMedia,
@@ -270,7 +271,6 @@ export class Reson8RealtimeTranscriberStore {
           channels: this.#microphoneConfig.channels,
           ...this.#query,
         },
-        ensureToken: (tokenOptions) => this.accessToken.ensureToken(tokenOptions),
         ...this.#createSessionOptions,
       }),
     );

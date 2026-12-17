@@ -26,6 +26,7 @@ const summarizeToken = (token: Reson8AuthToken) => ({
 });
 
 export type Reson8RealtimeQuery = {
+  model?: string;
   encoding?: "auto" | "pcm_s16le";
   sample_rate?: number;
   channels?: number;
@@ -102,12 +103,38 @@ export type CreateReson8RealtimeSessionStoreArgs = {
   autoConnect?: boolean;
 };
 
+/**
+ * Where a realtime session connects for `query`: Reson8 itself with a token, or a relay that holds
+ * the credentials and is opened with a URL alone.
+ */
+export type Reson8OpenRealtimeSocket = (
+  query: Reson8RealtimeQuery,
+  options: { forceRefreshToken: boolean },
+) => Promise<{ url: string; protocols: string[] }>;
+
+/** Connects to Reson8 directly, with a token passed as the WebSocket's sub-protocol. */
+export const openReson8RealtimeSocketWithToken =
+  ({
+    ensureToken,
+    realtimeBaseUrl,
+  }: {
+    ensureToken: (options: { forceRefresh: boolean }) => Promise<Reson8AuthToken>;
+    realtimeBaseUrl?: string;
+  }): Reson8OpenRealtimeSocket =>
+  async (query, { forceRefreshToken }) => {
+    const token = await ensureToken({ forceRefresh: forceRefreshToken });
+    logReson8Realtime("Token resolved for realtime connection.", summarizeToken(token));
+    return {
+      url: buildReson8RealtimeUrl(query, realtimeBaseUrl),
+      protocols: ["bearer", token.access_token],
+    };
+  };
+
 export interface CreateReson8RealtimeSessionStoreOptions {
   query?: Reson8RealtimeQuery;
   autoConnect?: boolean;
-  ensureToken: (options?: { forceRefresh?: boolean }) => Promise<Reson8AuthToken>;
+  openSocket: Reson8OpenRealtimeSocket;
   createWebSocket?: CreateReson8WebSocket;
-  realtimeBaseUrl?: string;
 }
 
 const isTranscript = (message: Reson8RealtimeServerMessage): message is Reson8RealtimeTranscript =>
@@ -226,17 +253,15 @@ export class Reson8RealtimeSessionStore {
 
   readonly query: Reson8RealtimeQuery;
 
-  readonly #ensureToken: CreateReson8RealtimeSessionStoreOptions["ensureToken"];
+  readonly #resolveSocket: Reson8OpenRealtimeSocket;
   readonly #createWebSocket: CreateReson8WebSocket;
-  readonly #realtimeBaseUrl: string;
   #socket: Reson8WebSocketLike | null = null;
   #connectPromise: Promise<void> | null = null;
 
   constructor(options: CreateReson8RealtimeSessionStoreOptions) {
     this.query = options.query ?? {};
-    this.#ensureToken = options.ensureToken;
+    this.#resolveSocket = options.openSocket;
     this.#createWebSocket = options.createWebSocket ?? createDefaultWebSocket();
-    this.#realtimeBaseUrl = options.realtimeBaseUrl ?? DEFAULT_RESON8_REALTIME_BASE_URL;
 
     if (options.autoConnect && typeof window !== "undefined") {
       void this.connect();
@@ -258,7 +283,6 @@ export class Reson8RealtimeSessionStore {
       hasSocket: Boolean(this.#socket),
       readyState: this.#socket?.readyState ?? null,
       query: this.query,
-      realtimeBaseUrl: this.#realtimeBaseUrl,
     });
 
     if (this.#socket?.readyState === OPEN_READY_STATE) {
@@ -347,13 +371,11 @@ export class Reson8RealtimeSessionStore {
     logReson8Realtime("Starting socket setup.", {
       forceRefreshToken,
       query: this.query,
-      realtimeBaseUrl: this.#realtimeBaseUrl,
     });
 
-    let token: Reson8AuthToken;
+    let target: { url: string; protocols: string[] };
     try {
-      token = await this.#ensureToken({ forceRefresh: forceRefreshToken });
-      logReson8Realtime("Token resolved for realtime connection.", summarizeToken(token));
+      target = await this.#resolveSocket(this.query, { forceRefreshToken });
     } catch (error) {
       this.connectionState.set("error");
       this.#appendError({
@@ -361,20 +383,17 @@ export class Reson8RealtimeSessionStore {
         message: error instanceof Error ? error.message : String(error),
         cause: error,
       });
-      console.error("[reson8/realtime] Failed to resolve token for realtime connection.", error);
+      console.error("[reson8/realtime] Failed to resolve the realtime socket.", error);
       throw error;
     }
 
-    const url = buildReson8RealtimeUrl(this.query, this.#realtimeBaseUrl);
+    const { url, protocols } = target;
     this.socketUrl.set(url);
+    // A relay's URL may carry a ticket in its query, which logs must not hold.
+    const loggedUrl = url.split("?")[0];
     this.connectionState.set("connecting");
 
-    const protocols = ["bearer", token.access_token];
-    logReson8Realtime("Opening WebSocket.", {
-      url,
-      protocolsPreview: ["bearer", summarizeToken(token).accessTokenPreview],
-      query: this.query,
-    });
+    logReson8Realtime("Opening WebSocket.", { url: loggedUrl, query: this.query });
 
     const socket = this.#createWebSocket(url, protocols);
     this.#socket = socket;
@@ -410,7 +429,7 @@ export class Reson8RealtimeSessionStore {
         logReson8Realtime("WebSocket error event fired.", {
           readyState: socket.readyState,
           eventType: event.type,
-          url,
+          url: loggedUrl,
         });
         const error = websocketError("Reson8 realtime WebSocket error.", event);
         this.#appendError(error);
@@ -426,7 +445,7 @@ export class Reson8RealtimeSessionStore {
         logReson8Realtime("WebSocket closed.", {
           ...closeEvent,
           settled,
-          url,
+          url: loggedUrl,
         });
         this.closeEvents.set([...this.closeEvents.get(), closeEvent]);
         this.#socket = null;
