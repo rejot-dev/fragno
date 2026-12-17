@@ -59,14 +59,17 @@ const COPY: Record<
 
 /**
  * A "Book a call" pill in the bottom right corner of Leyway's public pages, opening a panel above
- * it the way a chat widget opens: the visitor first picks who to talk to, then books on that person's page. The panel leaves
- * the page usable, and clicking the page doesn't close it, so a visitor reading on keeps a
- * half-filled form. On a phone it fills the screen.
+ * it the way a chat widget opens: the visitor first picks who to talk to, then books on that
+ * person's page. The panel leaves the page usable, and clicking the page doesn't close it, so a
+ * visitor reading on keeps a half-filled form. On a phone it fills the screen.
  */
 export function LandingBookACall() {
   const copy = COPY[useLocale()];
   const [open, setOpen] = useState(false);
   const [person, setPerson] = useState<Person | null>(null);
+  // Every booking page starts loading as the panel first opens, so the one the visitor picks shows
+  // its free times at once.
+  const [opened, setOpened] = useState(false);
   const fullScreen = useFullScreenPanel();
   return (
     <Dialog.Root
@@ -77,6 +80,9 @@ export function LandingBookACall() {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+        if (next) {
+          setOpened(true);
+        }
       }}
     >
       {/* Pinned close in the corner of whichever page shows it, nearer than the page's column, as
@@ -104,9 +110,9 @@ export function LandingBookACall() {
           </Dialog.Trigger>
         </div>
       </div>
-      {/* Kept mounted once someone is chosen, so their page keeps the visitor's place when they
-          close the panel and open it again. */}
-      <Dialog.Portal keepMounted={person !== null}>
+      {/* Kept mounted from the first opening on, so the booking pages keep loading, and keep the
+          visitor's place, while the panel is closed. */}
+      <Dialog.Portal keepMounted={opened}>
         <Dialog.Popup
           data-backoffice-root
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--bo-panel)] text-[var(--bo-fg)] transition-[opacity,translate] duration-200 ease-out outline-none data-[ending-style]:translate-y-space-200 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-space-200 data-[starting-style]:opacity-0 sm:inset-auto sm:right-space-300 sm:bottom-space-300 sm:h-[min(44rem,calc(100dvh-var(--spacing-space-800)))] sm:w-[26rem] sm:rounded-2xl sm:border sm:border-[var(--bo-border)] sm:shadow-[0_1.5rem_4rem_rgb(17_24_39/0.24)] [&[hidden]]:hidden"
@@ -118,13 +124,18 @@ export function LandingBookACall() {
               }}
             />
           ) : (
-            <Booking
+            <BookingHeader
               person={person}
               onBack={() => {
                 setPerson(null);
               }}
             />
           )}
+          {opened
+            ? (Object.keys(PEOPLE) as Person[]).map((each) => (
+                <BookingFrame key={each} person={each} shown={each === person} />
+              ))
+            : null}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -194,34 +205,39 @@ function PersonChoice({ onChoose }: { onChoose: (person: Person) => void }) {
   );
 }
 
-/** The chosen person's booking page, under a bar that leads back to the choice. */
-function Booking({ person, onBack }: { person: Person; onBack: () => void }) {
+/** The bar above the chosen person's booking page, leading back to the choice. */
+function BookingHeader({ person, onBack }: { person: Person; onBack: () => void }) {
+  const copy = COPY[useLocale()];
+  return (
+    <PanelHeader
+      leading={
+        <>
+          <IconButton label={copy.back} onClick={onBack}>
+            <Icon name="chevron-left" className="size-4" />
+          </IconButton>
+          <Portrait person={person} className="size-10" />
+        </>
+      }
+      title={PEOPLE[person].name}
+      subtitle={`${copy.roles[person]} · Google Meet`}
+      actions={<CloseButton />}
+    />
+  );
+}
+
+/** A person's booking page, loading out of sight until the visitor picks them. */
+function BookingFrame({ person, shown }: { person: Person; shown: boolean }) {
   const copy = COPY[useLocale()];
   const { name, bookingUrl } = PEOPLE[person];
   return (
-    <>
-      <PanelHeader
-        leading={
-          <>
-            <IconButton label={copy.back} onClick={onBack}>
-              <Icon name="chevron-left" className="size-4" />
-            </IconButton>
-            <Portrait person={person} className="size-10" />
-          </>
-        }
-        title={name}
-        subtitle={`${copy.roles[person]} · Google Meet`}
-        actions={<CloseButton />}
-      />
-      {/* What the booking page needs and no more: its scripts, requests to its own origin, its
-          form, and the Meet link in a tab of its own; never navigating this page. */}
-      <iframe
-        src={bookingUrl}
-        title={copy.callWith(name)}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-        className="w-full flex-1 border-0"
-      />
-    </>
+    // What the booking page needs and no more: its scripts, requests to its own origin, its form,
+    // and the Meet link in a tab of its own; never navigating this page.
+    <iframe
+      src={bookingUrl}
+      title={copy.callWith(name)}
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+      className={shown ? "w-full flex-1 border-0" : "hidden"}
+    />
   );
 }
 
