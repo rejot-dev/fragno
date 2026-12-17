@@ -1,31 +1,12 @@
-/* Scrolling hands the hero over to the product: its content, the copy and the connections
-   carousel, folds back on its bottom edge until it lies nearly flat, faster and faster, and fades,
-   while its background stays.
-   All of it follows the scroll position; without scroll-driven animations, everything stays put. */
+/* Scrolling hands the hero over to the product: its copy fades, faster and faster, while its
+   background stays.
+   It follows the scroll position; without scroll-driven animations, the copy stays put. */
 @supports (animation-timeline: scroll()) {
-  .landing-hero-fold {
-    transform-origin: 50% 100%;
-    /* Starts gently and accelerates, like something tipping over. */
-    animation: landing-hero-fold cubic-bezier(0.6, 0, 1, 0.5) both;
-    animation-timeline: scroll(root);
-    animation-range: 0 60vh;
-  }
-
-  /* Fades with the fold, so the copy stays readable while it tips back. */
   .landing-hero-copy {
+    /* Starts gently and accelerates. */
     animation: landing-hero-copy-fade cubic-bezier(0.6, 0, 1, 0.5) both;
     animation-timeline: scroll(root);
     animation-range: 0 60vh;
-  }
-}
-
-/* The perspective is part of the transform, so the content folds in its own 3D space. */
-@keyframes landing-hero-fold {
-  from {
-    transform: perspective(1200px) rotateX(0deg);
-  }
-  to {
-    transform: perspective(1200px) rotateX(85deg);
   }
 }
 
@@ -36,7 +17,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-hero-fold,
   .landing-hero-copy {
     animation: none;
   }

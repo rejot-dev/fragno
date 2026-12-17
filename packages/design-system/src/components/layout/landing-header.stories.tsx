@@ -6,7 +6,7 @@ import { StandalonePageAccount } from "./standalone-page";
 
 export default { title: "Layout/Landing header", parameters: { frame: "page" } };
 
-// Enough page under the header to scroll it, so it shows its sticky, scrolled look.
+// Enough page under the header to scroll it, so the header can be seen staying put.
 function LightPage({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[200vh] bg-white">

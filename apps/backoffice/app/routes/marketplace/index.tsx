@@ -19,8 +19,7 @@ import {
   LANDING_SECTION_INTRO_CLASS_NAME,
   LANDING_SECTION_TITLE_CLASS_NAME,
 } from "@leyway/design-system/landing/landing-section";
-import { LandingColumnLines, LandingHeader } from "@leyway/design-system/layout/landing-header";
-import { useScrolled } from "@leyway/design-system/layout/use-scrolled";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { Form, Link } from "react-router";
 
 import { MarketplaceListingCard } from "@/components/marketplace/listing-card";
@@ -158,7 +157,6 @@ export function meta({ params }: Route.MetaArgs) {
 
 export default function PublicMarketplace({ loaderData }: Route.ComponentProps) {
   const query = loaderData.kind === "search" ? loaderData.query : "";
-  const scrolled = useScrolled();
   const copy = COPY[useLocale()];
 
   return (
@@ -174,7 +172,6 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
           grainy film, running up behind the header and padded back down by its height and border,
           with the copy in white. */}
         <section
-          data-scrolled={scrolled || undefined}
           data-landing-dark
           className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
         >
@@ -231,7 +228,6 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
               </PillButton>
             </Form>
           </div>
-          <LandingColumnLines />
         </section>
 
         <div className="mx-auto w-full max-w-landing flex-1 px-space-300 pt-space-600 pb-space-800 sm:px-space-300 sm:pt-space-800 sm:pb-space-1200 lg:px-space-500">

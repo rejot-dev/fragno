@@ -11,8 +11,7 @@ import { LandingHeroCopy } from "@leyway/design-system/landing/hero-copy";
 import { LandingHeroDawn, LandingHeroRange } from "@leyway/design-system/landing/hero-range";
 import { LandingHomeSections } from "@leyway/design-system/landing/home";
 import { LANDING_GRID_CLASS_NAME } from "@leyway/design-system/landing/landing-section";
-import { LandingColumnLines, LandingHeader } from "@leyway/design-system/layout/landing-header";
-import { useScrolled } from "@leyway/design-system/layout/use-scrolled";
+import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { lazy, Suspense } from "react";
 
 import type { Route } from "./+types/index";
@@ -151,7 +150,6 @@ function DashboardDemoLoading() {
 }
 
 export default function LandingPage() {
-  const scrolled = useScrolled();
   const copy = COPY[useLocale()];
 
   return (
@@ -168,7 +166,6 @@ export default function LandingPage() {
           everyone. It runs up behind the header, the header's height and its border, and is padded
           back down by the same, so the header blurs it from the top of the page. */}
         <section
-          data-scrolled={scrolled || undefined}
           data-landing-dark
           className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
         >
@@ -182,7 +179,7 @@ export default function LandingPage() {
             space between the copy and the pill. Phones show no preview, so nothing overlaps; they
             add space-400 above and below the copy instead, so the hero stays tall. */}
           <div className="mx-auto flex w-full max-w-landing items-center px-page pt-[calc(3.625rem+var(--spacing-space-400))] pb-[calc(var(--spacing-section)+var(--spacing-space-300)*2+var(--spacing-space-400))] sm:min-h-[min(920px,calc(100svh-1rem))] sm:pt-[5.25rem] sm:pb-[calc(var(--spacing)*36+var(--spacing-section)+var(--spacing-space-300)*2)] lg:min-h-0 lg:pt-[11.375rem] lg:pb-[calc(var(--spacing)*44+var(--spacing-section)+var(--spacing-space-300)*2)]">
-            <div className="landing-hero-fold relative min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
               <div className="landing-hero-copy relative z-10 text-center lg:text-left">
                 <LandingHeroCopy headline={copy.headline} lede={copy.lede} />
                 {/* From lg up, laid on the header's columns like its lines. The button starts on
@@ -207,8 +204,6 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
-          {/* Over the connections, under the copy. */}
-          <LandingColumnLines />
           <HeroPeel />
         </section>
 
