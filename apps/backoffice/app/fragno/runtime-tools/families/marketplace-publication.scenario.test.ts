@@ -40,11 +40,11 @@ import { marketplacePackagePublishRequestSchema } from "@/fragno/marketplace/pac
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import { sha256Hex } from "@/lib/crypto";
+import { loader as publicListingMediaLoader } from "@/routes/api/site-marketplace-listing-media";
 import {
   fetchPublishedMarketplacePackageFile,
   loadPublishedMarketplacePackageExplorer,
 } from "@/routes/backoffice/marketplace/package-files.server";
-import { loader as publicListingMediaLoader } from "@/routes/marketplace/listing-media";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { ApiObject } from "../../../../workers/api-object";
@@ -205,21 +205,20 @@ function packageFile(
   });
 }
 
-/** Fetches a listing's picture from the public Marketplace, as a visitor's browser does. */
+/** Fetches a listing's picture for Leyway's public Marketplace, as a visitor's browser does. */
 async function publicListingMedia(
   ctx: BackofficeScenarioContext,
   { version, path }: { version: string; path: string },
 ): Promise<Response> {
   const url = new URL(
-    `https://backoffice.test/en/marketplace/@ada-labs/durable-package/media/${version}/${path}`,
+    `https://backoffice.test/api/site/marketplace/@ada-labs/durable-package/media/${version}/${path}`,
   );
   const request = new Request(url);
   return await publicListingMediaLoader({
     request,
     url,
-    pattern: "/:lang/marketplace/:publisher/:packageSlug/media/:version/*",
+    pattern: "/api/site/marketplace/:publisher/:packageSlug/media/:version/*",
     params: {
-      lang: "en",
       publisher: "@ada-labs",
       packageSlug: "durable-package",
       version,

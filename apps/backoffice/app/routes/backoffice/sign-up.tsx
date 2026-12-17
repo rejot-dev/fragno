@@ -9,6 +9,7 @@ import {
   PillLabel,
 } from "@leyway/design-system/controls/pill-button";
 import { type Locale, LocaleProvider, useLocale } from "@leyway/design-system/i18n/locale";
+import { requestLocale } from "@leyway/design-system/i18n/request-locale";
 import { useState } from "react";
 import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import { z } from "zod";
@@ -28,7 +29,6 @@ import {
 import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
-import { requestLocale } from "../locale/request-locale.server";
 import type { Route } from "./+types/sign-up";
 import { ACCESS_CODE_ERROR_CONTENT } from "./access-code-errors";
 import {

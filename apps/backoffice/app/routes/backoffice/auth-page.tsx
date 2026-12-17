@@ -6,10 +6,9 @@ import {
 } from "@leyway/design-system/controls/pill-button";
 import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { LandingHeroDawn, LandingHeroRange } from "@leyway/design-system/landing/hero-range";
+import { LandingFooter } from "@leyway/design-system/layout/landing-footer";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import type { ReactNode } from "react";
-
-import { LandingFooter } from "../landing/landing-footer";
 
 export const INK_LINK_CLASS_NAME =
   "font-semibold text-[var(--bo-fg)] underline decoration-[color-mix(in_srgb,var(--bo-fg)_30%,transparent)] underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current";

@@ -128,7 +128,8 @@ describe("Marketplace listing navigation scenarios", () => {
               });
               for (const listing of listings) {
                 const ref = refs[listing.listingId];
-                const publicPath = `/marketplace/${ref}`;
+                // What Leyway's site reads for its page at /marketplace/<ref>.
+                const publicPath = `/api/site/marketplace/${ref}`;
                 const catalogPath = marketplaceListingPath(ref, scope, "marketplace");
                 expect(catalogPath).toBe(`/backoffice/marketplace/org/reader/marketplace/${ref}`);
                 for (const path of [publicPath, catalogPath, `${catalogPath}/package-file`]) {

@@ -44,6 +44,14 @@ export function backofficeInspectorPort(cwd: string): number {
 }
 
 /**
+ * Port the Leyway site's dev server and preview listen on in the git worktree containing `cwd`. It
+ * offsets Backoffice's, so the two run side by side in every worktree.
+ */
+export function leywaySiteDevServerPort(cwd: string): number {
+  return backofficeDevServerPort(cwd) + 1000;
+}
+
+/**
  * Ports a local Backoffice may listen on, seen from `cwd`: its own worktree's port first, then
  * those of the repository's other worktrees. Outside a git repository only the main port remains.
  */

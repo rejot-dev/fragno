@@ -2,6 +2,7 @@ import "./app.css";
 
 import { brandFontLatinUrl } from "@leyway/design-system/brand-font";
 import { isLocale, type Locale } from "@leyway/design-system/i18n/locale";
+import { AppOriginsProvider } from "@leyway/design-system/layout/app-origins";
 import {
   isRouteErrorResponse,
   Links,
@@ -14,6 +15,10 @@ import {
 
 import type { Route } from "./+types/root";
 import { getRouteErrorDebugDetails } from "./routes/backoffice/route-errors";
+
+// Deployed, Leyway's site (apps/leyway-site) shares Backoffice's domain; its dev server listens on a
+// port of its own.
+const APP_ORIGINS = { site: import.meta.env.LEYWAY_SITE_DEV_ORIGIN ?? "", app: "" };
 
 export const links: Route.LinksFunction = () => [
   // Generated from public/favicon.svg by `pnpm favicons:generate` (pwa-assets.config.ts). The
@@ -77,7 +82,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex min-h-dvh flex-col">
-        {children}
+        <AppOriginsProvider origins={APP_ORIGINS}>{children}</AppOriginsProvider>
         <ScrollRestoration />
         <Scripts />
       </body>

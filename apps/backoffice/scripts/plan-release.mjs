@@ -7,7 +7,7 @@ import { appendFileSync } from "node:fs";
 // with the commit it deployed, so a release deploys when its Workers don't all run one known commit
 // or Turbo finds its package affected since.
 //
-// Writes `bridge` and `backoffice` (true or false) to $GITHUB_OUTPUT.
+// Writes `bridge`, `backoffice`, and `site` (true or false) to $GITHUB_OUTPUT.
 
 const accountId = requireEnv("CLOUDFLARE_ACCOUNT_ID");
 const apiToken = requireEnv("CLOUDFLARE_API_TOKEN");
@@ -27,6 +27,7 @@ const releases = [
     workerNames: ["rejot-backoffice", "rejot-backoffice-web"],
     packageName: "@fragno-apps/backoffice-rr",
   },
+  { output: "site", workerNames: ["leyway-site"], packageName: "@fragno-apps/leyway-site" },
 ];
 
 for (const { output, workerNames, packageName } of releases) {
@@ -82,8 +83,12 @@ function isAncestor(ancestor, descendant) {
 }
 
 // The commit tag of the Worker's live version, or null while a deployment splits traffic between
-// versions or the version predates commit tags.
+// versions, the version predates commit tags, or the Worker was never deployed.
 async function fetchLiveCommit(workerName) {
+  const scripts = await fetchCloudflare("workers/scripts");
+  if (!scripts.some((script) => script.id === workerName)) {
+    return null;
+  }
   const { deployments } = await fetchCloudflare(`workers/scripts/${workerName}/deployments`);
   const versions = deployments[0]?.versions ?? [];
   if (versions.length !== 1) {

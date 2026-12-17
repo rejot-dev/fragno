@@ -1,0 +1,103 @@
+A scope is a place in Leyway where work lives: workflows and their runs, files, pages, connections,
+and agents. Each scope keeps its own. Leyway shows you one scope at a time, and what you create on a
+page goes into the scope you are in, unless you choose another.
+
+## Start in your personal workspace
+
+Your personal workspace is your home in Leyway. Everyone has one, and it holds your own workflows,
+files, and connections. The assistant in the sidebar starts here: it works with what is yours first,
+and reaches an organization or project when you ask it to.
+
+## Organizations and projects
+
+Besides your personal workspace, Leyway has two kinds of scope that you share with others:
+
+- **An organization** is a scope a team shares. Its members share its workflows, connections, and
+  projects, each with the role they hold there: owner, admin, or member. To create an organization,
+  choose **New organization** under **Settings → Organizations**. To join one, accept an invitation.
+- **A project** is a scope inside an organization, for work you want to keep apart, such as one
+  client's books or one department's processes. It has its own workflows, files, and connections,
+  but no members of its own: every member of the organization can open all of its projects. Personal
+  workspaces have no projects.
+
+## Where a connection belongs
+
+A connection carries someone's access. Two things decide what happens with it: the service you
+connect decides what the connection can reach, and the scope it is in decides who can use it. Put
+each connection in the scope of the person or team the access belongs to:
+
+- **Your own accounts go in your personal workspace.** When you sign in to a service, paste your own
+  API key, or approve a tool with your account, the connection reaches what you can reach there:
+  your email connection reads your inbox, not a colleague's. In your personal workspace, only the
+  people and apps under [Who can act in a scope](#who-can-act-in-a-scope) can use it. In an
+  organization, every member could.
+- **Your team's accounts go in the organization.** When the team connects something together, such
+  as a Slack app installed in your company's Slack or the company's Stripe account, the connection
+  belongs to everyone in the organization, and its workflows share it.
+
+When in doubt, ask whose account it is. If the service asked you to sign in as yourself, the
+connection is personal.
+
+To let an organization's workflows use something from your own account, such as your email, forward
+its events from your personal workspace to the organization. See
+[Work across scopes](#work-across-scopes).
+
+## Switch scopes
+
+On a computer, the scope menu at the top left shows which scope you are in. Open it to switch to
+your personal workspace or to an organization you belong to. With the sidebar expanded, the button
+beside the scope menu takes you back to your personal workspace in one click.
+
+In an organization, the **Project** menu beside the scope menu switches between the organization's
+projects. Choose **No project** to return to the organization, or **New project** to create one.
+
+On a phone, tap the workspace button at the top right. It opens **Switch workspace**, which lists
+both the scopes and the projects.
+
+Switching keeps the section you are in, but not what you had open in it. For example, if you switch
+scopes while looking at a connection under Integrations, you land on Integrations in the scope you
+chose, not on that connection.
+
+<ScopeSwitchPreview />
+
+## Who can act in a scope
+
+Who can see and act in a scope depends on its kind:
+
+- **Your personal workspace:** you, and the owners and admins of every organization you belong to.
+  They can set up your workspace and help you with it. Anything they do there, they do as you, and a
+  banner on every page tells them whose workspace they are in. If you leave the organization, they
+  lose access. Agents and apps you approve can act there too, such as an organization's app that you
+  let act for you. **Settings → Authorized applications** lists them, and revokes their access.
+- **An organization and its projects:** the organization's members, with their roles. Owners and
+  admins reach their members' personal workspaces from the scope menu, under **Member workspaces**.
+
+### Managed organizations
+
+One organization can manage another. For example, an agency can run an organization for each of its
+clients. In a managed organization:
+
+- The managing organization's owners and admins act as admins, in members' personal workspaces too.
+- The managing organization's other members act as members.
+
+The managing organization's members don't appear in the managed organization's member list, and they
+don't become its owners.
+
+To see who manages an organization, open its page under **Settings → Organizations** and look at
+**Who can act here**. Members of the managing organization find the organizations it manages in the
+scope menu, under **Managed by** followed by the managing organization's name.
+
+<ManagedScopeMenuPreview />
+
+## Work across scopes
+
+The assistant starts in your personal workspace, but it can reach every scope you can, with your
+permissions in each. You don't need to switch first: ask about another organization, and the
+assistant works there.
+
+Scopes can also pass work to each other. Ask the assistant to set up either of these:
+
+- **Forward events** from one scope to another, such as the emails your personal workspace receives,
+  to your organization. When the receiving scope belongs to someone else, it must agree to accept
+  the events; the assistant sets up both sides.
+- **Share a folder** with another scope. That scope can read the folder but can't change it.

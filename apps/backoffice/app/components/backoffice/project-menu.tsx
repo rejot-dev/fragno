@@ -1,12 +1,12 @@
 import {
   SelectorMenu,
-  SelectorMenuGroup,
-  SelectorMenuLink,
-  SelectorMenuNote,
-  SelectorMenuOption,
   SelectorMenuPopup,
   SelectorMenuTrigger,
 } from "@leyway/design-system/controls/selector-menu";
+import {
+  type ProjectMenuChoice,
+  ProjectMenuItems,
+} from "@leyway/design-system/controls/workspace-menu-items";
 import { SheetOption, SheetSection } from "@leyway/design-system/overlays/sheet";
 import { Suspense, use, type ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -41,14 +41,6 @@ function ownerDescription(owner: BackofficeProjectMenuOwner): { name: string; sc
   }
 }
 
-type ProjectChoice = {
-  key: string;
-  to: string;
-  label: string;
-  description: string;
-  current: boolean;
-};
-
 /**
  * Where the menu and the sheet can go: out of the project or to another one, and to a new one, which
  * follows any note about the list.
@@ -65,7 +57,7 @@ function projectChoices({
   ownerScope: string;
   currentProject: BackofficeProjectOption | null;
   projects: BackofficeProjectOption[];
-}): { switches: ProjectChoice[]; create: ProjectChoice } {
+}): { switches: ProjectMenuChoice[]; create: ProjectMenuChoice } {
   return {
     switches: [
       ...(currentProject
@@ -144,11 +136,8 @@ export function BackofficeProjectMenu({
   );
 }
 
-/**
- * The project menu's choices, as its popup lists them. The docs draw them too, from made-up
- * projects, in pictures of the menu.
- */
-export function BackofficeProjectMenuItems({
+/** The project menu's choices, as its popup lists them. */
+function BackofficeProjectMenuItems({
   pathname,
   owner,
   currentProject,
@@ -164,34 +153,12 @@ export function BackofficeProjectMenuItems({
     projects,
   });
   return (
-    <>
-      {/* Skipped when empty so the action group below does not open on a stray separator. */}
-      {choices.switches.length > 0 || projectsLoading || projectsError ? (
-        <SelectorMenuGroup label={null}>
-          {choices.switches.map((choice) => (
-            <SelectorMenuOption
-              tile={null}
-              key={choice.key}
-              to={choice.to}
-              label={choice.label}
-              description={choice.description}
-              badge={null}
-              current={choice.current}
-            />
-          ))}
-          {projectsLoading ? (
-            <SelectorMenuNote tone="muted">Loading projects…</SelectorMenuNote>
-          ) : null}
-          {projectsError ? <SelectorMenuNote tone="error">{projectsError}</SelectorMenuNote> : null}
-        </SelectorMenuGroup>
-      ) : null}
-      {/* Creating is an action rather than a destination, so it is set apart like one. */}
-      <SelectorMenuGroup label={null}>
-        <SelectorMenuLink to={choices.create.to} icon="plus">
-          {choices.create.label}
-        </SelectorMenuLink>
-      </SelectorMenuGroup>
-    </>
+    <ProjectMenuItems
+      switches={choices.switches}
+      create={choices.create}
+      loading={projectsLoading}
+      error={projectsError}
+    />
   );
 }
 

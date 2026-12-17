@@ -28,22 +28,19 @@ import notionUrl from "@leyway/design-system/connection-icons/notion.svg?url";
 import stripeUrl from "@leyway/design-system/connection-icons/stripe.svg?url";
 import { ActionItem } from "@leyway/design-system/controls/action-item";
 import { IconButton } from "@leyway/design-system/controls/button";
+import type { SelectorMenuTile } from "@leyway/design-system/controls/selector-menu";
 import {
   SourceCatalog,
   type SourceCatalogItem,
 } from "@leyway/design-system/controls/source-catalog";
+import {
+  ProjectMenuItems,
+  type ScopeMenuItemsGroup,
+  ScopeMenuItems,
+} from "@leyway/design-system/controls/workspace-menu-items";
 import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { Icon } from "@leyway/design-system/icon";
 import { type ReactNode, useState } from "react";
-
-import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
-import { BackofficeProjectMenuItems } from "@/components/backoffice/project-menu";
-import { BackofficeScopeMenuItems, scopeMenuTrigger } from "@/components/backoffice/scope-menu";
-import type {
-  BackofficeMeData,
-  Organization,
-  OrganizationMembership,
-} from "@/fragno/auth/contracts";
 
 // The previews the docs place between their paragraphs. Each draws the app's own components from
 // made-up data, at one fixed moment, so every reader sees the same screen. The app is English only,
@@ -631,85 +628,146 @@ export function InvestigatePreview() {
   );
 }
 
-// The Scopes page's examples: the app's own scope and project menus, drawn from made-up people.
+// The Scopes page's examples: the app's scope and project menus, as they list made-up people's
+// workspaces. A person's first organization carries the app's primary color; every other
+// workspace has its own hue.
 
-const PREVIEW_DATE = new Date(NOW);
+type PreviewOrganization = { name: string; slug: string; first: boolean };
 
-function previewOrganization(name: string): Organization {
-  const slug = name.toLowerCase().replaceAll(" ", "-");
+function previewOrganization(name: string, first: boolean): PreviewOrganization {
+  return { name, slug: name.toLowerCase().replaceAll(" ", "-"), first };
+}
+
+function organizationTile(organization: PreviewOrganization): SelectorMenuTile {
   return {
-    id: `org-${slug}`,
-    name,
-    slug,
-    createdBy: "preview",
-    jurisdiction: null,
-    createdAt: PREVIEW_DATE,
-    updatedAt: PREVIEW_DATE,
+    mark: { kind: "letter", letter: organization.name.charAt(0) },
+    // Seeded as the app seeds it, by the scope's id, so the previews show the app's hues.
+    color: organization.first
+      ? { kind: "primary" }
+      : { kind: "seeded", seed: `org:org-${organization.slug}` },
   };
 }
 
-/** Someone signed in to the app, with their memberships, first organization first. */
-function previewPerson(email: string, organizations: OrganizationMembership[]): BackofficeMeData {
-  const id = `user-${email}`;
-  return {
-    user: {
-      id,
-      name: email,
-      email,
-      emailVerified: true,
-      role: "user",
-      banned: false,
-      onboardedAt: PREVIEW_DATE,
-      personalScope: { kind: "user", userId: id, jurisdiction: null },
-      createdAt: PREVIEW_DATE,
-      updatedAt: PREVIEW_DATE,
-    },
-    organizations,
-    activeOrganizationId: organizations[0]?.organization.id ?? null,
-    activeOrganization: organizations[0] ?? null,
-  };
-}
+/** Someone signed in to the app: their own workspace and the scope menu's groups after it. */
+type PreviewPerson = {
+  email: string;
+  groups: readonly { label: string; organizations: readonly PreviewOrganization[] }[];
+  /** The organizations whose members' workspaces they open. */
+  administers: readonly PreviewOrganization[];
+};
 
 // A still's menu does nothing when chosen; it only shows what the app's would.
 const PREVIEW_SIGN_OUT = { onClick: () => undefined, signingOut: false, error: null };
 const PREVIEW_PATHNAME = "/backoffice/dashboard";
 
-/** The top bar in `scope`, its menus listing what `person` sees there. */
+function previewScopeMenuGroups(
+  person: PreviewPerson,
+  current: PreviewOrganization,
+): ScopeMenuItemsGroup[] {
+  const option = (organization: PreviewOrganization) => ({
+    key: organization.slug,
+    to: PREVIEW_PATHNAME,
+    tile: organizationTile(organization),
+    label: organization.name,
+    description: null,
+    current: organization === current,
+    warm: null,
+  });
+  return [
+    {
+      key: "personal",
+      label: "Personal",
+      options: [
+        {
+          key: "personal",
+          to: PREVIEW_PATHNAME,
+          tile: {
+            mark: { kind: "icon", icon: "user" },
+            color: { kind: "seeded", seed: `user:user-${person.email}` },
+          },
+          label: person.email,
+          description: null,
+          current: false,
+          warm: null,
+        },
+      ],
+      more: null,
+    },
+    ...person.groups.map((group) => ({
+      key: group.label,
+      label: group.label,
+      options: group.organizations.map(option),
+      more: null,
+    })),
+    {
+      key: "member-workspaces",
+      label: "Member workspaces",
+      options: person.administers.map((organization) => ({
+        key: organization.slug,
+        to: PREVIEW_PATHNAME,
+        tile: {
+          mark: { kind: "icon", icon: "users" },
+          color: organizationTile(organization).color,
+        },
+        label: `${organization.name} members`,
+        description: "Open a member's personal workspace",
+        current: false,
+        warm: null,
+      })),
+      more: null,
+    },
+  ];
+}
+
+/** The top bar in `organization`, or in its `project`, its menus listing what `person` sees there. */
 function previewTopBar(
-  person: BackofficeMeData,
-  scope: BackofficeResolvedScope<Organization>,
+  person: PreviewPerson,
+  organization: PreviewOrganization,
+  project: string | null,
   projects: readonly string[],
   open: AppPreviewTopBar["open"],
 ): AppPreviewTopBar {
-  const owner = scope.kind === "project" ? scope.owner : scope;
-  const currentProject =
-    scope.kind === "project" ? { slug: scope.project.slug, label: scope.project.slug } : null;
   return {
     scope: {
-      ...scopeMenuTrigger(scope, person, null),
+      label: "Organization",
+      value: organization.name,
+      tile: organizationTile(organization),
       menu: (
-        <BackofficeScopeMenuItems
-          me={person}
-          administeredMember={null}
-          currentScope={scope}
-          pathname={PREVIEW_PATHNAME}
+        <ScopeMenuItems
+          groups={previewScopeMenuGroups(person, organization)}
           signOut={PREVIEW_SIGN_OUT}
         />
       ),
     },
     project: {
-      value: currentProject?.label ?? null,
-      menu:
-        owner.kind === "org" ? (
-          <BackofficeProjectMenuItems
-            pathname={PREVIEW_PATHNAME}
-            owner={{ kind: "org", orgSlug: owner.organization.slug }}
-            currentProject={currentProject}
-            projects={projects.map((project) => ({ slug: project, label: project }))}
-            projectsError={null}
-            projectsLoading={false}
-          />
-        ) : null,
+      value: project,
+      menu: (
+        <ProjectMenuItems
+          switches={[
+            ...(project === null
+              ? []
+              : [
+                  {
+                    key: "no-project",
+                    to: PREVIEW_PATHNAME,
+                    label: "No project",
+                    description: "Return to the organization scope",
+                    current: false,
+                  },
+                ]),
+            ...projects.map((slug) => ({
+              key: slug,
+              to: PREVIEW_PATHNAME,
+              label: slug,
+              description: "Project scope",
+              current: slug === project,
+            })),
+          ]}
+          create={{ to: PREVIEW_PATHNAME, label: "New project" }}
+          loading={false}
+          error={null}
+        />
+      ),
     },
     open,
   };
@@ -718,12 +776,13 @@ function previewTopBar(
 // Noor is an admin of Acme, their first organization, and a member of Lumen Labs, which has
 // projects.
 
-const ACME = previewOrganization("Acme");
-const LUMEN = previewOrganization("Lumen Labs");
-const NOOR = previewPerson("noor@acme.com", [
-  { organization: ACME, roles: ["admin"], through: { kind: "membership" } },
-  { organization: LUMEN, roles: ["member"], through: { kind: "membership" } },
-]);
+const ACME = previewOrganization("Acme", true);
+const LUMEN = previewOrganization("Lumen Labs", false);
+const NOOR: PreviewPerson = {
+  email: "noor@acme.com",
+  groups: [{ label: "Organizations", organizations: [ACME, LUMEN] }],
+  administers: [ACME],
+};
 const LUMEN_PROJECTS = ["Website", "Wholesale"];
 
 const LUMEN_ACTIVITY: readonly AppPreviewActivity[] = [
@@ -817,26 +876,13 @@ function sameSwitchScene(a: SwitchScene, b: SwitchScene) {
   );
 }
 
-function switchScope(scene: SwitchScene): BackofficeResolvedScope<Organization> {
-  const organization = {
-    kind: "org" as const,
-    organization: scene.organization === "acme" ? ACME : LUMEN,
-  };
-  return scene.project === null
-    ? organization
-    : {
-        kind: "project",
-        owner: organization,
-        project: { id: `project-${scene.project}`, slug: scene.project },
-      };
-}
-
 function SwitchScreen({ scene }: { scene: SwitchScene }) {
   return (
     <AppPreviewShell
       topBar={previewTopBar(
         NOOR,
-        switchScope(scene),
+        scene.organization === "acme" ? ACME : LUMEN,
+        scene.project,
         scene.organization === "lumen" ? LUMEN_PROJECTS : [],
         scene.open,
       )}
@@ -909,16 +955,17 @@ export function ScopeSwitchPreview() {
 // Sam is an admin of Brightside, an agency that manages Acme and Lumen Labs. Its admins act as
 // admins in the organizations it manages.
 
-const BRIGHTSIDE = previewOrganization("Brightside");
-const MANAGED_BY_BRIGHTSIDE = {
-  kind: "managing-organization" as const,
-  organization: { id: BRIGHTSIDE.id, name: BRIGHTSIDE.name, slug: BRIGHTSIDE.slug },
+// Brightside is Sam's first organization; the ones it manages are not theirs.
+const BRIGHTSIDE = previewOrganization("Brightside", true);
+const MANAGED_ACME = previewOrganization("Acme", false);
+const SAM: PreviewPerson = {
+  email: "sam@brightside.agency",
+  groups: [
+    { label: "Organizations", organizations: [BRIGHTSIDE] },
+    { label: "Managed by Brightside", organizations: [MANAGED_ACME, LUMEN] },
+  ],
+  administers: [BRIGHTSIDE, MANAGED_ACME, LUMEN],
 };
-const SAM = previewPerson("sam@brightside.agency", [
-  { organization: BRIGHTSIDE, roles: ["admin"], through: { kind: "membership" } },
-  { organization: ACME, roles: ["admin"], through: MANAGED_BY_BRIGHTSIDE },
-  { organization: LUMEN, roles: ["admin"], through: MANAGED_BY_BRIGHTSIDE },
-]);
 
 const MANAGED_COPY: Record<Locale, { label: string; caption: string }> = {
   en: {
@@ -941,7 +988,7 @@ export function ManagedScopeMenuPreview() {
   return (
     <DocsScreen label={copy.label} caption={copy.caption}>
       <AppPreviewShell
-        topBar={previewTopBar(SAM, { kind: "org", organization: BRIGHTSIDE }, [], {
+        topBar={previewTopBar(SAM, BRIGHTSIDE, null, [], {
           menu: "scope",
           pointer: null,
         })}

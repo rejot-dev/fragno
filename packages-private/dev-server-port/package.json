@@ -2,7 +2,7 @@
   "name": "@fragno-private/dev-server-port",
   "version": "0.0.0",
   "private": true,
-  "description": "The ports of a worktree's Backoffice dev server and Worker inspector.",
+  "description": "The ports of a worktree's Backoffice and Leyway site dev servers and Worker inspector.",
   "type": "module",
   "exports": {
     ".": "./src/dev-server-port.ts"

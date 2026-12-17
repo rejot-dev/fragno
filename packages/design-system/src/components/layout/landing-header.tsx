@@ -8,6 +8,7 @@ import { useLanguageOptions } from "../i18n/language-options";
 import { type Locale, useLocale, useLocalizedPath } from "../i18n/locale";
 import { LocaleFlag } from "../i18n/locale-flag";
 import { Icon } from "../icon";
+import { useAppOrigins } from "./app-origins";
 
 // Mirrors the cells of the app's top bar, aligned to the page's content column. Every cell hugs
 // its item with the same padding.
@@ -313,6 +314,7 @@ export function LandingHeader({
   const gridRef = usePublishedColumns();
   const copy = COPY[useLocale()];
   const localized = useLocalizedPath();
+  const origins = useAppOrigins();
   const headerRef = useRef<HTMLElement>(null);
   const overDarkSurface = useOverDarkSurface(headerRef, startsOverDark);
   const menu = useHeaderMenu(headerRef);
@@ -345,8 +347,11 @@ export function LandingHeader({
           // The logo and Docs at the start, a free middle, then the languages and the way in.
           className={`relative grid h-16 grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)_auto_auto] ${outsetClassName}`}
         >
+          {/* The site and Backoffice, whose sign-in pages share this header, are separate apps, so
+              links between them name the other's origin and load it as a document. */}
           <Link
-            to={localized("/")}
+            to={`${origins.site}${localized("/")}`}
+            reloadDocument
             data-header-cell="start"
             // The first cell, at the start. From md up it is framed on both sides, so its lines run on
             // into the hero's column lines.
@@ -378,7 +383,8 @@ export function LandingHeader({
               </NavLink>
               <div className="col-start-3 flex">{languageCell}</div>
               <Link
-                to="/backoffice"
+                to={`${origins.app}/backoffice`}
+                reloadDocument
                 data-header-cell="end"
                 // The header's one call to action: a cell like the others, framed on both sides from md
                 // up like the logo's, holding an outlined round button in the header's ink, like the
@@ -414,7 +420,8 @@ export function LandingHeader({
             <nav aria-label={copy.back} className="col-span-2 col-start-4 grid grid-cols-subgrid">
               {languageCell}
               <Link
-                to={localized("/")}
+                to={`${origins.site}${localized("/")}`}
+                reloadDocument
                 data-header-cell="end"
                 className={`${navCellClassName} h-full border-l px-gutter max-[379px]:px-space-100 md:border-r`}
               >

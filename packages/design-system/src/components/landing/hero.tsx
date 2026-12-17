@@ -3,6 +3,7 @@ import { LeywayMark } from "../brand/leyway-mark";
 import { PillArrow, PillButtonLink, PillLabel } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
+import { useAppOrigins } from "../layout/app-origins";
 import { LandingCyclingWord } from "./cycling-word";
 import { LandingDemo } from "./demo";
 
@@ -156,9 +157,16 @@ function EuFlag() {
 // The hero's way in: one solid button, in the page's ink on its background.
 function LandingCallsToAction({ className }: { className: string }) {
   const copy = COPY[useLocale()];
+  const origins = useAppOrigins();
   return (
     <div className={cn("flex flex-wrap items-center gap-space-100", className)}>
-      <PillButtonLink to="/backoffice/sign-up" variant="filled" size="default" ring={false}>
+      <PillButtonLink
+        to={`${origins.app}/backoffice/sign-up`}
+        reloadDocument
+        variant="filled"
+        size="default"
+        ring={false}
+      >
         <PillLabel>{copy.getStarted}</PillLabel>
         <PillArrow />
       </PillButtonLink>

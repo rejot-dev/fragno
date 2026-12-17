@@ -13,6 +13,7 @@ import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { Input } from "@leyway/design-system/controls/input";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { Icon } from "@leyway/design-system/icon";
+import { marketplaceListingMediaSrc } from "@leyway/design-system/marketplace/listing-media-src";
 import { PackageSetup } from "@leyway/design-system/marketplace/package-setup";
 import { usePostHog } from "@posthog/react/slim";
 import { Suspense, useState } from "react";
@@ -30,7 +31,6 @@ import {
 
 import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
-import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media-src";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";

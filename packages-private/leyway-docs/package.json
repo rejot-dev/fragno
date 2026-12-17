@@ -1,0 +1,46 @@
+{
+  "name": "@fragno-private/leyway-docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Leyway's docs: their MDX pages and screenshots, the list of pages, their markdown, and the Vite plugin that compiles them. Leyway's site serves them, and Backoffice's MCP server reads them.",
+  "type": "module",
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./pages": "./src/docs-pages.ts",
+    "./markdown.server": "./src/docs-markdown.server.tsx",
+    "./assistant": "./src/docs-assistant.tsx",
+    "./mcp-install": "./src/docs-mcp-install.tsx",
+    "./screenshot": "./src/docs-screenshot.tsx",
+    "./vite": "./src/vite-docs-mdx.ts"
+  },
+  "scripts": {
+    "types:check": "tsc --noEmit",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
+  },
+  "dependencies": {
+    "@leyway/design-system": "workspace:*",
+    "@mdx-js/rollup": "^3.1.1",
+    "@shikijs/rehype": "4.2.0",
+    "hast-util-to-mdast": "^10.1.4",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "rehype-parse": "^9.0.1",
+    "rehype-remark": "^10.0.1",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-stringify": "^11.0.0",
+    "unified": "^11.0.5"
+  },
+  "devDependencies": {
+    "@fragno-private/typescript-config": "workspace:*",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^24.10.9",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

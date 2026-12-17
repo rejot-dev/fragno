@@ -1,0 +1,67 @@
+Op het dashboard zie je wat Leyway voor je doet. Het tabblad **Overview** beantwoordt drie vragen,
+van boven naar beneden: wat heeft jou nodig, wat gebeurt er hierna, en wat is er onlangs gebeurd.
+
+De app is in het Engels, dus de namen van panelen en knoppen hieronder staan zoals de app ze toont.
+
+<DashboardOverviewPreview
+  highlight="none"
+  caption="Het tabblad Overview, met van alles wat jouw aandacht kan vragen één voorbeeld."
+/>
+
+## Needs attention
+
+**Needs attention** toont wat alleen een mens kan oplossen:
+
+- **Runs die op invoer wachten**, zoals een mail die een workflow voor je opstelde en die je wilt
+  checken voordat hij verstuurd wordt.
+- **Falende workflows**, met hoeveel runs er misgingen sinds de workflow voor het laatst slaagde, en
+  de laatste foutmelding.
+- **Onbeschikbare koppelingen**, zoals een account waarvan de toegang is verlopen.
+
+Is de lijst leeg, dan is elke run gezond en elke koppeling klaar.
+
+<DashboardOverviewPreview
+  highlight="attention"
+  caption="Needs attention: een run die op invoer wacht, een falende workflow en een onbeschikbare koppeling."
+/>
+
+### Geef een probleem door aan de assistent
+
+Falende workflows en onbeschikbare koppelingen hebben een knop **Investigate**. Die opent de
+assistent met een verzoek dat het probleem al beschrijft: welke workflow of koppeling, hoe vaak het
+misging en de laatste foutmelding. Vul aan wat jij weet, verstuur het, en de agent bekijkt de runs
+en de code van de workflow, vertelt je de oorzaak en kan het oplossen.
+
+<InvestigatePreview />
+
+## Coming up
+
+**Coming up** toont de planningen die als eerste afgaan, en runs die op een gebeurtenis wachten
+zonder iemand iets te vragen, zoals een betalingsherinnering die wacht tot de factuur betaald is.
+
+<DashboardOverviewPreview
+  highlight="coming-up"
+  caption="Coming up: de volgende geplande run, en runs die op een gebeurtenis wachten."
+/>
+
+## Recent activity
+
+**Recent activity** toont wat je automatiseringen onlangs deden. Elke rij begint met wat er draaide
+en daarna wat het in gang zette, zoals een Stripe-gebeurtenis of een planning. Een run die nog bezig
+is toont zijn status; een afgeronde run toont hoe lang hij duurde. Het tabblad **Activity** toont
+alles.
+
+<DashboardOverviewPreview
+  highlight="activity"
+  caption="Recent activity: de laatste runs en wat ze startte."
+/>
+
+## De andere tabbladen
+
+- **Activity** toont elke gebeurtenis en wat die in gang zette.
+- **Workflows** toont je workflows, hun runs stap voor stap, en wat elk deze maand aan AI kostte.
+- **Map** laat zien hoe je workspace in elkaar zit: elke bron, de gebeurtenissen die hij stuurt, en
+  de workflows en agents die die gebeurtenissen bereiken.
+
+Pagina's die de agent voor je bouwt openen hier ook als tabblad, en je kunt de pagina's die je het
+meest gebruikt vastzetten.

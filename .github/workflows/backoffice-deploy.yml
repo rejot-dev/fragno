@@ -1,7 +1,7 @@
 name: Backoffice deploy
 
-# A merge to main that affects Backoffice or the sandbox bridge asks for approval on its pull request,
-# then releases both; started by hand from the Actions tab, it runs the chosen release. See "Release"
+# A merge to main that affects Backoffice, the sandbox bridge, or Leyway's site asks for approval on
+# its pull request, then releases them; started by hand from the Actions tab, it runs the chosen release. See "Release"
 # in apps/backoffice/README.md for when each release applies.
 on:
   push:
@@ -48,6 +48,7 @@ jobs:
         run: |
           count=$(pnpm exec turbo query affected --base HEAD^ --head HEAD \
             --packages @fragno-apps/backoffice-rr @fragno-apps/cf-sandbox-bridge \
+            @fragno-apps/leyway-site \
             | jq '.data.affectedPackages.length')
           echo "affected=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
@@ -140,3 +141,9 @@ jobs:
           VITE_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_POSTHOG_PROJECT_TOKEN }}
           VITE_POSTHOG_HOST: https://e.leyway.com
           VITE_POSTHOG_APP_ORIGIN: https://leyway.com
+
+      # After Backoffice, whose API the site reads and whose routes on leyway.com run before the
+      # site's custom domain.
+      - name: Deploy Leyway's site
+        if: steps.plan.outputs.site == 'true'
+        run: pnpm --dir apps/leyway-site run deploy --tag "$GITHUB_SHA"

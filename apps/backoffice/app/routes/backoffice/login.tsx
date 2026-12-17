@@ -4,6 +4,7 @@ import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
 import { PillArrow, PillButton, PillLabel } from "@leyway/design-system/controls/pill-button";
 import { type Locale, LocaleProvider, useLocale } from "@leyway/design-system/i18n/locale";
+import { requestLocale } from "@leyway/design-system/i18n/request-locale";
 import { useState } from "react";
 import {
   Form,
@@ -23,7 +24,6 @@ import {
 } from "@/fragno/auth/auth-server";
 import { requestEmailVerificationResend } from "@/fragno/auth/email-verification.server";
 
-import { requestLocale } from "../locale/request-locale.server";
 import type { Route } from "./+types/login";
 import { ACCESS_CODE_ERROR_CONTENT } from "./access-code-errors";
 import { AppSignIn } from "./app-sign-in";

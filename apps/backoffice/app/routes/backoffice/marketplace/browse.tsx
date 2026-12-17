@@ -5,10 +5,10 @@ import {
   type SourceCatalogItem,
 } from "@leyway/design-system/controls/source-catalog";
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
+import { marketplaceListingMediaSrc } from "@leyway/design-system/marketplace/listing-media-src";
 import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
 import { useOutletContext } from "react-router";
 
-import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media-src";
 import { marketplaceOwnerScope } from "@/fragno/marketplace/owner";
 import {
   decodeMarketplaceListingCursor,

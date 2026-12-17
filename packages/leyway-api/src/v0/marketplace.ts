@@ -599,6 +599,46 @@ export const marketplaceListingDetailSchema = z.lazy(() =>
 
 export type MarketplaceListingDetail = z.infer<typeof marketplaceListingDetailSchema>;
 
+// What Leyway's public site reads to show the public Marketplace. A listing's ref is its path under
+// /marketplace, `<publisher>/<slug>`, which names an organization by its current slug.
+
+/** The site's Marketplace page: the curated listings, or one candidate page of search results. */
+export const marketplaceSiteCatalogSchema = z.lazy(() =>
+  z.discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("featured"),
+      listings: z.array(
+        z.object({ listing: marketplacePublicListingSchema, note: z.string().nullable() }),
+      ),
+      listingRefs: z.record(z.string(), z.string()),
+    }),
+    z.object({
+      kind: z.literal("search"),
+      query: z.string(),
+      listings: z.array(marketplacePublicListingSchema),
+      nextCursor: z.string().nullable(),
+      hasNextPage: z.boolean(),
+      listingRefs: z.record(z.string(), z.string()),
+    }),
+  ]),
+);
+
+export type MarketplaceSiteCatalog = z.infer<typeof marketplaceSiteCatalogSchema>;
+
+/** The site's page for one published listing. */
+export const marketplaceSiteListingSchema = z.lazy(() =>
+  marketplaceListingDetailSchema._zod.innerType.extend({ listingRef: z.string() }),
+);
+
+export type MarketplaceSiteListing = z.infer<typeof marketplaceSiteListingSchema>;
+
+/** Every published listing's ref, for the site's sitemap. */
+export const marketplaceSiteListingRefsSchema = z.lazy(() =>
+  z.object({ listingRefs: z.array(z.string()) }),
+);
+
+export type MarketplaceSiteListingRefs = z.infer<typeof marketplaceSiteListingRefsSchema>;
+
 /** A listing with one release's declaration, which an installer approves the permissions of. */
 export const marketplaceViewResultSchema = z.lazy(() =>
   marketplaceListingDetailSchema._zod.innerType.extend({

@@ -10,7 +10,11 @@ import type { EnvironmentOptions, Plugin, PreviewServer, ViteDevServer } from "v
 import devtoolsJson from "vite-plugin-devtools-json";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { backofficeDevServerPort, backofficeInspectorPort } from "@fragno-private/dev-server-port";
+import {
+  backofficeDevServerPort,
+  backofficeInspectorPort,
+  leywaySiteDevServerPort,
+} from "@fragno-private/dev-server-port";
 import tailwindcss from "@tailwindcss/vite";
 
 import { withLocalModelSecrets } from "./scripts/local-model-secrets.mjs";
@@ -310,6 +314,14 @@ export default defineConfig(({ command }) => {
     envDir: isDevServer ? undefined : false,
     define: {
       "import.meta.env.BACKOFFICE_TARGET": JSON.stringify("cloudflare"),
+      // Links to Leyway's site, which builds reach on Backoffice's own domain.
+      ...(isDevServer
+        ? {
+            "import.meta.env.LEYWAY_SITE_DEV_ORIGIN": JSON.stringify(
+              `http://127.0.0.1:${leywaySiteDevServerPort(__dirname)}`,
+            ),
+          }
+        : {}),
     },
     resolve: {
       tsconfigPaths: true,

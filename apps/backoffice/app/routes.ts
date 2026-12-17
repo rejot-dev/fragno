@@ -399,5 +399,13 @@ export default [
       "routes/api/automation-replica-source.ts",
     ),
     route("marketplace/*", "routes/api/marketplace.ts"),
+    // What Leyway's public site reads to show the public Marketplace.
+    route("site/marketplace", "routes/api/site-marketplace.ts"),
+    route("site/marketplace/listing-refs", "routes/api/site-marketplace-listing-refs.ts"),
+    route("site/marketplace/:publisher/:packageSlug", "routes/api/site-marketplace-listing.ts"),
+    route(
+      "site/marketplace/:publisher/:packageSlug/media/:version/*",
+      "routes/api/site-marketplace-listing-media.ts",
+    ),
   ]),
 ] satisfies RouteConfig;

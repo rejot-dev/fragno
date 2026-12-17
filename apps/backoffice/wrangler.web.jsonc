@@ -51,10 +51,17 @@
     ],
   },
   "routes": [
-    {
-      "pattern": "leyway.com",
-      "custom_domain": true,
-    },
+    // Leyway's site, apps/leyway-site, owns leyway.com as a custom domain. These routes run before
+    // it and send Backoffice's own paths here: the app, its API and OAuth metadata, its build's
+    // files, its PWA manifest and icons, and the logo its emails show.
+    { "pattern": "leyway.com/backoffice*", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/api/*", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/.well-known/*", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/assets/*", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/manifest.webmanifest", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/pwa-*", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/maskable-icon-512x512.png", "zone_name": "leyway.com" },
+    { "pattern": "leyway.com/email-logo.png", "zone_name": "leyway.com" },
     // The former domain keeps serving: webhook URLs already handed to providers point at it.
     {
       "pattern": "backoffice.rejot.dev",
