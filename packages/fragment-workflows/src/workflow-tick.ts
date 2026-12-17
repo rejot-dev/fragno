@@ -15,9 +15,28 @@ export type WorkflowTickEnd =
   // Nothing settled the run, no step call is in flight, and the code starts no new ones.
   | { type: "idle" };
 
+/** A wait that fell due this tick, holding its place in the settle order until it settles. */
+export type WorkflowDueWait = {
+  /** Orders the wait once it settled; see `WorkflowTick.record`. */
+  record(assign: (order: number) => void): Promise<number>;
+  /** Gives up the wait's place, for a wait that will not settle this tick. */
+  abandon(): void;
+};
+
 export type WorkflowTick = {
-  /** The order of a step that settled this tick. */
-  record(): number;
+  /**
+   * Orders a step that settled this tick from its own work, and passes its order to `assign` as
+   * soon as it has one, then resolves with it. Waits that fell due before it come first, even
+   * those still settling, such as an event whose consumption is still running.
+   */
+  record(assign: (order: number) => void): Promise<number>;
+  /**
+   * Holds a place in the settle order for a wait that fell due at `dueAt`, such as a sleep whose
+   * time passed or an event that arrived, from the moment it is known, before any asynchronous work
+   * it does to settle. Waits that fall due together take their orders by when they fell due, then by
+   * `sequence`, so a tick that runs late settles them as an on-time tick would have.
+   */
+  beginDue(dueAt: Date, sequence: number): WorkflowDueWait;
   /** Whether the tick ended, and whether the run had settled by then. */
   ended(): "settled" | "unsettled" | null;
   /**
@@ -163,8 +182,84 @@ export function createWorkflowTick(replayedOrders: readonly number[]): WorkflowT
 
   const never = () => new Promise<never>(() => {});
 
+  /**
+   * Settlements wait here to be ordered: due waits by when they fell due, then by sequence, and
+   * steps that settled from their own work after them, in the order they arrived. The batch is
+   * ordered once a macrotask turn has passed, so waits that settle together join it, and no wait
+   * that fell due is still settling.
+   */
+  type BatchEntry = {
+    dueAt: number;
+    rank: number;
+    assign: (order: number) => void;
+    resolve: (order: number) => void;
+  };
+  let batch: { entries: BatchEntry[]; turnPassed: boolean } | null = null;
+  let settlingDueWaits = 0;
+  let arrivals = 0;
+  const currentBatch = () => {
+    if (!batch) {
+      const started = { entries: [] as BatchEntry[], turnPassed: false };
+      batch = started;
+      void nextMacrotask().then(() => {
+        started.turnPassed = true;
+        orderBatchIfReady();
+      });
+    }
+    return batch;
+  };
+  const orderBatchIfReady = () => {
+    const ready = batch;
+    if (!ready || !ready.turnPassed || settlingDueWaits > 0) {
+      return;
+    }
+    batch = null;
+    ready.entries.sort((left, right) => left.dueAt - right.dueAt || left.rank - right.rank);
+    for (const entry of ready.entries) {
+      const order = nextRecorded++;
+      entry.assign(order);
+      entry.resolve(order);
+    }
+  };
+  const join = (dueAt: number, rank: number, assign: (order: number) => void) =>
+    new Promise<number>((resolve) => {
+      currentBatch().entries.push({ dueAt, rank, assign, resolve });
+    });
+
   return {
-    record: () => nextRecorded++,
+    record: async (assign) => {
+      if (!batch && settlingDueWaits === 0) {
+        const order = nextRecorded++;
+        assign(order);
+        return order;
+      }
+      const ordered = join(Number.POSITIVE_INFINITY, arrivals++, assign);
+      orderBatchIfReady();
+      return await ordered;
+    },
+    beginDue: (dueAt, sequence) => {
+      settlingDueWaits += 1;
+      currentBatch();
+      let open = true;
+      const close = () => {
+        if (open) {
+          open = false;
+          settlingDueWaits -= 1;
+        }
+      };
+      return {
+        record: async (assign) => {
+          const ordered = join(dueAt.getTime(), sequence, assign);
+          close();
+          orderBatchIfReady();
+          return await ordered;
+        },
+        abandon: () => {
+          close();
+          orderBatchIfReady();
+        },
+      };
+    },
     ended: () => ended,
     async call(start) {
       if (ended !== null) {

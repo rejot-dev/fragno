@@ -67,7 +67,7 @@ test("an interrupted tick runs again after a growing delay and keeps its step pr
           workflow.read({
             read: (ctx) => ctx.state.getStatus("FLAKY", "flaky-1"),
             assert: (status) => {
-              assert.equal(status.status, "waiting");
+              assert.equal(status.status, "active");
               expect(progress).toEqual({ ticks: 1, stepRuns: 1 });
             },
           }),
@@ -148,7 +148,7 @@ test("the eighth consecutive interrupted tick errors the instance", async () => 
         workflow.read({
           read: (ctx) => ctx.state.getStatus("FLAKY", "flaky-1"),
           assert: (status) => {
-            assert.equal(status.status, "waiting");
+            assert.equal(status.status, "active");
             assert.equal(progress.ticks, 7);
           },
         }),
@@ -243,7 +243,7 @@ test("an interruption inside a step discards the attempt and stops further steps
         workflow.read({
           read: (ctx) => ctx.state.getStatus("IN_STEP", "in-step-1"),
           assert: (status) => {
-            assert.equal(status.status, "waiting");
+            assert.equal(status.status, "active");
             expect(progress).toEqual({ attempts: 1, afterRuns: 0 });
           },
         }),
@@ -297,7 +297,7 @@ test("an interruption while consuming an event leaves the event for the rerun", 
         workflow.read({
           read: (ctx) => ctx.state.getStatus("APPROVAL", "approval-1"),
           assert: (status) => {
-            assert.equal(status.status, "waiting");
+            assert.equal(status.status, "active");
             assert.equal(consumptions, 1);
           },
         }),
@@ -358,13 +358,18 @@ test("a healthy tick resets the interruption count that a stale retry would carr
           assert.equal(executor.ticks, 8);
           executor.down = true;
         }),
-        // The seventh interruption's retry still fires, but the healthy tick broke the run.
-        runner.advanceTimeAndDrainHooks({ advanceBy: "10 minutes" }),
+        // The next interruption is the first of a new run, since the healthy tick broke the last.
+        workflow.event({
+          workflow: "RECOVERING",
+          instanceId: "recovering-1",
+          event: { type: "done", payload: {} },
+        }),
+        runner.drainHooks(),
         workflow.read({
           read: (ctx) => ctx.state.getStatus("RECOVERING", "recovering-1"),
           assert: (status) => {
             assert.equal(executor.ticks, 9);
-            assert.equal(status.status, "waiting");
+            assert.equal(status.status, "active");
           },
         }),
       ],

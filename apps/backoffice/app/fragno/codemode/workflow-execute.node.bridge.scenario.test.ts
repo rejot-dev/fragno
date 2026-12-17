@@ -23,7 +23,7 @@ afterAll(async () => {
   await server?.close();
 });
 
-test("Node checkpoints and replays workflow codemode across fresh Worker WebSockets", async () => {
+test("Node runs checkpointed workflow codemode through a Worker WebSocket without repeating steps", async () => {
   const { runtimeEnv: env } = createNodeBackofficeRuntimeConfiguration({
     bridgeUrl: server.url,
     bridgeApiKey: server.apiKey,
@@ -34,7 +34,7 @@ test("Node checkpoints and replays workflow codemode across fresh Worker WebSock
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects: scenarioObjects,
-      name: "Node checkpoint replay through ordinary Worker sockets",
+      name: "Node checkpointed workflow through an ordinary Worker socket",
       env,
       files: backofficeFiles.custom({
         workspace: {

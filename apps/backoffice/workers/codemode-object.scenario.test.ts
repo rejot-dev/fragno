@@ -1115,7 +1115,8 @@ test("a workflow tick that loses the bridge runs again instead of erroring its w
           path,
           event: started,
         }),
-        then.workflow.instance({ instanceId: "resilient-1", status: "waiting" }),
+        // The lost tick runs again later, so the instance is still active.
+        then.workflow.instance({ instanceId: "resilient-1", status: "active" }),
         when.time.advance("30 seconds"),
         then.workflow.instance({ instanceId: "resilient-1", status: "complete", output: 42 }),
         then.assert("history keeps the lost tick beside the one that ran", async (ctx) => {

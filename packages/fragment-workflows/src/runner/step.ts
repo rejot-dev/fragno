@@ -41,11 +41,24 @@ import { NonRetryableError, WaitForEventTimeoutError } from "../workflow";
 import { validateAndNormalizeWorkflowOperation } from "../workflow-operation";
 import {
   createWorkflowTick,
+  type WorkflowDueWait,
   type WorkflowStepCallOutcome,
   type WorkflowTick,
 } from "../workflow-tick";
-import type { RunnerState, WorkflowStepSnapshot, WorkflowStepTxMutation } from "./state";
-import { createWorkflowStepLivePump, workflowStepLivePumpKey } from "./step-live-pump";
+import {
+  elapseWaits,
+  restoreStepMutations,
+  takeStepMutations,
+  type RunnerMutationBuffer,
+  type RunnerState,
+  type WorkflowStepSnapshot,
+  type WorkflowStepTxMutation,
+} from "./state";
+import {
+  createWorkflowStepLivePump,
+  workflowStepLivePumpKey,
+  workflowStepScopeKey,
+} from "./step-live-pump";
 import type { WorkflowStepLivePump, WorkflowStepLivePumpRegistry } from "./step-live-pump";
 import type {
   RunnerTask,
@@ -54,7 +67,7 @@ import type {
   WorkflowStepCreateDraft,
   WorkflowStepUpdateDraft,
 } from "./types";
-import { isMutateOnlyTx, isNonRetryableError, toError } from "./utils";
+import { isMutateOnlyTx, isNonRetryableError, resumesWait, toError } from "./utils";
 
 /** Why a step waits for a later tick. */
 export type RunnerStepSuspendReason =
@@ -78,6 +91,12 @@ export class RunnerStepSuspended extends Error {
     this.reason = reason;
   }
 }
+
+/**
+ * How a checkpoint ended: committed and the tick continues; committed, but the tick must end so a
+ * fresh one reads what changed; or not committed, its writes left to the tick's own commit.
+ */
+export type RunnerCheckpointOutcome = "continue" | "yield" | "rejected";
 
 /** How a tick of workflow code ended. */
 export type RunnerTickEnd =
@@ -104,11 +123,21 @@ type RunnerStepOptions = {
   createEpoch: () => string;
   stepEmissions?: WorkflowStepLivePumpRegistry;
   workflowsByName: Map<string, WorkflowRegistryEntry>;
-  checkpoint?: "step";
+  /**
+   * Commits the writes of the steps that are not running before a step runs workflow code; null
+   * leaves every write to the tick's own commit.
+   */
+  checkpoint: ((mutations: RunnerMutationBuffer) => Promise<RunnerCheckpointOutcome>) | null;
+  /** The runner's clock, which times how long relative waits have waited within the tick. */
+  now: () => Date;
 };
 
 type StepTxQueue = {
   tx: WorkflowStepTx;
+  /** Throws once the attempt ended. */
+  assertLive: () => void;
+  /** Ends the attempt. */
+  end: () => void;
   commitSuccess: () => void;
   commitTerminalError: () => void;
 };
@@ -234,12 +263,29 @@ export class RunnerStep implements WorkflowStep {
   readonly #createEpoch: () => string;
   readonly #stepEmissions: WorkflowStepLivePumpRegistry;
   readonly #workflowsByName: Map<string, WorkflowRegistryEntry>;
-  readonly #checkpoint: "step" | undefined;
+  readonly #checkpoint:
+    | ((mutations: RunnerMutationBuffer) => Promise<RunnerCheckpointOutcome>)
+    | null;
+  /** The latest checkpoint commit; each waits for the one before it. */
+  #checkpointCommit: Promise<void> = Promise.resolve();
+  /**
+   * Set once a checkpoint yields the tick or fails. No step runs after it, since its effects would
+   * have no durable result.
+   */
+  #checkpointStop: { type: "yield" } | { type: "failed"; error: unknown } | null = null;
+  /** Steps that started but have not settled or parked, whose writes are incomplete. */
+  readonly #settling = new Set<string>();
+  readonly #now: () => Date;
+  /** Step calls started this tick, numbering them in call order. */
+  #calls = 0;
+  /** Each step call's place in call order, by step key. */
+  readonly #sequences = new Map<string, number>();
+  /** The waits that fell due this tick and have not settled, by step key. */
+  readonly #dueWaits = new Map<string, WorkflowDueWait>();
   #concurrencyConflict: BufferedPumpScopeAlreadyOpenError | null = null;
   #tickInterruption: Error | null = null;
   /** Remote step calls not yet settled or parked. */
   readonly #running = new Set<Promise<unknown>>();
-  #completedTopLevelSteps = 0;
   readonly #execution: RunnerStepExecution;
   readonly #replayedOrders: readonly number[];
   readonly #tick: WorkflowTick;
@@ -263,6 +309,7 @@ export class RunnerStep implements WorkflowStep {
     this.#stepEmissions = options.stepEmissions ?? new BufferedPumpRegistry<WorkflowStepLivePump>();
     this.#workflowsByName = options.workflowsByName;
     this.#checkpoint = options.checkpoint;
+    this.#now = options.now;
   }
 
   #runInStepContext<T>(identity: WorkflowStepIdentity, execute: () => Promise<T> | T): Promise<T> {
@@ -299,11 +346,20 @@ export class RunnerStep implements WorkflowStep {
   }
 
   /**
-   * Whether this tick resumes a step of `kind` due at `dueAt`. Each waiting step schedules its own
-   * tick, so a tick resumes only the steps due by its time, not every step of its kind.
+   * Holds the settle-order place of a wait that fell due, from now on, before any work it does to
+   * settle; a wake without a time fell due by now.
    */
-  #resumes(kind: "wake" | "retry", dueAt: Date | null): boolean {
-    return this.#task.kind === kind && (dueAt === null || dueAt <= this.#task.at);
+  #fellDue(stepKey: string, dueAt: Date | null) {
+    const sequence = this.#sequences.get(stepKey);
+    if (sequence === undefined) {
+      throw new Error(`WORKFLOW_STEP_NOT_SETTLING: ${stepKey}`);
+    }
+    this.#dueWaits.set(stepKey, this.#tick.beginDue(dueAt ?? this.#now(), sequence));
+  }
+
+  /** Whether a wait due at `dueAt` is due by this tick's time; a wait without a time is. */
+  #isDue(dueAt: Date | null): boolean {
+    return dueAt === null || dueAt <= this.#task.at;
   }
 
   #previousEmissionsFor(stepKey: string): WorkflowStepEmission[] {
@@ -437,6 +493,80 @@ export class RunnerStep implements WorkflowStep {
   }
 
   /**
+   * Why a checkpoint could not commit, read by the runner after the tick like an interruption: the
+   * steps it stopped parked, so workflow code never saw it.
+   */
+  get checkpointFailure(): { error: unknown } | null {
+    return this.#checkpointStop?.type === "failed" ? { error: this.#checkpointStop.error } : null;
+  }
+
+  /**
+   * Before a step runs workflow code, commits every step that is not running: those that settled,
+   * so the step's effects never precede their results, and those that parked, so their waits are
+   * scheduled from when they started. Steps still running keep their writes for a later commit, so
+   * steps running side by side need not end the tick.
+   *
+   * Each step queues its own commit behind the previous one, so a step that settled while an
+   * earlier commit ran is in the next one, which the step depending on it waits for. A checkpoint
+   * that yields, is rejected or fails parks this step and every later one; the steps still running
+   * finish, and the tick's own commit takes their writes.
+   */
+  async #checkpointBefore(stepKey: string): Promise<void> {
+    const checkpoint = this.#checkpoint;
+    if (!checkpoint) {
+      return;
+    }
+    const commit = this.#checkpointCommit.then(async () => {
+      if (this.#checkpointStop) {
+        return;
+      }
+      const finished = takeStepMutations(this.#state, (key) => this.#committable(key));
+      if (!finished) {
+        return;
+      }
+      elapseWaits(this.#state, finished, this.#now().getTime());
+      try {
+        const outcome = await checkpoint(finished);
+        if (outcome === "rejected") {
+          restoreStepMutations(this.#state, finished);
+        }
+        if (outcome !== "continue") {
+          this.#checkpointStop = { type: "yield" };
+        }
+      } catch (error) {
+        this.#checkpointStop = { type: "failed", error };
+      }
+    });
+    this.#checkpointCommit = commit;
+    await commit;
+    if (this.#checkpointStop) {
+      throw new RunnerStepSuspended({ type: "checkpoint", stepKey, delayMs: 0 });
+    }
+  }
+
+  /**
+   * Whether a checkpoint may commit a step's writes now: the step is not running, and no step that
+   * is still settling holds an earlier settle order, so committed orders never skip one that a
+   * crash would then lose.
+   */
+  #committable(stepKey: string): boolean {
+    if (this.#settling.has(stepKey)) {
+      return false;
+    }
+    const order = this.#state.stepsByKey.get(stepKey)?.settledOrder;
+    if (typeof order !== "number") {
+      return true;
+    }
+    for (const settling of this.#settling) {
+      const settlingOrder = this.#state.stepsByKey.get(settling)?.settledOrder;
+      if (typeof settlingOrder === "number" && settlingOrder < order) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
    * Runs workflow code for one tick. Local code runs under this tick's driver. Remote code reports
    * how its own driver ended the tick: by returning, throwing, or reporting itself idle.
    */
@@ -525,30 +655,50 @@ export class RunnerStep implements WorkflowStep {
     identity: WorkflowStepIdentity,
     run: (identity: WorkflowStepIdentity) => Promise<T>,
   ): Promise<WorkflowStepCallOutcome<T>> {
-    const earlier = this.#state.stepsByKey.get(identity.stepKey);
-    let result: { ok: true; value: T } | { ok: false; error: unknown };
+    // Once a checkpoint stops the tick, a step neither runs nor records anything: the next tick
+    // runs it, as it would a step this tick never reached.
+    if (this.#checkpointStop) {
+      return { type: "parked" };
+    }
+    this.#sequences.set(identity.stepKey, this.#calls++);
+    this.#settling.add(identity.stepKey);
     try {
-      result = { ok: true, value: await run(identity) };
-    } catch (error) {
-      if (isRunnerStepSuspended(error)) {
-        this.#parked.push(error.reason);
-        return { type: "parked" };
+      const earlier = this.#state.stepsByKey.get(identity.stepKey);
+      let result: { ok: true; value: T } | { ok: false; error: unknown };
+      try {
+        result = { ok: true, value: await run(identity) };
+      } catch (error) {
+        if (isRunnerStepSuspended(error)) {
+          this.#parked.push(error.reason);
+          return { type: "parked" };
+        }
+        result = { ok: false, error };
       }
-      result = { ok: false, error };
-    }
-    if (isSettledStatus(earlier?.status)) {
-      // Steps settled before settle orders were recorded have no turn to wait for.
-      const order = typeof earlier?.settledOrder === "number" ? earlier.settledOrder : null;
+      if (isSettledStatus(earlier?.status)) {
+        // Steps settled before settle orders were recorded have no turn to wait for.
+        const order = typeof earlier?.settledOrder === "number" ? earlier.settledOrder : null;
+        return { type: "settled", ...result, order };
+      }
+      // Only an outcome the step recorded is a settlement. An error raised before the step recorded
+      // anything, such as an invalid duration, repeats identically on replay and needs no turn.
+      if (!isSettledStatus(this.#state.stepsByKey.get(identity.stepKey)?.status)) {
+        return { type: "settled", ...result, order: null };
+      }
+      // Recorded the moment the step has its order, which `#committable` relies on.
+      const assign = (order: number) => {
+        this.#upsertStep(identity.stepKey, { settledOrder: order });
+      };
+      const dueWait = this.#dueWaits.get(identity.stepKey);
+      this.#dueWaits.delete(identity.stepKey);
+      const order = dueWait ? await dueWait.record(assign) : await this.#tick.record(assign);
       return { type: "settled", ...result, order };
+    } finally {
+      // A wait that fell due but did not settle, such as one a checkpoint stopped, gives up its
+      // place, so the steps after it are ordered.
+      this.#dueWaits.get(identity.stepKey)?.abandon();
+      this.#dueWaits.delete(identity.stepKey);
+      this.#settling.delete(identity.stepKey);
     }
-    // Only an outcome the step recorded is a settlement. An error raised before the step recorded
-    // anything, such as an invalid duration, repeats identically on replay and needs no turn.
-    if (!isSettledStatus(this.#state.stepsByKey.get(identity.stepKey)?.status)) {
-      return { type: "settled", ...result, order: null };
-    }
-    const order = this.#tick.record();
-    this.#upsertStep(identity.stepKey, { settledOrder: order });
-    return { type: "settled", ...result, order };
   }
 
   #openEmissionScope<TScope>(open: () => TScope): TScope {
@@ -637,18 +787,12 @@ export class RunnerStep implements WorkflowStep {
     if (
       snapshot?.status === "waiting" &&
       snapshot.nextRetryAt &&
-      !this.#resumes("retry", snapshot.nextRetryAt)
+      !this.#isDue(snapshot.nextRetryAt)
     ) {
       throw new RunnerStepSuspended({ type: "retry", stepKey, delayMs: null });
     }
 
-    if (
-      this.#checkpoint === "step" &&
-      identity.parentStepKey === null &&
-      this.#completedTopLevelSteps > 0
-    ) {
-      throw new RunnerStepSuspended({ type: "checkpoint", stepKey, delayMs: 0 });
-    }
+    await this.#checkpointBefore(stepKey);
 
     const configuredMaxAttempts = config?.retries ? config.retries.limit + 1 : 1;
     const maxAttempts = snapshot?.maxAttempts ?? configuredMaxAttempts;
@@ -702,14 +846,18 @@ export class RunnerStep implements WorkflowStep {
         }),
     );
     const emissionScope = this.#openEmissionScope(() =>
-      livePumpHandle.pump.openScope(identity.stepKey, {
-        stepKey: identity.stepKey,
-        executionId: this.#executionId,
-        epoch: this.#createEpoch(),
-        eventConsumptions: pendingEventConsumptions,
-        queueEventConsumption,
-        isEventConsumptionQueued,
-      }),
+      livePumpHandle.pump.openScope(
+        workflowStepScopeKey(this.#state.instance.runGeneration, identity.stepKey),
+        {
+          stepKey: identity.stepKey,
+          runGeneration: this.#state.instance.runGeneration,
+          executionId: this.#executionId,
+          epoch: this.#createEpoch(),
+          eventConsumptions: pendingEventConsumptions,
+          queueEventConsumption,
+          isEventConsumptionQueued,
+        },
+      ),
     );
     const stepStartedAt = performance.now();
     let emissionsEnqueued = 0;
@@ -722,10 +870,12 @@ export class RunnerStep implements WorkflowStep {
     const tx = {
       ...txQueue.tx,
       emit: (payload: unknown) => {
+        txQueue.assertLive();
         emissionsEnqueued += 1;
         emissionScope.enqueueOutgoing(payload);
       },
       onEvent: (type: string, handler: (event: WorkflowStepEvent) => void | Promise<void>) => {
+        txQueue.assertLive();
         const nextCount = (emissionScope.meta.eventTypeCounts.get(type) ?? 0) + 1;
         emissionScope.meta.eventTypeCounts.set(type, nextCount);
         const unsubscribeDelivery = emissionScope.onDelivery((event) => {
@@ -779,8 +929,12 @@ export class RunnerStep implements WorkflowStep {
         try {
           schedulerAbortController.abort();
           await schedulerLease;
+          // Delivers the events still queued for the step's handlers, which may still use `tx`.
           await emissionScope.flushAndClose(this.#handlerTx);
         } finally {
+          // The attempt's outcome is decided from here on: whatever its callback goes on to do,
+          // such as from work it left running, cannot reach the step.
+          txQueue.end();
           await livePumpHandle.close();
         }
         finalizationOutcome = "returned";
@@ -843,8 +997,6 @@ export class RunnerStep implements WorkflowStep {
         wakeAt: null,
         waitEventType: null,
       });
-
-      this.#markTopLevelStepCompleted(identity);
 
       return callbackResult as T;
     }
@@ -946,7 +1098,8 @@ export class RunnerStep implements WorkflowStep {
       return;
     }
 
-    if (snapshot?.status === "waiting" && this.#resumes("wake", snapshot.wakeAt ?? null)) {
+    if (snapshot?.status === "waiting" && this.#isDue(snapshot.wakeAt ?? null)) {
+      this.#fellDue(stepKey, snapshot.wakeAt ?? null);
       this.#upsertStep(stepKey, {
         name,
         type: "sleep",
@@ -960,7 +1113,6 @@ export class RunnerStep implements WorkflowStep {
         waitEventType: null,
         nextRetryAt: null,
       });
-      this.#markTopLevelStepCompleted(identity);
       return;
     }
 
@@ -1001,7 +1153,8 @@ export class RunnerStep implements WorkflowStep {
       return;
     }
 
-    if (snapshot?.status === "waiting" && this.#resumes("wake", snapshot.wakeAt ?? null)) {
+    if (snapshot?.status === "waiting" && this.#isDue(snapshot.wakeAt ?? null)) {
+      this.#fellDue(stepKey, snapshot.wakeAt ?? null);
       this.#upsertStep(stepKey, {
         name,
         type: "sleep",
@@ -1015,7 +1168,6 @@ export class RunnerStep implements WorkflowStep {
         waitEventType: null,
         nextRetryAt: null,
       });
-      this.#markTopLevelStepCompleted(identity);
       return;
     }
 
@@ -1075,6 +1227,10 @@ export class RunnerStep implements WorkflowStep {
 
     const event = this.#findPendingEvent(options.type, snapshot?.wakeAt ?? null);
     if (event) {
+      // Before the checkpoint and the consumption, which a wait that fell due later must not
+      // overtake.
+      this.#fellDue(stepKey, event.createdAt);
+      await this.#checkpointBefore(stepKey);
       const result = {
         type: event.type,
         payload: (event.payload ?? null) as Readonly<T>,
@@ -1090,14 +1246,18 @@ export class RunnerStep implements WorkflowStep {
           }),
       );
       const emissionScope = this.#openEmissionScope(() =>
-        livePumpHandle.pump.openScope(stepKey, {
-          stepKey,
-          executionId: this.#executionId,
-          epoch: this.#createEpoch(),
-          eventConsumptions: new Map(),
-          queueEventConsumption: () => {},
-          isEventConsumptionQueued: () => false,
-        }),
+        livePumpHandle.pump.openScope(
+          workflowStepScopeKey(this.#state.instance.runGeneration, stepKey),
+          {
+            stepKey,
+            runGeneration: this.#state.instance.runGeneration,
+            executionId: this.#executionId,
+            epoch: this.#createEpoch(),
+            eventConsumptions: new Map(),
+            queueEventConsumption: () => {},
+            isEventConsumptionQueued: () => false,
+          },
+        ),
       );
       const schedulerAbortController = new AbortController();
       const schedulerLease = livePumpHandle.runWhile({
@@ -1111,6 +1271,7 @@ export class RunnerStep implements WorkflowStep {
         serviceCalls: txQueue.tx.serviceCalls,
         mutate: txQueue.tx.mutate,
         emit: (payload: unknown) => {
+          txQueue.assertLive();
           WorkflowsLogger.debug("workflow waitForEvent tx.emit", () => ({
             workflowName: this.#workflowName,
             instanceId: this.#instanceId,
@@ -1154,6 +1315,7 @@ export class RunnerStep implements WorkflowStep {
         schedulerAbortController.abort();
         await schedulerLease;
         await emissionScope.flushAndClose(this.#handlerTx);
+        txQueue.end();
         await livePumpHandle.close();
         this.#queueStepEmissionCleanup({
           workflowName: this.#workflowName,
@@ -1187,7 +1349,6 @@ export class RunnerStep implements WorkflowStep {
         nextRetryAt: null,
         wakeAt: null,
       });
-      this.#markTopLevelStepCompleted(identity);
 
       return result;
     }
@@ -1195,7 +1356,7 @@ export class RunnerStep implements WorkflowStep {
     const timeoutMs = options.timeout ? parseDurationMs(options.timeout) : null;
 
     if (snapshot?.status === "waiting") {
-      if (!snapshot.wakeAt || !this.#resumes("wake", snapshot.wakeAt)) {
+      if (!snapshot.wakeAt || !this.#isDue(snapshot.wakeAt)) {
         throw new RunnerStepSuspended({
           type: "waitForEvent",
           stepKey,
@@ -1204,6 +1365,7 @@ export class RunnerStep implements WorkflowStep {
         });
       }
 
+      this.#fellDue(stepKey, snapshot.wakeAt);
       const error = new WaitForEventTimeoutError();
       this.#upsertStep(stepKey, {
         name,
@@ -1248,12 +1410,6 @@ export class RunnerStep implements WorkflowStep {
     });
   }
 
-  #markTopLevelStepCompleted(identity: WorkflowStepIdentity): void {
-    if (identity.parentStepKey === null) {
-      this.#completedTopLevelSteps += 1;
-    }
-  }
-
   #queueStepEmissionCleanup(request: WorkflowStepEmissionsCleanupHookPayload) {
     this.#state.mutations.stepEmissionCleanupRequests.push(request);
   }
@@ -1264,18 +1420,32 @@ export class RunnerStep implements WorkflowStep {
     return validateAndNormalizeWorkflowOperation(this.#workflowsByName, operation);
   }
 
+  /**
+   * The `tx` of one attempt, which refuses work once the attempt ends: the attempt's outcome is
+   * decided by then, so the work could never commit with it.
+   */
   #createStepTxQueue(identity: WorkflowStepIdentity): StepTxQueue {
     const pendingMutations: WorkflowStepTxMutation[] = [];
     const pendingServiceCalls: AnyTxResult[] = [];
     const pendingWorkflowServiceCalls: WorkflowStepWorkflowOperation[] = [];
     const pendingTerminalErrorMutations: WorkflowStepTxMutation[] = [];
+    let ended = false;
+    const assertLive = () => {
+      if (ended) {
+        throw new Error(
+          `WORKFLOW_STEP_ATTEMPT_ENDED: step ${identity.stepKey} already settled this attempt`,
+        );
+      }
+    };
 
     const tx: WorkflowStepTx = {
       stepKey: identity.stepKey,
       mutate: (fn) => {
+        assertLive();
         pendingMutations.push(fn);
       },
       triggerHook: (operation) => {
+        assertLive();
         if (
           !operation ||
           typeof operation !== "object" ||
@@ -1298,6 +1468,7 @@ export class RunnerStep implements WorkflowStep {
       },
       onTerminalError: {
         mutate: (fn) => {
+          assertLive();
           pendingTerminalErrorMutations.push(fn);
         },
       },
@@ -1307,12 +1478,14 @@ export class RunnerStep implements WorkflowStep {
         this.#previousConsumedEventsFor<TPayload>(identity.stepKey),
       onEvent: () => () => {},
       workflowServiceCalls: (factory) => {
+        assertLive();
         const operations = factory();
         for (const operation of operations) {
           pendingWorkflowServiceCalls.push(this.#validateWorkflowOperation(operation));
         }
       },
       serviceCalls: (factory) => {
+        assertLive();
         let calls: readonly AnyTxResult[];
         try {
           calls = factory();
@@ -1334,25 +1507,29 @@ export class RunnerStep implements WorkflowStep {
 
     return {
       tx,
+      assertLive,
+      end: () => {
+        ended = true;
+      },
       commitSuccess: () => {
-        this.#state.mutations.txMutations.push(...pendingMutations);
-        this.#state.mutations.txServiceCalls.push(...pendingServiceCalls);
-        this.#state.mutations.workflowServiceCalls.push(...pendingWorkflowServiceCalls);
+        this.#state.mutations.stepTxWrites.set(identity.stepKey, {
+          mutations: pendingMutations,
+          serviceCalls: pendingServiceCalls,
+          workflowServiceCalls: pendingWorkflowServiceCalls,
+        });
       },
       commitTerminalError: () => {
-        this.#state.mutations.txMutations.push(...pendingTerminalErrorMutations);
+        this.#state.mutations.stepTxWrites.set(identity.stepKey, {
+          mutations: pendingTerminalErrorMutations,
+          serviceCalls: [],
+          workflowServiceCalls: [],
+        });
       },
     };
   }
 
-  #findPendingEvent(type: string, wakeAt?: Date | null): WorkflowEventRecord | undefined {
-    return this.#state.events.find(
-      (event) =>
-        !isSystemEventActor(event.actor) &&
-        event.type === type &&
-        !event.consumedByStepKey &&
-        (!wakeAt || event.createdAt <= wakeAt),
-    );
+  #findPendingEvent(type: string, wakeAt: Date | null): WorkflowEventRecord | undefined {
+    return this.#state.events.find((event) => resumesWait(event, { type, deadline: wakeAt }));
   }
 
   #markEventConsumedInCurrentPassage(eventId: string, consumedByStepKey: string): void {
@@ -1377,6 +1554,9 @@ export class RunnerStep implements WorkflowStep {
   }
 
   #upsertStep(stepKey: string, data: WorkflowStepUpdateDraft) {
+    if (typeof data.wakeDelayMs === "number" || typeof data.nextRetryDelayMs === "number") {
+      this.#state.waitStartedAt.set(stepKey, this.#now().getTime());
+    }
     const snapshot = this.#state.stepsByKey.get(stepKey);
     const existingCreate = this.#state.mutations.stepCreates.get(stepKey);
 

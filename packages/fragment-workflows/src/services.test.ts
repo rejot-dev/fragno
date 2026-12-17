@@ -1220,7 +1220,8 @@ describe("Workflows Fragment Services", () => {
 
     expect(result).toMatchObject({
       accepted: true,
-      instance: { id: "retry-wait", details: { status: "waiting" } },
+      // The wait has no row until the code reaches it again, so the instance is active.
+      instance: { id: "retry-wait", details: { status: "active" } },
       retry: { stepKey: "waitForEvent:approval", attempts: 0, maxAttempts: 1 },
     });
 

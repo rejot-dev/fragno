@@ -9,7 +9,11 @@ import type {
 import type { workflowsSchema } from "../schema";
 
 /** What a tick does: run the workflow, or also resume the waits and retries due by its time. */
-export type RunnerTask = { kind: "run" } | { kind: "wake" | "retry"; at: Date };
+/**
+ * What one tick does: it resumes every wait due by `at`, whatever woke it, so any tick of an
+ * instance advances it as far as its state allows.
+ */
+export type RunnerTask = { at: Date };
 
 export type WorkflowInstanceRecord = TableToColumnValues<
   (typeof workflowsSchema)["tables"]["workflow_instance"]

@@ -2,7 +2,11 @@ import { assert, expect, test, vi } from "vitest";
 
 import { defineScenario, runScenario } from "../scenario";
 import { defineWorkflow } from "../workflow";
-import { workflowStepLivePumpKey, type WorkflowStepLivePump } from "./step-live-pump";
+import {
+  workflowStepLivePumpKey,
+  workflowStepScopeKey,
+  type WorkflowStepLivePump,
+} from "./step-live-pump";
 
 async function advancePump(pump: WorkflowStepLivePump, milliseconds: number) {
   await vi.advanceTimersByTimeAsync(milliseconds);
@@ -69,7 +73,7 @@ test("an idle SQLite step wakes for batched emissions and events, then drains it
                 );
                 assert(pump);
                 await advancePump(pump, 100);
-                const scope = pump.getScopeMeta("do:publish");
+                const scope = pump.getScopeMeta(workflowStepScopeKey(1, "do:publish"));
                 assert(scope);
                 assert(scope.flushCount === 1);
                 expect(await ctx.state.getEmissions("publish", "release")).toMatchObject([
@@ -564,7 +568,9 @@ test("a failed initial control flush retries without outgoing emissions or liste
                   { payload: { control: "step-started" } },
                 ]);
                 await advancePump(pump, 54_600);
-                assert(pump.getScopeMeta("do:external-call")?.flushCount === 1);
+                assert(
+                  pump.getScopeMeta(workflowStepScopeKey(1, "do:external-call"))?.flushCount === 1,
+                );
                 assert(vi.getTimerCount() === 0);
               } finally {
                 failNextWrite = false;

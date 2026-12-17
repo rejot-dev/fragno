@@ -13,7 +13,7 @@ import type {
   WorkflowTerminalHookPayload,
 } from "../workflow";
 import { validateAndNormalizeWorkflowOperation } from "../workflow-operation";
-import type { RunnerMutationBuffer, RunnerState, WorkflowStepTxMutation } from "./state";
+import type { RunnerMutationBuffer, WorkflowStepTxMutation } from "./state";
 import type {
   WorkflowInstanceRecord,
   WorkflowStepCreate,
@@ -200,6 +200,7 @@ function applyWorkflowServiceCalls(
         instanceId: call.instanceId,
         instanceRef,
         reason: "event",
+        runnerVersion: 2,
       });
       continue;
     }
@@ -223,6 +224,7 @@ function applyWorkflowServiceCalls(
       instanceId: call.instanceId,
       instanceRef: String(createdInstanceRef),
       reason: "create",
+      runnerVersion: 2,
     });
   }
 }
@@ -233,13 +235,13 @@ function applyWorkflowServiceCalls(
  */
 export function applyRunnerMutations(
   uow: IUnitOfWork,
-  state: RunnerState,
+  mutations: RunnerMutationBuffer,
   workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>,
   executionId: string,
 ) {
   const schemaUow = uow.forSchema(workflowsSchema);
 
-  for (const [_, draft] of state.mutations.stepCreates) {
+  for (const [_, draft] of mutations.stepCreates) {
     const data = resolveStepDraftTimes(schemaUow, draft);
     schemaUow.create(
       "workflow_step",
@@ -255,7 +257,7 @@ export function applyRunnerMutations(
     );
   }
 
-  for (const [_, entry] of state.mutations.stepUpdates) {
+  for (const [_, entry] of mutations.stepUpdates) {
     const data = resolveStepDraftTimes(schemaUow, entry.data);
     schemaUow.update("workflow_step", entry.id, (b) =>
       b
@@ -269,11 +271,11 @@ export function applyRunnerMutations(
   }
 
   const namespace = schemaUow.namespace ?? workflowsSchema.name;
-  for (const payload of state.mutations.stepEmissionCleanupRequests) {
+  for (const payload of mutations.stepEmissionCleanupRequests) {
     uow.triggerHook(namespace, "onWorkflowStepEmissionsCleanup", payload);
   }
 
-  for (const entry of state.mutations.eventUpdates.values()) {
+  for (const entry of mutations.eventUpdates.values()) {
     const data = { ...entry.data };
     schemaUow.update("workflow_event", entry.id, (b) => {
       const update = stripUndefined(data);
@@ -285,9 +287,20 @@ export function applyRunnerMutations(
     });
   }
 
-  applyTxMutations(uow, state.mutations.txMutations);
-  applyServiceCalls(uow, state.mutations.txServiceCalls);
-  applyWorkflowServiceCalls(uow, state.mutations.workflowServiceCalls, workflowsByName);
+  const stepTxWrites = Array.from(mutations.stepTxWrites.values());
+  applyTxMutations(
+    uow,
+    stepTxWrites.flatMap((writes) => writes.mutations),
+  );
+  applyServiceCalls(
+    uow,
+    stepTxWrites.flatMap((writes) => writes.serviceCalls),
+  );
+  applyWorkflowServiceCalls(
+    uow,
+    stepTxWrites.flatMap((writes) => writes.workflowServiceCalls),
+    workflowsByName,
+  );
 }
 
 /**
@@ -329,7 +342,12 @@ export function applyOutcome(
               errorMessage: outcome.error.message,
               completedAt: schemaUow.now(),
             }
-          : { status: "waiting" };
+          : {
+              // Waiting means only the steps it waits on move the instance on, which lets a tick
+              // that finds none of them can resume skip the code. Code that continues in a new
+              // tick, or reruns a tick that did not run, keeps it active.
+              status: outcome.type === "suspended" && !outcome.checkpoint ? "waiting" : "active",
+            };
 
     return b.set({ ...baseUpdate, ...outcomeUpdate }).check();
   });
@@ -344,6 +362,7 @@ export function applyOutcome(
         instanceId: instance.instanceId,
         instanceRef: String(instance.id),
         reason: trigger,
+        runnerVersion: 2,
       },
       { processAt: schemaUow.now().plus({ ms: outcome.delayMs }) },
     );
@@ -365,10 +384,26 @@ export function applyOutcome(
     return;
   }
 
-  // Every step this tick left waiting schedules the tick that resumes it, since one tick can leave
-  // steps waiting for different kinds of tick, such as a retry beside a sleep. A step that waits
-  // again on replay already has its tick, so it schedules none, which is why an interrupted tick
-  // schedules its steps' ticks too: its rerun finds them already waiting.
+  scheduleWaitingStepTicks(uow, instance, mutations, {
+    continuation: outcome.type === "suspended" && outcome.checkpoint,
+  });
+}
+
+/**
+ * Every step left waiting in `mutations` schedules the tick that resumes it, since one tick can
+ * leave steps waiting for different kinds of tick, such as a retry beside a sleep. A step that
+ * waits again on replay already has its tick, so it schedules none, which is why an interrupted
+ * tick schedules its steps' ticks too: its rerun finds them already waiting. Each commit takes a
+ * step's writes once, so each wait is scheduled once. `continuation` also schedules a tick right
+ * away, for workflow code that asked to continue in a new tick.
+ */
+export function scheduleWaitingStepTicks(
+  uow: IUnitOfWork,
+  instance: WorkflowInstanceRecord,
+  mutations: RunnerMutationBuffer,
+  { continuation }: { continuation: boolean },
+) {
+  const schemaUow = uow.forSchema(workflowsSchema);
   const namespace = schemaUow.namespace ?? workflowsSchema.name;
   const scheduled = new Set<string>();
   function scheduleTick(reason: "wake" | "retry", at: { delayMs: number } | { date: Date }) {
@@ -385,11 +420,12 @@ export function applyOutcome(
         instanceId: instance.instanceId,
         instanceRef: String(instance.id),
         reason,
+        runnerVersion: 2,
       },
       { processAt: "delayMs" in at ? schemaUow.now().plus({ ms: at.delayMs }) : at.date },
     );
   }
-  if (outcome.type === "suspended" && outcome.checkpoint) {
+  if (continuation) {
     scheduleTick("wake", { delayMs: 0 });
   }
   const drafts = [

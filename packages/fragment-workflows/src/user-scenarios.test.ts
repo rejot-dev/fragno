@@ -406,7 +406,8 @@ describe("Workflows Runner (User Scenarios)", () => {
         workflow.assert((ctx) => {
           expect(ctx.vars.wakeAt).toBeInstanceOf(Date);
           assert(ctx.vars.pausedStatus?.status === "paused");
-          expect(ctx.vars.afterResumeSteps?.[0].wakeAt?.getTime()).toBe(ctx.vars.wakeAt!.getTime());
+          // The sleep fell due while the instance was paused, so the tick that resumes it wakes it.
+          assert(ctx.vars.afterResumeSteps?.[0].status === "completed");
           assert(ctx.vars.finalStatus?.status === "complete");
           expect(ctx.vars.finalStatus?.output).toEqual({ done: true });
         }),
