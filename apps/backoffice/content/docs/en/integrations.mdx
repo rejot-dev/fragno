@@ -1,0 +1,107 @@
+Integrations connect Leyway to the services your business already runs on, such as Gmail, GitHub, or
+your own API. A connection lets workflows and the assistant read from a service and act in it. Some
+connections also send Leyway events, such as a new email or a webhook delivery, that start
+workflows.
+
+Integrations belong to the scope you are in when you connect them. With your personal workspace
+active, a connection goes into your personal workspace only, and your organizations can't use it;
+with an organization active, it goes into that organization. The scope also decides who can use the
+connection. See [Where a connection belongs](/docs/scopes#where-a-connection-belongs) to choose the
+right one.
+
+## Find a source
+
+Choose **Integrations** in the sidebar. The page lists every source you can connect in the scope you
+are in: first the sources you have **Configured**, including your own custom connections and those
+that are not ready yet, then **Popular** services, then the rest by category. Search by name,
+description, or category. An orange border around a configured source's icon means none of its
+connections works yet.
+
+Choose a source to open its card in place, and choose it again to close it.
+
+## Ways to connect
+
+A source can connect in more than one way. Once it has connections, its card lists them under
+**Connected through**, grouped by how each one connects:
+
+- **OAuth:** you sign in to the service and approve Leyway. Leyway never sees your password. Signing
+  in connects your own account, so it is available in your personal workspace.
+- **API:** Leyway calls the service's API with a key or token you create there.
+- **MCP server:** Leyway uses the tools that the service's own MCP server offers.
+- **Webhook:** a URL that the service sends its events to, which start workflows.
+- **Built in:** services Leyway connects itself, such as GitHub, apps your organization installed
+  from the Marketplace, and [your email address](#your-email-address).
+
+A connection that names no service in the catalog, such as your company's internal API, is a custom
+source: it is listed under **Configured**, and searching for **Custom** finds it.
+
+## Connect a source
+
+Open the source's card. What it offers depends on how the source connects:
+
+- **Sign in.** For a service that signs in with OAuth, choose **Connect** followed by the service's
+  name. Sign in on the service's own page, approve Leyway, and you come back to Integrations. Until
+  the service confirms the account, the card says it is waiting for you; if you closed the service's
+  page, choose **Continue to** followed by the service's name.
+- **With the assistant.** For every other source, choose **Connect**. The assistant opens beside the
+  page and sets the source up with you. For a service it hasn't connected before, it reads the
+  service's documentation, chooses between its API and its MCP server, and tells you which it chose
+  and why. When it needs something only you have, such as an API key, it asks for it in a form that
+  says where to find it.
+
+<IntegrationsConnectPreview />
+
+### Create a workflow
+
+Once a service is connected, its card offers **Create a workflow**. The assistant asks what the
+workflow should do and how often it should run, then builds it. Services that can't tell Leyway
+about new activity, such as one connected by signing in, run their workflows on a schedule, in your
+time zone.
+
+You can also skip the card and ask the assistant directly, for example: "Every Monday, list the
+GitHub issues opened last week."
+
+## Look after a connection
+
+Open a connected source to see its connections. One marked **Not ready** is saved but doesn't work
+yet, for example while it waits for a sign-in or a key. The card offers the assistant's help with
+both:
+
+- **Finish setup**, on a source whose connections aren't ready: the assistant checks what is missing
+  and helps you finish.
+- **Investigate connection**, on a source that works: the assistant checks that it still has access,
+  and tells you what works and what to fix. It changes nothing without asking you.
+
+The settings button in the card's top-right corner has the assistant show you the connection's
+settings and ask whether any should change. To change or remove a connection, ask the assistant.
+
+### A connection's page
+
+Choose a connection's name to open its page. It shows:
+
+- Its state: **Ready**, **Unavailable**, or **Disconnected**.
+- **Inspection:** whether it is configured, how it signs in, whether it is authorized, and the
+  results of its latest checks, with the next steps when something is missing.
+- **Recent state changes**, such as when it became unavailable. Older ones are deleted over time.
+- What the source itself reports: for a webhook, its URL and its recent deliveries; for an MCP
+  server, its address and the tools it offers.
+
+When a connection becomes unavailable, such as an account whose access expired, it also appears
+under **Needs attention** on the [dashboard](/docs/dashboard), with an **Investigate** button.
+
+## Your email address
+
+Your personal workspace can have an email address of its own: three random words at `ley.run`, such
+as `quiet-amber-falcon@ley.run`. Random words mean nobody can guess it. Forward email to it, such as
+receipts or invoices, and each email becomes an event that can start a workflow.
+
+Workflows can send from the address too, but only to you, at your account's email address, and as
+replies to senders whose email is verified, so nobody can make the address write to someone else by
+forging a sender.
+
+To get your address, open **Email address** under Integrations in your personal workspace and choose
+**Connect**. It stays yours for good: disconnecting it pauses delivery, and connecting it again
+resumes it.
+
+To let an organization's workflows use your email, forward its events from your personal workspace
+to the organization. See [Work across scopes](/docs/scopes#work-across-scopes).

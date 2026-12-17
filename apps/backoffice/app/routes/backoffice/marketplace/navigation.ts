@@ -14,6 +14,11 @@ export const marketplaceListingRouteSchema = z.object({
   packageSlug: marketplaceSlugSchema,
 });
 
+/** Public listing pages hand installation to the signed-in user's active workspace. */
+export function marketplaceInstallEntryPath(listingRef: string): string {
+  return `/backoffice/marketplace?${new URLSearchParams({ listing: listingRef })}`;
+}
+
 export function marketplaceListingPath(
   listingRef: string,
   scope: BackofficeScopeSelection,

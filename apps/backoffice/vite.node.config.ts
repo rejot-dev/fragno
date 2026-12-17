@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";
+import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
 // Separate from the Cloudflare Vite plugin: the server bundle runs under Node.
 export default defineConfig(({ command }) => ({
@@ -25,7 +26,7 @@ export default defineConfig(({ command }) => ({
       undici: path.resolve(__dirname, "shims/undici.ts"),
     },
   },
-  plugins: [tailwindcss(), reactRouter(), emitWaSqliteWasmAssetPlugin()],
+  plugins: [tailwindcss(), docsMdxPlugin(), reactRouter(), emitWaSqliteWasmAssetPlugin()],
   ssr: {
     external: ["better-sqlite3"],
     // The scenario server loads dependencies from node_modules while it serves, as Vitest does.

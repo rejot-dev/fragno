@@ -19,6 +19,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 import { withLocalModelSecrets } from "./scripts/local-model-secrets.mjs";
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";
+import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
 // Warm the public Worker entry during dev-server boot instead of on the first SSR request.
 const workerWarmupFiles = ["./workers/app.ts"];
@@ -356,6 +357,7 @@ export default defineConfig(({ command }) => {
         inspectorPort: isDevServer ? backofficeInspectorPort(__dirname) : false,
       }),
       tailwindcss(),
+      docsMdxPlugin(),
       reactRouter(),
       devtoolsJson(),
       emitWaSqliteWasmAssetPlugin(),
