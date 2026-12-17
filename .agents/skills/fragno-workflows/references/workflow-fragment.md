@@ -224,6 +224,25 @@ within one generation are transition notifications rather than an ordered curren
 Read the instance when current state matters. Run a durable hooks dispatcher for both callbacks, and
 make their effects idempotent because delivery can be retried.
 
+## Preparing creation params
+
+Pass `prepareCreationParams` to change the params of runs the HTTP routes create, after their
+workflow's schema accepted them, and to commit service calls in the same transaction as the runs.
+Use it to store what many runs share once, in a table of your own fragment, and keep a reference in
+the params:
+
+```ts
+prepareCreationParams: (workflowName, params) => ({
+  params: params.map(withSharedPartReplacedByItsId),
+  serviceCalls: () => [myFragment.services.storeSharedParts(params.map(sharedPartOf))],
+}),
+```
+
+`serviceCalls` runs on each attempt at the transaction; create the calls there, not before. Throw a
+`WorkflowParamsInvalidError` to reject the params. `restart-or-create` ignores invalid params when
+the run exists, but commits the service calls of valid ones either way. Runs created through
+services skip the hook.
+
 ## Runtime Injection
 
 Workflows require a `FragnoRuntime` for time and randomness. Use `defaultFragnoRuntime` for
