@@ -8,14 +8,10 @@ import { useLanguageOptions } from "../i18n/language-options";
 import { type Locale, useLocale, useLocalizedPath } from "../i18n/locale";
 import { LocaleFlag } from "../i18n/locale-flag";
 import { Icon } from "../icon";
-import { useScrolled } from "./use-scrolled";
 
 // Mirrors the cells of the app's top bar, aligned to the page's content column. Every cell hugs
-// its item with the same padding. Once the page scrolls under the header, lines frame the cells and
-// the hero continues them downward; from md up, the hero's lines follow the cells' measured widths.
+// its item with the same padding.
 const containerClassName = "mx-auto w-full max-w-landing px-page";
-// The hero draws its lines in its own ink, faintly, so they recede behind whatever it shows.
-const heroLineClassName = "border-current/8";
 // From md up, the cells reach this far past the content column on either side, so their outer
 // lines frame the hero's copy with the same room the logo and the last link get inside them: the
 // gutter every cell keeps around its item.
@@ -23,10 +19,10 @@ const outsetClassName = "md:-mx-gutter";
 // The header publishes its columns here, on the document, for the hero's lines to follow.
 const COLUMNS_PROPERTY = "--landing-header-columns";
 
-// Once the page scrolls, faint lines in the header's ink frame its cells, over dark surfaces only;
-// over light ones the header shows just its items.
+// The cells keep their borders, transparent, so their widths, which the hero's copy lines up with,
+// stay those of framed cells.
 const cellSeparatorClassName =
-  "border-transparent transition-[color,border-color,background-color] duration-400 ease-out group-data-[scrolled]/header:group-data-[over-dark]/header:border-[color-mix(in_srgb,var(--landing-header-ink)_12%,transparent)]";
+  "border-transparent transition-[color,background-color] duration-400 ease-out";
 const navCellBaseClassName = `group/link flex items-center gap-space-100 whitespace-nowrap ${cellSeparatorClassName} text-sm no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset`;
 // Links rest a shade lighter than the ink and darken to it on hover. The page's own link stays in
 // the full ink, bold.
@@ -41,10 +37,6 @@ const navCellClassName = `${navCellBaseClassName} font-light text-[color-mix(in_
  * topmost element rather than which surface spans it, so the dashboard rising over the hero counts
  * as light. Until it can look, which is not before hydration, it takes the page's word for what
  * the top of the page is, so the header renders legibly from the first paint.
- *
- * Over a dark surface the document takes the surface's color too. iOS paints the strip it keeps
- * beside or above a home-screen web app, where the iPhone Duo shows the time, in the document's
- * color, so the strip then reads as part of the hero rather than a light bar beside it.
  */
 function useOverDarkSurface(headerRef: RefObject<HTMLElement | null>, startsOverDark: boolean) {
   const [overDarkSurface, setOverDarkSurface] = useState(startsOverDark);
@@ -65,7 +57,6 @@ function useOverDarkSurface(headerRef: RefObject<HTMLElement | null>, startsOver
       const surface = darkSurfaceAt(middle, top + 1);
       const over = surface !== null && darkSurfaceAt(middle, bottom - 2) !== null;
       setOverDarkSurface(over);
-      paintDocument(over ? getComputedStyle(surface).backgroundColor : "");
     };
     updateOverDarkSurface();
     window.addEventListener("scroll", updateOverDarkSurface, { passive: true });
@@ -73,17 +64,9 @@ function useOverDarkSurface(headerRef: RefObject<HTMLElement | null>, startsOver
     return () => {
       window.removeEventListener("scroll", updateOverDarkSurface);
       window.removeEventListener("resize", updateOverDarkSurface);
-      paintDocument("");
     };
   }, [headerRef]);
   return overDarkSurface;
-}
-
-/** Sets the document's background color, or with "" returns it to the theme's. */
-function paintDocument(color: string) {
-  // iOS takes the body's color, or the root's where the body has none; the page covers both.
-  document.documentElement.style.backgroundColor = color;
-  document.body.style.backgroundColor = color;
 }
 
 /**
@@ -327,7 +310,6 @@ export function LandingHeader({
   startsOverDark: boolean;
   nav: "product" | "back-home" | { end: ReactNode };
 }) {
-  const scrolled = useScrolled();
   const gridRef = usePublishedColumns();
   const copy = COPY[useLocale()];
   const localized = useLocalizedPath();
@@ -354,7 +336,6 @@ export function LandingHeader({
     // unfolds under it, it turns white whatever lies behind, so header and panel read as one.
     <header
       ref={headerRef}
-      data-scrolled={scrolled || undefined}
       data-over-dark={(overDarkSurface && menu.open === null) || undefined}
       className="group/header sticky top-0 z-30 border-b border-transparent bg-white transition-[background-color] duration-400 ease-out [--landing-header-ink:var(--bo-ink)] data-[over-dark]:bg-transparent data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff]"
     >
@@ -456,46 +437,5 @@ export function LandingHeader({
         />
       )}
     </header>
-  );
-}
-
-/**
- * Lays its children out on the header's columns from md up: the logo's, the free middle, and one
- * per link. Place it across the page's content column. `className` adds to the grid, such as how it
- * lays out below md.
- */
-function LandingColumns({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <div
-      className={`md:grid md:grid-cols-[var(--landing-header-columns)] ${outsetClassName} ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-/**
- * The header's column lines, continued down the section this fills. Place it under the section's
- * copy and over its artwork, in a `group/hero` that carries `data-scrolled` once the page scrolls.
- */
-export function LandingColumnLines() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 ease-out group-data-[scrolled]/hero:opacity-100 md:block"
-    >
-      <div className={`${containerClassName} h-full`}>
-        <LandingColumns className="h-full">
-          {/* One span per published column: the logo's, Docs, the free middle, the languages, and
-              Open app. A span more than the header publishes would wrap onto a row of its own and
-              draw nothing. Phones hide the languages' cell, but phones draw no lines either. */}
-          <span className={`border-x ${heroLineClassName}`} />
-          <span className={`border-r ${heroLineClassName}`} />
-          <span />
-          <span className={`border-l ${heroLineClassName}`} />
-          <span className={`border-x ${heroLineClassName}`} />
-        </LandingColumns>
-      </div>
-    </div>
   );
 }
