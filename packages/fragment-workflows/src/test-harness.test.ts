@@ -40,7 +40,6 @@ describe("createWorkflowsTestHarness", () => {
       instanceId: instance.instanceId,
       instanceRef: instance.id.toString(),
       reason,
-      runnerVersion: 2,
     };
   };
 

@@ -17,9 +17,9 @@ import {
 import { buildDatabaseFragmentsTest, drainDurableHooks } from "@fragno-dev/test";
 
 import { buildScopedInstanceRowId } from "./instance-ref";
-import { runWorkflowsTick } from "./new-runner";
 import { createWorkflowStepLivePump, workflowStepLivePumpKey } from "./runner/step-live-pump";
 import type { WorkflowStepLivePump, WorkflowStepLivePumpRegistry } from "./runner/step-live-pump";
+import { runWorkflowsTick } from "./runner/tick";
 import { workflowsSchema } from "./schema";
 import {
   createWorkflowEventConsumedControlPayload,
@@ -1063,7 +1063,6 @@ describe("Workflows Runner", () => {
     instanceId: instance.instanceId,
     instanceRef: String(instance.id),
     reason,
-    runnerVersion: 2,
   });
 
   test("marks workflow errored when completed output violates outputSchema", async () => {
@@ -2381,7 +2380,7 @@ describe("Workflows Runner", () => {
       return await runWorkflowsTick({
         handlerTx: retryingHandlerTx,
         busHandlerTx: baseHandlerTx,
-        workflows,
+        workflowsByName: harness.deps.workflowsByName,
         payload: {
           ...buildPayload(instance!, "create"),
           timestamp: harness.clock.now(),
@@ -2797,7 +2796,7 @@ describe("Workflows Runner", () => {
       return await runWorkflowsTick({
         handlerTx,
         busHandlerTx: baseHandlerTx,
-        workflows,
+        workflowsByName: harness.deps.workflowsByName,
         payload: {
           ...buildPayload(instance, "create"),
           timestamp: harness.clock.now(),
@@ -2809,6 +2808,7 @@ describe("Workflows Runner", () => {
         now: () => harness.clock.now(),
         runningTicks: new Set(),
         hook: null,
+        stepEmissions: createStepEmissions(),
       });
     });
 
@@ -2978,7 +2978,7 @@ describe("Workflows Runner", () => {
       return await runWorkflowsTick({
         handlerTx,
         busHandlerTx: baseHandlerTx,
-        workflows,
+        workflowsByName: harness.deps.workflowsByName,
         payload: {
           ...buildPayload(instance, "create"),
           timestamp: harness.clock.now(),
@@ -3343,7 +3343,7 @@ describe("Workflows Runner", () => {
         return await runWorkflowsTick({
           handlerTx,
           busHandlerTx: baseHandlerTx,
-          workflows,
+          workflowsByName: harness.deps.workflowsByName,
           payload: {
             ...buildPayload(instance, "create"),
             timestamp: harness.clock.now(),
@@ -3355,6 +3355,7 @@ describe("Workflows Runner", () => {
           now: () => harness.clock.now(),
           runningTicks: new Set(),
           hook: null,
+          stepEmissions: createStepEmissions(),
         });
       });
       await expect(failingTick).rejects.toThrow("WORKFLOW_TICK_NOTIFICATION_FAILED");
@@ -3589,7 +3590,7 @@ describe("Workflows Runner", () => {
       return await runWorkflowsTick({
         handlerTx,
         busHandlerTx: baseHandlerTx,
-        workflows,
+        workflowsByName: harness.deps.workflowsByName,
         payload: {
           ...buildPayload(instance, "create"),
           timestamp: harness.clock.now(),
@@ -3601,6 +3602,7 @@ describe("Workflows Runner", () => {
         now: () => harness.clock.now(),
         runningTicks: harness.fragment.$internal.deps.runningTicks,
         hook: null,
+        stepEmissions: createStepEmissions(),
       });
     });
     await tickStarted.promise;

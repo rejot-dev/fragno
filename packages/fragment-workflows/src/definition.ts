@@ -2,13 +2,22 @@ import { BufferedPumpRegistry } from "@fragno-dev/db/buffered-pump";
 
 // Fragment definition and service implementations for workflow instances.
 import { defineFragment } from "@fragno-dev/core";
-import { withDatabase } from "@fragno-dev/db";
+import { withDatabase, type HooksMap, type TypedUnitOfWork } from "@fragno-dev/db";
 import { decodeCursor, type Cursor } from "@fragno-dev/db";
 
 import { WorkflowsLogger } from "./debug-log";
 import { buildScopedInstanceRowId } from "./instance-ref";
-import { runWorkflowsTick } from "./new-runner";
+import {
+  activeStatus,
+  createRun,
+  enqueueTick,
+  restartRun,
+  triggerWorkflowTerminalHook,
+} from "./instance-writes";
+import { pendingWaitEventTypes } from "./pending-waits";
+import { queuedByEarlierRunner } from "./runner/earlier-runner";
 import type { WorkflowStepLivePump } from "./runner/step-live-pump";
+import { runWorkflowsTick } from "./runner/tick";
 import type {
   WorkflowEventRecord,
   WorkflowInstanceRecord,
@@ -25,11 +34,13 @@ import {
   type WorkflowEventActor,
 } from "./system-events";
 import {
+  isTerminalStatus,
   WorkflowFailedStepNotRetryableError,
   WorkflowInstanceNotErroredError,
   WorkflowInstanceNotFoundError,
   WorkflowNotFoundError,
   WorkflowParamsInvalidError,
+  WorkflowServiceError,
   type InstanceStatus,
   type WorkflowEnqueuedHookPayload,
   type WorkflowInstanceCurrentStep,
@@ -41,7 +52,10 @@ import {
   type WorkflowTerminalHookPayload,
   type WorkflowsFragmentConfig,
 } from "./workflow";
-import { validateAndNormalizeWorkflowOperation } from "./workflow-operation";
+import {
+  resolveRemoteWorkflowName,
+  validateAndNormalizeWorkflowOperation,
+} from "./workflow-operation";
 
 const DEFAULT_PAGE_SIZE = 25;
 const INSTANCE_STATUSES = new Set<InstanceStatus["status"]>([
@@ -53,8 +67,6 @@ const INSTANCE_STATUSES = new Set<InstanceStatus["status"]>([
   "waiting",
 ]);
 
-const TERMINAL_STATUSES = new Set<InstanceStatus["status"]>(["complete", "terminated", "errored"]);
-
 type WorkflowInstanceStatusRecord = {
   status: string;
   runGeneration: number;
@@ -63,23 +75,10 @@ type WorkflowInstanceStatusRecord = {
   errorMessage: string | null;
 };
 
-export type WorkflowsHistoryStep = {
+export type WorkflowsHistoryStep = WorkflowInstanceCurrentStep & {
   id: string;
-  stepKey: string;
-  parentStepKey: string | null;
-  depth: number;
-  name: string;
-  type: string;
-  status: string;
   committedByExecutionId: string;
-  attempts: number;
-  maxAttempts: number;
-  timeoutMs: number | null;
-  nextRetryAt: Date | null;
-  wakeAt: Date | null;
-  waitEventType: string | null;
   result: unknown;
-  error?: { name: string; message: string };
   createdAt: Date;
   updatedAt: Date;
 };
@@ -125,18 +124,9 @@ type WorkflowStepOutcome =
   | { status: "errored"; error: { name: string; message: string } }
   | { status: "instance-terminal"; instanceStatus: string };
 
-type ListHistoryParams = {
-  workflowName: string;
-  instanceId: string;
-};
-
-type RetryFailedStepParams = {
-  delayMs?: number;
-};
-
 type RetryFailedStepResult = {
   accepted: true;
-  instance: InstanceDetails;
+  instance: { id: string; details: InstanceStatus };
   retry: {
     stepKey: string;
     attempts: number;
@@ -144,8 +134,6 @@ type RetryFailedStepResult = {
     scheduledAt: Date;
   };
 };
-
-type InstanceDetails = { id: string; details: InstanceStatus };
 
 function generateInstanceId(randomUuid: () => string) {
   const prefix = "inst_";
@@ -155,25 +143,21 @@ function generateInstanceId(randomUuid: () => string) {
   return `${prefix}${raw.slice(0, suffixLength)}`;
 }
 
+/** The error a row records, if any. */
+function errorOf(row: { errorName: string | null; errorMessage: string | null }) {
+  return row.errorName || row.errorMessage
+    ? { name: row.errorName ?? "Error", message: row.errorMessage ?? "" }
+    : undefined;
+}
+
 export function buildInstanceStatus(instance: WorkflowInstanceStatusRecord): InstanceStatus {
   if (!INSTANCE_STATUSES.has(instance.status as InstanceStatus["status"])) {
     throw new Error(`INSTANCE_STATUS_INVALID:${instance.status}`);
   }
-
-  const status = instance.status as InstanceStatus["status"];
-
-  const error =
-    instance.errorName || instance.errorMessage
-      ? {
-          name: instance.errorName ?? "Error",
-          message: instance.errorMessage ?? "",
-        }
-      : undefined;
-
   return {
-    status,
+    status: instance.status as InstanceStatus["status"],
     runGeneration: instance.runGeneration,
-    error,
+    error: errorOf(instance),
     output: instance.output ?? undefined,
   };
 }
@@ -192,14 +176,6 @@ function buildInstanceMetadata(instance: WorkflowInstanceRecord): WorkflowInstan
 }
 
 function buildCurrentStepSummary(step: WorkflowStepRecord): WorkflowInstanceCurrentStep {
-  const error =
-    step.errorName || step.errorMessage
-      ? {
-          name: step.errorName ?? "Error",
-          message: step.errorMessage ?? "",
-        }
-      : undefined;
-
   return {
     stepKey: step.stepKey,
     parentStepKey: step.parentStepKey,
@@ -213,36 +189,16 @@ function buildCurrentStepSummary(step: WorkflowStepRecord): WorkflowInstanceCurr
     nextRetryAt: step.nextRetryAt,
     wakeAt: step.wakeAt,
     waitEventType: step.waitEventType,
-    error,
+    error: errorOf(step),
   };
 }
 
 function buildStepHistoryEntry(step: WorkflowStepRecord): WorkflowsHistoryStep {
-  const error =
-    step.errorName || step.errorMessage
-      ? {
-          name: step.errorName ?? "Error",
-          message: step.errorMessage ?? "",
-        }
-      : undefined;
-
   return {
+    ...buildCurrentStepSummary(step),
     id: step.id.toString(),
-    stepKey: step.stepKey,
-    parentStepKey: step.parentStepKey,
-    depth: step.depth,
-    name: step.name,
-    type: step.type,
-    status: step.status,
     committedByExecutionId: step.committedByExecutionId,
-    attempts: step.attempts,
-    maxAttempts: step.maxAttempts,
-    timeoutMs: step.timeoutMs,
-    nextRetryAt: step.nextRetryAt,
-    wakeAt: step.wakeAt,
-    waitEventType: step.waitEventType,
     result: step.result ?? null,
-    error,
     createdAt: step.createdAt,
     updatedAt: step.updatedAt,
   };
@@ -272,15 +228,12 @@ function buildEmissionHistoryEntry(emission: WorkflowStepEmissionRecord): Workfl
   };
 }
 
-function isTerminalStatus(status: InstanceStatus["status"]) {
-  return TERMINAL_STATUSES.has(status);
-}
-
+/** The failed step a retry runs again, given the run's steps in the order they started. */
 function findRetryableFailedTopLevelStep(
   steps: WorkflowStepRecord[],
 ): WorkflowStepRecord | undefined {
   const topLevelSteps = steps.filter((step) => step.parentStepKey === null);
-  const latestTopLevelStep = topLevelSteps[0];
+  const latestTopLevelStep = topLevelSteps.at(-1);
   const failedTopLevelSteps = topLevelSteps.filter((step) => step.status === "errored");
 
   if (
@@ -296,6 +249,80 @@ function findRetryableFailedTopLevelStep(
 
 function isStepInRetrySubtree(stepKey: string, retriedStepKey: string) {
   return stepKey === retriedStepKey || stepKey.startsWith(`${retriedStepKey}>`);
+}
+
+type WorkflowsRetrieveUow<THooks extends HooksMap> = TypedUnitOfWork<
+  typeof workflowsSchema,
+  [],
+  unknown,
+  THooks
+>;
+
+function findInstance<THooks extends HooksMap>(
+  uow: WorkflowsRetrieveUow<THooks>,
+  workflowName: string,
+  instanceId: string,
+) {
+  return uow.findFirst("workflow_instance", (b) =>
+    b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
+      eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
+    ),
+  );
+}
+
+/** Reads the instance with its run's steps and events, each in the order they were created. */
+function findRun<THooks extends HooksMap>(
+  uow: WorkflowsRetrieveUow<THooks>,
+  workflowName: string,
+  instanceId: string,
+) {
+  const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
+  return findInstance(uow, workflowName, instanceId)
+    .find("workflow_step", (b) =>
+      b
+        .whereIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
+          eb("instanceRef", "=", instanceRef),
+        )
+        .orderByIndex("idx_workflow_step_instanceRef_createdAt", "asc"),
+    )
+    .find("workflow_event", (b) =>
+      b
+        .whereIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
+          eb("instanceRef", "=", instanceRef),
+        )
+        .orderByIndex("idx_workflow_event_instanceRef_createdAt", "asc"),
+    );
+}
+
+/** Reads the instance with its run's steps, events, and step emissions. */
+function findRunWithEmissions<THooks extends HooksMap>(
+  uow: WorkflowsRetrieveUow<THooks>,
+  workflowName: string,
+  instanceId: string,
+) {
+  const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
+  return findRun(uow, workflowName, instanceId).find("workflow_step_emission", (b) =>
+    b
+      .whereIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", (eb) =>
+        eb("instanceRef", "=", instanceRef),
+      )
+      .orderByIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", "asc"),
+  );
+}
+
+/** The instance, which must exist and not have finished. */
+function liveInstance(
+  instance: WorkflowInstanceRecord | null,
+  workflowName: string,
+  instanceId: string,
+): WorkflowInstanceRecord {
+  if (!instance) {
+    throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
+  }
+  if (isTerminalStatus(buildInstanceStatus(instance).status)) {
+    throw new WorkflowServiceError("INSTANCE_TERMINAL");
+  }
+  return instance;
 }
 
 export const validateWorkflowParams = async (
@@ -349,14 +376,9 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
         }
         // nextRetryAt is null if the try is immediate, in that case we can use createdAt.
         const timestamp = this.nextRetryAt ?? this.createdAt;
-        // Stored by either runner, so the mark may be missing whatever the type says.
-        const queuedByEarlierRunner =
-          (payload as { runnerVersion?: unknown }).runnerVersion === undefined;
         await runWorkflowsTick({
           handlerTx: this.handlerTx,
-          busHandlerTx: this.handlerTx,
           workflowsByName: deps.workflowsByName,
-          workflows: config.workflows ?? {},
           createExecutionId: () => config.runtime.random.uuid(),
           createEpoch: () => config.runtime.random.uuid(),
           random: () => config.runtime.random.float(),
@@ -368,7 +390,7 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
             },
           },
           stepEmissions: deps.stepEmissions,
-          payload: { ...payload, timestamp, queuedByEarlierRunner },
+          payload: { ...payload, timestamp, queuedByEarlierRunner: queuedByEarlierRunner(payload) },
         });
       }),
       onWorkflowRestarted: defineHook(async function (payload: WorkflowRestartedHookPayload) {
@@ -479,59 +501,28 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
       return entry;
     };
 
-    const normalizeEventPayload = (payload: unknown) => payload ?? null;
-
     return defineService({
       createInstance: function (
         workflowName: string,
         options?: { id?: string; params?: unknown; remoteWorkflowName?: string },
       ) {
-        const instanceId = options?.id ?? generateInstanceId(randomUuid);
-        const operation = validateAndNormalizeWorkflowOperation(deps.workflowsByName, {
+        const run = validateAndNormalizeWorkflowOperation(deps.workflowsByName, {
           type: "createInstance",
           workflowName,
-          instanceId,
+          instanceId: options?.id ?? generateInstanceId(randomUuid),
           params: options?.params ?? {},
           remoteWorkflowName: options?.remoteWorkflowName,
         });
-        const remoteWorkflowName = operation.remoteWorkflowName;
-        const params = operation.params;
 
         return this.serviceTx(workflowsSchema)
-          .mutate(({ uow }) => {
-            const instanceRef = uow.create("workflow_instance", {
-              id: buildScopedInstanceRowId(workflowName, instanceId),
+          .mutate(({ uow }) =>
+            createRun(uow, {
               workflowName,
-              remoteWorkflowName: remoteWorkflowName ?? null,
-              instanceId,
-              status: "active",
-              params,
-              startedAt: null,
-              completedAt: null,
-              output: null,
-              errorName: null,
-              errorMessage: null,
-            });
-
-            uow.triggerHook("onWorkflowEnqueued", {
-              workflowName,
-              instanceId,
-              instanceRef: String(instanceRef),
-              reason: "create",
-              runnerVersion: 2,
-            });
-
-            return {
-              id: instanceId,
-              details: buildInstanceStatus({
-                status: "active",
-                runGeneration: 1,
-                output: null,
-                errorName: null,
-                errorMessage: null,
-              }),
-            };
-          })
+              instanceId: run.instanceId,
+              params: run.params,
+              remoteWorkflowName: run.remoteWorkflowName ?? null,
+            }),
+          )
           .build();
       },
       restartOrCreateInstance: function (
@@ -546,76 +537,28 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
         const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
 
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow
-              .findFirst("workflow_instance", (b) =>
-                b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                  eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-                ),
-              )
-              .find("workflow_step", (b) =>
-                b.whereIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              )
-              .find("workflow_event", (b) =>
-                b.whereIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              )
-              .find("workflow_step_emission", (b) =>
-                b.whereIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              ),
-          )
+          .retrieve((uow) => findRunWithEmissions(uow, workflowName, instanceId))
           .mutate(({ uow, retrieveResult: [instance, steps, events, emissions] }) => {
             if (!instance) {
               uow.checkAbsent("workflow_instance", "primary", { id: instanceRef });
-              const operation = validateAndNormalizeWorkflowOperation(deps.workflowsByName, {
+              const run = validateAndNormalizeWorkflowOperation(deps.workflowsByName, {
                 type: "createInstance",
                 workflowName,
                 instanceId,
                 params: options.create.params ?? {},
                 remoteWorkflowName: options.create.remoteWorkflowName,
               });
-              const createdInstanceRef = uow.create(
-                "workflow_instance",
+              const created = createRun(
+                uow,
                 {
-                  id: instanceRef,
                   workflowName,
-                  remoteWorkflowName: operation.remoteWorkflowName,
                   instanceId,
-                  status: "active",
-                  params: operation.params,
-                  startedAt: null,
-                  completedAt: null,
-                  output: null,
-                  errorName: null,
-                  errorMessage: null,
+                  params: run.params,
+                  remoteWorkflowName: run.remoteWorkflowName ?? null,
                 },
                 { retryOnUniqueConflict: () => true },
               );
-
-              uow.triggerHook("onWorkflowEnqueued", {
-                workflowName,
-                instanceId,
-                instanceRef: String(createdInstanceRef),
-                reason: "create",
-                runnerVersion: 2,
-              });
-
-              return {
-                action: "created" as const,
-                id: instanceId,
-                details: buildInstanceStatus({
-                  status: "active",
-                  runGeneration: 1,
-                  output: null,
-                  errorName: null,
-                  errorMessage: null,
-                }),
-              };
+              return { action: "created" as const, ...created };
             }
 
             const observedStatus = instance.status as InstanceStatus["status"];
@@ -632,59 +575,11 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               };
             }
 
-            for (const step of steps) {
-              uow.delete("workflow_step", step.id);
-            }
-            for (const emission of emissions) {
-              uow.delete("workflow_step_emission", emission.id);
-            }
-            for (const event of events) {
-              uow.delete("workflow_event", event.id);
-            }
-
-            const previousStatus = observedStatus;
-            const nextRunGeneration = instance.runGeneration + 1;
-            uow.update("workflow_instance", instance.id, (b) =>
-              b
-                .set({
-                  status: "active",
-                  runGeneration: nextRunGeneration,
-                  startedAt: null,
-                  completedAt: null,
-                  stepsExpiredAt: null,
-                  output: null,
-                  errorName: null,
-                  errorMessage: null,
-                  updatedAt: b.now(),
-                })
-                .check(),
-            );
-            uow.triggerHook("onWorkflowRestarted", {
-              workflowName,
-              instanceId,
-              instanceRef: String(instance.id),
-              previousRunGeneration: instance.runGeneration,
-              runGeneration: nextRunGeneration,
-            } satisfies WorkflowRestartedHookPayload);
-            uow.triggerHook("onWorkflowEnqueued", {
-              workflowName,
-              instanceId,
-              instanceRef: String(instance.id),
-              reason: "create",
-              runnerVersion: 2,
-            });
-
             return {
               action: "restarted" as const,
-              previousStatus,
+              previousStatus: observedStatus,
               id: instanceId,
-              details: buildInstanceStatus({
-                status: "active",
-                runGeneration: nextRunGeneration,
-                output: null,
-                errorName: null,
-                errorMessage: null,
-              }),
+              details: restartRun(uow, instance, { steps, events, emissions }),
             };
           })
           .build();
@@ -694,15 +589,11 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
         instances: { id: string; params?: unknown }[],
         options?: { remoteWorkflowName?: string },
       ) {
-        getWorkflowEntry(workflowName);
-        const remoteWorkflowName = options?.remoteWorkflowName;
-        validateAndNormalizeWorkflowOperation(deps.workflowsByName, {
-          type: "createInstance",
+        const remoteWorkflowName = resolveRemoteWorkflowName(
+          deps.workflowsByName,
           workflowName,
-          instanceId: "__validation__",
-          params: {},
-          remoteWorkflowName,
-        });
+          options?.remoteWorkflowName,
+        );
         if (instances.length === 0) {
           return this.serviceTx(workflowsSchema)
             .transform(() => [])
@@ -725,64 +616,28 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
             ),
           )
           .mutate(({ uow, retrieveResult: [existingInstances] }) => {
-            const existingIds = new Set(existingInstances.map((record) => record.instanceId));
-            const processedIds = new Set<string>();
-
-            const created: InstanceDetails[] = [];
-
-            for (const instance of instances) {
-              if (existingIds.has(instance.id) || processedIds.has(instance.id)) {
-                continue;
+            // Skips the runs that exist, and repeats of a run in the batch.
+            const taken = new Set(existingInstances.map((record) => record.instanceId));
+            return instances.flatMap((instance) => {
+              if (taken.has(instance.id)) {
+                return [];
               }
-              processedIds.add(instance.id);
-
-              const instanceRef = uow.create("workflow_instance", {
-                id: buildScopedInstanceRowId(workflowName, instance.id),
-                workflowName,
-                remoteWorkflowName: remoteWorkflowName ?? null,
-                instanceId: instance.id,
-                status: "active",
-                params: instance.params ?? {},
-                startedAt: null,
-                completedAt: null,
-                output: null,
-                errorName: null,
-                errorMessage: null,
-              });
-
-              uow.triggerHook("onWorkflowEnqueued", {
-                workflowName,
-                instanceId: instance.id,
-                instanceRef: String(instanceRef),
-                reason: "create",
-                runnerVersion: 2,
-              });
-
-              created.push({
-                id: instance.id,
-                details: buildInstanceStatus({
-                  status: "active",
-                  runGeneration: 1,
-                  output: null,
-                  errorName: null,
-                  errorMessage: null,
+              taken.add(instance.id);
+              return [
+                createRun(uow, {
+                  workflowName,
+                  instanceId: instance.id,
+                  params: instance.params ?? {},
+                  remoteWorkflowName,
                 }),
-              });
-            }
-
-            return created;
+              ];
+            });
           })
           .build();
       },
       getInstanceStatus: function (workflowName: string, instanceId: string) {
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow.findFirst("workflow_instance", (b) =>
-              b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-              ),
-            ),
-          )
+          .retrieve((uow) => findInstance(uow, workflowName, instanceId))
           .transformRetrieve(([instance]) => {
             if (!instance) {
               throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
@@ -793,18 +648,40 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
       },
       getInstanceMetadata: function (workflowName: string, instanceId: string) {
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow.findFirst("workflow_instance", (b) =>
-              b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-              ),
-            ),
-          )
+          .retrieve((uow) => findInstance(uow, workflowName, instanceId))
           .transformRetrieve(([instance]) => {
             if (!instance) {
               throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
             }
             return buildInstanceMetadata(instance);
+          })
+          .build();
+      },
+      /**
+       * The instance as operators see it: its status, its metadata with its latest step, and the
+       * event types its run waits for, any of which lets it continue.
+       */
+      getInstance: function (workflowName: string, instanceId: string) {
+        return this.serviceTx(workflowsSchema)
+          .retrieve((uow) => findRun(uow, workflowName, instanceId))
+          .transformRetrieve(([instance, steps, events]) => {
+            if (!instance) {
+              throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
+            }
+            const details = buildInstanceStatus(instance);
+            const latestStep = steps.at(-1);
+            return {
+              id: instanceId,
+              details,
+              meta: {
+                ...buildInstanceMetadata(instance),
+                currentStep: latestStep ? buildCurrentStepSummary(latestStep) : undefined,
+              },
+              // A finished run's leftover waits, such as a lost race's, take no events.
+              waitingFor: isTerminalStatus(details.status)
+                ? []
+                : pendingWaitEventTypes({ steps, events }),
+            };
           })
           .build();
       },
@@ -918,45 +795,22 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 error: { name: step.errorName ?? "Error", message: step.errorMessage ?? "" },
               };
             }
-            if (TERMINAL_STATUSES.has(instance.status as InstanceStatus["status"])) {
+            if (isTerminalStatus(instance.status as InstanceStatus["status"])) {
               return { status: "instance-terminal", instanceStatus: instance.status };
             }
             return { status: step ? "waiting" : "not-started" };
           })
           .build();
       },
-      listHistory: function ({ workflowName, instanceId }: ListHistoryParams) {
-        const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
+      listHistory: function ({
+        workflowName,
+        instanceId,
+      }: {
+        workflowName: string;
+        instanceId: string;
+      }) {
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) => {
-            return uow
-              .findFirst("workflow_instance", (b) =>
-                b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                  eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-                ),
-              )
-              .find("workflow_step", (b) =>
-                b
-                  .whereIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
-                    eb("instanceRef", "=", instanceRef),
-                  )
-                  .orderByIndex("idx_workflow_step_instanceRef_createdAt", "asc"),
-              )
-              .find("workflow_event", (b) =>
-                b
-                  .whereIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
-                    eb("instanceRef", "=", instanceRef),
-                  )
-                  .orderByIndex("idx_workflow_event_instanceRef_createdAt", "asc"),
-              )
-              .find("workflow_step_emission", (b) =>
-                b
-                  .whereIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", (eb) =>
-                    eb("instanceRef", "=", instanceRef),
-                  )
-                  .orderByIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", "asc"),
-              );
-          })
+          .retrieve((uow) => findRunWithEmissions(uow, workflowName, instanceId))
           .mutate(({ retrieveResult }) => {
             const [instance, steps, events, emissions] = retrieveResult;
             if (!instance) {
@@ -1125,274 +979,92 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
       },
       pauseInstance: function (workflowName: string, instanceId: string) {
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow.findFirst("workflow_instance", (b) =>
-              b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-              ),
-            ),
-          )
-          .mutate(({ uow, retrieveResult: [instance] }) => {
-            if (!instance) {
-              throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
+          .retrieve((uow) => findInstance(uow, workflowName, instanceId))
+          .mutate(({ uow, retrieveResult: [found] }) => {
+            const instance = liveInstance(found, workflowName, instanceId);
+            if (instance.status !== "paused") {
+              // The runner pauses the instance, so this write cannot conflict with a tick's.
+              uow.create("workflow_event", {
+                instanceRef: instance.id,
+                actor: WORKFLOW_EVENT_ACTOR_SYSTEM,
+                type: WORKFLOW_SYSTEM_PAUSE_EVENT_TYPE,
+                payload: null,
+                deliveredAt: null,
+                consumedByStepKey: null,
+              });
+              enqueueTick(uow, {
+                workflowName,
+                instanceId,
+                instanceRef: String(instance.id),
+                reason: "event",
+              });
             }
-
-            const currentStatus = buildInstanceStatus(instance).status;
-            if (isTerminalStatus(currentStatus)) {
-              throw new Error("INSTANCE_TERMINAL");
-            }
-
-            if (currentStatus === "paused") {
-              return buildInstanceStatus(instance);
-            }
-
-            uow.create("workflow_event", {
-              instanceRef: instance.id,
-              actor: WORKFLOW_EVENT_ACTOR_SYSTEM,
-              type: WORKFLOW_SYSTEM_PAUSE_EVENT_TYPE,
-              payload: null,
-              deliveredAt: null,
-              consumedByStepKey: null,
-            });
-
-            uow.triggerHook("onWorkflowEnqueued", {
-              workflowName,
-              instanceId: instance.instanceId,
-              instanceRef: String(instance.id),
-              reason: "event",
-              runnerVersion: 2,
-            });
-
             return buildInstanceStatus(instance);
           })
           .build();
       },
       resumeInstance: function (workflowName: string, instanceId: string) {
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow.findFirst("workflow_instance", (b) =>
-              b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-              ),
-            ),
-          )
-          .mutate(({ uow, retrieveResult: [instance] }) => {
-            if (!instance) {
-              throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
-            }
-
-            const currentStatus = buildInstanceStatus(instance).status;
-            if (isTerminalStatus(currentStatus)) {
-              throw new Error("INSTANCE_TERMINAL");
-            }
-
-            if (currentStatus !== "paused") {
+          .retrieve((uow) => findInstance(uow, workflowName, instanceId))
+          .mutate(({ uow, retrieveResult: [found] }) => {
+            const instance = liveInstance(found, workflowName, instanceId);
+            if (instance.status !== "paused") {
               return buildInstanceStatus(instance);
             }
-
             uow.update("workflow_instance", instance.id, (b) =>
-              b
-                .set({
-                  status: "active",
-                  updatedAt: b.now(),
-                })
-                .check(),
+              b.set({ status: "active", updatedAt: b.now() }).check(),
             );
-            uow.triggerHook("onWorkflowEnqueued", {
+            enqueueTick(uow, {
               workflowName,
-              instanceId: instance.instanceId,
+              instanceId,
               instanceRef: String(instance.id),
               reason: "resume",
-              runnerVersion: 2,
             });
-
-            return buildInstanceStatus({
-              status: "active",
-              runGeneration: instance.runGeneration,
-              output: instance.output,
-              errorName: instance.errorName,
-              errorMessage: instance.errorMessage,
-            });
+            return buildInstanceStatus({ ...instance, status: "active" });
           })
           .build();
       },
       restartInstance: function (workflowName: string, instanceId: string) {
         getWorkflowEntry(workflowName);
-
-        const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow
-              .findFirst("workflow_instance", (b) =>
-                b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                  eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-                ),
-              )
-              .find("workflow_step", (b) =>
-                b.whereIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              )
-              .find("workflow_event", (b) =>
-                b.whereIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              )
-              .find("workflow_step_emission", (b) =>
-                b.whereIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              ),
-          )
+          .retrieve((uow) => findRunWithEmissions(uow, workflowName, instanceId))
           .mutate(({ uow, retrieveResult: [instance, steps, events, emissions] }) => {
             if (!instance) {
               throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
             }
-
-            for (const step of steps) {
-              uow.delete("workflow_step", step.id);
-            }
-            for (const emission of emissions) {
-              uow.delete("workflow_step_emission", emission.id);
-            }
-            for (const event of events) {
-              uow.delete("workflow_event", event.id);
-            }
-
-            const nextRunGeneration = instance.runGeneration + 1;
-            uow.update("workflow_instance", instance.id, (b) =>
-              b
-                .set({
-                  status: "active",
-                  runGeneration: nextRunGeneration,
-                  startedAt: null,
-                  completedAt: null,
-                  stepsExpiredAt: null,
-                  output: null,
-                  errorName: null,
-                  errorMessage: null,
-                  updatedAt: b.now(),
-                })
-                .check(),
-            );
-            uow.triggerHook("onWorkflowRestarted", {
-              workflowName,
-              instanceId: instance.instanceId,
-              instanceRef: String(instance.id),
-              previousRunGeneration: instance.runGeneration,
-              runGeneration: nextRunGeneration,
-            } satisfies WorkflowRestartedHookPayload);
-            uow.triggerHook("onWorkflowEnqueued", {
-              workflowName,
-              instanceId: instance.instanceId,
-              instanceRef: String(instance.id),
-              reason: "create",
-              runnerVersion: 2,
-            });
-
-            return buildInstanceStatus({
-              status: "active",
-              runGeneration: nextRunGeneration,
-              output: null,
-              errorName: null,
-              errorMessage: null,
-            });
+            return restartRun(uow, instance, { steps, events, emissions });
           })
           .build();
       },
       terminateInstance: function (workflowName: string, instanceId: string) {
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow.findFirst("workflow_instance", (b) =>
-              b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-              ),
-            ),
-          )
-          .mutate(({ uow, retrieveResult: [instance] }) => {
-            if (!instance) {
-              throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
-            }
-
-            const currentStatus = buildInstanceStatus(instance).status;
-            if (isTerminalStatus(currentStatus)) {
-              throw new Error("INSTANCE_TERMINAL");
-            }
-
+          .retrieve((uow) => findInstance(uow, workflowName, instanceId))
+          .mutate(({ uow, retrieveResult: [found] }) => {
+            const instance = liveInstance(found, workflowName, instanceId);
             uow.update("workflow_instance", instance.id, (b) =>
-              b
-                .set({
-                  status: "terminated",
-                  completedAt: b.now(),
-                  updatedAt: b.now(),
-                })
-                .check(),
+              b.set({ status: "terminated", completedAt: b.now(), updatedAt: b.now() }).check(),
             );
-            uow.triggerHook("onWorkflowTerminal", {
-              terminalTransitionId: uow.idempotencyKey,
-              workflowName: instance.workflowName,
-              instanceId: instance.instanceId,
-              instanceRef: String(instance.id),
-              runGeneration: instance.runGeneration,
+            const error = errorOf(instance);
+            triggerWorkflowTerminalHook(uow, instance, {
               status: "terminated",
-              params: instance.params,
               ...(instance.output == null ? {} : { output: instance.output }),
-              ...(instance.errorName || instance.errorMessage
-                ? {
-                    error: {
-                      name: instance.errorName ?? "Error",
-                      message: instance.errorMessage ?? "",
-                    },
-                  }
-                : {}),
-            } satisfies WorkflowTerminalHookPayload);
-            return buildInstanceStatus({
-              status: "terminated",
-              runGeneration: instance.runGeneration,
-              output: instance.output,
-              errorName: instance.errorName,
-              errorMessage: instance.errorMessage,
+              ...(error ? { error } : {}),
             });
+            return buildInstanceStatus({ ...instance, status: "terminated" });
           })
           .build();
       },
       retryFailedStep: function (
         workflowName: string,
         instanceId: string,
-        options?: RetryFailedStepParams,
+        options?: { delayMs?: number },
       ) {
         getWorkflowEntry(workflowName);
 
-        const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
-        const delayMs = options?.delayMs ?? 0;
-        const scheduledAt = new Date(config.runtime.time.now().getTime() + delayMs);
+        const scheduledAt = new Date(config.runtime.time.now().getTime() + (options?.delayMs ?? 0));
 
         return this.serviceTx(workflowsSchema)
-          .retrieve((uow) =>
-            uow
-              .findFirst("workflow_instance", (b) =>
-                b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                  eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-                ),
-              )
-              .find("workflow_step", (b) =>
-                b
-                  .whereIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
-                    eb("instanceRef", "=", instanceRef),
-                  )
-                  .orderByIndex("idx_workflow_step_instanceRef_createdAt", "desc"),
-              )
-              .find("workflow_event", (b) =>
-                b.whereIndex("idx_workflow_event_instanceRef_createdAt", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              )
-              .find("workflow_step_emission", (b) =>
-                b.whereIndex("idx_workflow_step_emission_instance_createdAt_sequence_id", (eb) =>
-                  eb("instanceRef", "=", instanceRef),
-                ),
-              ),
-          )
+          .retrieve((uow) => findRunWithEmissions(uow, workflowName, instanceId))
           .mutate(({ uow, retrieveResult }): RetryFailedStepResult => {
             const [instance, steps, events, emissions] = retrieveResult;
             if (!instance) {
@@ -1408,16 +1080,16 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
             if (!failedStep) {
               throw new WorkflowFailedStepNotRetryableError(workflowName, instanceId);
             }
-            const retrySubtree = steps.filter((step) =>
-              isStepInRetrySubtree(step.stepKey, failedStep.stepKey),
+            const retryStepKeys = new Set(
+              steps
+                .filter((step) => isStepInRetrySubtree(step.stepKey, failedStep.stepKey))
+                .map((step) => step.stepKey),
             );
-            const descendantSteps = retrySubtree.filter(
-              (step) => step.stepKey !== failedStep.stepKey,
-            );
-            const retryStepKeys = new Set(retrySubtree.map((step) => step.stepKey));
 
-            for (const descendant of descendantSteps) {
-              uow.delete("workflow_step", descendant.id);
+            for (const step of steps) {
+              if (retryStepKeys.has(step.stepKey) && step.stepKey !== failedStep.stepKey) {
+                uow.delete("workflow_step", step.id);
+              }
             }
             for (const emission of emissions) {
               if (retryStepKeys.has(emission.stepKey)) {
@@ -1479,29 +1151,17 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 })
                 .check(),
             );
-            uow.triggerHook(
-              "onWorkflowEnqueued",
-              {
-                workflowName,
-                instanceId: instance.instanceId,
-                instanceRef: String(instance.id),
-                reason: "retry",
-                runnerVersion: 2,
-              },
+            enqueueTick(
+              uow,
+              { workflowName, instanceId, instanceRef: String(instance.id), reason: "retry" },
               { processAt: scheduledAt },
             );
 
             return {
               accepted: true,
               instance: {
-                id: instance.instanceId,
-                details: buildInstanceStatus({
-                  status: retriedStatus,
-                  runGeneration: instance.runGeneration,
-                  output: null,
-                  errorName: null,
-                  errorMessage: null,
-                }),
+                id: instanceId,
+                details: { ...activeStatus(instance.runGeneration), status: retriedStatus },
               },
               retry: {
                 stepKey: failedStep.stepKey,
@@ -1534,30 +1194,14 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
         },
       ) {
         const eventId = options.id ?? randomUuid();
-        const instanceRef = buildScopedInstanceRowId(workflowName, instanceId);
 
         return this.serviceTx(workflowsSchema)
           .retrieve((uow) =>
-            uow
-              .findFirst("workflow_instance", (b) =>
-                b.whereIndex("idx_workflow_instance_workflowName_instanceId", (eb) =>
-                  eb.and(eb("workflowName", "=", workflowName), eb("instanceId", "=", instanceId)),
-                ),
-              )
-              .findFirst("workflow_event", (b) =>
-                b.whereIndex("primary", (eb) => eb("id", "=", eventId)),
-              )
-              .find("workflow_step", (b) =>
-                b.whereIndex("idx_workflow_step_instanceRef_status_wakeAt", (eb) =>
-                  eb.and(
-                    eb("instanceRef", "=", instanceRef),
-                    eb("status", "=", "waiting"),
-                    eb.or(eb.isNull("wakeAt"), eb("wakeAt", ">", eb.now())),
-                  ),
-                ),
-              ),
+            findInstance(uow, workflowName, instanceId).findFirst("workflow_event", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", eventId)),
+            ),
           )
-          .mutate(({ uow, retrieveResult: [instance, existingEvent, steps] }) => {
+          .mutate(({ uow, retrieveResult: [instance, existingEvent] }) => {
             if (!instance) {
               throw new WorkflowInstanceNotFoundError(workflowName, instanceId);
             }
@@ -1574,17 +1218,17 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 instance.id.internalId === undefined ||
                 existingEvent.instanceRef.internalId !== instance.id.internalId
               ) {
-                throw new Error("EVENT_ID_CONFLICT");
+                throw new WorkflowServiceError("EVENT_ID_CONFLICT");
               }
               return buildInstanceStatus(instance);
             }
 
-            const currentStatus = buildInstanceStatus(instance).status;
-            if (isTerminalStatus(currentStatus)) {
+            const status = buildInstanceStatus(instance);
+            if (isTerminalStatus(status.status)) {
               if (options.ignoreTerminal) {
-                return buildInstanceStatus(instance);
+                return status;
               }
-              throw new Error("INSTANCE_TERMINAL");
+              throw new WorkflowServiceError("INSTANCE_TERMINAL");
             }
 
             uow.create("workflow_event", {
@@ -1592,29 +1236,18 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               instanceRef: instance.id,
               actor: WORKFLOW_EVENT_ACTOR_USER,
               type: options.type,
-              payload: normalizeEventPayload(options.payload),
+              payload: options.payload ?? null,
               ...(options.createdAt ? { createdAt: options.createdAt } : {}),
               deliveredAt: null,
               consumedByStepKey: null,
             });
-
-            WorkflowsLogger.debug("sendEvent wake", () => ({
+            enqueueTick(uow, {
               workflowName,
               instanceId,
-              eventType: options.type,
-              status: currentStatus,
-              waitingSteps: steps.filter((step) => step.status === "waiting").length,
-              reason: "event-created",
-            }));
-            uow.triggerHook("onWorkflowEnqueued", {
-              workflowName,
-              instanceId: instance.instanceId,
               instanceRef: String(instance.id),
               reason: "event",
-              runnerVersion: 2,
             });
-
-            return buildInstanceStatus(instance);
+            return status;
           })
           .build();
       },

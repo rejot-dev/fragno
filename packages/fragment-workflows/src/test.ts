@@ -35,12 +35,12 @@ export type {
 export type { WorkflowStepLivePumpRegistry } from "./runner/step-live-pump";
 import type { WorkflowsFragment, WorkflowsFragmentServices } from "./index";
 import { buildScopedInstanceRowId } from "./instance-ref";
-import { runWorkflowsTick } from "./new-runner";
 import { workflowsRoutesFactory } from "./routes";
 import { applyOutcome, applyRunnerMutations, type RunnerTaskOutcome } from "./runner/plan-writes";
 import { createRunnerState } from "./runner/state";
 import { RunnerStep } from "./runner/step";
 import type { WorkflowStepLivePump } from "./runner/step-live-pump";
+import { runWorkflowsTick } from "./runner/tick";
 import { workflowsSchema } from "./schema";
 import { parseDurationMs } from "./utils";
 import type {
@@ -142,10 +142,7 @@ export type WorkflowsTestHarnessOptions<
   fragmentOptions?: FragnoPublicConfigWithDatabase;
 };
 
-export type WorkflowsTestRunPayload = Omit<
-  WorkflowEnqueuedHookPayload,
-  "instanceRef" | "runnerVersion"
-> & {
+export type WorkflowsTestRunPayload = Omit<WorkflowEnqueuedHookPayload, "instanceRef"> & {
   instanceRef?: string;
 };
 
@@ -164,8 +161,7 @@ export async function runWorkflowsTestTick<TRegistry extends WorkflowsRegistry>(
   return await fragment.inContext(function () {
     return runWorkflowsTick({
       handlerTx,
-      busHandlerTx: handlerTx,
-      workflows: config.workflows,
+      workflowsByName: fragment.$internal.deps.workflowsByName,
       createExecutionId: () => config.runtime.random.uuid(),
       createEpoch: () => config.runtime.random.uuid(),
       random: () => config.runtime.random.float(),

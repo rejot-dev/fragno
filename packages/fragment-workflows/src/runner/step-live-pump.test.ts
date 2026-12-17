@@ -1001,5 +1001,4 @@ const buildPayload = (
   instanceId: instance.instanceId,
   instanceRef: String(instance.id),
   reason,
-  runnerVersion: 2,
 });

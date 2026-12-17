@@ -11,40 +11,40 @@ import {
   type TypedUnitOfWork,
 } from "@fragno-dev/db";
 
+import { triggerWorkflowTerminalHook, workflowsUowOf } from "../instance-writes";
+import { workflowsSchema } from "../schema";
+import {
+  createWorkflowStepCommittedControlPayload,
+  selectCanonicalWorkflowStepEmissions,
+} from "../step-emission-control";
+import {
+  isSystemEventActor,
+  WORKFLOW_SYSTEM_PAUSE_CONSUMER_KEY,
+  WORKFLOW_SYSTEM_PAUSE_EVENT_TYPE,
+} from "../system-events";
+import type { WorkflowEnqueuedHookPayload, WorkflowRegistryEntry } from "../workflow";
 import {
   applyOutcome,
   applyRunnerMutations,
   scheduleWaitingStepTicks,
-  triggerWorkflowTerminalHook,
   type RunnerTaskOutcome,
-} from "./runner/plan-writes";
+} from "./plan-writes";
 import {
   createRunnerState,
   elapseWaits,
   type RunnerMutationBuffer,
   type RunnerState,
-} from "./runner/state";
-import { RunnerStep, type RunnerCheckpointOutcome, type RunnerTickEnd } from "./runner/step";
-import type { WorkflowStepLivePumpRegistry } from "./runner/step-live-pump";
+} from "./state";
+import { RunnerStep, type RunnerCheckpointOutcome, type RunnerTickEnd } from "./step";
+import type { WorkflowStepLivePumpRegistry } from "./step-live-pump";
 import type {
   RunnerTask,
   WorkflowEventRecord,
   WorkflowInstanceRecord,
   WorkflowStepEmissionRecord,
   WorkflowStepRecord,
-} from "./runner/types";
-import { resumesWait, toError } from "./runner/utils";
-import { workflowsSchema } from "./schema";
-import {
-  createWorkflowStepCommittedControlPayload,
-  selectCanonicalWorkflowStepEmissions,
-} from "./step-emission-control";
-import {
-  isSystemEventActor,
-  WORKFLOW_SYSTEM_PAUSE_CONSUMER_KEY,
-  WORKFLOW_SYSTEM_PAUSE_EVENT_TYPE,
-} from "./system-events";
-import type { WorkflowEnqueuedHookPayload, WorkflowsRegistry } from "./workflow";
+} from "./types";
+import { resumesWait, toError } from "./utils";
 
 /**
  * How long a checkpointed tick keeps running workflow code past its checkpoints. Past it, the next
@@ -74,13 +74,13 @@ type RunnerTickPlan = {
 };
 
 type RunnerTickContext = {
-  workflowsByName: Map<string, WorkflowsRegistry[keyof WorkflowsRegistry]>;
+  workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>;
   handlerTx: DatabaseRequestContext["handlerTx"];
   busHandlerTx: DatabaseRequestContext["handlerTx"];
   executionId: string;
   createEpoch: () => string;
   random: () => number;
-  stepEmissions?: WorkflowStepLivePumpRegistry;
+  stepEmissions: WorkflowStepLivePumpRegistry;
   now: () => Date;
   /** When this tick started; see CHECKPOINTED_TICK_BUDGET_MS. */
   startedAt: Date;
@@ -719,7 +719,7 @@ async function markInstanceErrored(
           })
           .check();
       });
-      triggerWorkflowTerminalHook(uow, instance, {
+      triggerWorkflowTerminalHook(workflowsUowOf(uow), instance, {
         status: "errored",
         error: { name: error.name, message: error.message },
       });
@@ -744,10 +744,10 @@ export type WorkflowTickHook = {
 
 type RunWorkflowsTickOptions = {
   handlerTx: DatabaseRequestContext["handlerTx"];
+  /** The transactions of the steps' live emissions; tests set it to fail only the tick's own. */
   busHandlerTx?: DatabaseRequestContext["handlerTx"];
-  workflows: WorkflowsRegistry;
   payload: RunWorkflowsTickPayload;
-  workflowsByName?: Map<string, WorkflowsRegistry[keyof WorkflowsRegistry]>;
+  workflowsByName: ReadonlyMap<string, WorkflowRegistryEntry>;
   createExecutionId: () => string;
   createEpoch: () => string;
   /** Uniform draws in [0, 1); seeded runtimes keep retry delays reproducible. */
@@ -757,12 +757,12 @@ type RunWorkflowsTickOptions = {
   runningTicks: Set<string>;
   /** Null for a tick that no durable hook delivered, such as one a test runs. */
   hook: WorkflowTickHook | null;
-  stepEmissions?: WorkflowStepLivePumpRegistry;
+  stepEmissions: WorkflowStepLivePumpRegistry;
 };
 
-export type RunWorkflowsTickPayload = Omit<WorkflowEnqueuedHookPayload, "runnerVersion"> & {
+export type RunWorkflowsTickPayload = WorkflowEnqueuedHookPayload & {
   timestamp: Date;
-  /** See `WorkflowEnqueuedHookPayload.runnerVersion`. */
+  /** See `queuedByEarlierRunner` in `earlier-runner.ts`. */
   queuedByEarlierRunner: boolean;
 };
 
@@ -837,16 +837,11 @@ type RunnerTickResult =
   | { type: "parked"; processed: number; knownEventIds: ReadonlySet<string> };
 
 async function runTick(options: RunWorkflowsTickOptions): Promise<RunnerTickResult> {
-  const workflowsByName =
-    options.workflowsByName ??
-    new Map<string, WorkflowsRegistry[keyof WorkflowsRegistry]>(
-      Object.values(options.workflows).map((entry) => [entry.name, entry]),
-    );
-
+  const { workflowsByName, createExecutionId, createEpoch, runningTicks, payload } = options;
+  // A runner that knows no workflows leaves every instance alone, whatever it reads.
   if (workflowsByName.size === 0) {
     return { type: "ran", processed: 0 };
   }
-  const { createExecutionId, createEpoch, runningTicks, payload } = options;
   const startedAt = options.now();
 
   // Instance-scoped tick: we only fetch data for the payload's instance/run.

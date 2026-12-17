@@ -1,9 +1,11 @@
 import { assert, describe, expect, test } from "vitest";
 
+import { BufferedPumpRegistry } from "@fragno-dev/db/buffered-pump";
+
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";
 
 import { buildScopedInstanceRowId } from "./instance-ref";
-import { runWorkflowsTick } from "./new-runner";
+import { runWorkflowsTick } from "./runner/tick";
 import { workflowsSchema } from "./schema";
 import { createWorkflowsTestHarness, type WorkflowsTestHarness } from "./test";
 import { defineWorkflow, type WorkflowStepTx, type WorkflowsRegistry } from "./workflow";
@@ -379,13 +381,12 @@ describe("durable workflow step results", () => {
 /** Runs a tick as another process would: with its own record of the ticks it runs. */
 async function tickInAnotherProcess<TRegistry extends WorkflowsRegistry>(
   harness: WorkflowsTestHarness<TRegistry>,
-  workflows: TRegistry,
   payload: { workflowName: string; instanceId: string; reason: "create" | "wake" },
 ) {
   return await harness.fragment.inContext(async function () {
     return await runWorkflowsTick({
       handlerTx: this.handlerTx.bind(this),
-      workflows,
+      workflowsByName: harness.deps.workflowsByName,
       payload: {
         ...payload,
         instanceRef: buildScopedInstanceRowId(payload.workflowName, payload.instanceId),
@@ -398,6 +399,8 @@ async function tickInAnotherProcess<TRegistry extends WorkflowsRegistry>(
       now: () => harness.clock.now(),
       runningTicks: new Set(),
       hook: null,
+      // Another process has its own.
+      stepEmissions: new BufferedPumpRegistry(),
     });
   });
 }
@@ -695,7 +698,7 @@ describe("checkpointed ticks", () => {
     // Two processes read the same steps. In the first "left" wins, in the second "right" does,
     // and each checkpoints its winner before running "after".
     const firstTick = harness.tick(payload);
-    await tickInAnotherProcess(harness, workflows, payload);
+    await tickInAnotherProcess(harness, payload);
     release.resolve();
     await firstTick;
 
@@ -750,7 +753,7 @@ describe("checkpointed ticks", () => {
     const strandedTick = harness.tick({ ...payload, reason: "wake" });
     await afterStarted.promise;
     // The only step still waiting is the race's loser, which no event will move.
-    await tickInAnotherProcess(harness, workflows, { ...payload, reason: "wake" });
+    await tickInAnotherProcess(harness, { ...payload, reason: "wake" });
 
     await expect(harness.getStatus("RACED", instanceId)).resolves.toMatchObject({
       status: "complete",
@@ -798,7 +801,7 @@ describe("checkpointed ticks", () => {
 
     const strandedTick = harness.tick(payload);
     await secondStarted.promise;
-    await tickInAnotherProcess(harness, workflows, payload);
+    await tickInAnotherProcess(harness, payload);
 
     await expect(harness.getStatus("RESUMED", instanceId)).resolves.toMatchObject({
       status: "complete",

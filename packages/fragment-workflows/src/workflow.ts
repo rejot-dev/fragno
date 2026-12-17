@@ -588,10 +588,33 @@ export type WorkflowEntryFromName<
 /** Map of binding keys to workflow definitions. */
 export type WorkflowsRegistry = Record<string, WorkflowRegistryEntry>;
 
-/** A configured workflow name could not be resolved. */
-export class WorkflowNotFoundError extends Error {
-  readonly code = "WORKFLOW_NOT_FOUND";
+/** What a management request asked that the workflows or their instances refuse. */
+export type WorkflowServiceErrorCode =
+  | "WORKFLOW_NOT_FOUND"
+  | "WORKFLOW_PARAMS_INVALID"
+  | "WORKFLOW_REMOTE_HOST_INVALID"
+  | "WORKFLOW_REMOTE_NAME_REQUIRED"
+  | "INSTANCE_NOT_FOUND"
+  | "INSTANCE_NOT_ERRORED"
+  | "INSTANCE_TERMINAL"
+  | "EVENT_ID_CONFLICT"
+  | "FAILED_STEP_NOT_RETRYABLE";
 
+/**
+ * An error the management services throw for what a request asked, which routes answer by its
+ * code. Its message is its code.
+ */
+export class WorkflowServiceError<
+  TCode extends WorkflowServiceErrorCode = WorkflowServiceErrorCode,
+> extends Error {
+  constructor(readonly code: TCode) {
+    super(code);
+    this.name = "WorkflowServiceError";
+  }
+}
+
+/** A configured workflow name could not be resolved. */
+export class WorkflowNotFoundError extends WorkflowServiceError<"WORKFLOW_NOT_FOUND"> {
   constructor(readonly workflowName: string) {
     super("WORKFLOW_NOT_FOUND");
     this.name = "WorkflowNotFoundError";
@@ -599,9 +622,7 @@ export class WorkflowNotFoundError extends Error {
 }
 
 /** Workflow parameters failed the workflow's runtime schema. */
-export class WorkflowParamsInvalidError extends Error {
-  readonly code = "WORKFLOW_PARAMS_INVALID";
-
+export class WorkflowParamsInvalidError extends WorkflowServiceError<"WORKFLOW_PARAMS_INVALID"> {
   constructor(
     readonly workflowName: string,
     readonly issues: unknown,
@@ -612,9 +633,7 @@ export class WorkflowParamsInvalidError extends Error {
 }
 
 /** A persisted workflow instance could not be found in its workflow scope. */
-export class WorkflowInstanceNotFoundError extends Error {
-  readonly code = "INSTANCE_NOT_FOUND";
-
+export class WorkflowInstanceNotFoundError extends WorkflowServiceError<"INSTANCE_NOT_FOUND"> {
   constructor(
     readonly workflowName: string,
     readonly instanceId: string,
@@ -625,9 +644,7 @@ export class WorkflowInstanceNotFoundError extends Error {
 }
 
 /** A management retry was requested for an instance that is not errored. */
-export class WorkflowInstanceNotErroredError extends Error {
-  readonly code = "INSTANCE_NOT_ERRORED";
-
+export class WorkflowInstanceNotErroredError extends WorkflowServiceError<"INSTANCE_NOT_ERRORED"> {
   constructor(
     readonly workflowName: string,
     readonly instanceId: string,
@@ -638,9 +655,7 @@ export class WorkflowInstanceNotErroredError extends Error {
 }
 
 /** The errored instance does not have one retryable failed top-level step. */
-export class WorkflowFailedStepNotRetryableError extends Error {
-  readonly code = "FAILED_STEP_NOT_RETRYABLE";
-
+export class WorkflowFailedStepNotRetryableError extends WorkflowServiceError<"FAILED_STEP_NOT_RETRYABLE"> {
   constructor(
     readonly workflowName: string,
     readonly instanceId: string,
@@ -675,12 +690,6 @@ export type WorkflowEnqueuedHookPayload = {
   instanceId: string;
   instanceRef: string;
   reason: "create" | "event" | "resume" | "retry" | "wake";
-  /**
-   * Marks a hook this runner queued. The earlier runner also marked an instance waiting when its
-   * code went on in a new tick, so the tick of a hook without this mark runs the code whatever the
-   * instance's status says. Remove once no hook the earlier runner queued is left.
-   */
-  runnerVersion: 2;
 };
 
 export type WorkflowStepEmissionsCleanupHookPayload = {
