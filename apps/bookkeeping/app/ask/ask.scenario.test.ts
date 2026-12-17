@@ -162,6 +162,37 @@ test("the chat follows the conversation over the agent's socket with a ticket as
   });
 });
 
+test("people dictate questions through Backoffice, which bills the administration", async () => {
+  await runBookkeepingScenario(async (scenario) => {
+    const { ada, clientPath } = await scenario.practice();
+    await scenario.openAdministration(ada, clientPath, ADMINISTRATION);
+    const invitation = await scenario.invite(ada, clientPath, "charles@example.test", "member");
+    const { browser: charles } = await scenario.acceptInvitation(
+      "charles@example.test",
+      "Charles Babbage",
+      { path: invitation },
+    );
+
+    // The chat's microphone streams to Backoffice's relay, with a ticket for the stream.
+    for (const browser of [ada, charles]) {
+      const response = await browser.download(`${BOOKS}/ask/dictation`);
+      assert.equal(response.status, 200, await response.clone().text());
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      const url = new URL(((await response.json()) as { url: string }).url);
+      assert.equal(url.origin, "https://backoffice.test");
+      expect(url.pathname).toMatch(/^\/api\/v0\/scopes\/project:[^/]+\/reson8\.realtime\.stream$/u);
+      expect(url.searchParams.get("ticket")).toEqual(expect.any(String));
+    }
+    // Each ticket is the person's, so Backoffice checks they may transcribe, and their dictation
+    // counts as the administration's, as the conversation does.
+    const allocation = await administrationAllocation(scenario, ada);
+    expect(scenario.backoffice.transcribers(CLIENT, ADMINISTRATION)).toEqual([
+      { transcriber: "ada@example.test", allocation },
+      { transcriber: "charles@example.test", allocation },
+    ]);
+  });
+});
+
 test("the chat loads the agent's entries by ID range, a page at a time, as the person", async () => {
   await runBookkeepingScenario(async (scenario) => {
     const { ada, clientPath } = await scenario.practice();

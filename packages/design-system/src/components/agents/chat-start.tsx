@@ -111,13 +111,18 @@ export function ChatStartFooter({
   );
 }
 
-/** Questions a reader may start with; picking one writes it into the prompt, to send or change. */
+/**
+ * Questions a reader may start with; picking one writes it into the prompt, to send or change.
+ * `disabled` while something else writes the prompt, such as dictation.
+ */
 export function ChatStartSuggestions({
   suggestions,
   onPick,
+  disabled,
 }: {
   suggestions: readonly string[];
   onPick: (suggestion: string) => void;
+  disabled: boolean;
 }) {
   return (
     <ul className="mt-space-150 flex flex-wrap gap-space-100" aria-label="Suggestions">
@@ -125,10 +130,11 @@ export function ChatStartSuggestions({
         <li key={suggestion}>
           <button
             type="button"
+            disabled={disabled}
             onClick={() => {
               onPick(suggestion);
             }}
-            className="border border-[color:var(--bo-border)] px-space-100 py-space-050 text-left text-xs text-[var(--bo-muted)] transition-colors duration-150 outline-none hover:border-[color:var(--bo-border-strong)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
+            className="border border-[color:var(--bo-border)] px-space-100 py-space-050 text-left text-xs text-[var(--bo-muted)] transition-colors duration-150 outline-none not-disabled:hover:border-[color:var(--bo-border-strong)] not-disabled:hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 disabled:cursor-not-allowed disabled:opacity-35"
           >
             {suggestion}
           </button>

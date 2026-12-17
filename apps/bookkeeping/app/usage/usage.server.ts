@@ -69,10 +69,11 @@ export async function readUsageLevel(
     const [{ cost: own }] = node.own;
     return {
       status: "read",
+      // What cost anything; transcription is priced in euros, apart from the dollar total.
       segments: [
         ...node.children.map(({ segment, periods: [{ cost }] }) => ({ segment, ...cost })),
         { segment: null, ...own },
-      ].filter(({ total }) => total !== "0"),
+      ].filter(({ total, transcription }) => total !== "0" || transcription.nanoEur !== "0"),
       rest:
         node.otherChildren.count === 0
           ? null

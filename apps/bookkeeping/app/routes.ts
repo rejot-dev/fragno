@@ -52,6 +52,7 @@ export default [
       route("ask/agent", "ask/agent.ts"),
       route("ask/history", "ask/history.ts"),
       route("ask/documents", "ask/documents.ts"),
+      route("ask/dictation", "ask/dictation.ts"),
     ]),
     route("members", "clients/members.tsx"),
     route("usage", "clients/usage.tsx"),

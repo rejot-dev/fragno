@@ -36,6 +36,7 @@ export default function AskPage({ loaderData }: Route.ComponentProps) {
       agentPath,
       historyPath: `${base}/ask/history`,
       documentsPath: `${base}/ask/documents`,
+      dictationPath: `${base}/ask/dictation`,
     }),
     [agentPath, base],
   );
@@ -60,7 +61,11 @@ export default function AskPage({ loaderData }: Route.ComponentProps) {
             <BooksChat paths={paths} books={books} base={base} />
           ) : (
             // Starting the conversation provisions it; the page then shows it.
-            <BooksChatStart agentPath={agentPath} onStarted={() => void revalidator.revalidate()} />
+            <BooksChatStart
+              agentPath={agentPath}
+              dictationPath={paths.dictationPath}
+              onStarted={() => void revalidator.revalidate()}
+            />
           )}
         </div>
       )}
