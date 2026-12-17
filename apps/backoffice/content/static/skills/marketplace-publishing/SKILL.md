@@ -31,6 +31,12 @@ organization. Publishing actor provenance is recorded separately.
     "category": "reporting",
     "tags": ["report", "workflow"]
   },
+  "media": {
+    "icon": ".marketplace/icon.png",
+    "screenshots": [
+      { "path": ".marketplace/screenshots/report.png", "alt": "The report in a person's inbox" }
+    ]
+  },
   "files": ["README.md", "automations/", ".marketplace/"]
 }
 ```
@@ -38,6 +44,12 @@ organization. Publishing actor provenance is recorded separately.
 `files` is an explicit allowlist of relative POSIX file or directory paths, not globs. Directories
 include descendants. Keep selections disjoint; `manifest.json` is included automatically. Publishing
 validates and captures bytes without executing workflows, installers, or package scripts.
+
+`media` is optional. The listing shows the latest release's icon on its catalog card and page, and
+its screenshots, up to 8 and each with alt text, on its page. Images are `.png`, `.jpg`, or `.webp`
+files under `.marketplace/`, so they are published but never installed, and each must be a file the
+release selects. The icon is at most 128 KiB; a square image of at least 128 pixels looks best.
+Images count toward the release's 1 MiB, so keep screenshots compressed.
 
 ## Declare what an installation sets up
 

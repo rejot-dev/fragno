@@ -185,6 +185,7 @@ export class MarketplaceObject extends RpcTarget implements MarketplaceCommands 
       slug,
       version: input.snapshot.manifest.version,
       metadata: input.snapshot.manifest.metadata,
+      media: input.snapshot.manifest.media,
       files: input.snapshot.files,
     });
     const result = await this.#requestRelease(

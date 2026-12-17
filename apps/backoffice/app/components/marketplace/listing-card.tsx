@@ -2,6 +2,8 @@ import type { MarketplaceListing } from "@leyway/api/v0/marketplace";
 import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { Link } from "react-router";
 
+import { MarketplaceListingIcon } from "./listing-media";
+
 function publishedAtFormatter(locale: string): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(locale, {
     month: "short",
@@ -84,8 +86,9 @@ export function MarketplaceListingCard({
       </div>
 
       <div className="mt-space-300 flex-1">
+        <MarketplaceListingIcon listing={listing} listingPath={to} size="card" />
         <h3
-          className={`font-semibold tracking-[-0.025em] text-balance text-[var(--bo-fg)] transition-colors duration-150 ease-out group-hover:text-[var(--bo-accent-fg)] ${featured ? "max-w-2xl text-3xl" : "text-2xl"}`}
+          className={`mt-space-150 font-semibold tracking-[-0.025em] text-balance text-[var(--bo-fg)] transition-colors duration-150 ease-out group-hover:text-[var(--bo-accent-fg)] ${featured ? "max-w-2xl text-3xl" : "text-2xl"}`}
         >
           {listing.name}
         </h3>

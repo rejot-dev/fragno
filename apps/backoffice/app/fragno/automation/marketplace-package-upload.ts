@@ -113,5 +113,14 @@ function inferMarketplacePackageContentType(fileKey: string): string {
   if (/\.sh$/iu.test(fileKey)) {
     return "text/x-shellscript";
   }
+  if (/\.png$/iu.test(fileKey)) {
+    return "image/png";
+  }
+  if (/\.jpe?g$/iu.test(fileKey)) {
+    return "image/jpeg";
+  }
+  if (/\.webp$/iu.test(fileKey)) {
+    return "image/webp";
+  }
   return "application/octet-stream";
 }

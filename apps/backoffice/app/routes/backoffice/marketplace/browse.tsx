@@ -8,6 +8,7 @@ import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
 import { useOutletContext } from "react-router";
 
+import { marketplaceListingMediaSrc } from "@/components/marketplace/listing-media-src";
 import { marketplaceOwnerScope } from "@/fragno/marketplace/owner";
 import {
   decodeMarketplaceListingCursor,
@@ -97,18 +98,28 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
 
   const publishedItems: SourceCatalogItem[] = listings.map((listing) => {
     const category = { id: listing.category, ...MARKETPLACE_CATEGORY_DISPLAY[listing.category] };
+    const listingPath = marketplaceListingPath(
+      listingRefs[listing.listingId],
+      selectedScope,
+      catalog,
+    );
     return {
       id: listing.listingId,
       label: listing.name,
       description: listing.summary,
-      icon: { kind: "symbol", name: category.icon },
+      icon: listing.media.icon
+        ? {
+            kind: "image",
+            url: marketplaceListingMediaSrc(listingPath, listing, listing.media.icon),
+          }
+        : { kind: "symbol", name: category.icon },
       categories: [
         ...(ownedIds.has(listing.listingId) ? [MINE] : []),
         ...(listing.featured ? [FEATURED] : []),
         category,
       ],
       attention: null,
-      to: marketplaceListingPath(listingRefs[listing.listingId], selectedScope, catalog),
+      to: listingPath,
     };
   });
   // Listings the catalog does not show: drafts and archived ones, which only their publisher sees,

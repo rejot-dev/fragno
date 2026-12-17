@@ -30,6 +30,11 @@ export default [
       index("routes/landing/index.tsx"),
       route("marketplace", "routes/marketplace/index.tsx"),
       route("marketplace/:publisher/:packageSlug", "routes/marketplace/listing.tsx"),
+      // A listing's pictures sit under its page's address, in any language.
+      route(
+        "marketplace/:publisher/:packageSlug/media/:version/*",
+        "routes/marketplace/listing-media.ts",
+      ),
       route("cases/:case", "routes/cases/case.tsx"),
       route("about", "routes/about/about.tsx"),
       route("docs/:page?", "routes/docs/docs-page.tsx", { id: DOCS_PAGE_ROUTE_ID }),
@@ -104,6 +109,10 @@ export default [
           route(
             ":publisher/:packageSlug/package-file",
             "routes/backoffice/marketplace/package-file.ts",
+          ),
+          route(
+            ":publisher/:packageSlug/media/:version/*",
+            "routes/backoffice/marketplace/listing-media.ts",
           ),
           route(":publisher/:packageSlug", "routes/backoffice/marketplace/detail.tsx", [
             index("routes/backoffice/marketplace/package-selection.tsx"),

@@ -44,6 +44,8 @@ import {
   fetchPublishedMarketplacePackageFile,
   loadPublishedMarketplacePackageExplorer,
 } from "@/routes/backoffice/marketplace/package-files.server";
+import { loader as publicListingMediaLoader } from "@/routes/marketplace/listing-media";
+import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { ApiObject } from "../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../workers/app-installations-object";
@@ -80,6 +82,7 @@ const ORG_OWNER = { kind: "org", orgId: "org-1" } as const;
 const PACKAGE_ROOT = "/workspace/packages/report";
 const LISTING_ID = "org:org-1#durable-package";
 const BINARY = new Uint8Array([0, 255, 128, 13, 10, 0]);
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const METADATA = {
   name: "Durable package",
   summary: "A package captured before publication begins.",
@@ -199,6 +202,35 @@ function packageFile(
     objects: ctx.runtime.objects,
     request: new Request("https://backoffice.test/marketplace/package"),
     path: `/package/${version}/${relativePath}`,
+  });
+}
+
+/** Fetches a listing's picture from the public Marketplace, as a visitor's browser does. */
+async function publicListingMedia(
+  ctx: BackofficeScenarioContext,
+  { version, path }: { version: string; path: string },
+): Promise<Response> {
+  const url = new URL(
+    `https://backoffice.test/en/marketplace/@ada-labs/durable-package/media/${version}/${path}`,
+  );
+  const request = new Request(url);
+  return await publicListingMediaLoader({
+    request,
+    url,
+    pattern: "/:lang/marketplace/:publisher/:packageSlug/media/:version/*",
+    params: {
+      lang: "en",
+      publisher: "@ada-labs",
+      packageSlug: "durable-package",
+      version,
+      "*": path,
+    },
+    context: createBackofficeRouterContextProvider(request, {
+      runtime: ctx.runtime.services,
+      kernel: new BackofficeKernel(ctx.runtime.services),
+      env: ctx.runtime.env as unknown as CloudflareEnv,
+      ctx: {} as ExecutionContext,
+    }),
   });
 }
 
@@ -1954,6 +1986,174 @@ describe("Marketplace package publication scenarios", () => {
                   .singleton()
                   .commands.getPublishedListing({ listingId: LISTING_ID }),
               ).resolves.toBeNull();
+            },
+          ),
+        ],
+      }),
+    );
+  });
+
+  test("the latest release's icon and screenshots show on its listing, and no other file is public", async () => {
+    await runBackofficeScenario(
+      defineBackofficeScenario({
+        objects: scenarioObjects,
+        name: "Listing pictures come from the latest release",
+        setup: ({ given }) => [
+          given.organization.exists({ id: "org-1", slug: "ada-labs", name: "Ada Labs" }),
+        ],
+        steps: ({ then, runner }) => [
+          then.assert("publish a release that names its icon and screenshots", async (ctx) => {
+            const state = sourceState(ctx, ORG_SCOPE);
+            const bash = await publisherShell(ctx, createBackofficeSystemExecution(ORG_SCOPE));
+            const manifest = {
+              name: "@ada-labs/durable-package",
+              version: "1.0.0",
+              metadata: METADATA,
+              files: ["README.md", ".marketplace/"],
+            };
+            await seedPackage(state, { ...manifest, readme: "Read me" });
+            await state.writeFileBytes(`${PACKAGE_ROOT}/.marketplace/icon.png`, PNG);
+            await state.writeFileBytes(`${PACKAGE_ROOT}/.marketplace/screenshots/report.png`, PNG);
+            await state.writeFileBytes(`${PACKAGE_ROOT}/.marketplace/fake.png`, BINARY);
+            await state.writeFileBytes(
+              `${PACKAGE_ROOT}/.marketplace/large.png`,
+              new Uint8Array(131_073).map((_, index) => PNG[index] ?? 0),
+            );
+            await state.writeFileBytes(`${PACKAGE_ROOT}/assets/icon.png`, PNG);
+            for (const [media, error] of [
+              [{ icon: ".marketplace/missing.png" }, "is not a file of this release"],
+              [{ icon: ".marketplace/fake.png" }, "is not the image its extension names"],
+              [{ icon: ".marketplace/large.png" }, "exceeds 131072 bytes"],
+              [{ icon: "assets/icon.png" }, "under .marketplace/"],
+              [{ screenshots: [{ path: ".marketplace/screenshots/report.png" }] }, "alt"],
+            ] as const) {
+              await state.writeFile(
+                `${PACKAGE_ROOT}/manifest.json`,
+                JSON.stringify({ ...manifest, media }),
+              );
+              const rejected = await bash.exec(
+                `marketplace.publish --package-root ${PACKAGE_ROOT} --visibility public --dry-run`,
+              );
+              assert(rejected.exitCode !== 0, JSON.stringify(media));
+              expect(rejected.stderr).toContain(error);
+            }
+            await state.writeFile(
+              `${PACKAGE_ROOT}/manifest.json`,
+              JSON.stringify({
+                ...manifest,
+                media: {
+                  icon: ".marketplace/icon.png",
+                  screenshots: [
+                    { path: ".marketplace/screenshots/report.png", alt: "The finished report" },
+                  ],
+                },
+              }),
+            );
+            await publishFromShell(bash, "");
+          }),
+          runner.drain(),
+          then.assert("visitors see the pictures, and only the pictures", async (ctx) => {
+            const detail = await ctx.runtime.objects.marketplace
+              .singleton()
+              .commands.getPublishedListing({ listingId: LISTING_ID });
+            expect(detail?.listing.media).toEqual({
+              icon: ".marketplace/icon.png",
+              screenshots: [
+                { path: ".marketplace/screenshots/report.png", alt: "The finished report" },
+              ],
+            });
+            for (const path of [".marketplace/icon.png", ".marketplace/screenshots/report.png"]) {
+              const image = await publicListingMedia(ctx, { version: "1.0.0", path });
+              assert(image.status === 200, path);
+              assert(image.headers.get("content-type") === "image/png");
+              expect(new Uint8Array(await image.arrayBuffer())).toEqual(PNG);
+            }
+            for (const request of [
+              { version: "1.0.0", path: "README.md" },
+              { version: "1.0.0", path: ".marketplace/fake.png" },
+              { version: "0.9.0", path: ".marketplace/icon.png" },
+            ]) {
+              assert(
+                (await publicListingMedia(ctx, request)).status === 404,
+                JSON.stringify(request),
+              );
+            }
+
+            const state = sourceState(ctx, ORG_SCOPE);
+            await state.writeFile(
+              `${PACKAGE_ROOT}/manifest.json`,
+              JSON.stringify({
+                name: "@ada-labs/durable-package",
+                version: "1.1.0",
+                metadata: METADATA,
+                files: ["README.md", ".marketplace/"],
+              }),
+            );
+            await publishFromShell(
+              await publisherShell(ctx, createBackofficeSystemExecution(ORG_SCOPE)),
+              "",
+            );
+          }),
+          runner.drain(),
+          then.assert("a release without pictures leaves the listing without them", async (ctx) => {
+            const detail = await ctx.runtime.objects.marketplace
+              .singleton()
+              .commands.getPublishedListing({ listingId: LISTING_ID });
+            expect(detail?.listing).toMatchObject({
+              latestVersion: "1.1.0",
+              media: { icon: null, screenshots: [] },
+            });
+            assert(
+              (await publicListingMedia(ctx, { version: "1.1.0", path: ".marketplace/icon.png" }))
+                .status === 404,
+            );
+
+            const state = sourceState(ctx, ORG_SCOPE);
+            await state.writeFile(
+              `${PACKAGE_ROOT}/manifest.json`,
+              JSON.stringify({
+                name: "@ada-labs/durable-package",
+                version: "1.2.0",
+                metadata: METADATA,
+                media: { icon: ".marketplace/icon.png", screenshots: [] },
+                files: ["README.md", ".marketplace/"],
+              }),
+            );
+            await publishFromShell(
+              await publisherShell(ctx, createBackofficeSystemExecution(ORG_SCOPE)),
+              "",
+            );
+          }),
+          runner.drain(),
+          then.assert(
+            "publishing a draft from Manage leaves the listing without pictures",
+            async (ctx) => {
+              const marketplace = ctx.runtime.objects.marketplace.singleton().commands;
+              const owner = { scope: ORG_OWNER, publisherName: "Ada Labs" };
+              expect(
+                (await marketplace.getPublishedListing({ listingId: LISTING_ID }))?.listing.media,
+              ).toEqual({ icon: ".marketplace/icon.png", screenshots: [] });
+              assert(
+                (
+                  await marketplace.addDraftVersion({
+                    owner,
+                    listingId: LISTING_ID,
+                    version: "1.3.0",
+                  })
+                ).ok,
+              );
+              assert(
+                (
+                  await marketplace.publishVersion({
+                    owner,
+                    listingId: LISTING_ID,
+                    version: "1.3.0",
+                  })
+                ).ok,
+              );
+              expect(
+                (await marketplace.getPublishedListing({ listingId: LISTING_ID }))?.listing,
+              ).toMatchObject({ latestVersion: "1.3.0", media: { icon: null, screenshots: [] } });
             },
           ),
         ],
