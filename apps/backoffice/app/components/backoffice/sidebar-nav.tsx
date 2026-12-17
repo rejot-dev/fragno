@@ -22,12 +22,26 @@ type PrimaryNavigationItem = {
   isActive: (pathname: string) => boolean;
   /** Which phones give it a tab of its own; the others list it in the phone menu. */
   phoneTab: PhoneTab;
-  /** Whether its link returns to where the section was left, rather than to its start. */
-  resumes: boolean;
+  /**
+   * Where its link returns, given where the section was left: there, somewhere above it, or, when
+   * null, the section's start.
+   */
+  resumesAt: ((left: string) => string) | null;
 };
 
 /** Phones wide enough to keep the agent beside the page have room for more tabs. */
 type PhoneTab = "every-phone" | "wide-phones" | "none";
+
+function whereLeft(left: string): string {
+  return left;
+}
+
+// Paths are /backoffice/marketplace/:scopeKind/:scopeId/:catalog/..., so the catalog ends at the
+// sixth segment, counting the empty one before the first slash.
+function marketplaceCatalogLeft(left: string): string {
+  const pathname = new URL(left, "https://leyway.invalid").pathname;
+  return pathname.split("/").slice(0, 6).join("/");
+}
 
 const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
@@ -36,7 +50,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "grid",
     isActive: (pathname) => pathname.startsWith("/backoffice/dashboard"),
     phoneTab: "every-phone",
-    resumes: true,
+    resumesAt: whereLeft,
   },
   {
     label: "Integrations",
@@ -44,7 +58,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "link",
     isActive: (pathname) => pathname.startsWith("/backoffice/integrations"),
     phoneTab: "wide-phones",
-    resumes: true,
+    resumesAt: whereLeft,
   },
   {
     label: "Agents",
@@ -54,7 +68,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     phoneTab: "none",
     // An agent's page is a look at one agent, not a place to come back to: Agents opens the
     // overview of them all.
-    resumes: false,
+    resumesAt: null,
   },
   {
     label: "Artifacts",
@@ -62,7 +76,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "layers",
     isActive: (pathname) => pathname.startsWith("/backoffice/artifacts"),
     phoneTab: "wide-phones",
-    resumes: true,
+    resumesAt: whereLeft,
   },
   {
     label: "Files",
@@ -70,7 +84,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "folder",
     isActive: (pathname) => pathname.startsWith("/backoffice/files"),
     phoneTab: "every-phone",
-    resumes: true,
+    resumesAt: whereLeft,
   },
   {
     label: "Computers",
@@ -78,7 +92,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "monitor",
     isActive: (pathname) => pathname.startsWith("/backoffice/computers"),
     phoneTab: "none",
-    resumes: true,
+    resumesAt: whereLeft,
   },
   {
     label: "Marketplace",
@@ -86,13 +100,19 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: "shopping-bag",
     isActive: (pathname) => pathname.startsWith("/backoffice/marketplace"),
     phoneTab: "none",
-    resumes: true,
+    // A package, or a listing being managed, is a look at one; Marketplace returns to the catalog
+    // it was opened from, with the catalog's filter as it was.
+    resumesAt: marketplaceCatalogLeft,
   },
 ];
 
 type SidebarScope = BackofficeResolvedScope<Organization>;
 
-type PrimarySection = { link: NavigationItem; phoneTab: PhoneTab; resumes: boolean };
+type PrimarySection = {
+  link: NavigationItem;
+  phoneTab: PhoneTab;
+  resumesAt: PrimaryNavigationItem["resumesAt"];
+};
 
 // Section links carry the current scope so switching sections keeps the
 // selected organization/project instead of falling back to the default scope.
@@ -103,7 +123,7 @@ function resolvePrimarySections(scope: SidebarScope | null, pathname: string): P
     return {
       link: { label: item.label, to: start, icon: item.icon, active: item.isActive(pathname) },
       phoneTab: item.phoneTab,
-      resumes: item.resumes,
+      resumesAt: item.resumesAt,
     };
   });
 }
@@ -229,7 +249,8 @@ export type BackofficeSections = {
 
 /**
  * Every section in the sidebar's order. Like a native app's tabs, a section's link returns to where
- * it was left, and the current section's link returns to its start. The shell calls this once and
+ * it was left, or to the place above it that the section names, and the current section's link
+ * returns to its start. The shell calls this once and
  * passes the sections to every navigation, so they share where each section was left.
  */
 export function useBackofficeSections(
@@ -249,14 +270,21 @@ export function useBackofficeSections(
   if (currentSection !== undefined && lastVisited.get(currentSection.to) !== here) {
     setLastVisited(new Map(lastVisited).set(currentSection.to, here));
   }
-  const resume = (item: NavigationItem, start: string): NavigationItem => ({
-    ...item,
-    to: item.active ? start : (lastVisited.get(item.to) ?? start),
-  });
-  const resumedContext = context.map((item) => resume(item, item.to));
+  const resume = (
+    item: NavigationItem,
+    start: string,
+    resumesAt: (left: string) => string,
+  ): NavigationItem => {
+    const left = lastVisited.get(item.to);
+    return { ...item, to: item.active || left === undefined ? start : resumesAt(left) };
+  };
+  const resumedContext = context.map((item) => resume(item, item.to, whereLeft));
   const resumedPrimary = primary.map((section) => ({
     ...section,
-    link: section.resumes ? resume(section.link, section.link.to) : section.link,
+    link:
+      section.resumesAt === null
+        ? section.link
+        : resume(section.link, section.link.to, section.resumesAt),
   }));
   const links = resumedPrimary.map(({ link }) => link);
   return {
