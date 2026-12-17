@@ -27,6 +27,8 @@ import { createCodemodeCapabilityAuthorityResolver } from "@/fragno/automation/e
 import { blobsR2BucketsFromEnv, type BlobsR2Access } from "@/fragno/blobs-r2-buckets";
 import { createPiAgentAuthorityResolver } from "@/fragno/pi/agent/pi-agent-authority";
 import { createReson8Server, type Reson8Fragment } from "@/fragno/reson8";
+import type { Reson8RealtimeConnector } from "@/fragno/reson8-realtime";
+import { createCloudflareReson8Realtime } from "@/fragno/reson8-realtime-cloudflare";
 
 import {
   createBackofficeAuthorityResolver,
@@ -123,6 +125,11 @@ export type BackofficeRuntimeServices = {
   siteFilesCache: Cache | null;
   /** Speech-to-text under the platform key; null when the deployment has none. */
   reson8: Reson8Fragment | null;
+  /**
+   * Opens Reson8's realtime socket under the platform key for Backoffice to relay; null without a
+   * key, or where the runtime cannot relay WebSockets, as in Node.
+   */
+  reson8Realtime: Reson8RealtimeConnector | null;
   /**
    * Reaches the public internet for `web.download`, or null where connections cannot be kept to
    * public addresses. Scenarios serve fake sites through it.
@@ -323,6 +330,7 @@ export const createCloudflareBackofficeRuntimeServices = (
     siteSecret: () => resolveBackofficeInternalRequestSecret(env),
     siteFilesCache: cloudflareSiteFilesCache(),
     reson8: env.RESON8_API_KEY ? createReson8Server(env.RESON8_API_KEY) : null,
+    reson8Realtime: env.RESON8_API_KEY ? createCloudflareReson8Realtime(env.RESON8_API_KEY) : null,
     // Deployed Workers cannot connect to private addresses, so their fetch stays public.
     webFetch: async (input, init) => await fetch(input, init),
   };

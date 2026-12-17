@@ -1,5 +1,6 @@
 import {
   BACKOFFICE_AI_COST_METERS,
+  BACKOFFICE_TRANSCRIPTION_METERS,
   BILLING_ALLOCATION_NODE_MAX_CHILDREN,
   type BillingAiCost,
   type BillingScopeUsage,
@@ -200,30 +201,43 @@ const aggregateStatementTrackers = (
     }));
 };
 
-type AiCostField = keyof typeof BACKOFFICE_AI_COST_METERS;
+/**
+ * What allocation trackers keep, by the meter each comes from: what AI cost and the kind of work it
+ * paid for, in nano-USD, and transcription's audio and its cost in nano-EUR, priced as Reson8
+ * prices it.
+ */
+const ALLOCATED_AMOUNT_METERS = {
+  ...BACKOFFICE_AI_COST_METERS,
+  transcriptionAudioMs: BACKOFFICE_TRANSCRIPTION_METERS.audio,
+  transcriptionNanoEur: BACKOFFICE_TRANSCRIPTION_METERS.cost,
+} as const;
 
-const AI_COST_FIELDS = Object.keys(BACKOFFICE_AI_COST_METERS) as AiCostField[];
+type AllocatedAmountField = keyof typeof ALLOCATED_AMOUNT_METERS;
 
-/** The meters allocation trackers keep: what AI cost, and the kind of work it paid for. */
-const ALLOCATED_METERS = new Set<string>(Object.values(BACKOFFICE_AI_COST_METERS));
+const ALLOCATED_AMOUNT_FIELDS = Object.keys(ALLOCATED_AMOUNT_METERS) as AllocatedAmountField[];
 
-type AiCostAmounts = Record<AiCostField, bigint>;
+/** The meters allocation trackers keep. */
+const ALLOCATED_METERS = new Set<string>(Object.values(ALLOCATED_AMOUNT_METERS));
 
-const FIELD_OF_METER = new Map<string, AiCostField>(
-  AI_COST_FIELDS.map((field) => [BACKOFFICE_AI_COST_METERS[field], field]),
+type AllocatedAmounts = Record<AllocatedAmountField, bigint>;
+
+const FIELD_OF_METER = new Map<string, AllocatedAmountField>(
+  ALLOCATED_AMOUNT_FIELDS.map((field) => [ALLOCATED_AMOUNT_METERS[field], field]),
 );
 
-function noAiCost(): AiCostAmounts {
-  return { total: 0n, agents: 0n, models: 0n, workersAi: 0n, webSearch: 0n };
+function noAmounts(): AllocatedAmounts {
+  return Object.fromEntries(
+    ALLOCATED_AMOUNT_FIELDS.map((field) => [field, 0n]),
+  ) as AllocatedAmounts;
 }
 
-function addAiCost(sum: AiCostAmounts, amounts: AiCostAmounts) {
-  for (const field of AI_COST_FIELDS) {
+function addAmounts(sum: AllocatedAmounts, amounts: AllocatedAmounts) {
+  for (const field of ALLOCATED_AMOUNT_FIELDS) {
     sum[field] += amounts[field];
   }
 }
 
-function aiCost(amounts: AiCostAmounts): BillingAiCost {
+function aiCost(amounts: AllocatedAmounts): BillingAiCost {
   const { total, agents, models, workersAi, webSearch } = amounts;
   return {
     total: total.toString(),
@@ -233,6 +247,10 @@ function aiCost(amounts: AiCostAmounts): BillingAiCost {
     webSearch: webSearch.toString(),
     // Each charge adds to the total and one kind, but those before kinds to the total alone.
     uncategorized: (total - agents - models - workersAi - webSearch).toString(),
+    transcription: {
+      audioMs: amounts.transcriptionAudioMs.toString(),
+      nanoEur: amounts.transcriptionNanoEur.toString(),
+    },
   };
 }
 
@@ -243,11 +261,11 @@ const ALLOCATION_TRACKER_AMOUNT_COLUMNS = ["period", "path", "meter", "quantity"
 
 /** Tracker rows' amounts by path, then period. */
 function amountsByPath(trackers: readonly AllocationTrackerAmount[]) {
-  const byPath = new Map<string, Map<string, AiCostAmounts>>();
+  const byPath = new Map<string, Map<string, AllocatedAmounts>>();
   for (const tracker of trackers) {
-    const byPeriod = byPath.get(tracker.path) ?? new Map<string, AiCostAmounts>();
+    const byPeriod = byPath.get(tracker.path) ?? new Map<string, AllocatedAmounts>();
     byPath.set(tracker.path, byPeriod);
-    const amounts = byPeriod.get(tracker.period) ?? noAiCost();
+    const amounts = byPeriod.get(tracker.period) ?? noAmounts();
     byPeriod.set(tracker.period, amounts);
     amounts[FIELD_OF_METER.get(tracker.meter)!] += tracker.quantity;
   }
@@ -267,9 +285,9 @@ function allocationNode(
   childTrackers: readonly AllocationTrackerAmount[],
 ): BillingAllocationBranch {
   const nodeAmounts = amountsByPath(nodeTrackers).get(node.path);
-  const nodeAt = (period: string) => nodeAmounts?.get(period) ?? noAiCost();
+  const nodeAt = (period: string) => nodeAmounts?.get(period) ?? noAmounts();
   const byChild = amountsByPath(childTrackers);
-  const childAt = (path: string, period: string) => byChild.get(path)?.get(period) ?? noAiCost();
+  const childAt = (path: string, period: string) => byChild.get(path)?.get(period) ?? noAmounts();
   const { periods: childPeriods, limit } = input.children;
   const children = [...byChild.keys()]
     .map((path) => ({
@@ -286,9 +304,9 @@ function allocationNode(
   const shown = children.slice(0, limit);
   const others = children.slice(limit);
   const sumAt = (paths: readonly { path: string }[], period: string) => {
-    const sum = noAiCost();
+    const sum = noAmounts();
     for (const { path } of paths) {
-      addAiCost(sum, childAt(path, period));
+      addAmounts(sum, childAt(path, period));
     }
     return sum;
   };
@@ -297,8 +315,8 @@ function allocationNode(
     own: childPeriods.map((period) => {
       const cost = nodeAt(period);
       const inChildren = sumAt(children, period);
-      const own = noAiCost();
-      for (const field of AI_COST_FIELDS) {
+      const own = noAmounts();
+      for (const field of ALLOCATED_AMOUNT_FIELDS) {
         own[field] = cost[field] - inChildren[field];
       }
       return { period, cost: aiCost(own) };
@@ -317,9 +335,9 @@ function allocationNode(
 function allocationRoots(
   trackers: readonly { path: string; meter: string; quantity: bigint }[],
 ): BillingAllocationRoot[] {
-  const byPath = new Map<string, AiCostAmounts>();
+  const byPath = new Map<string, AllocatedAmounts>();
   for (const tracker of trackers) {
-    const amounts = byPath.get(tracker.path) ?? noAiCost();
+    const amounts = byPath.get(tracker.path) ?? noAmounts();
     byPath.set(tracker.path, amounts);
     amounts[FIELD_OF_METER.get(tracker.meter)!] += tracker.quantity;
   }

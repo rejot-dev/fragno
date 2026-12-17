@@ -326,7 +326,7 @@ export default [
     route("backoffice/app-installations/claim", "routes/api/backoffice-app-installation-claim.ts"),
     route("cloudflare/*", "routes/api/cloudflare.ts"),
     route("resend/:scopeSegment/*", "routes/api/resend.ts"),
-    route("reson8/:scopeSegment/auth/token", "routes/api/reson8-token.ts"),
+    route("reson8/:scopeSegment/realtime", "routes/api/reson8-realtime.ts"),
     route("mcp/:scopeSegment/servers/:serverSlug/auth/start", "routes/api/mcp-oauth-start.ts"),
     route(
       "mcp/:scopeSegment/oauth/client-metadata.json",

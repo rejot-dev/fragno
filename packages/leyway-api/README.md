@@ -149,6 +149,44 @@ socket only from pages on the app's registered OAuth redirect URIs' origins, or 
 send no origin, such as servers. A ticket that has expired or is not one answers
 `authentication_failed`; one for another agent or scope, or used from another origin, `forbidden`.
 
+## Transcribing live audio
+
+`reson8.realtime.stream` relays Reson8's realtime speech-to-text over a WebSocket, which is not an
+operation: open it with `GET /api/<version>/scopes/<scope>/reson8.realtime.stream`, an upgrade, and
+a bearer token, or a ticket from `reson8.realtime.ticket` in a browser, as for `pi.agent.watch`. It
+needs `reson8.transcribe` in the scope. The query describes the audio, which is raw 16-bit
+little-endian PCM (`Reson8RealtimeStreamQuery`): `encoding=pcm_s16le`, `sample_rate`, and
+`channels`, with Reson8's `include_interim`, `include_timestamps`, `include_words`,
+`include_confidence`, and `custom_model_id`. Leyway picks the model.
+
+```ts
+// On the app's server, as the person, with the allocation their dictation counts for:
+const { ticket } = await backoffice.allocate(allocation).call(scope, "reson8.realtime.ticket");
+
+// In the browser:
+const query = new URLSearchParams({
+  ticket,
+  encoding: "pcm_s16le",
+  sample_rate: "16000",
+  channels: "1",
+});
+const socket = new WebSocket(
+  `wss://backoffice.example/api/v0/scopes/${backofficeScopePathSegment(scope)}/reson8.realtime.stream?${query}`,
+);
+socket.binaryType = "arraybuffer";
+socket.addEventListener("open", () => socket.send(pcmChunk));
+socket.addEventListener("message", ({ data }) => {
+  const message = JSON.parse(data); // Reson8's: { type: "transcript", text, is_final }, ...
+});
+```
+
+Send audio as binary frames and `{"type":"flush_request"}` as text; the socket passes Reson8's
+messages and close codes through. Backoffice records the audio's duration, by its length in bytes,
+and its cost at Reson8's price, in euros (`BACKOFFICE_TRANSCRIPTION_METERS`), for the scope's owner
+and the ticket's allocation, as it streams and when the socket closes; an allocation node's cost
+holds them as `transcription`. A request that cannot open the stream, such as one with an invalid
+ticket or query, answers with an error like an operation's.
+
 ## Client
 
 ```ts

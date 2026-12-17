@@ -11,6 +11,7 @@ import {
 import { sitePathProblem } from "@/artifacts/sites/site-path";
 import {
   backofficeExecutionScopeRestriction,
+  deferBackofficeExecution,
   type BackofficeExecutionContext,
 } from "@/backoffice-runtime/context";
 import { isBackofficeUnavailableError, type BackofficeKernel } from "@/backoffice-runtime/kernel";
@@ -22,6 +23,7 @@ import type { BackofficeRootOwnerResolver } from "@/backoffice-runtime/resolved-
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { backofficeStaticFileCollection } from "@/files/content/static";
 import { installedAppIdOfActors } from "@/fragno/app-installations/authority";
+import { installedAppBrowserOrigins } from "@/fragno/app-installations/browser-origins";
 import {
   resolveAutomationScriptPath,
   type AutomationSourceReader,
@@ -745,6 +747,17 @@ const createRuntimeContext = ({
             scope: execution.scope,
             allocation: execution.allocation,
             billing: usageBillingForScope(runtime, execution.scope),
+            issueRealtimeTicket: async () => {
+              if (!runtime.reson8Realtime) {
+                throw new Error(
+                  "RESON8_REALTIME_UNAVAILABLE: this deployment cannot relay realtime transcription.",
+                );
+              }
+              return await runtime.objects.auth.singleton().commands.issueReson8RealtimeTicket({
+                execution: deferBackofficeExecution(execution),
+                origins: await installedAppBrowserOrigins(runtime.objects, execution),
+              });
+            },
             nowEpochMs: Date.now,
           }),
         }

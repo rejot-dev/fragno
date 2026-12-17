@@ -35,8 +35,10 @@ const platformApiKey = "platform-reson8-key";
 // The provider must receive the file's bytes unchanged; their content does not matter.
 const recording = "raw pcm samples";
 
-/** Reson8's token and prerecorded endpoints, recording what each request carried. */
+/** Reson8's prerecorded endpoint, recording what each request carried. */
 function createReson8Provider() {
+  // Reson8 reports the duration when asked for timestamps, unless it breaks its contract.
+  const reports = { duration: true };
   const requests: {
     endpoint: string;
     authorization: string | null;
@@ -53,21 +55,25 @@ function createReson8Provider() {
       bytes: [...new Uint8Array(await request.arrayBuffer())],
       query: Object.fromEntries(url.searchParams),
     });
-    if (endpoint === "POST https://api.reson8.dev/v1/auth/token") {
-      return Response.json({
-        access_token: "realtime-token",
-        token_type: "Bearer",
-        expires_in: 60,
-      });
-    }
     assert(endpoint === "POST https://api.reson8.dev/v1/speech-to-text/prerecorded");
-    return Response.json({ text: "Hello from Reson8", start_ms: 0, duration_ms: 1500 });
+    return Response.json(
+      reports.duration
+        ? { text: "Hello from Reson8", start_ms: 0, duration_ms: 1500 }
+        : { text: "Hello from Reson8" },
+    );
   };
-  return { requests, fetch };
+  return { requests, fetch, reports };
 }
 
 async function terminal(runtime: InMemoryBackofficeRuntime, reson8Fetch: typeof fetch) {
-  const services = { ...runtime.services, reson8: createReson8Server(platformApiKey, reson8Fetch) };
+  const services = {
+    ...runtime.services,
+    reson8: createReson8Server(platformApiKey, reson8Fetch),
+    // Only issuing tickets is tried here; streams are `reson8-realtime.scenario.test.ts`'s.
+    reson8Realtime: {
+      open: async () => ({ kind: "refused" as const, status: 503, message: "Not here." }),
+    },
+  };
   const { bash } = await createInteractiveBashHost({
     context: createRouteBackedRuntimeContext({
       emitter: { kind: "caller" },
@@ -82,7 +88,7 @@ async function terminal(runtime: InMemoryBackofficeRuntime, reson8Fetch: typeof 
   return bash;
 }
 
-test("an organization is billed for prerecorded transcription but not for realtime tokens", async () => {
+test("an organization's prerecorded transcription is recorded at Reson8's price, in euros", async () => {
   const provider = createReson8Provider();
   const period = new Date().toISOString().slice(0, 7);
   await runBackofficeScenario(
@@ -107,38 +113,90 @@ test("an organization is billed for prerecorded transcription but not for realti
               endpoint: "POST https://api.reson8.dev/v1/speech-to-text/prerecorded",
               authorization: `ApiKey ${platformApiKey}`,
               bytes: [...new TextEncoder().encode(recording)],
-              query: { encoding: "pcm_s16le", sample_rate: "16000", channels: "1" },
+              // Backoffice picks the model it knows the price of, and asks for timestamps, with
+              // which Reson8 reports the duration it bills.
+              query: {
+                model: "rumble-2",
+                encoding: "pcm_s16le",
+                sample_rate: "16000",
+                channels: "1",
+                include_timestamps: "true",
+              },
             },
           ]);
         }),
-        then.assert("a realtime token is minted under the platform key", async ({ runtime }) => {
+        then.assert("timestamps are left out unless asked for", async ({ runtime }) => {
           const bash = await terminal(runtime, provider.fetch);
-          const result = await bash.exec("reson8.realtime.token --format json");
+          const result = await bash.exec(
+            "reson8.prerecorded.transcribe --input voice.raw --format json",
+            {
+              cwd: "/workspace",
+            },
+          );
           assert(result.exitCode === 0, result.stderr);
-          expect(JSON.parse(result.stdout)).toEqual({
-            accessToken: "realtime-token",
-            expiresIn: 60,
-            url: "wss://api.reson8.dev/v1/speech-to-text/realtime",
-          });
-          expect(provider.requests.at(-1)).toMatchObject({
-            endpoint: "POST https://api.reson8.dev/v1/auth/token",
-            authorization: `ApiKey ${platformApiKey}`,
-          });
+          expect(JSON.parse(result.stdout)).toEqual({ text: "Hello from Reson8" });
         }),
-        // The token is unmetered, so only the transcription counts.
+        then.assert(
+          "a realtime ticket opens a stream, which bills its own audio, and calls Reson8 for nothing",
+          async ({ runtime }) => {
+            const bash = await terminal(runtime, provider.fetch);
+            const result = await bash.exec("reson8.realtime.ticket --format json");
+            assert(result.exitCode === 0, result.stderr);
+            expect(JSON.parse(result.stdout)).toEqual({
+              ticket: expect.any(String),
+              expiresAt: expect.any(String),
+            });
+            expect(provider.requests).toHaveLength(2);
+          },
+        ),
+        // Two transcriptions of 1.5 seconds, each billed by Reson8 as two started seconds at €0.16
+        // an hour: 88,889 nano-EUR each.
         then.billing.tracker({
           scope,
           period,
           meter: "transcription.audio",
-          quantity: "1500",
-          eventCount: "1",
+          quantity: "3000",
+          eventCount: "2",
         }),
         then.billing.tracker({
           scope,
           period,
           meter: "transcription.requests",
-          quantity: "1",
-          eventCount: "1",
+          quantity: "2",
+          eventCount: "2",
+        }),
+        then.billing.tracker({
+          scope,
+          period,
+          meter: "transcription.cost",
+          quantity: "177778",
+          eventCount: "2",
+        }),
+        then.assert("none of it is AI cost in dollars", async ({ runtime }) => {
+          const statement = await runtime.objects.billing.for(scope).commands.getStatement({
+            period,
+          });
+          expect(statement.trackers.map(({ meter }) => meter)).not.toContain("ai.cost.total");
+        }),
+        then.assert(
+          "a transcription Reson8 reports no duration for fails, and records nothing",
+          async ({ runtime }) => {
+            provider.reports.duration = false;
+            const bash = await terminal(runtime, provider.fetch);
+            const result = await bash.exec("reson8.prerecorded.transcribe --input voice.raw", {
+              cwd: "/workspace",
+            });
+            provider.reports.duration = true;
+            assert.notEqual(result.exitCode, 0);
+            expect(result.stderr).toContain("RESON8_INVALID_RESPONSE");
+          },
+        ),
+        then.billing.tracker({
+          scope,
+          period,
+          meter: "transcription.requests",
+          quantity: "2",
+          eventCount: "2",
         }),
         then.assert(
           "personal transcription belongs to the user, not an organization",
@@ -149,6 +207,9 @@ test("an organization is billed for prerecorded transcription but not for realti
               scope: owner,
               allocation: UNALLOCATED,
               billing: usageBillingForScope(runtime.services, owner),
+              issueRealtimeTicket: async () => {
+                throw new Error("No ticket is asked for.");
+              },
               nowEpochMs: () => Date.now(),
             });
             const transcription = await personal.transcribePrerecorded({
@@ -175,8 +236,8 @@ test("an organization is billed for prerecorded transcription but not for realti
             ).toContainEqual(
               expect.objectContaining({
                 meter: "transcription.requests",
-                quantity: "1",
-                eventCount: "1",
+                quantity: "2",
+                eventCount: "2",
               }),
             );
           },

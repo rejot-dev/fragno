@@ -822,6 +822,7 @@ const createScopedMcpRuntimeServices = (
     siteEventLimiter: createInMemorySiteEventLimiter(Date.now),
     siteSecret: () => "site-secret-of-these-tests-at-least-32-characters",
     reson8: null,
+    reson8Realtime: null,
     webFetch: fetch,
     config: {
       authEmailVerification: { enabled: false },

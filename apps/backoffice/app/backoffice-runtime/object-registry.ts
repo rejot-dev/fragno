@@ -54,6 +54,7 @@ import type {
 } from "@leyway/api/v0/organization";
 import type { PiAgentWatchTicket } from "@leyway/api/v0/pi";
 import type { AppPackagePublicationStatus } from "@leyway/api/v0/publishing";
+import type { Reson8RealtimeTicket } from "@leyway/api/v0/reson8";
 import type { BackofficeAllocation } from "@leyway/api/v0/shared/allocation";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import type { DirectoryPageInput } from "@leyway/api/v0/shared/pagination";
@@ -147,7 +148,11 @@ import type {
   BackofficeOAuthClientUpdateInput,
   BackofficeOAuthClientUpdateResult,
 } from "@/fragno/auth/oauth-client";
-import type { AppActionTokenInput, PiAgentWatchTicketInput } from "@/fragno/auth/token-lifecycle";
+import type {
+  AppActionTokenInput,
+  PiAgentWatchTicketInput,
+  Reson8RealtimeTicketInput,
+} from "@/fragno/auth/token-lifecycle";
 import type {
   AutomationIngestResult,
   AutomationProjectExecutionTarget,
@@ -496,6 +501,8 @@ export type AuthCommands = DurableHookCommands &
     issueAppActionToken(input: AppActionTokenInput): Promise<{ token: string }>;
     /** Signs a short-lived ticket that opens one agent's view socket with the execution named. */
     issuePiAgentWatchTicket(input: PiAgentWatchTicketInput): Promise<PiAgentWatchTicket>;
+    /** Signs a short-lived ticket that opens a Reson8 realtime stream with the execution named. */
+    issueReson8RealtimeTicket(input: Reson8RealtimeTicketInput): Promise<Reson8RealtimeTicket>;
     getLeywayCliOAuthConfig(input: { requestUrl: string }): Promise<LeywayCliOAuthConfig>;
     /** Verifies an installed app's client-credentials token and returns its registered app. */
     authenticateInstalledAppClient(input: {

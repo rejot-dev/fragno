@@ -50,6 +50,7 @@ const createRuntime = (): BackofficeRuntimeServices => {
     siteEventLimiter: createInMemorySiteEventLimiter(Date.now),
     siteSecret: () => "site-secret-of-these-tests-at-least-32-characters",
     reson8: null,
+    reson8Realtime: null,
     webFetch: fetch,
     adapters: {} as BackofficeRuntimeServices["adapters"],
     config: {

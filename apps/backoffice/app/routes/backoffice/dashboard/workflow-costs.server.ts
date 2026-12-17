@@ -51,9 +51,17 @@ const AI_COST_FIELDS = [
 ] as const satisfies readonly (keyof BillingAiCost)[];
 
 function sumAiCosts(costs: readonly BillingAiCost[]): BillingAiCost {
-  const sum = (field: keyof BillingAiCost) =>
-    costs.reduce((total, cost) => total + BigInt(cost[field]), 0n).toString();
-  return Object.fromEntries(AI_COST_FIELDS.map((field) => [field, sum(field)])) as BillingAiCost;
+  const sum = (amount: (cost: BillingAiCost) => string) =>
+    costs.reduce((total, cost) => total + BigInt(amount(cost)), 0n).toString();
+  return {
+    ...(Object.fromEntries(
+      AI_COST_FIELDS.map((field) => [field, sum((cost) => cost[field])]),
+    ) as Omit<BillingAiCost, "transcription">),
+    transcription: {
+      audioMs: sum((cost) => cost.transcription.audioMs),
+      nanoEur: sum((cost) => cost.transcription.nanoEur),
+    },
+  };
 }
 
 /** The ledger `scope`'s work is paid from, or null where none is. */

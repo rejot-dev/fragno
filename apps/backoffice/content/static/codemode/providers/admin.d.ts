@@ -851,6 +851,11 @@ type AdminUsageScopeOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     }[];
     /** The other workflow files that cost anything: how many, and their cost. */
@@ -866,6 +871,11 @@ type AdminUsageScopeOutput = {
         webSearch: string;
         /** Charged before Backoffice recorded kinds. */
         uncategorized: string;
+        /** Speech-to-text: the audio transcribed, in milliseconds, and its cost at Reson8's price, in nano-EUR; not in `total`. */
+        transcription: {
+          audioMs: string;
+          nanoEur: string;
+        };
       };
     };
   };

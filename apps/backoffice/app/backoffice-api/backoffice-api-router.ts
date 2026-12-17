@@ -16,7 +16,10 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type BackofficeExecutionContext } from "@/backoffice-runtime/context";
+import {
+  type BackofficeDeferredExecution,
+  type BackofficeExecutionContext,
+} from "@/backoffice-runtime/context";
 import {
   BackofficeKernel,
   isBackofficeForbiddenError,
@@ -42,10 +45,13 @@ import {
 } from "@/fragno/auth/mcp-oauth";
 import {
   ACCESS_TOKEN_AUDIENCE,
+  type JwtVerificationResult,
   verifyBackofficeApiCredential,
   verifyPiAgentWatchTicket,
+  verifyReson8RealtimeTicket,
 } from "@/fragno/auth/token-lifecycle";
 import { piAgentViewSocketRequest } from "@/fragno/pi/agent/pi-agent-contract";
+import { openReson8RealtimeStream, systemStreamClock } from "@/fragno/reson8-realtime";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
 import type { BackofficeToolContext } from "@/fragno/runtime-tools/runtime-tools";
 import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
@@ -212,52 +218,41 @@ async function authorizeApiRequest(
 }
 
 /**
- * Turns a `pi.agent.watchTicket` ticket into the execution that asked for it, for the agent and
- * scope it names, when its browser connects from an origin the ticket allows.
+ * Turns a socket's ticket into the execution that asked for it, when it opens this socket and its
+ * browser connects from an origin the ticket allows. `misdirected` says why a ticket opens another
+ * socket, or null; `issuedBy` names the operation that issues new ones.
  */
-async function authorizeWatchTicket(
+function authorizeSocketTicket<
+  TPayload extends { execution: BackofficeDeferredExecution; origins: string[] },
+>(
   request: Request,
-  ticket: string,
-  agent: { scope: BackofficeContextScope; agentName: string },
-  runtime: BackofficeRuntimeServices,
-): Promise<
-  { ok: true; execution: BackofficeExecutionContext } | { ok: false; response: Response }
-> {
-  const verification = await verifyPiAgentWatchTicket(
-    ticket,
-    request.url,
-    runtime.objects.auth.singleton().http,
-  );
+  verification: JwtVerificationResult<TPayload>,
+  { issuedBy, misdirected }: { issuedBy: string; misdirected: (ticket: TPayload) => string | null },
+): { ok: true; execution: BackofficeExecutionContext } | { ok: false; response: Response } {
   if (!verification.ok) {
     return {
       ok: false,
       response: apiError(
         "authentication_failed",
         verification.reason === "expired"
-          ? "The ticket has expired; ask pi.agent.watchTicket for a new one."
+          ? `The ticket has expired; ask ${issuedBy} for a new one.`
           : "The ticket is invalid.",
       ),
     };
   }
-  const { execution, agentName, origins } = verification.payload;
-  if (
-    !backofficeContextScopesEqual(execution.scope, agent.scope) ||
-    agentName !== agent.agentName
-  ) {
-    return {
-      ok: false,
-      response: apiError("forbidden", "The ticket opens another agent's socket."),
-    };
+  const refusal = misdirected(verification.payload);
+  if (refusal !== null) {
+    return { ok: false, response: apiError("forbidden", refusal) };
   }
   // Servers send no origin; a browser elsewhere than the app's own pages is refused.
   const origin = request.headers.get("origin");
-  if (origin !== null && !origins.includes(origin)) {
+  if (origin !== null && !verification.payload.origins.includes(origin)) {
     return {
       ok: false,
       response: apiError("forbidden", `The ticket does not open the socket from ${origin}.`),
     };
   }
-  return { ok: true, execution };
+  return { ok: true, execution: verification.payload.execution };
 }
 
 /** What an installed app allocates its request's work to, if it says. */
@@ -325,7 +320,22 @@ function createVersionRouter<TApi extends BackofficeApi>(
     const authorization =
       ticket === undefined
         ? await authorizeApiRequest(c.req.raw, scope, runtime)
-        : await authorizeWatchTicket(c.req.raw, ticket, agent, runtime);
+        : authorizeSocketTicket(
+            c.req.raw,
+            await verifyPiAgentWatchTicket(
+              ticket,
+              c.req.url,
+              runtime.objects.auth.singleton().http,
+            ),
+            {
+              issuedBy: "pi.agent.watchTicket",
+              misdirected: ({ execution, agentName }) =>
+                backofficeContextScopesEqual(execution.scope, agent.scope) &&
+                agentName === agent.agentName
+                  ? null
+                  : "The ticket opens another agent's socket.",
+            },
+          );
     if (!authorization.ok) {
       return authorization.response;
     }
@@ -333,6 +343,58 @@ function createVersionRouter<TApi extends BackofficeApi>(
       execution: authorization.execution,
       propagationContext: null,
     });
+  });
+
+  // A WebSocket that relays Reson8's realtime transcription and bills its audio as it streams; see
+  // `reson8.realtime.ticket`.
+  router.get("/scopes/:scope/reson8.realtime.stream", async (c) => {
+    if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+      return apiError(
+        "invalid_request",
+        "reson8.realtime.stream is a WebSocket; request an upgrade.",
+      );
+    }
+    const scope = requestScope(c.req.path);
+    if (scope instanceof Response) {
+      return scope;
+    }
+    const { runtime, kernel } = c.env;
+    const url = new URL(c.req.url);
+    const ticket = url.searchParams.get("ticket");
+    url.searchParams.delete("ticket");
+    const authorization =
+      ticket === null
+        ? await authorizeApiRequest(c.req.raw, scope, runtime)
+        : authorizeSocketTicket(
+            c.req.raw,
+            await verifyReson8RealtimeTicket(
+              ticket,
+              c.req.url,
+              runtime.objects.auth.singleton().http,
+            ),
+            {
+              issuedBy: "reson8.realtime.ticket",
+              misdirected: ({ execution }) =>
+                backofficeContextScopesEqual(execution.scope, scope)
+                  ? null
+                  : "The ticket opens a stream in another scope.",
+            },
+          );
+    if (!authorization.ok) {
+      return authorization.response;
+    }
+    const stream = await openReson8RealtimeStream({
+      runtime,
+      kernel,
+      execution: authorization.execution,
+      query: url.searchParams,
+      clock: systemStreamClock,
+    });
+    if (stream.kind === "refused") {
+      return apiError(stream.code, stream.message);
+    }
+    c.executionCtx.waitUntil(stream.finished);
+    return stream.response;
   });
 
   router.post("/scopes/:scope/:operationId", async (c) => {

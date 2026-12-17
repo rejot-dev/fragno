@@ -179,28 +179,28 @@ const transcribePrerecordedTool = defineBackofficeRuntimeTool({
   },
 });
 
-const createRealtimeTokenTool = defineBackofficeRuntimeTool({
-  ...backofficeApiOperationToolFields("reson8.realtime.token"),
+const createRealtimeTicketTool = defineBackofficeRuntimeTool({
+  ...backofficeApiOperationToolFields("reson8.realtime.ticket"),
   namespace: "reson8",
-  name: "createRealtimeToken",
-  activity: { label: "Create transcription token", target: () => null },
+  name: "createRealtimeTicket",
+  activity: { label: "Create transcription ticket", target: () => null },
   execute: async (_input, context: Reson8ToolContext) =>
-    await getReson8Runtime(context.runtimes.reson8).createRealtimeToken(),
+    await getReson8Runtime(context.runtimes.reson8).createRealtimeTicket(),
   adapters: {
     bash: {
-      command: "reson8.realtime.token",
+      command: "reson8.realtime.ticket",
       help: {
-        summary: "Mint a short-lived token for streaming audio to Reson8 directly.",
+        summary: "Issue a one-minute ticket that opens a realtime transcription stream.",
         options: [],
-        examples: ["reson8.realtime.token --format json", "reson8.realtime.token --print url"],
+        examples: ["reson8.realtime.ticket --format json", "reson8.realtime.ticket --print ticket"],
       },
-      parse: defineNoInputArgsParser("reson8.realtime.token"),
+      parse: defineNoInputArgsParser("reson8.realtime.ticket"),
     },
   },
 });
 
 export const reson8ToolFamily = defineBackofficeRuntimeToolFamily({
   namespace: "reson8",
-  tools: [transcribePrerecordedTool, createRealtimeTokenTool],
+  tools: [transcribePrerecordedTool, createRealtimeTicketTool],
   isAvailable: (context: Reson8ToolContext) => !!context.runtimes.reson8,
 });

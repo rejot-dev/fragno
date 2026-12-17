@@ -10,14 +10,30 @@ type Reson8Transcriber = ReturnType<Reson8Client["useRealtimeTranscriber"]>;
 
 /**
  * Streams the microphone to Reson8 and writes its transcript into the composer: interim text as
- * the user speaks, then each final segment.
+ * the user speaks, then each final segment. `streamUrl` gives the URL of a relay that transcribes
+ * with Reson8 and bills the audio, such as Backoffice's `reson8.realtime.stream`, for each
+ * connection: paths resolve against the page's origin, HTTP URLs connect over the matching
+ * WebSocket protocol, and the audio's format is added to the query.
  */
-export function createReson8DictationAdapter(mountRoute: string): DictationAdapter {
-  // Created on first use, in the browser; consecutive dictations then reuse an unexpired token.
+export function createReson8DictationAdapter(streamUrl: () => Promise<string>): DictationAdapter {
+  // Created on first use, in the browser.
   let client: Reson8Client | null = null;
   return {
     listen() {
-      client ??= createReson8FragmentClient({ mountRoute });
+      client ??= createReson8FragmentClient({
+        openRealtimeSocket: async (query) => {
+          const url = new URL(await streamUrl(), window.location.href);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+          }
+          for (const [key, value] of Object.entries(query)) {
+            if (value !== undefined) {
+              url.searchParams.set(key, String(value));
+            }
+          }
+          return { url: url.toString(), protocols: [] };
+        },
+      });
       return listenWithReson8(client.useRealtimeTranscriber({ query: { include_interim: true } }));
     },
   };
@@ -44,10 +60,14 @@ function listenWithReson8(transcriber: Reson8Transcriber): DictationAdapter.Sess
       emit(speechListeners, { transcript: latest.text.trim(), isFinal: false });
     }
   });
-  // A dropped socket ends dictation; what was transcribed stays in the composer.
+  // A dropped socket ends dictation; what was transcribed stays in the composer. Any close but a
+  // normal one is a failure, such as the relay giving up on recording usage (1013).
   const unsubscribeConnection = transcriber.connectionState.listen((state) => {
     if (status.type === "running" && (state === "closed" || state === "error")) {
-      end(state === "error" ? "error" : "stopped");
+      const closed = transcriber.closeEvents.get().at(-1);
+      end(
+        state === "error" || (closed !== undefined && closed.code !== 1000) ? "error" : "stopped",
+      );
     }
   });
 

@@ -8,6 +8,7 @@ import path from "node:path";
 import type { McpTool } from "@fragno-dev/mcp-fragment/types";
 import { createBackofficeApiClient } from "@leyway/api/v0/client";
 import { piAgentWatchTicketSchema } from "@leyway/api/v0/pi";
+import { reson8RealtimeTicketSchema } from "@leyway/api/v0/reson8";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -35,6 +36,7 @@ import {
   type BackofficeScenarioStep,
 } from "@/fragno/automation/scenario";
 import type { PiAgentAddress } from "@/fragno/pi/agent/pi-agent-contract";
+import { createReson8Server } from "@/fragno/reson8";
 import { action as exchangeAction } from "@/routes/api/backoffice-execution-token";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
@@ -43,6 +45,7 @@ import { AppInstallationsObject } from "../../workers/app-installations-object";
 import { AppsObject } from "../../workers/apps-object";
 import { AuthObject } from "../../workers/auth-object";
 import { AutomationsObject } from "../../workers/automations-object";
+import { BillingObject } from "../../workers/billing-object";
 import { CodemodeObject } from "../../workers/codemode-object";
 import { McpObject } from "../../workers/mcp-object";
 import { OtpObject } from "../../workers/otp-object";
@@ -55,6 +58,7 @@ const scenarioObjects = {
   APP_INSTALLATIONS: (input) => new AppInstallationsObject(input),
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
   AUTOMATIONS: (input) => new AutomationsObject(input),
+  BILLING: (input) => new BillingObject(input),
   CODEMODE: (input) => new CodemodeObject(input),
   MCP: (input) => new McpObject(input),
   OTP: (input) => new OtpObject(input),
@@ -301,6 +305,77 @@ async function watchWithTicket(
     },
   );
   return { response, opened };
+}
+
+/**
+ * Backoffice with Reson8, whose realtime streams the relay opens, recording each stream's
+ * execution; Node cannot answer a WebSocket upgrade, so a stream answers 204.
+ */
+function withReson8(ctx: Ctx) {
+  const streams: BackofficeExecutionContext[] = [];
+  const finished: Promise<unknown>[] = [];
+  const services = {
+    ...ctx.runtime.services,
+    reson8: createReson8Server("platform-reson8-key"),
+    reson8Realtime: {
+      open: async () => {
+        const end = () => ({
+          send: () => {},
+          close: () => {},
+          onMessage: () => {},
+          onClose: () => {},
+        });
+        return {
+          kind: "open" as const,
+          client: end(),
+          upstream: end(),
+          response: new Response(null, { status: 204 }),
+        };
+      },
+    },
+  };
+  const kernel = new (class extends BackofficeKernel {
+    override async assertAuthorized(action: Parameters<BackofficeKernel["assertAuthorized"]>[0]) {
+      await super.assertAuthorized(action);
+      if (action.operation === BACKOFFICE_PERMISSION.reson8.transcribe) {
+        streams.push(action.execution);
+      }
+    }
+  })(services);
+  const executionCtx = {
+    waitUntil: (promise: Promise<unknown>) => void finished.push(promise),
+    passThroughOnException: () => {},
+    props: {},
+  };
+  return {
+    streams,
+    ticket: async (credential: string) =>
+      await backofficeApiRouter.fetch(
+        new Request(`${origin}${orgOperation(ctx.vars.orgId, "reson8.realtime.ticket")}`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${credential}` },
+        }),
+        { runtime: services, kernel },
+      ),
+    stream: async (input: { orgId: string; ticket: string; browserOrigin: string | null }) => {
+      const query = new URLSearchParams({
+        ticket: input.ticket,
+        encoding: "pcm_s16le",
+        sample_rate: "16000",
+        channels: "1",
+      });
+      return await backofficeApiRouter.fetch(
+        new Request(`${origin}${orgOperation(input.orgId, "reson8.realtime.stream")}?${query}`, {
+          headers: {
+            upgrade: "websocket",
+            ...(input.browserOrigin === null ? {} : { origin: input.browserOrigin }),
+          },
+        }),
+        { runtime: services, kernel },
+        executionCtx,
+      );
+    },
+  };
 }
 
 async function runApiScenario(
@@ -1093,6 +1168,70 @@ describe("Backoffice API v0 SQLite scenarios", () => {
             vi.setSystemTime(Date.now() + 61_000);
             const { response } = await watchWithTicket(ctx, { ...watch, browserOrigin: null });
             await expectError(response, 401, "authentication_failed");
+          } finally {
+            vi.useRealTimers();
+          }
+        },
+      ),
+    ]);
+  });
+  test("an app's browser streams dictation with a ticket, from the app's origin only", async () => {
+    await runApiScenario("reson8.realtime.stream tickets", (then) => [
+      then("the owner lets Bookkeeping transcribe in the organization", async (ctx) => {
+        await installBookkeeping(ctx, [BACKOFFICE_PERMISSION.reson8.transcribe]);
+        ctx.vars.delegatedCredential = await installedAppCredential(
+          ctx,
+          await authorizeBookkeeping(ctx, ctx.vars.ownerCookie),
+        );
+      }),
+      then(
+        "a ticket opens a stream for the owner, through Bookkeeping, from Bookkeeping's pages or a server",
+        async (ctx) => {
+          const reson8 = withReson8(ctx);
+          const { ticket } = reson8RealtimeTicketSchema.parse(
+            await expectOk(await reson8.ticket(ctx.vars.delegatedCredential)),
+          );
+          const stream = { orgId: ctx.vars.orgId, ticket };
+          for (const browserOrigin of [new URL(redirectUri).origin, null]) {
+            const response = await reson8.stream({ ...stream, browserOrigin });
+            assert.equal(response.status, 204, await response.clone().text());
+          }
+          // Each stream is the owner's, through Bookkeeping, so their dictation is checked live.
+          expect(reson8.streams).toEqual(
+            Array.from({ length: 2 }, () =>
+              expect.objectContaining({
+                kind: "deferred",
+                scope: { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null },
+                actors: expect.objectContaining({
+                  principal: expect.objectContaining({ type: "user", id: ctx.vars.ownerId }),
+                  delegation: [expect.objectContaining({ type: "app-installation" })],
+                }),
+              }),
+            ),
+          );
+
+          const refusals = [
+            { ...stream, browserOrigin: "https://elsewhere.example", status: 403 },
+            { ...stream, orgId: ctx.vars.memberOrgId, browserOrigin: null, status: 403 },
+            { ...stream, ticket: ctx.vars.delegatedCredential, browserOrigin: null, status: 401 },
+          ];
+          for (const { status, ...refused } of refusals) {
+            await expectError(
+              await reson8.stream(refused),
+              status,
+              status === 401 ? "authentication_failed" : "forbidden",
+            );
+          }
+          expect(reson8.streams).toHaveLength(2);
+
+          vi.useFakeTimers({ toFake: ["Date"] });
+          try {
+            vi.setSystemTime(Date.now() + 61_000);
+            await expectError(
+              await reson8.stream({ ...stream, browserOrigin: null }),
+              401,
+              "authentication_failed",
+            );
           } finally {
             vi.useRealTimers();
           }

@@ -119,7 +119,7 @@ export const billingFragmentSchema = schema("billing", (s) =>
         .addColumn("depth", column("integer"))
         .addColumn("path", column("string"))
         .addColumn("meter", column("string"))
-        // In nano-USD, as every cost meter.
+        // In the meter's unit: nano-USD for AI cost, milliseconds and nano-EUR for transcription.
         .addColumn("quantity", column("bigint"))
         .addColumn(
           "updatedAt",

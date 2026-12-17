@@ -79,7 +79,7 @@ export default {
                 await loadSiteHost()
               )({ request, ctx, runtime, kernel, host: siteHost })
             : isBackofficeApiPath(url.pathname)
-              ? await (await loadBackofficeApiRouter()).fetch(request, { runtime, kernel })
+              ? await (await loadBackofficeApiRouter()).fetch(request, { runtime, kernel }, ctx)
               : await requestHandler(request, context);
         statusCode = response.status;
         // A socket travels only with the response that accepted it, so it cannot be rebuilt.
