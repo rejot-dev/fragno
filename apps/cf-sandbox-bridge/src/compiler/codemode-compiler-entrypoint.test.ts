@@ -235,30 +235,42 @@ test("public compiler HTTP routes require bearer authentication and POST", async
   });
 });
 
-test("RPC, HTTP, and WebSocket compilation queue behind one shared compiler admission", async () => {
-  let releaseFiles!: () => void;
-  const filesReady = new Promise<void>((resolve) => {
-    releaseFiles = resolve;
+/**
+ * Starts `count` type checks whose file stays unread until `release`, and returns once they took
+ * their admission, so what arrives next queues behind them.
+ */
+async function holdTypeChecks(count: number) {
+  let release!: () => void;
+  const fileReady = new Promise<void>((resolve) => {
+    release = resolve;
   });
-  const held = Array.from({ length: CODEMODE_LIMITS.maxBridgeCompilations }, () => {
-    const request = createTypeCheckFilesServiceRequest({
-      files: [
-        {
-          path: "script.js",
-          async read() {
-            await filesReady;
-            return "const value = 42;";
-          },
-        },
-      ],
-      sourcePaths: ["script.js"],
-    });
-    return server
-      .requestCompiler(new Request("http://compiler/typecheck", request))
-      .then(readTypeCheckFilesServiceResponse);
-  });
-  // Let every held check take its admission before the newcomers arrive.
+  const checks = Array.from({ length: count }, () =>
+    server
+      .requestCompiler(
+        new Request(
+          "http://compiler/typecheck",
+          createTypeCheckFilesServiceRequest({
+            files: [
+              {
+                path: "script.js",
+                async read() {
+                  await fileReady;
+                  return "const value = 42;";
+                },
+              },
+            ],
+            sourcePaths: ["script.js"],
+          }),
+        ),
+      )
+      .then(readTypeCheckFilesServiceResponse),
+  );
   await new Promise((resolve) => setTimeout(resolve, 500));
+  return { settled: Promise.all(checks), release };
+}
+
+test("RPC, HTTP, and WebSocket compilation queue behind one shared compiler admission", async () => {
+  const held = await holdTypeChecks(CODEMODE_LIMITS.maxBridgeCompilations);
   const compileInput = {
     files: { "worker.ts": "export default 42;" },
     entryPoint: "worker.ts",
@@ -307,13 +319,44 @@ test("RPC, HTTP, and WebSocket compilation queue behind one shared compiler admi
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(settled).toEqual([]);
   } finally {
-    releaseFiles();
+    held.release();
   }
-  expect(await Promise.all(held)).toHaveLength(CODEMODE_LIMITS.maxBridgeCompilations);
+  expect(await held.settled).toHaveLength(CODEMODE_LIMITS.maxBridgeCompilations);
   const [rpcCompiled, httpCompiled, , executed] = await queued;
   expect(rpcCompiled.bundle.modules[rpcCompiled.bundle.mainModule]).toContain("42");
   expect(httpCompiled.bundle.modules[httpCompiled.bundle.mainModule]).toContain("42");
   expect(executed).toMatchObject({ status: "completed", value: 42 });
+});
+
+test("a frontend build waits until no other compilation runs in the isolate", async () => {
+  const buildFrontend = () =>
+    server
+      .requestCompiler(
+        new Request(
+          "http://compiler/compile-frontend",
+          createCompileFrontendServiceRequest({
+            files: { "src/main.js": 'document.title = "waited";' },
+            entries: ["src/main.js"],
+            dependencies: {},
+          }),
+        ),
+      )
+      .then(readCompileFrontendServiceResponse);
+  // Load the bundler first, so the build below would finish well inside the wait if admitted.
+  await buildFrontend();
+  const held = await holdTypeChecks(1);
+  let frontendSettled = false;
+  const frontend = buildFrontend().finally(() => {
+    frontendSettled = true;
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    assert(!frontendSettled);
+  } finally {
+    held.release();
+  }
+  await held.settled;
+  expect((await frontend).files["/main.js"]).toContain("waited");
 });
 
 test("named compiler RPC preserves invalid-project errors and unrelated HTTP paths", async () => {

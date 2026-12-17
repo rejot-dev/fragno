@@ -21,8 +21,9 @@ export const CODEMODE_LIMITS = {
   compileTimeoutMs: 60_000,
   activationTimeoutMs: 125_000,
   hostDrainTimeoutMs: 5_000,
-  // Bounds one compiling isolate's memory; compilations beyond it wait their turn. Not yet measured:
-  // tune it from out-of-memory restarts under concurrent dependency-heavy builds.
+  // Bounds one compiling isolate's memory; compilations beyond it wait their turn. Frontend builds
+  // install dependency trees in memory and run alone. Not yet measured: tune it from
+  // out-of-memory restarts.
   maxBridgeCompilations: 8,
   // Compilations beyond this many waiters are turned away at once; each waiter polls on a timer.
   maxQueuedBridgeCompilations: 32,
