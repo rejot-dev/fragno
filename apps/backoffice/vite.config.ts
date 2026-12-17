@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { parseEnv } from "node:util";
 
+import { docsMdxPlugin } from "@fragno-private/leyway-docs/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 import type { EnvironmentOptions, Plugin, PreviewServer, ViteDevServer } from "vite";
@@ -19,7 +20,6 @@ import tailwindcss from "@tailwindcss/vite";
 
 import { withLocalModelSecrets } from "./scripts/local-model-secrets.mjs";
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";
-import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
 // Warm the public Worker entry during dev-server boot instead of on the first SSR request.
 const workerWarmupFiles = ["./workers/app.ts"];

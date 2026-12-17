@@ -1,53 +1,11 @@
 import { type RouteConfig, index, layout, prefix, route } from "@react-router/dev/routes";
 
-import {
-  BACKOFFICE_LAYOUT_ROUTE_ID,
-  DOCS_PAGE_ROUTE_ID,
-  LOCALE_LAYOUT_ROUTE_ID,
-} from "./routes/backoffice/route-ids";
-
-// The localized public pages' paths without a language, as older links name them.
-const LOCALIZED_PUBLIC_PATHS = [
-  "marketplace",
-  "marketplace/:publisher/:packageSlug",
-  "cases/:case",
-  "about",
-  "docs/:page?",
-  "for/healthcare-administration",
-];
+import { BACKOFFICE_LAYOUT_ROUTE_ID } from "./routes/backoffice/route-ids";
 
 export default [
-  // The public pages, in every language, for search engines.
-  route("sitemap.xml", "routes/sitemap/sitemap.ts"),
-  layout("routes/landing/light-theme-layout.tsx", [
-    // The public pages live under their language. Their paths without one, the home page's and
-    // older links', send the visitor on to the page in their language.
-    index("routes/locale/locale-redirect.tsx", { id: "locale-redirect" }),
-    ...LOCALIZED_PUBLIC_PATHS.map((path) =>
-      route(path, "routes/locale/locale-redirect.tsx", { id: `locale-redirect:${path}` }),
-    ),
-    route(":lang", "routes/locale/locale-layout.tsx", { id: LOCALE_LAYOUT_ROUTE_ID }, [
-      index("routes/landing/index.tsx"),
-      route("marketplace", "routes/marketplace/index.tsx"),
-      route("marketplace/:publisher/:packageSlug", "routes/marketplace/listing.tsx"),
-      // A listing's pictures sit under its page's address, in any language.
-      route(
-        "marketplace/:publisher/:packageSlug/media/:version/*",
-        "routes/marketplace/listing-media.ts",
-      ),
-      route("cases/:case", "routes/cases/case.tsx"),
-      route("about", "routes/about/about.tsx"),
-      route("docs/:page?", "routes/docs/docs-page.tsx", { id: DOCS_PAGE_ROUTE_ID }),
-      route("docs/:page.md", "routes/docs/docs-markdown-page.ts"),
-      route("docs.json", "routes/docs/docs-index.ts"),
-      // Sales pages, one per kind of organization; they are shared directly rather than linked
-      // from the site.
-      route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),
-    ]),
-    // The legal pages are English only.
-    route("legal/:document", "routes/legal/legal-document.tsx"),
-    // Logging in keeps its path, which sign-in flows and links across the app name; it reads the
-    // visitor's language as the redirects above do.
+  // Leyway's public pages are apps/leyway-site. Logging in keeps light, like them, as visitors reach
+  // it from there; it reads the visitor's language as the site does.
+  layout("layouts/light-theme-layout.tsx", [
     route("backoffice/login", "routes/backoffice/login.tsx"),
     route("backoffice/sign-up", "routes/backoffice/sign-up.tsx"),
   ]),

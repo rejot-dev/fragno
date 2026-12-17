@@ -1,12 +1,12 @@
 import path from "node:path";
 
+import { docsMdxPlugin } from "@fragno-private/leyway-docs/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig } from "vite";
 
 import tailwindcss from "@tailwindcss/vite";
 
 import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlite-wasm-asset";
-import { docsMdxPlugin } from "./scripts/vite-docs-mdx";
 
 // Separate from the Cloudflare Vite plugin: the server bundle runs under Node.
 export default defineConfig(({ command }) => ({

@@ -16,9 +16,13 @@ import {
 import type { Route } from "./+types/root";
 import { getRouteErrorDebugDetails } from "./routes/backoffice/route-errors";
 
-// Deployed, Leyway's site (apps/leyway-site) shares Backoffice's domain; its dev server listens on a
-// port of its own.
-const APP_ORIGINS = { site: import.meta.env.LEYWAY_SITE_DEV_ORIGIN ?? "", app: "" };
+// Leyway's site (apps/leyway-site) serves leyway.com alone, while Backoffice also answers on other
+// hosts, such as backoffice.rejot.dev and a standalone Node server, where a relative link to the
+// site's pages would reach Backoffice. Its dev server listens on a port of its own.
+const APP_ORIGINS = {
+  site: import.meta.env.LEYWAY_SITE_DEV_ORIGIN ?? "https://leyway.com",
+  app: "",
+};
 
 export const links: Route.LinksFunction = () => [
   // Generated from public/favicon.svg by `pnpm favicons:generate` (pwa-assets.config.ts). The
