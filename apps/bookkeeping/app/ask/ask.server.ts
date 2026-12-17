@@ -206,6 +206,37 @@ export async function booksAgentHistory(
 }
 
 /**
+ * Where the person's browser streams a dictated question: Backoffice's realtime transcription
+ * relay, opened with a ticket asked for as the person, so Backoffice checks they may transcribe.
+ * Backoffice bills the audio to the administration, as the conversation's usage. A ticket opens the
+ * stream within a minute, and only from Bookkeeping's pages; null when Backoffice refused the
+ * person.
+ */
+export async function booksDictationStreamUrl(
+  request: Request,
+  context: BooksContext,
+): Promise<string | null> {
+  const scope = administrationScope(context);
+  const backoffice = await connectAsUser(request, scope);
+  if (!backoffice) {
+    return null;
+  }
+  let ticket: string;
+  try {
+    ({ ticket } = await backoffice
+      .allocate(administrationAllocation(context.administration, null))
+      .call(scope, "reson8.realtime.ticket"));
+  } catch (error) {
+    if (error instanceof BackofficeApiRequestError && error.code === "forbidden") {
+      return null;
+    }
+    throw error;
+  }
+  const query = new URLSearchParams({ ticket });
+  return `${backofficeOrigin(env)}/api/v0/scopes/${backofficeScopePathSegment(scope)}/reson8.realtime.stream?${query}`;
+}
+
+/**
  * Brings the firm's answer to a question the administration's agent asked it into the agent's
  * conversation, as Bookkeeping's installation, for the agent to pass on: delivering it again after
  * a failure delivers it once, so the answer must be the one the Directory kept. Returns why

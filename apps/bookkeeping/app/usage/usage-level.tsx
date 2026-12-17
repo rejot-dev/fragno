@@ -10,10 +10,13 @@ import {
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 
-import { formatAiCost } from "./cost";
+import { formatAiCost, formatTranscriptionCost } from "./cost";
 import type { UsageView } from "./work.server";
 
-/** A cost column: one kind of work, what was charged before kinds, or the total. */
+/**
+ * A cost column: one kind of work, what was charged before kinds, or the total, in dollars; and
+ * after them transcription, which Reson8 prices in euros, so it is no part of the total.
+ */
 type CostColumn = keyof BillingAiCost;
 
 const COST_COLUMN_LABELS: Record<CostColumn, string> = {
@@ -23,21 +26,32 @@ const COST_COLUMN_LABELS: Record<CostColumn, string> = {
   webSearch: "Web search",
   uncategorized: "Not categorized",
   total: "Total",
+  transcription: "Transcription",
 };
 
 const COST_COLUMNS = Object.keys(COST_COLUMN_LABELS) as CostColumn[];
 
+function costOf(cost: BillingAiCost, column: CostColumn): string {
+  return column === "transcription"
+    ? formatTranscriptionCost(cost.transcription.nanoEur)
+    : formatAiCost(cost[column]);
+}
+
 /** The columns that cost anything here, in order, and the total always. */
 function costColumns(costs: readonly BillingAiCost[]): CostColumn[] {
   return COST_COLUMNS.filter(
-    (column) => column === "total" || costs.some((cost) => cost[column] !== "0"),
+    (column) =>
+      column === "total" ||
+      costs.some((cost) =>
+        column === "transcription" ? cost.transcription.nanoEur !== "0" : cost[column] !== "0",
+      ),
   );
 }
 
 function costCells(costs: BillingAiCost, columns: readonly CostColumn[]): ReactNode[] {
   return columns.map((column) => (
     <span key={column} className="tabular-nums">
-      {formatAiCost(costs[column])}
+      {costOf(costs, column)}
     </span>
   ));
 }

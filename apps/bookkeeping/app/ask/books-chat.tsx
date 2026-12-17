@@ -1,3 +1,4 @@
+import { createReson8DictationAdapter } from "@fragno-private/backoffice-chat/dictation/reson8-dictation";
 import {
   ChatExtensionsProvider,
   type ChatExtensions,
@@ -27,6 +28,7 @@ import {
 import { MarkdownTextProvider } from "@fragno-private/backoffice-ui/markdown-text";
 import { ChatActivityStep } from "@leyway/design-system/agents/chat-activity";
 import { ChatMessageAttachments } from "@leyway/design-system/agents/chat-attachment";
+import { ChatComposerDictationButton } from "@leyway/design-system/agents/chat-composer";
 import {
   ChatPromptField,
   ChatStartFooter,
@@ -52,6 +54,7 @@ import {
   useExternalStoreRuntime,
   type AppendMessage,
   type AssistantRuntime,
+  type DictationAdapter,
   type ExternalThreadQueueAdapter,
   type ThreadMessageLike,
 } from "@assistant-ui/react";
@@ -162,11 +165,11 @@ async function postToAgent(agentPath: string, fields: Record<string, string>) {
   return answer.error;
 }
 
-/** A new URL of the agent's socket, with a ticket for one connection. */
-async function socketUrl(agentPath: string): Promise<string> {
-  const response = await fetch(agentPath, { headers: { accept: "application/json" } });
+/** A new URL of a socket `path` answers with, with a ticket for one connection. */
+async function socketUrl(path: string): Promise<string> {
+  const response = await fetch(path, { headers: { accept: "application/json" } });
   if (!response.ok) {
-    throw new Error(`The agent's socket could not be opened (HTTP ${response.status}).`);
+    throw new Error(`The socket could not be opened (HTTP ${response.status}).`);
   }
   return z.object({ url: z.string() }).parse(await response.json()).url;
 }
@@ -179,23 +182,84 @@ const SUGGESTIONS = [
   "Which documents still need booking?",
 ];
 
+/** `text` and then `more`, a space apart. */
+function joinSpoken(text: string, more: string) {
+  return text && more ? `${text} ${more}` : text || more;
+}
+
+/**
+ * Dictates into the start panel's question as the chat's composer does: interim text as the person
+ * speaks, then each final segment, after what they had written. The start panel is a plain form, not
+ * assistant-ui's composer, so it drives the dictation session itself.
+ */
+function useStartDictation(
+  dictationPath: string,
+  setQuestion: (question: string) => void,
+  setError: (error: string | null) => void,
+) {
+  const adapter = useMemo(
+    () => createReson8DictationAdapter(() => socketUrl(dictationPath)),
+    [dictationPath],
+  );
+  const sessionRef = useRef<DictationAdapter.Session | null>(null);
+  const [state, setState] = useState<"idle" | "starting" | "listening">("idle");
+  // Leaving the page releases the microphone.
+  useEffect(() => () => sessionRef.current?.cancel(), []);
+  const start = (question: string) => {
+    let spoken = question.trim();
+    // The session ends when it does or when the page unmounts (the effect above), which releases
+    // its listeners; `listen` here is no subscription of its own.
+    // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
+    const session = adapter.listen();
+    sessionRef.current = session;
+    setState("starting");
+    setError(null);
+    session.onSpeechStart(() => {
+      setState("listening");
+    });
+    session.onSpeech(({ transcript, isFinal }) => {
+      if (isFinal) {
+        spoken = joinSpoken(spoken, transcript);
+      }
+      setQuestion(isFinal ? spoken : joinSpoken(spoken, transcript));
+    });
+    session.onSpeechEnd(() => {
+      // Interim text Reson8 never confirmed leaves with the session.
+      setQuestion(spoken);
+      sessionRef.current = null;
+      setState("idle");
+      if (session.status.type === "ended" && session.status.reason === "error") {
+        setError("Dictation stopped unexpectedly. What was transcribed is kept; try again.");
+      }
+    });
+  };
+  const stop = () => {
+    void sessionRef.current?.stop();
+  };
+  return { state, start, stop };
+}
+
 /**
  * Asks the agent its first question, which starts its conversation; `onStarted` then shows the
  * conversation, which opens only once it started.
  */
 export function BooksChatStart({
   agentPath,
+  dictationPath,
   onStarted,
 }: {
   agentPath: string;
+  dictationPath: string;
   onStarted: () => void;
 }) {
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dictation = useStartDictation(dictationPath, setQuestion, setError);
   const ask = async () => {
     const content = question.trim();
-    if (!content || sending) {
+    // Dictation writes the question until it stops, so what shows may not be final yet.
+    if (!content || sending || dictation.state !== "idle") {
       return;
     }
     setSending(true);
@@ -231,6 +295,8 @@ export function BooksChatStart({
           name="content"
           required
           autoFocus
+          // Dictation writes the question while it listens; typing then would be overwritten.
+          readOnly={dictation.state !== "idle"}
           rows={3}
           value={question}
           onChange={(event) => {
@@ -247,14 +313,38 @@ export function BooksChatStart({
         <ChatStartFooter
           note="The assistant reads the books and changes nothing."
           action={
-            <Button type="submit" variant="solid" disabled={sending || !question.trim()}>
-              {sending ? "Sending…" : "Send"}
-            </Button>
+            <div className="flex items-center gap-gutter">
+              {dictation.state === "idle" ? (
+                <ChatComposerDictationButton
+                  state="idle"
+                  aria-label="Dictate"
+                  title="Dictate"
+                  onClick={() => {
+                    dictation.start(question);
+                  }}
+                />
+              ) : (
+                <ChatComposerDictationButton
+                  state={dictation.state}
+                  aria-label="Stop dictation"
+                  title="Stop dictation"
+                  onClick={dictation.stop}
+                />
+              )}
+              <Button
+                type="submit"
+                variant="solid"
+                disabled={sending || dictation.state !== "idle" || !question.trim()}
+              >
+                {sending ? "Sending…" : "Send"}
+              </Button>
+            </div>
           }
           alert={error}
         />
         <ChatStartSuggestions
           suggestions={SUGGESTIONS}
+          disabled={dictation.state !== "idle"}
           onPick={(suggestion) => {
             setQuestion(suggestion);
             document.getElementById("books-chat-question")?.focus();
@@ -266,10 +356,16 @@ export function BooksChatStart({
 }
 
 /**
- * Where the chat asks the agent, reads its earlier history, and uploads the documents messages
- * carry; see `ask/agent`, `ask/history`, and `ask/documents`.
+ * Where the chat asks the agent, reads its earlier history, uploads the documents messages carry,
+ * and finds where dictation streams; see `ask/agent`, `ask/history`, `ask/documents`, and
+ * `ask/dictation`.
  */
-type BooksChatPaths = { agentPath: string; historyPath: string; documentsPath: string };
+type BooksChatPaths = {
+  agentPath: string;
+  historyPath: string;
+  documentsPath: string;
+  dictationPath: string;
+};
 
 /** The agent's conversation, live from its socket, with what came before its newest compaction. */
 export function BooksChat({
@@ -333,10 +429,10 @@ const historyPageSchema = z.object({
 
 /**
  * The conversation as Backoffice's chat shows it, without what only Backoffice offers: files,
- * models, dictation, and managing the agent's context, which the agent compacts itself.
+ * models, and managing the agent's context, which the agent compacts itself.
  */
 function BooksChatThread({
-  paths: { agentPath, historyPath, documentsPath },
+  paths: { agentPath, historyPath, documentsPath, dictationPath },
   view,
   queue: agentQueue,
 }: {
@@ -465,6 +561,10 @@ function BooksChatThread({
     }),
     [sendMessage, conversationQueue.items],
   );
+  const dictation = useMemo(
+    () => createReson8DictationAdapter(() => socketUrl(dictationPath)),
+    [dictationPath],
+  );
   const runtime = useExternalStoreRuntime({
     messages: assistantMessages,
     convertMessage: (message) => message,
@@ -473,6 +573,7 @@ function BooksChatThread({
     isSendDisabled: sendingMessage || controlling,
     onNew: sendMessage,
     queue,
+    adapters: { dictation },
   });
   useEffect(() => {
     runtimeRef.current = runtime;
@@ -490,7 +591,7 @@ function BooksChatThread({
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <SessionThread
-        dictation={false}
+        dictation
         attachments={{
           items: documents.items,
           add: documents.add,

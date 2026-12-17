@@ -151,7 +151,8 @@ in `.dev.vars`: callback URL, scopes, and client credentials), registers the app
 `upload.read` and `upload.modify` (for [documents](#documents)); `packages.install`,
 `packages.read`, `pi.modify`, `pi.read`, `models.extract`, `integrations.read`, and
 `integrations.execute` (for the [agents](#agent-packages)); `billing.readAllocations` (for
-[usage](#usage)); and the actions declared in `workers/backoffice/actions.ts`; publishes the
+[usage](#usage)); `reson8.transcribe` (for [dictating questions](#asking-about-the-books)); and the
+actions declared in `workers/backoffice/actions.ts`; publishes the
 [agents' packages](#agent-packages) in Bookkeeping's Marketplace; and writes the client ID, secret,
 and both origins to `.dev.vars`. It then finds or creates the operator organization (slug
 `bookkeeping-operators`; pass `--operators-slug` to choose another) with the signed-in administrator
@@ -635,6 +636,13 @@ Files attached to a message are uploaded through `ask/documents` as the books' d
 sent, and Bookkeeping asks the firm's bookkeeping agent about each, as for uploads on the documents
 page; the message names their blobs, as Backoffice's chat names a message's files, and shows them
 linking to their documents.
+
+The composer's microphone dictates a question with Reson8, as in Backoffice's chat, through the
+dictation adapter of `@fragno-private/backoffice-chat`. The browser streams the microphone to
+Backoffice's `reson8.realtime.stream`, which relays it to Reson8 and bills its audio. For each
+stream, `ask/dictation` asks `reson8.realtime.ticket` as the person, so Backoffice checks they may
+transcribe, under the administration's allocation, as the conversation's usage, and returns the
+stream's URL with the ticket.
 
 When the books cannot answer, the agent asks the firm with `firm.ask`, which the Directory records.
 The firm's dashboard lists its clients' waiting questions, each linking to its conversation. The
