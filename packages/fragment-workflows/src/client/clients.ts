@@ -1,13 +1,13 @@
 import { createClientBuilder } from "@fragno-dev/core/client";
 import type { FragnoPublicClientConfig } from "@fragno-dev/core/client";
 
+import { workflowsFragmentDefinition } from "../definition";
+import { workflowsRoutesFactory } from "../routes";
 import { currentStepLabel, isTerminalStatus, isWaitingStatus, statusLabel } from "../workflow";
-import { workflowsFragmentDefinitionClient } from "./definition";
-import { workflowsRoutesFactoryClient } from "./routes";
 
 export function createWorkflowsClients(fragnoConfig: FragnoPublicClientConfig = {}) {
-  const builder = createClientBuilder(workflowsFragmentDefinitionClient, fragnoConfig, [
-    workflowsRoutesFactoryClient,
+  const builder = createClientBuilder(workflowsFragmentDefinition, fragnoConfig, [
+    workflowsRoutesFactory,
   ]);
   return {
     useWorkflows: builder.createHook("/"),
