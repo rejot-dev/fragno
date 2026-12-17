@@ -207,7 +207,14 @@ function Booking({ person, onBack }: { person: Person; onBack: () => void }) {
         subtitle={`${copy.roles[person]} · Google Meet`}
         actions={<CloseButton />}
       />
-      <iframe src={bookingUrl} title={copy.callWith(name)} className="w-full flex-1 border-0" />
+      {/* What the booking page needs and no more: its scripts, requests to its own origin, its
+          form, and the Meet link in a tab of its own; never navigating this page. */}
+      <iframe
+        src={bookingUrl}
+        title={copy.callWith(name)}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+        className="w-full flex-1 border-0"
+      />
     </>
   );
 }
