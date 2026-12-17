@@ -102,7 +102,7 @@ const siteDependenciesSchema = z
   .default({});
 
 // frame-ancestors' port wildcard on a loopback host, such as http://localhost:*.
-const LOOPBACK_ANY_PORT = /^https?:\/\/(?:localhost|[a-z0-9-]+\.localhost|127\.0\.0\.1):\*$/u;
+const LOOPBACK_ANY_PORT = /^https?:\/\/(?:(?:[a-z0-9-]+\.)*localhost|127\.0\.0\.1):\*$/u;
 
 /** A site's settings, which its `site.json` holds when it has them. */
 const siteSettingsSchema = z

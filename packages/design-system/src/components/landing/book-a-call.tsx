@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { cn } from "../../cn";
 import niklasKorsUrl from "../../team-portraits/niklas-kors.webp?url";
@@ -61,9 +61,12 @@ export function LandingBookACall() {
   const copy = COPY[useLocale()];
   const [open, setOpen] = useState(false);
   const [person, setPerson] = useState<Person | null>(null);
+  const fullScreen = useFullScreenPanel();
   return (
     <Dialog.Root
-      modal={false}
+      // Where the panel fills the screen it holds focus as a modal; beside the page, the page stays
+      // in reach.
+      modal={fullScreen}
       disablePointerDismissal={true}
       open={open}
       onOpenChange={(next) => {
@@ -76,6 +79,8 @@ export function LandingBookACall() {
           any utility, so this wrapper pins it. */}
       <div
         data-backoffice-root
+        // Faded out, it leaves the tab order too; the dialog returns focus to it on closing.
+        inert={open}
         className="fixed right-space-200 bottom-space-200 z-40 font-sans transition-[opacity,translate] duration-150 ease-out has-[[data-popup-open]]:pointer-events-none has-[[data-popup-open]]:translate-y-space-100 has-[[data-popup-open]]:opacity-0 sm:right-space-300 sm:bottom-space-300"
       >
         {/* Its ink swapped, the filled pill draws white with the ink as its label, as the About
@@ -117,6 +122,24 @@ export function LandingBookACall() {
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+// Tailwind's sm breakpoint, below which the panel's classes fill the screen.
+const FULL_SCREEN_QUERY = "(width < 40rem)";
+
+/** Whether the panel fills the screen. Rendered on the server as the wider page's. */
+function useFullScreenPanel(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(FULL_SCREEN_QUERY);
+      query.addEventListener("change", onChange);
+      return () => {
+        query.removeEventListener("change", onChange);
+      };
+    },
+    () => window.matchMedia(FULL_SCREEN_QUERY).matches,
+    () => false,
   );
 }
 
