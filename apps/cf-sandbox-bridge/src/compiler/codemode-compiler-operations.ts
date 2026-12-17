@@ -12,8 +12,12 @@ import {
 
 type CompilerExecutionContext = Pick<ExecutionContext, "waitUntil">;
 
-/** A waiting operation leaves the queue when its caller disconnects or its compile budget ends. */
-function compilerAdmissionSignal(request: Request): AbortSignal {
+/**
+ * Ends an operation's wait for admission, and its reading of the request, when its caller
+ * disconnects or its compile budget ends. Admission is taken before the request is read, so a
+ * sender that stalls must not hold it past the budget.
+ */
+function compilerDeadline(request: Request): AbortSignal {
   return AbortSignal.any([request.signal, AbortSignal.timeout(CODEMODE_LIMITS.compileTimeoutMs)]);
 }
 
@@ -22,10 +26,15 @@ export async function compileCodemodeWorkerRequest(
   request: Request,
   ctx: CompilerExecutionContext,
 ): Promise<Response> {
-  const compilation = runWithCodemodeCompilerAdmission(async () => {
-    const { buildWorkerProject } = await import("./build-worker-project");
-    return await buildWorkerProject(await readCompileWorkerServiceRequest(request));
-  }, compilerAdmissionSignal(request));
+  const deadline = compilerDeadline(request);
+  const compilation = runWithCodemodeCompilerAdmission(
+    "shared",
+    async () => {
+      const { buildWorkerProject } = await import("./build-worker-project");
+      return await buildWorkerProject(await readCompileWorkerServiceRequest(request, deadline));
+    },
+    deadline,
+  );
   // Keep cleanup alive after the caller disconnects, just as for WebSocket activations.
   ctx.waitUntil(compilation.catch(() => {}));
   try {
@@ -35,15 +44,23 @@ export async function compileCodemodeWorkerRequest(
   }
 }
 
-/** Builds a streamed web app's browser files under the same admission as Worker builds. */
+/**
+ * Builds a streamed web app's browser files. It installs the app's dependency tree in this
+ * isolate's memory, so it runs with no other compilation beside it.
+ */
 export async function compileCodemodeFrontendRequest(
   request: Request,
   ctx: CompilerExecutionContext,
 ): Promise<Response> {
-  const compilation = runWithCodemodeCompilerAdmission(async () => {
-    const { buildFrontendProject } = await import("./build-frontend-project");
-    return await buildFrontendProject(await readCompileFrontendServiceRequest(request));
-  }, compilerAdmissionSignal(request));
+  const deadline = compilerDeadline(request);
+  const compilation = runWithCodemodeCompilerAdmission(
+    "exclusive",
+    async () => {
+      const { buildFrontendProject } = await import("./build-frontend-project");
+      return await buildFrontendProject(await readCompileFrontendServiceRequest(request, deadline));
+    },
+    deadline,
+  );
   ctx.waitUntil(compilation.catch(() => {}));
   try {
     return createCompileFrontendServiceResponse(await compilation);
@@ -57,10 +74,15 @@ export async function typeCheckCodemodeFilesRequest(
   request: Request,
   ctx: CompilerExecutionContext,
 ): Promise<Response> {
-  const checking = runWithCodemodeCompilerAdmission(async () => {
-    const { typeCheckProject } = await import("./type-check-project");
-    return await typeCheckProject(await readTypeCheckFilesServiceRequest(request));
-  }, compilerAdmissionSignal(request));
+  const deadline = compilerDeadline(request);
+  const checking = runWithCodemodeCompilerAdmission(
+    "shared",
+    async () => {
+      const { typeCheckProject } = await import("./type-check-project");
+      return await typeCheckProject(await readTypeCheckFilesServiceRequest(request, deadline));
+    },
+    deadline,
+  );
   ctx.waitUntil(checking.catch(() => {}));
   try {
     return createTypeCheckFilesServiceResponse(await checking);

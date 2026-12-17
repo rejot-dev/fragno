@@ -108,7 +108,7 @@ export default {
       const authenticationError = await authenticateCodemodeHttpRequest(request, env.API_KEY);
       if (authenticationError) return authenticationError;
       if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
-      const project = await readTypeCheckFilesServiceRequest(request);
+      const project = await readTypeCheckFilesServiceRequest(request, request.signal);
       for await (const file of project.files) {
         void file;
       }
@@ -188,6 +188,7 @@ export default class JavaScriptTestCompiler extends WorkerEntrypoint {
                 try {
                   const input = await readCompileWorkerServiceRequest(
                     request as unknown as Request,
+                    request.signal,
                   );
                   response = createCompileWorkerServiceResponse(await compile(input));
                 } catch (error) {

@@ -166,6 +166,7 @@ export async function executeCodemodeActivation(
     const compile = services.compile;
     try {
       compiled = await runWithCodemodeCompilerAdmission(
+        "shared",
         () =>
           compile({
             files,

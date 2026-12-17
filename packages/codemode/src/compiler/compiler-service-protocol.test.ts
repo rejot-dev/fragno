@@ -1,10 +1,13 @@
 import { describe, expect, test, assert } from "vitest";
 
+import { runWithCodemodeCompilerAdmission } from "./codemode-compiler-admission";
 import type { TypeCheckFileSource } from "./compile-worker";
 import {
+  createCompileFrontendServiceRequest,
   createCompileWorkerServiceRequest,
   createCompileWorkerServiceResponse,
   createTypeCheckFilesServiceRequest,
+  readCompileFrontendServiceRequest,
   readCompileWorkerServiceRequest,
   readCompileWorkerServiceResponse,
   readTypeCheckFilesServiceRequest,
@@ -50,7 +53,10 @@ describe("compiler service protocol", () => {
     };
 
     await expect(
-      readCompileWorkerServiceRequest(createCompileWorkerServiceRequest(input)),
+      readCompileWorkerServiceRequest(
+        createCompileWorkerServiceRequest(input),
+        new AbortController().signal,
+      ),
     ).resolves.toEqual(input);
   });
 
@@ -70,6 +76,7 @@ describe("compiler service protocol", () => {
           compatibilityFlags: [],
         },
       }),
+      new AbortController().signal,
     );
 
     assert(Object.hasOwn(project.files, "__proto__"));
@@ -105,11 +112,41 @@ describe("compiler service protocol", () => {
 
     const project = await readTypeCheckFilesServiceRequest(
       createTypeCheckFilesServiceRequest(input),
+      new AbortController().signal,
     );
 
     expect(project.sourcePaths).toEqual(input.sourcePaths);
     await expect(materializeTypeCheckFiles(project.files)).resolves.toEqual(files);
     expect(maximumActiveReads).toBe(input.files.length);
+  });
+
+  test("a stalled upload gives up at its deadline and frees the compiler it held", async () => {
+    const complete = createCompileFrontendServiceRequest({
+      files: { "src/main.js": "" },
+      entries: ["src/main.js"],
+      dependencies: {},
+    });
+    // The sender never writes a byte, nor closes the body.
+    const stalled = new Request(complete.url, {
+      method: "POST",
+      headers: complete.headers,
+      body: new ReadableStream<Uint8Array>(),
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    const deadline = AbortSignal.timeout(100);
+    const held = runWithCodemodeCompilerAdmission(
+      "exclusive",
+      () => readCompileFrontendServiceRequest(stalled, deadline),
+      deadline,
+    );
+    const next = runWithCodemodeCompilerAdmission(
+      "shared",
+      async () => "admitted",
+      AbortSignal.timeout(5_000),
+    );
+
+    await expect(held).rejects.toMatchObject({ name: "TimeoutError" });
+    await expect(next).resolves.toBe("admitted");
   });
 
   test("round-trips emitted Worker modules", async () => {

@@ -250,21 +250,41 @@ function validateCompilerArchivePath(path: string) {
 
 class CompilerArchiveReader {
   readonly #reader: ReadableStreamDefaultReader<Uint8Array>;
+  readonly #cancelOn: AbortSignal | null;
   readonly #chunks: Uint8Array[] = [];
   #firstChunkOffset = 0;
   #availableBytes = 0;
   #totalBytes = 0;
   #complete = false;
 
-  constructor(body: ReadableStream<Uint8Array>) {
+  /**
+   * `cancelOn` ends a read that would otherwise wait on a stalled sender for good, which matters
+   * because the compiler reads requests while holding admission. `null` leaves the stream's own end
+   * to bound it, as for a response, which the fetch that produced it can abort.
+   */
+  constructor(body: ReadableStream<Uint8Array>, cancelOn: AbortSignal | null) {
     this.#reader = body.getReader();
+    this.#cancelOn = cancelOn;
+    cancelOn?.addEventListener("abort", this.#cancelOnAbort, { once: true });
+  }
+
+  readonly #cancelOnAbort = () => {
+    // Settles the pending read, which then raises the signal's reason.
+    this.#reader.cancel(this.#cancelOn?.reason).catch(() => {});
+  };
+
+  #release() {
+    this.#cancelOn?.removeEventListener("abort", this.#cancelOnAbort);
   }
 
   async #fill(length: number) {
     while (this.#availableBytes < length && !this.#complete) {
+      this.#cancelOn?.throwIfAborted();
       const next = await this.#reader.read();
+      this.#cancelOn?.throwIfAborted();
       if (next.done) {
         this.#complete = true;
+        this.#release();
         break;
       }
       this.#totalBytes += next.value.byteLength;
@@ -328,14 +348,18 @@ class CompilerArchiveReader {
   }
 
   async cancel(reason?: unknown) {
+    this.#release();
     await this.#reader.cancel(reason);
   }
 }
 
-async function readCompilerArchive(message: {
-  headers: Headers;
-  body: ReadableStream<Uint8Array> | null;
-}): Promise<CompilerArchive> {
+async function readCompilerArchive(
+  message: {
+    headers: Headers;
+    body: ReadableStream<Uint8Array> | null;
+  },
+  cancelOn: AbortSignal | null,
+): Promise<CompilerArchive> {
   if (message.headers.get("content-type") !== COMPILER_ARCHIVE_CONTENT_TYPE) {
     throw new WorkerCompilationError(
       "INVALID_INPUT",
@@ -346,7 +370,7 @@ async function readCompilerArchive(message: {
     throw new WorkerCompilationError("INVALID_INPUT", "Compiler request body is required.");
   }
 
-  const reader = new CompilerArchiveReader(message.body);
+  const reader = new CompilerArchiveReader(message.body, cancelOn);
   const magic = await reader.readBytes(COMPILER_ARCHIVE_MAGIC.byteLength);
   if (!magic.every((value, index) => value === COMPILER_ARCHIVE_MAGIC[index])) {
     throw new WorkerCompilationError("INVALID_INPUT", "Compiler archive magic is invalid.");
@@ -467,11 +491,15 @@ export function createCompileWorkerServiceRequest(input: CompileWorkerInput) {
   );
 }
 
-/** Parses and validates one streamed Worker build request at the compiler boundary. */
+/**
+ * Parses and validates one streamed Worker build request at the compiler boundary. Reading gives
+ * up when `deadline` aborts, so a stalled sender cannot hold the compiler.
+ */
 export async function readCompileWorkerServiceRequest(
   request: Request,
+  deadline: AbortSignal,
 ): Promise<CompileWorkerInput> {
-  const archive = await readCompilerArchive(request);
+  const archive = await readCompilerArchive(request, deadline);
   assertObject(archive.manifest, "Compiler archive manifest");
   parseProtocolVersion(archive.manifest);
   if (archive.manifest.operation !== "compile-worker") {
@@ -511,11 +539,15 @@ export function createTypeCheckFilesServiceRequest(input: TypeCheckFilesInput) {
   );
 }
 
-/** Parses and validates one streamed TypeScript check request at the compiler boundary. */
+/**
+ * Parses and validates one streamed TypeScript check request at the compiler boundary. Its files
+ * stream while the check runs, and stop when `deadline` aborts.
+ */
 export async function readTypeCheckFilesServiceRequest(
   request: Request,
+  deadline: AbortSignal,
 ): Promise<TypeCheckProjectInput> {
-  const archive = await readCompilerArchive(request);
+  const archive = await readCompilerArchive(request, deadline);
   assertObject(archive.manifest, "Compiler archive manifest");
   parseProtocolVersion(archive.manifest);
   if (archive.manifest.operation !== "type-check-files") {
@@ -544,11 +576,15 @@ export function createCompileFrontendServiceRequest(input: CompileFrontendInput)
   );
 }
 
-/** Parses and validates one streamed browser build request at the compiler boundary. */
+/**
+ * Parses and validates one streamed browser build request at the compiler boundary. Reading gives
+ * up when `deadline` aborts, so a stalled sender cannot hold the compiler.
+ */
 export async function readCompileFrontendServiceRequest(
   request: Request,
+  deadline: AbortSignal,
 ): Promise<CompileFrontendInput> {
-  const archive = await readCompilerArchive(request);
+  const archive = await readCompilerArchive(request, deadline);
   assertObject(archive.manifest, "Compiler archive manifest");
   parseProtocolVersion(archive.manifest);
   if (archive.manifest.operation !== "compile-frontend") {
@@ -601,7 +637,7 @@ export async function readCompileFrontendServiceResponse(
   if (!response.ok) {
     throw await readCompilerServiceError(response);
   }
-  const archive = await readCompilerArchive(response);
+  const archive = await readCompilerArchive(response, null);
   assertObject(archive.manifest, "Compiler result manifest");
   parseProtocolVersion(archive.manifest);
   if (archive.manifest.operation !== "compile-frontend-result") {
@@ -669,7 +705,7 @@ export async function readCompileWorkerServiceResponse(
   if (!response.ok) {
     throw await readCompilerServiceError(response);
   }
-  const archive = await readCompilerArchive(response);
+  const archive = await readCompilerArchive(response, null);
   assertObject(archive.manifest, "Compiler result manifest");
   parseProtocolVersion(archive.manifest);
   if (archive.manifest.operation !== "compile-worker-result") {
