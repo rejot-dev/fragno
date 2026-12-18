@@ -84,13 +84,23 @@ export type EndpointDeclaration = {
   functionNode: AstNode | null;
   /** The HTTP route it serves, which requests to its locus reach it by. */
   route: HttpRoute | null;
+  /** What it is part of within its locus, like a Fragment; null when it stands alone. */
+  group: string | null;
 };
 
 export type SetupContext = {
   root: string;
   readJsonc(path: string): unknown;
   readText(path: string): string;
-  declareLocus(id: string, declaration: LocusDeclaration, aliases: readonly string[]): void;
+  /** Where a value is in a JSONC file, by its path of keys and indexes, like a binding in a config. */
+  jsoncSite(path: string, at: readonly (string | number)[]): Site;
+  /** `declaredAt` is where the locus is declared, like its binding in a config. */
+  declareLocus(
+    id: string,
+    declaration: LocusDeclaration,
+    aliases: readonly string[],
+    declaredAt: Site,
+  ): void;
   declareChannel(id: string, declaration: ChannelDeclaration): void;
 };
 

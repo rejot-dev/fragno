@@ -10,7 +10,8 @@ import { buildExplorer, type Explorer } from "./view.ts";
 /** A topology to analyze, loaded afresh for each analysis: recognizers keep state while they run. */
 export type LoadedTopology = {
   definition: TopologyDefinition;
-  root: string;
+  /** The file that defines it; its directory is the analyzed root. */
+  file: string;
   /** Files that define the topology itself, watched besides the report's inputs. */
   files: readonly string[];
 };
@@ -60,7 +61,7 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
     broadcast();
     try {
       const loaded = await options.load();
-      const report = analyzeTopology(loaded.definition, loaded.root);
+      const report = analyzeTopology(loaded.definition, loaded.file);
       const version = status.version + 1;
       explorer = buildExplorer(report, version);
       watched = await modificationTimes([...loaded.files, ...report.inputs]);
@@ -118,6 +119,28 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
         }
         return;
       }
+      case "/api/prompt": {
+        // Findings and hotspots are numbered per analysis: one from an older one is another's.
+        const version = Number(url.searchParams.get("version"));
+        const finding = url.searchParams.get("finding");
+        const hotspot = url.searchParams.get("hotspot");
+        if (!explorer || version !== explorer.report.version) {
+          sendText(response, 409, "The analysis changed since; copy the prompt again.");
+          return;
+        }
+        const prompt =
+          finding !== null
+            ? explorer.prompt({ kind: "finding", id: Number(finding) })
+            : hotspot !== null
+              ? explorer.prompt({ kind: "hotspot", id: Number(hotspot) })
+              : null;
+        if (prompt === null) {
+          sendText(response, 404, "No such finding or hotspot.");
+        } else {
+          sendText(response, 200, prompt);
+        }
+        return;
+      }
       case "/api/events":
         response.writeHead(200, {
           "content-type": "text/event-stream",
@@ -171,6 +194,11 @@ async function modificationTimes(files: readonly string[]): Promise<Map<string, 
     }),
   );
   return new Map(times);
+}
+
+function sendText(response: ServerResponse, status: number, body: string) {
+  response.writeHead(status, { "content-type": "text/plain; charset=utf-8" });
+  response.end(body);
 }
 
 function sendJson(response: ServerResponse, status: number, body: unknown) {

@@ -24,7 +24,8 @@ critical path: its hops, its database phases, and whether a loop makes them grow
 ## Pieces
 
 - `topology.ts` of the analyzed app, made with `defineTopology`: sources, recognizers, and what the
-  code cannot say.
+  code cannot say, including `descriptions` of what the loci recognizers derive are for. Paths in it
+  are relative to its directory, the analyzed root.
 - **Recognizers** teach the analysis a technology. Built in: `cloudflare` (Wrangler configuration,
   `env` bindings, Durable Object stubs), `fragno` (schemas, transactions, services, hooks), and
   `reactRouter` (route config, middleware, loaders, actions, and the router context the request
@@ -43,10 +44,11 @@ critical path: its hops, its database phases, and whether a loop makes them grow
 The `topology` CLI loads a topology file and prints findings, endpoint trees, Mermaid diagrams, and
 store usage; `topology --help` lists the commands.
 
-`topology serve` explores the report in a browser: hotspots (the calls most endpoints wait for),
-endpoints and their trees, a map of the loci, findings, and stores. It analyzes again when an input
-changes. The app is in `web/`; `pnpm dev:web` serves it with hot reload against a running
-`topology serve`.
+`topology serve` explores the report in a browser: hotspots (the calls most endpoints wait for), the
+system (each locus, channel, replica, and external system, and where each is declared), endpoints
+and their trees, a map of the loci, findings, and stores. Findings and hotspots copy a prompt that
+asks an agent to check them and propose a fix. It analyzes again when an input changes. The app is
+in `web/`; `pnpm dev:web` serves it with hot reload against a running `topology serve`.
 
 ## Limits
 

@@ -14,6 +14,11 @@ export type TopologyDefinition = {
   tsconfig: string;
   recognizers: readonly Recognizer[];
   loci: Readonly<Record<string, LocusDeclaration>>;
+  /**
+   * What loci recognizers derive are for, by locus ID or alias, in place of the description they
+   * derive, which names only the technology.
+   */
+  descriptions: Readonly<Record<string, string>>;
   channels: Readonly<Record<string, ChannelDeclaration>>;
   /** External systems, by name: what `@topology external` markers name, and how code calls them. */
   externals: Readonly<Record<string, ExternalDeclaration>>;

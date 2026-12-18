@@ -30,6 +30,7 @@ export const DURABLE_HOOK_CHANNEL = "fragno.durable-hook";
 type SchemaData = {
   name: string;
   entities: Map<string, { indexes: string[]; uniqueIndexes: string[] }>;
+  declaredAt: Site;
 };
 
 type FragmentData = {
@@ -214,6 +215,7 @@ export function fragno(options: FragnoOptions): Recognizer {
         const schema: SchemaData = {
           name: schemaName,
           entities: readEntities(site.argNodes[1], context),
+          declaredAt: context.site(site.node),
         };
         schemas.set(schemaName, schema);
         return { value: customValue(NAME, "schema", schema), effect: noEffect };
@@ -521,7 +523,10 @@ export function fragno(options: FragnoOptions): Recognizer {
     call,
     finish(context) {
       for (const schema of schemas.values()) {
-        context.declareStore(schema.name, { entities: schema.entities });
+        context.declareStore(schema.name, {
+          entities: schema.entities,
+          declaredAt: schema.declaredAt,
+        });
       }
       for (const route of routes) {
         const locus = options.placement[route.fragment.name];
@@ -536,6 +541,7 @@ export function fragno(options: FragnoOptions): Recognizer {
           body: context.lazy(() => context.summarize(route.handler, [], null)),
           functionNode: route.handler.kind === "function" ? route.handler.node : null,
           route: { method: route.method, path: route.path, mount: route.fragment.name },
+          group: route.fragment.name,
         });
       }
       for (const fragment of fragments) {
@@ -552,6 +558,7 @@ export function fragno(options: FragnoOptions): Recognizer {
             body: context.lazy(() => context.summarize(hook, [unknownValue], null)),
             functionNode: hook.kind === "function" ? hook.node : null,
             route: null,
+            group: fragment.name,
           });
         }
       }

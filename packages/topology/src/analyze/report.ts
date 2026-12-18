@@ -7,6 +7,7 @@ import type {
   StoreDeclaration,
 } from "../model.ts";
 import type { EndpointTrigger } from "../recognizer.ts";
+import type { ExternalDeclaration } from "../topology.ts";
 import type { Expanded } from "./expand.ts";
 import type { Metrics } from "./metrics.ts";
 
@@ -16,9 +17,25 @@ export type LocusInfo = {
   declaration: LocusDeclaration;
   /** The recognizer that derived it, or `topology` when the topology file declares it. */
   origin: string;
+  /** Null when the topology file declares it where the analysis cannot find, as by a spread. */
+  declaredAt: Site | null;
 };
 
-export type ChannelInfo = { id: string; declaration: ChannelDeclaration; origin: string };
+/** `declaredAt` is null for channels a recognizer or the analysis itself brings. */
+export type ChannelInfo = {
+  id: string;
+  declaration: ChannelDeclaration;
+  origin: string;
+  declaredAt: Site | null;
+};
+
+export type ExternalInfo = {
+  name: string;
+  declaration: ExternalDeclaration;
+  declaredAt: Site | null;
+};
+
+export type ReplicaInfo = ReplicaDeclaration & { declaredAt: Site | null };
 
 export type AnalyzedEndpoint = {
   /** `<locus> <name>`. */
@@ -26,6 +43,8 @@ export type AnalyzedEndpoint = {
   locus: string;
   name: string;
   trigger: EndpointTrigger;
+  /** What it is part of within its locus, like a Fragment. */
+  group: string | null;
   site: Site;
   budget: Budget | null;
   tree: Expanded;
@@ -48,7 +67,8 @@ export type Report = {
   loci: ReadonlyMap<string, LocusInfo>;
   channels: ReadonlyMap<string, ChannelInfo>;
   stores: ReadonlyMap<string, StoreDeclaration>;
-  replicas: readonly ReplicaDeclaration[];
+  externals: ReadonlyMap<string, ExternalInfo>;
+  replicas: readonly ReplicaInfo[];
   endpoints: readonly AnalyzedEndpoint[];
   findings: readonly Finding[];
   /** Absolute paths of the files the report was made from: the modules and the files recognizers read. */

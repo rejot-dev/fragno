@@ -226,6 +226,7 @@ function declareRoute(
       ),
       functionNode: ownLoader.node,
       route: { method: "GET", path, mount: "" },
+      group: null,
     });
   }
   const action = own.get("action");
@@ -240,6 +241,7 @@ function declareRoute(
       ),
       functionNode: action.node,
       route: { method: "POST", path, mount: "" },
+      group: null,
     });
   }
 }

@@ -5,9 +5,11 @@ import { Panel } from "@leyway/design-system/layout/panel";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { ruleTitle } from "../../src/analyze/rule-guide.ts";
 import type { ExplorerReport } from "../../src/explore/view.ts";
 import { useReport } from "./data.tsx";
 import {
+  CopyPromptButton,
   Cost,
   EndpointLink,
   GrowsBadge,
@@ -17,7 +19,6 @@ import {
   TRIGGER_LABELS,
   endpointPath,
 } from "./parts.tsx";
-import { ruleTitle } from "./rules.ts";
 
 const HOTSPOTS_SHOWN = 12;
 const WORST_SHOWN = 10;
@@ -152,6 +153,7 @@ const HOTSPOT_COLUMNS = [
   { label: "Call", align: "start" },
   { label: "Endpoints", align: "end" },
   { label: "Adds", align: "end" },
+  { label: "Agent", align: "end" },
 ] as const;
 
 /** The calls that most endpoints wait for: one change there speeds up all of them. */
@@ -171,7 +173,7 @@ function Hotspots({ report }: { report: ExplorerReport }) {
         columns={HOTSPOT_COLUMNS}
         empty="No call is shared by several endpoints."
         rows={shown.map((hotspot) => ({
-          key: `${hotspot.site.file}:${hotspot.site.line}:${hotspot.site.column} ${hotspot.to} ${hotspot.operation}`,
+          key: String(hotspot.id),
           cells: [
             <span key="call" className="flex min-w-0 flex-col">
               <span>
@@ -202,6 +204,7 @@ function Hotspots({ report }: { report: ExplorerReport }) {
               <Cost metrics={hotspot.cost} quiet={false} />
               {hotspot.inLoop && !hotspot.cost.unbounded ? <GrowsBadge /> : null}
             </span>,
+            <CopyPromptButton key="prompt" subject="hotspot" id={hotspot.id} />,
           ],
         }))}
       />

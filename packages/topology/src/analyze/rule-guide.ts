@@ -1,4 +1,4 @@
-/** What each rule means and what to do about it, for the findings page. */
+/** What each rule means and what to do about it: for the explorer, and prompts for agents. */
 export const RULES: Record<string, { title: string; advice: string }> = {
   budget: {
     title: "Over budget",

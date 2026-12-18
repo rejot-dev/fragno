@@ -3,10 +3,11 @@ import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import type { Finding, Severity } from "../../src/analyze/report.ts";
+import type { Severity } from "../../src/analyze/report.ts";
+import { RULES, ruleTitle } from "../../src/analyze/rule-guide.ts";
+import type { FindingView } from "../../src/explore/view.ts";
 import { useReport } from "./data.tsx";
-import { EndpointLink, SiteLink, Tag } from "./parts.tsx";
-import { RULES, ruleTitle } from "./rules.ts";
+import { CopyPromptButton, EndpointLink, SiteLink, Tag } from "./parts.tsx";
 
 const SEVERITIES = [
   { id: "error", label: "Errors" },
@@ -27,7 +28,7 @@ export function FindingsPage() {
       (severity === null || finding.severity === severity) &&
       (rule === null || finding.rule === rule),
   );
-  const byRule = new Map<string, Finding[]>();
+  const byRule = new Map<string, FindingView[]>();
   for (const finding of shown) {
     byRule.set(finding.rule, [...(byRule.get(finding.rule) ?? []), finding]);
   }
@@ -94,9 +95,8 @@ export function FindingsPage() {
             ) : null}
           </div>
           <ul className="divide-y divide-[color:var(--bo-border)] border-y border-[color:var(--bo-border)]">
-            {findings.map((finding, index) => (
-              // oxlint-disable-next-line no-array-index-key
-              <FindingItem key={index} finding={finding} />
+            {findings.map((finding) => (
+              <FindingItem key={finding.id} finding={finding} />
             ))}
           </ul>
         </section>
@@ -123,7 +123,7 @@ const TONES: Record<Severity, "failed" | "waiting" | "muted"> = {
   info: "muted",
 };
 
-function FindingItem({ finding }: { finding: Finding }) {
+function FindingItem({ finding }: { finding: FindingView }) {
   const [all, setAll] = useState(false);
   const endpoints = all ? finding.endpoints : finding.endpoints.slice(0, ENDPOINTS_SHOWN);
   return (
@@ -134,6 +134,7 @@ function FindingItem({ finding }: { finding: Finding }) {
         </Tag>
         <span className="min-w-0 flex-1 text-sm">{finding.message}</span>
         {finding.site ? <SiteLink site={finding.site} /> : null}
+        <CopyPromptButton subject="finding" id={finding.id} />
       </div>
       {finding.endpoints.length > 0 ? (
         <div className="gap-x-space-200 gap-y-space-050 flex flex-wrap items-baseline text-xs text-[var(--bo-muted)]">

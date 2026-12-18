@@ -39,7 +39,8 @@ pnpm topology stores                # entities, who reads and writes them, index
   properties of channels the code does not name, replicas (which entities reach which client),
   external systems (the npm packages of their SDKs, the hosts `fetch` reaches them at, and the SDK
   operations that stay local), Fragment placement (which Durable Object runs a Fragment's routes and
-  hooks), and budgets.
+  hooks), `descriptions` of what each derived locus is for (add one for a new Durable Object), and
+  budgets.
 - **Markers** (`@topology` comments) cover the boundaries recognizers miss, where the code is.
 
 ## Writing or extending a topology

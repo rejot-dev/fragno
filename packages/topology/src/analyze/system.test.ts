@@ -188,13 +188,14 @@ function analyze(
         cloudflare({ workers: ["wrangler.jsonc"] }),
       ],
       loci: {},
+      descriptions: {},
       channels: {},
       externals: {},
       replicas: [],
       budgets: {},
       ...definition,
     },
-    root,
+    join(root, "topology.ts"),
   );
 }
 
@@ -746,6 +747,42 @@ describe("markers", () => {
 
     expect(rules(report)).toContain(
       "error budget: `durable-object:Stock count` takes 1 hops (budget 0).",
+    );
+  });
+});
+
+describe("the topology file", () => {
+  test("describes the loci recognizers derive, and says where each fact is declared", () => {
+    const report = analyze(
+      {
+        "topology.ts": `import { defineTopology } from "@fragno-dev/topology";
+
+export default defineTopology({
+  sources: ["src"],
+  recognizers: [],
+  loci: {},
+  descriptions: {
+    ORDERS: "Takes orders.",
+    "durable-object:Cart": "Holds carts.",
+  },
+});
+`,
+      },
+      { descriptions: { ORDERS: "Takes orders.", "durable-object:Cart": "Holds carts." } },
+    );
+
+    expect(report.loci.get("durable-object:Orders")).toMatchObject({
+      declaration: { description: "Takes orders." },
+      declaredAt: { file: "wrangler.jsonc", line: 1 },
+    });
+    expect(report.stores.get("orders")?.declaredAt).toMatchObject({ file: "src/schema.ts" });
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({
+        rule: "drift",
+        message:
+          "The topology describes `durable-object:Cart`, which no recognizer or topology declares.",
+        site: { file: "topology.ts", line: 9, column: 5 },
+      }),
     );
   });
 });

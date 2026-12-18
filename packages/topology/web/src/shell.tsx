@@ -9,6 +9,7 @@ import { useExplorerStatus, useOptionalReport, useReportError } from "./data.tsx
 
 const PAGES = [
   { label: "Overview", to: "/", icon: "home" },
+  { label: "System", to: "/system", icon: "layers" },
   { label: "Endpoints", to: "/endpoints", icon: "list" },
   { label: "Map", to: "/map", icon: "share-2" },
   { label: "Findings", to: "/findings", icon: "alert-triangle" },

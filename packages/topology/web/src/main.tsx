@@ -12,6 +12,7 @@ import { MapPage } from "./map.tsx";
 import { OverviewPage } from "./overview.tsx";
 import { ErrorPage, Shell } from "./shell.tsx";
 import { StoresPage } from "./stores.tsx";
+import { SystemPage } from "./system.tsx";
 
 // Follow the system's appearance; the design system's dark theme hangs off a `dark` class.
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
     ErrorBoundary: ErrorPage,
     children: [
       { index: true, Component: OverviewPage },
+      { path: "system", Component: SystemPage },
       { path: "endpoints", Component: EndpointsPage },
       { path: "endpoint", Component: EndpointPage },
       { path: "map", Component: MapPage },

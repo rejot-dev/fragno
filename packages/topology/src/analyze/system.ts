@@ -1,7 +1,12 @@
 import { readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 
-import { parse as parseJsonc } from "jsonc-parser";
+import {
+  findNodeAtLocation,
+  parse as parseJsonc,
+  parseTree as parseJsoncTree,
+  type Node as JsoncNode,
+} from "jsonc-parser";
 
 import {
   FIRE_AND_FORGET_CHANNEL,
@@ -23,6 +28,7 @@ import type { EndpointTrigger, FinishContext, SetupContext } from "../recognizer
 import { child, children, isFunction, type AstNode } from "../source/ast.ts";
 import { globToRegExp, Project } from "../source/project.ts";
 import type { TopologyDefinition } from "../topology.ts";
+import { declarationSites, type DeclarationSites } from "./declaration-sites.ts";
 import { Expander, visitExpanded } from "./expand.ts";
 import { externalPackages } from "./external-packages.ts";
 import { measurerFor } from "./metrics.ts";
@@ -37,6 +43,7 @@ type EndpointEntry = {
   body: LazyEffect;
   functionNode: AstNode | null;
   route: HttpRoute | null;
+  group: string | null;
   budget: Budget | null;
 };
 
@@ -67,10 +74,13 @@ const BUILTIN_CHANNELS: Record<string, ChannelDeclaration> = {
   },
 };
 
-/** Evaluates the code a topology describes and checks it. */
-export function analyzeTopology(definition: TopologyDefinition, requestedRoot: string): Report {
+/**
+ * Evaluates the code a topology describes and checks it. `topologyFile` is the file that defines
+ * it: paths in the definition are relative to its directory, the analyzed root.
+ */
+export function analyzeTopology(definition: TopologyDefinition, topologyFile: string): Report {
   const started = performance.now();
-  const root = realpathSync(requestedRoot);
+  const root = realpathSync(dirname(topologyFile));
   const findings = new Findings();
   const loci = new Map<string, LocusInfo>();
   const aliases = new Map<string, string>();
@@ -78,11 +88,19 @@ export function analyzeTopology(definition: TopologyDefinition, requestedRoot: s
   const stores = new Map<string, StoreDeclaration>();
 
   for (const [id, declaration] of Object.entries(BUILTIN_CHANNELS)) {
-    channels.set(id, { id, declaration, origin: "builtin" });
+    channels.set(id, { id, declaration, origin: "builtin", declaredAt: null });
   }
 
   // SDKs of external systems first: their packages are not any other recognizer's.
   const recognizers = [externalPackages(definition.externals), ...definition.recognizers];
+
+  const project = new Project({
+    root,
+    tsconfig: definition.tsconfig,
+    libraries: recognizers.flatMap((recognizer) => recognizer.libraries),
+    ignore: definition.ignore,
+  });
+  const declared = declarationSites(project, join(root, basename(topologyFile)));
 
   const resolveLocus = (idOrAlias: string): string | null =>
     loci.has(idOrAlias) ? idOrAlias : (aliases.get(idOrAlias) ?? null);
@@ -94,42 +112,80 @@ export function analyzeTopology(definition: TopologyDefinition, requestedRoot: s
     readFiles.add(file);
     return readFileSync(file, "utf8");
   };
+  const jsoncTrees = new Map<string, { text: string; tree: JsoncNode | undefined }>();
+  const jsoncSite = (path: string, at: readonly (string | number)[]): Site => {
+    let parsed = jsoncTrees.get(path);
+    if (!parsed) {
+      const text = read(path);
+      parsed = { text, tree: parseJsoncTree(text) };
+      jsoncTrees.set(path, parsed);
+    }
+    const node = parsed.tree ? findNodeAtLocation(parsed.tree, [...at]) : undefined;
+    // A property's value node; its key, one line up at most, is where it is written.
+    const offset = node?.parent?.type === "property" ? node.parent.offset : (node?.offset ?? 0);
+    const before = parsed.text.slice(0, offset);
+    const line = before.split("\n").length;
+    return { file: path, line, column: offset - before.lastIndexOf("\n") };
+  };
   for (const recognizer of recognizers) {
     const context: SetupContext = {
       root,
       readJsonc: (path) => parseJsonc(read(path)) as unknown,
       readText: read,
-      declareLocus: (id, declaration, locusAliases) => {
+      jsoncSite,
+      declareLocus: (id, declaration, locusAliases, declaredAt) => {
         const existing = loci.get(id);
         loci.set(id, {
           id,
           declaration: existing?.declaration ?? declaration,
           aliases: [...new Set([...(existing?.aliases ?? []), ...locusAliases])],
           origin: existing?.origin ?? recognizer.name,
+          declaredAt: existing?.declaredAt ?? declaredAt,
         });
         for (const alias of locusAliases) {
           aliases.set(alias, id);
         }
       },
       declareChannel: (id, declaration) => {
-        channels.set(id, { id, declaration, origin: recognizer.name });
+        channels.set(id, { id, declaration, origin: recognizer.name, declaredAt: null });
       },
     };
     recognizer.setup(context);
   }
   for (const [id, declaration] of Object.entries(definition.loci)) {
-    loci.set(id, { id, declaration, aliases: loci.get(id)?.aliases ?? [], origin: "topology" });
+    loci.set(id, {
+      id,
+      declaration,
+      aliases: loci.get(id)?.aliases ?? [],
+      origin: "topology",
+      declaredAt: declared.loci.get(id) ?? null,
+    });
   }
   for (const [id, declaration] of Object.entries(definition.channels)) {
-    channels.set(id, { id, declaration, origin: "topology" });
+    channels.set(id, {
+      id,
+      declaration,
+      origin: "topology",
+      declaredAt: declared.channels.get(id) ?? null,
+    });
+  }
+  for (const [idOrAlias, description] of Object.entries(definition.descriptions)) {
+    const locus = loci.get(resolveLocus(idOrAlias) ?? "");
+    if (locus) {
+      loci.set(locus.id, { ...locus, declaration: { ...locus.declaration, description } });
+    } else {
+      findings.add(
+        {
+          rule: "drift",
+          severity: "error",
+          message: `The topology describes \`${idOrAlias}\`, which no recognizer or topology declares.`,
+          site: declared.descriptions.get(idOrAlias) ?? null,
+        },
+        null,
+      );
+    }
   }
 
-  const project = new Project({
-    root,
-    tsconfig: definition.tsconfig,
-    libraries: recognizers.flatMap((recognizer) => recognizer.libraries),
-    ignore: definition.ignore,
-  });
   const files = project.sourceFiles(definition.sources);
 
   const markers: Marker[] = [];
@@ -290,6 +346,7 @@ export function analyzeTopology(definition: TopologyDefinition, requestedRoot: s
         locus: entry.locus,
         name: entry.name,
         trigger: entry.trigger,
+        group: entry.group,
         site: entry.site,
         budget,
         tree,
@@ -325,15 +382,24 @@ export function analyzeTopology(definition: TopologyDefinition, requestedRoot: s
       );
     }
   }
-  checkReplicas(definition, resolveLocus, channels, stores, findings);
-  checkUnusedDeclarations(definition, endpoints, markers, findings);
+  checkReplicas(definition, declared, resolveLocus, channels, stores, findings);
+  checkUnusedDeclarations(definition, declared, endpoints, markers, findings);
 
   return {
     root,
     loci,
     channels,
     stores,
-    replicas: definition.replicas,
+    externals: new Map(
+      Object.entries(definition.externals).map(([name, declaration]) => [
+        name,
+        { name, declaration, declaredAt: declared.externals.get(name) ?? null },
+      ]),
+    ),
+    replicas: definition.replicas.map((replica, index) => ({
+      ...replica,
+      declaredAt: declared.replicas[index] ?? null,
+    })),
     endpoints,
     findings: allowFindings(findings.all(), markers, project, root),
     inputs: [...readFiles, ...modules.map((module) => module.path)],
@@ -471,6 +537,7 @@ function applyMarkers(
           ),
           functionNode: value.kind === "function" ? value.node : null,
           route: null,
+          group: null,
           budget: null,
         });
         break;
@@ -571,12 +638,13 @@ function topLevelFunction(interpreter: Interpreter, marker: Marker): Value | nul
 
 function checkReplicas(
   definition: TopologyDefinition,
+  declared: DeclarationSites,
   resolveLocus: (idOrAlias: string) => string | null,
   channels: ReadonlyMap<string, ChannelInfo>,
   stores: ReadonlyMap<string, StoreDeclaration>,
   findings: Findings,
 ) {
-  for (const replica of definition.replicas) {
+  for (const [index, replica] of definition.replicas.entries()) {
     const label = `The replica of \`${replica.source.store}\` from \`${replica.source.locus}\` to \`${replica.target}\``;
     const problems: string[] = [];
     if (!resolveLocus(replica.source.locus)) {
@@ -605,7 +673,7 @@ function checkReplicas(
           rule: "drift",
           severity: "error",
           message: `${label} is wrong: ${problems.join("; ")}.`,
-          site: null,
+          site: declared.replicas[index] ?? null,
         },
         null,
       );
@@ -615,6 +683,7 @@ function checkReplicas(
 
 function checkUnusedDeclarations(
   definition: TopologyDefinition,
+  declared: DeclarationSites,
   endpoints: readonly AnalyzedEndpoint[],
   markers: readonly Marker[],
   findings: Findings,
@@ -640,7 +709,7 @@ function checkUnusedDeclarations(
           rule: "drift",
           severity: "warning",
           message: `The channel \`${id}\` is declared, but nothing uses it.`,
-          site: null,
+          site: declared.channels.get(id) ?? null,
         },
         null,
       );
@@ -653,7 +722,7 @@ function checkUnusedDeclarations(
           rule: "drift",
           severity: "warning",
           message: `The external system \`${id}\` is declared, but the analysis reaches no call to it.`,
-          site: null,
+          site: declared.externals.get(id) ?? null,
         },
         null,
       );

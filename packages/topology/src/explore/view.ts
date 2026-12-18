@@ -11,12 +11,15 @@ import type {
   ChannelInfo,
   Finding,
   LocusInfo,
+  ReplicaInfo,
   Report,
 } from "../analyze/report.ts";
 import { readIndexes } from "../analyze/rules.ts";
-import type { Access, Budget, ReplicaDeclaration, Site } from "../model.ts";
+import type { Access, Budget, Site } from "../model.ts";
 import type { EndpointTrigger } from "../recognizer.ts";
 import { renderSequence } from "../render/mermaid.ts";
+import type { ExternalDeclaration } from "../topology.ts";
+import { findingPrompt, hotspotPrompt } from "./prompt.ts";
 
 /** What the explorer shows of a report: plain data, with endpoint trees cut at each hop. */
 export type ExplorerReport = {
@@ -28,10 +31,12 @@ export type ExplorerReport = {
   loci: readonly LocusView[];
   /** External systems the code calls, by name. */
   systems: readonly string[];
-  channels: readonly ChannelInfo[];
+  /** External systems the topology declares or the code calls. */
+  externals: readonly ExternalView[];
+  channels: readonly ChannelView[];
   replicas: readonly ReplicaView[];
   endpoints: readonly EndpointRow[];
-  findings: readonly Finding[];
+  findings: readonly FindingView[];
   hotspots: readonly Hotspot[];
   edges: readonly MapEdge[];
   stores: readonly StoreView[];
@@ -44,7 +49,23 @@ export type LocusView = LocusInfo & {
   findings: number;
 };
 
-export type ReplicaView = ReplicaDeclaration & {
+/** A channel, and at how many sites the code uses it, within a locus or between two. */
+export type ChannelView = ChannelInfo & { sites: number };
+
+/** A finding, with its index in the report to ask the explorer about it by. */
+export type FindingView = Finding & { id: number };
+
+/**
+ * An external system. A system a recognizer brings, like a storage binding, or `http` for hosts no
+ * declared system serves, has no declaration.
+ */
+export type ExternalView = {
+  name: string;
+  declaration: ExternalDeclaration | null;
+  declaredAt: Site | null;
+};
+
+export type ReplicaView = ReplicaInfo & {
   /** The source's locus ID, or null when no locus has the ID or alias. */
   sourceLocus: string | null;
 };
@@ -57,6 +78,7 @@ export type EndpointRow = {
   locus: string;
   name: string;
   trigger: EndpointTrigger;
+  group: string | null;
   site: Site;
   budget: BudgetView | null;
   metrics: Metrics;
@@ -143,13 +165,15 @@ export type EndpointDetail = {
   endpoint: EndpointRow;
   tree: readonly TreeNode[];
   callers: readonly Caller[];
-  findings: readonly Finding[];
+  findings: readonly FindingView[];
   /** A Mermaid sequence diagram. */
   sequence: string;
 };
 
 /** A call site on the critical path of many endpoints: where one change speeds up all of them. */
 export type Hotspot = {
+  /** Its rank, to ask the explorer about it by. */
+  id: number;
   kind: "hop" | "external";
   site: Site;
   from: string;
@@ -194,14 +218,20 @@ export type EntityView = {
 
 export type StoreView = {
   id: string;
+  declaredAt: Site;
   /** Loci whose endpoints use it. */
   loci: readonly string[];
   entities: readonly EntityView[];
 };
 
+/** What to write a prompt for an agent about. */
+export type PromptSubject = { kind: "finding"; id: number } | { kind: "hotspot"; id: number };
+
 export type Explorer = {
   report: ExplorerReport;
   endpoint(id: string): EndpointDetail | null;
+  /** A prompt for an agent to investigate a finding or a hotspot; null when there is no such one. */
+  prompt(subject: PromptSubject): string | null;
 };
 
 const HOTSPOT_LIMIT = 100;
@@ -212,8 +242,9 @@ export function buildExplorer(report: Report, version: number): Explorer {
   const measurer = measurerFor(report.loci);
   const endpointsById = new Map(report.endpoints.map((endpoint) => [endpoint.id, endpoint]));
   const own = ownUsage(report, endpointsById);
-  const findingsByEndpoint = new Map<string, Finding[]>();
-  for (const finding of report.findings) {
+  const findings = report.findings.map((finding, id): FindingView => ({ ...finding, id }));
+  const findingsByEndpoint = new Map<string, FindingView[]>();
+  for (const finding of findings) {
     for (const endpoint of finding.endpoints) {
       findingsByEndpoint.set(endpoint, [...(findingsByEndpoint.get(endpoint) ?? []), finding]);
     }
@@ -229,6 +260,7 @@ export function buildExplorer(report: Report, version: number): Explorer {
     sourceLocus: resolveLocus(report.loci, replica.source.locus),
   }));
 
+  const ranked = hotspots(report, measurer, endpointsById);
   const details = new Map<string, EndpointDetail>();
   return {
     report: {
@@ -245,11 +277,24 @@ export function buildExplorer(report: Report, version: number): Explorer {
         ).length,
       })),
       systems: [...own.systems].sort(),
-      channels: [...report.channels.values()],
+      externals: [
+        ...[...report.externals.values()].map(({ name, declaration, declaredAt }) => ({
+          name,
+          declaration,
+          declaredAt,
+        })),
+        ...[...own.systems]
+          .filter((name) => !report.externals.has(name))
+          .map((name) => ({ name, declaration: null, declaredAt: null })),
+      ].toSorted((a, b) => a.name.localeCompare(b.name)),
+      channels: [...report.channels.values()].map((channel) => ({
+        ...channel,
+        sites: own.channelSites.get(channel.id)?.size ?? 0,
+      })),
       replicas,
       endpoints: [...rows.values()],
-      findings: report.findings,
-      hotspots: hotspots(report, measurer, endpointsById),
+      findings,
+      hotspots: ranked.map(({ hotspot }) => hotspot),
       edges: [...own.edges.values(), ...replicaEdges(replicas)],
       stores: storeViews(report, own, replicas),
     },
@@ -273,6 +318,19 @@ export function buildExplorer(report: Report, version: number): Explorer {
       details.set(id, detail);
       return detail;
     },
+    prompt(subject) {
+      switch (subject.kind) {
+        case "finding": {
+          const finding = report.findings[subject.id];
+          return finding ? findingPrompt(report, finding) : null;
+        }
+        case "hotspot": {
+          const entry = ranked[subject.id];
+          return entry ? hotspotPrompt(report, entry.hotspot, entry.waiting) : null;
+        }
+      }
+      return null;
+    },
   };
 }
 
@@ -283,6 +341,7 @@ function endpointRow(endpoint: AnalyzedEndpoint, findings: number, own: OwnUsage
     locus: endpoint.locus,
     name: endpoint.name,
     trigger: endpoint.trigger,
+    group: endpoint.group,
     site: endpoint.site,
     budget: budget ? budgetView(budget) : null,
     metrics,
@@ -426,6 +485,8 @@ type OwnUsage = {
   edges: ReadonlyMap<string, MapEdge & { calls: MapCall[] }>;
   storesByLocus: ReadonlyMap<string, Set<string>>;
   systems: ReadonlySet<string>;
+  /** The sites using each channel, by channel. */
+  channelSites: ReadonlyMap<string, ReadonlySet<string>>;
   /** By `<store>.<entity>`. */
   entities: ReadonlyMap<string, { reads: EntityUse[]; writes: EntityUse[] }>;
 };
@@ -440,6 +501,7 @@ function ownUsage(report: Report, endpointsById: ReadonlyMap<string, AnalyzedEnd
   const edges = new Map<string, MapEdge & { calls: MapCall[] }>();
   const storesByLocus = new Map<string, Set<string>>();
   const systems = new Set<string>();
+  const channelSites = new Map<string, Set<string>>();
   const entities = new Map<string, { reads: EntityUse[]; writes: EntityUse[] }>();
 
   const addCall = (
@@ -457,6 +519,11 @@ function ownUsage(report: Report, endpointsById: ReadonlyMap<string, AnalyzedEnd
         list.push({ endpoint: call.caller, site: call.site, channel: call.channel, background });
       }
       callers.set(call.target, list);
+    }
+    if (kind !== "external") {
+      const sites = channelSites.get(call.channel) ?? new Set();
+      sites.add(`${call.site.file}:${call.site.line}:${call.site.column}`);
+      channelSites.set(call.channel, sites);
     }
     if (from === to) {
       return;
@@ -571,7 +638,7 @@ function ownUsage(report: Report, endpointsById: ReadonlyMap<string, AnalyzedEnd
     };
     visit(endpoint.tree, false);
   }
-  return { callers, edges, storesByLocus, systems, entities };
+  return { callers, edges, storesByLocus, systems, channelSites, entities };
 }
 
 function sameSite(a: Site, b: Site): boolean {
@@ -629,7 +696,7 @@ function storeViews(report: Report, own: OwnUsage, replicas: readonly ReplicaVie
             ),
           };
         });
-      return { id, loci: [...loci].sort(), entities };
+      return { id, declaredAt: store.declaredAt, loci: [...loci].sort(), entities };
     });
 }
 
@@ -642,8 +709,8 @@ function hotspots(
   report: Report,
   measurer: Measurer,
   endpointsById: ReadonlyMap<string, AnalyzedEndpoint>,
-): Hotspot[] {
-  type Entry = Omit<Hotspot, "endpoints" | "examples"> & { endpoints: Set<string> };
+): { hotspot: Hotspot; waiting: string[] }[] {
+  type Entry = Omit<Hotspot, "id" | "endpoints" | "examples"> & { endpoints: Set<string> };
   const entries = new Map<string, Entry>();
 
   for (const endpoint of report.endpoints) {
@@ -719,16 +786,20 @@ function hotspots(
         a.site.file.localeCompare(b.site.file),
     )
     .slice(0, HOTSPOT_LIMIT)
-    .map(({ endpoints, ...entry }) => ({
-      ...entry,
-      endpoints: endpoints.size,
-      // The cheapest endpoints first: where the call is most of the cost.
-      examples: [...endpoints]
-        .sort(
-          (a, b) =>
-            (endpointsById.get(a)?.metrics.roundTrips ?? 0) -
-            (endpointsById.get(b)?.metrics.roundTrips ?? 0),
-        )
-        .slice(0, HOTSPOT_EXAMPLES),
+    .map(({ endpoints, ...entry }, id) => ({
+      hotspot: {
+        ...entry,
+        id,
+        endpoints: endpoints.size,
+        // The cheapest endpoints first: where the call is most of the cost.
+        examples: [...endpoints]
+          .sort(
+            (a, b) =>
+              (endpointsById.get(a)?.metrics.roundTrips ?? 0) -
+              (endpointsById.get(b)?.metrics.roundTrips ?? 0),
+          )
+          .slice(0, HOTSPOT_EXAMPLES),
+      },
+      waiting: [...endpoints],
     }));
 }

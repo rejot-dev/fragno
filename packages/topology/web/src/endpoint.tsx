@@ -8,10 +8,18 @@ import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { ruleTitle } from "../../src/analyze/rule-guide.ts";
 import type { EndpointDetail } from "../../src/explore/view.ts";
 import { endpointDetail, useReport } from "./data.tsx";
-import { Cost, EndpointLink, LocusName, SiteLink, Tag, TRIGGER_LABELS } from "./parts.tsx";
-import { ruleTitle } from "./rules.ts";
+import {
+  CopyPromptButton,
+  Cost,
+  EndpointLink,
+  LocusName,
+  SiteLink,
+  Tag,
+  TRIGGER_LABELS,
+} from "./parts.tsx";
 import { EndpointTree } from "./tree.tsx";
 
 /** How deep "everything" follows calls; deeper trees are rare, and recursion stops anyway. */
@@ -159,9 +167,8 @@ export function EndpointPage() {
 function Findings({ detail }: { detail: EndpointDetail }) {
   return (
     <ul className="gap-space-100 flex flex-col">
-      {detail.findings.map((finding, index) => (
-        // oxlint-disable-next-line no-array-index-key
-        <li key={index} className="gap-space-100 flex flex-wrap items-baseline text-sm">
+      {detail.findings.map((finding) => (
+        <li key={finding.id} className="gap-space-100 flex flex-wrap items-baseline text-sm">
           <Tag
             tone={
               finding.severity === "error"
@@ -176,6 +183,7 @@ function Findings({ detail }: { detail: EndpointDetail }) {
           </Tag>
           <span className="min-w-0 flex-1 text-[var(--bo-muted)]">{finding.message}</span>
           {finding.site ? <SiteLink site={finding.site} /> : null}
+          <CopyPromptButton subject="finding" id={finding.id} />
         </li>
       ))}
     </ul>
