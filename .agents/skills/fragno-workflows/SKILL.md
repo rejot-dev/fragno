@@ -35,7 +35,8 @@ A workflow change passes only when every applicable rule has been checked:
 - Workflow code awaits only steps; other I/O lives in a `step.do` callback, which calls no steps.
   Awaiting anything else between steps fails the run with `WorkflowStalledError`.
 - `Promise.race` and `Promise.any` race steps directly in the workflow code; replay keeps the
-  winner. Losing branches are not cancelled and remain idempotent.
+  winner. Losing branches are not cancelled and remain idempotent. A late passage settles
+  already-due waits in the order they fell due.
 - A `catch` around a step sees only how it finally ends; a waiting step's promise stays pending.
 - Instance IDs uniquely identify one invocation within a workflow name. Plain create with an
   existing ID returns that instance and ignores new params. `restartOrCreate` restarts it only when
