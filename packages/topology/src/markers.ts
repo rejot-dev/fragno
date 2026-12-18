@@ -5,7 +5,8 @@ import type { Project, SourceFile } from "./source/project.ts";
 /**
  * A `@topology` comment. Markers that describe a boundary (`call`, `send`, `external`, `ignore`)
  * replace what the analysis derived for the node they precede; `allow` accepts the findings of a
- * rule inside it, for a reason.
+ * rule inside it, for a reason; `once` says a loop runs its body once on the normal path, as a
+ * retry does.
  */
 export type Marker = { site: Site; node: AstNode | null; text: string } & MarkerDirective;
 
@@ -17,6 +18,7 @@ export type MarkerDirective =
   | { kind: "endpoint"; locus: string; name: string }
   | { kind: "budget"; hops: number | null; phases: number | null }
   | { kind: "allow"; rule: string; reason: string }
+  | { kind: "once"; reason: string }
   | { kind: "invalid"; message: string };
 
 const MARKER_PATTERN = /@topology\s+(\S+)(.*)$/;
@@ -119,6 +121,10 @@ function parseDirective(keyword: string, rest: string): MarkerDirective {
             message: "`endpoint` needs a locus and a name: `@topology endpoint <locus> <name>`.",
           }
         : { kind: "endpoint", locus: words[0], name: words.slice(1).join(" ") };
+    case "once":
+      return words.length === 0
+        ? { kind: "invalid", message: "`once` needs a reason: `@topology once <reason>`." }
+        : { kind: "once", reason: rest };
     case "allow":
       return words.length < 2
         ? {
@@ -150,7 +156,7 @@ function parseDirective(keyword: string, rest: string): MarkerDirective {
     default:
       return {
         kind: "invalid",
-        message: `Unknown marker \`${keyword}\`; use call, send, external, ignore, endpoint, budget, or allow.`,
+        message: `Unknown marker \`${keyword}\`; use call, send, external, ignore, endpoint, budget, allow, or once.`,
       };
   }
 }

@@ -59,7 +59,11 @@ pnpm topology stores                # entities, who reads and writes them, index
 
 A marker precedes the statement or function it describes. `call`, `send`, `external`, and `ignore`
 replace what the analysis derived for that statement. `allow` keeps it, and accepts one rule's
-findings inside the code it precedes, for a reason; an `allow` that accepts nothing is drift.
+findings inside the code it precedes, for a reason; an `allow` that accepts nothing is drift. `once`
+precedes a loop that runs its body once unless something fails, like a retry or a compare-and-swap
+that tries again on a conflict: the body costs once, with no `×n` and no `round-trips-in-loop`.
+Don't use it for pagination or batches, which do grow with the data, and not `ignore` for a retry:
+that would drop the call it retries.
 
 ```ts
 // @topology call AUTOMATIONS ingestEvent          (locus ID or alias, then endpoint)
@@ -69,6 +73,7 @@ findings inside the code it precedes, for a reason; an `allow` that accepts noth
 // @topology endpoint worker:rejot-backoffice-web warm   (before a top-level function)
 /** @topology budget hops=1 phases=2 */            (before an endpoint's function)
 /** @topology allow sequential-units-of-work <reason> */
+// @topology once tries again only when Auth fails for a moment   (before a loop)
 ```
 
 ## Reading findings

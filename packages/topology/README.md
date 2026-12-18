@@ -39,7 +39,8 @@ critical path: its hops, its database phases, and whether a loop makes them grow
 - **Externals**: systems outside, declared in the topology file with the npm packages of their SDKs
   and the hosts they serve. A call on an SDK's client that the code waits for, or a `fetch` to a
   host, is a round trip to the system; a `fetch` to a host no system declares is one to `http`.
-- **Markers**: `@topology` comments for boundaries the recognizers miss.
+- **Markers**: `@topology` comments for boundaries the recognizers miss, and for what the code
+  cannot say about itself, like a retry loop that normally runs once (`once`).
 
 The `topology` CLI loads a topology file and prints findings, endpoint trees, Mermaid diagrams, and
 store usage; `topology --help` lists the commands.
