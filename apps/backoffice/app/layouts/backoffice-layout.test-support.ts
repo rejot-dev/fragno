@@ -19,6 +19,7 @@ import type {
   Organization,
 } from "@/fragno/auth/contracts";
 import type { BackofficeScenarioContext } from "@/fragno/automation/scenario";
+import { forwardGitHubReturnToStartingOrigin } from "@/routes/backoffice/connections/github/return-origin.server";
 
 import { establishBackofficeAuthenticatedRequest } from "./backoffice-authenticated-request.server";
 import {
@@ -43,11 +44,13 @@ export function behindBackofficeLayout<TArgs extends BackofficeRouteHandlerArgs,
     let handled: { result: TResult } | null = null;
     // Tests call handlers with page URLs, never React Router's `.data` endpoints.
     const middlewareArgs = { ...args, url: new URL(args.request.url) };
-    await establishBackofficeAuthenticatedRequest(middlewareArgs, () =>
-      establishBackofficeShellRequest(middlewareArgs, async () => {
-        handled = { result: await handler(args) };
-        return new Response(null);
-      }),
+    await forwardGitHubReturnToStartingOrigin(middlewareArgs, () =>
+      establishBackofficeAuthenticatedRequest(middlewareArgs, () =>
+        establishBackofficeShellRequest(middlewareArgs, async () => {
+          handled = { result: await handler(args) };
+          return new Response(null);
+        }),
+      ),
     );
     if (!handled) {
       throw new Error("The Backoffice layout middleware did not run the route handler.");

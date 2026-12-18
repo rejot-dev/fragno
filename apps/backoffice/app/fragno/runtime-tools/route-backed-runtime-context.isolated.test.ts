@@ -55,6 +55,7 @@ const createRuntime = (): BackofficeRuntimeServices => {
     adapters: {} as BackofficeRuntimeServices["adapters"],
     config: {
       authEmailVerification: { enabled: false },
+      appOrigins: [],
       sandboxBackofficeBaseUrl: null,
       sandboxContainers: true,
       signUpAccessCodesRequired: true,

@@ -278,24 +278,29 @@ export function projectConnectorReturn(
   return plain?.[1] === undefined ? null : { segment: plain[1], returnTo: "integrations" };
 }
 
-/** Allows the Connector's returns: a connection's callback, either directly or under `connect/`. */
+/**
+ * Allows the Connector's returns: a connection's callback, either directly or under `connect/`, on
+ * any origin the app is served on, as a return goes back to the one its consent started on.
+ */
 export function isProjectConnectorReturnUriAllowed({
-  publicOrigin,
+  appOrigins,
   redirectUri,
   returnSegment,
 }: {
-  publicOrigin: string | undefined;
+  appOrigins: readonly string[];
   redirectUri: URL;
   returnSegment: (segment: string) => boolean;
 }): boolean {
   const callbackUri = new URL(redirectUri);
   callbackUri.pathname = redirectUri.pathname.replace(CONNECT_RETURN_PATH, "/oauth/callback/$1");
-  return isScopedPublicOAuthRedirectUriAllowed({
-    publicOrigin,
-    publicPrefix: PROJECT_CONNECTOR_PUBLIC_PREFIX,
-    redirectUri: callbackUri,
-    returnSegment,
-  });
+  return appOrigins.some((publicOrigin) =>
+    isScopedPublicOAuthRedirectUriAllowed({
+      publicOrigin,
+      publicPrefix: PROJECT_CONNECTOR_PUBLIC_PREFIX,
+      redirectUri: callbackUri,
+      returnSegment,
+    }),
+  );
 }
 
 /** Builds the externally reachable URL for one API webhook endpoint. */

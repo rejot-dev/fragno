@@ -14,6 +14,7 @@ import {
 import { completeGitHubInstallCallback, startGitHubSignIn } from "@/fragno/github-access";
 import { getBackofficeShellRequest } from "@/layouts/backoffice-shell-request.server";
 import { getGitHubWebhookRouterDurableObject } from "@/worker-runtime/durable-objects";
+import { requestAppOrigin } from "@/worker-runtime/request-app-origin.server";
 
 import { formatTimestamp } from "../formatting";
 import type { Route } from "./+types/configuration";
@@ -206,6 +207,7 @@ export async function loader({ request, context, url }: Route.LoaderArgs) {
         state: callbackState,
         installationId: callbackInstallationId,
         returnTo: requestUrl.pathname,
+        startedOn: requestAppOrigin(request, context),
       });
       // GitHub's sign-in shows whether the user reaches the installation before it is bound.
       return redirect(
@@ -307,6 +309,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
     const install = await githubWebhookRouterDo.commands.createInstallStatefulUrl(
       me.user.id,
       owner,
+      requestAppOrigin(request, context),
     );
     if (!install.ok) {
       console.error("Failed to create GitHub install stateful URL", {
@@ -337,6 +340,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
         owner,
         purpose: { kind: "choose" },
         returnTo,
+        startedOn: requestAppOrigin(request, context),
       });
       if (!signIn.ok) {
         return { ok: false, message: signIn.message } satisfies GitHubConfigurationActionData;

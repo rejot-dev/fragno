@@ -14,6 +14,7 @@ import type {
   InstallationClaimStateResolutionResult,
   StoreInstallationClaimCompletionInput,
   GitHubWebhookRouterSnapshot,
+  GitHubReturnState,
 } from "./github-webhook-router-object";
 
 export class GitHubWebhookRouter extends DurableObject<CloudflareEnv> {
@@ -49,8 +50,13 @@ export class GitHubWebhookRouter extends DurableObject<CloudflareEnv> {
   async createInstallStatefulUrl(
     userId: string,
     owner: GitHubInstallationOwner,
+    startedOn: string | null,
   ): Promise<CreateInstallUrlResult> {
-    return await this.#object.createInstallStatefulUrl(userId, owner);
+    return await this.#object.createInstallStatefulUrl(userId, owner, startedOn);
+  }
+
+  async returnStartedOn(input: GitHubReturnState): Promise<string | null> {
+    return await this.#object.returnStartedOn(input);
   }
 
   async requestRepositoryInstall(

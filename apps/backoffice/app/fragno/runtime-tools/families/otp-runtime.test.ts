@@ -45,6 +45,7 @@ describe("createOtpRuntime", () => {
       config: {
         docsPublicBaseUrl: "https://backoffice.example",
         authEmailVerification: { enabled: false },
+        appOrigins: [],
         sandboxBackofficeBaseUrl: null,
         sandboxContainers: true,
         signUpAccessCodesRequired: true,
@@ -94,6 +95,7 @@ describe("createOtpRuntime", () => {
       config: {
         docsPublicBaseUrl: "https://backoffice.example",
         authEmailVerification: { enabled: false },
+        appOrigins: [],
         sandboxBackofficeBaseUrl: null,
         sandboxContainers: true,
         signUpAccessCodesRequired: true,

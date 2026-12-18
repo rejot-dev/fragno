@@ -70,6 +70,7 @@ import {
   parseBackofficeScopePathSegment,
 } from "@leyway/api/v0/shared/scope";
 import type { AcceptedShare, Share, SharedContents } from "@leyway/api/v0/shares";
+import type { GitHubReturnState } from "workers/github-webhook-router-object";
 import type { GitHubWebhookRouter } from "workers/github-webhook-router.do";
 import type { GitHub } from "workers/github.do";
 import type { SqlQuery, SqlQueryCheck } from "workers/lib/backoffice-object-implementation";
@@ -1278,7 +1279,9 @@ export type GitHubWebhookRouterCommands = {
   createInstallStatefulUrl(
     userId: string,
     owner: GitHubInstallationOwner,
+    startedOn: string | null,
   ): Promise<AwaitedMethodReturn<GitHubWebhookRouter, "createInstallStatefulUrl">>;
+  returnStartedOn(input: GitHubReturnState): Promise<string | null>;
   requestRepositoryInstall(
     userId: string,
     owner: GitHubInstallationOwner,

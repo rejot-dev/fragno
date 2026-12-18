@@ -159,7 +159,7 @@ export class ProjectConnectorObject extends RpcTarget implements ProjectConnecto
           },
           allowedReturnUrls: (redirectUri) =>
             isProjectConnectorReturnUriAllowed({
-              publicOrigin: runtime.config.docsPublicBaseUrl,
+              appOrigins: runtime.config.appOrigins,
               redirectUri,
               // Every return names its connection, so the return confirms that one alone.
               returnSegment: isConnectorOAuthReturnSegment,

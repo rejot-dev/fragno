@@ -34,6 +34,7 @@ import {
   requireRouteScope,
   requireScopeSelection,
 } from "@/layouts/backoffice-shell-request.server";
+import { requestAppOrigin } from "@/worker-runtime/request-app-origin.server";
 
 import { assistantRequest } from "../agents/assistant-request";
 import { submitPiManagerPrompt } from "../agents/data";
@@ -515,11 +516,13 @@ export async function action({ request, context }: Route.ActionArgs) {
       return data({ error: "Choose a Connector account to sign in." }, { status: 400 });
     }
     // The provider returns the browser to this page, which then finds the account connected. A
-    // sign-in left open continues at its own link, and one that finished meanwhile is ready.
+    // sign-in left open continues at its own link, and one that finished meanwhile is ready. It
+    // returns to this origin, where the person is signed in, when the app is served on it; on
+    // another, such as a local tunnel's, it returns to the public origin.
     const progress = await integrations.setup({
       kind: "input",
       connectionId,
-      input: { start: true, returnTo: "connect" },
+      input: { start: true, returnTo: "connect", returnOrigin: requestAppOrigin(request, context) },
     });
     switch (progress.status) {
       case "needs-authorization":

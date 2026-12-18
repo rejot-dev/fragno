@@ -173,7 +173,7 @@ describe("scoped public fragment routes", () => {
     );
     const allowed = (uri: string) =>
       isProjectConnectorReturnUriAllowed({
-        publicOrigin: "https://backoffice.example",
+        appOrigins: ["https://backoffice.example", "https://app.backoffice.example"],
         redirectUri: new URL(uri),
         returnSegment: (segment) => segment === "n_work",
       });
@@ -182,6 +182,12 @@ describe("scoped public fragment routes", () => {
 
     assert(allowed(returnUri("integrations")));
     assert(allowed(returnUri("connect")));
+    // A consent started on another of the app's origins returns there.
+    assert(
+      allowed(
+        "https://app.backoffice.example/api/connector/user%3Aada/oauth/callback/connect/n_work",
+      ),
+    );
     assert(!allowed(`${oauthRedirectUri}/connect/n_other`));
     assert(!allowed(`${oauthRedirectUri}/connect/n_work/extra`));
     assert(!allowed(`${oauthRedirectUri}/wizard/n_work`));

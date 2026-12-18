@@ -58,6 +58,7 @@ function toolApi(taskId: string) {
 }
 const testRuntimeConfig: BackofficeRuntimeConfig = {
   authEmailVerification: { enabled: false },
+  appOrigins: [],
   sandboxBackofficeBaseUrl: null,
   sandboxContainers: true,
   signUpAccessCodesRequired: true,

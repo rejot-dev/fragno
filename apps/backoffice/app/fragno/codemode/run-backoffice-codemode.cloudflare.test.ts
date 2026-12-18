@@ -826,6 +826,7 @@ const createScopedMcpRuntimeServices = (
     webFetch: fetch,
     config: {
       authEmailVerification: { enabled: false },
+      appOrigins: [],
       sandboxBackofficeBaseUrl: null,
       sandboxContainers: true,
       signUpAccessCodesRequired: true,
