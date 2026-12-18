@@ -17,7 +17,10 @@ const SELECTED_SURFACE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   accent: SELECTED_SURFACE,
-  solid: SELECTED_SURFACE,
+  // An app's sign-in sets --bo-cta-* to its own colour (AppAuthLayout); elsewhere they are unset
+  // and solid is the raised surface like the others.
+  solid:
+    "border-[color:var(--bo-cta-bg,var(--bo-selected-border))] bg-[var(--bo-cta-bg,var(--bo-selected-bg))] text-[var(--bo-cta-fg,var(--bo-fg))] shadow-[var(--bo-selected-shadow)] hover:border-[color:var(--bo-cta-bg-hover,var(--bo-selected-border))] hover:bg-[var(--bo-cta-bg-hover,var(--bo-panel-2))]",
   secondary: SELECTED_SURFACE,
   // cn's tailwind-merge lets the later classes replace the surface's background and foreground.
   ghost: cn(SELECTED_SURFACE, "bg-transparent"),

@@ -460,6 +460,79 @@ export function SelectorMenuChoice({
   );
 }
 
+/**
+ * Choices of which exactly one is on, such as a composer's mode: screen readers hear the current
+ * one as checked, where SelectorMenuOption's current row is only marked current.
+ */
+export function SelectorMenuRadioGroup<TValue extends string>({
+  value,
+  onValueChange,
+  children,
+}: {
+  value: TValue;
+  onValueChange: (value: TValue) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Menu.RadioGroup
+      value={value}
+      // Every item's value is one of the TValues its parent passed in.
+      onValueChange={(next: unknown) => {
+        onValueChange(next as TValue);
+      }}
+      className="flex flex-col"
+    >
+      {children}
+    </Menu.RadioGroup>
+  );
+}
+
+/** One choice in a SelectorMenuRadioGroup, drawn like a choice, with a check while it is on. */
+export function SelectorMenuRadioChoice({
+  value,
+  label,
+  description,
+  disabled,
+}: {
+  value: string;
+  label: string;
+  description: string | null;
+  disabled: boolean;
+}) {
+  return (
+    <Menu.RadioItem
+      value={value}
+      label={label}
+      disabled={disabled}
+      className={cn(
+        OPTION_CLASS_NAME,
+        "cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-35 data-[highlighted]:bg-[var(--bo-panel-2)]",
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-space-025">
+        <span
+          className={cn(
+            POPUP_TEXT_CLASS_NAME,
+            "text-sm [font-weight:var(--selector-menu-label-weight)] text-[var(--bo-fg)]",
+          )}
+        >
+          {label}
+        </span>
+        {description === null ? null : (
+          <span className={cn(POPUP_TEXT_CLASS_NAME, "text-xs text-[var(--bo-muted-2)]")}>
+            {description}
+          </span>
+        )}
+      </span>
+      <span className="flex size-4 shrink-0 items-center justify-center">
+        <Menu.RadioItemIndicator>
+          <Icon name="check" className="size-4 text-[var(--bo-accent-text)]" />
+        </Menu.RadioItemIndicator>
+      </span>
+    </Menu.RadioItem>
+  );
+}
+
 function SelectorMenuRow({
   choose,
   tile,

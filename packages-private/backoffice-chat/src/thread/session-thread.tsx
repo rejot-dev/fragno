@@ -14,7 +14,7 @@ import {
 import {
   ChatComposer,
   ChatComposerActionMenu,
-  type ChatComposerActionOption,
+  type ChatComposerMode,
   ChatComposerButton,
   ChatComposerDictationButton,
   ChatComposerNotice,
@@ -91,10 +91,7 @@ export type ComposerAttachments = {
   sending: boolean;
 };
 
-function composerActionOptions(
-  readyForInput: boolean,
-  contextEmpty: boolean,
-): ChatComposerActionOption<ComposerAction | "clear">[] {
+function composerModes(readyForInput: boolean): ChatComposerMode<ComposerAction>[] {
   return [
     {
       value: "message",
@@ -107,13 +104,6 @@ function composerActionOptions(
       label: "Compact context",
       description: "Summarize durable history using the instructions above",
       disabled: !readyForInput,
-    },
-    {
-      value: "clear",
-      label: "Clear context",
-      description: "Start a new, empty context now; earlier messages stay in history",
-      // An empty active context, as right after a reset, has nothing to clear.
-      disabled: !readyForInput || contextEmpty,
     },
   ];
 }
@@ -266,15 +256,21 @@ function ComposerActionSplit({
       <ChatComposerActionMenu
         label="Choose composer action"
         heading="Composer action"
-        value={context.action}
-        options={composerActionOptions(readyForInput, context.usage.tokens === 0)}
-        onValueChange={(value) => {
-          if (value === "clear") {
-            void context.onClear();
-          } else {
-            context.onActionChange(value);
-          }
-        }}
+        mode={context.action}
+        modes={composerModes(readyForInput)}
+        onModeChange={context.onActionChange}
+        commands={[
+          {
+            id: "clear",
+            label: "Clear context",
+            description: "Start a new, empty context now; earlier messages stay in history",
+            // An empty active context, as right after a reset, has nothing to clear.
+            disabled: !readyForInput || context.usage.tokens === 0,
+            onSelect: () => {
+              void context.onClear();
+            },
+          },
+        ]}
       />
     </ChatComposerSplit>
   );

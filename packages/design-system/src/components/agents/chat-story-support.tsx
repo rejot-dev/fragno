@@ -7,7 +7,7 @@ import { ChatCodemodeStep } from "./chat-codemode-step";
 import {
   ChatComposer,
   ChatComposerActionMenu,
-  type ChatComposerActionOption,
+  type ChatComposerMode,
   ChatComposerButton,
   ChatComposerModel,
   ChatComposerNotice,
@@ -63,7 +63,7 @@ ${ANSWER}
 
 type ComposerAction = "message" | "compact";
 
-const COMPOSER_ACTIONS: ChatComposerActionOption<ComposerAction>[] = [
+const COMPOSER_MODES: ChatComposerMode<ComposerAction>[] = [
   {
     value: "message",
     label: "Send message",
@@ -260,9 +260,18 @@ function SampleComposerInput({ running }: { running: boolean }) {
               <ChatComposerActionMenu
                 label="Choose composer action"
                 heading="Composer action"
-                value={action}
-                options={COMPOSER_ACTIONS}
-                onValueChange={setAction}
+                mode={action}
+                modes={COMPOSER_MODES}
+                onModeChange={setAction}
+                commands={[
+                  {
+                    id: "clear",
+                    label: "Clear context",
+                    description: "Start a new, empty context now; earlier messages stay in history",
+                    disabled: false,
+                    onSelect: () => undefined,
+                  },
+                ]}
               />
             </ChatComposerSplit>
           )

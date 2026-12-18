@@ -278,7 +278,7 @@ function Sidebar({ destination }: { destination: AppPreviewDestination }) {
 
 const PREVIEW_MODELS = [{ value: "claude-opus-5-5", label: "Claude Opus 5.5" }] as const;
 const PREVIEW_EFFORTS = [{ value: "medium", label: "Medium" }] as const;
-const PREVIEW_COMPOSER_ACTIONS = [
+const PREVIEW_COMPOSER_MODES = [
   {
     value: "message",
     label: "Send message",
@@ -372,9 +372,10 @@ function AgentDrawer({ drawer, shaded }: { drawer: AppPreviewDrawer; shaded: boo
                         <ChatComposerActionMenu
                           label="Choose composer action"
                           heading="Composer action"
-                          value="message"
-                          options={PREVIEW_COMPOSER_ACTIONS}
-                          onValueChange={() => undefined}
+                          mode="message"
+                          modes={PREVIEW_COMPOSER_MODES}
+                          onModeChange={() => undefined}
+                          commands={[]}
                         />
                       </ChatComposerSplit>
                     </>

@@ -7,6 +7,8 @@ import {
   SelectorMenuChoice,
   SelectorMenuGroup,
   SelectorMenuPopup,
+  SelectorMenuRadioChoice,
+  SelectorMenuRadioGroup,
 } from "../controls/selector-menu";
 import { WorkingIndicator } from "../feedback/working-indicator";
 import { Icon } from "../icon";
@@ -239,30 +241,44 @@ export function ChatComposerSplit({ children }: { children: ReactNode }) {
   );
 }
 
-export type ChatComposerActionOption<TValue extends string> = {
-  value: TValue;
+/** A mode the composer's button can be in, such as sending a message or compacting context. */
+export type ChatComposerMode<TMode extends string> = {
+  value: TMode;
   label: string;
   description: string;
   disabled: boolean;
 };
 
+/** Something the menu does at once rather than a mode it sets, such as clearing the context. */
+export type ChatComposerCommand = {
+  id: string;
+  label: string;
+  description: string;
+  disabled: boolean;
+  onSelect: () => void;
+};
+
 /**
  * The second half of a ChatComposerSplit: switches what its button does. Its menu is the top bar's
- * selector menu, unfolding upward from the trigger.
+ * selector menu, unfolding upward from the trigger. Modes are radio choices, so screen readers hear
+ * which one is checked; commands follow them and act when chosen. Descriptions wrap rather than
+ * truncate, since a command such as clearing the context acts at once.
  */
-export function ChatComposerActionMenu<TValue extends string>({
+export function ChatComposerActionMenu<TMode extends string>({
   label,
   heading,
-  value,
-  options,
-  onValueChange,
+  mode,
+  modes,
+  onModeChange,
+  commands,
 }: {
   /** Names the trigger for screen readers and its tooltip. */
   label: string;
   heading: string;
-  value: TValue;
-  options: readonly ChatComposerActionOption<TValue>[];
-  onValueChange: (value: TValue) => void;
+  mode: TMode;
+  modes: readonly ChatComposerMode<TMode>[];
+  onModeChange: (mode: TMode) => void;
+  commands: readonly ChatComposerCommand[];
 }) {
   return (
     <SelectorMenu onOpenChange={null}>
@@ -275,20 +291,30 @@ export function ChatComposerActionMenu<TValue extends string>({
       >
         <Icon name="chevron-down" className="size-3.5" />
       </Menu.Trigger>
-      <SelectorMenuPopup side="top" align="end" height="content" width="content">
+      {/* Trigger width holds the popup to a readable minimum and wraps its text. */}
+      <SelectorMenuPopup side="top" align="end" height="content" width="trigger">
         <SelectorMenuGroup label={heading}>
-          {options.map((option) => (
+          <SelectorMenuRadioGroup value={mode} onValueChange={onModeChange}>
+            {modes.map((option) => (
+              <SelectorMenuRadioChoice
+                key={option.value}
+                value={option.value}
+                label={option.label}
+                description={option.description}
+                disabled={option.disabled}
+              />
+            ))}
+          </SelectorMenuRadioGroup>
+          {commands.map((command) => (
             <SelectorMenuChoice
-              key={option.value}
+              key={command.id}
               tile={null}
-              label={option.label}
-              description={option.description}
+              label={command.label}
+              description={command.description}
               badge={null}
-              current={option.value === value}
-              disabled={option.disabled}
-              onSelect={() => {
-                onValueChange(option.value);
-              }}
+              current={false}
+              disabled={command.disabled}
+              onSelect={command.onSelect}
             />
           ))}
         </SelectorMenuGroup>
