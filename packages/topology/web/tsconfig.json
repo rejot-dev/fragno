@@ -1,0 +1,10 @@
+{
+  "extends": "@fragno-private/typescript-config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // The design system's sources are type-checked by their consumers, under its settings.
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "vite.config.ts"]
+}
