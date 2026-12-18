@@ -16,6 +16,7 @@ import { buildAccessCodeSignUpUrl } from "@/fragno/access-codes/access-code";
 import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
 
 import type { Route } from "./+types/access-code-redemptions";
+import { accessCodeSignUpOrigin } from "./access-code-sign-up-origin.server";
 import { ACCESS_CODE_STATUS_DISPLAY, formatAccessCodeDate } from "./access-codes-shared";
 
 const REDEMPTIONS_PAGE_SIZE = 50;
@@ -43,8 +44,10 @@ export async function loader({ context, params, url }: Route.LoaderArgs) {
   }
   return {
     ...listing,
-    // This page is served from the origin people sign up at.
-    signUpUrl: buildAccessCodeSignUpUrl(url.origin, listing.accessCode.code),
+    signUpUrl: buildAccessCodeSignUpUrl(
+      accessCodeSignUpOrigin(context, url),
+      listing.accessCode.code,
+    ),
   };
 }
 

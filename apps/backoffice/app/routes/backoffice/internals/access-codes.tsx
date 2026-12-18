@@ -26,6 +26,7 @@ import {
 import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
 
 import type { Route } from "./+types/access-codes";
+import { accessCodeSignUpOrigin } from "./access-code-sign-up-origin.server";
 import { ACCESS_CODE_STATUS_DISPLAY, formatAccessCodeDate } from "./access-codes-shared";
 
 const ACCESS_CODES_PAGE_SIZE = 50;
@@ -75,8 +76,7 @@ export async function loader({ context, url }: Route.LoaderArgs) {
   if (!listing.ok) {
     throw new Response("Invalid access codes cursor.", { status: 400 });
   }
-  // This page is served from the origin people sign up at.
-  return { ...listing.page, signUpOrigin: url.origin };
+  return { ...listing.page, signUpOrigin: accessCodeSignUpOrigin(context, url) };
 }
 
 export async function action({ request, context, url }: Route.ActionArgs) {
@@ -116,7 +116,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
   return {
     state: "created",
     label: created.accessCode.label,
-    url: buildAccessCodeSignUpUrl(url.origin, created.accessCode.code),
+    url: buildAccessCodeSignUpUrl(accessCodeSignUpOrigin(context, url), created.accessCode.code),
   } satisfies AccessCodesActionData;
 }
 

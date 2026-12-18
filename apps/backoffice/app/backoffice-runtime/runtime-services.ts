@@ -191,19 +191,20 @@ const parsePublicHttpUrl = (name: string, value: string | undefined): string => 
  * BACKOFFICE_APP_ORIGINS lists, comma-separated. Each listed one is an origin alone, such as https://app.leyway.com.
  */
 /** BACKOFFICE_APP_URL, or else the public base URL, as links to the app start at it. */
-export const parseAppBaseUrl = (input: {
+function parseAppBaseUrl(input: {
   appUrl: string | undefined;
   publicBaseUrl: string | undefined;
-}): string | null =>
-  input.appUrl?.trim()
+}): string | null {
+  return input.appUrl?.trim()
     ? parsePublicHttpUrl("BACKOFFICE_APP_URL", input.appUrl)
     : input.publicBaseUrl?.trim() || null;
+}
 
-export const parseAppOrigins = (input: {
+function parseAppOrigins(input: {
   appOrigins: string | undefined;
   publicBaseUrl: string | undefined;
   appBaseUrl: string | null;
-}): readonly string[] => {
+}): readonly string[] {
   const listed = (input.appOrigins ?? "")
     .split(",")
     .map((value) => value.trim())
@@ -228,7 +229,7 @@ export const parseAppOrigins = (input: {
     },
   );
   return [...new Set([...baseOrigins, ...listed])];
-};
+}
 
 /** Empty means the deployment gives no one email addresses. */
 export const parseMailboxDomain = (value: string | undefined): string | null =>

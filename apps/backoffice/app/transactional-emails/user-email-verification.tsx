@@ -13,20 +13,21 @@ type UserEmailVerificationEmailProps = {
   email: string;
   verificationUrl: string;
   expiresInHours: number;
-  publicBaseUrl: string;
+  /** Leyway's site, which the logo links to. */
+  homeUrl: string;
 };
 
 // The default export is what `pnpm email:dev` previews.
 export default function UserEmailVerificationEmail({
   verificationUrl,
   expiresInHours,
-  publicBaseUrl,
+  homeUrl,
 }: UserEmailVerificationEmailProps) {
   return (
     <TransactionalEmail
       preview="Confirm this email address before signing in."
       heading="Verify your email"
-      brand={{ kind: "backoffice", homeUrl: publicBaseUrl }}
+      brand={{ kind: "backoffice", homeUrl }}
       reason="You received this email because this address was used to create a Leyway account. If that was not you, you can ignore it."
     >
       <EmailParagraph>Confirm this email address before signing in.</EmailParagraph>
@@ -43,7 +44,7 @@ UserEmailVerificationEmail.PreviewProps = {
   verificationUrl:
     "https://backoffice.example/backoffice/verify-email?userId=user_123&code=ABC12345",
   expiresInHours: 48,
-  publicBaseUrl: "https://backoffice.example",
+  homeUrl: "https://backoffice.example",
 } satisfies UserEmailVerificationEmailProps;
 
 export async function buildUserEmailVerificationEmail(
