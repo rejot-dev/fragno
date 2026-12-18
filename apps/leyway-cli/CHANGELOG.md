@@ -1,5 +1,18 @@
 # leyway
 
+## 0.1.2
+
+### Patch Changes
+
+- 42390d2: feat: `leyway docs` lists the pages of the Leyway docs and `leyway docs <page>` prints
+  one as markdown, in English or with `--lang nl` in Dutch, without signing in. The client reads
+  them with `listBackofficeDocs` and `fetchBackofficeDocsPage`.
+- Updated dependencies [d041ec7]
+- Updated dependencies [42390d2]
+- Updated dependencies [376247c]
+  - @fragno-dev/db@0.5.2
+  - @leyway/client@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

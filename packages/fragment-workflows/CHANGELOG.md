@@ -1,5 +1,34 @@
 # @fragno-dev/workflows
 
+## 0.1.2
+
+### Patch Changes
+
+- daeb54e: fix: the client is built from the server's routes, so its schemas and error codes match
+  them
+- 5e0e540: fix: `createBatch` validates its workflow and remote workflow name whatever the batch
+  holds, and throws `WorkflowNotFoundError` for an unknown workflow
+- 9861d8d: feat: add `expireRunSteps` and `lastRunFinishedBefore`, which delete the step history of
+  runs that finished in a range, keeping the runs and recording when in `stepsExpiredAt`; a failed
+  step of such a run can't be retried
+- f9cd5b0: feat: add the `prepareCreationParams` config option, which prepares the params of runs
+  the routes create and commits service calls with them
+- 5e0e540: feat: add `WorkflowServiceError`, which every service error extends, and the
+  `getInstance` service; routes answer service errors by their code and propagate any other error
+- af683f4: feat: `checkpoint: "step"` workflows commit finished steps in place and keep running in
+  the same tick, instead of replaying in a new tick for every step.
+- af683f4: feat!: any tick resumes every wait due by its time, a tick with nothing to do skips the
+  workflow code, ticks of one run take turns in a process, and a restarted run no longer waits for
+  the run it replaced. Migrate: `waiting` now means only the instance's waits move it on, and an
+  instance that continues in a new tick is `active`; `onWorkflowEnqueued` payloads name only their
+  instance and carry `runnerVersion: 2`.
+- af683f4: fix: sleeps, event timeouts, and retry delays count from when the step started waiting; a
+  late tick settles a race by the earliest deadline; a failed dispatcher notification after a commit
+  fails the tick's hook, not its workflow; and a step's `tx` refuses work once the step settled.
+- Updated dependencies [d041ec7]
+  - @fragno-dev/db@0.5.2
+  - @fragno-dev/lofi@0.1.2
+
 ## 0.1.1
 
 ### Patch Changes

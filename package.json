@@ -71,7 +71,7 @@
     "tsdown": "^0.22.14",
     "tsrs": "0.25.0-ts7.1.0-beta",
     "tsx": "^4.23.16",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:",
     "typescript-7": "catalog:",
     "vitest": "catalog:"

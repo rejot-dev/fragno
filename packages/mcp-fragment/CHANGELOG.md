@@ -1,5 +1,15 @@
 # @fragno-dev/mcp-fragment
 
+## 0.1.2
+
+### Patch Changes
+
+- 16ed634: feat: `onConnectionReadinessChanged` and `onServerReadinessChanged` also fire when a
+  write changes the connection's or server's name or auth mode, so consumers that show readiness
+  with them stay current.
+- Updated dependencies [d041ec7]
+  - @fragno-dev/db@0.5.2
+
 ## 0.1.1
 
 ### Patch Changes
