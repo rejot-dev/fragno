@@ -128,6 +128,7 @@ export async function extractWithOpenAI({
 
   let response: Response;
   try {
+    // @topology external llm responses
     response = await fetch(`${model.baseUrl}/responses`, {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },

@@ -139,6 +139,7 @@ export class BlobsObject implements BlobsCommands {
     if (upload.type !== "json" || !isSuccessStatus(upload.status)) {
       throw new Error(`Blob ${key} could not be uploaded: ${JSON.stringify(upload)}`);
     }
+    // @topology external r2 put
     const put = await storageFetch(upload.data.url, {
       method: "PUT",
       headers: upload.data.headers,

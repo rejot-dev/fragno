@@ -432,6 +432,7 @@ export class AppInstallationsObject
       let status: number;
       let text: string | null;
       try {
+        // @topology external installed-apps actions
         const response = await this.#fetch(actions.endpointUrl, {
           method: "POST",
           headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
