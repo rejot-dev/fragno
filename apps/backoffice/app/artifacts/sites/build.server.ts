@@ -316,6 +316,7 @@ async function publishSiteBuild(
   sitePath: string,
   served: SitePointer["served"],
 ): Promise<{ kind: "built" } | { kind: "failed"; message: string }> {
+  // @topology once publishes again only when another build changed the pointer first
   for (let attempt = 0; attempt < PUBLISH_ATTEMPTS; attempt += 1) {
     const current = await store.readPointer();
     const now = Date.now();

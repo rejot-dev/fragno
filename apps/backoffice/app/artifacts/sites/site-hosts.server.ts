@@ -104,6 +104,7 @@ export function siteHosts(access: BlobsR2Access): SiteHosts {
       if (claimed !== null) {
         return keep(claimedHosts, key, claimed);
       }
+      // @topology once draws again only when another scope holds the drawn host
       for (let draw = 0; draw < MAX_HOST_DRAWS; draw++) {
         const host = generateRandomWords();
         if ((await create(hosts, `${host}.json`, { version: 1, scope: segment })) === "taken") {
