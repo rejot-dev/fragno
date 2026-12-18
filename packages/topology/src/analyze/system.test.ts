@@ -710,8 +710,28 @@ describe("markers", () => {
 
     assert(endpoint(report, "durable-object:Orders marked").metrics.hops === 1);
     expect(rules(report)).toContain(
-      "error marker: Unknown marker `teleport`; use call, send, external, ignore, endpoint, budget, or allow.",
+      "error marker: Unknown marker `teleport`; use call, send, external, ignore, endpoint, budget, allow, or once.",
     );
+  });
+
+  test("a loop marked once, like a retry, costs its body once", () => {
+    const report = analyze({
+      "src/orders.ts": ORDERS.replace(
+        "    for (const item of items) {",
+        "    // @topology once retries a reservation only when Stock fails for a moment\n    for (const item of items) {",
+      ).replace(
+        "  async status(cached: boolean) {",
+        "  async status(cached: boolean) {\n    // @topology once not a loop\n    void cached;",
+      ),
+    });
+
+    expect(endpoint(report, "durable-object:Orders place").metrics).toMatchObject({
+      hops: 1,
+      unbounded: false,
+    });
+    expect(rules(report).filter((rule) => rule.includes("loop"))).toEqual([
+      "error marker: `@topology once not a loop` must precede a `for`, `while`, or `do` loop.",
+    ]);
   });
 
   test("ignore an if, and still follow one whose marker leaves its code alone", () => {

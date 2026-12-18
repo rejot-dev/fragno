@@ -1350,7 +1350,12 @@ export class Interpreter {
         if (update) {
           this.#evaluate(update, loopScope, frame, bodyOut);
         }
-        out.push(loop("sequential", seq(bodyOut), this.#site(statement, scope)));
+        // A loop marked `once`, like a retry, runs its body once unless something fails.
+        out.push(
+          this.#markers.get(statement)?.kind === "once"
+            ? seq(bodyOut)
+            : loop("sequential", seq(bodyOut), this.#site(statement, scope)),
+        );
         return "normal";
       }
       case "TryStatement":
@@ -2030,6 +2035,7 @@ export class Interpreter {
       case "budget":
       case "endpoint":
       case "ignore":
+      case "once":
       case "invalid":
         break;
     }

@@ -74,6 +74,15 @@ const BUILTIN_CHANNELS: Record<string, ChannelDeclaration> = {
   },
 };
 
+/** Statements a `once` marker may precede. */
+const LOOP_STATEMENTS = new Set([
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+]);
+
 /**
  * Evaluates the code a topology describes and checks it. `topologyFile` is the file that defines
  * it: paths in the definition are relative to its directory, the analyzed root.
@@ -542,6 +551,11 @@ function applyMarkers(
         });
         break;
       }
+      case "once":
+        if (!LOOP_STATEMENTS.has(marker.node.type)) {
+          error(marker, `\`${marker.text}\` must precede a \`for\`, \`while\`, or \`do\` loop.`);
+        }
+        break;
       case "allow":
       case "budget":
       case "ignore":
