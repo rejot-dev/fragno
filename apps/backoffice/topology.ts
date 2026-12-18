@@ -68,6 +68,59 @@ export default defineTopology({
       description: "A Backoffice tab, with its Lofi SQLite replicas.",
     },
   },
+  descriptions: {
+    "worker:rejot-backoffice-web":
+      "Serves Backoffice: its pages, form submissions, and API routes. Holds no data; it asks the Durable Objects.",
+    "worker:rejot-backoffice":
+      "Hosts Backoffice's Durable Objects (`workers/objects.ts`); requests reach them through the web Worker.",
+    "worker:cf-sandbox-bridge":
+      "Compiles and runs codemode programs and site Workers in sandboxes, apart from Backoffice.",
+    "durable-object:Auth":
+      "Who people are and what they may do: Better Auth's users, sessions, organizations, and OAuth clients. One for the system.",
+    "durable-object:Automations":
+      "A scope's automations: projects, files' workflows, runs, events, shares, and connections. Browsers replicate it through Lofi.",
+    "durable-object:Upload":
+      "A scope's files, the workspace, in the object's own database. Browsers replicate the file list.",
+    "durable-object:Blobs":
+      "Records a scope's blobs, whose bytes live in R2 and move through presigned URLs.",
+    "durable-object:Codemode":
+      "Runs a scope's codemode programs and workflow ticks through the sandbox bridge, recording each run and its tool calls; builds sites.",
+    "durable-object:Pi": "One agent: its conversation, turns, and view socket.",
+    "durable-object:PiManager":
+      "A scope's agents: their definitions, queues, and permissions; makes and records the scope's model calls.",
+    "durable-object:Billing":
+      "An owner's usage ledger: what AI and transcription cost, by allocation, against its limits.",
+    "durable-object:Apps":
+      "The registry of apps that can be installed, and their actions. One for the system.",
+    "durable-object:AppInstallations":
+      "The apps installed in an organization or user's scopes, the actions they were granted, and member consent.",
+    "durable-object:Overrides":
+      "The overrides of the scopes a root owner owns, or the system's own.",
+    "durable-object:Marketplace": "Marketplace listings, their versions, and package publishing.",
+    "durable-object:Presence":
+      "Who in an organization or user's scopes was active in the last minutes.",
+    "durable-object:Api":
+      "A scope's connections to other APIs, their OAuth, and the webhook endpoints and deliveries they send.",
+    "durable-object:Mcp": "A scope's MCP servers, their OAuth, and their readiness.",
+    "durable-object:ProjectConnectorDurableObject":
+      "A scope's accounts on providers reached through OOMOL's connector, and their actions.",
+    "durable-object:GitHub":
+      "An organization or user's GitHub installations, linked repositories, and webhook deliveries.",
+    "durable-object:GitHubWebhookRouter":
+      "Routes GitHub's webhooks and returns to the owner that installed the app. One for the system.",
+    "durable-object:Telegram": "A scope's Telegram bot: its chats, messages, and commands.",
+    "durable-object:Resend": "A scope's email through Resend: mailboxes, sent and received email.",
+    "durable-object:Otp": "One-time codes: email verification, identity claims, and access codes.",
+    "durable-object:Cloudflare":
+      "Deploys apps' Workers and runs Browser Run sessions through Cloudflare's API. One for the system.",
+    "durable-object:SandboxManager":
+      "A scope's sandboxes: which run, and the commands sent to them.",
+    "durable-object:Sandbox": "One sandbox container, which the sandbox manager drives.",
+    "durable-object:SiteReplica":
+      "A copy of a scope's Automations data that its sites read with SQL, following Automations' outbox.",
+    "durable-object:SiteRequests":
+      "The requests a scope's sites handle and what they logged, and the requests agents send them.",
+  },
   channels: {
     "lofi.outbox": {
       mode: "push",

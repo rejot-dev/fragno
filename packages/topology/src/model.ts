@@ -40,6 +40,8 @@ export type ReplicaDeclaration = {
 /** The entities of a store and the indexes each can be read through. */
 export type StoreDeclaration = {
   entities: ReadonlyMap<string, EntityDeclaration>;
+  /** Where the code declares it, like a schema's definition. */
+  declaredAt: Site;
 };
 
 export type EntityDeclaration = {

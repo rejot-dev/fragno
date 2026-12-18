@@ -1,4 +1,5 @@
 import { cn } from "@leyway/design-system/cn";
+import { CopyButton } from "@leyway/design-system/controls/copy-button";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -22,6 +23,28 @@ export function SiteLink({ site }: { site: Site }) {
     >
       {site.file}:{site.line}
     </a>
+  );
+}
+
+/**
+ * Copies a prompt for an agent to investigate a finding or a hotspot. The server writes it, from
+ * the analysis the page shows.
+ */
+export function CopyPromptButton({ subject, id }: { subject: "finding" | "hotspot"; id: number }) {
+  const { version } = useReport();
+  return (
+    <CopyButton
+      label="Copy a prompt that asks an agent to check this and propose a fix"
+      text="Copy prompt"
+      value={async () => {
+        const response = await fetch(`/api/prompt?version=${version}&${subject}=${id}`);
+        const body = await response.text();
+        if (!response.ok) {
+          throw new Error(body);
+        }
+        return body;
+      }}
+    />
   );
 }
 

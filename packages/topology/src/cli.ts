@@ -86,7 +86,7 @@ export async function run(argv: readonly string[]): Promise<number> {
   }
 
   const loaded = await loadTopology(configPath);
-  const report = analyzeTopology(loaded.definition, loaded.root);
+  const report = analyzeTopology(loaded.definition, loaded.file);
   const matching = filterEndpoints(report, filter);
   const limit = values.limit ? Number(values.limit) : null;
 
@@ -157,7 +157,7 @@ async function loadTopology(configPath: string): Promise<LoadedTopology> {
   const loaded = (await tsImport(pathToFileURL(configPath).href, import.meta.url)) as {
     default: TopologyDefinition;
   };
-  return { definition: loaded.default, root: dirname(configPath), files: localImports(configPath) };
+  return { definition: loaded.default, file: configPath, files: localImports(configPath) };
 }
 
 /** A module and the modules it imports by relative path, transitively. */
@@ -185,6 +185,11 @@ function localImports(entry: string): string[] {
 function filterEndpoints(report: Report, filter: string | undefined): readonly AnalyzedEndpoint[] {
   if (!filter) {
     return report.endpoints;
+  }
+  // An endpoint's whole ID names it alone, though it is the start of others' IDs too.
+  const exact = report.endpoints.filter((endpoint) => endpoint.id === filter);
+  if (exact.length > 0) {
+    return exact;
   }
   if (filter.includes("*")) {
     const pattern = globToRegExp(filter);

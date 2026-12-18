@@ -89,12 +89,13 @@ async function startShop(): Promise<{ root: string; explorer: RunningExplorer }>
         tsconfig: "tsconfig.json",
         recognizers: [cloudflare({ workers: ["wrangler.jsonc"] })],
         loci: {},
+        descriptions: {},
         channels: {},
         externals: {},
         replicas: [],
         budgets: {},
       },
-      root,
+      file: join(root, "topology.ts"),
       files: [],
     }),
     host: "127.0.0.1",
@@ -171,6 +172,36 @@ describe("exploring a system", () => {
 
     const page = await fetch(`${explorer.url}/endpoint?id=x`);
     expect(await page.text()).toContain("<title>Topology</title>");
+  });
+
+  test("writes prompts for agents about findings and hotspots of the analysis shown", async () => {
+    const { explorer } = await startShop();
+    const report = await getJson<ExplorerReport>(explorer, "/api/report");
+    const prompt = async (query: string) => {
+      const response = await fetch(`${explorer.url}/api/prompt?${query}`);
+      return { status: response.status, text: await response.text() };
+    };
+
+    const loop = report.findings.find((finding) => finding.rule === "round-trips-in-loop");
+    assert(loop, "Orders' loop over Stock is no finding.");
+    const finding = await prompt(`version=${report.version}&finding=${loop.id}`);
+    assert(finding.status === 200);
+    expect(finding.text).toContain(
+      "Round trips in a loop (warning, rule `round-trips-in-loop`): A sequential loop makes 1 hop, 0 phases for each element.",
+    );
+    expect(finding.text).toContain("At src/orders.ts:6.");
+    expect(finding.text).toContain("pnpm exec topology check --rule round-trips-in-loop");
+
+    const hotspot = await prompt(`version=${report.version}&hotspot=0`);
+    assert(hotspot.status === 200);
+    expect(hotspot.text).toContain(
+      "a call from `durable-object:Orders` to `durable-object:Stock reserve` is on the critical path of 2 endpoints. It costs 1 hop and 0 phases, and a loop repeats it on some of them.",
+    );
+
+    // Findings are numbered per analysis: a prompt for an older one's would be about another.
+    expect(await prompt(`version=${report.version + 1}&finding=${loop.id}`)).toMatchObject({
+      status: 409,
+    });
   });
 
   test("analyzes again when the code changes", async () => {

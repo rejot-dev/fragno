@@ -123,9 +123,12 @@ export function cloudflare(options: CloudflareOptions): Recognizer {
           continue;
         }
         const locus = `worker:${config.name}`;
-        context.declareLocus(locus, { ...WORKER, description: `The \`${config.name}\` Worker.` }, [
-          config.name,
-        ]);
+        context.declareLocus(
+          locus,
+          { ...WORKER, description: `The \`${config.name}\` Worker.` },
+          [config.name],
+          context.jsoncSite(path, ["name"]),
+        );
         if (config.main) {
           workers.push({
             locus,
@@ -134,12 +137,13 @@ export function cloudflare(options: CloudflareOptions): Recognizer {
         }
       }
       for (const { path, config } of configs) {
-        for (const binding of config.durable_objects?.bindings ?? []) {
+        for (const [index, binding] of (config.durable_objects?.bindings ?? []).entries()) {
           const locus = `durable-object:${binding.class_name}`;
           context.declareLocus(
             locus,
             { ...ACTOR, description: `The \`${binding.class_name}\` Durable Object.` },
             [binding.name],
+            context.jsoncSite(path, ["durable_objects", "bindings", index]),
           );
           bindings.set(binding.name, { kind: "durable-object", locus });
           const host = binding.script_name
@@ -156,12 +160,13 @@ export function cloudflare(options: CloudflareOptions): Recognizer {
             });
           }
         }
-        for (const service of config.services ?? []) {
+        for (const [index, service] of (config.services ?? []).entries()) {
           const locus = `worker:${service.service}`;
           context.declareLocus(
             locus,
             { ...WORKER, description: `The \`${service.service}\` Worker.` },
             [service.service],
+            context.jsoncSite(path, ["services", index]),
           );
           bindings.set(service.binding, { kind: "service", locus });
         }
@@ -313,6 +318,7 @@ function declareHandler(
     body: context.lazy(() => context.summarize(method, [], thisValue)),
     functionNode: method.kind === "function" ? method.node : null,
     route: null,
+    group: null,
   });
 }
 
