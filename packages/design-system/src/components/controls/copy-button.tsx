@@ -9,14 +9,15 @@ const CONFIRMATION_MS = 1_500;
  * A button that copies `value`, and briefly confirms it did. `label` names it to assistive
  * technology and in its tooltip. It shows only its icon unless given `text`, as when it sits beside
  * another copy button and the reader must tell them apart; `text` may be shorter than `label` where
- * space is tight. A function `value` is built on click, for text that is costly to build.
+ * space is tight. A function `value` is built on click, for text that is costly to build, or
+ * fetched: a promise is copied once it resolves, and copies nothing if it rejects.
  */
 export function CopyButton({
   value,
   label,
   text,
 }: {
-  value: string | (() => string);
+  value: string | (() => string | Promise<string>);
   label: string;
   text: ReactNode;
 }) {
@@ -40,8 +41,18 @@ export function CopyButton({
       aria-label={copied ? "Copied" : label}
       title={copied ? "Copied" : label}
       onClick={() => {
-        navigator.clipboard
-          .writeText(typeof value === "function" ? value() : value)
+        const built = typeof value === "function" ? value() : value;
+        // Browsers allow writing only within the click, so text still on its way is written as a
+        // ClipboardItem, which takes it once it arrives.
+        const written =
+          typeof built === "string"
+            ? navigator.clipboard.writeText(built)
+            : navigator.clipboard.write([
+                new ClipboardItem({
+                  "text/plain": built.then((text) => new Blob([text], { type: "text/plain" })),
+                }),
+              ]);
+        written
           .then(() => {
             setCopied(true);
           })
