@@ -1,5 +1,12 @@
 # @fragno-dev/blobs
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [d041ec7]
+  - @fragno-dev/db@0.5.2
+
 ## 0.0.2
 
 ### Patch Changes

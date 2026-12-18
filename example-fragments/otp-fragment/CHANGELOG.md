@@ -1,5 +1,12 @@
 # @fragno-dev/otp-fragment
 
+## 0.0.13
+
+### Patch Changes
+
+- Updated dependencies [d041ec7]
+  - @fragno-dev/db@0.5.2
+
 ## 0.0.12
 
 ### Patch Changes
