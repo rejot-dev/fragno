@@ -1,0 +1,81 @@
+{
+  "name": "@fragno-dev/topology",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Statically map a system's loci, stores, and channels, and check its round trips.",
+  "homepage": "https://fragno.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rejot-dev/fragno.git",
+    "directory": "packages/topology"
+  },
+  "bin": {
+    "topology": "./bin/run.js"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/topology.d.ts",
+      "default": "./dist/topology.js"
+    },
+    "./recognizers/cloudflare": {
+      "types": "./dist/recognizers/cloudflare.d.ts",
+      "default": "./dist/recognizers/cloudflare.js"
+    },
+    "./recognizers/fragno": {
+      "types": "./dist/recognizers/fragno.d.ts",
+      "default": "./dist/recognizers/fragno.js"
+    },
+    "./recognizers/react-router": {
+      "types": "./dist/recognizers/react-router.d.ts",
+      "default": "./dist/recognizers/react-router.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown && vite build --config web/vite.config.ts",
+    "build:watch": "tsdown --watch",
+    "types:check": "tsc --noEmit && tsc --noEmit -p web",
+    "test": "vitest run",
+    "test:watch": "vitest --watch",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix",
+    "dev:web": "vite --config web/vite.config.ts"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "oxc-parser": "^0.146.0",
+    "oxc-resolver": "^11.21.2",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@fragno-private/typescript-config": "workspace:*",
+    "@fragno-private/vitest-config": "workspace:*",
+    "@leyway/design-system": "workspace:*",
+    "@tailwindcss/vite": "^4.3.0",
+    "@types/node": "^22.19.7",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.0.2",
+    "@xyflow/react": "^13.1.0",
+    "elkjs": "^0.12.2",
+    "mermaid": "^11.15.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "^8.2.0",
+    "tailwindcss": "^4.3.0",
+    "tsdown": "^0.22.4",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

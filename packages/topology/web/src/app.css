@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "@leyway/design-system/theme.css";
+@import "@leyway/design-system/components.css";
+@import "@xyflow/react/dist/style.css";
+
+@source "./";
+
+body[data-backoffice-root] {
+  min-height: 100vh;
+  background: var(--bo-bg);
+  color: var(--bo-fg);
+}
+
+/* React Flow draws on its own surface; these give it the page's colors in both appearances. */
+.react-flow {
+  --xy-background-color: var(--bo-bg);
+  --xy-edge-stroke: var(--bo-muted-2);
+  --xy-edge-label-background-color: var(--bo-panel);
+  --xy-edge-label-color: var(--bo-muted);
+  --xy-controls-button-background-color: var(--bo-panel);
+  --xy-controls-button-color: var(--bo-fg);
+  --xy-controls-button-border-color: var(--bo-border);
+  --xy-node-border-radius: 6px;
+}
+
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
