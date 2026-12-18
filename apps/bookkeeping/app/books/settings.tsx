@@ -259,16 +259,9 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
                           </span>
                         )}
                       </span>
-                      <span
-                        className="bo-status-tone inline-flex items-center gap-space-050 text-xs text-[var(--bo-muted)]"
-                        data-tone={status.tone}
-                      >
-                        <span
-                          className="bo-status-light-dot size-1.5 text-[var(--bo-status-color)]"
-                          aria-hidden="true"
-                        />
+                      <BackofficeStatusLight tone={status.tone}>
                         {status.label}
-                      </span>
+                      </BackofficeStatusLight>
                       {canSetUp ? (
                         <span className="ml-auto flex">
                           {TRANSITIONS[period.status].map(({ transition, label }) => (
@@ -363,7 +356,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
                     {dimension.values.length === 0
                       ? "No values yet"
                       : dimension.values.map((value) => (
-                          <BackofficeStatusLight key={value.id} tone="info" dot={false}>
+                          <BackofficeStatusLight key={value.id} tone="info" icon={false}>
                             {value.code} · {value.name}
                           </BackofficeStatusLight>
                         ))}
@@ -431,7 +424,7 @@ export default function SettingsPage({ actionData }: Route.ComponentProps) {
                 </span>,
                 String(currency.minorUnitDigits),
                 currency.code === books.functionalCurrency ? (
-                  <BackofficeStatusLight key="functional" tone="info" dot={false}>
+                  <BackofficeStatusLight key="functional" tone="info" icon={false}>
                     Books kept in it
                   </BackofficeStatusLight>
                 ) : (

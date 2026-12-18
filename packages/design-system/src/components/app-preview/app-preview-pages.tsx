@@ -138,7 +138,7 @@ function AttentionRow({
           detail={item.error}
           trailing={
             <>
-              <BackofficeStatusLight tone="failed" dot={false}>
+              <BackofficeStatusLight tone="failed" icon={false}>
                 {item.erroredRuns} errored {item.erroredRuns === 1 ? "run" : "runs"}
               </BackofficeStatusLight>
               <RowTime time={formatRelativeTime(item.updatedAt, now)} />

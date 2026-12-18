@@ -1,6 +1,10 @@
 import { cn } from "../../cn";
 
-/** A word-sized bar series for trends inside tables and lists; empty slots keep a baseline tick. */
+/**
+ * A word-sized bar series for trends inside tables and lists; empty slots keep a baseline tick.
+ * A neutral grey, the ink faded, so a trend beside a row stays quiet next to the row's status
+ * marks; the muted text colours lean blue.
+ */
 export function SparkBars({
   values,
   ariaLabel,
@@ -24,7 +28,9 @@ export function SparkBars({
           style={{ height: value === 0 ? "1px" : `${Math.max(15, (value / max) * 100)}%` }}
           className={cn(
             "w-[3px] shrink-0",
-            value === 0 ? "bg-[var(--bo-border)]" : "bg-[var(--bo-blue-2)]",
+            value === 0
+              ? "bg-[var(--bo-border)]"
+              : "bg-[color-mix(in_srgb,var(--bo-fg)_30%,transparent)]",
           )}
         />
       ))}

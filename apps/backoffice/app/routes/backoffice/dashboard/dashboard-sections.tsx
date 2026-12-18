@@ -176,7 +176,7 @@ function AttentionRow({
           detail={item.error ?? "Errored"}
           trailing={
             <>
-              <BackofficeStatusLight tone="failed" dot={false}>
+              <BackofficeStatusLight tone="failed" icon={false}>
                 {item.erroredRuns} errored {item.erroredRuns === 1 ? "run" : "runs"}
               </BackofficeStatusLight>
               <RowTime time={formatRelativeTime(item.latestRun.updatedAt, now)} />
@@ -464,7 +464,7 @@ function AgentsPanel({
               trailing={
                 <>
                   {queue ? (
-                    <BackofficeStatusLight tone={queue.tone} dot={false} role="status">
+                    <BackofficeStatusLight tone={queue.tone} icon={false} role="status">
                       {queue.label}
                     </BackofficeStatusLight>
                   ) : null}

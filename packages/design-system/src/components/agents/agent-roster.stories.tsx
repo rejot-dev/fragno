@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { BackofficeStatusLight } from "../feedback/status-light";
 import { AgentRosterAssistant, AgentRosterGroup, type AgentRosterAgent } from "./agent-roster";
 
 export default { title: "Agents/Roster" };
@@ -19,7 +18,8 @@ function agent(
     description: "",
     to: `#${agentName}`,
     maintainer: "Defined in this workspace",
-    status: null,
+    status: "idle",
+    queue: null,
     activity: "Not started",
     turns: null,
     ...fields,
@@ -29,11 +29,7 @@ function agent(
 const assistant = agent("assistant", "Assistant", {
   description: "General-purpose agent for everything you can use in Leyway.",
   maintainer: "Built in",
-  status: (
-    <BackofficeStatusLight tone="live" role="status">
-      Answering
-    </BackofficeStatusLight>
-  ),
+  status: "answering",
   activity: "Answering",
   turns: { perBucket: busyDay, total: 104 },
 });
@@ -42,11 +38,7 @@ const bookkeeper = agent("bookkeeper", "Bookkeeper", {
   description:
     "Reconciles the bank feed against open invoices every night, books what matches, and leaves the rest for a person with the reason it could not match.",
   maintainer: "Installed by package bookkeeping",
-  status: (
-    <BackofficeStatusLight tone="info" dot={false} role="status">
-      2 queued
-    </BackofficeStatusLight>
-  ),
+  queue: "2 queued",
   activity: "Answered 2 hours ago",
   turns: { perBucket: quietDay, total: 14 },
 });
@@ -59,11 +51,7 @@ const receiptFiler = agent("receipt-filer", "Receipt Filer", {
 
 const triage = agent("triage", "Triage", {
   description: "Reviews workflow failures and proposes fixes.",
-  status: (
-    <BackofficeStatusLight tone="waiting" role="status">
-      Stopped
-    </BackofficeStatusLight>
-  ),
+  status: "stopped",
   activity: "Stopped",
 });
 
@@ -104,7 +92,7 @@ export function OnlyTheBuiltInAssistant() {
   return (
     <Page>
       <AgentRosterAssistant
-        agent={{ ...assistant, status: null, activity: "Not started", turns: null }}
+        agent={{ ...assistant, status: "idle", queue: null, activity: "Not started", turns: null }}
         onWrite={() => {}}
         profileTo="#assistant"
       />

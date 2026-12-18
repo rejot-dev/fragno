@@ -28,7 +28,7 @@ export function Surface({
   ...props
 }: HTMLAttributes<HTMLElement> & {
   variant: SurfaceVariant;
-  element: "section" | "article" | "header" | "div";
+  element: "section" | "article" | "header" | "figure" | "div";
 }) {
   return <Element className={cn(VARIANTS[variant], className)} {...props} />;
 }

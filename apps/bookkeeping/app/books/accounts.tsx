@@ -204,17 +204,17 @@ export default function AccountsPage({ actionData }: Route.ComponentProps) {
                       </Link>,
                       <span key="notes" className="inline-flex flex-wrap justify-end gap-space-050">
                         {account.role === "ordinary" ? null : (
-                          <BackofficeStatusLight tone="info" dot={false}>
+                          <BackofficeStatusLight tone="info" icon={false}>
                             {account.role === "receivable" ? "Customers" : "Suppliers"}
                           </BackofficeStatusLight>
                         )}
                         {account.currency === null ? null : (
-                          <BackofficeStatusLight tone="info" dot={false}>
+                          <BackofficeStatusLight tone="info" icon={false}>
                             {account.currency} only
                           </BackofficeStatusLight>
                         )}
                         {Object.entries(account.dimensionRules).map(([dimensionId, rule]) => (
-                          <BackofficeStatusLight key={dimensionId} tone="muted" dot={false}>
+                          <BackofficeStatusLight key={dimensionId} tone="muted" icon={false}>
                             {dimensionNames.get(dimensionId)}{" "}
                             {rule === "required" ? "required" : "not allowed"}
                           </BackofficeStatusLight>

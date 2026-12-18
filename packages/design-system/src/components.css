@@ -105,8 +105,8 @@
 /* Resolves a BackofficeStatusTone in [data-tone] to a color, background, and border, so every
    toned component reads from one palette. */
 .bo-status-tone {
-  --bo-status-color: var(--bo-accent-text);
-  --bo-status-bg: var(--bo-accent-bg);
+  --bo-status-color: var(--bo-blue-1);
+  --bo-status-bg: color-mix(in srgb, var(--bo-blue-1) 10%, var(--bo-panel));
   --bo-status-border: color-mix(in srgb, var(--bo-status-color) 42%, transparent);
 }
 
@@ -136,18 +136,6 @@
   color: var(--bo-status-color);
   background: var(--bo-status-bg);
   border-color: var(--bo-status-border);
-}
-
-.bo-status-light {
-  color: var(--bo-status-color);
-  background: var(--bo-status-bg);
-  box-shadow: inset 0 0 0 1px var(--bo-status-border);
-}
-
-.bo-status-light-dot {
-  border-radius: 999px;
-  background: currentcolor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentcolor 15%, transparent);
 }
 
 .bo-system-state[data-tone="error"] .bo-system-state-label {

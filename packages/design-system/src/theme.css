@@ -380,6 +380,18 @@
   --bo-waiting-bg: #fff2d8;
   --bo-failed: #c74444;
   --bo-failed-bg: #fde9e7;
+  /* Status pills: a pastel wash with deep text of the same hue, picked per tone rather than mixed,
+     so each reads clean and as strong as the others. */
+  --bo-pill-info-bg: #e8eefc;
+  --bo-pill-info-fg: #2445a8;
+  --bo-pill-live-bg: #e2f3e8;
+  --bo-pill-live-fg: #1d6b40;
+  --bo-pill-waiting-bg: #fcefd9;
+  --bo-pill-waiting-fg: #8a4f06;
+  --bo-pill-failed-bg: #fce8e8;
+  --bo-pill-failed-fg: #b02a2a;
+  --bo-pill-muted-bg: #eeedeb;
+  --bo-pill-muted-fg: #5b616b;
   /* A chart's series colors, in order (StackedBarChart). They avoid the failure red, so a series never
      reads as an error. Named in both themes through the colors they alias; a surface with its own
      palette, such as the landing page's preview, sets them itself. */
@@ -440,6 +452,16 @@
   --bo-waiting-bg: #302410;
   --bo-failed: #ff8b85;
   --bo-failed-bg: #32191c;
+  --bo-pill-info-bg: #1a2540;
+  --bo-pill-info-fg: #a9c1ff;
+  --bo-pill-live-bg: #13291f;
+  --bo-pill-live-fg: #8fdcaf;
+  --bo-pill-waiting-bg: #2e2311;
+  --bo-pill-waiting-fg: #f2c27a;
+  --bo-pill-failed-bg: #331a1c;
+  --bo-pill-failed-fg: #ffaaa5;
+  --bo-pill-muted-bg: #23262c;
+  --bo-pill-muted-fg: #b3bac6;
   --bo-grid: 43, 58, 82;
   --bo-overlay: 8, 10, 16;
   --bo-control-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);

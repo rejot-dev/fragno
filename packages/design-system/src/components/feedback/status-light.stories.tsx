@@ -14,14 +14,18 @@ export function Tones() {
   );
 }
 
-export function WithoutDot() {
+/** Without the icon, for labels that are categories rather than states; the pill keeps its colours. */
+export function WithoutIcon() {
   return (
     <div className="flex flex-wrap gap-space-150">
-      <BackofficeStatusLight tone="live" dot={false}>
+      <BackofficeStatusLight tone="live" icon={false}>
         Ready
       </BackofficeStatusLight>
-      <BackofficeStatusLight tone="waiting" dot={false}>
+      <BackofficeStatusLight tone="waiting" icon={false}>
         Unavailable
+      </BackofficeStatusLight>
+      <BackofficeStatusLight tone="failed" icon={false}>
+        Failed
       </BackofficeStatusLight>
     </div>
   );
@@ -30,7 +34,10 @@ export function WithoutDot() {
 export function Wrapping() {
   return (
     <div className="flex w-64 flex-col gap-space-150">
-      <BackofficeStatusLight tone="waiting" dot={false} wrap>
+      <BackofficeStatusLight tone="waiting" wrap>
+        Waiting for all external provider synchronizations to finish before retrying
+      </BackofficeStatusLight>
+      <BackofficeStatusLight tone="waiting" icon={false} wrap>
         Waiting for all external provider synchronizations to finish before retrying
       </BackofficeStatusLight>
     </div>

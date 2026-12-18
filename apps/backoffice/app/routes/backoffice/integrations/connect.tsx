@@ -1,9 +1,9 @@
 import type { IntegrationOverview } from "@leyway/api/v0/integrations";
 import { IconButton } from "@leyway/design-system/controls/button";
 import {
-  SourceCatalog,
-  type SourceCatalogIcon,
-} from "@leyway/design-system/controls/source-catalog";
+  IntegrationCatalog,
+  type IntegrationCatalogIcon,
+} from "@leyway/design-system/controls/integration-catalog";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@leyway/design-system/icon";
@@ -83,29 +83,6 @@ const POPULAR = { id: "popular", label: "Popular" };
 const CUSTOM = { id: "custom", label: "Custom" };
 
 const LEADING_CATEGORY_IDS = [CONFIGURED.id, POPULAR.id];
-
-/**
- * The catalog's categories, with the sources each held in a personal scope on December 16, 2026.
- * The category row shows them while the catalog loads, so it holds every category from the start;
- * the loaded catalog's own counts then take their place.
- */
-const CATEGORY_SNAPSHOT = [
-  { ...POPULAR, count: 11 },
-  { id: "ai", label: "AI", count: 203 },
-  { id: "communication", label: "Communication", count: 169 },
-  { id: "cross_border_ecommerce", label: "Cross-border E-commerce", count: 4 },
-  { id: "data", label: "Data & Analytics", count: 243 },
-  { id: "design_media", label: "Design & Media", count: 44 },
-  { id: "developer_tools", label: "Developer Tools", count: 178 },
-  { id: "documents", label: "Documents & Content", count: 44 },
-  { id: "finance", label: "Finance", count: 111 },
-  { id: "location", label: "Maps & Location", count: 50 },
-  { id: "marketing", label: "Marketing", count: 167 },
-  { id: "productivity", label: "Productivity", count: 309 },
-  { id: "security", label: "Security & Identity", count: 58 },
-  { id: "social", label: "Social", count: 17 },
-  { id: "storage", label: "Storage", count: 5 },
-] as const;
 
 /** Kinds whose addresses are chosen by whoever sets them up, so they name no service of their own. */
 const ADDRESSED_KINDS: readonly IntegrationConnectionKind[] = ["api", "mcp", "webhook"];
@@ -259,7 +236,7 @@ type ListedSource = {
   id: string;
   label: string;
   description: string;
-  icon: SourceCatalogIcon;
+  icon: IntegrationCatalogIcon;
   categories: readonly { id: string; label: string }[];
   connections: readonly SourceConnection[];
   /** Where the source opens: a Connector service's sign-in address, or its API connection. */
@@ -747,10 +724,10 @@ function ConnectCatalog({
     candidate.id === open?.id ? connectPath : connectSourcePath(connectPath, candidate);
 
   return (
-    <SourceCatalog
+    <IntegrationCatalog
       empty={null}
-      label="Sources to connect"
-      itemNoun={{ one: "source", other: "sources" }}
+      label="Integrations to connect"
+      itemNoun={{ one: "integration", other: "integrations" }}
       searchExamples="like Gmail or Linear"
       items={sources.map((listed) => ({
         id: listed.id,
@@ -765,7 +742,6 @@ function ConnectCatalog({
         to: linkTo(listed),
       }))}
       leadingCategoryIds={LEADING_CATEGORY_IDS}
-      pendingCategories={read.status === "loading" ? CATEGORY_SNAPSHOT : []}
       complete={read.status === "ready" || read.status === "stale"}
       scrollsToExpanded
       expanded={
@@ -803,7 +779,7 @@ function ConnectCatalog({
       }
       footer={
         read.status === "loading" ? (
-          <PaneSpinner label="Loading sources" />
+          <PaneSpinner label="Loading integrations" />
         ) : read.status === "failed" ? (
           <PaneMessage tone="failed">
             Sources could not be loaded. Reload the page to try again.

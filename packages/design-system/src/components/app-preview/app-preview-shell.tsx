@@ -139,7 +139,7 @@ export function AppPreviewShell({
               options={null}
             />
             {/* Bounded like the app's page, so content that scrolls inside itself, such as the
-                source catalog's list, fills the screen rather than its own length. */}
+                integration catalog's list, fills the screen rather than its own length. */}
             <div
               className={`${backofficePageColumnClassName} flex min-h-0 flex-1 flex-col gap-space-150 p-space-200`}
             >

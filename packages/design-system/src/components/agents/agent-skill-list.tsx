@@ -158,7 +158,7 @@ function SkillChip({ skill }: { skill: AgentSkill }) {
   }
   return (
     <span title={status.kind === "replaced" ? `Replaced by ${status.by}` : skill.description}>
-      <BackofficeStatusLight tone={status.kind === "disabled" ? "waiting" : "muted"} dot={false}>
+      <BackofficeStatusLight tone={status.kind === "disabled" ? "waiting" : "muted"} icon={false}>
         <span className="font-medium">{skill.name}</span>
         <span className="font-normal opacity-80">{notOfferedReason(status)}</span>
       </BackofficeStatusLight>

@@ -1,3 +1,5 @@
+import { Surface } from "../layout/surface";
+
 /** Read-only source or diagnostic text that scrolls in place, with an optional caption. */
 export function CodeBlock({
   code,
@@ -9,11 +11,15 @@ export function CodeBlock({
   language?: string;
 }) {
   return (
-    <figure className="min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)]">
+    <Surface variant="panel" element="figure" className="min-w-0">
       {label || language ? (
-        <figcaption className="flex items-center justify-between gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 py-space-100 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-          <span>{label ?? "Code"}</span>
-          {language ? <span>{language}</span> : null}
+        // Sentence-case semibold like the buttons and navigation items; the language is a token,
+        // so it stays in the code's own face.
+        <figcaption className="flex items-center justify-between gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 py-space-100 text-xs">
+          <span className="font-semibold text-[var(--bo-fg)]">{label ?? "Code"}</span>
+          {language ? (
+            <span className="font-mono text-[11px] text-[var(--bo-muted-2)]">{language}</span>
+          ) : null}
         </figcaption>
       ) : null}
       <pre
@@ -22,6 +28,6 @@ export function CodeBlock({
       >
         <code>{code}</code>
       </pre>
-    </figure>
+    </Surface>
   );
 }

@@ -26,7 +26,7 @@ export function IntegrationConnectionStateLight({
 }) {
   const light = stateLights[state];
   return (
-    <BackofficeStatusLight tone={light.tone} dot={false}>
+    <BackofficeStatusLight tone={light.tone} icon={false}>
       {light.label}
     </BackofficeStatusLight>
   );

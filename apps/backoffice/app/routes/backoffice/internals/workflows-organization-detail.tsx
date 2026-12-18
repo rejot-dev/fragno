@@ -373,7 +373,7 @@ function WorkflowEmissionsTab({ detail }: { detail: WorkflowDetailLoaderData }) 
                 {emission.epoch} · #{emission.sequence}
               </p>
             </div>,
-            <BackofficeStatusLight key="direction" tone="muted" dot={false}>
+            <BackofficeStatusLight key="direction" tone="muted" icon={false}>
               {emission.actor}
             </BackofficeStatusLight>,
             <span key="created" className="text-xs whitespace-nowrap">

@@ -22,10 +22,9 @@ import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server
 
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/agents";
-import { describePiAgentActivity, type PiAgentListing } from "./agent-activity";
+import { describePiAgentActivity, piAgentQueueStatus, type PiAgentListing } from "./agent-activity";
 import { usePiAgentDirectory } from "./agent-directory";
 import { describePiAgentSteward } from "./agent-labels";
-import { piAgentStatusLights } from "./agent-status";
 import { piAgentPath } from "./path";
 
 export function loader({ context }: Route.LoaderArgs) {
@@ -173,7 +172,8 @@ function rosterAgent(agent: PiAgentListing, personalScope: boolean, now: number)
     displayName: piAgentDisplayName(agent.agentName, personalScope),
     description: agent.definition.description,
     maintainer: describePiAgentSteward(agent.definition.steward),
-    status: piAgentStatusLights(agent),
+    status: agent.answering ? "answering" : agent.paused ? "stopped" : "idle",
+    queue: piAgentQueueStatus(agent)?.label ?? null,
     activity: describePiAgentActivity(agent, now),
     turns: turns === 0 ? null : { perBucket: agent.turnsPerBucket, total: turns },
   };
