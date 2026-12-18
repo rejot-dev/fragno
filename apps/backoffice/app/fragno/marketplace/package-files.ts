@@ -1,6 +1,7 @@
 import {
   marketplaceListingIdSchema,
   marketplaceVersionSchema,
+  type MarketplaceListingMedia,
   type MarketplaceScope,
 } from "@leyway/api/v0/marketplace";
 
@@ -38,19 +39,27 @@ export const MARKETPLACE_INSTALL_WORKFLOW_PATH = ".marketplace/install.workflow.
 export const isMarketplaceInternalPackagePath = (relativePath: string) =>
   relativePath === ".marketplace" || relativePath.startsWith(".marketplace/");
 
-export type MarketplaceStaticPackageVersion = Pick<MarketplaceStaticEntry, "version"> & {
-  files: Readonly<Record<string, string>>;
+/** What a release shows its listing with, and those pictures' bytes in base64 by package path. */
+type MarketplaceStaticPackagePictures = {
+  media: MarketplaceListingMedia;
+  images: Readonly<Record<string, string>>;
 };
+
+export type MarketplaceStaticPackageVersion = Pick<MarketplaceStaticEntry, "version"> &
+  MarketplaceStaticPackagePictures & {
+    files: Readonly<Record<string, string>>;
+  };
 
 export type MarketplaceStaticPackageListing = Omit<MarketplaceStaticEntry, "version"> & {
   rootFiles?: Readonly<Record<string, string>>;
   versions: readonly MarketplaceStaticPackageVersion[];
 };
 
-export type MarketplaceStaticPackageEntry = MarketplaceStaticEntry & {
-  rootFiles?: Readonly<Record<string, string>>;
-  files: Readonly<Record<string, string>>;
-};
+export type MarketplaceStaticPackageEntry = MarketplaceStaticEntry &
+  MarketplaceStaticPackagePictures & {
+    rootFiles?: Readonly<Record<string, string>>;
+    files: Readonly<Record<string, string>>;
+  };
 
 export type MarketplacePackageFile = {
   relativePath: string;

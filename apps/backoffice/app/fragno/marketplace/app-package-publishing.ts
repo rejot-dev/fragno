@@ -1,4 +1,5 @@
 import type { BackofficeApp } from "@leyway/api/v0/apps";
+import { MARKETPLACE_NO_MEDIA } from "@leyway/api/v0/marketplace";
 import type { AppPackagePublishInput, AppPackagePublishResult } from "@leyway/api/v0/publishing";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
@@ -31,6 +32,9 @@ export async function publishAppPackage({
       publisherName: app.trust.kind === "first-party" ? app.trust.branding.displayName : app.slug,
     },
     files,
+    // An app publishes its packages as text files, so they bring no pictures.
+    media: MARKETPLACE_NO_MEDIA,
+    images: {},
   });
   const result = await marketplaceObject(objects, {
     kind: "app",
