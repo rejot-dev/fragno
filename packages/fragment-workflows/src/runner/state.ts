@@ -123,25 +123,6 @@ export function takeStepMutations(
 }
 
 /**
- * Puts back writes a checkpoint took but did not commit, ahead of the writes queued since, so the
- * tick's final commit applies them in the order they were made. The steps that took them settled
- * before the others, so their keys are not in the buffer again.
- */
-export function restoreStepMutations(state: RunnerState, taken: RunnerMutationBuffer): void {
-  const { mutations } = state;
-  state.mutations = {
-    stepCreates: new Map([...taken.stepCreates, ...mutations.stepCreates]),
-    stepUpdates: new Map([...taken.stepUpdates, ...mutations.stepUpdates]),
-    eventUpdates: new Map([...taken.eventUpdates, ...mutations.eventUpdates]),
-    stepTxWrites: new Map([...taken.stepTxWrites, ...mutations.stepTxWrites]),
-    stepEmissionCleanupRequests: [
-      ...taken.stepEmissionCleanupRequests,
-      ...mutations.stepEmissionCleanupRequests,
-    ],
-  };
-}
-
-/**
  * Create runner state from retrieved instance/steps/events.
  * Bigger picture: this snapshot is the in-memory source of truth during workflow execution.
  */

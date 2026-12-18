@@ -1,8 +1,6 @@
-/** Explicit scope for workflow steps executed outside the runner's local async context. */
+/** A step of the running tick. Steps do not nest, so its key is a local step key. */
 export type WorkflowStepIdentity = {
   stepKey: string;
-  parentStepKey: string | null;
-  depth: number;
 };
 
 export type WorkflowStepKeySegment = {
@@ -30,12 +28,6 @@ const assertStepNameIsDelimiterSafe = (name: string) => {
   }
 };
 
-const assertLocalStepKeyIsDelimiterSafe = (stepKey: string) => {
-  if (stepKey.includes(NESTED_STEP_SEPARATOR)) {
-    throw new Error("WORKFLOW_STEP_KEY_CONTAINS_NESTED_SEPARATOR");
-  }
-};
-
 /**
  * Build a deterministic step key from type, name, and optional occurrence.
  * Bigger picture: stable step keys are the identity for replayable workflow steps.
@@ -49,11 +41,7 @@ export function buildStepKey(type: string, name: string, occurrence?: number): s
   return `${base}${STEP_OCCURRENCE_SEPARATOR}${occurrence}`;
 }
 
-export function buildNestedStepKey(parentStepKey: string, childStepKey: string): string {
-  assertLocalStepKeyIsDelimiterSafe(childStepKey);
-  return `${parentStepKey}${NESTED_STEP_SEPARATOR}${childStepKey}`;
-}
-
+/** Parses a step key, including the nested keys of steps that older runs recorded. */
 export function parseStepKey(stepKey: string): ParsedWorkflowStepKey {
   const localStepKeys = stepKey.split(NESTED_STEP_SEPARATOR);
   const segments = localStepKeys.map(parseLocalStepKey);
