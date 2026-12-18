@@ -480,7 +480,7 @@ export function createConnectorIntegration({
     // The return names this connection, so it confirms this attempt alone.
     const returnUri = projectConnectorReturnUri({
       oauthRedirectUri: projectConnectorPublicAddress(
-        input.returnOrigin ?? runtime.config.docsPublicBaseUrl,
+        input.returnOrigin ?? runtime.config.appBaseUrl ?? undefined,
         backofficePublicScopePathSegment(context.execution.scope),
       ).oauthRedirectUri,
       returnSegment: connectorOAuthReturnSegment(address),

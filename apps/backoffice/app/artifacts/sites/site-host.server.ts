@@ -419,7 +419,7 @@ async function signInFirst(
   if (request.method !== "GET" && request.method !== "HEAD") {
     return text("Sign in first: open the site in a browser.", 401);
   }
-  const backoffice = runtime.config.docsPublicBaseUrl;
+  const backoffice = runtime.config.appBaseUrl;
   if (!backoffice) {
     throw new Error("SITES_DOMAIN needs DOCS_PUBLIC_BASE_URL, where viewers sign in.");
   }

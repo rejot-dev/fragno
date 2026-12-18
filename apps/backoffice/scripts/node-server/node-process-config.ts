@@ -58,6 +58,8 @@ export async function createNodeBackofficeProcessConfig(): Promise<NodeBackoffic
       SIGN_UP_ACCESS_CODES_REQUIRED: process.env.SIGN_UP_ACCESS_CODES_REQUIRED ?? "false",
       LOCAL_EMAIL_LOG: process.env.LOCAL_EMAIL_LOG,
       DOCS_PUBLIC_BASE_URL: publicBaseUrl,
+      BACKOFFICE_APP_URL: process.env.BACKOFFICE_APP_URL,
+      BACKOFFICE_APP_ORIGINS: process.env.BACKOFFICE_APP_ORIGINS,
       TURNSTILE_SITEKEY: process.env.TURNSTILE_SITEKEY,
       GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,

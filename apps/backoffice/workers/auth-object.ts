@@ -1057,7 +1057,7 @@ export class AuthObject implements AuthCommands {
     this.#runtime = runtime;
     const passwordResetPublicBaseUrl = z
       .url({ protocol: /^https?$/ })
-      .safeParse(runtime.config.docsPublicBaseUrl);
+      .safeParse(runtime.config.appBaseUrl);
     // Recovery needs a public origin, but missing mail configuration must not disable sign-in.
     this.#passwordResetPublicBaseUrl = passwordResetPublicBaseUrl.success
       ? new URL(passwordResetPublicBaseUrl.data).origin
@@ -1501,7 +1501,8 @@ export class AuthObject implements AuthCommands {
         await buildUserPasswordResetEmail({
           email: user.email,
           resetUrl: resetUrl.href,
-          publicBaseUrl,
+          // The link opens the app; the logo, Leyway's site.
+          homeUrl: this.#runtime.config.docsPublicBaseUrl ?? publicBaseUrl,
         }),
         { idempotencyKey: `auth:password-reset:${record.id}`, senderName: null },
       );
@@ -1531,7 +1532,7 @@ export class AuthObject implements AuthCommands {
           email: payload.user.email,
           verificationUrl: verification.url,
           expiresInHours: verification.expiresInHours,
-          publicBaseUrl: emailVerification.publicBaseUrl,
+          homeUrl: this.#runtime.config.docsPublicBaseUrl ?? emailVerification.publicBaseUrl,
         }),
         { idempotencyKey: `auth:email-verification:${record.id}`, senderName: null },
       );

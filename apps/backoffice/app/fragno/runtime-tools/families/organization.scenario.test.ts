@@ -102,6 +102,8 @@ describe("account and organization runtime tool scenarios", () => {
         name: "member provisioning through runtime tools",
         env: {
           DOCS_PUBLIC_BASE_URL: "https://backoffice.test/",
+          // People open the app on a host of its own, which their links name.
+          BACKOFFICE_APP_URL: "https://app.backoffice.test/",
           AUTH_EMAIL_VERIFICATION_ENABLED: "true",
           SIGN_UP_ACCESS_CODES_REQUIRED: "true",
         },
@@ -197,7 +199,7 @@ describe("account and organization runtime tool scenarios", () => {
               invitation: { email: "existing@example.com", roles: ["member"] },
             });
             expect(invited.invitation.url).toBe(
-              `https://backoffice.test/backoffice/invitations/${invited.invitation.invitationId}`,
+              `https://app.backoffice.test/backoffice/invitations/${invited.invitation.invitationId}`,
             );
             expect(
               (await runJson(bash, "org.members.list")).members.map(

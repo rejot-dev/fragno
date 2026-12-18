@@ -22,7 +22,7 @@ export function createOrganizationRuntime({
 
   /** Checked before an invitation is made, so a link that cannot be built leaves none behind. */
   function requireInvitationLinks() {
-    const publicBaseUrl = runtime.config.docsPublicBaseUrl;
+    const publicBaseUrl = runtime.config.appBaseUrl;
     if (!publicBaseUrl) {
       throw new Error(
         "Organization invitation links require DOCS_PUBLIC_BASE_URL to be configured.",

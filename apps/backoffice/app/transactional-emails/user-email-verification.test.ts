@@ -10,7 +10,7 @@ describe("user email verification transactional email", () => {
       email: "new-user@example.com",
       verificationUrl,
       expiresInHours: 48,
-      publicBaseUrl: "https://backoffice.example",
+      homeUrl: "https://backoffice.example",
     });
 
     expect(email).toMatchObject({

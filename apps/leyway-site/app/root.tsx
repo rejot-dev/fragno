@@ -15,8 +15,12 @@ import {
 
 import type { Route } from "./+types/root";
 
-// Deployed, Backoffice shares the site's domain; its dev server listens on a port of its own.
-const APP_ORIGINS = { site: "", app: import.meta.env.BACKOFFICE_DEV_ORIGIN ?? "" };
+// Deployed, people open the app on its own host; Backoffice's dev server listens on a port of its
+// own.
+const APP_ORIGINS = {
+  site: "",
+  app: import.meta.env.BACKOFFICE_DEV_ORIGIN ?? "https://app.leyway.com",
+};
 
 export const links: Route.LinksFunction = () => [
   // The ".ico" claims every size so browsers that read SVG favicons still pick the SVG.

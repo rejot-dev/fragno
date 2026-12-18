@@ -22,6 +22,8 @@ const scenarioObjects = {
 } satisfies LocalBackofficeObjects;
 
 const origin = "https://backoffice.example";
+// People sign up in the app on its own host, whichever origin an admin shares the link from.
+const appOrigin = "https://app.backoffice.example";
 const pagePath = "/backoffice/internals/system/system/access-codes";
 
 function routeArgs(
@@ -64,7 +66,7 @@ test("administrators create, share, follow, and revoke access codes on the inter
     defineBackofficeScenario({
       objects: scenarioObjects,
       name: "access codes managed from the internals page",
-      env: { SIGN_UP_ACCESS_CODES_REQUIRED: "true" },
+      env: { SIGN_UP_ACCESS_CODES_REQUIRED: "true", BACKOFFICE_APP_URL: `${appOrigin}/` },
       vars: () => ({ signUpUrl: "" }),
       steps: ({ then }) => [
         then.assert("the form creates a code and shows its sign-up link", async (ctx) => {
@@ -76,7 +78,7 @@ test("administrators create, share, follow, and revoke access codes on the inter
           assert(created.state === "created", JSON.stringify(created));
           assert.equal(created.label, "Design partners");
           const url = new URL(created.url);
-          assert.equal(`${url.origin}${url.pathname}`, `${origin}/backoffice/sign-up`);
+          assert.equal(`${url.origin}${url.pathname}`, `${appOrigin}/backoffice/sign-up`);
           assert(url.searchParams.get("code"));
           ctx.vars.signUpUrl = created.url;
         }),
@@ -91,7 +93,7 @@ test("administrators create, share, follow, and revoke access codes on the inter
             }),
           ]);
           assert(page.accessCodes[0]?.expiresAt);
-          assert.equal(page.signUpOrigin, origin);
+          assert.equal(page.signUpOrigin, appOrigin);
         }),
         then.assert("the code's page lists the accounts it admitted", async (ctx) => {
           const code = new URL(ctx.vars.signUpUrl).searchParams.get("code");

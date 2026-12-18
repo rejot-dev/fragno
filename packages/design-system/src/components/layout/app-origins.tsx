@@ -2,8 +2,8 @@ import { createContext, type ReactNode, useContext } from "react";
 
 /**
  * Where Leyway's site and its app are served, as origins to put before their paths, such as
- * `${origins.app}/backoffice`. Deployed, both share one domain, so both are empty and links stay
- * relative. Their dev servers listen on different ports, so each app names the other's there.
+ * `${origins.app}/backoffice`. Each app names the other's origin, deployed and on its dev server,
+ * and leaves its own empty, so its own links stay relative.
  */
 export type AppOrigins = { site: string; app: string };
 

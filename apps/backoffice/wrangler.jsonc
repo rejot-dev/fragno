@@ -64,6 +64,9 @@
     // Local servers started without the bridge's containers say "false", so sandbox starts fail at once.
     "SANDBOX_CONTAINERS": "true",
     "DOCS_PUBLIC_BASE_URL": "https://leyway.com/",
+    // Where people open the app: emails, invitations, and sign-ins link here. Addresses providers
+    // registered, such as integrations' callbacks and webhooks, stay on DOCS_PUBLIC_BASE_URL.
+    "BACKOFFICE_APP_URL": "https://app.leyway.com/",
     // The other origins the app is served on. A connection started on one returns to it.
     "BACKOFFICE_APP_ORIGINS": "https://app.leyway.com,https://backoffice.rejot.dev",
     // People's email addresses; its MX records point at the platform Resend account.

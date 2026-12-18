@@ -61,6 +61,12 @@ export type BackofficeRuntimeConfig = {
    * to no other origin.
    */
   appOrigins: readonly string[];
+  /**
+   * Where people open the app, such as https://app.leyway.com/: the links Backoffice sends them,
+   * in emails, invitations, and sign-ins, start here. Null when neither it nor the public base URL
+   * is configured. Addresses providers have registered stay on the public base URL.
+   */
+  appBaseUrl: string | null;
   /** Where sandbox commands reach Backoffice file links, or null when they cannot. */
   sandboxBackofficeBaseUrl: string | null;
   /** Whether the sandbox host runs containers; local servers started without them do not. */
@@ -181,13 +187,24 @@ const parsePublicHttpUrl = (name: string, value: string | undefined): string => 
 };
 
 /**
- * The public base URL's origin, when it is a valid one, then those BACKOFFICE_APP_ORIGINS lists,
- * comma-separated. Each listed one is an origin alone, such as https://app.leyway.com.
+ * The public base URL's and the app's base URL's origins, when they are valid ones, then those
+ * BACKOFFICE_APP_ORIGINS lists, comma-separated. Each listed one is an origin alone, such as https://app.leyway.com.
  */
-export const parseAppOrigins = (input: {
+/** BACKOFFICE_APP_URL, or else the public base URL, as links to the app start at it. */
+function parseAppBaseUrl(input: {
+  appUrl: string | undefined;
+  publicBaseUrl: string | undefined;
+}): string | null {
+  return input.appUrl?.trim()
+    ? parsePublicHttpUrl("BACKOFFICE_APP_URL", input.appUrl)
+    : input.publicBaseUrl?.trim() || null;
+}
+
+function parseAppOrigins(input: {
   appOrigins: string | undefined;
   publicBaseUrl: string | undefined;
-}): readonly string[] => {
+  appBaseUrl: string | null;
+}): readonly string[] {
   const listed = (input.appOrigins ?? "")
     .split(",")
     .map((value) => value.trim())
@@ -203,13 +220,16 @@ export const parseAppOrigins = (input: {
     });
   // The features that need the public base URL each refuse an invalid one, so it only leaves the
   // list here.
-  const publicUrl = URL.parse(input.publicBaseUrl?.trim() ?? "");
-  const publicOrigin =
-    publicUrl !== null && (publicUrl.protocol === "https:" || publicUrl.protocol === "http:")
-      ? publicUrl.origin
-      : null;
-  return [...new Set([...(publicOrigin === null ? [] : [publicOrigin]), ...listed])];
-};
+  const baseOrigins = [input.publicBaseUrl?.trim() ?? "", input.appBaseUrl ?? ""].flatMap(
+    (value) => {
+      const url = URL.parse(value);
+      return url !== null && (url.protocol === "https:" || url.protocol === "http:")
+        ? [url.origin]
+        : [];
+    },
+  );
+  return [...new Set([...baseOrigins, ...listed])];
+}
 
 /** Empty means the deployment gives no one email addresses. */
 export const parseMailboxDomain = (value: string | undefined): string | null =>
@@ -249,20 +269,37 @@ export const parseAuthEmailVerificationRuntimeConfig = (input: {
   };
 };
 
+/** The app's base URL and the origins it is served on, from a runtime's environment. */
+export function appUrls(env: {
+  DOCS_PUBLIC_BASE_URL?: string;
+  BACKOFFICE_APP_URL?: string;
+  BACKOFFICE_APP_ORIGINS?: string;
+}): Pick<BackofficeRuntimeConfig, "appBaseUrl" | "appOrigins"> {
+  const appBaseUrl = parseAppBaseUrl({
+    appUrl: env.BACKOFFICE_APP_URL,
+    publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
+  });
+  return {
+    appBaseUrl,
+    appOrigins: parseAppOrigins({
+      appOrigins: env.BACKOFFICE_APP_ORIGINS,
+      publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
+      appBaseUrl,
+    }),
+  };
+}
+
 const createCloudflareBackofficeRuntimeConfig = (env: CloudflareEnv): BackofficeRuntimeConfig => ({
   ...(env.DOCS_PUBLIC_BASE_URL?.trim()
     ? { docsPublicBaseUrl: env.DOCS_PUBLIC_BASE_URL.trim() }
     : {}),
-  appOrigins: parseAppOrigins({
-    appOrigins: env.BACKOFFICE_APP_ORIGINS,
-    publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
-  }),
+  ...appUrls(env),
   // SANDBOX binds the bridge's Sandbox, whose containers intercept this origin into this deployment.
   sandboxBackofficeBaseUrl: `${SANDBOX_BACKOFFICE_ORIGIN}/`,
   sandboxContainers: parseBooleanEnv("SANDBOX_CONTAINERS", env.SANDBOX_CONTAINERS),
   authEmailVerification: parseAuthEmailVerificationRuntimeConfig({
     enabled: env.AUTH_EMAIL_VERIFICATION_ENABLED,
-    publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
+    publicBaseUrl: env.BACKOFFICE_APP_URL?.trim() || env.DOCS_PUBLIC_BASE_URL,
   }),
   signUpAccessCodesRequired: parseSignUpAccessCodesRequired(env.SIGN_UP_ACCESS_CODES_REQUIRED),
   localEmailLog: parseBooleanEnv("LOCAL_EMAIL_LOG", env.LOCAL_EMAIL_LOG),

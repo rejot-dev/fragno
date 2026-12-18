@@ -14,6 +14,7 @@ export type BackofficeRuntimeEnv = {
   /** Builds sites' browser scripts and stylesheets, or null where the runtime cannot. */
   frontendCompiler: FrontendCompiler | null;
   DOCS_PUBLIC_BASE_URL?: string;
+  BACKOFFICE_APP_URL?: string;
   BACKOFFICE_APP_ORIGINS?: string;
   TURNSTILE_SITEKEY?: string;
   GITHUB_CLIENT_ID?: string;

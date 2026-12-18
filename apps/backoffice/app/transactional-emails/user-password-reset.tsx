@@ -14,18 +14,16 @@ import { PASSWORD_RESET_TOKEN_LIFETIME_SECONDS } from "@/fragno/auth/password-po
 type UserPasswordResetEmailProps = {
   email: string;
   resetUrl: string;
-  publicBaseUrl: string;
+  /** Leyway's site, which the logo links to. */
+  homeUrl: string;
 };
 
-export default function UserPasswordResetEmail({
-  resetUrl,
-  publicBaseUrl,
-}: UserPasswordResetEmailProps) {
+export default function UserPasswordResetEmail({ resetUrl, homeUrl }: UserPasswordResetEmailProps) {
   return (
     <TransactionalEmail
       preview="Choose a new password for your Leyway account."
       heading="Reset your password"
-      brand={{ kind: "backoffice", homeUrl: publicBaseUrl }}
+      brand={{ kind: "backoffice", homeUrl }}
       reason="You received this email because a password reset was requested for your Leyway account. If that was not you, ignore this email. Your password will not change."
     >
       <EmailParagraph>
@@ -43,7 +41,7 @@ export default function UserPasswordResetEmail({
 UserPasswordResetEmail.PreviewProps = {
   email: "user@example.com",
   resetUrl: "https://backoffice.example/backoffice/reset-password?token=preview-token",
-  publicBaseUrl: "https://backoffice.example",
+  homeUrl: "https://backoffice.example",
 } satisfies UserPasswordResetEmailProps;
 
 export async function buildUserPasswordResetEmail(
