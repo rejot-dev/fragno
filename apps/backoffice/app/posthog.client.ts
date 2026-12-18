@@ -62,11 +62,12 @@ function redactAnalyticsEvent(event: CaptureResult | null): CaptureResult | null
 }
 
 export async function loadPostHog(): Promise<PostHog | null> {
-  // Local preview serves the production build too, so the build target alone is insufficient.
+  // Local preview serves the production build too, so the build target alone is insufficient. The
+  // app's origins are comma-separated, as it serves both leyway.com/backoffice and app.leyway.com.
   if (
     import.meta.env.BACKOFFICE_TARGET !== "cloudflare" ||
     !import.meta.env.PROD ||
-    window.location.origin !== import.meta.env.VITE_POSTHOG_APP_ORIGIN
+    !(import.meta.env.VITE_POSTHOG_APP_ORIGINS ?? "").split(",").includes(window.location.origin)
   ) {
     return null;
   }
@@ -89,6 +90,9 @@ export async function loadPostHog(): Promise<PostHog | null> {
       // The host may be our reverse proxy, which serves no PostHog UI; the toolbar needs the app host.
       ui_host: "https://eu.posthog.com",
       defaults: "2026-05-30",
+      // Each host the app serves signs people in on its own, so each keeps its own analytics
+      // identity, rather than sharing one across leyway.com's subdomains.
+      cross_subdomain_cookie: false,
       before_send: redactAnalyticsEvent,
       save_campaign_params: false,
       save_referrer: false,

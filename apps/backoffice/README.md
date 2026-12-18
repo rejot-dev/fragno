@@ -95,13 +95,13 @@ coverage aggregation workflow; it does not include Backoffice.
 ## PostHog (Cloudflare only)
 
 The browser client in `app/posthog.client.ts` enables analytics only for a production Cloudflare
-build served at `VITE_POSTHOG_APP_ORIGIN`. `app/entry.client.tsx` initializes the SDK synchronously
-before hydration and provides it through PostHog's React provider; there is no awaited SDK chunk or
-custom event queue. Initialization failures leave the application running without analytics. The
-slim React bindings use only this explicitly supplied client, with no global SDK fallback. Node
-builds, development servers, and local previews do not initialize the browser SDK. The Cloudflare
-backend also captures server outcomes, exceptions, and Pi Durable Object generation metadata; Node
-never installs a backend analytics client.
+build served at one of `VITE_POSTHOG_APP_ORIGINS`. `app/entry.client.tsx` initializes the SDK
+synchronously before hydration and provides it through PostHog's React provider; there is no awaited
+SDK chunk or custom event queue. Initialization failures leave the application running without
+analytics. The slim React bindings use only this explicitly supplied client, with no global SDK
+fallback. Node builds, development servers, and local previews do not initialize the browser SDK.
+The Cloudflare backend also captures server outcomes, exceptions, and Pi Durable Object generation
+metadata; Node never installs a backend analytics client.
 
 Provide these public values in a git-ignored `.env` file beside `package.json` (see `.env.example`),
 or export them, which takes precedence. Only the `deploy:*` scripts load `.env` for their build;
@@ -113,7 +113,8 @@ what its cache key hashes:
   reverse proxy for the EU region, so ad blockers that block PostHog's own domains don't drop
   events. Its `e` CNAME in the `leyway.com` zone must stay DNS only, not proxied. PostHog manages
   the proxy under organization settings, Managed reverse proxies.
-- `VITE_POSTHOG_APP_ORIGIN`: the exact deployed origin, currently `https://leyway.com`.
+- `VITE_POSTHOG_APP_ORIGINS`: the exact deployed origins, comma-separated, currently
+  `https://leyway.com,https://app.leyway.com`.
 
 These values are embedded at build time; setting Worker runtime secrets does not configure the
 browser SDK. Changes require rebuilding the frontend, and Turbo includes these values in its build
@@ -236,7 +237,7 @@ directly does, such as the chat composer uploading large files. Allow the domain
 
 ```bash
 cat > /tmp/blobs-cors.json <<'EOF'
-{"rules":[{"allowed":{"origins":["https://leyway.com","https://backoffice.rejot.dev"],"methods":["PUT","GET"],"headers":["Content-Type"]},"maxAgeSeconds":3600}]}
+{"rules":[{"allowed":{"origins":["https://leyway.com","https://app.leyway.com","https://backoffice.rejot.dev"],"methods":["PUT","GET"],"headers":["Content-Type"]},"maxAgeSeconds":3600}]}
 EOF
 for jurisdiction in "" eu us; do
   pnpm exec wrangler r2 bucket cors set rejot-backoffice-blobs --file /tmp/blobs-cors.json \

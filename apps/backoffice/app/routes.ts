@@ -3,6 +3,7 @@ import { type RouteConfig, index, layout, prefix, route } from "@react-router/de
 import { BACKOFFICE_LAYOUT_ROUTE_ID } from "./routes/backoffice/route-ids";
 
 export default [
+  index("routes/app-root.ts"),
   // Leyway's public pages are apps/leyway-site. Logging in keeps light, like them, as visitors reach
   // it from there; it reads the visitor's language as the site does.
   layout("layouts/light-theme-layout.tsx", [
