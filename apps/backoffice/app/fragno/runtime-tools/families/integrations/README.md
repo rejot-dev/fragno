@@ -333,6 +333,11 @@ confirmation that fails lands on `oauth=error` with a generic message, never on 
 authorizing. An anonymous return, one whose consent is still pending, and the bare callback of links
 issued before returns named connections only navigate with `oauth=returned`.
 
+The return URL is on Leyway's public origin, unless the start names `returnOrigin`: another origin
+the app is served on (`BACKOFFICE_APP_ORIGINS`), such as `app.leyway.com` beside `leyway.com`. The
+Connect wizard names the origin it runs on, so consent returns where the person is signed in;
+agents' starts name none. The allowlist accepts a return on any of the app's origins.
+
 Concurrent starts can still create multiple remote links and saved requests: alias is not an
 idempotency key, and no lock, cleanup, or exactly-once promise is introduced. A lost upstream
 response or unsuccessful local save is not claimed to be recoverable by name. Account-ID setup

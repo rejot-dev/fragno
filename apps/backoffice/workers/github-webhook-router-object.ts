@@ -32,7 +32,15 @@ type StoredUserState = {
   owner: GitHubInstallationOwner;
   createdAt: number;
   expiresAt: number;
+  /**
+   * The app origin the browser started on, such as https://app.leyway.com, where GitHub's return
+   * goes back to. Absent when no browser started it, or it started before origins were kept.
+   */
+  startedOn?: string;
 };
+
+/** Which state a GitHub return names: an app install's, or a sign-in's. */
+export type GitHubReturnState = { kind: "install" | "sign-in"; state: string };
 
 /**
  * Repositories integration setup asked to link once GitHub's callback completes. A GitHub install
@@ -97,6 +105,8 @@ export type ResolveInstallStateInput = {
 export type StoreInstallationClaimStateInput = {
   state: string;
   userId: string;
+  /** The app origin the browser started on, or null when no browser started it. */
+  startedOn: string | null;
   owner: GitHubInstallationOwner;
   /** Empty to return to the workspace's integrations. */
   returnTo: string;
@@ -532,8 +542,9 @@ export class GitHubWebhookRouterObject {
   async createInstallStatefulUrl(
     userId: string,
     owner: GitHubInstallationOwner,
+    startedOn: string | null,
   ): Promise<CreateInstallUrlResult> {
-    return await this.#storeInstallState(userId, owner, null);
+    return await this.#storeInstallState(userId, owner, null, startedOn);
   }
 
   /**
@@ -548,10 +559,13 @@ export class GitHubWebhookRouterObject {
     const account = repositoryFullName.slice(0, repositoryFullName.indexOf("/"));
     const pending = await this.#readPendingInstallState(userId.trim(), owner, account);
     if (pending === null) {
-      return await this.#storeInstallState(userId, owner, {
-        owner: account,
-        repositories: [repositoryFullName],
-      });
+      // Agents request these, so no browser origin waits for the return.
+      return await this.#storeInstallState(
+        userId,
+        owner,
+        { owner: account, repositories: [repositoryFullName] },
+        null,
+      );
     }
     const { repositories } = pending.request;
     if (!repositories.includes(repositoryFullName)) {
@@ -599,6 +613,7 @@ export class GitHubWebhookRouterObject {
     userId: string,
     owner: GitHubInstallationOwner,
     repositoryRequest: GitHubRepositoryInstallRequest | null,
+    startedOn: string | null,
   ): Promise<CreateInstallUrlResult> {
     const normalizedUserId = userId.trim();
     if (!normalizedUserId) {
@@ -627,6 +642,7 @@ export class GitHubWebhookRouterObject {
       createdAt: now,
       expiresAt,
       repositoryRequest,
+      ...(startedOn === null ? {} : { startedOn }),
     };
 
     await this.#state.storage.put(`${INSTALL_STATE_KEY_PREFIX}${state}`, record);
@@ -748,6 +764,7 @@ export class GitHubWebhookRouterObject {
       expiresAt: input.expiresAt,
       purpose: input.purpose,
       authorizationUrl: input.authorizationUrl,
+      ...(input.startedOn === null ? {} : { startedOn: input.startedOn }),
     } satisfies StoredInstallationClaimState);
     if (input.purpose.kind === "repositories") {
       await this.#state.storage.put(
@@ -822,6 +839,20 @@ export class GitHubWebhookRouterObject {
       request: record.purpose.request,
       authorizationUrl: record.authorizationUrl,
     };
+  }
+
+  /**
+   * The app origin the flow `state` names started on, for its return to go back to: null when no
+   * browser started it, or the state is unknown or expired. Read without the user, as the return
+   * may arrive where no one is signed in; the state stays unconsumed.
+   */
+  async returnStartedOn({ kind, state }: GitHubReturnState): Promise<string | null> {
+    const prefix =
+      kind === "install" ? INSTALL_STATE_KEY_PREFIX : INSTALLATION_CLAIM_STATE_KEY_PREFIX;
+    const record = await this.#state.storage.get<StoredUserState>(`${prefix}${state.trim()}`);
+    return record !== undefined && record.expiresAt > Date.now()
+      ? (record.startedOn ?? null)
+      : null;
   }
 
   async resolveInstallationClaimState(

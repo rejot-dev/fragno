@@ -116,6 +116,7 @@ export async function startGitHubSignIn({
   owner,
   purpose,
   returnTo,
+  startedOn,
 }: {
   router: Pick<Router, "storeInstallationClaimState">;
   callRoute: GitHubCallRoute;
@@ -123,6 +124,8 @@ export async function startGitHubSignIn({
   owner: GitHubInstallationOwner;
   purpose: GitHubSignInPurpose;
   returnTo: string;
+  /** The app origin the browser started on, which GitHub's return goes back to; null for none. */
+  startedOn: string | null;
 }): Promise<{ ok: true; authorizationUrl: string } | { ok: false; message: string }> {
   let response: GitHubRouteResponse;
   try {
@@ -139,6 +142,7 @@ export async function startGitHubSignIn({
   await router.storeInstallationClaimState({
     state,
     userId,
+    startedOn,
     owner,
     returnTo,
     expiresAt: expiresAt.getTime(),
@@ -168,6 +172,7 @@ export async function completeGitHubInstallCallback({
   state,
   installationId,
   returnTo,
+  startedOn,
 }: {
   router: Pick<Router, "consumeInstallState" | "storeInstallationClaimState">;
   callRoute: GitHubCallRoute;
@@ -176,6 +181,8 @@ export async function completeGitHubInstallCallback({
   state: string;
   installationId: string;
   returnTo: string;
+  /** The app origin the install's callback arrived on, which its sign-in returns to. */
+  startedOn: string | null;
 }): Promise<{ kind: "sign-in"; authorizationUrl: string } | GitHubInstallCallbackNotice> {
   const ownerSegment = backofficeScopePathSegment(owner);
   const consumed = await router.consumeInstallState({ state, userId, installationId });
@@ -216,6 +223,7 @@ export async function completeGitHubInstallCallback({
     owner,
     purpose: { kind: "install", installationId, repositoryRequest: consumed.repositoryRequest },
     returnTo,
+    startedOn,
   });
   if (!signIn.ok) {
     console.error("GitHub install callback could not start the verifying sign-in", {

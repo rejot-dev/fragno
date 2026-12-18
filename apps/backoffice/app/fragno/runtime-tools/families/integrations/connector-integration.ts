@@ -59,6 +59,13 @@ const connectorSetupInputSchema = z.strictObject({
     .describe(
       "Where the browser lands after consent: the Integrations page, or the Connect wizard that started it.",
     ),
+  returnOrigin: z
+    .string()
+    .nullable()
+    .default(null)
+    .describe(
+      "The app origin the browser started on, which consent returns to; null for Leyway's public origin.",
+    ),
 });
 const connectorProfileCheck = { id: "account.profile", label: "Read provider profile" };
 
@@ -367,7 +374,10 @@ export function createConnectorIntegration({
       return await runNamedSetup(
         context,
         ["named", projectId, providerConfigId, input.connectionName],
-        { kind: "input", input: { start: true, returnTo: input.returnTo } },
+        {
+          kind: "input",
+          input: { start: true, returnTo: input.returnTo, returnOrigin: input.returnOrigin },
+        },
         mode,
       );
     }
@@ -458,10 +468,19 @@ export function createConnectorIntegration({
         secretFields: [],
       };
     }
+    // Consent returns to the origin the browser started on, so it keeps that origin's session; only
+    // the app's own origins qualify.
+    if (input.returnOrigin !== null && !runtime.config.appOrigins.includes(input.returnOrigin)) {
+      return {
+        connectionId,
+        status: "blocked",
+        reason: `${input.returnOrigin} is not an origin Leyway serves its app on.`,
+      };
+    }
     // The return names this connection, so it confirms this attempt alone.
     const returnUri = projectConnectorReturnUri({
       oauthRedirectUri: projectConnectorPublicAddress(
-        runtime.config.docsPublicBaseUrl,
+        input.returnOrigin ?? runtime.config.docsPublicBaseUrl,
         backofficePublicScopePathSegment(context.execution.scope),
       ).oauthRedirectUri,
       returnSegment: connectorOAuthReturnSegment(address),

@@ -174,7 +174,9 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
   await runProjectConnectorScenario<Vars>((gateway) => ({
     name: "Connect wizard",
     objects,
-    env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false" },
+    // The page runs on another of the app's origins than the public one, as app.leyway.com beside
+    // leyway.com, so a consent it starts returns to it.
+    env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false", BACKOFFICE_APP_ORIGINS: ORIGIN },
     vars: () => ({
       session: "",
       cookie: "",
@@ -364,6 +366,8 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
         const returnUri = gateway.links.at(-1)?.returnUri;
         assert(returnUri);
         assert(/\/oauth\/callback\/connect\/n_[^/]+$/.test(new URL(returnUri).pathname));
+        // Back to the origin the wizard ran on, where the person is signed in.
+        assert(new URL(returnUri).origin === ORIGIN);
         const landing = await followConnectorReturn(ctx, returnUri);
         assert(landing);
         const { pathname, search } = new URL(landing);

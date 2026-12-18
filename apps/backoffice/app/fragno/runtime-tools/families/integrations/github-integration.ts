@@ -386,6 +386,8 @@ export function createGitHubIntegration({
               },
             },
             returnTo: "",
+            // An agent asks, so no browser origin waits for GitHub's return.
+            startedOn: null,
           });
           if (!started.ok) {
             throw new BackofficeUnavailableError(started.message);

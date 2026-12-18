@@ -60,6 +60,7 @@ const objects = {} as BackofficeObjectRegistry;
 const USER_WORKSPACE_INGESTION_TEST_VERSION = "1.0.0";
 const config: BackofficeRuntimeConfig = {
   authEmailVerification: { enabled: false },
+  appOrigins: [],
   sandboxBackofficeBaseUrl: null,
   sandboxContainers: true,
   signUpAccessCodesRequired: true,

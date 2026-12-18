@@ -17,6 +17,7 @@ import type { ScopeProbe } from "@/components/backoffice/scope-probe";
 import type { Organization } from "@/fragno/auth/contracts";
 import { fetchAutomationReplicaSource } from "@/fragno/automation/lofi/replica-source.server";
 import { loadAutomationProjectList } from "@/fragno/automation/project-list.server";
+import { forwardGitHubReturnToStartingOrigin } from "@/routes/backoffice/connections/github/return-origin.server";
 import {
   type BackofficeRequestState,
   getBackofficeRequestState,
@@ -35,6 +36,8 @@ import {
 export { ErrorBoundary };
 
 export const middleware: Route.MiddlewareFunction[] = [
+  // Before sign-in: GitHub's return may belong to another origin, signed in there.
+  forwardGitHubReturnToStartingOrigin,
   establishBackofficeAuthenticatedRequest,
   establishBackofficeShellRequest,
   recordBackofficePresence,

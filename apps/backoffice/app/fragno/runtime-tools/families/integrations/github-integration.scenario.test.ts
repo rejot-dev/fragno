@@ -356,6 +356,7 @@ async function returnFromInstall(
     state,
     installationId: returnedInstallationId,
     returnTo: "/backoffice/integrations/org/github-org/github/configuration",
+    startedOn: null,
   });
   if (typeof outcome === "string") {
     throw new Error(`The install callback failed: ${outcome}`);
