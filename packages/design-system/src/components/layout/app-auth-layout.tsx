@@ -12,7 +12,8 @@ export type AppAuthBrand = {
 /**
  * A sign-in page in an app's name: its logo, name, and color, a single card, and a quiet "Secured by
  * Leyway" footer. People an app sends here may not know Backoffice, so nothing else names it. The
- * accent replaces the theme's call-to-action color, so `solid` buttons and links take it.
+ * accent replaces the theme's call-to-action color, so `solid` buttons and links take it; --bo-cta-*
+ * is set only here, so `solid` stays the raised surface everywhere else.
  */
 export function AppAuthLayout({
   brand,
@@ -30,6 +31,9 @@ export function AppAuthLayout({
     "--bo-btn-bg": brand.accentColor,
     "--bo-btn-bg-hover": `color-mix(in srgb, ${brand.accentColor} 82%, black)`,
     "--bo-btn-fg": "#ffffff",
+    "--bo-cta-bg": brand.accentColor,
+    "--bo-cta-bg-hover": `color-mix(in srgb, ${brand.accentColor} 82%, black)`,
+    "--bo-cta-fg": "#ffffff",
   } as CSSProperties;
   return (
     <div

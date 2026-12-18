@@ -288,7 +288,9 @@ const POPUP_SURFACE_CLASS_NAME =
 // width "trigger" keeps the popup as wide as its trigger, but no narrower than a readable minimum,
 // and wraps text that does not fit;
 // "content" starts at the trigger's width and grows when the options need more room.
+// side "top" unfolds upward, for a trigger near the bottom of the screen such as a composer's.
 export function SelectorMenuPopup({
+  side,
   align,
   height,
   width,
@@ -298,6 +300,7 @@ export function SelectorMenuPopup({
   align: "start" | "end";
   height: "capped" | "content";
   width: "trigger" | "content";
+  side: "top" | "bottom";
   className?: string;
   children: ReactNode;
 }) {
@@ -343,7 +346,7 @@ export function SelectorMenuPopup({
     <Menu.Portal style={{ position: "relative", zIndex: POPUP_Z_INDEX }}>
       {/* No gap to the trigger, so the menu reads as the selector unfolding. */}
       <Menu.Positioner
-        side="bottom"
+        side={side}
         align={align}
         sideOffset={0}
         // No horizontal padding, so a trigger at the screen's edge opens a menu that reaches it.
@@ -427,13 +430,14 @@ export function SelectorMenuOption({
 }
 
 // Like an option, but choosing it calls back instead of navigating, for selections that live
-// outside the URL.
+// outside the URL. A disabled choice shows faded and cannot be chosen.
 export function SelectorMenuChoice({
   tile,
   label,
   description,
   badge,
   current,
+  disabled,
   onSelect,
 }: {
   tile: SelectorMenuTile | null;
@@ -441,17 +445,91 @@ export function SelectorMenuChoice({
   description: string | null;
   badge: string | null;
   current: boolean;
+  disabled: boolean;
   onSelect: () => void;
 }) {
   return (
     <SelectorMenuRow
-      choose={{ kind: "callback", onSelect }}
+      choose={{ kind: "callback", onSelect, disabled }}
       tile={tile}
       label={label}
       description={description}
       badge={badge}
       current={current}
     />
+  );
+}
+
+/**
+ * Choices of which exactly one is on, such as a composer's mode: screen readers hear the current
+ * one as checked, where SelectorMenuOption's current row is only marked current.
+ */
+export function SelectorMenuRadioGroup<TValue extends string>({
+  value,
+  onValueChange,
+  children,
+}: {
+  value: TValue;
+  onValueChange: (value: TValue) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Menu.RadioGroup
+      value={value}
+      // Every item's value is one of the TValues its parent passed in.
+      onValueChange={(next: unknown) => {
+        onValueChange(next as TValue);
+      }}
+      className="flex flex-col"
+    >
+      {children}
+    </Menu.RadioGroup>
+  );
+}
+
+/** One choice in a SelectorMenuRadioGroup, drawn like a choice, with a check while it is on. */
+export function SelectorMenuRadioChoice({
+  value,
+  label,
+  description,
+  disabled,
+}: {
+  value: string;
+  label: string;
+  description: string | null;
+  disabled: boolean;
+}) {
+  return (
+    <Menu.RadioItem
+      value={value}
+      label={label}
+      disabled={disabled}
+      className={cn(
+        OPTION_CLASS_NAME,
+        "cursor-pointer data-[disabled]:cursor-default data-[disabled]:opacity-35 data-[highlighted]:bg-[var(--bo-panel-2)]",
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-space-025">
+        <span
+          className={cn(
+            POPUP_TEXT_CLASS_NAME,
+            "text-sm [font-weight:var(--selector-menu-label-weight)] text-[var(--bo-fg)]",
+          )}
+        >
+          {label}
+        </span>
+        {description === null ? null : (
+          <span className={cn(POPUP_TEXT_CLASS_NAME, "text-xs text-[var(--bo-muted-2)]")}>
+            {description}
+          </span>
+        )}
+      </span>
+      <span className="flex size-4 shrink-0 items-center justify-center">
+        <Menu.RadioItemIndicator>
+          <Icon name="check" className="size-4 text-[var(--bo-accent-text)]" />
+        </Menu.RadioItemIndicator>
+      </span>
+    </Menu.RadioItem>
   );
 }
 
@@ -463,7 +541,9 @@ function SelectorMenuRow({
   badge,
   current,
 }: {
-  choose: { kind: "link"; to: string } | { kind: "callback"; onSelect: () => void };
+  choose:
+    | { kind: "link"; to: string }
+    | { kind: "callback"; onSelect: () => void; disabled: boolean };
   tile: SelectorMenuTile | null;
   label: string;
   description: string | null;
@@ -547,7 +627,15 @@ function SelectorMenuRow({
       {content}
     </Menu.Item>
   ) : (
-    <Menu.Item label={label} onClick={choose.onSelect} className={selectableClassName}>
+    <Menu.Item
+      label={label}
+      disabled={choose.disabled}
+      onClick={choose.onSelect}
+      className={cn(
+        selectableClassName,
+        "data-[disabled]:cursor-default data-[disabled]:opacity-35",
+      )}
+    >
       {content}
     </Menu.Item>
   );

@@ -1,6 +1,7 @@
 /**
  * A whole read-only source file with line numbers. Its container scrolls; long lines wrap under
- * their own number instead of scrolling sideways.
+ * their own number instead of scrolling sideways. A hairline sets the numbers apart from the code,
+ * and the line under the pointer is tinted, so a number is easy to match to its line.
  */
 export function SourceView({ source, label }: { source: string; label: string }) {
   // A final newline ends the last line rather than starting an empty one.
@@ -13,13 +14,16 @@ export function SourceView({ source, label }: { source: string; label: string })
         {lines.map((line, index) => (
           <span
             key={index}
-            className="grid gap-space-150"
-            style={{ gridTemplateColumns: `${gutterWidth} minmax(0,1fr)` }}
+            className="grid gap-space-150 hover:bg-[var(--bo-panel-2)]"
+            // The gutter holds the numbers and the padding before its rule.
+            style={{
+              gridTemplateColumns: `calc(${gutterWidth} + var(--spacing-space-150)) minmax(0,1fr)`,
+            }}
           >
             {/* Unselectable, so copying the source never copies line numbers. */}
             <span
               aria-hidden
-              className="text-right text-[var(--bo-muted-2)] tabular-nums select-none"
+              className="border-r border-[color:var(--bo-border)] pr-space-150 text-right text-[color-mix(in_srgb,var(--bo-muted-2)_70%,transparent)] tabular-nums select-none"
             >
               {index + 1}
             </span>

@@ -8,6 +8,7 @@ import {
   stackedTableTitleCellClassName,
   stackedTableValueClassName,
 } from "./stacked-table-class-names";
+import { Surface } from "./surface";
 
 /**
  * A raised panel of records, such as a scope's connections or an organization's members. Its
@@ -26,9 +27,11 @@ export function SurfacePanel({
 }) {
   return (
     // --bo-surface tells what sits on the panel, such as an empty state, what color it sits on.
-    <section
+    <Surface
+      variant="panel"
+      element="section"
       aria-label={caption}
-      className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] [--bo-surface:var(--bo-panel)]"
+      className="min-w-0 [--bo-surface:var(--bo-selected-bg)]"
     >
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
@@ -39,7 +42,7 @@ export function SurfacePanel({
         )}
       </div>
       {children}
-    </section>
+    </Surface>
   );
 }
 
@@ -60,7 +63,7 @@ export function SurfaceSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="bo-panel-surface min-w-0 bg-[var(--bo-panel)]">
+    <Surface variant="panel" element="section" aria-label={title} className="min-w-0">
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-space-100 gap-y-space-025">
           <h2 className="text-[15px] font-semibold text-balance text-[var(--bo-fg)]">{title}</h2>
@@ -73,7 +76,7 @@ export function SurfaceSection({
         )}
       </div>
       {children}
-    </section>
+    </Surface>
   );
 }
 
@@ -83,9 +86,9 @@ export function SurfaceSection({
  */
 export function SurfaceCard({ children }: { children: ReactNode }) {
   return (
-    <div className="bo-panel-surface min-w-0 bg-[var(--bo-panel)] [&>:first-child]:border-t-0">
+    <Surface variant="panel" element="div" className="min-w-0 [&>:first-child]:border-t-0">
       {children}
-    </div>
+    </Surface>
   );
 }
 
@@ -119,7 +122,7 @@ export function SurfaceFacts({ items }: { items: readonly SurfaceFact[] }) {
       {items.map((item) => (
         <div
           key={item.key}
-          className="min-w-44 flex-1 bg-[var(--bo-panel)] px-space-150 py-space-100"
+          className="min-w-44 flex-1 bg-[var(--bo-selected-bg)] px-space-150 py-space-100"
         >
           <dt className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
             {item.label}

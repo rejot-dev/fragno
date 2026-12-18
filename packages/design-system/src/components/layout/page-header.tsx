@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { BackofficeBreadcrumbs, type BreadcrumbItem } from "../navigation/breadcrumbs";
+import { Surface } from "./surface";
 
 const SECTION_CODES: Record<string, string> = {
   automations: "AUT",
@@ -48,7 +49,7 @@ export function BackofficePageHeader({
   const sectionCode = code ?? resolveSectionCode(breadcrumbs, eyebrow);
 
   return (
-    <section className="bo-panel-surface rounded-[6px] bg-[var(--bo-header-bg)] p-space-150">
+    <Surface variant="panel" element="section" className="bg-[var(--bo-header-bg)] p-space-150">
       <div className="flex flex-col gap-space-150 md:flex-row md:items-end md:justify-between">
         <div className="space-y-space-100">
           <BackofficeBreadcrumbs items={breadcrumbs} />
@@ -71,6 +72,6 @@ export function BackofficePageHeader({
           <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
         ) : null}
       </div>
-    </section>
+    </Surface>
   );
 }

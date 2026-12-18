@@ -3,26 +3,28 @@ import { Link } from "react-router";
 
 import { cn } from "../../cn";
 
-// Buttons share the navigation item's shape without its border line: 4px corners, sentence-case
-// semibold text, and the raised selected surface. secondary is that surface, ghost is the resting navigation item,
-// accent tints the surface for the default action, solid is the page-level call to action, and danger
-// marks a destructive or rejecting action.
+// Buttons look like the sidebar's navigation items: 4px corners, a 1px border, sentence-case
+// semibold text, and the active item's offset shadow. solid, accent, and secondary take the active
+// item's raised surface, ghost is that surface with a transparent background, and danger is that
+// surface with failure-coloured text for destructive or rejecting actions.
 export type ButtonVariant = "accent" | "secondary" | "ghost" | "solid" | "danger";
 
 const BASE =
-  "inline-flex min-h-11 items-center justify-center gap-space-100 rounded-[4px] px-space-100 text-sm font-semibold transition-[background-color,box-shadow,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
+  "inline-flex min-h-11 items-center justify-center gap-space-100 rounded-[4px] border px-space-100 text-sm font-semibold transition-[background-color,border-color,box-shadow,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
+
+const SELECTED_SURFACE =
+  "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] hover:bg-[var(--bo-panel-2)]";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // The brand's filled button, like solid.
-  accent:
-    "bg-[var(--bo-btn-bg)] text-[var(--bo-btn-fg)] shadow-[var(--bo-selected-shadow)] hover:bg-[var(--bo-btn-bg-hover)]",
-  secondary:
-    "bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] shadow-[var(--bo-selected-shadow)] hover:bg-[var(--bo-panel-2)]",
-  ghost: "text-[var(--bo-fg)] hover:bg-[var(--bo-panel-2)]",
+  accent: SELECTED_SURFACE,
+  // An app's sign-in sets --bo-cta-* to its own colour (AppAuthLayout); elsewhere they are unset
+  // and solid is the raised surface like the others.
   solid:
-    "bg-[var(--bo-btn-bg)] text-[var(--bo-btn-fg)] shadow-[var(--bo-selected-shadow)] hover:bg-[var(--bo-btn-bg-hover)]",
-  danger:
-    "bg-[var(--bo-failed-bg)] text-[var(--bo-failed)] shadow-[var(--bo-selected-shadow)] hover:bg-[color-mix(in_srgb,var(--bo-failed-bg)_82%,var(--bo-failed))]",
+    "border-[color:var(--bo-cta-bg,var(--bo-selected-border))] bg-[var(--bo-cta-bg,var(--bo-selected-bg))] text-[var(--bo-cta-fg,var(--bo-fg))] shadow-[var(--bo-selected-shadow)] hover:border-[color:var(--bo-cta-bg-hover,var(--bo-selected-border))] hover:bg-[var(--bo-cta-bg-hover,var(--bo-panel-2))]",
+  secondary: SELECTED_SURFACE,
+  // cn's tailwind-merge lets the later classes replace the surface's background and foreground.
+  ghost: cn(SELECTED_SURFACE, "bg-transparent"),
+  danger: cn(SELECTED_SURFACE, "text-[var(--bo-failed)]"),
 };
 
 function buttonClassName(variant: ButtonVariant, className: string | undefined) {

@@ -392,7 +392,7 @@ function tables(markup: string): Record<string, string[]> {
       ),
     ].map(([, caption, body]) => [
       caption,
-      [...(body ?? "").matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) =>
+      [...(body ?? "").matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) =>
         [...(row ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell).join(" | "),
       ),
     ]),

@@ -1,9 +1,9 @@
 import { MARKETPLACE_MAX_PAGE_SIZE } from "@leyway/api/v0/marketplace";
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import {
-  SourceCatalog,
-  type SourceCatalogItem,
-} from "@leyway/design-system/controls/source-catalog";
+  IntegrationCatalog,
+  type IntegrationCatalogItem,
+} from "@leyway/design-system/controls/integration-catalog";
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { marketplaceListingMediaSrc } from "@leyway/design-system/marketplace/listing-media-src";
 import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
@@ -96,7 +96,7 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
   const managingOrganizationSlug =
     selectedScope.kind === "org" ? selectedScope.organization.slug : null;
 
-  const publishedItems: SourceCatalogItem[] = listings.map((listing) => {
+  const publishedItems: IntegrationCatalogItem[] = listings.map((listing) => {
     const category = { id: listing.category, ...MARKETPLACE_CATEGORY_DISPLAY[listing.category] };
     const listingPath = marketplaceListingPath(
       listingRefs[listing.listingId],
@@ -125,7 +125,7 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
   // Listings the catalog does not show: drafts and archived ones, which only their publisher sees,
   // in the one category that is theirs.
   const publishedIds = new Set(listings.map((listing) => listing.listingId));
-  const unpublishedItems: SourceCatalogItem[] = ownedListings.flatMap((listing) => {
+  const unpublishedItems: IntegrationCatalogItem[] = ownedListings.flatMap((listing) => {
     if (publishedIds.has(listing.listingId)) {
       return [];
     }
@@ -181,13 +181,12 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
   return (
     <div className="flex flex-col gap-space-200">
       {filter}
-      <SourceCatalog
+      <IntegrationCatalog
         label={isOrganizationCatalog ? "Organization packages" : "Packages"}
         itemNoun={{ one: "package", other: "packages" }}
         searchExamples="like a weekly digest"
         items={items}
         leadingCategoryIds={[MINE.id, FEATURED.id]}
-        pendingCategories={[]}
         complete
         footer={null}
         scrollsToExpanded={false}

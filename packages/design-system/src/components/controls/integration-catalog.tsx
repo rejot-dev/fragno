@@ -9,22 +9,25 @@ import {
 } from "react";
 import { Link } from "react-router";
 
+import { CornerMark } from "../feedback/corner-mark";
 import { Icon, type IconName } from "../icon";
 import { Input } from "./input";
 
-/** A logo the source publishes, or a symbol for a source that has none. */
-export type SourceCatalogIcon = { kind: "image"; url: string } | { kind: "symbol"; name: IconName };
+/** A logo the integration publishes, or a symbol for an integration that has none. */
+export type IntegrationCatalogIcon =
+  | { kind: "image"; url: string }
+  | { kind: "symbol"; name: IconName };
 
-export type SourceCatalogItem = {
+export type IntegrationCatalogItem = {
   id: string;
   label: string;
   description: string;
-  icon: SourceCatalogIcon;
+  icon: IntegrationCatalogIcon;
   /** Most specific first: the item is listed under its first category and found by all of them. */
   categories: readonly { id: string; label: string }[];
   /**
-   * Why the source needs attention, such as "Not ready", marked by a warning border around the
-   * card's icon and named in its tooltip; or null.
+   * Why the integration needs attention, such as "Not ready", marked by a warning border and
+   * triangle on the card's icon and named in its tooltip; or null.
    */
   attention: string | null;
   /** Where choosing the item goes; for the expanded item, where closing it goes. */
@@ -35,26 +38,23 @@ export type SourceCatalogItem = {
  * The item opened in place, what it shows under its card, and a control in its card's top-right
  * corner, such as its settings, or null.
  */
-export type SourceCatalogExpansion = { id: string; content: ReactNode; action: ReactNode };
+export type IntegrationCatalogExpansion = { id: string; content: ReactNode; action: ReactNode };
 
-/** A category whose items are still on their way, and how many it is expected to hold. */
-export type SourceCatalogPendingCategory = { id: string; label: string; count: number };
-
-type SourceCatalogGroup = {
+type IntegrationCatalogGroup = {
   id: string;
   label: string;
-  items: SourceCatalogItem[];
+  items: IntegrationCatalogItem[];
 };
 
-/** A category in the row above the list, with the number of sources it holds. */
+/** A category in the row above the list, with the number of integrations it holds. */
 type CategoryChip = { id: string; label: string; count: number };
 
 const OTHER_GROUP = { id: "other", label: "Other" };
-// Items mounted per step. A catalog can list well over a thousand sources, so the list grows as the
+// Items mounted per step. A catalog can list well over a thousand integrations, so the list grows as the
 // reader nears its end instead of mounting every card at once.
 const PAGE_SIZE = 60;
 
-function matchesQuery(item: SourceCatalogItem, query: string): boolean {
+function matchesQuery(item: IntegrationCatalogItem, query: string): boolean {
   if (query === "") {
     return true;
   }
@@ -86,10 +86,10 @@ function compareCategories(
 
 /** Groups items by their primary category, in `compareCategories` order; each keeps its items' order. */
 function groupByPrimaryCategory(
-  items: readonly SourceCatalogItem[],
+  items: readonly IntegrationCatalogItem[],
   leadingCategoryIds: readonly string[],
-): SourceCatalogGroup[] {
-  const groups = new Map<string, SourceCatalogGroup>();
+): IntegrationCatalogGroup[] {
+  const groups = new Map<string, IntegrationCatalogGroup>();
   for (const item of items) {
     const category = item.categories[0] ?? OTHER_GROUP;
     const group = groups.get(category.id) ?? { ...category, items: [] };
@@ -99,12 +99,12 @@ function groupByPrimaryCategory(
   return [...groups.values()].sort((a, b) => compareCategories(a, b, leadingCategoryIds));
 }
 
-/** A source's icon; one that needs attention has a warning border. */
-function SourceIcon({ icon, marked }: { icon: SourceCatalogIcon; marked: boolean }) {
+/** An integration's icon; one that needs attention has a warning border and triangle. */
+function IntegrationIcon({ icon, marked }: { icon: IntegrationCatalogIcon; marked: boolean }) {
   return (
     <span
-      className={`flex size-10 shrink-0 items-center justify-center rounded-[4px] border bg-[var(--bo-selected-bg)] ${
-        marked ? "border-[color:var(--bo-waiting)]" : "border-[color:var(--bo-selected-border)]"
+      className={`relative flex size-10 shrink-0 items-center justify-center rounded-[4px] border bg-[var(--bo-selected-bg)] ${
+        marked ? "border-amber-500" : "border-[color:var(--bo-selected-border)]"
       }`}
     >
       {icon.kind === "image" ? (
@@ -112,6 +112,7 @@ function SourceIcon({ icon, marked }: { icon: SourceCatalogIcon; marked: boolean
       ) : (
         <Icon name={icon.name} className="size-5 text-[var(--bo-muted)]" />
       )}
+      {marked ? <CornerMark kind="attention" /> : null}
     </span>
   );
 }
@@ -126,15 +127,19 @@ const SELECTED_SURFACE =
 const RESTING_SURFACE =
   "border-transparent hover:border-[color:var(--bo-selected-border)] hover:bg-[var(--bo-selected-bg)]";
 
-function SourceSummary({ item }: { item: SourceCatalogItem }) {
+function IntegrationSummary({ item }: { item: IntegrationCatalogItem }) {
   return (
     <>
-      <SourceIcon icon={item.icon} marked={item.attention !== null} />
+      <IntegrationIcon icon={item.icon} marked={item.attention !== null} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-space-100">
-          {/* The icon's border shows it; screen readers hear it before the name. */}
+          {/* The icon's warning triangle shows it; screen readers hear it before the name. */}
           {item.attention === null ? null : <span className="sr-only">{item.attention}:</span>}
-          <span className="truncate text-sm font-semibold text-[var(--bo-fg)]">{item.label}</span>
+          {/* truncate clips to the line box, and the brand font's tall ascent sets its glyphs low in
+              it, so text-sm's 20px line would cut off descenders such as Telegram's g. */}
+          <span className="truncate text-sm leading-6 font-semibold text-[var(--bo-fg)]">
+            {item.label}
+          </span>
         </span>
         <span className="mt-space-050 line-clamp-2 text-xs leading-5 text-pretty text-[var(--bo-muted)]">
           {item.description}
@@ -144,7 +149,7 @@ function SourceSummary({ item }: { item: SourceCatalogItem }) {
   );
 }
 
-function SourceCard({ item }: { item: SourceCatalogItem }) {
+function IntegrationCard({ item }: { item: IntegrationCatalogItem }) {
   return (
     <Link
       to={item.to}
@@ -153,19 +158,19 @@ function SourceCard({ item }: { item: SourceCatalogItem }) {
       title={item.attention ?? undefined}
       className={`flex min-h-20 items-start gap-space-100 rounded-[4px] border px-space-150 py-space-150 transition-[border-color,background-color,box-shadow] duration-150 ease-out ${RESTING_SURFACE} ${CARD_LINK_FOCUS}`}
     >
-      <SourceSummary item={item} />
+      <IntegrationSummary item={item} />
     </Link>
   );
 }
 
 /** The open item: its card keeps its place and size, and holds its content below the summary. */
-function ExpandedSourceCard({
+function ExpandedIntegrationCard({
   item,
   content,
   action,
   ref,
 }: {
-  item: SourceCatalogItem;
+  item: IntegrationCatalogItem;
   content: ReactNode;
   action: ReactNode;
   ref: Ref<HTMLDivElement>;
@@ -182,17 +187,26 @@ function ExpandedSourceCard({
         aria-expanded
         title={item.attention ?? undefined}
         className={`flex items-start gap-space-100 rounded-[4px] px-space-150 pt-space-150 pb-space-100 ${
-          // Room for the action in the corner.
-          action === null ? "" : "pr-space-500"
+          // Room for the action in the corner: its inset, an IconButton's size-9, and a gutter
+          // between it and the text.
+          action === null
+            ? ""
+            : "pr-[calc(var(--spacing-space-150)+var(--spacing)*9+var(--spacing-gutter))]"
         } ${CARD_LINK_FOCUS}`}
       >
-        <SourceSummary item={item} />
+        <IntegrationSummary item={item} />
       </Link>
       {/* Beside the card's link rather than inside it, since controls cannot nest in a link. */}
-      {action === null ? null : <div className="absolute top-2 right-2">{action}</div>}
-      {/* Set in the summary's text column: past the link's inline padding, the size-10 icon, and
-          its gap, so the content reads as part of the source and lines up with its name. */}
-      <div className="pr-space-150 pb-space-150 pl-[calc(var(--spacing-space-150)+var(--spacing)*10+var(--spacing-space-100))]">
+      {/* Inset by the card's padding, level with the top of the icon. */}
+      {action === null ? null : (
+        <div className="absolute top-[var(--spacing-space-150)] right-[var(--spacing-space-150)]">
+          {action}
+        </div>
+      )}
+      {/* Set in the summary's text column: past the link's inline padding, the icon (size-10,
+          which is space-400), and its gap, so the content reads as part of the integration and
+          lines up with its name. */}
+      <div className="pr-space-150 pb-space-150 pl-[calc(var(--spacing-space-150)+var(--spacing-space-400)+var(--spacing-space-100))]">
         {content}
       </div>
     </div>
@@ -200,55 +214,49 @@ function ExpandedSourceCard({
 }
 
 /**
- * Every source a reader can choose from, grouped under broad categories, each in the order the
+ * Every integration a reader can choose from, grouped under broad categories, each in the order the
  * items are given, so a caller whose labels change, such as once a slower catalog names its
- * sources, can keep them in place. A search narrows the list, and choosing a category in the row
+ * integrations, can keep them in place. A search narrows the list, and choosing a category in the row
  * below it shows only that group; choosing it again clears it. The `expanded` item opens in place:
  * its card holds its content below its summary.
  *
  * The catalog fills its parent's height, which the parent bounds: the search and the categories
  * stay on top, and the list scrolls below them, with its scrollbar always shown, so the list keeps
- * its width as sources arrive. Each group's heading sticks to the top of the list.
+ * its width as it grows. Each group's heading sticks to the top of the list.
  */
-export function SourceCatalog({
+export function IntegrationCatalog({
   label,
   itemNoun,
   searchExamples,
   items,
   leadingCategoryIds,
-  pendingCategories,
   complete,
   expanded,
   scrollsToExpanded,
   footer,
   empty,
 }: {
-  /** Names the catalog for screen readers, e.g. "Sources to connect". */
+  /** Names the catalog for screen readers, e.g. "Integrations to connect". */
   label: string;
-  /** What the catalog lists, e.g. source and sources, for its search and counts. */
+  /** What the catalog lists, e.g. integration and integrations, for its search and counts. */
   itemNoun: CatalogNoun;
   /** Closes the search placeholder with familiar items, e.g. "like Gmail or Linear". */
   searchExamples: string;
-  items: readonly SourceCatalogItem[];
+  items: readonly IntegrationCatalogItem[];
   /** The categories listed before all others, in this order, such as Configured and Popular. */
   leadingCategoryIds: readonly string[];
   /**
-   * Categories whose items are still on their way, shown in the category row with their expected
-   * counts until items of theirs arrive, so the row holds every category from the start.
-   */
-  pendingCategories: readonly SourceCatalogPendingCategory[];
-  /**
-   * Whether `items` holds every source. Until it does, such as while they load or after they failed
-   * to, a search that finds none says nothing, as the `footer` says why the list is incomplete.
+   * Whether `items` holds every integration. When it does not, such as after the rest failed to
+   * load, a search that finds none says nothing, as the `footer` says why the list is incomplete.
    */
   complete: boolean;
-  expanded: SourceCatalogExpansion | null;
+  expanded: IntegrationCatalogExpansion | null;
   /**
    * Whether opening an item scrolls the list to it. A preview that opens one as it plays says no,
    * since it must not move the page under its reader.
    */
   scrollsToExpanded: boolean;
-  /** Shown at the end of the list, such as that more sources are loading; or null. */
+  /** Shown at the end of the list, such as that more integrations are loading; or null. */
   footer: ReactNode;
   /**
    * Shown under the search and filters once the catalog is complete with nothing in it at all,
@@ -271,21 +279,17 @@ export function SourceCatalog({
       ),
     [items, normalizedQuery, leadingCategoryIds],
   );
-  // A search only finds sources that have arrived, so pending categories show without one.
-  const chips = useMemo((): CategoryChip[] => {
-    const arrived = groups.map(({ id, label, items }) => ({ id, label, count: items.length }));
-    const pending =
-      normalizedQuery === ""
-        ? pendingCategories.filter((category) => !groups.some((group) => group.id === category.id))
-        : [];
-    return [...arrived, ...pending].sort((a, b) => compareCategories(a, b, leadingCategoryIds));
-  }, [groups, pendingCategories, normalizedQuery, leadingCategoryIds]);
+  const chips = useMemo(
+    (): CategoryChip[] =>
+      groups.map(({ id, label, items }) => ({ id, label, count: items.length })),
+    [groups],
+  );
   // A search that leaves the chosen category without a chip lets the filter lapse with it.
   const selectedChip = chips.find((chip) => chip.id === selectedGroupId) ?? null;
   const shownGroups =
     selectedChip === null ? groups : groups.filter((group) => group.id === selectedChip.id);
   const total = shownGroups.reduce((count, group) => count + group.items.length, 0);
-  // The placeholder counts what a search would look through, pending sources too.
+  // The placeholder counts what a search would look through.
   const searchable =
     selectedChip === null
       ? chips.reduce((count, chip) => count + chip.count, 0)
@@ -336,8 +340,8 @@ export function SourceCatalog({
   let remaining = mountedCount;
   return (
     <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-space-100 border-b border-[color:var(--bo-border)] pt-space-050 pb-space-100">
-        {/* The placeholder counts the sources a search would look through: all of them, or the
+      <div className="flex shrink-0 flex-col gap-gutter border-b border-[color:var(--bo-border)] pt-space-050 pb-gutter">
+        {/* The placeholder counts the integrations a search would look through: all of them, or the
             chosen category's. Screen readers hear the count as it changes. */}
         <Input
           type="search"
@@ -357,7 +361,7 @@ export function SourceCatalog({
         {/* One line that scrolls sideways rather than wrapping, so the toolbar keeps its height. */}
         <nav
           aria-label="Categories"
-          className="flex [scrollbar-width:none] gap-space-050 overflow-x-auto"
+          className="flex [scrollbar-width:none] gap-space-100 overflow-x-auto"
         >
           {chips.map((chip) => (
             <button
@@ -403,19 +407,19 @@ export function SourceCatalog({
             return (
               <section
                 key={group.id}
-                id={sourceGroupElementId(group.id)}
-                aria-labelledby={`${sourceGroupElementId(group.id)}-heading`}
+                id={integrationGroupElementId(group.id)}
+                aria-labelledby={`${integrationGroupElementId(group.id)}-heading`}
               >
                 <h3
-                  id={`${sourceGroupElementId(group.id)}-heading`}
-                  className="sticky top-0 z-10 bg-[var(--bo-bg)] px-space-150 pt-space-200 pb-space-100 text-xs font-semibold text-[var(--bo-muted-2)]"
+                  id={`${integrationGroupElementId(group.id)}-heading`}
+                  className="sticky top-0 z-10 bg-[var(--bo-bg)] px-space-150 pt-stack pb-space-150 text-xs font-semibold text-[var(--bo-muted-2)]"
                 >
                   {group.label}
                 </h3>
-                <SourceGrid>
+                <IntegrationGrid>
                   {shown.map((item) =>
                     expanded !== null && item.id === expanded.id ? (
-                      <ExpandedSourceCard
+                      <ExpandedIntegrationCard
                         key={item.id}
                         item={item}
                         content={expanded.content}
@@ -423,10 +427,10 @@ export function SourceCatalog({
                         ref={expansionRef}
                       />
                     ) : (
-                      <SourceCard key={item.id} item={item} />
+                      <IntegrationCard key={item.id} item={item} />
                     ),
                   )}
-                </SourceGrid>
+                </IntegrationGrid>
               </section>
             );
           })
@@ -448,7 +452,7 @@ type CardPlace = { left: number; top: number };
  * drawer narrows the page, and a preview draws it at a fixed size. A change in the column count would
  * make every card jump, so each glides from where it was instead.
  */
-function SourceGrid({ children }: { children: ReactNode }) {
+function IntegrationGrid({ children }: { children: ReactNode }) {
   const gridRef = useRef<HTMLDivElement>(null);
   const placesRef = useRef(new Map<HTMLElement, CardPlace>());
   const columnsRef = useRef(0);
@@ -504,7 +508,7 @@ function SourceGrid({ children }: { children: ReactNode }) {
   return (
     <div
       ref={gridRef}
-      className="relative grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-space-100"
+      className="relative grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-cards"
     >
       {children}
     </div>
@@ -536,6 +540,6 @@ function itemCount(count: number, noun: CatalogNoun): string {
   return `${count} ${count === 1 ? noun.one : noun.other}`;
 }
 
-function sourceGroupElementId(groupId: string): string {
-  return `source-group-${groupId}`;
+function integrationGroupElementId(groupId: string): string {
+  return `integration-group-${groupId}`;
 }

@@ -1,6 +1,7 @@
 import { Button, ButtonLink } from "@leyway/design-system/controls/button";
 import { Input } from "@leyway/design-system/controls/input";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { Surface } from "@leyway/design-system/layout/surface";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, Link, redirect, useFetcher, useNavigation, useOutletContext } from "react-router";
 
@@ -115,7 +116,7 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
 
   return (
     <>
-      <section className="bo-panel-surface bg-[var(--bo-panel)]">
+      <Surface variant="panel" element="section">
         <div className="flex flex-wrap items-start justify-between gap-space-100 px-space-150 pt-space-100">
           <div className="min-w-0">
             <Link
@@ -144,7 +145,7 @@ export default function BackofficeSandboxDetail({ params, actionData }: Route.Co
           </p>
         ) : null}
         <SandboxDetails sandbox={sandbox} />
-      </section>
+      </Surface>
       <SandboxConsole
         // Each sandbox keeps its own transcript; switching sandboxes starts a fresh one.
         key={sandbox.id}
@@ -264,7 +265,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
   }, [runs.length, pendingCommand]);
 
   return (
-    <section className="bo-panel-surface flex flex-col bg-[var(--bo-panel)]">
+    <Surface variant="panel" element="section" className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
         <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Console</p>
         <label className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
@@ -340,7 +341,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
           Run
         </Button>
       </form>
-    </section>
+    </Surface>
   );
 }
 

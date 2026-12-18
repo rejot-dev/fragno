@@ -9,10 +9,11 @@ import { Icon } from "../icon";
 // light pills without saying so. filled is the one way in a view leads with; outlined is every other.
 export type PillVariant = "filled" | "outlined";
 // compact fits inside another pill, as the marketplace's search button does in its field.
+// Either keeps its label on one line: a pill that wraps reads as two buttons.
 export type PillSize = "default" | "compact";
 
 const BASE =
-  "group/pill inline-flex items-center justify-center gap-space-100 rounded-full text-sm font-semibold no-underline transition-[background-color,opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bo-fg)] disabled:cursor-not-allowed disabled:opacity-60";
+  "group/pill inline-flex shrink-0 items-center justify-center gap-space-100 rounded-full text-[13px] font-semibold whitespace-nowrap no-underline transition-[background-color,opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bo-fg)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS: Record<PillVariant, string> = {
   filled: "bg-[var(--bo-fg)] text-[var(--bo-bg)] hover:opacity-85 active:scale-[0.98]",

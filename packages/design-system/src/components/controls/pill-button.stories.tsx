@@ -20,7 +20,7 @@ export function Variants() {
     <div className="flex flex-col gap-space-200">
       {VARIANTS.map(({ variant, label, description }) => (
         <div key={variant} className="flex items-center gap-space-200">
-          <div className="w-64 shrink-0">
+          <div className="w-72 shrink-0">
             <PillButton variant={variant} size="default" ring={false}>
               <PillLabel>{label}</PillLabel>
               <PillArrow />

@@ -2,6 +2,14 @@ import { Menu } from "@base-ui/react/menu";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../../cn";
+import {
+  SelectorMenu,
+  SelectorMenuChoice,
+  SelectorMenuGroup,
+  SelectorMenuPopup,
+  SelectorMenuRadioChoice,
+  SelectorMenuRadioGroup,
+} from "../controls/selector-menu";
 import { WorkingIndicator } from "../feedback/working-indicator";
 import { Icon } from "../icon";
 
@@ -233,6 +241,88 @@ export function ChatComposerSplit({ children }: { children: ReactNode }) {
   );
 }
 
+/** A mode the composer's button can be in, such as sending a message or compacting context. */
+export type ChatComposerMode<TMode extends string> = {
+  value: TMode;
+  label: string;
+  description: string;
+  disabled: boolean;
+};
+
+/** Something the menu does at once rather than a mode it sets, such as clearing the context. */
+export type ChatComposerCommand = {
+  id: string;
+  label: string;
+  description: string;
+  disabled: boolean;
+  onSelect: () => void;
+};
+
+/**
+ * The second half of a ChatComposerSplit: switches what its button does. Its menu is the top bar's
+ * selector menu, unfolding upward from the trigger. Modes are radio choices, so screen readers hear
+ * which one is checked; commands follow them and act when chosen. Descriptions wrap rather than
+ * truncate, since a command such as clearing the context acts at once.
+ */
+export function ChatComposerActionMenu<TMode extends string>({
+  label,
+  heading,
+  mode,
+  modes,
+  onModeChange,
+  commands,
+}: {
+  /** Names the trigger for screen readers and its tooltip. */
+  label: string;
+  heading: string;
+  mode: TMode;
+  modes: readonly ChatComposerMode<TMode>[];
+  onModeChange: (mode: TMode) => void;
+  commands: readonly ChatComposerCommand[];
+}) {
+  return (
+    <SelectorMenu onOpenChange={null}>
+      {/* Never looks disabled, like the button it belongs to; the button's edge is their seam. */}
+      <Menu.Trigger
+        type="button"
+        aria-label={label}
+        title={label}
+        className="inline-flex min-h-10 w-9 shrink-0 items-center justify-center rounded-r-[4px] border-y border-r border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)] transition-[background-color,scale] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96] data-[popup-open]:bg-[var(--bo-panel-2)]"
+      >
+        <Icon name="chevron-down" className="size-3.5" />
+      </Menu.Trigger>
+      {/* Trigger width holds the popup to a readable minimum and wraps its text. */}
+      <SelectorMenuPopup side="top" align="end" height="content" width="trigger">
+        <SelectorMenuGroup label={heading}>
+          <SelectorMenuRadioGroup value={mode} onValueChange={onModeChange}>
+            {modes.map((option) => (
+              <SelectorMenuRadioChoice
+                key={option.value}
+                value={option.value}
+                label={option.label}
+                description={option.description}
+                disabled={option.disabled}
+              />
+            ))}
+          </SelectorMenuRadioGroup>
+          {commands.map((command) => (
+            <SelectorMenuChoice
+              key={command.id}
+              tile={null}
+              label={command.label}
+              description={command.description}
+              badge={null}
+              current={false}
+              disabled={command.disabled}
+              onSelect={command.onSelect}
+            />
+          ))}
+        </SelectorMenuGroup>
+      </SelectorMenuPopup>
+    </SelectorMenu>
+  );
+}
+
 /**
  * Turns speech into composer text. The microphone stays until the speech service is listening,
  * then turns into a stop control.
@@ -249,10 +339,10 @@ export function ChatComposerDictationButton({
       type={type}
       {...props}
       className={cn(
-        "inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] shadow-[var(--bo-selected-shadow)] transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35",
+        "inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] border shadow-[var(--bo-selected-shadow)] transition-[background-color,border-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35",
         state === "idle"
-          ? "bg-[var(--bo-selected-bg)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]"
-          : "bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]",
+          ? "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]"
+          : "border-transparent bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]",
       )}
     >
       {state === "listening" ? (
@@ -265,10 +355,10 @@ export function ChatComposerDictationButton({
 }
 
 /**
- * Accent sends to the agent and never looks disabled, so the primary action stays legible while
- * there is nothing to send yet; in a side drawer it is raised like the sidebar's current item
- * (SidebarNavigationItem), quieter beside the page than the filled button. Neutral interrupts it. A joined button is the first half of a
- * ChatComposerSplit, which carries the shadow and rounds only its outer corners.
+ * Raised like Button and the sidebar's current item. Accent sends to the agent and never looks
+ * disabled, so the primary action stays legible while there is nothing to send yet; neutral
+ * interrupts it. A joined button is the first half of a ChatComposerSplit, which carries the shadow
+ * and rounds only its outer corners.
  */
 export function ChatComposerButton({
   tone,
@@ -284,10 +374,10 @@ export function ChatComposerButton({
       type={type}
       {...props}
       className={cn(
-        "inline-flex min-h-10 items-center text-sm font-semibold transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96]",
+        "inline-flex min-h-10 items-center border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] text-sm font-semibold text-[var(--bo-fg)] transition-[background-color,color,scale] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96]",
         tone === "accent"
-          ? "bg-[var(--bo-fg)] px-space-150 text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]"
-          : "bg-[var(--bo-selected-bg)] px-space-100 text-[var(--bo-fg)] hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
+          ? "px-space-150 hover:not-disabled:bg-[var(--bo-panel-2)]"
+          : "px-space-100 hover:text-[var(--bo-failed)] disabled:cursor-not-allowed",
         // Joined, the split casts the shadow for both halves.
         joined ? "rounded-l-[4px]" : "rounded-[4px] shadow-[var(--bo-selected-shadow)]",
       )}

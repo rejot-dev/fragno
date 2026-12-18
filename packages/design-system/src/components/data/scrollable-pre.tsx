@@ -1,4 +1,8 @@
-/** Preformatted text, such as code or a raw result, that scrolls instead of growing the page. */
+/**
+ * Preformatted text, such as code or a raw result, that scrolls instead of growing the page. It
+ * sits in an inset well, a step darker than the card around it, so it reads as text to read rather
+ * than another raised panel.
+ */
 export function ScrollablePre({
   children,
   expanded = false,
@@ -9,7 +13,7 @@ export function ScrollablePre({
 }) {
   return (
     <pre
-      className={`${expanded ? "max-h-[70vh] min-h-64" : "max-h-72"} backoffice-scroll max-w-full overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--bo-fg)]`}
+      className={`${expanded ? "max-h-[70vh] min-h-64" : "max-h-72"} backoffice-scroll max-w-full overflow-auto rounded-[4px] border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-150 py-space-100 font-mono text-xs leading-5 whitespace-pre-wrap text-[var(--bo-fg)]`}
     >
       {children}
     </pre>

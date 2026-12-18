@@ -23,7 +23,7 @@ export function piAgentStatusLights(agent: PiAgentRecord): ReactNode | null {
         </BackofficeStatusLight>
       ) : null}
       {queue ? (
-        <BackofficeStatusLight tone={queue.tone} dot={false} role="status">
+        <BackofficeStatusLight tone={queue.tone} icon={false} role="status">
           {queue.label}
         </BackofficeStatusLight>
       ) : null}

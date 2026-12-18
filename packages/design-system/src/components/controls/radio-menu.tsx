@@ -11,16 +11,11 @@ export type RadioMenuOption<TValue extends string> = {
   disabled: boolean;
 };
 
-// accent sits flush against an accent button, as the second half of a split button, and like it
-// never looks disabled, raised as it is in a side drawer, where the button's edge is their seam; control is a standalone toolbar control showing the given icon.
-type RadioMenuTrigger = { kind: "accent" } | { kind: "control"; icon: IconName };
+// A standalone toolbar control showing the given icon.
+type RadioMenuTrigger = { kind: "control"; icon: IconName };
 
-const TRIGGER_CLASS_NAMES: Record<RadioMenuTrigger["kind"], string> = {
-  accent:
-    "min-h-10 w-9 rounded-r-[4px] border-l border-[color:var(--bo-panel)]/20 bg-[var(--bo-fg)] text-[var(--bo-panel)] hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:bg-[color-mix(in_srgb,var(--bo-fg)_82%,var(--bo-panel))] group-data-side-drawer/drawer:border-y group-data-side-drawer/drawer:border-r group-data-side-drawer/drawer:border-l-0 group-data-side-drawer/drawer:border-[color:var(--bo-selected-border)] group-data-side-drawer/drawer:bg-[var(--bo-selected-bg)] group-data-side-drawer/drawer:text-[var(--bo-fg)] group-data-side-drawer/drawer:hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)] group-data-side-drawer/drawer:data-[popup-open]:bg-[color-mix(in_srgb,var(--bo-selected-bg),var(--bo-fg)_4%)]",
-  control:
-    "bo-control-surface size-10 bg-[var(--bo-panel)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:bg-[var(--bo-accent-bg)] data-[popup-open]:text-[var(--bo-accent-fg)]",
-};
+const TRIGGER_CLASS_NAME =
+  "bo-control-surface size-10 bg-[var(--bo-panel)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-[color:var(--bo-accent)]/30 data-[popup-open]:bg-[var(--bo-accent-bg)] data-[popup-open]:text-[var(--bo-accent-fg)]";
 
 /** A menu that picks one of a few modes, such as what a composer does or how a panel displays. */
 export function RadioMenu<TValue extends string>({
@@ -53,13 +48,10 @@ export function RadioMenu<TValue extends string>({
         title={label}
         className={cn(
           "inline-flex shrink-0 items-center justify-center transition-[background-color,color,scale,box-shadow] duration-150 ease-out outline-none focus-visible:ring-2 active:not-disabled:scale-[0.96]",
-          TRIGGER_CLASS_NAMES[trigger.kind],
+          TRIGGER_CLASS_NAME,
         )}
       >
-        <Icon
-          name={trigger.kind === "accent" ? "chevron-down" : trigger.icon}
-          className={trigger.kind === "accent" ? "size-3.5" : "size-4"}
-        />
+        <Icon name={trigger.icon} className="size-4" />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side={side} align="end" sideOffset={8} className="z-50">

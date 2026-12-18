@@ -21,7 +21,7 @@ export function Options() {
           ariaLabel="Switch scope. Current context: Acme Inc."
           layout={{ kind: "fill" }}
         />
-        <SelectorMenuPopup align="start" height="capped" width="content">
+        <SelectorMenuPopup side="bottom" align="start" height="capped" width="content">
           <SelectorMenuGroup label="Organizations">
             <SelectorMenuOption
               tile={{ mark: { kind: "letter", letter: "A" }, color: { kind: "primary" } }}
@@ -68,7 +68,7 @@ export function Workspace() {
             collapsed: false,
           }}
         />
-        <SelectorMenuPopup align="start" height="capped" width="trigger">
+        <SelectorMenuPopup side="bottom" align="start" height="capped" width="trigger">
           <SelectorMenuGroup label="Personal">
             <SelectorMenuOption
               tile={{
@@ -104,7 +104,7 @@ export function NarrowWorkspace() {
             collapsed: false,
           }}
         />
-        <SelectorMenuPopup align="start" height="capped" width="content">
+        <SelectorMenuPopup side="bottom" align="start" height="capped" width="content">
           <SelectorMenuGroup label="Member workspaces">
             <SelectorMenuOption
               tile={{
@@ -139,7 +139,7 @@ export function Collapsed() {
             collapsed: true,
           }}
         />
-        <SelectorMenuPopup align="start" height="capped" width="content">
+        <SelectorMenuPopup side="bottom" align="start" height="capped" width="content">
           <SelectorMenuGroup label="Organizations">
             <SelectorMenuOption
               tile={{ mark: { kind: "letter", letter: "A" }, color: { kind: "primary" } }}
@@ -166,7 +166,7 @@ export function Empty() {
           ariaLabel="Switch project"
           layout={{ kind: "fill" }}
         />
-        <SelectorMenuPopup align="start" height="capped" width="content">
+        <SelectorMenuPopup side="bottom" align="start" height="capped" width="content">
           <SelectorMenuGroup label={null}>
             <SelectorMenuOption
               tile={null}
@@ -193,7 +193,13 @@ export function Actions() {
           ariaLabel="Open account menu for Ada Lovelace"
           layout={{ kind: "hug", initials: "AL" }}
         />
-        <SelectorMenuPopup align="end" height="content" width="content" className="w-72">
+        <SelectorMenuPopup
+          side="bottom"
+          align="end"
+          height="content"
+          width="content"
+          className="w-72"
+        >
           <SelectorMenuGroup label="Workspace">
             <SelectorMenuLink to="/settings" icon="settings">
               Settings

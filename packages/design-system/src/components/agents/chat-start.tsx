@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
+import { Button } from "../controls/button";
 import { InlineAlert } from "../feedback/inline-alert";
 
 // Below this height, such as above an on-screen keyboard on a phone on its side, the prompt and the
@@ -128,16 +129,16 @@ export function ChatStartSuggestions({
     <ul className="mt-space-150 flex flex-wrap gap-space-100" aria-label="Suggestions">
       {suggestions.map((suggestion) => (
         <li key={suggestion}>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             disabled={disabled}
             onClick={() => {
               onPick(suggestion);
             }}
-            className="border border-[color:var(--bo-border)] px-space-100 py-space-050 text-left text-xs text-[var(--bo-muted)] transition-colors duration-150 outline-none not-disabled:hover:border-[color:var(--bo-border-strong)] not-disabled:hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 disabled:cursor-not-allowed disabled:opacity-35"
+            className="min-h-8 py-space-050 text-left text-xs font-normal text-[var(--bo-muted)] not-disabled:hover:text-[var(--bo-fg)]"
           >
             {suggestion}
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

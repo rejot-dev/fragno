@@ -13,6 +13,8 @@ import {
 } from "@leyway/design-system/agents/chat-attachment";
 import {
   ChatComposer,
+  ChatComposerActionMenu,
+  type ChatComposerMode,
   ChatComposerButton,
   ChatComposerDictationButton,
   ChatComposerNotice,
@@ -35,7 +37,6 @@ import {
 } from "@leyway/design-system/agents/chat-thread";
 import { ContextUsageMeter } from "@leyway/design-system/agents/context-usage-meter";
 import { Button } from "@leyway/design-system/controls/button";
-import { RadioMenu, type RadioMenuOption } from "@leyway/design-system/controls/radio-menu";
 import { OperationNotice } from "@leyway/design-system/feedback/operation-notice";
 import { useEffect, useRef, type ReactNode } from "react";
 
@@ -90,32 +91,19 @@ export type ComposerAttachments = {
   sending: boolean;
 };
 
-function composerActionOptions(
-  readyForInput: boolean,
-  contextEmpty: boolean,
-): RadioMenuOption<ComposerAction | "clear">[] {
+function composerModes(readyForInput: boolean): ChatComposerMode<ComposerAction>[] {
   return [
     {
       value: "message",
       label: "Send message",
       description: "Start or continue the conversation",
-      icon: null,
       disabled: false,
     },
     {
       value: "compact",
       label: "Compact context",
       description: "Summarize durable history using the instructions above",
-      icon: null,
       disabled: !readyForInput,
-    },
-    {
-      value: "clear",
-      label: "Clear context",
-      description: "Start a new, empty context now; earlier messages stay in history",
-      icon: null,
-      // An empty active context, as right after a reset, has nothing to clear.
-      disabled: !readyForInput || contextEmpty,
     },
   ];
 }
@@ -265,21 +253,24 @@ function ComposerActionSplit({
       ) : (
         <SendOrResume joined paused={paused} onResume={onResume} sendFiles={sendFiles} />
       )}
-      <RadioMenu
+      <ChatComposerActionMenu
         label="Choose composer action"
         heading="Composer action"
-        trigger={{ kind: "accent" }}
-        side="top"
-        disabled={false}
-        value={context.action}
-        options={composerActionOptions(readyForInput, context.usage.tokens === 0)}
-        onValueChange={(value) => {
-          if (value === "clear") {
-            void context.onClear();
-          } else {
-            context.onActionChange(value);
-          }
-        }}
+        mode={context.action}
+        modes={composerModes(readyForInput)}
+        onModeChange={context.onActionChange}
+        commands={[
+          {
+            id: "clear",
+            label: "Clear context",
+            description: "Start a new, empty context now; earlier messages stay in history",
+            // An empty active context, as right after a reset, has nothing to clear.
+            disabled: !readyForInput || context.usage.tokens === 0,
+            onSelect: () => {
+              void context.onClear();
+            },
+          },
+        ]}
       />
     </ChatComposerSplit>
   );

@@ -7,7 +7,7 @@ import { RUN_STATUS_LIGHTS } from "./run-status";
 export function RunStatusLight({ status }: { status: WorkflowInstanceStatus }) {
   const light = RUN_STATUS_LIGHTS[status];
   return (
-    <BackofficeStatusLight tone={light.tone} dot={false}>
+    <BackofficeStatusLight tone={light.tone} icon={false}>
       {light.label}
     </BackofficeStatusLight>
   );

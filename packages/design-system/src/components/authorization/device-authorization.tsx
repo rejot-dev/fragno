@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Callout } from "../feedback/callout";
 import type { BackofficeStatusTone } from "../feedback/status-tone";
 import { Icon, type IconName } from "../icon";
+import { Surface } from "../layout/surface";
 import { AuthorizationRevokeHint } from "./authorization-decision";
 
 /** What approving lets the application do; a scope without a description shows its name. */
@@ -38,7 +39,7 @@ export function DeviceAuthorizationReview({
         title={`Sign in to ${clientName}?`}
         description={`${clientName} on another device is asking to sign in to your account.`}
       />
-      <section aria-label="Sign-in request" className="bo-screen-surface">
+      <Surface variant="screen" element="section" aria-label="Sign-in request">
         <div className="flex items-center gap-space-100 p-space-150">
           <span
             aria-hidden="true"
@@ -82,7 +83,7 @@ export function DeviceAuthorizationReview({
             ))}
           </ul>
         </div>
-      </section>
+      </Surface>
       <Callout tone="waiting" title="Only approve your own sign-in">
         Anyone can send you a sign-in link. If you did not just start this sign-in yourself, deny
         this request.

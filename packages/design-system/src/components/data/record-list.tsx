@@ -33,7 +33,7 @@ export function RecordList({
               <div className="flex flex-wrap items-start justify-between gap-space-100">
                 <p className="text-xs leading-5 font-semibold text-[var(--bo-fg)]">{item.title}</p>
                 {item.status ? (
-                  <BackofficeStatusLight tone={item.tone} dot={false} wrap role="status">
+                  <BackofficeStatusLight tone={item.tone} icon={false} wrap role="status">
                     {item.status}
                   </BackofficeStatusLight>
                 ) : null}

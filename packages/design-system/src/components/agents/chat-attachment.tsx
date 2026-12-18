@@ -357,7 +357,7 @@ export function ChatComposerAttachButton({
         aria-label="Attach files"
         title="Attach files"
         onClick={() => input.current?.click()}
-        className="inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35"
+        className="inline-flex min-h-10 w-10 items-center justify-center rounded-[4px] border border-[color:var(--bo-selected-border)] text-[var(--bo-muted)] shadow-[var(--bo-selected-shadow)] transition-[background-color,color,scale] duration-150 ease-out hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35"
       >
         <Icon name="paperclip" className="size-4" />
       </button>
@@ -480,11 +480,12 @@ function messageImageClassName(count: number) {
 
 function MessageFileCard({ file }: { file: ChatAttachmentFile }) {
   return (
-    <span className="flex w-64 max-w-full items-center gap-space-100 rounded-[4px] bg-[var(--bo-selected-bg)] px-space-100 py-space-100 shadow-[var(--bo-selected-shadow)] transition-[background-color] duration-150 ease-out group-hover/attachment:bg-[var(--bo-panel-2)]">
+    // Drawn like the message's bubble below it: its border, corners, shadow, and padding.
+    <span className="flex w-64 max-w-full items-center gap-space-150 rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-150 py-space-100 shadow-[var(--bo-selected-shadow)] transition-[background-color] duration-150 ease-out group-hover/attachment:bg-[var(--bo-panel-2)]">
       <TypeTile file={file} tone="neutral" />
       <span className="min-w-0 flex-1 text-left">
         <FileName name={file.name} />
-        <span className="mt-space-025 block text-[10px] text-[var(--bo-muted-2)] tabular-nums">
+        <span className="mt-space-025 block text-xs text-[var(--bo-muted-2)] tabular-nums">
           {typeLabel(file)} · {formatBytes(file.sizeBytes)}
         </span>
       </span>
@@ -521,7 +522,8 @@ export function ChatMessageAttachments({
                 title={file.name}
                 className={cn(
                   ATTACHMENT_LINK_CLASS_NAME,
-                  "overflow-hidden shadow-[var(--bo-selected-shadow)]",
+                  // The bubble's border and shadow around the picture.
+                  "overflow-hidden border border-[color:var(--bo-selected-border)] shadow-[var(--bo-selected-shadow)]",
                 )}
               >
                 <Thumbnail

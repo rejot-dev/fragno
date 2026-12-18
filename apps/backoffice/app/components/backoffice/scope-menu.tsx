@@ -225,6 +225,7 @@ export function BackofficeScopeMenu({
           start where the trigger's tile does, and option tiles end where it ends, so option labels
           start where the trigger's value does. */}
       <SelectorMenuPopup
+        side="bottom"
         align="start"
         height="capped"
         width={sidebarCollapsed ? "content" : "trigger"}

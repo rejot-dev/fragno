@@ -1,5 +1,6 @@
 import { Button } from "@leyway/design-system/controls/button";
 import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
+import { Surface } from "@leyway/design-system/layout/surface";
 
 const USERS = [
   {
@@ -45,7 +46,7 @@ export default function BackofficeUsers() {
         description="Keep access aligned with release responsibilities, audit schedules, and team structure."
       />
 
-      <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
+      <Surface variant="panel" element="section" className="p-space-150">
         <div className="flex flex-wrap items-center justify-between gap-space-100">
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
@@ -100,7 +101,7 @@ export default function BackofficeUsers() {
             </tbody>
           </table>
         </div>
-      </section>
+      </Surface>
     </div>
   );
 }

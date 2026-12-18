@@ -1,9 +1,10 @@
+import { PaneSpinner } from "../feedback/pane-message";
 import { Icon } from "../icon";
 import { ActionItem } from "./action-item";
 import { IconButton } from "./button";
-import { SourceCatalog, type SourceCatalogItem } from "./source-catalog";
+import { IntegrationCatalog, type IntegrationCatalogItem } from "./integration-catalog";
 
-export default { title: "Controls/Source catalog" };
+export default { title: "Controls/Integration catalog" };
 
 const communication = { id: "communication", label: "Communication" };
 const developerTools = { id: "developer_tools", label: "Developer Tools" };
@@ -18,7 +19,7 @@ function oomolLogo(name: string) {
   return { kind: "image" as const, url: `https://static.oomol.com/logo/third-party/${name}.svg` };
 }
 
-const ITEMS: SourceCatalogItem[] = [
+const ITEMS: IntegrationCatalogItem[] = [
   {
     id: "gmail",
     label: "Gmail",
@@ -86,7 +87,7 @@ const ITEMS: SourceCatalogItem[] = [
   {
     id: "custom",
     label: "Internal tool",
-    description: "A source without categories is listed under Other.",
+    description: "An integration without categories is listed under Other.",
     icon: { kind: "symbol", name: "box" },
     categories: [],
     attention: null,
@@ -94,18 +95,17 @@ const ITEMS: SourceCatalogItem[] = [
   },
 ];
 
-export function Sources() {
+export function Integrations() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
-      <SourceCatalog
+      <IntegrationCatalog
         empty={null}
-        label="Sources to connect"
-        itemNoun={{ one: "source", other: "sources" }}
+        label="Integrations to connect"
+        itemNoun={{ one: "integration", other: "integrations" }}
         searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
         complete
-        pendingCategories={[]}
         scrollsToExpanded
         expanded={null}
         footer={null}
@@ -114,18 +114,17 @@ export function Sources() {
   );
 }
 
-export function ExpandedSource() {
+export function ExpandedIntegration() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
-      <SourceCatalog
+      <IntegrationCatalog
         empty={null}
-        label="Sources to connect"
-        itemNoun={{ one: "source", other: "sources" }}
+        label="Integrations to connect"
+        itemNoun={{ one: "integration", other: "integrations" }}
         searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
         complete
-        pendingCategories={[]}
         scrollsToExpanded
         footer={null}
         expanded={{
@@ -151,36 +150,61 @@ export function ExpandedSource() {
   );
 }
 
-/**
- * Before the catalog arrives: the configured source is listed, and the category row already holds
- * every category with the number of sources it is expected to hold.
- */
-export function SourcesArriving() {
+/** An open integration that needs attention: a warning triangle sits on its icon's corner. */
+export function ExpandedIntegrationNeedingAttention() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
-      <SourceCatalog
+      <IntegrationCatalog
         empty={null}
-        label="Sources to connect"
-        itemNoun={{ one: "source", other: "sources" }}
+        label="Integrations to connect"
+        itemNoun={{ one: "integration", other: "integrations" }}
+        searchExamples="like Gmail or Linear"
+        items={ITEMS}
+        leadingCategoryIds={LEADING_CATEGORY_IDS}
+        complete
+        scrollsToExpanded
+        footer={null}
+        expanded={{
+          id: "notion",
+          content: (
+            <div className="flex flex-col gap-space-100">
+              <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">
+                The sign-in to Notion never finished, so your agents cannot use it yet.
+              </p>
+              <ActionItem icon="log-in" emphasis="primary">
+                Finish signing in
+              </ActionItem>
+            </div>
+          ),
+          action: (
+            <IconButton label="Notion settings">
+              <Icon name="settings" className="size-4" />
+            </IconButton>
+          ),
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Before the catalog arrives: the configured integration is listed, its category alone in the row,
+ * and a spinner at the end of the list says the rest are on their way.
+ */
+export function IntegrationsArriving() {
+  return (
+    <div className="flex h-[560px] max-w-4xl flex-col">
+      <IntegrationCatalog
+        empty={null}
+        label="Integrations to connect"
+        itemNoun={{ one: "integration", other: "integrations" }}
         searchExamples="like Gmail or Linear"
         items={ITEMS.filter((item) => item.categories[0]?.id === configured.id)}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
         complete={false}
-        pendingCategories={[
-          { ...popular, count: 11 },
-          { ...communication, count: 169 },
-          { ...developerTools, count: 178 },
-          { ...documents, count: 44 },
-          { ...productivity, count: 309 },
-          { ...storage, count: 5 },
-        ]}
         scrollsToExpanded
         expanded={null}
-        footer={
-          <p className="py-space-400 text-center text-sm text-[var(--bo-muted)]">
-            Loading sources…
-          </p>
-        }
+        footer={<PaneSpinner label="Loading integrations" />}
       />
     </div>
   );

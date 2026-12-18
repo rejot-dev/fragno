@@ -28,11 +28,11 @@ import notionUrl from "@leyway/design-system/connection-icons/notion.svg?url";
 import stripeUrl from "@leyway/design-system/connection-icons/stripe.svg?url";
 import { ActionItem } from "@leyway/design-system/controls/action-item";
 import { IconButton } from "@leyway/design-system/controls/button";
-import type { SelectorMenuTile } from "@leyway/design-system/controls/selector-menu";
 import {
-  SourceCatalog,
-  type SourceCatalogItem,
-} from "@leyway/design-system/controls/source-catalog";
+  IntegrationCatalog,
+  type IntegrationCatalogItem,
+} from "@leyway/design-system/controls/integration-catalog";
+import type { SelectorMenuTile } from "@leyway/design-system/controls/selector-menu";
 import {
   ProjectMenuItems,
   type ScopeMenuItemsGroup,
@@ -1019,7 +1019,7 @@ const PRODUCTIVITY = { id: "productivity", label: "Productivity" };
 // services Leyway connects itself lead as Popular; the rest follow by category, alphabetically. The
 // screen shows little of a long catalog, so Stripe's Finance comes right after Popular, and its open
 // card stays in view.
-const OTHER_SOURCES: readonly SourceCatalogItem[] = [
+const OTHER_SOURCES: readonly IntegrationCatalogItem[] = [
   {
     id: "webhook",
     label: "Inbound webhook",
@@ -1058,7 +1058,7 @@ const OTHER_SOURCES: readonly SourceCatalogItem[] = [
   },
 ];
 
-function stripeSource(connected: boolean): SourceCatalogItem {
+function stripeSource(connected: boolean): IntegrationCatalogItem {
   return {
     id: "stripe",
     label: "Stripe",
@@ -1344,10 +1344,10 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
       }
       overlay={null}
     >
-      <SourceCatalog
+      <IntegrationCatalog
         empty={null}
-        label="Sources to connect"
-        itemNoun={{ one: "source", other: "sources" }}
+        label="Integrations to connect"
+        itemNoun={{ one: "integration", other: "integrations" }}
         searchExamples="like Gmail or Linear"
         items={[...OTHER_SOURCES, stripeSource(scene.connected)]}
         leadingCategoryIds={[CONFIGURED.id, POPULAR.id]}
@@ -1367,7 +1367,6 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
         // The preview opens Stripe's card as it plays, which must not scroll the docs.
         scrollsToExpanded={false}
         complete
-        pendingCategories={[]}
         footer={null}
       />
     </AppPreviewShell>

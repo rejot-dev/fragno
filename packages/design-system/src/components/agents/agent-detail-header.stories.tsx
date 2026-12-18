@@ -21,7 +21,7 @@ export function Agent() {
       displayName="Bookkeeper"
       listing={{ group: "Finance", maintainer: "Installed by package bookkeeping" }}
       status={
-        <BackofficeStatusLight tone="info" dot={false} role="status">
+        <BackofficeStatusLight tone="info" icon={false} role="status">
           2 queued
         </BackofficeStatusLight>
       }

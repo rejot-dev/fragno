@@ -189,8 +189,8 @@ function useHeaderMenu(headerRef: RefObject<HTMLElement | null>) {
 }
 
 /**
- * The languages the page can be read in, as the cell before the header's last: the current language's flag,
- * which unfolds the languages under the header. Phones leave it out for the room; the footer offers
+ * The languages the page can be read in, as the cell before the header's last: the current
+ * language's flag and code with a chevron, which unfolds the languages under the header. Phones leave it out for the room; the footer offers
  * the languages there.
  */
 function LanguageCell({
@@ -218,9 +218,20 @@ function LanguageCell({
         aria-label={current ? `${label}: ${current.name}` : label}
         title={label}
         onClick={onToggle}
-        className="flex items-center px-gutter text-[color-mix(in_srgb,var(--landing-header-ink)_68%,transparent)] outline-none hover:text-[var(--landing-header-ink)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset aria-expanded:text-[var(--landing-header-ink)]"
+        className="group/language flex items-center gap-space-100 px-gutter text-xs font-semibold text-[color-mix(in_srgb,var(--landing-header-ink)_68%,transparent)] outline-none hover:text-[var(--landing-header-ink)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset aria-expanded:text-[var(--landing-header-ink)]"
       >
-        {current ? <LocaleFlag locale={current.locale} /> : null}
+        {current ? (
+          <>
+            <LocaleFlag locale={current.locale} />
+            <span aria-hidden="true" className="tracking-[0.04em] uppercase">
+              {current.locale}
+            </span>
+          </>
+        ) : null}
+        <Icon
+          name="chevron-down"
+          className="size-3.5 transition-transform duration-150 ease-out group-aria-expanded/language:rotate-180"
+        />
       </button>
     </div>
   );
@@ -267,10 +278,16 @@ function LanguagePanel({
                     option.choose();
                     onChoose();
                   }}
-                  className="flex min-h-10 items-center gap-space-100 px-gutter text-sm font-light text-[color-mix(in_srgb,var(--bo-ink)_68%,transparent)] no-underline outline-none hover:text-[var(--bo-ink)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 aria-[current]:font-semibold aria-[current]:text-[var(--bo-ink)]"
+                  // Like the sidebar's destinations: the current language raised to the selected
+                  // surface, the others flat until hovered. Every label is semibold, so choosing one
+                  // moves nothing.
+                  className="flex min-h-10 items-center gap-space-100 rounded-[4px] border border-transparent px-space-150 text-sm font-semibold text-[color-mix(in_srgb,var(--bo-ink)_68%,transparent)] no-underline transition-[background-color,border-color,box-shadow,color] duration-150 ease-out outline-none hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-ink)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 aria-[current]:border-[color:var(--bo-selected-border)] aria-[current]:bg-[var(--bo-selected-bg)] aria-[current]:text-[var(--bo-ink)] aria-[current]:shadow-[var(--bo-selected-shadow)]"
                 >
                   <LocaleFlag locale={option.locale} />
                   {option.name}
+                  {option.current ? (
+                    <Icon name="check" className="size-4 text-[var(--bo-accent-text)]" />
+                  ) : null}
                 </Link>
               </li>
             ))}

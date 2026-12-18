@@ -246,7 +246,7 @@ function RouteRow({ route }: { route: PackageSetupRoute }) {
         </h5>
         <span className="flex items-center gap-space-100">
           {route.enabled ? null : (
-            <BackofficeStatusLight tone="muted" dot={false}>
+            <BackofficeStatusLight tone="muted" icon={false}>
               Starts off
             </BackofficeStatusLight>
           )}
