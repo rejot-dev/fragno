@@ -1,3 +1,5 @@
+import { Surface } from "../layout/surface";
+
 export type DataTableColumn = {
   key: string;
   label: string;
@@ -5,7 +7,10 @@ export type DataTableColumn = {
   align: "start" | "end";
 };
 
-/** Text-only rows that scroll horizontally instead of widening the page. */
+/**
+ * Text-only rows on a raised panel, scrolling sideways instead of widening the page. The caption
+ * and headings are sentence case, like the code block's, and quieter than the values below them.
+ */
 export function DataTable({
   caption,
   columns,
@@ -20,10 +25,10 @@ export function DataTable({
   totalRowCount?: number;
 }) {
   return (
-    <div className="min-w-0 border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
+    <Surface variant="panel" element="div" className="min-w-0 overflow-hidden">
       <div className="backoffice-scroll max-w-full overflow-x-auto">
         <table className="min-w-full border-collapse text-left text-xs">
-          <caption className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-left text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+          <caption className="border-b border-[color:var(--bo-border)] px-space-150 py-space-100 text-left text-xs font-semibold text-[var(--bo-fg)]">
             {caption}
           </caption>
           <thead className="bg-[var(--bo-panel-2)]">
@@ -32,7 +37,7 @@ export function DataTable({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`border-b border-[color:var(--bo-border)] px-space-100 py-space-100 text-[9px] font-semibold tracking-[0.16em] whitespace-nowrap text-[var(--bo-muted-2)] uppercase ${column.align === "end" ? "text-right" : "text-left"}`}
+                  className={`border-b border-[color:var(--bo-border)] px-space-150 py-space-100 font-medium whitespace-nowrap text-[var(--bo-muted-2)] ${column.align === "end" ? "text-right" : "text-left"}`}
                 >
                   {column.label}
                 </th>
@@ -41,11 +46,13 @@ export function DataTable({
           </thead>
           <tbody className="divide-y divide-[color:var(--bo-border)]">
             {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
+              // Rows have no identity of their own; their position is it.
+              // oxlint-disable-next-line no-array-index-key
+              <tr key={rowIndex} className="hover:bg-[var(--bo-panel-2)]">
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className={`max-w-80 px-space-100 py-space-100 align-top break-words text-[var(--bo-fg)] ${column.align === "end" ? "text-right tabular-nums" : "text-left"}`}
+                    className={`max-w-80 px-space-150 py-space-100 align-top break-words text-[var(--bo-fg)] ${column.align === "end" ? "text-right tabular-nums" : "text-left"}`}
                   >
                     {row[column.key] ?? ""}
                   </td>
@@ -58,11 +65,11 @@ export function DataTable({
       {totalRowCount > rows.length ? (
         <p
           role="status"
-          className="border-t border-[color:var(--bo-border)] px-space-100 py-space-100 text-[10px] text-[var(--bo-muted-2)]"
+          className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-xs text-[var(--bo-muted-2)]"
         >
           Showing the first {rows.length} of {totalRowCount} rows.
         </p>
       ) : null}
-    </div>
+    </Surface>
   );
 }
