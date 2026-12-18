@@ -1,12 +1,18 @@
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase } from "@fragno-dev/db";
 
-import type { FileHookPayload, UploadFragmentConfig, UploadTimeoutPayload } from "./config";
+import type {
+  FileHookPayload,
+  TextIndexHookPayload,
+  UploadFragmentConfig,
+  UploadTimeoutPayload,
+} from "./config";
 import { uploadSchema } from "./schema";
 import type { UploadHooks } from "./services/context";
 import { createFileServices } from "./services/files";
 import { createUploadServices } from "./services/uploads";
-import { buildTextIndex, shouldIndexContentType, textIndexMaxTerms } from "./text-index";
+import { buildTextFilter, TEXT_FILTER_VERSION } from "./text-filter";
+import { shouldIndexContentType } from "./text-index";
 import type { UploadStatus } from "./types";
 
 export const uploadFragmentDefinition = defineFragment<UploadFragmentConfig>("upload")
@@ -17,24 +23,20 @@ export const uploadFragmentDefinition = defineFragment<UploadFragmentConfig>("up
         await config.onFileReady?.(payload, this.idempotencyKey);
       }),
       /**
-       * Brings a file's text index in line with the file as it is now, whichever write or delete
-       * requested it. One run deletes at most `maxTerms` + 1 term rows and writes at most
-       * `maxTerms`; an older, larger index is deleted over several runs, while search scans the
-       * file. With indexing disabled, it still removes the index of a file that is gone.
+       * Brings a file's text filter in line with the file as it is now, whichever write or delete
+       * requested it, in one row write. It also requests the next document whose filter is
+       * missing or built by an older version, so filters from before an upgrade are rebuilt one
+       * after another, while search scans their files. With indexing disabled, it still removes the
+       * document of a file that is gone.
        */
-      onFileTextIndexRequested: defineHook(async function (payload: FileHookPayload) {
-        const objectKey = payload.objectKey;
-        if (!objectKey) {
-          return;
-        }
-        const textIndex = config.textIndex ?? {};
-        const maxTerms = textIndexMaxTerms(textIndex);
+      onFileTextIndexRequested: defineHook(async function (payload: TextIndexHookPayload) {
+        const { fileKey, objectKey } = payload;
 
         await this.handlerTx()
           .retrieve(({ forSchema }) =>
             forSchema(uploadSchema)
               .findFirst("file", (b) =>
-                b.whereIndex("idx_file_key", (eb) => eb("key", "=", payload.fileKey)),
+                b.whereIndex("idx_file_key", (eb) => eb("key", "=", fileKey)),
               )
               // Read on its own: a join would carry the body hex-encoded inside JSON, twice its
               // size, past the database's limit on one value for the largest files.
@@ -43,126 +45,74 @@ export const uploadFragmentDefinition = defineFragment<UploadFragmentConfig>("up
               )
               .findFirst("file_text_document", (b) =>
                 b
-                  .whereIndex("idx_file_text_document_key", (eb) => eb("key", "=", payload.fileKey))
-                  .joinMany("terms", "file_text_term", (term) =>
-                    term
-                      .onIndex("idx_file_text_term_document", (eb) =>
-                        eb("documentId", "=", eb.parent("id")),
-                      )
-                      .select(["id", "term", "count"])
-                      .pageSize(maxTerms + 1),
-                  ),
+                  .whereIndex("idx_file_text_document_key", (eb) => eb("key", "=", fileKey))
+                  .select(["id", "objectKey", "filterVersion"]),
+              )
+              // Two, in case one is this file's own document.
+              .find("file_text_document", (b) =>
+                b
+                  .whereIndex("idx_file_text_document_filter_version_key", (eb) =>
+                    eb("filterVersion", "<", TEXT_FILTER_VERSION),
+                  )
+                  .select(["key", "objectKey"])
+                  .pageSize(2),
               ),
           )
-          .mutate(({ forSchema, retrieveResult: [file, object, document] }) => {
-            // A later write published other content, and the run it requested takes over, from
-            // wherever this one left the index.
+          .mutate(({ forSchema, retrieveResult: [file, object, document, stale] }) => {
+            // A later write published other content, and the run it requested takes over.
             if (file && file.objectKey !== objectKey) {
               return;
             }
             const uow = forSchema(uploadSchema, {} as UploadHooks);
-            const content =
-              file?.status === "ready" && object && shouldIndexContentType(file.contentType)
-                ? { file, body: object.body }
-                : null;
-            if (content && !textIndex.enabled) {
-              return;
+            // Requested before this run settles its own document, however it does, so the rebuild
+            // goes on past a document that it deletes rather than rebuilds.
+            const next = stale.find((candidate) => candidate.key !== fileKey);
+            if (next && config.textIndex?.enabled) {
+              uow.triggerHook("onFileTextIndexRequested", {
+                fileKey: next.key,
+                objectKey: next.objectKey,
+              });
             }
-            const now = uow.now();
-
-            // More rows than one run deletes and writes: an index from before the limit. Delete a
-            // page, let search scan the file meanwhile, and continue in another run.
-            if (document && document.terms.length > maxTerms) {
-              uow.deleteMany(
-                "file_text_term",
-                document.terms.map((term) => term.id),
-              );
-              // Checked, like every write to the document, so overlapping runs never apply a diff
-              // to terms another run has changed: the later one retries against fresh state.
-              uow.update("file_text_document", document.id, (b) =>
-                b
-                  .set({
-                    indexState: "unindexed",
-                    ...(content
-                      ? { objectKey: content.file.objectKey, byteLength: content.file.sizeBytes }
-                      : {}),
-                    updatedAt: now,
-                  })
-                  .check(),
-              );
-              uow.triggerHook("onFileTextIndexRequested", payload);
-              return;
-            }
-
-            const oldTerms = new Map(document?.terms.map((term) => [term.term, term]));
-            if (!content) {
+            if (file?.status !== "ready" || !object || !shouldIndexContentType(file.contentType)) {
               if (document) {
-                uow.deleteMany(
-                  "file_text_term",
-                  document.terms.map((term) => term.id),
-                );
                 uow.delete("file_text_document", document.id, (b) => b.check());
               }
               return;
             }
+            if (!config.textIndex?.enabled) {
+              return;
+            }
 
-            const index = buildTextIndex(content.body, textIndex);
-            const indexState = index.termCounts ? "indexed" : "unindexed";
             if (
-              document?.contentHash === index.contentHash &&
-              document.objectKey === content.file.objectKey &&
-              document.indexState === indexState &&
-              // An unindexed document keeps no terms; delete what an older index left.
-              (index.termCounts || document.terms.length === 0)
+              document?.objectKey === objectKey &&
+              document.filterVersion === TEXT_FILTER_VERSION
             ) {
               return;
             }
 
+            // Decoded as hydration decodes it, so the filter holds the grams hydration searches.
+            const { filter, sizeClass } = buildTextFilter(new TextDecoder().decode(object.body));
+            const now = uow.now();
             const indexed = {
-              fileId: content.file.id,
-              objectKey: content.file.objectKey,
-              contentHash: index.contentHash,
-              byteLength: BigInt(index.byteLength),
-              indexState,
+              fileId: file.id,
+              objectKey,
+              byteLength: file.sizeBytes,
+              filter,
+              filterVersion: TEXT_FILTER_VERSION,
+              sizeClass,
               indexedAt: now,
               updatedAt: now,
             };
-            const documentId = document
-              ? document.id
-              : uow.create(
-                  "file_text_document",
-                  { key: content.file.key, ...indexed },
-                  // Retrying reads the document an overlapping run created, and diffs against it.
-                  { retryOnUniqueConflict: ({ error }) => error.kind === "unique" },
-                );
             if (document) {
+              // Checked, so overlapping runs never both write: the later one retries and finds the
+              // filter current.
               uow.update("file_text_document", document.id, (b) => b.set(indexed).check());
-            }
-
-            // Writes only the terms that changed, so an edit costs about as much as it changes.
-            const newCounts = index.termCounts ?? new Map<string, number>();
-            const removed = [];
-            for (const [term, old] of oldTerms) {
-              const count = newCounts.get(term);
-              if (count === undefined) {
-                removed.push(old.id);
-              } else if (count !== old.count) {
-                uow.update("file_text_term", old.id, (b) => b.set({ count }));
-              }
-            }
-            uow.deleteMany("file_text_term", removed);
-            for (const [term, count] of newCounts) {
-              if (!oldTerms.has(term)) {
-                // Search no longer reads positions; the column stays, since dropping it would
-                // rewrite every term row when the schema migrates.
-                uow.create("file_text_term", {
-                  documentId,
-                  key: content.file.key,
-                  term,
-                  positions: [],
-                  count,
-                });
-              }
+            } else {
+              uow.create(
+                "file_text_document",
+                { key: fileKey, ...indexed },
+                { retryOnUniqueConflict: ({ error }) => error.kind === "unique" },
+              );
             }
           })
           .execute();
@@ -171,15 +121,18 @@ export const uploadFragmentDefinition = defineFragment<UploadFragmentConfig>("up
         await config.onUploadFailed?.(payload, this.idempotencyKey);
       }),
       onFileDeleted: defineHook(async function (payload: FileHookPayload) {
-        // The index hook removes the deleted file's index, in as many runs as its size takes.
-        await this.handlerTx()
-          .mutate(({ forSchema }) => {
-            forSchema(uploadSchema, {} as UploadHooks).triggerHook(
-              "onFileTextIndexRequested",
-              payload,
-            );
-          })
-          .execute();
+        const objectKey = payload.objectKey;
+        if (objectKey) {
+          // The index hook finds the file gone and deletes its document.
+          await this.handlerTx()
+            .mutate(({ forSchema }) => {
+              forSchema(uploadSchema, {} as UploadHooks).triggerHook("onFileTextIndexRequested", {
+                fileKey: payload.fileKey,
+                objectKey,
+              });
+            })
+            .execute();
+        }
 
         await config.onFileDeleted?.(payload, this.idempotencyKey);
       }),
