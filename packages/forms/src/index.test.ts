@@ -1019,4 +1019,61 @@ describe("Forms durable hooks", async () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     );
   });
+
+
+  describe("concurrent delete and submission safety", () => {
+    test("refuses deleting a form that already has responses with 409", async () => {
+      const createRes = await formsFragment.callRoute("POST", "/admin/forms", {
+        body: {
+          title: "With Response",
+          slug: "with-response",
+          description: null,
+          status: "open",
+          dataSchema: {
+            type: "object",
+            properties: { name: { type: "string" } },
+            required: ["name"],
+          },
+          uiSchema: { type: "VerticalLayout", elements: [] },
+        },
+      });
+      assert(createRes.type === "json");
+      const formId = createRes.data;
+
+      const submitRes = await formsFragment.callRoute("POST", "/:slug/submit", {
+        pathParams: { slug: "with-response" },
+        body: { data: { name: "Ada" } },
+      });
+      assert(submitRes.type === "json");
+
+      const deleteRes = await formsFragment.callRoute("DELETE", "/admin/forms/:id", {
+        pathParams: { id: formId },
+      });
+      assert(deleteRes.type === "error");
+      expect(deleteRes.status).toBe(409);
+      expect(deleteRes.error.code).toBe("FORM_HAS_RESPONSES");
+    });
+
+    test("refuses createResponse when form is deleted or closed before write", async () => {
+      const createRes = await formsFragment.callRoute("POST", "/admin/forms", {
+        body: {
+          title: "Race Form",
+          slug: "race-form",
+          description: null,
+          status: "open",
+          dataSchema: { type: "object" },
+          uiSchema: { type: "VerticalLayout", elements: [] },
+        },
+      });
+      assert(createRes.type === "json");
+      const formId = createRes.data;
+
+      await formsFragment.fragment.callServices(() => formsFragment.services.deleteForm(formId));
+
+      const lateWrite = await formsFragment.fragment.callServices(() =>
+        formsFragment.services.createResponse(formId, 1, { name: "Ada" }),
+      );
+      expect(lateWrite).toEqual({ ok: false, reason: "NOT_FOUND" });
+    });
+  });
 });
