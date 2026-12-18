@@ -12,7 +12,9 @@
     "scripts/**/*.ts",
     "scripts/local-model-secrets.mjs",
     "app/routes/backoffice/integrations/working-catalog-providers.ts",
-    "replay/manifest.ts"
+    "replay/manifest.ts",
+    "topology.ts",
+    "topology/**/*.ts"
   ],
   "exclude": [
     "scripts/better-auth-cli.ts",
