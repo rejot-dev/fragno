@@ -594,6 +594,7 @@ export async function bindGitHubInstallation({
 
   let syncFailure: GitHubRouteFailure | null = null;
   // A webhook's sync can write while this one reads GitHub; claiming again reads what it wrote.
+  // @topology once claims again only after such a conflict
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const claimed = await claimGitHubInstallation({
       router,

@@ -51,6 +51,7 @@ const AUTHORITY_RETRY_DELAY_MS = 200;
  * resolver denying outright, with its own reason, is no failure: it is passed on as it is.
  */
 async function resolveAuthority<T>(resolve: () => Promise<T>): Promise<T> {
+  // @topology once tries again only when Auth fails for a moment
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await resolve();
