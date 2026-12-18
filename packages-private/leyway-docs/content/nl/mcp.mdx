@@ -7,7 +7,7 @@ met dezelfde toegang die jij in de app hebt, en pas nadat jij toestemming geeft.
 Laat je MCP-client wijzen naar:
 
 ```text title="URL van de MCP-server"
-https://leyway.com/api/v0/mcp
+https://app.leyway.com/api/v0/mcp
 ```
 
 De server praat MCP over HTTP. Je agent logt in met OAuth: de eerste keer dat hij verbinding maakt,
@@ -25,7 +25,7 @@ bevestigen; log daarna in bij Leyway en geef toestemming wanneer VS Code erom vr
 Voeg Leyway toe als MCP-server:
 
 ```sh
-claude mcp add --transport http leyway https://leyway.com/api/v0/mcp
+claude mcp add --transport http leyway https://app.leyway.com/api/v0/mcp
 ```
 
 Daarna, in Claude Code:

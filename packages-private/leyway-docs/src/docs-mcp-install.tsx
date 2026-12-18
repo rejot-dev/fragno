@@ -5,7 +5,7 @@ import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 // own blue everywhere.
 import vsCodeIconUrl from "./vscode.svg?url";
 
-const MCP_URL = "https://leyway.com/api/v0/mcp";
+const MCP_URL = "https://app.leyway.com/api/v0/mcp";
 
 // VS Code's install link: it opens VS Code with Leyway filled in, for the reader to confirm. The
 // server's config travels as URL-encoded JSON.

@@ -437,7 +437,8 @@ const createRuntimeContext = ({
                 runtime.config.mailboxDomain !== null && runtime.config.bindings.resend
                   ? (owner, suspended) => setEmailSending({ runtime, owner, suspended })
                   : null,
-              publicBaseUrl: runtime.config.docsPublicBaseUrl ?? null,
+              // Access-code links send people to sign up in the app.
+              publicBaseUrl: runtime.config.appBaseUrl,
               durableHooksIn: (object, scope) =>
                 durableHookObjectCommands(runtime.objects, object, scope),
             }),

@@ -76,6 +76,10 @@ SITES_ENABLED=true
 # localhost remains an alias available only from loopback without proxy forwarding headers.
 DOCS_PUBLIC_BASE_URL=http://127.0.0.1:5173/
 
+# Where people open the app, such as https://app.leyway.com/: emails, invitations, and sign-ins link
+# here, and addresses providers registered stay on DOCS_PUBLIC_BASE_URL. Unset, it is that URL.
+# BACKOFFICE_APP_URL=
+
 # Other origins the app is served on, comma-separated, such as https://app.leyway.com. A provider's
 # return goes back to the one its flow started on; DOCS_PUBLIC_BASE_URL's origin is always one.
 # BACKOFFICE_APP_ORIGINS=

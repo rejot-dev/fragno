@@ -18,8 +18,8 @@ It always runs from the repository root, so give local paths relative to the roo
 
 1. Choose the server. The CLI prefers this worktree's dev server and falls back to another
    worktree's, which runs different code; when trying a change, check that `pnpm -w -s leyway probe`
-   prints this worktree's server, and start it if it is down. Add `--base-url https://leyway.com`
-   for Leyway Cloud.
+   prints this worktree's server, and start it if it is down. Add
+   `--base-url https://app.leyway.com` for Leyway Cloud.
 2. Run `pnpm -w -s leyway scopes` and take the scope argument the user means, asking when several
    fit. Every later command takes it as its first argument.
 3. When a command reports no stored credential, run `pnpm -w -s leyway login --start`. If it prints

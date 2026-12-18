@@ -35,7 +35,7 @@ export const createOtpRuntime = ({
   execution: BackofficeExecutionContext;
 }): OtpRuntime => ({
   createClaim: async ({ ttlMinutes }) => {
-    const publicBaseUrl = config.docsPublicBaseUrl?.trim();
+    const publicBaseUrl = config.appBaseUrl;
     if (!publicBaseUrl) {
       throw new Error(
         "DOCS_PUBLIC_BASE_URL must be configured before issuing automation identity claims.",

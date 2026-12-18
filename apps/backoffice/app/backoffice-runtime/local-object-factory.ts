@@ -54,7 +54,7 @@ import type {
 import { assertBackofficeObjectAddressAllowed } from "./object-registry";
 import { encodeBackofficeObjectAddress } from "./object-registry";
 import {
-  parseAppOrigins,
+  appUrls,
   parseAuthEmailVerificationRuntimeConfig,
   parseBooleanEnv,
   parseMailboxDomain,
@@ -415,10 +415,7 @@ export class LocalObjectFactory implements BackofficeObjectFactory {
       ...(this.env.DOCS_PUBLIC_BASE_URL?.trim()
         ? { docsPublicBaseUrl: this.env.DOCS_PUBLIC_BASE_URL.trim() }
         : {}),
-      appOrigins: parseAppOrigins({
-        appOrigins: this.env.BACKOFFICE_APP_ORIGINS,
-        publicBaseUrl: this.env.DOCS_PUBLIC_BASE_URL,
-      }),
+      ...appUrls(this.env),
       // Local sandboxes run on the deployed bridge, which forwards its intercepted origin to the
       // deployed Backoffice, so they reach this runtime only at a public URL such as a tunnel.
       sandboxBackofficeBaseUrl: this.env.DOCS_PUBLIC_BASE_URL?.trim() || null,
@@ -426,7 +423,7 @@ export class LocalObjectFactory implements BackofficeObjectFactory {
       sandboxContainers: true,
       authEmailVerification: parseAuthEmailVerificationRuntimeConfig({
         enabled: this.env.AUTH_EMAIL_VERIFICATION_ENABLED,
-        publicBaseUrl: this.env.DOCS_PUBLIC_BASE_URL,
+        publicBaseUrl: this.env.BACKOFFICE_APP_URL?.trim() || this.env.DOCS_PUBLIC_BASE_URL,
       }),
       signUpAccessCodesRequired: parseSignUpAccessCodesRequired(
         this.env.SIGN_UP_ACCESS_CODES_REQUIRED,
