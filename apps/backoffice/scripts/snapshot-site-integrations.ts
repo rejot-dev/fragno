@@ -8,7 +8,7 @@
 //
 // It reads OOMOL_CONNECTOR_BASE_URL, OOMOL_PROJECT_API_KEY, and OOMOL_CONNECTOR_CATALOG_API_KEY from
 // the environment or .dev.vars.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 
@@ -53,9 +53,16 @@ const actionsSchema = z.object({
   data: z.array(z.object({ name: z.string().min(1), description: z.string().nullable() })),
 });
 
+const DEV_VARS_FILE = resolve(import.meta.dirname, "../.dev.vars");
+
 function setting(name: string): string {
-  const devVars = parseEnv(readFileSync(resolve(import.meta.dirname, "../.dev.vars"), "utf8"));
-  const value = (process.env[name] ?? devVars[name])?.trim();
+  // The file is only a fallback: with every setting in the environment, as in CI, there is none.
+  const fromEnvironment = process.env[name]?.trim();
+  const value =
+    fromEnvironment ||
+    (existsSync(DEV_VARS_FILE)
+      ? parseEnv(readFileSync(DEV_VARS_FILE, "utf8"))[name]?.trim()
+      : undefined);
   if (!value) {
     throw new Error(`${name} is not set in the environment or .dev.vars.`);
   }
@@ -86,9 +93,6 @@ const integrations = providers
     categories: provider.categories.map((category) => category.displayName),
   }))
   .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
-
-writeFileSync(OUT_FILE, `${JSON.stringify(integrations, null, 2)}\n`);
-console.log(`Wrote ${integrations.length} integrations to ${OUT_FILE}`);
 
 /** A provider's actions, as the catalog names and describes them. */
 async function actionsOf(service: string) {
@@ -126,5 +130,9 @@ await Promise.all(
 );
 // Keyed in the list's order, so a rerun's diff shows only what changed.
 const ordered = Object.fromEntries(integrations.map(({ id }) => [id, details[id]]));
+// Both files are written only now that every request has succeeded: a list written earlier could
+// name an integration whose details a failed request never fetched, and its page would not render.
+writeFileSync(OUT_FILE, `${JSON.stringify(integrations, null, 2)}\n`);
+console.log(`Wrote ${integrations.length} integrations to ${OUT_FILE}`);
 writeFileSync(DETAILS_FILE, `${JSON.stringify(ordered, null, 2)}\n`);
 console.log(`Wrote the details of ${integrations.length} integrations to ${DETAILS_FILE}`);
