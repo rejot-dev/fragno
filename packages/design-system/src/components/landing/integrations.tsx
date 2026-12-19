@@ -56,7 +56,7 @@ const COPY: Record<
 /**
  * Every integration Leyway supports, a category at a time: the catalog's categories as filters over
  * a grid of their providers. On its own it steps through the categories, fading each one's logos
- * out and the next one's in, and holds while the pointer is over it; once someone picks a category,
+ * out and the next one's in, and holds while the pointer is over it or keyboard focus is in it; once someone picks a category,
  * it stops. With reduced motion it does not step at all. A link under the grid leads to the docs page
  * that lists them all.
  */
@@ -76,11 +76,19 @@ export function LandingIntegrations({
   const [leaving, setLeaving] = useState(false);
   const [touring, setTouring] = useState(true);
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const leaveTimeout = useRef<number | null>(null);
 
   function show(category: string) {
     if (leaveTimeout.current !== null) {
       window.clearTimeout(leaveTimeout.current);
+      leaveTimeout.current = null;
+    }
+    // With reduced motion there is no fade to wait out, and waiting would leave the grid blank.
+    if (prefersReducedMotion()) {
+      setActive(category);
+      setLeaving(false);
+      return;
     }
     setLeaving(true);
     leaveTimeout.current = window.setTimeout(() => {
@@ -93,7 +101,7 @@ export function LandingIntegrations({
   // Steps to the next category after each render that leaves the tour running.
   useEffect(() => {
     const timeout =
-      touring && !hovered && !prefersReducedMotion()
+      touring && !hovered && !focused && !prefersReducedMotion()
         ? window.setTimeout(() => {
             show(categories[(categories.indexOf(active) + 1) % categories.length]);
           }, CATEGORY_MS)
@@ -138,6 +146,25 @@ export function LandingIntegrations({
           }}
           onPointerLeave={() => {
             setHovered(false);
+          }}
+          // The tour holds while keyboard focus is on a filter or a tile too: stepping on would
+          // replace the grid and drop the focus of whoever is reading it. A step already fading
+          // out when focus arrives is called off, so the tile being focused stays.
+          onFocus={(event) => {
+            setFocused(true);
+            if (
+              !event.currentTarget.contains(event.relatedTarget) &&
+              leaveTimeout.current !== null
+            ) {
+              window.clearTimeout(leaveTimeout.current);
+              leaveTimeout.current = null;
+              setLeaving(false);
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setFocused(false);
+            }
           }}
         >
           {/* Wrapped and centered at every width. A row that scrolls sideways cut the filters off at
