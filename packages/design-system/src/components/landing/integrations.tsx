@@ -100,16 +100,14 @@ export function LandingIntegrations({
 
   // Steps to the next category after each render that leaves the tour running.
   useEffect(() => {
-    const timeout =
-      touring && !hovered && !focused && !prefersReducedMotion()
-        ? window.setTimeout(() => {
-            show(categories[(categories.indexOf(active) + 1) % categories.length]);
-          }, CATEGORY_MS)
-        : null;
+    if (!touring || hovered || focused || prefersReducedMotion()) {
+      return undefined;
+    }
+    const timeout = window.setTimeout(() => {
+      show(categories[(categories.indexOf(active) + 1) % categories.length]);
+    }, CATEGORY_MS);
     return () => {
-      if (timeout !== null) {
-        window.clearTimeout(timeout);
-      }
+      window.clearTimeout(timeout);
     };
   });
 
