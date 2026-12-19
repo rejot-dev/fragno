@@ -5,6 +5,7 @@ import { LandingGenerativeUi } from "./generative-ui";
 import { LandingHealthcareAdministration } from "./healthcare-administration";
 import { LandingHero } from "./hero";
 import { LandingHomeSections } from "./home";
+import { STORY_INTEGRATIONS } from "./integrations-story-support";
 import { LandingPageColumn } from "./landing-section";
 import { LandingTools } from "./tools";
 
@@ -37,7 +38,12 @@ export function Home() {
   return (
     <>
       <LandingHero />
-      <LandingHomeSections customerLogos={CUSTOMER_LOGOS} velocityMark={VELOCITY_MARK} />
+      <LandingHomeSections
+        preview={null}
+        customerLogos={CUSTOMER_LOGOS}
+        integrations={STORY_INTEGRATIONS}
+        velocityMark={VELOCITY_MARK}
+      />
     </>
   );
 }

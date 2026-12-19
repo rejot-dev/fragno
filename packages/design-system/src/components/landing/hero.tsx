@@ -88,15 +88,15 @@ export function LandingHero() {
 export function LandingClosing() {
   const copy = COPY[useLocale()];
   return (
-    // The mark sits behind the text, oversized, in light grays a step apart on the band's #ececea:
+    // The mark sits behind the text, oversized, in light grays a step apart on the white band:
     // a watermark, not a second logo. It stands on the band's bottom edge (the section is inset
     // from it by the band's `section` padding) and sinks 30% of its height below it, so the band
     // hides its ground, the bottom 21%.
     <section aria-labelledby="landing-closing" className="relative isolate">
-      <LeywayMark className="pointer-events-none absolute -right-[24%] -bottom-section -z-10 h-[clamp(14rem,32vw,30rem)] translate-y-[30%] [--leyway-mark-back:#e6e6e2] [--leyway-mark-front:#dcdcd8] [--leyway-mark-ground:#cdcdc9]" />
+      <LeywayMark className="pointer-events-none absolute -right-[24%] -bottom-section -z-10 h-[clamp(14rem,32vw,30rem)] translate-y-[30%] [--leyway-mark-back:#f1f1ee] [--leyway-mark-front:#e9e9e6] [--leyway-mark-ground:#dededa]" />
       <h2
         id="landing-closing"
-        className="max-w-4xl font-heading text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1] font-[560] tracking-[-0.03em] text-balance"
+        className="max-w-4xl font-heading text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1] font-[560] tracking-[-0.03em] text-balance text-[var(--bo-ink)]"
       >
         {copy.closingTitle}{" "}
         {/* Its own line, kept whole, so a verb of another width never moves a line break. */}

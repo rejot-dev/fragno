@@ -11,6 +11,7 @@
     "./assistant": "./src/docs-assistant.tsx",
     "./mcp-install": "./src/docs-mcp-install.tsx",
     "./screenshot": "./src/docs-screenshot.tsx",
+    "./integrations": "./src/docs-integrations.tsx",
     "./vite": "./src/vite-docs-mdx.ts"
   },
   "scripts": {

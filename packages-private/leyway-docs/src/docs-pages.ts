@@ -6,11 +6,13 @@ import integrationsEn from "../content/en/integrations.mdx";
 import introductionEn from "../content/en/introduction.mdx";
 import mcpEn from "../content/en/mcp.mdx";
 import scopesEn from "../content/en/scopes.mdx";
+import supportedIntegrationsEn from "../content/en/supported-integrations.mdx";
 import dashboardNl from "../content/nl/dashboard.mdx";
 import integrationsNl from "../content/nl/integrations.mdx";
 import introductionNl from "../content/nl/introduction.mdx";
 import mcpNl from "../content/nl/mcp.mdx";
 import scopesNl from "../content/nl/scopes.mdx";
+import supportedIntegrationsNl from "../content/nl/supported-integrations.mdx";
 
 /** A page of the docs. Its slug is the same in every language, so switching keeps the reader's place. */
 export type DocsPage = {
@@ -81,6 +83,15 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
           nl: "Koppel de diensten waarop je bedrijf draait, en zet ze aan het werk in workflows.",
         },
         Content: { en: integrationsEn, nl: integrationsNl },
+      },
+      {
+        slug: "supported-integrations",
+        title: { en: "Supported integrations", nl: "Ondersteunde integraties" },
+        description: {
+          en: "Every service Leyway connects with a key or token, from A to Z.",
+          nl: "Elke dienst waarmee Leyway koppelt via een sleutel of token, van A tot Z.",
+        },
+        Content: { en: supportedIntegrationsEn, nl: supportedIntegrationsNl },
       },
     ],
   },

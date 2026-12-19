@@ -63,7 +63,7 @@ export function OverDarkHero() {
       <LandingHeader startsOverDark={true} nav="product" />
       <section
         data-landing-dark
-        className="relative -mt-[calc(var(--spacing)*16+1px)] h-[80vh] overflow-hidden bg-[var(--bo-charcoal)]"
+        className="relative -mt-[calc(var(--spacing)*20+1px)] h-[80vh] overflow-hidden bg-[var(--bo-charcoal)]"
       >
         <div aria-hidden="true" className="landing-film-mono" />
       </section>

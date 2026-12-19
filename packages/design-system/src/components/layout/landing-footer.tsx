@@ -188,7 +188,21 @@ export function LandingFooter() {
         <div className="mt-space-600 flex flex-col gap-space-150 border-t border-[color:var(--bo-border)] pt-space-300 text-xs text-[var(--bo-muted-2)] md:flex-row md:items-center md:justify-between">
           {/* Rendered on the server per request; around New Year the visitor's clock can disagree. */}
           <p suppressHydrationWarning>© {new Date().getFullYear()} ReJot Nederland B.V.</p>
-          <p>{copy.madeIn}</p>
+          <p className="flex items-center gap-space-100">
+            {copy.madeIn}
+            {/* The Dutch flag, as a small rectangle at the text's size; the language menu's round
+                flags are too large beside a line this small. */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 18 12"
+              shapeRendering="crispEdges"
+              className="h-[12px] w-[18px] shrink-0 rounded-[2px]"
+            >
+              <rect width="18" height="4" fill="#AE1C28" />
+              <rect y="4" width="18" height="4" fill="#ffffff" />
+              <rect y="8" width="18" height="4" fill="#21468B" />
+            </svg>
+          </p>
         </div>
       </div>
     </footer>

@@ -9,6 +9,7 @@ const LOCALIZED_PATHS = [
   "cases/:case",
   "about",
   "docs/:page?",
+  "integrations/:integration",
   "for/healthcare-administration",
 ];
 
@@ -30,6 +31,7 @@ export default [
     route("docs/:page?", "routes/docs/docs-page.tsx", { id: DOCS_PAGE_ROUTE_ID }),
     route("docs/:page.md", "routes/docs/docs-markdown-page.ts"),
     route("docs.json", "routes/docs/docs-index.ts"),
+    route("integrations/:integration", "routes/integrations/integration.tsx"),
     // Sales pages, one per kind of organization; they are shared directly rather than linked from
     // the site.
     route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),

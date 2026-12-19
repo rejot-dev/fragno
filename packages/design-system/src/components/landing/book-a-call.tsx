@@ -105,7 +105,7 @@ export function LandingBookACall() {
               "focus-visible:outline-[#111827]",
             )}
           >
-            <Icon name="video" className="size-4" />
+            <TeamFaces />
             <PillLabel>{copy.open}</PillLabel>
           </Dialog.Trigger>
         </div>
@@ -139,6 +139,37 @@ export function LandingBookACall() {
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/**
+ * The people behind the call, overlapping at the pill's leading edge, with a dot that says they're
+ * around. The stack's negative margin pulls the faces toward the pill's edge, about as far from it
+ * as from the pill's top and bottom. On hover the faces fan apart. The first, the founder, lies on top of the
+ * others, which would otherwise paint over it in document order.
+ */
+function TeamFaces() {
+  return (
+    <span className="relative -ml-space-100 flex">
+      {(Object.keys(PEOPLE) as Person[]).map((person, index) => (
+        <img
+          key={person}
+          src={PEOPLE[person].portrait}
+          alt=""
+          width={800}
+          height={800}
+          decoding="async"
+          className={cn(
+            "size-8 rounded-full bg-[#ece4ff] ring-2 ring-white transition-[margin] duration-200 ease-out",
+            index === 0 ? "relative z-10" : "-ml-space-150 group-hover/pill:-ml-space-050",
+          )}
+        />
+      ))}
+      <span className="absolute right-0 bottom-0 z-20 flex size-2.5">
+        <span className="absolute inset-0 animate-ping rounded-full bg-[#22c55e] opacity-60 motion-reduce:hidden" />
+        <span className="relative size-full rounded-full bg-[#22c55e] ring-2 ring-white" />
+      </span>
+    </span>
   );
 }
 

@@ -793,7 +793,7 @@ function HealthcareHero({
     <section
       data-landing-dark
       aria-labelledby="healthcare-hero"
-      className="relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+      className="relative -mt-[calc(var(--spacing)*20+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*20+1px)] text-white"
     >
       <div aria-hidden="true" className="landing-film-mono">
         <LandingHeroDawn />

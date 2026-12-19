@@ -1,15 +1,11 @@
 import { LeywayMark } from "../brand/leyway-mark";
 import { pillClassName, PillArrow, PillLabel } from "../controls/pill-button";
 import { type Locale, useLocale } from "../i18n/locale";
+import { Surface } from "../layout/surface";
 import { LandingCyclingWord } from "./cycling-word";
 import { LandingHeroDawn, LandingHeroRange } from "./hero-range";
-import { LandingFrame } from "./landing-frame";
-import {
-  LANDING_SECTION_INTRO_CLASS_NAME,
-  LANDING_SECTION_TITLE_CLASS_NAME,
-  LandingColumn,
-  LandingPageColumn,
-} from "./landing-section";
+import { LandingColumn, LandingPageColumn } from "./landing-section";
+import { LandingReveal } from "./reveal";
 import { LandingTeamMember } from "./team-member";
 
 const FOUNDERS_EMAIL = "founders@leyway.com";
@@ -157,26 +153,29 @@ export function LandingAbout() {
             section is named for screen readers alone. */}
         <section aria-label={copy.teamTitle} className="flex justify-center">
           <ul className="grid w-full max-w-lg grid-cols-2 gap-space-1200">
-            {TEAM.map((person) => (
+            {TEAM.map((person, index) => (
               <li key={person}>
-                <LandingTeamMember person={person} role={copy.roles[person]} />
+                {/* They pop in one after the other as the page is scrolled to them. */}
+                <LandingReveal from="pop" delay={index * 120} className="">
+                  <LandingTeamMember person={person} role={copy.roles[person]} />
+                </LandingReveal>
               </li>
             ))}
           </ul>
         </section>
       </LandingPageColumn>
 
-      {/* Closes on the homepage's light gray band, in the light theme's ink in both themes, as the
-          sales pages do. */}
-      <div className="overflow-hidden bg-[var(--bo-stone)] py-section text-[#111827] [--bo-bg:var(--bo-stone)] [--bo-fg:#111827] [--bo-muted:#56647a]">
+      {/* Closes on white like the homepage, in the light theme's ink in both themes, so the
+          footer's dark gray below reads as the page's end. */}
+      <div className="overflow-hidden bg-[#ffffff] py-section text-[#111827] [--bo-bg:#ffffff] [--bo-fg:#111827] [--bo-muted:#56647a]">
         <LandingColumn>
-          {/* The homepage closing's watermark: the mark oversized behind the text, in light grays a
-              step apart on the band, standing on its bottom edge and sunk 30% below it. */}
+          {/* The homepage closing's watermark: the mark oversized behind the text, in the homepage's light grays
+              a step apart on the white band, standing on its bottom edge and sunk 30% below it. */}
           <section aria-labelledby="landing-about-closing" className="relative isolate">
-            <LeywayMark className="pointer-events-none absolute -right-[24%] -bottom-section -z-10 h-[clamp(14rem,32vw,30rem)] translate-y-[30%] [--leyway-mark-back:#e6e6e2] [--leyway-mark-front:#dcdcd8] [--leyway-mark-ground:#cdcdc9]" />
+            <LeywayMark className="pointer-events-none absolute -right-[24%] -bottom-section -z-10 h-[clamp(14rem,32vw,30rem)] translate-y-[30%] [--leyway-mark-back:#f1f1ee] [--leyway-mark-front:#e9e9e6] [--leyway-mark-ground:#dededa]" />
             <h2
               id="landing-about-closing"
-              className="max-w-4xl font-heading text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1] font-[560] tracking-[-0.03em] text-balance"
+              className="max-w-4xl font-heading text-[clamp(2.25rem,4.6vw,4.25rem)] leading-[1] font-[560] tracking-[-0.03em] text-balance text-[var(--bo-ink)]"
             >
               {copy.closingTitleStart}{" "}
               {/* Its own line, kept whole, so a word of another width never moves a line break. */}
@@ -188,9 +187,9 @@ export function LandingAbout() {
                 {copy.closingTitleEnd}
               </span>
             </h2>
-            {/* A white pill on the gray band: the band's ink swapped, so the filled pill draws white
-                with the ink as its label. */}
-            <div className="mt-heading [--bo-bg:#111827] [--bo-fg:#ffffff]">
+            {/* The brand's violet pill with a white label, like the homepage's calls to action: a
+                filled pill draws in the ink and labels in the ground, so the two are set here. */}
+            <div className="mt-heading [--bo-bg:#ffffff] [--bo-fg:var(--bo-violet)]">
               <a
                 href={`mailto:${FOUNDERS_EMAIL}`}
                 className={pillClassName({ variant: "filled", size: "default", ring: true })}
@@ -209,42 +208,65 @@ export function LandingAbout() {
 /**
  * Why Leyway is built the way it is, as Copywriting/Philosophy sets it out: the distinction between
  * the two kinds of work, side by side so the two are never blurred, then the argument built on it,
- * numbered, two steps to a row from sm.
+ * numbered, two steps to a row from sm. Its parts come in as the page is first scrolled to them.
  */
 function AboutPhilosophy() {
   const copy = COPY[useLocale()];
   return (
     <section aria-labelledby="landing-about-philosophy">
-      <h2 id="landing-about-philosophy" className={LANDING_SECTION_TITLE_CLASS_NAME}>
-        {copy.philosophyTitle}
-      </h2>
-      <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.philosophyIntro}</p>
+      {/* Centered, in the homepage's section heading. */}
+      <LandingReveal from="below" delay={0} className="mx-auto max-w-3xl text-center">
+        <h2
+          id="landing-about-philosophy"
+          className="font-heading text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-[var(--bo-ink)]"
+        >
+          {copy.philosophyTitle}
+        </h2>
+        <p className="mt-stack text-base leading-relaxed text-pretty text-[var(--bo-muted)] sm:text-lg">
+          {copy.philosophyIntro}
+        </p>
+      </LandingReveal>
+      {/* The two kinds on the homepage's screen surface, closing in from either side. */}
       <div className="mt-heading grid gap-cards sm:grid-cols-2">
-        {copy.kinds.map((kind) => (
-          <LandingFrame key={kind.name} className="bg-[var(--bo-panel)] p-card">
-            <h3 className="text-lg font-semibold">{kind.name}</h3>
-            <ul className="mt-space-150 flex list-disc flex-col gap-space-050 pl-space-300 text-base leading-relaxed text-[var(--bo-muted)]">
-              {kind.traits.map((trait) => (
-                <li key={trait}>{trait}</li>
-              ))}
-            </ul>
-          </LandingFrame>
+        {copy.kinds.map((kind, index) => (
+          <LandingReveal
+            key={kind.name}
+            from={index === 0 ? "left" : "right"}
+            delay={index * 80}
+            className="h-full"
+          >
+            <Surface variant="screen" element="div" className="h-full p-card">
+              <h3 className="text-lg font-semibold text-[var(--bo-ink)]">{kind.name}</h3>
+              <ul className="mt-space-150 flex list-disc flex-col gap-space-050 pl-space-300 text-base leading-relaxed text-[var(--bo-muted)]">
+                {kind.traits.map((trait) => (
+                  <li key={trait}>{trait}</li>
+                ))}
+              </ul>
+            </Surface>
+          </LandingReveal>
         ))}
       </div>
       <ol className="mt-heading grid gap-x-cards gap-y-space-600 sm:grid-cols-2">
         {copy.argument.map((step, index) => (
-          <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-space-150">
-            <span className="pt-space-050 font-mono text-sm text-[var(--bo-muted)] tabular-nums">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div>
-              <h3 className="text-xl font-semibold tracking-[-0.01em] text-balance">
-                {step.title}
-              </h3>
-              <p className="mt-space-100 text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
-                {step.body}
-              </p>
-            </div>
+          <li key={step.title}>
+            <LandingReveal
+              from="below"
+              // A row's two steps come in together, the second a beat behind.
+              delay={(index % 2) * 80}
+              className="grid grid-cols-[2rem_1fr] gap-space-150"
+            >
+              <span className="pt-space-050 font-mono text-sm text-[var(--bo-muted)] tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3 className="text-xl font-semibold tracking-[-0.01em] text-balance text-[var(--bo-ink)]">
+                  {step.title}
+                </h3>
+                <p className="mt-space-100 text-base leading-relaxed text-pretty text-[var(--bo-muted)]">
+                  {step.body}
+                </p>
+              </div>
+            </LandingReveal>
           </li>
         ))}
       </ol>
@@ -263,20 +285,21 @@ function AboutHero() {
     <section
       data-landing-dark
       aria-labelledby="landing-about-hero"
-      className="relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+      className="relative -mt-[calc(var(--spacing)*20+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*20+1px)] text-white"
     >
       <div aria-hidden="true" className="landing-film-mono">
         <LandingHeroDawn />
         <LandingHeroRange />
       </div>
-      <div className="relative mx-auto w-full max-w-landing px-page py-section">
+      {/* Centered, like the homepage's hero. */}
+      <div className="relative mx-auto w-full max-w-landing px-page py-section text-center">
         <h1
           id="landing-about-hero"
-          className="max-w-4xl font-heading text-[clamp(2.25rem,4.2vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance"
+          className="mx-auto max-w-4xl font-heading text-[clamp(2.25rem,4.2vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance"
         >
           {copy.headline}
         </h1>
-        <p className="mt-stack max-w-[40rem] text-[clamp(1.125rem,1.5vw,1.25rem)] leading-[1.65] text-pretty text-white/88">
+        <p className="mx-auto mt-stack max-w-[40rem] text-[clamp(1.125rem,1.5vw,1.25rem)] leading-[1.65] text-pretty text-white/88">
           {copy.lede}
         </p>
       </div>

@@ -1,3 +1,4 @@
+import { SUPPORTED_INTEGRATIONS } from "@fragno-private/leyway-docs/integrations";
 import { DOCS_SECTIONS } from "@fragno-private/leyway-docs/pages";
 import { LOCALES, localizedPath } from "@leyway/design-system/i18n/locale";
 import { LANDING_CASES } from "@leyway/design-system/landing/cases";
@@ -7,7 +8,7 @@ import type { Route } from "./+types/sitemap";
 
 /**
  * The public pages for search engines, in every language, generated from what defines them: the
- * docs' pages, the cases, and the marketplace's published listings. A page added to any of those
+ * docs' pages, the cases, the supported integrations, and the marketplace's published listings. A page added to any of those
  * is listed without touching this file.
  */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -20,6 +21,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     "/marketplace",
     ...DOCS_SECTIONS.flatMap((section) => section.pages.map((page) => `/docs/${page.slug}`)),
     ...Object.keys(LANDING_CASES.en).map((slug) => `/cases/${slug}`),
+    ...SUPPORTED_INTEGRATIONS.map(({ id }) => `/integrations/${id}`),
     ...listingRefs.map((listingRef) => `/marketplace/${listingRef}`),
   ];
 

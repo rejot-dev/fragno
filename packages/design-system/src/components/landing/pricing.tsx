@@ -127,7 +127,10 @@ export function LandingPricing() {
   return (
     <section aria-labelledby="landing-pricing" className="text-(--bo-fg)">
       <LandingColumn>
-        <h2 id="landing-pricing" className={LANDING_SECTION_TITLE_CLASS_NAME}>
+        <h2
+          id="landing-pricing"
+          className={`${LANDING_SECTION_TITLE_CLASS_NAME} text-[var(--bo-ink)]`}
+        >
           {copy.title}
         </h2>
         <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.intro}</p>

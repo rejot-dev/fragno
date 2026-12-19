@@ -82,7 +82,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      {/* Every page sets its headings in the body's Plus Jakarta Sans, as the landing page's hero
+          does, not the theme's Outfit, which stays the app's. */}
+      <body className="flex min-h-dvh flex-col [--font-heading:var(--font-sans)]">
         <AppOriginsProvider origins={APP_ORIGINS}>{children}</AppOriginsProvider>
         <ScrollRestoration />
         <Scripts />

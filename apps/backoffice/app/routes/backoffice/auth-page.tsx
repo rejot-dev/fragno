@@ -131,7 +131,7 @@ export function AuthPage({
           filling the screen behind the header and padded back down by its height and border. */}
       <main
         data-landing-dark
-        className="relative -mt-[calc(var(--spacing)*16+1px)] flex min-h-svh overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+        className="relative -mt-[calc(var(--spacing)*20+1px)] flex min-h-svh overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*20+1px)] text-white"
       >
         <div aria-hidden="true" className="landing-film-mono">
           <LandingHeroDawn />
@@ -139,7 +139,7 @@ export function AuthPage({
         </div>
         {/* Padded at the bottom by the header's height too, so the copy and form center on the
             screen rather than on the part of it below the header. */}
-        <div className="relative z-10 mx-auto grid w-full max-w-landing items-center gap-space-500 px-space-300 pt-space-300 pb-[calc(2rem+var(--spacing)*16+1px)] sm:px-space-300 lg:grid-cols-[minmax(0,1fr)_28rem] lg:px-space-500">
+        <div className="relative z-10 mx-auto grid w-full max-w-landing items-center gap-space-500 px-space-300 pt-space-300 pb-[calc(2rem+var(--spacing)*20+1px)] sm:px-space-300 lg:grid-cols-[minmax(0,1fr)_28rem] lg:px-space-500">
           {/* Indented slightly: the logo's mark ends in a point on its left, so aligned to the
               pixel the copy reads as sitting left of it. */}
           <div className="hidden pl-space-150 lg:block">
