@@ -145,7 +145,7 @@ export function LandingFontPicker() {
   );
 }
 
-// Overrides the heading font on the landing page's root, which sets its own and which every
+// Overrides the heading font, which the site's body sets, on the landing page's root, which every
 // `font-heading` heading reads, and pins every heading's weight when one is chosen.
 function applyChoice(choice: Choice) {
   const root = document.querySelector<HTMLElement>("[data-backoffice-root]");

@@ -42,7 +42,7 @@ export function Hero() {
           key={candidate.headline.join(" ")}
           className="border-b border-[color:var(--bo-charcoal-border)] bg-[var(--bo-charcoal)] py-section text-white last:border-b-0"
         >
-          <div className="mx-auto w-full max-w-landing px-page text-center lg:text-left">
+          <div className="mx-auto w-full max-w-landing px-page text-center">
             <LandingHeroCopy headline={candidate.headline} lede={candidate.lede} />
           </div>
         </section>

@@ -2,6 +2,7 @@ import "./docs-page.css";
 import "@leyway/design-system/components.css";
 
 import { AssistantAccess, AssistantIntro } from "@fragno-private/leyway-docs/assistant";
+import { SupportedIntegrations } from "@fragno-private/leyway-docs/integrations";
 import { docsMarkdownResponse, prefersMarkdown } from "@fragno-private/leyway-docs/markdown.server";
 import { VsCodeInstallButton } from "@fragno-private/leyway-docs/mcp-install";
 import { DOCS_SECTIONS, type DocsPage, docsMarkdownPath } from "@fragno-private/leyway-docs/pages";
@@ -73,6 +74,7 @@ const MDX_COMPONENTS: MDXComponents = {
   VsCodeInstallButton,
   RequestToWorkflowPreview,
   ScopeSwitchPreview,
+  SupportedIntegrations: () => <SupportedIntegrations variant="page" />,
 };
 
 // Agents that ask for markdown get the page as markdown, as its `.md` URL serves it
@@ -152,16 +154,15 @@ export default function DocsPageRoute({ loaderData }: Route.ComponentProps) {
   const Content = page.Content[locale];
 
   return (
-    // Headings in the body's Plus Jakarta Sans, not the theme's Outfit, as on the landing page.
     <div
       data-backoffice-root
-      className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] [--font-heading:var(--font-sans)]"
+      className="flex min-h-svh flex-col bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
       <LandingHeader startsOverDark={false} nav="product" />
       <div className="mx-auto flex w-full max-w-landing flex-1 gap-cards px-page pt-space-600 pb-section lg:pt-space-800">
-        <aside className="hidden w-56 shrink-0 lg:block">
-          {/* Below the sticky header, which is 16 spacing units and its border tall. */}
-          <div className="sticky top-[calc(var(--spacing)*16+1px+var(--spacing-space-400))]">
+        <aside className="hidden w-64 shrink-0 lg:block">
+          {/* Below the sticky header, which is 20 spacing units and its border tall. */}
+          <div className="sticky top-[calc(var(--spacing)*20+1px+var(--spacing-space-400))]">
             <DocsNavigation />
           </div>
         </aside>

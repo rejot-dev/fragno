@@ -4,6 +4,8 @@
     "noEmit": true,
     // Matches the apps, which consume these sources and type-check them themselves.
     "noPropertyAccessFromIndexSignature": false,
+    // The supported integrations are a JSON snapshot (docs-integrations.tsx).
+    "resolveJsonModule": true,
     "types": ["vite/client", "mdx", "node"]
   },
   "include": ["src"]

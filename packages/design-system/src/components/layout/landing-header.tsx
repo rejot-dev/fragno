@@ -190,7 +190,7 @@ function useHeaderMenu(headerRef: RefObject<HTMLElement | null>) {
 
 /**
  * The languages the page can be read in, as the cell before the header's last: the current
- * language's flag and code with a chevron, which unfolds the languages under the header. Phones leave it out for the room; the footer offers
+ * language's code beside a globe, with a chevron, which unfolds the languages under the header. Phones leave it out for the room; the footer offers
  * the languages there.
  */
 function LanguageCell({
@@ -222,7 +222,7 @@ function LanguageCell({
       >
         {current ? (
           <>
-            <LocaleFlag locale={current.locale} />
+            <Icon name="globe" className="size-3.5" />
             <span aria-hidden="true" className="tracking-[0.04em] uppercase">
               {current.locale}
             </span>
@@ -350,19 +350,20 @@ export function LandingHeader({
   return (
     // Clear with white ink over the page's dark surfaces, blurring what lies behind it so its
     // items stay legible over the hero's photo and copy. White with black ink over light surfaces,
-    // in both themes. Its bottom border stays transparent, with no line under it, but keeps its
+    // in both themes, with a very light shadow that lifts it off the page under it. Its bottom
+    // border stays transparent, with no line under it, but keeps its
     // pixel: the hero runs up behind the header by its height and that border. While a panel
     // unfolds under it, it turns white whatever lies behind, so header and panel read as one.
     <header
       ref={headerRef}
       data-over-dark={(overDarkSurface && menu.open === null) || undefined}
-      className="group/header sticky top-0 z-30 border-b border-transparent bg-white transition-[background-color] duration-400 ease-out [--landing-header-ink:var(--bo-ink)] data-[over-dark]:bg-transparent data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff]"
+      className="group/header sticky top-0 z-30 border-b border-transparent bg-white shadow-[0_8px_32px_-8px_rgba(0,0,0,0.05)] transition-[background-color,box-shadow] duration-400 ease-out [--landing-header-ink:var(--bo-ink)] data-[over-dark]:bg-transparent data-[over-dark]:shadow-none data-[over-dark]:backdrop-blur-md data-[over-dark]:[--landing-header-ink:#ffffff]"
     >
       <div className={containerClassName}>
         <div
           ref={gridRef}
           // The logo and Docs at the start, a free middle, then the languages and the way in.
-          className={`relative grid h-16 grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)_auto_auto] ${outsetClassName}`}
+          className={`relative grid h-20 grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)_auto_auto] ${outsetClassName}`}
         >
           {/* The site and Backoffice, whose sign-in pages share this header, are separate apps, so
               links between them name the other's origin and load it as a document. */}
@@ -371,8 +372,9 @@ export function LandingHeader({
             reloadDocument
             data-header-cell="start"
             // The first cell, at the start. From md up it is framed on both sides, so its lines run on
-            // into the hero's column lines.
-            className={`flex min-w-0 items-center gap-space-100 border-r pr-gutter no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset max-[379px]:pr-space-100 md:border-l md:pl-gutter ${cellSeparatorClassName}`}
+            // into the hero's column lines. From sm up it keeps more room after the logo than the
+            // other cells keep around their items, so the links beside it stand clear of it.
+            className={`flex min-w-0 items-center gap-space-100 border-r pr-gutter no-underline outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset max-[379px]:pr-space-100 sm:pr-space-300 md:border-l md:pl-gutter ${cellSeparatorClassName}`}
             aria-label={copy.home}
           >
             {/* The lockup centers the wordmark's "l", ascender to baseline, so its ink, mostly the
@@ -390,11 +392,13 @@ export function LandingHeader({
               aria-label={copy.product}
               className="col-span-4 col-start-2 grid grid-cols-subgrid"
             >
-              {/* Current on every docs page, which all lie under it. */}
+              {/* Current on every docs page, which all lie under it. While it is, a line in the logo's
+                  pink runs under its label and a little past it on either side. It reaches down over
+                  the header's transparent border, so no white shows under it. */}
               <NavLink
                 to={localized("/docs")}
                 data-header-cell="start"
-                className={`${navCellClassName} col-start-1 h-full border-r px-gutter max-[379px]:px-space-100`}
+                className={`${navCellClassName} relative col-start-1 h-full border-r px-gutter after:absolute after:inset-x-space-050 after:-bottom-px after:h-[2px] after:bg-[var(--bo-brand-pink)] after:opacity-0 aria-[current=page]:after:opacity-100 max-[379px]:px-space-100`}
               >
                 <NavLabel label={copy.docs} />
               </NavLink>

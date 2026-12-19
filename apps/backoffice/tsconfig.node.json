@@ -11,6 +11,7 @@
     "dev-vars.test.ts",
     "scripts/**/*.ts",
     "scripts/local-model-secrets.mjs",
+    "app/routes/backoffice/integrations/working-catalog-providers.ts",
     "replay/manifest.ts"
   ],
   "exclude": [

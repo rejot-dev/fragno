@@ -7,15 +7,19 @@ import { LandingAuditTrail } from "./audit-trail";
 import { LandingBookACall } from "./book-a-call";
 import { LandingCase, LandingCases } from "./cases";
 import { LandingComputers } from "./computers";
+import { LandingCustomerLogos } from "./customers";
 import { LandingGenerativeUi } from "./generative-ui";
 import { LandingGetStarted } from "./get-started";
 import { LandingClosing, LandingHero } from "./hero";
 import { LandingHeroPhoto } from "./hero-photo";
+import { LandingIntegrations } from "./integrations";
+import { STORY_INTEGRATIONS } from "./integrations-story-support";
 import { LandingPageColumn } from "./landing-section";
 import { LandingLivePages } from "./live-pages";
 import { LandingPartners } from "./partners";
 import { LandingPricing } from "./pricing";
 import { LandingTools } from "./tools";
+import { LandingWorkflows } from "./workflows";
 import { LandingWorkspaces } from "./workspaces";
 
 export default { title: "Landing/Sections" };
@@ -101,6 +105,14 @@ export function AgentsWrite() {
     <Column>
       <LandingAgentsWrite />
     </Column>
+  );
+}
+
+export function Workflows() {
+  return (
+    <div className="py-section">
+      <LandingWorkflows />
+    </div>
   );
 }
 
@@ -201,7 +213,15 @@ export function GenerativeUi() {
 }
 
 export function GetStarted() {
-  return <LandingGetStarted customerLogos={CUSTOMER_LOGOS} velocityMark={VELOCITY_MARK} />;
+  return <LandingGetStarted velocityMark={VELOCITY_MARK} />;
+}
+
+export function Integrations() {
+  return <LandingIntegrations integrations={STORY_INTEGRATIONS} />;
+}
+
+export function CustomerLogos() {
+  return <LandingCustomerLogos customerLogos={CUSTOMER_LOGOS} />;
 }
 
 export function Pricing() {

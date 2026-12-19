@@ -5,33 +5,12 @@ import { type Locale, useLocale } from "../i18n/locale";
 import { useAppOrigins } from "../layout/app-origins";
 import { LANDING_SECTION_TITLE_CLASS_NAME, LandingColumn } from "./landing-section";
 
-// The businesses already running on Leyway, by their own logos. Each logo's height is set by eye, so
-// the marks look about the same size whatever their proportions. Each logo links to its business's
-// website. The logos themselves are the businesses', so the app supplies them rather than the
-// published design system.
-export type LandingCustomerId = "dpc-bouw" | "x-road" | "momentum-club" | "moyai" | "smaac";
-
-type Customer = { id: LandingCustomerId; name: string; heightClassName: string; website: string };
-const CUSTOMERS: readonly Customer[] = [
-  { id: "dpc-bouw", name: "DPC Bouw", heightClassName: "h-8", website: "https://dpc-bouw.nl/" },
-  { id: "x-road", name: "X-Road", heightClassName: "h-9", website: "https://x-road.nl/" },
-  {
-    id: "momentum-club",
-    name: "Momentum Club",
-    heightClassName: "h-7",
-    website: "https://getmomentum.club/",
-  },
-  { id: "moyai", name: "Moyai", heightClassName: "h-9", website: "https://moyai.ai/" },
-  { id: "smaac", name: "Smaac", heightClassName: "h-8", website: "https://www.smaac.nl/en" },
-];
-
 const COPY: Record<
   Locale,
   {
     title: string;
     app: { title: string; body: string; action: string };
     agency: { title: string; body: string; actionLabel: string; actionPrefix: string };
-    customers: string;
   }
 > = {
   en: {
@@ -47,7 +26,6 @@ const COPY: Record<
       actionLabel: "Talk to Velocity",
       actionPrefix: "Talk to",
     },
-    customers: "Already running on Leyway",
   },
   nl: {
     title: "Dit is het moment om te beginnen.",
@@ -62,20 +40,16 @@ const COPY: Record<
       actionLabel: "Praat met Velocity",
       actionPrefix: "Praat met",
     },
-    customers: "Draait al op Leyway",
   },
 };
 
 /**
  * The two ways in, as two open columns: start in the app for free straight away, or have the agency
- * partner set Leyway up with you. Under them, the businesses already running on it.
+ * partner set Leyway up with you.
  */
 export function LandingGetStarted({
-  customerLogos,
   velocityMark,
 }: {
-  /** Each customer's logo, by URL. */
-  customerLogos: Record<LandingCustomerId, string>;
   /**
    * The agency partner's wordmark, in the page's ink, shown in its button. It is theirs, so the
    * app supplies it.
@@ -133,30 +107,6 @@ export function LandingGetStarted({
               </a>
             }
           />
-        </div>
-        {/* A business's own colors would fight the violet, so every logo is a white silhouette:
-            darkened to black, then inverted. */}
-        <div className="mt-heading flex flex-col gap-space-300 border-t border-(--bo-border) pt-heading md:flex-row md:items-center md:gap-space-800">
-          <p className="shrink-0 text-sm text-(--bo-muted)">{copy.customers}</p>
-          <ul className="flex flex-wrap items-center gap-x-space-500 gap-y-space-300 sm:gap-x-space-800">
-            {CUSTOMERS.map((customer) => (
-              <li key={customer.name} className="flex items-center">
-                {/* The logo's alt text names the link. */}
-                <a
-                  href={customer.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center transition-opacity hover:opacity-75"
-                >
-                  <img
-                    src={customerLogos[customer.id]}
-                    alt={customer.name}
-                    className={`w-auto brightness-0 invert ${customer.heightClassName}`}
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       </LandingColumn>
     </section>

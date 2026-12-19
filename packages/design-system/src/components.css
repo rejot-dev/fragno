@@ -1050,6 +1050,30 @@
   }
 }
 
+/* Each integration tile rises into place as its category comes up; LandingIntegrations staggers
+   them. Held still with reduced motion, by the appearance menu's choice or else the system's, like
+   the motion-reduce variant. */
+.landing-integration-enter {
+  animation: landing-integration-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes landing-integration-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion]) .landing-integration-enter {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion="reduce"] .landing-integration-enter {
+  animation: none;
+}
+
 /* The hero held still, for a still image of it such as the LinkedIn banner: the sky keeps its
    violet, the range stands where it starts, the flash stays hidden, and an agent face on it neither
    swirls, blinks nor looks around. Here rather than as utilities on the image, because these rules

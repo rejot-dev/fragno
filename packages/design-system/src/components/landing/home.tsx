@@ -1,51 +1,78 @@
 import type { ReactNode } from "react";
 
-import { LandingCases } from "./cases";
-import { LandingGetStarted, type LandingCustomerId } from "./get-started";
+import { LandingCustomerLogos, type LandingCustomerId } from "./customers";
+import { LandingGetStarted } from "./get-started";
 import { LandingClosing } from "./hero";
 import { LandingHowItWorks } from "./how-it-works";
+import { type LandingIntegration, LandingIntegrations } from "./integrations";
 import { LandingColumn as Column } from "./landing-section";
 import { LandingPricing } from "./pricing";
+import { LandingWorkflows } from "./workflows";
 
 /**
- * The homepage after its hero, in reading order: how it works, the two ways to start, example
- * businesses running on it, the plans, and the point of view it closes on. The agents-write, partners, audit
- * trail, and tools sections are off the page for now.
+ * The homepage after its hero, in reading order: the customers' logos, the integrations, how it
+ * works, building workflows, the two ways to start, the plans, and the point of view it closes on.
+ * The cases, agents-write, partners, audit trail, and tools sections are off the page for now.
  */
 export function LandingHomeSections({
+  preview,
   customerLogos,
+  integrations,
   velocityMark,
 }: {
-  /** The logos of the businesses running on Leyway, by URL, for the get-started section. */
+  /**
+   * The dashboard preview the page shows under its hero, overlapping the hero's lower edge, where
+   * the white band below starts.
+   */
+  preview: ReactNode;
+  /** The logos of the businesses running on Leyway, by URL, for the row under the preview. */
   customerLogos: Record<LandingCustomerId, string>;
+  /** Every integration Leyway supports, best-known first, for the integrations band. */
+  integrations: readonly LandingIntegration[];
   /** The agency partner's wordmark, for the get-started section. */
   velocityMark: ReactNode;
 }) {
   return (
     <>
-      {/* Right under the dashboard demo, how the product works, step by step. Closer than a
-          section apart: without a heading, the panels' own top padding already adds to the gap. */}
-      <div className="mt-space-600">
+      {/* One white band under a faint dot grid from the hero's lower edge to below the integrations:
+          the preview, the businesses already running on Leyway, and the integrations it supports.
+          The preview's negative margin carries the band up into the hero, but the band is not
+          positioned, so the hero, which is, paints over it and the white starts at the hero's edge.
+          Keep it unpositioned. */}
+      {/* The dots fade out in an ellipse towards the band's sides: over them lies a gradient from
+          clear in the middle to the band's own white at its edges. A layer of the background rather
+          than a masked overlay, which would need the band positioned. */}
+      <div className="bg-(--bo-panel) [background-image:radial-gradient(ellipse_closest-side_at_50%_50%,transparent_55%,var(--bo-panel)_100%),radial-gradient(color-mix(in_srgb,var(--bo-fg)_9%,transparent)_1px,transparent_1px)] [background-size:100%_100%,16px_16px]">
+        {preview}
+        {/* With room above and below, so the row reads apart from the preview and the
+            integrations. */}
+        <div className="pt-space-800">
+          <LandingCustomerLogos customerLogos={customerLogos} />
+        </div>
+        <LandingIntegrations integrations={integrations} />
+      </div>
+      {/* Then what Leyway offers, as cards, a section below the integrations. */}
+      <div className="mt-section">
         <LandingHowItWorks />
       </div>
-      {/* Then the two ways to start: alone in the app, or with the agency partner. As far below the
-          how-it-works panels as they sit below the preview, so the panels' own padding and this
-          margin leave them centered between the two. */}
-      <div className="mt-space-600">
-        <LandingGetStarted customerLogos={customerLogos} velocityMark={velocityMark} />
+      {/* Then building workflows, a section of its own: a request beside the workflow written from
+          it. */}
+      <div className="mt-section">
+        <LandingWorkflows />
       </div>
-      {/* The header's Product link lands here; the margin keeps it clear of the sticky header. */}
-      <div id="product" className="scroll-mt-16 pt-section">
-        <LandingCases />
+      {/* Then the two ways to start: alone in the app, or with the agency partner. */}
+      <div className="mt-section">
+        <LandingGetStarted velocityMark={velocityMark} />
       </div>
-      {/* The plans, a section below the cases. The header can link here; the margin keeps it clear of
+      {/* The plans, a section below the two ways to start. The header can link here; the margin keeps it clear of
           the sticky header. */}
-      <div id="pricing" className="scroll-mt-16 pt-section">
+      <div id="pricing" className="scroll-mt-20 pt-section">
         <LandingPricing />
       </div>
-      {/* The page closes on a plain light gray, with the light theme's ink in both themes, so the
-          footer's dark gray below reads as the page's end. It clips the closing's watermark at its edges. */}
-      <div className="mt-section overflow-hidden bg-[var(--bo-stone)] py-section text-[#111827] [--bo-bg:var(--bo-stone)] [--bo-fg:#111827] [--bo-muted:#56647a]">
+      {/* The page closes on white, like the band under the hero, with the light theme's ink in both
+          themes, so the footer's dark gray below reads as the page's end. It clips the closing's
+          watermark at its edges. */}
+      <div className="mt-section overflow-hidden bg-[#ffffff] py-section text-[#111827] [--bo-bg:#ffffff] [--bo-fg:#111827] [--bo-muted:#56647a]">
         <Column>
           <LandingClosing />
         </Column>

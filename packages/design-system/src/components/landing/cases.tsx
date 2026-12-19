@@ -565,7 +565,7 @@ function CasePanel({
       <div>
         {/* At the size it had under the section's own heading, with a little more air between its
             lines and looser tracking, so a two-line headline reads as a sentence. */}
-        <h3 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.2] font-medium tracking-[-0.01em] text-balance">
+        <h3 className="font-heading text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.2] font-medium tracking-[-0.01em] text-balance text-[var(--bo-ink)]">
           {story.headline}
         </h3>
         {/* Before and after as two stops on one line: the old way, marked by the clock it cost,
@@ -590,7 +590,7 @@ function CasePanel({
             <span className="flex size-7 items-center justify-center rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] shadow-[var(--bo-panel-shadow)]">
               <LeywayMark className="h-2.5 w-auto" />
             </span>
-            <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em]">
+            <h4 className="self-center font-heading text-lg leading-tight font-medium tracking-[-0.01em] text-[var(--bo-ink)]">
               {copy.withLeyway}
             </h4>
             <ul className="col-start-2 mt-space-150 space-y-space-100">

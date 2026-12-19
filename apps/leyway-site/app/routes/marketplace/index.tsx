@@ -129,7 +129,7 @@ export default function PublicMarketplace({ loaderData }: Route.ComponentProps) 
           with the copy in white. */}
         <section
           data-landing-dark
-          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+          className="group/hero relative -mt-[calc(var(--spacing)*20+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*20+1px)] text-white"
         >
           <div aria-hidden="true" className="landing-film-mono">
             <LandingHeroDawn />

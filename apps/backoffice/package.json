@@ -26,6 +26,7 @@
     "start:node:processor": "turbo run build:node --filter=@fragno-apps/backoffice-rr && NODE_ENV=development node --env-file-if-exists=.dev.vars --import ./build-node/node-opentelemetry-bootstrap.mjs ./build-node/node-hook-processor.mjs",
     "favicons:generate": "pwa-assets-generator",
     "static:generate": "tsx scripts/generate-static-content.ts",
+    "site-integrations:snapshot": "tsx scripts/snapshot-site-integrations.ts",
     "static:check": "tsx scripts/generate-static-content.ts --check",
     "static:fix": "tsx scripts/generate-static-content.ts --fix",
     "predeploy:bootstrap": "node scripts/clean-build-output.mjs && node scripts/build-for-deploy.mjs",

@@ -15,6 +15,7 @@ import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 
 import { AssistantAccessList } from "./docs-assistant";
+import { SupportedIntegrations } from "./docs-integrations";
 import { VsCodeInstallButton } from "./docs-mcp-install";
 import { DOCS_SECTIONS } from "./docs-pages";
 import { DocsScreenshot } from "./docs-screenshot";
@@ -27,6 +28,7 @@ const MARKDOWN_COMPONENTS: MDXComponents = {
   AssistantAccess: AssistantAccessList,
   AssistantIntro: Children,
   DocsScreenshot,
+  SupportedIntegrations: () => <SupportedIntegrations variant="markdown" />,
   VsCodeInstallButton,
   // The previews show what the prose around them says, as an animated screen.
   DashboardOverviewPreview: Omitted,

@@ -1,4 +1,3 @@
-import "./landing.css";
 import "@leyway/design-system/components.css";
 
 import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
@@ -6,7 +5,12 @@ import { headingFontLatinUrl } from "@leyway/design-system/brand-font";
 import { ClientOnly } from "@leyway/design-system/client-only";
 import { PillArrow, PillButtonLink, PillLabel } from "@leyway/design-system/controls/pill-button";
 import { LoadingBar } from "@leyway/design-system/feedback/loading-bar";
-import { isLocale, type Locale, useLocale } from "@leyway/design-system/i18n/locale";
+import {
+  isLocale,
+  type Locale,
+  useLocale,
+  useLocalizedPath,
+} from "@leyway/design-system/i18n/locale";
 import { LandingHeroCopy } from "@leyway/design-system/landing/hero-copy";
 import { LandingHeroDawn, LandingHeroRange } from "@leyway/design-system/landing/hero-range";
 import { LandingHomeSections } from "@leyway/design-system/landing/home";
@@ -18,6 +22,7 @@ import { lazy, Suspense } from "react";
 
 import type { Route } from "./+types/index";
 import { HeroPeel } from "./hero-peel";
+import { LANDING_INTEGRATIONS } from "./integrations";
 import { LandingFontPicker } from "./landing-font-picker";
 import { LandingGridOverlay } from "./landing-grid-overlay";
 import dpcBouwUrl from "./logos/customers/dpc-bouw.webp?url";
@@ -58,6 +63,7 @@ const COPY: Record<
     headline: readonly [string, string];
     lede: string;
     openApp: string;
+    connectAi: string;
     backedByYc: string;
     demoLabel: string;
     demoLoading: string;
@@ -70,6 +76,7 @@ const COPY: Record<
     headline: ["Accelerated automation,", "without the risk"],
     lede: "Turn business processes into workflows. Connect your tools and apps to Leyway and let AI build automations. Deterministic and auditable.",
     openApp: "Open app",
+    connectAi: "Connect your AI",
     backedByYc: "Backed by Y Combinator",
     demoLabel: "The Leyway dashboard demo",
     demoLoading: "Loading the Leyway dashboard demo",
@@ -81,6 +88,7 @@ const COPY: Record<
     headline: ["Sneller automatiseren,", "zonder risico"],
     lede: "Maak van je bedrijfsprocessen workflows. Koppel je tools en apps aan Leyway en laat AI de automatiseringen bouwen. Voorspelbaar en controleerbaar.",
     openApp: "Open de app",
+    connectAi: "Koppel je AI",
     backedByYc: "Gesteund door Y Combinator",
     demoLabel: "De demo van het Leyway-dashboard",
     demoLoading: "De demo van het Leyway-dashboard wordt geladen",
@@ -153,12 +161,12 @@ function DashboardDemoLoading() {
 export default function LandingPage() {
   const origins = useAppOrigins();
   const copy = COPY[useLocale()];
+  const localized = useLocalizedPath();
 
   return (
     <div
       data-backoffice-root
-      // The landing page sets its headings in the body's Plus Jakarta Sans, not the theme's Outfit.
-      className="bo-grid-backdrop relative min-h-svh overflow-x-clip bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] [--font-heading:var(--font-sans)]"
+      className="bo-grid-backdrop relative min-h-svh overflow-x-clip bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]"
     >
       <LandingHeader startsOverDark={true} nav="product" />
       {/* Only the page's own content is main, so the header and footer keep their banner and
@@ -169,7 +177,7 @@ export default function LandingPage() {
           back down by the same, so the header blurs it from the top of the page. */}
         <section
           data-landing-dark
-          className="group/hero relative -mt-[calc(var(--spacing)*16+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*16+1px)] text-white"
+          className="group/hero relative -mt-[calc(var(--spacing)*20+1px)] overflow-hidden bg-[var(--bo-charcoal)] pt-[calc(var(--spacing)*20+1px)] text-white"
         >
           {/* Under the same grainy film as the other heroes. */}
           <div aria-hidden="true" className="landing-film-mono">
@@ -178,30 +186,38 @@ export default function LandingPage() {
           </div>
           {/* The bottom padding is the dashboard's overlap (36 spacing units on sm, 44 on lg), the
             YC pill above it (space-300 tall, space-300 clear of the preview), and a section's
-            space between the copy and the pill. Phones show no preview, so nothing overlaps; they
-            add space-400 above and below the copy instead, so the hero stays tall. */}
-          <div className="mx-auto flex w-full max-w-landing items-center px-page pt-[calc(3.625rem+var(--spacing-space-400))] pb-[calc(var(--spacing-section)+var(--spacing-space-300)*2+var(--spacing-space-400))] sm:min-h-[min(920px,calc(100svh-1rem))] sm:pt-[5.25rem] sm:pb-[calc(var(--spacing)*36+var(--spacing-section)+var(--spacing-space-300)*2)] lg:min-h-0 lg:pt-[11.375rem] lg:pb-[calc(var(--spacing)*44+var(--spacing-section)+var(--spacing-space-300)*2)]">
+            space between the copy and the pill. From sm up the top padding is that same section's
+            space, so the centered copy stands as far below the header as above the pill. Phones
+            show no preview, so nothing overlaps; they add space-400 above and below the copy
+            instead, so the hero stays tall. */}
+          <div className="mx-auto flex w-full max-w-landing items-center px-page pt-[calc(3.625rem+var(--spacing-space-400))] pb-[calc(var(--spacing-section)+var(--spacing-space-300)*2+var(--spacing-space-400))] sm:min-h-[min(920px,calc(100svh-1rem))] sm:pt-section sm:pb-[calc(var(--spacing)*36+var(--spacing-section)+var(--spacing-space-300)*2)] lg:min-h-0 lg:pb-[calc(var(--spacing)*44+var(--spacing-section)+var(--spacing-space-300)*2)]">
             <div className="relative min-w-0 flex-1">
-              <div className="landing-hero-copy relative z-10 text-center lg:text-left">
+              <div className="relative z-10 text-center">
                 <LandingHeroCopy headline={copy.headline} lede={copy.lede} />
-                {/* From lg up, laid on the header's columns like its lines. The button starts on
-                  the content column's edge, the header's whole outset in from the first line, so
-                  it lines up with the copy above it, and fills its column to space-100 from the
-                  next line. The column is the header's logo cell, measured in the browser, so it
-                  can be narrower than the label; the button then grows past the line rather than
-                  wrapping its label onto two lines. The marketplace button that sat past that line
-                  is off the site for now. The pill draws in the hero's white ink. */}
-                <div className="mt-space-400 flex flex-wrap justify-center gap-space-100 [--bo-bg:var(--bo-ink)] [--bo-fg:#ffffff] lg:-mx-space-150 lg:grid lg:grid-cols-[var(--landing-header-columns,auto_1fr)] lg:gap-0">
+                {/* The marketplace button that sat beside this one is off the site for now. The pill
+                  draws in the hero's white ink, its label in the sky's violet, like the get-started
+                  band's. */}
+                <div className="mt-space-400 flex flex-wrap justify-center gap-space-100 [--bo-bg:var(--bo-violet)] [--bo-fg:#ffffff]">
                   <PillButtonLink
                     to={`${origins.app}/backoffice`}
                     reloadDocument
                     variant="filled"
                     size="default"
                     ring={false}
-                    className="justify-self-start whitespace-nowrap lg:mr-space-100 lg:ml-space-150 lg:min-w-max lg:justify-self-stretch"
+                    className="whitespace-nowrap"
                   >
                     <PillLabel>{copy.openApp}</PillLabel>
                     <PillArrow />
+                  </PillButtonLink>
+                  {/* The other way in: an assistant the visitor already uses, connected over MCP. */}
+                  <PillButtonLink
+                    to={localized("/docs/mcp")}
+                    variant="outlined"
+                    size="default"
+                    ring={false}
+                    className="whitespace-nowrap"
+                  >
+                    <PillLabel>{copy.connectAi}</PillLabel>
                   </PillButtonLink>
                 </div>
               </div>
@@ -210,78 +226,85 @@ export default function LandingPage() {
           <HeroPeel />
         </section>
 
-        {/* The dashboard overlaps the hero's lower edge, so the product is the first thing under the
+        <LandingHomeSections
+          preview={
+            <>
+              {/* The dashboard overlaps the hero's lower edge, so the product is the first thing under the
           pitch. Phones have no room for it, so it is hidden there. It sits on the page's column
           grid: all 8 columns from sm, and the middle 10 of 12 from lg, so it stays a preview rather than filling wide screens and its
           edges line up with the columns. Its screen is shown in a light black and white
           (DashboardDemoPlayer). */}
-        {/* The overlap is geometry, not spacing: the hero's padding and this margin are measured in
+              {/* The overlap is geometry, not spacing: the hero's padding and this margin are measured in
             the same unit, so the two stay level. */}
-        <div className="relative z-20 sm:-mt-[calc(var(--spacing)*36)] lg:-mt-[calc(var(--spacing)*44)]">
-          {/* The YC pill, centered on the page like the copy and the header's logo (the header's free
+              <div className="relative z-20 sm:-mt-[calc(var(--spacing)*36)] lg:-mt-[calc(var(--spacing)*44)]">
+                {/* The YC pill, centered on the page like the copy and the header's logo (the header's free
             middle column is not: its links are wider on the right). Anchored to the preview rather
-            than the copy, so it sits space-300 above it however tall the hero grows; it fades
-            with the copy as the page scrolls. */}
-          <div className="landing-hero-copy absolute inset-x-0 bottom-full mb-space-300 flex justify-center">
-            {/* Leaves the site for Y Combinator's, so it opens in a new tab. */}
-            <a
-              href="https://www.ycombinator.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group/yc inline-flex h-space-300 items-center gap-space-050 rounded-full border border-white/25 bg-white/20 pr-space-150 pl-space-100 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              {/* A white disc with the Y cut out of it, so the pill shows through the letter. The
+            than the copy, so it sits space-300 above it however tall the hero grows. */}
+                <div className="absolute inset-x-0 bottom-full mb-space-300 flex justify-center">
+                  {/* Leaves the site for Y Combinator's, so it opens in a new tab. */}
+                  <a
+                    href="https://www.ycombinator.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group/yc inline-flex h-space-300 items-center gap-space-050 rounded-full border border-white/25 bg-white/20 pr-space-150 pl-space-100 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    {/* A white disc with the Y cut out of it, so the pill shows through the letter. The
                     baseline sits half the font's cap height below the center, centering the Y. On
                     hover, Y Combinator's own orange with a white Y grows out of its center over it,
                     overshooting a little before it settles; with reduced motion it only fades in. */}
-              <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5">
-                <mask id="landing-yc-cutout">
-                  <rect width="14" height="14" fill="#ffffff" />
-                  <text
-                    x="7"
-                    y="10.2"
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="700"
-                    fill="#000000"
-                  >
-                    Y
-                  </text>
-                </mask>
-                <circle cx="7" cy="7" r="7" fill="#ffffff" mask="url(#landing-yc-cutout)" />
-                <g className="origin-center scale-0 opacity-0 transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] [transform-box:fill-box] group-hover/yc:scale-100 group-hover/yc:opacity-100 motion-reduce:scale-100">
-                  <circle cx="7" cy="7" r="7" fill="#ff6600" />
-                  <text
-                    x="7"
-                    y="10.2"
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="700"
-                    fill="#ffffff"
-                  >
-                    Y
-                  </text>
-                </g>
-              </svg>
-              {copy.backedByYc}
-            </a>
-          </div>
-          <div className="relative mx-auto hidden w-full max-w-landing px-page sm:block">
-            <div className={LANDING_GRID_CLASS_NAME}>
-              <div
-                data-grid-guide="Preview"
-                className="col-span-full lg:col-span-10 lg:col-start-2"
-              >
-                <ClientOnly fallback={<DashboardDemoLoading />}>
-                  <Suspense fallback={<DashboardDemoLoading />}>
-                    <DashboardDemo />
-                  </Suspense>
-                </ClientOnly>
+                    <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5">
+                      <mask id="landing-yc-cutout">
+                        <rect width="14" height="14" fill="#ffffff" />
+                        <text
+                          x="7"
+                          y="10.2"
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontWeight="700"
+                          fill="#000000"
+                        >
+                          Y
+                        </text>
+                      </mask>
+                      <circle cx="7" cy="7" r="7" fill="#ffffff" mask="url(#landing-yc-cutout)" />
+                      <g className="origin-center scale-0 opacity-0 transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] [transform-box:fill-box] group-hover/yc:scale-100 group-hover/yc:opacity-100 motion-reduce:scale-100">
+                        <circle cx="7" cy="7" r="7" fill="#ff6600" />
+                        <text
+                          x="7"
+                          y="10.2"
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontWeight="700"
+                          fill="#ffffff"
+                        >
+                          Y
+                        </text>
+                      </g>
+                    </svg>
+                    {copy.backedByYc}
+                  </a>
+                </div>
+                <div className="relative mx-auto hidden w-full max-w-landing px-page sm:block">
+                  <div className={LANDING_GRID_CLASS_NAME}>
+                    <div
+                      data-grid-guide="Preview"
+                      className="col-span-full lg:col-span-10 lg:col-start-2"
+                    >
+                      <ClientOnly fallback={<DashboardDemoLoading />}>
+                        <Suspense fallback={<DashboardDemoLoading />}>
+                          <DashboardDemo />
+                        </Suspense>
+                      </ClientOnly>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-        <LandingHomeSections customerLogos={CUSTOMER_LOGOS} velocityMark={<VelocityLogo />} />
+            </>
+          }
+          customerLogos={CUSTOMER_LOGOS}
+          integrations={LANDING_INTEGRATIONS}
+          velocityMark={<VelocityLogo />}
+        />
       </main>
 
       <LandingFooter />
