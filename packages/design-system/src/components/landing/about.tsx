@@ -187,9 +187,9 @@ export function LandingAbout() {
                 {copy.closingTitleEnd}
               </span>
             </h2>
-            {/* The brand's violet pill with a white label, like the homepage's calls to action: a
-                filled pill draws in the ink and labels in the ground, so the two are set here. */}
-            <div className="mt-heading [--bo-bg:#ffffff] [--bo-fg:var(--bo-violet)]">
+            {/* A near-black pill with a white label, in the heading's ink: a filled pill draws in
+                the ink and labels in the ground, so the two are set here. */}
+            <div className="mt-heading [--bo-bg:#ffffff] [--bo-fg:var(--bo-ink)]">
               <a
                 href={`mailto:${FOUNDERS_EMAIL}`}
                 className={pillClassName({ variant: "filled", size: "default", ring: true })}
