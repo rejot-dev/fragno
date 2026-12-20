@@ -36,6 +36,8 @@ export default [
     // the site.
     route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),
   ]),
+  // Internal concepts, English only and shared by link; the sitemap leaves them out.
+  route("concepts/agentic-workspace", "routes/concepts/agentic-workspace.tsx"),
   // The legal pages are English only.
   route("legal/:document", "routes/legal/legal-document.tsx"),
 ] satisfies RouteConfig;
