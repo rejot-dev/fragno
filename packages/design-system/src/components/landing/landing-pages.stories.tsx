@@ -1,4 +1,5 @@
 import { LandingAbout } from "./about";
+import { LandingAgenticWorkspace } from "./agentic-workspace";
 import { LandingAppsPlatform } from "./apps-platform";
 import { LandingComputers } from "./computers";
 import { LandingGenerativeUi } from "./generative-ui";
@@ -84,4 +85,9 @@ export function HealthcareAdministration() {
       certificationMarks={{ "27001": placeholderLogo("ISO"), "42001": placeholderLogo("ISO") }}
     />
   );
+}
+
+/** Internal concept, shared by link: Leyway as the agentic workspace, at /concepts/agentic-workspace. */
+export function AgenticWorkspace() {
+  return <LandingAgenticWorkspace />;
 }
