@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { cn } from "../../cn";
@@ -63,22 +64,43 @@ const NODE_LABEL_CLASS_NAME =
   "rounded-md border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-025 text-xs leading-4 font-semibold whitespace-nowrap text-[var(--bo-fg)]";
 
 /**
- * Steps through a scene while it is on screen, dwelling `durations[step]` on each step, and starts
- * over after the last. The page renders the last step, the finished scene, so without scripts and
- * with reduced motion the scene simply stands there complete.
+ * Calls `onChange` whenever reduced motion may have changed: the system's preference, or the choice
+ * in the appearance menu, which is kept on the root element.
  */
-function useStepLoop(ref: RefObject<HTMLElement | null>, durations: readonly number[]): number {
-  const [step, setStep] = useState(durations.length - 1);
-  const [playing, setPlaying] = useState(false);
-  const started = useRef(false);
+function subscribeToReducedMotion(onChange: () => void): () => void {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", onChange);
+  const choice = new MutationObserver(onChange);
+  choice.observe(document.documentElement, { attributeFilter: ["data-reduced-motion"] });
+  return () => {
+    query.removeEventListener("change", onChange);
+    choice.disconnect();
+  };
+}
+
+/**
+ * Whether motion is reduced, following the preference as it changes while the page is open. The
+ * server cannot know it, so the page renders still and only starts moving once the browser says it
+ * may.
+ */
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribeToReducedMotion, prefersReducedMotion, () => true);
+}
+
+/**
+ * Whether the element is on screen, more than a third of it, so a scene plays only while it can be
+ * seen.
+ */
+function useInView(ref: RefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(false);
   useEffect(() => {
     const element = ref.current;
-    if (element === null || prefersReducedMotion()) {
+    if (element === null) {
       return undefined;
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        setPlaying(entries.some((entry) => entry.isIntersecting));
+        setInView(entries.some((entry) => entry.isIntersecting));
       },
       { threshold: 0.35 },
     );
@@ -87,6 +109,21 @@ function useStepLoop(ref: RefObject<HTMLElement | null>, durations: readonly num
       observer.disconnect();
     };
   }, [ref]);
+  return inView;
+}
+
+/**
+ * Steps through a scene while it is on screen, dwelling `durations[step]` on each step, and starts
+ * over after the last. The page renders the last step, the finished scene, so without scripts and
+ * with reduced motion the scene simply stands there complete; reducing motion mid-scene finishes
+ * it.
+ */
+function useStepLoop(ref: RefObject<HTMLElement | null>, durations: readonly number[]): number {
+  const last = durations.length - 1;
+  const [step, setStep] = useState(last);
+  const reduced = useReducedMotion();
+  const playing = useInView(ref) && !reduced;
+  const started = useRef(false);
   useEffect(() => {
     if (!playing) {
       return undefined;
@@ -104,14 +141,19 @@ function useStepLoop(ref: RefObject<HTMLElement | null>, durations: readonly num
       window.clearTimeout(timeout);
     };
   }, [playing, step, durations]);
-  return step;
+  return reduced ? last : step;
 }
 
-/** Steps through `count` choices, one every `ms`; holds still on the first with reduced motion. */
-function useTour(count: number, ms: number): number {
+/**
+ * Steps through `count` choices, one every `ms`, while the element is on screen; holds still on the
+ * first with reduced motion, also when it is reduced while the page is open.
+ */
+function useTour(ref: RefObject<HTMLElement | null>, count: number, ms: number): number {
   const [index, setIndex] = useState(0);
+  const reduced = useReducedMotion();
+  const playing = useInView(ref) && !reduced;
   useEffect(() => {
-    if (prefersReducedMotion()) {
+    if (!playing) {
       return undefined;
     }
     const interval = window.setInterval(() => {
@@ -120,17 +162,8 @@ function useTour(count: number, ms: number): number {
     return () => {
       window.clearInterval(interval);
     };
-  }, [count, ms]);
-  return index;
-}
-
-/** Whether decorative motion may run: never on the server, nor for a visitor who asks for less. */
-function useMotionAllowed(): boolean {
-  const [allowed, setAllowed] = useState(false);
-  useEffect(() => {
-    setAllowed(!prefersReducedMotion());
-  }, []);
-  return allowed;
+  }, [playing, count, ms]);
+  return reduced ? 0 : index;
 }
 
 /** Fades a part of a scene in once the scene reaches it, keeping its space so nothing jumps. */
@@ -204,7 +237,9 @@ export function LandingAgenticWorkspace() {
               breaks through when something is urgent, holds what can wait, and answers what it
               already knows.
             </CenteredHeading>
-            <ol className="mt-heading grid gap-cards">
+            {/* One column that may shrink below the diagrams' width, so on narrow screens the
+                diagrams scroll inside their cards rather than widening the page. */}
+            <ol className="mt-heading grid grid-cols-[minmax(0,1fr)] gap-cards">
               <ConceptCard
                 title="From @joris to Joris."
                 body="Maya’s assistant delivers the message to Joris’s assistant, which checks his calendar, his rules, and how urgent it is, then picks one channel and one moment to reach him."
@@ -712,7 +747,7 @@ function placed(point: Point, box: { width: number; height: number }): CSSProper
  * before scripts run, it stands at `at`.
  */
 function MovingDot({ path, at, ms }: { path: string | null; at: Point; ms: number }) {
-  const motion = useMotionAllowed();
+  const motion = !useReducedMotion();
   const animation = useRef<SVGAnimateMotionElement>(null);
   useLayoutEffect(() => {
     animation.current?.beginElement();
@@ -789,13 +824,14 @@ function agentAt(person: PersonId): Point {
 
 /** The company: each person beside their agent, and the agents passing messages through Leyway. */
 function OrgVisual() {
-  const turn = useTour(ORG_MESSAGES.length, ORG_MESSAGE_MS);
+  const ref = useRef<HTMLDivElement>(null);
+  const turn = useTour(ref, ORG_MESSAGES.length, ORG_MESSAGE_MS);
   const message = ORG_MESSAGES[turn];
   const from = agentAt(message.from);
   const to = agentAt(message.to);
   const route = `M${from.x} ${from.y} L${ORG_CENTER.x} ${ORG_CENTER.y} L${to.x} ${to.y}`;
   return (
-    <div className="relative aspect-square w-full">
+    <div ref={ref} className="relative aspect-square w-full">
       <svg viewBox="0 0 400 400" className="absolute inset-0 size-full">
         {ORG.map((member) => (
           <g key={member.person}>
@@ -887,10 +923,11 @@ const MENTION_MS = 2400;
 
 /** The member menu open over a composer; the mention moves from colleague to colleague. */
 function MentionVisual() {
-  const chosen = useTour(MENTIONS.length, MENTION_MS);
+  const ref = useRef<HTMLDivElement>(null);
+  const chosen = useTour(ref, MENTIONS.length, MENTION_MS);
   const mention = MENTIONS[chosen];
   return (
-    <div className="flex flex-col items-start">
+    <div ref={ref} className="flex flex-col items-start">
       <div className={`${APP_CARD_CLASS_NAME} w-64 max-w-full p-space-100`}>
         <p className={`${PANEL_LABEL_CLASS_NAME} px-space-100 py-space-050`}>Members</p>
         <ul className="space-y-space-025">
@@ -952,9 +989,10 @@ const PREFERENCE_MS = 2000;
 
 /** Joris's rules for being reached, as a settings card; the focus moves from rule to rule. */
 function PreferencesVisual() {
-  const focused = useTour(PREFERENCES.length, PREFERENCE_MS);
+  const ref = useRef<HTMLDivElement>(null);
+  const focused = useTour(ref, PREFERENCES.length, PREFERENCE_MS);
   return (
-    <div className={APP_CARD_CLASS_NAME}>
+    <div ref={ref} className={APP_CARD_CLASS_NAME}>
       <div className="flex items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-150 py-space-100">
         <PersonDisc person="joris" size="sm" />
         <span className="text-xs font-semibold">How Joris is reached</span>
@@ -1554,8 +1592,14 @@ function ReplyVisual() {
         )}
       >
         <span className="h-space-500 w-px bg-[var(--bo-border-strong)]" />
-        <span className={`${NODE_LABEL_CLASS_NAME} flex items-center gap-space-050`}>
-          <Icon name="arrow-down" className="size-3" />
+        {/* Wraps on narrow screens, where it would otherwise run past the card. */}
+        <span
+          className={cn(
+            NODE_LABEL_CLASS_NAME,
+            "flex min-w-0 items-center gap-space-050 whitespace-normal",
+          )}
+        >
+          <Icon name="arrow-down" className="size-3 shrink-0" />
           Joris’s assistant carries the answer back
         </span>
       </div>
@@ -1656,9 +1700,10 @@ const JORIS_TOOLS: readonly { icon: IconName; label: string }[] = [
 
 /** Joris's workspace taking requests: what a colleague may hand it, and what it turns away. */
 function BoundaryVisual() {
-  const focused = useTour(REQUESTS.length, REQUEST_MS);
+  const ref = useRef<HTMLDivElement>(null);
+  const focused = useTour(ref, REQUESTS.length, REQUEST_MS);
   return (
-    <div className={APP_CARD_CLASS_NAME}>
+    <div ref={ref} className={APP_CARD_CLASS_NAME}>
       <div className="flex items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-150 py-space-100">
         <PersonalAgentFace person="joris" size="message" />
         <span className="text-xs font-semibold">Joris’s assistant</span>
