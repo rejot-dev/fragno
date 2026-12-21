@@ -239,7 +239,9 @@ on any host the app is served on. The server's own address is on a host that ser
 it never sees the app's cookies; the app's origin (`BACKOFFICE_APP_URL`) signs its clients in and
 issues tokens bound to it, and the host serves the resource metadata naming that origin. Each
 `/api/v0/mcp` is its own host's resource, signed in on that host, as Auth issues tokens per origin;
-clients connected to one keep it. A token works only at the address it was issued for.
+clients connected to one keep it. A token works only at the address it was issued for. Where
+`LEYWAY_MCP_URL` is set, `/api/v0/mcp` asks the agent to tell the person to reconnect at it: in the
+server's instructions, the `codemode` tool's description, and beside each run's output.
 
 Clients on protocol revision 2026-07-28 use its stateless requests; clients on 2025-11-25, such as
 pi, connect with `initialize` and each of their requests is answered on its own. Better Auth's MCP

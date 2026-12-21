@@ -586,6 +586,27 @@ describe("Backoffice execution token SQLite scenarios", () => {
               structuredContent: { ok: true, result: { kind: "user", userId: user.id } },
             });
           }
+          // Only the client at the earlier address is asked, through its agent, to reconnect: in
+          // the server's instructions, the tool's description, and beside every run's output.
+          const reconnect = `Leyway's MCP server has a new address: ${mcpServerUrl}.`;
+          for (const [{ client }, asked] of [
+            [connected, false],
+            [earlier, true],
+          ] as const) {
+            const { tools } = await client.listTools();
+            const seen = [
+              client.getInstructions() ?? "",
+              tools.find(({ name }) => name === "codemode")?.description ?? "",
+              z
+                .object({ content: z.array(z.object({ text: z.string() })) })
+                .parse(await client.callTool(run))
+                .content.map(({ text }) => text)
+                .join("\n"),
+            ];
+            for (const text of seen) {
+              assert.equal(text.includes(reconnect), asked, text);
+            }
+          }
           // The docs link to the docs' site, not to the host the server was reached on.
           expect(
             await connected.client.callTool({
