@@ -337,10 +337,11 @@ export function piConversationMessages(
   return { messages, activeContextStartIndex };
 }
 
-/** Whether the conversation works on something: a generation, tools, or input it has yet to place. */
+/** Whether the conversation works on something: a run, a compaction, or input it has yet to place. */
 export function isPiConversationRunning(view: ConversationView) {
-  const live = view.docs["pi.live"];
-  if (live && Object.keys(live).length > 0) {
+  const live = view.docs["pi.live"] as Readonly<LiveState> | undefined;
+  // Pi keeps why the last run or compaction failed, such as a stop, after it ended; that is no work.
+  if (live?.run || (live?.compactions?.length ?? 0) > 0) {
     return true;
   }
   const inbox = view.docs["pi.inbox"] as { items?: readonly unknown[] } | undefined;
