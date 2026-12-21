@@ -116,7 +116,10 @@ export type IssueBackofficeTokenResult = {
   organization: Pick<Organization, "id" | "slug"> | null;
 };
 
-export type LeywayCliOAuthConfig = {
+/** Leyway's own OAuth clients: the CLI, and the mobile app. */
+export type BackofficeFirstPartyOAuthClient = "cli" | "app";
+
+export type BackofficeFirstPartyOAuthConfig = {
   clientId: string;
   scope: string;
   deviceAuthorizationEndpoint: string;

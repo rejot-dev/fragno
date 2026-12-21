@@ -583,7 +583,10 @@ test.each(["http://localhost:5173", "http://127.0.0.1:5173"])(
     await runConsentScenario(async (ctx) => {
       const cookie = String(ctx.vars.session);
       const auth = ctx.runtime.objects.auth.singleton();
-      const config = await auth.commands.getLeywayCliOAuthConfig({ requestUrl: requestOrigin });
+      const config = await auth.commands.getFirstPartyOAuthConfig({
+        requestUrl: requestOrigin,
+        client: "cli",
+      });
       const requested = await authRequest(
         ctx,
         "/device/code",
@@ -762,7 +765,10 @@ test("device consent is listed and revocation prevents refresh, pending redempti
   await runConsentScenario(async (ctx) => {
     const cookie = String(ctx.vars.session);
     const auth = ctx.runtime.objects.auth.singleton();
-    const config = await auth.commands.getLeywayCliOAuthConfig({ requestUrl: origin });
+    const config = await auth.commands.getFirstPartyOAuthConfig({
+      requestUrl: origin,
+      client: "cli",
+    });
     const requested = await authRequest(
       ctx,
       "/device/code",
@@ -887,7 +893,10 @@ test("device consent is listed and revocation prevents refresh, pending redempti
 test("switching accounts on a device code ends that sign-in so the other account approves a new one", async () => {
   await runConsentScenario(async (ctx) => {
     const auth = ctx.runtime.objects.auth.singleton();
-    const config = await auth.commands.getLeywayCliOAuthConfig({ requestUrl: origin });
+    const config = await auth.commands.getFirstPartyOAuthConfig({
+      requestUrl: origin,
+      client: "cli",
+    });
     async function startDeviceSignIn() {
       const requested = await authRequest(
         ctx,

@@ -14,7 +14,10 @@ import {
   type OAuthClientAdministrativeResponse,
 } from "@better-auth/oauth-provider";
 
-import type { LeywayCliOAuthConfig } from "@/fragno/auth/contracts";
+import type {
+  BackofficeFirstPartyOAuthClient,
+  BackofficeFirstPartyOAuthConfig,
+} from "@/fragno/auth/contracts";
 import {
   LEYWAY_MCP_OAUTH_SCOPE,
   LEYWAY_MCP_OAUTH_SCOPES,
@@ -40,8 +43,19 @@ import {
 import type { BackofficeOAuthExecutionPolicy } from "./backoffice-execution-token";
 import { enforceBackofficeOAuthTokenResponseConsent } from "./better-auth-oauth-consent";
 
-const BACKOFFICE_CODEMODE_OAUTH_SOFTWARE_ID = "fragno-backoffice-codemode";
-const BACKOFFICE_CODEMODE_OAUTH_CLIENT_NAME = "Leyway CLI";
+/**
+ * The reference owner only the server bootstrap assigns, marking Backoffice's own clients; managed
+ * clients cannot claim it. It keeps the CLI client's software ID, which was its first value.
+ */
+const BACKOFFICE_OAUTH_BOOTSTRAP_REFERENCE = "fragno-backoffice-codemode";
+/**
+ * Backoffice's own OAuth clients, each named as people approving its sign-in see it. They sign in
+ * with the device flow and act as the person who approved them.
+ */
+const BACKOFFICE_FIRST_PARTY_OAUTH_CLIENTS = {
+  cli: { softwareId: "fragno-backoffice-codemode", name: "Leyway CLI" },
+  app: { softwareId: "leyway-app", name: "Leyway App" },
+} as const satisfies Record<BackofficeFirstPartyOAuthClient, { softwareId: string; name: string }>;
 const BACKOFFICE_CODEMODE_OAUTH_BOOTSTRAP_SUBJECT = "fragno-backoffice-oauth-bootstrap";
 const BACKOFFICE_CODEMODE_OAUTH_SCOPES = ["openid", "offline_access", "backoffice"] as const;
 const BACKOFFICE_CODEMODE_OAUTH_SCOPE = BACKOFFICE_CODEMODE_OAUTH_SCOPES.join(" ");
@@ -145,29 +159,31 @@ async function ensureBackofficeOAuthResource(
   });
 }
 
-async function ensureBackofficeCodemodeOAuthClient(
+async function ensureBackofficeFirstPartyOAuthClient(
   authContext: BetterAuthContext,
   createOAuthClient: AdminCreateOAuthClientEndpoint,
+  firstPartyClient: BackofficeFirstPartyOAuthClient,
 ): Promise<StoreOAuthClient> {
+  const { softwareId, name } = BACKOFFICE_FIRST_PARTY_OAUTH_CLIENTS[firstPartyClient];
   const adapter = authContext.adapter;
   const existingClient = await adapter.findOne<StoreOAuthClient>({
     model: "oauthClient",
     // Managed clients can claim the same software metadata, but not the bootstrap reference owner.
     where: [
-      { field: "softwareId", value: BACKOFFICE_CODEMODE_OAUTH_SOFTWARE_ID },
-      { field: "referenceId", value: BACKOFFICE_CODEMODE_OAUTH_SOFTWARE_ID },
+      { field: "softwareId", value: softwareId },
+      { field: "referenceId", value: BACKOFFICE_OAUTH_BOOTSTRAP_REFERENCE },
     ],
   });
   if (existingClient) {
-    // The name is shown to people approving the CLI, so a client created under an earlier name
-    // takes the current one.
-    if (existingClient.name !== BACKOFFICE_CODEMODE_OAUTH_CLIENT_NAME) {
+    // The name is shown to people approving the sign-in, so a client created under an earlier
+    // name takes the current one.
+    if (existingClient.name !== name) {
       await adapter.update<StoreOAuthClient>({
         model: "oauthClient",
         where: [{ field: "clientId", value: existingClient.clientId }],
-        update: { name: BACKOFFICE_CODEMODE_OAUTH_CLIENT_NAME },
+        update: { name },
       });
-      return { ...existingClient, name: BACKOFFICE_CODEMODE_OAUTH_CLIENT_NAME };
+      return { ...existingClient, name };
     }
     return existingClient;
   }
@@ -202,8 +218,8 @@ async function ensureBackofficeCodemodeOAuthClient(
       headers: new Headers(),
       body: {
         scope: BACKOFFICE_CODEMODE_OAUTH_SCOPE,
-        client_name: BACKOFFICE_CODEMODE_OAUTH_CLIENT_NAME,
-        software_id: BACKOFFICE_CODEMODE_OAUTH_SOFTWARE_ID,
+        client_name: name,
+        software_id: softwareId,
         token_endpoint_auth_method: "none",
         application_type: "native",
         grant_types: [DEVICE_CODE_GRANT_TYPE, "refresh_token"],
@@ -217,22 +233,23 @@ async function ensureBackofficeCodemodeOAuthClient(
     where: [{ field: "clientId", value: createdClient.client_id }],
   });
   if (!storedClient) {
-    throw new Error("Backoffice codemode OAuth client was created but could not be loaded.");
+    throw new Error(`Backoffice's ${name} OAuth client was created but could not be loaded.`);
   }
   return storedClient;
 }
 
-async function loadBackofficeCodemodeOAuth(
+async function loadBackofficeFirstPartyOAuth(
   auth: BetterAuthInstance,
   baseURL: string,
-): Promise<{ authContext: BetterAuthContext; client: StoreOAuthClient }> {
+  firstPartyClient: BackofficeFirstPartyOAuthClient,
+): Promise<StoreOAuthClient> {
   const authContext = await getAuthContext(auth);
   await ensureBackofficeOAuthResource(authContext.adapter, baseURL);
-  const client = await ensureBackofficeCodemodeOAuthClient(
+  return await ensureBackofficeFirstPartyOAuthClient(
     authContext,
     getAdminCreateOAuthClientEndpoint(auth),
+    firstPartyClient,
   );
-  return { authContext, client };
 }
 
 /**
@@ -289,7 +306,7 @@ export function createBackofficeOAuthPlugins(input: {
       },
       clientReference: ({ user }) =>
         user?.id === BACKOFFICE_CODEMODE_OAUTH_BOOTSTRAP_SUBJECT
-          ? BACKOFFICE_CODEMODE_OAUTH_SOFTWARE_ID
+          ? BACKOFFICE_OAUTH_BOOTSTRAP_REFERENCE
           : undefined,
     }),
     oauthDeviceAuthorization({
@@ -444,7 +461,7 @@ async function describeOAuthClientManagementErrors<T>(
   }
   if (client.managedByBackoffice) {
     throw new Error(
-      `OAuth client '${clientId}' is the deployment's Codemode client. Backoffice manages it, so it cannot be changed. Use a client created with admin.oauth-clients.create.`,
+      `OAuth client '${clientId}' is one of Leyway's own clients. Backoffice manages it, so it cannot be changed. Use a client created with admin.oauth-clients.create.`,
     );
   }
   try {
@@ -595,17 +612,22 @@ export async function getBackofficeOAuthClientFacts(
         redirectUris: client.redirectUris ?? [],
         scopes: client.scopes ?? [],
         disabled: isOAuthClientDisabled(client),
-        // Only the server bootstrap assigns this reference owner; managed clients cannot claim it.
-        managedByBackoffice: client.referenceId === BACKOFFICE_CODEMODE_OAUTH_SOFTWARE_ID,
+        managedByBackoffice: client.referenceId === BACKOFFICE_OAUTH_BOOTSTRAP_REFERENCE,
       }
     : null;
 }
 
-export async function initializeBackofficeCodemodeOAuthClient(
+export async function initializeBackofficeFirstPartyOAuthClients(
   auth: BetterAuthInstance,
 ): Promise<void> {
   const authContext = await getAuthContext(auth);
-  await ensureBackofficeCodemodeOAuthClient(authContext, getAdminCreateOAuthClientEndpoint(auth));
+  for (const firstPartyClient of ["cli", "app"] as const) {
+    await ensureBackofficeFirstPartyOAuthClient(
+      authContext,
+      getAdminCreateOAuthClientEndpoint(auth),
+      firstPartyClient,
+    );
+  }
 }
 
 /** Each served origin is its own OAuth resource, so apps can target it before Codemode is used. */
@@ -616,12 +638,12 @@ export async function initializeBackofficeOAuthResource(
   await ensureBackofficeOAuthResource((await getAuthContext(auth)).adapter, baseURL);
 }
 
-export async function getLeywayCliOAuthConfig(
+export async function getBackofficeFirstPartyOAuthConfig(
   auth: BetterAuthInstance,
-  input: { requestUrl: string },
-): Promise<LeywayCliOAuthConfig> {
+  input: { requestUrl: string; client: BackofficeFirstPartyOAuthClient },
+): Promise<BackofficeFirstPartyOAuthConfig> {
   const baseURL = new URL(input.requestUrl).origin;
-  const { client } = await loadBackofficeCodemodeOAuth(auth, baseURL);
+  const client = await loadBackofficeFirstPartyOAuth(auth, baseURL, input.client);
   return {
     clientId: client.clientId,
     scope: BACKOFFICE_CODEMODE_OAUTH_SCOPE,
@@ -632,8 +654,9 @@ export async function getLeywayCliOAuthConfig(
 }
 
 /**
- * Codemode is the only first-party OAuth execution client. Any other enabled client can only
- * receive app-bound authority, and only once it is registered as a Backoffice app.
+ * Backoffice's own clients, the CLI and the app, are the only first-party OAuth execution clients.
+ * Any other enabled client can only receive app-bound authority, and only once it is registered as
+ * a Backoffice app.
  */
 export async function resolveBackofficeOAuthExecutionPolicy(
   auth: BetterAuthInstance,
@@ -644,16 +667,17 @@ export async function resolveBackofficeOAuthExecutionPolicy(
   },
 ): Promise<BackofficeOAuthExecutionPolicy | null> {
   const baseURL = new URL(input.requestUrl).origin;
-  const { authContext, client: codemodeClient } = await loadBackofficeCodemodeOAuth(auth, baseURL);
-  if (input.clientId === codemodeClient.clientId) {
-    return isOAuthClientDisabled(codemodeClient) ? null : { kind: "first-party-user" };
-  }
+  const authContext = await getAuthContext(auth);
+  await ensureBackofficeOAuthResource(authContext.adapter, baseURL);
   const client = await authContext.adapter.findOne<StoreOAuthClient>({
     model: "oauthClient",
     where: [{ field: "clientId", value: input.clientId }],
   });
   if (!client || isOAuthClientDisabled(client)) {
     return null;
+  }
+  if (client.referenceId === BACKOFFICE_OAUTH_BOOTSTRAP_REFERENCE) {
+    return { kind: "first-party-user" };
   }
   const appId = await input.findAppIdByOAuthClientId(input.clientId);
   return appId === null ? null : { kind: "installed-app", appId };

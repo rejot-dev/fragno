@@ -497,7 +497,10 @@ describe("admin app runtime tool SQLite scenarios", () => {
               );
               const cli = await ctx.runtime.objects.auth
                 .singleton()
-                .commands.getLeywayCliOAuthConfig({ requestUrl: "https://backoffice.test" });
+                .commands.getFirstPartyOAuthConfig({
+                  requestUrl: "https://backoffice.test",
+                  client: "cli",
+                });
               for (const requestedPermissions of [
                 [...permissions, ...permissions],
                 [{ namespace: "events", permission: "invalid" }],
@@ -522,19 +525,19 @@ describe("admin app runtime tool SQLite scenarios", () => {
                 const result = await bash.exec(command);
                 assert.notEqual(result.exitCode, 0);
               }
-              // The Codemode client is first-party: it can be neither an app nor reconfigured.
+              // Leyway's own clients are first-party: they can be neither apps nor reconfigured.
               const codemodeFailures = [
                 [
                   `admin.apps.create --slug accounting --oauth-client-id ${cli.clientId} --requested-permissions-json '[]'`,
-                  "is the deployment's Codemode client and cannot be registered as an app. Create a dedicated client with admin.oauth-clients.create.",
+                  "is one of Leyway's own clients and cannot be registered as an app. Create a dedicated client with admin.oauth-clients.create.",
                 ],
                 [
                   `admin.oauth-clients.update --client-id ${cli.clientId} --redirect-uri https://backoffice.test/callback --scope openid --scope backoffice`,
-                  "is the deployment's Codemode client. Backoffice manages it, so it cannot be changed. Use a client created with admin.oauth-clients.create.",
+                  "is one of Leyway's own clients. Backoffice manages it, so it cannot be changed. Use a client created with admin.oauth-clients.create.",
                 ],
                 [
                   `admin.oauth-clients.rotate-secret --client-id ${cli.clientId}`,
-                  "is the deployment's Codemode client. Backoffice manages it, so it cannot be changed. Use a client created with admin.oauth-clients.create.",
+                  "is one of Leyway's own clients. Backoffice manages it, so it cannot be changed. Use a client created with admin.oauth-clients.create.",
                 ],
               ];
               for (const [command, reason] of codemodeFailures) {

@@ -30,7 +30,7 @@ type AuthTestObject = Awaited<
   ? TObject
   : never;
 
-type OAuthConfig = Awaited<ReturnType<AuthTestObject["commands"]["getLeywayCliOAuthConfig"]>>;
+type OAuthConfig = Awaited<ReturnType<AuthTestObject["commands"]["getFirstPartyOAuthConfig"]>>;
 
 type SignedUpUser = {
   runtime: Awaited<ReturnType<typeof createInMemoryBackofficeRuntime>>;
@@ -104,8 +104,9 @@ async function signUpUser(): Promise<SignedUpUser> {
     assert.fail(await organizationResponse.text());
   }
   const organizationId = ((await organizationResponse.json()) as { id: string }).id;
-  const config = await auth.commands.getLeywayCliOAuthConfig({
+  const config = await auth.commands.getFirstPartyOAuthConfig({
     requestUrl: `${baseUrl}/api/config`,
+    client: "cli",
   });
   return { runtime, auth, user: result.user, sessionCookie, organizationId, config };
 }

@@ -217,7 +217,8 @@ describe("admin OAuth client SQLite scenarios", () => {
               const [listCall] = listed.toolCalls;
               assert(listCall?.status === "succeeded");
               expect(listCall).toMatchObject({ provider: "admin", tool: "oauthClientsList" });
-              expect(listCall.output).toContain(created.clientId);
+              // The record keeps a cut-off preview of the listing, which need not reach this client.
+              expect(listCall.output).toMatch(/^\{"clients":\[/);
               expect(JSON.stringify(listed.toolCalls)).not.toContain(created.clientSecret);
             }),
           ],
@@ -465,10 +466,15 @@ describe("admin OAuth client SQLite scenarios", () => {
                 );
                 expected.push(created.clientId);
               }
-              const cli = await ctx.runtime.objects.auth
-                .singleton()
-                .commands.getLeywayCliOAuthConfig({ requestUrl: "https://backoffice.example" });
-              expected.push(cli.clientId);
+              for (const client of ["cli", "app"] as const) {
+                const firstParty = await ctx.runtime.objects.auth
+                  .singleton()
+                  .commands.getFirstPartyOAuthConfig({
+                    requestUrl: "https://backoffice.example",
+                    client,
+                  });
+                expected.push(firstParty.clientId);
+              }
               const tools = createBackofficeToolContext(oauthAdminContext(ctx, "admin-1"));
               const catalog = await executeBackofficeRuntimeTool(
                 adminOAuthClientsRuntimeTools[1],
@@ -766,7 +772,8 @@ describe("admin OAuth client SQLite scenarios", () => {
               expect(page.clients.map((client) => client.clientId)).toEqual(
                 expect.arrayContaining([created.clientId, publicClient.clientId]),
               );
-              assert.equal(page.clients.length, 3);
+              // The two created here, and Leyway's own CLI and app clients.
+              assert.equal(page.clients.length, 4);
               expect(JSON.stringify(page)).not.toContain(created.clientSecret);
               for (const client of page.clients) {
                 expect(client).not.toHaveProperty("clientSecret");
@@ -844,8 +851,9 @@ describe("admin OAuth client SQLite scenarios", () => {
                 new Request("http://localhost/api/auth/get-session"),
               );
               assert.equal(await anonymous.json(), null);
-              const cli = await auth.commands.getLeywayCliOAuthConfig({
+              const cli = await auth.commands.getFirstPartyOAuthConfig({
                 requestUrl: "https://backoffice.example",
+                client: "cli",
               });
               assert.notEqual(cli.clientId, ctx.vars.clientId);
               assert.equal(cli.scope, "openid offline_access backoffice");
@@ -1066,8 +1074,9 @@ describe("admin OAuth client SQLite scenarios", () => {
                 }),
               );
               assert.equal(new Set(results).size, 3);
-              const cli = await auth.commands.getLeywayCliOAuthConfig({
+              const cli = await auth.commands.getFirstPartyOAuthConfig({
                 requestUrl: "http://localhost",
+                client: "cli",
               });
               expect(results).not.toContain(cli.clientId);
             },

@@ -1,0 +1,63 @@
+{
+  "name": "@fragno-apps/leyway-mobile",
+  "version": "0.0.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rejot-dev/fragno.git",
+    "directory": "apps/leyway-mobile"
+  },
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo start --ios",
+    "android": "expo start --android",
+    "build:ios": "pnpm dlx eas-cli@28.5.0 build --platform ios --profile preview",
+    "eas-build-post-install": "pnpm --dir ../.. exec turbo build --filter=@leyway/api... --filter=@leyway/client... --output-logs=errors-only",
+    "types:check": "tsc --noEmit",
+    "format:package": "node ../../scripts/run-package-quality.mjs format",
+    "format:check:package": "node ../../scripts/run-package-quality.mjs format:check",
+    "lint:package": "node ../../scripts/run-package-quality.mjs lint",
+    "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.8.0",
+    "@expo-google-fonts/plus-jakarta-sans": "0.4.2",
+    "@fragno-private/backoffice-ui": "workspace:*",
+    "@json-render/react": "0.20.0",
+    "@leyway/api": "workspace:*",
+    "@leyway/client": "workspace:*",
+    "@leyway/design-system": "workspace:*",
+    "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
+    "expo-audio": "~58.0.12",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-image": "~58.0.19",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-secure-store": "~58.0.4",
+    "expo-speech": "~58.0.4",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.6",
+    "expo-web-browser": "~58.1.0",
+    "feather-icons": "^4.29.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-keyboard-controller": "1.22.7",
+    "react-native-markdown-display": "7.0.2",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-worklets": "0.13.3",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@earendil-works/pi-durable": "1.8.0",
+    "@types/feather-icons": "^4.29.4",
+    "@types/react": "~19.3.0",
+    "typescript": "catalog:"
+  }
+}

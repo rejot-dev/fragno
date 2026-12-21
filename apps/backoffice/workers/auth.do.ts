@@ -34,7 +34,8 @@ import type {
   VerifyUserEmailInput,
   VerifyUserEmailResult,
   BackofficeMeData,
-  LeywayCliOAuthConfig,
+  BackofficeFirstPartyOAuthClient,
+  BackofficeFirstPartyOAuthConfig,
   UserOrganizationAuthorityInput,
 } from "@/fragno/auth/contracts";
 import type {
@@ -171,8 +172,11 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
     return await this.#object.issueReson8RealtimeTicket(input);
   }
 
-  async getLeywayCliOAuthConfig(input: { requestUrl: string }): Promise<LeywayCliOAuthConfig> {
-    return await this.#object.getLeywayCliOAuthConfig(input);
+  async getFirstPartyOAuthConfig(input: {
+    requestUrl: string;
+    client: BackofficeFirstPartyOAuthClient;
+  }): Promise<BackofficeFirstPartyOAuthConfig> {
+    return await this.#object.getFirstPartyOAuthConfig(input);
   }
 
   async authorizeMcpRequest(input: LeywayMcpRequestCredentials) {

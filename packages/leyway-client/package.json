@@ -25,6 +25,10 @@
     "./error-message": {
       "types": "./dist/backoffice-error-message.d.ts",
       "default": "./dist/backoffice-error-message.js"
+    },
+    "./server-url": {
+      "types": "./dist/backoffice-server-url.d.ts",
+      "default": "./dist/backoffice-server-url.js"
     }
   },
   "scripts": {
