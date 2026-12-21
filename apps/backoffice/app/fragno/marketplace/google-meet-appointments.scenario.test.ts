@@ -1033,7 +1033,10 @@ test("visitors book free slots on the booking site, one upcoming call per email"
         then.assert("Erin books a call, and Google refuses her invitation", async (ctx) => {
           google.refuseNextInvite();
           const free = (await visit(ctx, "/api/slots")).json?.slots ?? [];
-          const startsAt = free.find((slot) => !ctx.vars.slots.includes(slot));
+          // The latest free slot, which no advance of the scenario's clock reaches: the earliest,
+          // published by the last refresh, begins once the clock crosses its start, and the
+          // workflow refuses a slot that has begun as taken.
+          const startsAt = free.filter((slot) => !ctx.vars.slots.includes(slot)).at(-1);
           assert(startsAt !== undefined);
           ctx.vars.slots = [startsAt];
           ctx.vars.requests = await askAtOnce(ctx, [
