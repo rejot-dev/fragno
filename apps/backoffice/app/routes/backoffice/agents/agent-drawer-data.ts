@@ -17,7 +17,6 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   ]);
   return {
     lookup,
-    usageLabel: layout.usageLabel,
     availableModelOptions: layout.availableModelOptions,
     dictationMountRoute: layout.dictationMountRoute,
   };

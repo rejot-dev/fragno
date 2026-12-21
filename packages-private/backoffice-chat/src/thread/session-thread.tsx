@@ -26,6 +26,11 @@ import {
 } from "@leyway/design-system/agents/chat-composer";
 import { ChatBoundaryDivider } from "@leyway/design-system/agents/chat-divider";
 import {
+  ChatClearedStart,
+  ChatStartIntro,
+  ChatStartSuggestions,
+} from "@leyway/design-system/agents/chat-start";
+import {
   ChatColumn,
   ChatHistoryControls,
   ChatScrollToLatestButton,
@@ -44,6 +49,7 @@ import {
   ComposerPrimitive,
   QueueItemPrimitive,
   ThreadPrimitive,
+  useAui,
   useAuiState,
   useThreadViewport,
 } from "@assistant-ui/react";
@@ -64,6 +70,14 @@ const COMPACTED_HISTORY =
   "Earlier messages are still visible but out of context for the agent due to compaction.";
 const CLEARED_HISTORY =
   "Context cleared. Earlier messages are still visible but out of context for the agent.";
+
+/** How the agent introduces itself once its context is cleared, as it did before its first turn. */
+export type SessionThreadStart = {
+  mark: ReactNode;
+  title: string;
+  description: string;
+  suggestions: readonly string[];
+};
 
 /** What the composer's send does; clearing the context is no mode, it happens as it is chosen. */
 export type ComposerAction = "message" | "compact";
@@ -255,7 +269,6 @@ function ComposerActionSplit({
       )}
       <ChatComposerActionMenu
         label="Choose composer action"
-        heading="Composer action"
         mode={context.action}
         modes={composerModes(readyForInput)}
         onModeChange={context.onActionChange}
@@ -325,6 +338,7 @@ export function SessionThread({
   onRetryHistory,
   dictation,
   attachments,
+  start,
 }: {
   disabledReason: string | null;
   error: string | null;
@@ -367,8 +381,10 @@ export function SessionThread({
   dictation: boolean;
   /** Null where the agent cannot read uploaded files. */
   attachments: ComposerAttachments | null;
+  /** Shown under the earlier messages while a cleared context is empty; null shows nothing. */
+  start: SessionThreadStart | null;
 }) {
-  const { agentLabel, composerHeader } = useChatExtensions();
+  const { agentLabel, composerHeader, systemMessages } = useChatExtensions();
   const composerAction = context?.action ?? "message";
   const disabled = disabledReason !== null;
   const compacting = compaction !== "none";
@@ -382,11 +398,42 @@ export function SessionThread({
     attachments !== null && attachments.items.length > 0 && !attachments.sending
       ? attachments.sendFiles
       : null;
+  const aui = useAui();
+  // A reset that is the newest message leaves the agent's context empty. The host's own system
+  // messages, such as subagents someone else asked for, sit beside the context, and one asked for
+  // in the turn before the reset lands after it, since a reset has no time to place it by.
+  const resetId = useAuiState((state) => {
+    const { messages } = state.thread;
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const message = messages[index];
+      const kind =
+        message.role === "system"
+          ? (message.metadata.custom as ChatSystemMessageMetadata).kind
+          : null;
+      if (kind === null || !Object.hasOwn(systemMessages, kind)) {
+        return kind === "reset" ? message.id : null;
+      }
+    }
+    return null;
+  });
+  const cleared = start !== null && resetId !== null && !running && !compacting;
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   // Once older history is asked for, what the reader sees stays where it is while history and its
   // rendering land above it, until the reader scrolls or a run starts.
   const historyScrollAnchorRef = useRef<ScrollAnchor | null>(null);
+
+  // Clearing shows the agent's start, wherever the reader was in the thread; the start fills the
+  // viewport by now, as its layout effect ran first.
+  const clearedResetId = cleared ? resetId : null;
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (clearedResetId === null || viewport === null) {
+      return;
+    }
+    historyScrollAnchorRef.current = null;
+    viewport.scrollTo({ top: viewport.scrollHeight, behavior: "instant" });
+  }, [clearedResetId]);
 
   // The runtime follows a new run to the bottom; holding the reader's place would fight it.
   useEffect(() => {
@@ -475,6 +522,10 @@ export function SessionThread({
                       message.role === "system"
                         ? (message.metadata.custom as ChatSystemMessageMetadata).kind
                         : null;
+                    // The cleared start below heads itself with the boundary.
+                    if (cleared && message.id === resetId) {
+                      return null;
+                    }
                     // A context that starts at a reset needs one boundary, not the reset's marker too.
                     if (message.id === activeContextStartMessageId && systemKind === "reset") {
                       return <ChatBoundaryDivider>{CLEARED_HISTORY}</ChatBoundaryDivider>;
@@ -499,6 +550,28 @@ export function SessionThread({
                     );
                   }}
                 </ThreadPrimitive.Messages>
+
+                {cleared ? (
+                  <ChatClearedStart>
+                    <ChatBoundaryDivider>{CLEARED_HISTORY}</ChatBoundaryDivider>
+                    <ChatStartIntro
+                      mark={start.mark}
+                      title={start.title}
+                      description={start.description}
+                    />
+                    <ChatStartSuggestions
+                      suggestions={start.suggestions}
+                      disabled={disabled}
+                      // Sent as the composer's Send would; where it holds off, such as while a
+                      // message waits for its uploads, the suggestion stays in the composer.
+                      onPick={(suggestion) => {
+                        const composer = aui.thread.composer();
+                        composer.setText(suggestion);
+                        composer.send();
+                      }}
+                    />
+                  </ChatClearedStart>
+                ) : null}
 
                 {compacting ? (
                   <ChatThreadNotice>

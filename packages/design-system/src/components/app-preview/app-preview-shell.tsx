@@ -371,7 +371,6 @@ function AgentDrawer({ drawer, shaded }: { drawer: AppPreviewDrawer; shaded: boo
                         </ChatComposerButton>
                         <ChatComposerActionMenu
                           label="Choose composer action"
-                          heading="Composer action"
                           mode="message"
                           modes={PREVIEW_COMPOSER_MODES}
                           onModeChange={() => undefined}

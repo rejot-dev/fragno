@@ -28,15 +28,16 @@ import {
 import { MarkdownTextProvider } from "@fragno-private/backoffice-ui/markdown-text";
 import { ChatActivityStep } from "@leyway/design-system/agents/chat-activity";
 import { ChatMessageAttachments } from "@leyway/design-system/agents/chat-attachment";
-import { ChatComposerDictationButton } from "@leyway/design-system/agents/chat-composer";
 import {
-  ChatPromptField,
-  ChatStartFooter,
-  ChatStartPanel,
-  ChatStartSuggestions,
-} from "@leyway/design-system/agents/chat-start";
-import { Button } from "@leyway/design-system/controls/button";
+  ChatComposer,
+  ChatComposerButton,
+  ChatComposerDictationButton,
+  ChatComposerToolbar,
+  chatComposerInputClassName,
+} from "@leyway/design-system/agents/chat-composer";
+import { ChatStartPanel, ChatStartSuggestions } from "@leyway/design-system/agents/chat-start";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { Icon } from "@leyway/design-system/icon";
 import {
   useCallback,
   useEffect,
@@ -256,8 +257,8 @@ export function BooksChatStart({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dictation = useStartDictation(dictationPath, setQuestion, setError);
-  const ask = async () => {
-    const content = question.trim();
+  const ask = async (text: string) => {
+    const content = text.trim();
     // Dictation writes the question until it stops, so what shows may not be final yet.
     if (!content || sending || dictation.state !== "idle") {
       return;
@@ -278,80 +279,90 @@ export function BooksChatStart({
   };
   return (
     <ChatStartPanel
+      mark={
+        <span className="flex size-10 items-center justify-center rounded-[8px] bg-[var(--bo-accent-bg)] text-[var(--bo-accent-fg)]">
+          <Icon name="book-open" className="size-5" />
+        </span>
+      }
       title="Ask about your books"
       description="An assistant reads these books and answers your questions: what was booked and why, balances, open items, and what the numbers mean. Everyone in this workspace shares the conversation."
-      details={null}
-    >
-      <form
-        className="w-full"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void ask();
-        }}
-      >
-        <ChatPromptField
-          id="books-chat-question"
-          label="Question"
-          name="content"
-          required
-          autoFocus
-          // Dictation writes the question while it listens; typing then would be overwritten.
-          readOnly={dictation.state !== "idle"}
-          rows={3}
-          value={question}
-          onChange={(event) => {
-            setQuestion(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-          }}
-          placeholder="What did we spend on rent this year?"
-        />
-        <ChatStartFooter
-          note="The assistant reads the books and changes nothing."
-          action={
-            <div className="flex items-center gap-gutter">
-              {dictation.state === "idle" ? (
-                <ChatComposerDictationButton
-                  state="idle"
-                  aria-label="Dictate"
-                  title="Dictate"
-                  onClick={() => {
-                    dictation.start(question);
-                  }}
-                />
-              ) : (
-                <ChatComposerDictationButton
-                  state={dictation.state}
-                  aria-label="Stop dictation"
-                  title="Stop dictation"
-                  onClick={dictation.stop}
-                />
-              )}
-              <Button
-                type="submit"
-                variant="solid"
-                disabled={sending || dictation.state !== "idle" || !question.trim()}
-              >
-                {sending ? "Sending…" : "Send"}
-              </Button>
-            </div>
-          }
-          alert={error}
-        />
+      suggestions={
         <ChatStartSuggestions
           suggestions={SUGGESTIONS}
-          disabled={dictation.state !== "idle"}
+          disabled={sending || dictation.state !== "idle"}
           onPick={(suggestion) => {
             setQuestion(suggestion);
-            document.getElementById("books-chat-question")?.focus();
+            void ask(suggestion);
           }}
         />
-      </form>
-    </ChatStartPanel>
+      }
+      note="The assistant reads the books and changes nothing."
+      alert={error}
+      composer={
+        <ChatComposer
+          disabled={false}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void ask(question);
+          }}
+        >
+          <textarea
+            aria-label="Question"
+            name="content"
+            required
+            autoFocus
+            // Dictation writes the question while it listens; typing then would be overwritten.
+            readOnly={dictation.state !== "idle"}
+            rows={1}
+            value={question}
+            onChange={(event) => {
+              setQuestion(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            placeholder="What did we spend on rent this year?"
+            // The field grows with the question, up to the composer's own limit.
+            className={`${chatComposerInputClassName} field-sizing-content`}
+          />
+          <ChatComposerToolbar
+            start={null}
+            end={
+              <>
+                {dictation.state === "idle" ? (
+                  <ChatComposerDictationButton
+                    state="idle"
+                    aria-label="Dictate"
+                    title="Dictate"
+                    onClick={() => {
+                      dictation.start(question);
+                    }}
+                  />
+                ) : (
+                  <ChatComposerDictationButton
+                    state={dictation.state}
+                    aria-label="Stop dictation"
+                    title="Stop dictation"
+                    onClick={dictation.stop}
+                  />
+                )}
+                <ChatComposerButton
+                  tone="accent"
+                  joined={false}
+                  type="submit"
+                  disabled={sending || dictation.state !== "idle" || !question.trim()}
+                >
+                  {sending ? "Sending…" : "Send"}
+                </ChatComposerButton>
+              </>
+            }
+          />
+        </ChatComposer>
+      }
+    />
   );
 }
 
@@ -623,6 +634,7 @@ function BooksChatThread({
         historyError={history.error}
         onLoadMoreHistory={history.loadMore}
         onRetryHistory={history.retry}
+        start={null}
       />
     </AssistantRuntimeProvider>
   );

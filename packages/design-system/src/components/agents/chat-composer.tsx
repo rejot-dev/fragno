@@ -99,54 +99,6 @@ export function ChatComposerModel({ children }: { children: string }) {
 
 export type ChatComposerModelOption<TValue extends string> = { value: TValue; label: string };
 
-const MODEL_MENU_ITEM_CLASS_NAME =
-  "flex min-h-9 cursor-default items-center gap-space-100 px-space-100 text-left text-xs text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out outline-none active:scale-[0.98] data-[highlighted]:bg-[var(--bo-panel-2)] data-[highlighted]:text-[var(--bo-fg)] data-[checked]:text-[var(--bo-fg)]";
-
-function ChatComposerModelMenuGroup<TValue extends string>({
-  heading,
-  value,
-  options,
-  onValueChange,
-}: {
-  heading: string;
-  value: TValue;
-  options: readonly ChatComposerModelOption<TValue>[];
-  onValueChange: (value: TValue) => void;
-}) {
-  return (
-    <Menu.Group>
-      <Menu.GroupLabel className="px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-        {heading}
-      </Menu.GroupLabel>
-      <Menu.RadioGroup
-        value={value}
-        onValueChange={(nextValue: unknown) => {
-          const option = options.find((candidate) => candidate.value === nextValue);
-          if (option) {
-            onValueChange(option.value);
-          }
-        }}
-        className="space-y-space-025"
-      >
-        {options.map((option) => (
-          <Menu.RadioItem
-            key={option.value}
-            value={option.value}
-            className={MODEL_MENU_ITEM_CLASS_NAME}
-          >
-            <span className="min-w-0 flex-1 truncate">{option.label}</span>
-            <span className="flex size-4 shrink-0 items-center justify-center">
-              <Menu.RadioItemIndicator className="text-[var(--bo-accent-fg)]">
-                <Icon name="check" className="size-4" />
-              </Menu.RadioItemIndicator>
-            </span>
-          </Menu.RadioItem>
-        ))}
-      </Menu.RadioGroup>
-    </Menu.Group>
-  );
-}
-
 /**
  * Chooses the model answering and how hard it reasons, in place of the model label. Offer only the
  * efforts the chosen model supports. Choosing keeps the menu open, so both can be chosen at once.
@@ -171,13 +123,13 @@ export function ChatComposerModelMenu<TModel extends string, TEffort extends str
   const modelLabel = models.find((option) => option.value === model)?.label ?? model;
   const effortLabel = efforts.find((option) => option.value === effort)?.label ?? effort;
   return (
-    <Menu.Root modal={false}>
+    <SelectorMenu onOpenChange={null}>
       <Menu.Trigger
         type="button"
         disabled={disabled}
         aria-label={`Model: ${modelLabel}, reasoning effort: ${effortLabel}`}
         title="Choose model and reasoning effort"
-        className="group inline-flex min-h-8 max-w-52 min-w-0 items-center gap-space-050 px-space-100 text-[10px] text-[var(--bo-muted-2)] transition-[color,scale] duration-150 ease-out outline-none hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 data-[popup-open]:text-[var(--bo-fg)]"
+        className="group inline-flex min-h-8 max-w-52 min-w-0 items-center gap-space-050 px-space-100 text-[10px] text-[var(--bo-muted-2)] transition-colors duration-150 ease-out outline-none hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 disabled:cursor-not-allowed disabled:opacity-35 data-[popup-open]:text-[var(--bo-fg)]"
       >
         <span className="min-w-0 truncate">{modelLabel}</span>
         {/* A narrow composer keeps the model's name whole; the effort stays in the accessible name
@@ -194,29 +146,50 @@ export function ChatComposerModelMenu<TModel extends string, TEffort extends str
           className="size-3 shrink-0 transition-transform duration-150 ease-out group-data-[popup-open]:rotate-180"
         />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="top" align="start" sideOffset={8} className="z-50">
-          <Menu.Popup
-            data-backoffice-root
-            className="bo-popover-surface w-56 origin-bottom-left space-y-space-100 bg-[var(--bo-panel)] p-space-100 text-[var(--bo-fg)] outline-none"
-          >
-            <ChatComposerModelMenuGroup
-              heading="Model"
-              value={model}
-              options={models}
-              onValueChange={onModelChange}
-            />
-            <Menu.Separator className="mx-space-050 h-px bg-[var(--bo-border)]" />
-            <ChatComposerModelMenuGroup
-              heading="Reasoning effort"
-              value={effort}
-              options={efforts}
-              onValueChange={onEffortChange}
-            />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      {/* The scope selector's menu, unfolding upward from the trigger. */}
+      <SelectorMenuPopup side="top" align="start" height="content" width="content">
+        <ChatComposerModelMenuGroup
+          heading="Model"
+          value={model}
+          options={models}
+          onValueChange={onModelChange}
+        />
+        <ChatComposerModelMenuGroup
+          heading="Reasoning effort"
+          value={effort}
+          options={efforts}
+          onValueChange={onEffortChange}
+        />
+      </SelectorMenuPopup>
+    </SelectorMenu>
+  );
+}
+
+function ChatComposerModelMenuGroup<TValue extends string>({
+  heading,
+  value,
+  options,
+  onValueChange,
+}: {
+  heading: string;
+  value: TValue;
+  options: readonly ChatComposerModelOption<TValue>[];
+  onValueChange: (value: TValue) => void;
+}) {
+  return (
+    <SelectorMenuGroup label={heading}>
+      <SelectorMenuRadioGroup value={value} onValueChange={onValueChange}>
+        {options.map((option) => (
+          <SelectorMenuRadioChoice
+            key={option.value}
+            value={option.value}
+            label={option.label}
+            description={null}
+            disabled={false}
+          />
+        ))}
+      </SelectorMenuRadioGroup>
+    </SelectorMenuGroup>
   );
 }
 
@@ -266,7 +239,6 @@ export type ChatComposerCommand = {
  */
 export function ChatComposerActionMenu<TMode extends string>({
   label,
-  heading,
   mode,
   modes,
   onModeChange,
@@ -274,7 +246,6 @@ export function ChatComposerActionMenu<TMode extends string>({
 }: {
   /** Names the trigger for screen readers and its tooltip. */
   label: string;
-  heading: string;
   mode: TMode;
   modes: readonly ChatComposerMode<TMode>[];
   onModeChange: (mode: TMode) => void;
@@ -293,7 +264,7 @@ export function ChatComposerActionMenu<TMode extends string>({
       </Menu.Trigger>
       {/* Trigger width holds the popup to a readable minimum and wraps its text. */}
       <SelectorMenuPopup side="top" align="end" height="content" width="trigger">
-        <SelectorMenuGroup label={heading}>
+        <SelectorMenuGroup label={null}>
           <SelectorMenuRadioGroup value={mode} onValueChange={onModeChange}>
             {modes.map((option) => (
               <SelectorMenuRadioChoice
