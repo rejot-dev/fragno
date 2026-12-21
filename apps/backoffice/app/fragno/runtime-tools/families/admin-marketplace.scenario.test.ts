@@ -110,8 +110,24 @@ describe("static Marketplace publication scenarios", () => {
             const { bash } = await createInteractiveBashHost({
               context: { ...context, stateBackend: context.stateBackend },
             });
+            // A listing published before its manifest's publisher changed.
+            const renamed = entries[0];
+            const renamedListingId = marketplaceListingId({
+              ownerScope: renamed.owner.scope,
+              slug: renamed.slug,
+            });
+            const marketplace = ctx.runtime.objects.marketplace.singleton().commands;
+            const outdated = await marketplace.updateListing({
+              listingId: renamedListingId,
+              owner: { ...renamed.owner, publisherName: "Fragno" },
+              metadata: { ...renamed.metadata, summary: "An outdated summary." },
+            });
+            assert(outdated.ok);
             const result = await bash.exec("admin.marketplace.push-static --format json");
             assert(result.exitCode === 0, result.stderr);
+            expect(
+              (await marketplace.getPublishedListing({ listingId: renamedListingId }))?.listing,
+            ).toMatchObject({ publisherName: "Leyway", summary: renamed.metadata.summary });
             const repeated = marketplaceStaticPublicationResultSchema.parse(
               JSON.parse(result.stdout),
             );
