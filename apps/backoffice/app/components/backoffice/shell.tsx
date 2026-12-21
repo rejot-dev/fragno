@@ -217,8 +217,8 @@ function storeAgentDrawerClosed(key: string, closed: boolean) {
   }
 }
 
-/** Whether the media query matches; false on the server and in the hydrating render. */
-function useMediaQuery(query: string): boolean {
+/** Whether the media query matches; `assumed` on the server and in the hydrating render. */
+function useMediaQuery(query: string, assumed: boolean): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {
       const list = window.matchMedia(query);
@@ -232,7 +232,7 @@ function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     subscribe,
     () => window.matchMedia(query).matches,
-    () => false,
+    () => assumed,
   );
 }
 
@@ -282,10 +282,12 @@ function BackofficeShellFrame({
   sitesDomain,
   isLoading,
 }: BackofficeShellProps) {
-  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
+  // The assistant starts open, on a desktop until the screen is known, so it is there from the first
+  // paint; once mounted, the screen's own choice closes it where the reader left it closed.
+  const [agentDrawerOpen, setAgentDrawerOpen] = useState(true);
   const [agentDraft, setAgentDraft] = useState<AgentDraft | null>(null);
-  const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY);
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const agentBesidePhone = useMediaQuery(AGENT_BESIDE_PHONE_QUERY, false);
+  const desktop = useMediaQuery(DESKTOP_QUERY, true);
   const agentDrawerScreen: AgentDrawerScreen = agentBesidePhone
     ? "phone"
     : desktop
@@ -371,7 +373,7 @@ function BackofficeShellFrame({
   );
   const sections = useBackofficeSections(resolvedScope, me);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY);
+  const sidebarRail = useMediaQuery(SIDEBAR_RAIL_QUERY, false);
   // What the drawer covers at its full width is inert meanwhile: the page and the top bar but for
   // its part above the sidebar, and on phones, which have no sidebar beside it, their chrome too.
   const [agentCoversPage, setAgentCoversPage] = useState(false);
@@ -423,11 +425,13 @@ function BackofficeShellFrame({
       // Remembering the sidebar is optional when storage is unavailable.
     }
   }, [sidebarCollapsed]);
-  // The assistant opens as the screen last left it, once the screen is known after mount, so the
+  // The assistant shows as the screen last left it, once the screen is known after mount, so the
   // server and the first client render agree; the shell keeps transitions off until it has
-  // painted, so it opens in place rather than sliding in on every load.
+  // painted, so it closes in place rather than sliding shut on every load. Narrow phones, where it
+  // covers the page, start with it closed.
   useEffect(() => {
     if (agentDrawerClosedKey === null) {
+      setAgentDrawerOpen(false);
       return;
     }
     const closed = readStoredAgentDrawerClosed(agentDrawerClosedKey);
