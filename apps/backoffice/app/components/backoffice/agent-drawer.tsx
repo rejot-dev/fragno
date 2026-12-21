@@ -1,4 +1,5 @@
 import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
+import { ClientOnly } from "@leyway/design-system/client-only";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
@@ -26,8 +27,8 @@ export type AgentDrawerAssistant = {
 
 export const AGENT_DRAWER_ID = "agent-drawer";
 
-// The conversation is imported on its own, so the server, which renders the drawer closed, never
-// loads the chat.
+// The conversation is imported on its own, and only in the browser: the server, which renders the
+// drawer open, draws its loading state, and never loads the chat.
 type AgentDrawerScopeComponent = typeof import("./agent-chat").AgentDrawerScope;
 // Once imported, the chat renders directly: a lazy component suspends on its first render even
 // when its code is loaded, and React then holds the fallback for a few hundred milliseconds.
@@ -121,6 +122,12 @@ export function AgentDrawer({
 }) {
   const [filledDraftId, setFilledDraftId] = useState<number | null>(null);
   const { pathname } = useLocation();
+  const loading = (
+    <>
+      <AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />
+      <PaneSpinner label="Loading agent" />
+    </>
+  );
 
   return (
     <SideDrawer
@@ -134,41 +141,36 @@ export function AgentDrawer({
       fullWidthInset={fullWidthInset}
       onCoverPageChange={onCoverPageChange}
     >
-      {assistant ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <Suspense
-            fallback={
-              <>
-                <AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />
-                <PaneSpinner label="Loading agent" />
-              </>
-            }
-          >
-            <AgentDrawerScope
-              open={open}
-              assistant={assistant}
-              pageScope={pageScope}
-              workGivenAt={workGivenAt}
-              screen={screen}
-              draft={
-                draft !== null && draft.id !== filledDraftId
-                  ? {
-                      text: draft.text,
-                      onFilled: () => {
-                        setFilledDraftId(draft.id);
-                      },
-                    }
-                  : null
-              }
-              onClose={onClose}
-            />
-          </Suspense>
-        </div>
-      ) : (
+      {assistant === null ? (
         <>
           <AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />
           <PaneMessage tone="muted">Agents are unavailable on this page.</PaneMessage>
         </>
+      ) : (
+        <ClientOnly fallback={loading}>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <Suspense fallback={loading}>
+              <AgentDrawerScope
+                open={open}
+                assistant={assistant}
+                pageScope={pageScope}
+                workGivenAt={workGivenAt}
+                screen={screen}
+                draft={
+                  draft !== null && draft.id !== filledDraftId
+                    ? {
+                        text: draft.text,
+                        onFilled: () => {
+                          setFilledDraftId(draft.id);
+                        },
+                      }
+                    : null
+                }
+                onClose={onClose}
+              />
+            </Suspense>
+          </div>
+        </ClientOnly>
       )}
     </SideDrawer>
   );
