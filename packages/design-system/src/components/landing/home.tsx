@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { LandingCustomerLogos, type LandingCustomerId } from "./customers";
-import { LandingGetStarted } from "./get-started";
 import { LandingClosing } from "./hero";
 import { LandingHowItWorks } from "./how-it-works";
 import { type LandingIntegration, LandingIntegrations } from "./integrations";
@@ -11,7 +10,8 @@ import { LandingWorkflows } from "./workflows";
 
 /**
  * The homepage after its hero, in reading order: the customers' logos, the integrations, how it
- * works, building workflows, the two ways to start, the plans, and the point of view it closes on.
+ * works, building workflows, the plans with the agency partner under them, and the point of view it
+ * closes on.
  * The cases, agents-write, partners, audit trail, and tools sections are off the page for now.
  */
 export function LandingHomeSections({
@@ -29,7 +29,7 @@ export function LandingHomeSections({
   customerLogos: Record<LandingCustomerId, string>;
   /** Every integration Leyway supports, best-known first, for the integrations band. */
   integrations: readonly LandingIntegration[];
-  /** The agency partner's wordmark, for the get-started section. */
+  /** The agency partner's wordmark, for the agency partner's block under the plans. */
   velocityMark: ReactNode;
 }) {
   return (
@@ -56,23 +56,20 @@ export function LandingHomeSections({
         <LandingHowItWorks />
       </div>
       {/* Then building workflows, a section of its own: a request beside the workflow written from
-          it. */}
-      <div className="mt-section">
+          it, its band opening on a hairline across the page. */}
+      <div className="mt-section border-t border-(--bo-border)">
         <LandingWorkflows />
       </div>
-      {/* Then the two ways to start: alone in the app, or with the agency partner. */}
-      <div className="mt-section">
-        <LandingGetStarted velocityMark={velocityMark} />
-      </div>
-      {/* The plans, a section below the two ways to start. The header can link here; the margin keeps it clear of
-          the sticky header. */}
+      {/* The plans, a section below the workflows. The header can link here; the margin keeps it
+          clear of the sticky header. */}
       <div id="pricing" className="scroll-mt-20 pt-section">
-        <LandingPricing />
+        <LandingPricing velocityMark={velocityMark} />
       </div>
       {/* The page closes on white, like the band under the hero, with the light theme's ink in both
           themes, so the footer's dark gray below reads as the page's end. It clips the closing's
-          watermark at its edges. */}
-      <div className="mt-section overflow-hidden bg-[#ffffff] py-section text-[#111827] [--bo-bg:#ffffff] [--bo-fg:#111827] [--bo-muted:#56647a]">
+          watermark at its edges. A small shadow along its top edge lifts it off the plans above;
+          positioned, so the shadow paints over them. */}
+      <div className="relative mt-section overflow-hidden bg-[#ffffff] py-section text-[#111827] shadow-[0_-8px_24px_-8px_rgb(11_11_10/0.08)] [--bo-bg:#ffffff] [--bo-fg:#111827] [--bo-muted:#56647a]">
         <Column>
           <LandingClosing />
         </Column>

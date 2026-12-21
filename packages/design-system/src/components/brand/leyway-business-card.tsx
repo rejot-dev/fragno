@@ -30,8 +30,8 @@ export function LeywayBusinessCardFront() {
 }
 
 /**
- * The card's back: the landing page's violet get-started band, with whose card it is and how to
- * reach them in white. The website sits in a filled round button like the band's "Start
+ * The card's back: the landing page's hero sky violet, with whose card it is and how to reach
+ * them in white. The website sits in a filled round button like the landing page's "Start
  * automating", white with the violet for its text.
  */
 export function LeywayBusinessCardBack({ person }: { person: LeywayBusinessCardPerson }) {

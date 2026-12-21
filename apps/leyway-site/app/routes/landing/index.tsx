@@ -195,8 +195,7 @@ export default function LandingPage() {
               <div className="relative z-10 text-center">
                 <LandingHeroCopy headline={copy.headline} lede={copy.lede} />
                 {/* The marketplace button that sat beside this one is off the site for now. The pill
-                  draws in the hero's white ink, its label in the sky's violet, like the get-started
-                  band's. */}
+                  draws in the hero's white ink, its label in the sky's violet. */}
                 <div className="mt-space-400 flex flex-wrap justify-center gap-space-100 [--bo-bg:var(--bo-violet)] [--bo-fg:#ffffff]">
                   <PillButtonLink
                     to={`${origins.app}/backoffice`}

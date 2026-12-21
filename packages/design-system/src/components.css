@@ -1174,3 +1174,31 @@
     opacity: 0;
   }
 }
+
+/* The landing page's workflows band: a grid of faint dots in the page's ink drifting slowly up and
+   to the left, one grid step per cycle, so the loop is seamless. */
+.bo-landing-drifting-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--bo-fg) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  /* Fading in from the top and out towards the sides. */
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 20%),
+    radial-gradient(ellipse 60% 100% at 50% 50%, #000 40%, transparent 100%);
+  mask-composite: intersect;
+  animation: bo-landing-dots-drift 4s linear infinite;
+}
+
+@keyframes bo-landing-dots-drift {
+  to {
+    background-position: -16px -16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bo-landing-drifting-dots {
+    animation: none;
+  }
+}

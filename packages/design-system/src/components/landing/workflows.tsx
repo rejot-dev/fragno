@@ -83,7 +83,8 @@ type ProcessCopy = {
 const COPY: Record<
   Locale,
   {
-    title: string;
+    /** The title, its middle word drawn in the ring's colors. */
+    title: { before: string; word: string; after: string };
     intro: string;
     teams: string;
     /** The timeline's three moments, in order: the request, the build, the run. */
@@ -98,7 +99,7 @@ const COPY: Record<
   }
 > = {
   en: {
-    title: "Build powerful workflow automations.",
+    title: { before: "Build ", word: "powerful", after: " workflow automations." },
     intro:
       "Describe a process the way you would explain it to a colleague. The assistant writes it as a workflow, connects your tools, gives your agents their steps, and marks where you sign off. After that, it runs the same way every time.",
     teams: "Teams",
@@ -181,7 +182,7 @@ const COPY: Record<
     },
   },
   nl: {
-    title: "Bouw krachtige workflow-automatiseringen.",
+    title: { before: "Bouw ", word: "krachtige", after: " workflow-automatiseringen." },
     intro:
       "Beschrijf een proces zoals je het een collega zou uitleggen. De assistent schrijft het als workflow, koppelt je tools, geeft je agents hun stappen en geeft aan waar jij akkoord geeft. Daarna loopt het elke keer op dezelfde manier.",
     teams: "Teams",
@@ -382,7 +383,12 @@ export function LandingWorkflows() {
   }, [story, steps, touring]);
 
   return (
-    <section aria-labelledby="landing-workflows" className="text-(--bo-fg)">
+    // A full-width white band, opened by a hairline across the page above it. It clips
+    // the dots below, which span the viewport's width.
+    <section
+      aria-labelledby="landing-workflows"
+      className="isolate overflow-hidden bg-(--bo-panel) py-section text-(--bo-fg)"
+    >
       <LandingColumn>
         {/* The heading stands still; the teams pop in one by one, and the workflow rises in from
             below, one after another as the section is first scrolled to. */}
@@ -391,62 +397,77 @@ export function LandingWorkflows() {
             id="landing-workflows"
             className="font-heading text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-[var(--bo-ink)]"
           >
-            {copy.title}
+            {copy.title.before}
+            <span className="bo-ring-ink">{copy.title.word}</span>
+            {copy.title.after}
           </h2>
           <p className="mt-stack text-base leading-relaxed text-pretty text-(--bo-muted) sm:text-lg">
             {copy.intro}
           </p>
         </div>
 
-        {/* Wrapped and centered at every width, like the integrations' categories. */}
-        <div
-          role="group"
-          aria-label={copy.teams}
-          className="mt-heading flex flex-wrap justify-center gap-space-100"
-        >
-          {PROCESSES.map((process, index) => (
-            <LandingReveal key={process.id} from="pop" delay={80 + index * 60} className="shrink-0">
-              <button
-                type="button"
-                aria-pressed={index === story.team}
-                onClick={() => {
-                  setTouring(false);
-                  // The picked team's story starts over, from its request.
-                  setStory((current) => ({
-                    team: index,
-                    stage: prefersReducedMotion() ? { kind: "done" } : { kind: "sent" },
-                    played: current.played,
-                  }));
-                }}
-                className="shrink-0 cursor-pointer rounded-full border border-(--bo-border) bg-(--bo-panel) px-space-150 py-space-050 text-xs whitespace-nowrap text-(--bo-muted) transition-colors hover:text-(--bo-fg) aria-pressed:border-(--bo-fg) aria-pressed:bg-(--bo-fg) aria-pressed:text-(--bo-panel)"
-              >
-                {copy.processes[process.id].team}
-              </button>
-            </LandingReveal>
-          ))}
-        </div>
-        <LandingReveal from="below" delay={160} className="">
-          {/* Every team's timeline lies in the one cell, only the shown one visible, so the card, a
-            screen surface like the feature cards, is as tall as the tallest and the page below does not move as the teams change. */}
-          <Surface
-            variant="screen"
-            element="div"
-            className="mt-space-300 grid p-space-200 sm:p-space-400"
+        {/* Under the teams and the workflow, not the heading, lies a grid of faint dots drifting
+            slowly, as wide as the viewport and down to the band's foot, fading in from its top. */}
+        <div className="relative mt-heading">
+          <div
+            aria-hidden="true"
+            className="bo-landing-drifting-dots pointer-events-none absolute -top-space-400 -bottom-section left-1/2 -z-10 w-screen -translate-x-1/2"
+          />
+          {/* Wrapped and centered at every width, like the integrations' categories. */}
+          <div
+            role="group"
+            aria-label={copy.teams}
+            className="flex flex-wrap justify-center gap-space-100"
           >
             {PROCESSES.map((process, index) => (
-              <Timeline
+              <LandingReveal
                 key={process.id}
-                process={process}
-                copy={copy.processes[process.id]}
-                labels={copy}
-                // A hidden team's story lies finished.
-                stage={index === story.team ? story.stage : { kind: "done" }}
-                run={process.runs + story.played}
-                shown={index === story.team}
-              />
+                from="pop"
+                delay={80 + index * 60}
+                className="shrink-0"
+              >
+                <button
+                  type="button"
+                  aria-pressed={index === story.team}
+                  onClick={() => {
+                    setTouring(false);
+                    // The picked team's story starts over, from its request.
+                    setStory((current) => ({
+                      team: index,
+                      stage: prefersReducedMotion() ? { kind: "done" } : { kind: "sent" },
+                      played: current.played,
+                    }));
+                  }}
+                  className="shrink-0 cursor-pointer rounded-full border border-(--bo-border) bg-(--bo-panel) px-space-150 py-space-050 text-xs whitespace-nowrap text-(--bo-muted) transition-colors hover:text-(--bo-fg) aria-pressed:border-(--bo-fg) aria-pressed:bg-(--bo-fg) aria-pressed:text-(--bo-panel)"
+                >
+                  {copy.processes[process.id].team}
+                </button>
+              </LandingReveal>
             ))}
-          </Surface>
-        </LandingReveal>
+          </div>
+          <LandingReveal from="below" delay={160} className="">
+            {/* Every team's timeline lies in the one cell, only the shown one visible, so the card, a
+            screen surface like the feature cards, is as tall as the tallest and the page below does not move as the teams change. */}
+            <Surface
+              variant="screen"
+              element="div"
+              className="mt-space-300 grid p-space-200 sm:p-space-400"
+            >
+              {PROCESSES.map((process, index) => (
+                <Timeline
+                  key={process.id}
+                  process={process}
+                  copy={copy.processes[process.id]}
+                  labels={copy}
+                  // A hidden team's story lies finished.
+                  stage={index === story.team ? story.stage : { kind: "done" }}
+                  run={process.runs + story.played}
+                  shown={index === story.team}
+                />
+              ))}
+            </Surface>
+          </LandingReveal>
+        </div>
       </LandingColumn>
     </section>
   );

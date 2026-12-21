@@ -9,7 +9,6 @@ import { LandingCase, LandingCases } from "./cases";
 import { LandingComputers } from "./computers";
 import { LandingCustomerLogos } from "./customers";
 import { LandingGenerativeUi } from "./generative-ui";
-import { LandingGetStarted } from "./get-started";
 import { LandingClosing, LandingHero } from "./hero";
 import { LandingHeroPhoto } from "./hero-photo";
 import { LandingIntegrations } from "./integrations";
@@ -33,7 +32,10 @@ function placeholderLogo(name: string) {
 
 // Velocity's wordmark is theirs and lives with the app; stories show a neutral one in its place.
 const VELOCITY_MARK = (
-  <span aria-hidden="true" className="text-lg font-extrabold tracking-[-0.02em]">
+  <span
+    aria-hidden="true"
+    className="block font-medium tracking-[0.19em] text-(--bo-fg) uppercase [text-box:trim-both_cap_alphabetic]"
+  >
     Partner
   </span>
 );
@@ -212,10 +214,6 @@ export function GenerativeUi() {
   );
 }
 
-export function GetStarted() {
-  return <LandingGetStarted velocityMark={VELOCITY_MARK} />;
-}
-
 export function Integrations() {
   return <LandingIntegrations integrations={STORY_INTEGRATIONS} />;
 }
@@ -225,7 +223,7 @@ export function CustomerLogos() {
 }
 
 export function Pricing() {
-  return <LandingPricing />;
+  return <LandingPricing velocityMark={VELOCITY_MARK} />;
 }
 
 /** The "Book a call" pill every public page but the docs shows in its bottom right corner. */
