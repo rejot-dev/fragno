@@ -4,6 +4,7 @@ import type { ConversationView } from "@earendil-works/pi-durable";
 
 import {
   createAssistantUiMessages,
+  isPiConversationRunning,
   piConversationDraftAgentMessage,
   piConversationMessages,
 } from "./assistant-runtime";
@@ -16,6 +17,31 @@ const usage = {
   totalTokens: 0,
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 };
+
+describe("isPiConversationRunning", () => {
+  test("a stopped run is over, though Pi keeps why it ended", () => {
+    const stopped = {
+      entries: [],
+      docs: {
+        "pi.live": {
+          runFailure: { taskId: "task-1", inputs: ["submission-1"], reason: "aborted" },
+        },
+      },
+    } as unknown as ConversationView;
+    const runningView = {
+      entries: [],
+      docs: {
+        "pi.live": {
+          run: { taskId: "task-2", inputs: ["submission-2"], turns: 0 },
+          runFailure: { taskId: "task-1", inputs: ["submission-1"], reason: "aborted" },
+        },
+      },
+    } as unknown as ConversationView;
+
+    assert.isFalse(isPiConversationRunning(stopped));
+    assert.isTrue(isPiConversationRunning(runningView));
+  });
+});
 
 describe("piConversationMessages", () => {
   test("hides repeated aborted recovery copies of a completed assistant response", () => {
