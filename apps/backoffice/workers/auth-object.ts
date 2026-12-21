@@ -365,6 +365,9 @@ const toIsoString = (date: Date | string): string =>
   date instanceof Date ? date.toISOString() : new Date(date).toISOString();
 const normalizeRole = (role: string | null | undefined): Role =>
   role?.split(",").includes("admin") ? "admin" : "user";
+// Leyway's own emails go out under its name, whatever name the platform Resend sender carries.
+const LEYWAY_SENDER_NAME = "Leyway";
+
 const isRejotEmail = (email: string): boolean => email.trim().toLowerCase().endsWith("@rejot.dev");
 const normalizeBoolean = (value: boolean | number | null | undefined): boolean =>
   value === true || value === 1;
@@ -1504,7 +1507,7 @@ export class AuthObject implements AuthCommands {
           // The link opens the app; the logo, Leyway's site.
           homeUrl: this.#runtime.config.docsPublicBaseUrl ?? publicBaseUrl,
         }),
-        { idempotencyKey: `auth:password-reset:${record.id}`, senderName: null },
+        { idempotencyKey: `auth:password-reset:${record.id}`, senderName: LEYWAY_SENDER_NAME },
       );
       return;
     }
@@ -1534,7 +1537,7 @@ export class AuthObject implements AuthCommands {
           expiresInHours: verification.expiresInHours,
           homeUrl: this.#runtime.config.docsPublicBaseUrl ?? emailVerification.publicBaseUrl,
         }),
-        { idempotencyKey: `auth:email-verification:${record.id}`, senderName: null },
+        { idempotencyKey: `auth:email-verification:${record.id}`, senderName: LEYWAY_SENDER_NAME },
       );
       return;
     }

@@ -41,7 +41,7 @@ class RecordingResendObject {
 
   async queueEmail(
     input: ResendSendEmailInput,
-    options: { idempotencyKey: string; senderName: string | null },
+    options: { idempotencyKey: string; senderName: string },
   ) {
     this.attempts.push({ input, idempotencyKey: options.idempotencyKey });
     this.queuedEmails.set(options.idempotencyKey, input);

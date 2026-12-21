@@ -267,7 +267,7 @@ type FakeResendReplyCall = {
 
 type FakeResendQueueEmailCall = {
   input: ResendSendEmailInput;
-  options: { idempotencyKey: string; senderName: string | null };
+  options: { idempotencyKey: string; senderName: string };
 };
 
 type TelegramAdminApi = NonNullable<ConstructorParameters<typeof TelegramObject>[0]["adminApi"]>;
@@ -301,7 +301,7 @@ export type FakeResendApi = {
   queueEmailCalls: FakeResendQueueEmailCall[];
   queueEmail(
     input: ResendSendEmailInput,
-    options: { idempotencyKey: string; senderName: string | null },
+    options: { idempotencyKey: string; senderName: string },
   ): Promise<void>;
   fetch(request: Request): Promise<Response>;
 };
@@ -594,6 +594,7 @@ type ResendRepliedToThreadInput = {
 type ResendQueuedEmailInput = {
   to?: string;
   subject?: string;
+  senderName?: string;
   text?: string | RegExp;
   idempotencyKey?: string | RegExp;
 };
@@ -3997,6 +3998,7 @@ const buildStepBuilders = <
               return (
                 (!input.to || recipients.includes(input.to)) &&
                 (!input.subject || candidate.input.subject === input.subject) &&
+                (!input.senderName || candidate.options.senderName === input.senderName) &&
                 textMatches &&
                 keyMatches
               );
@@ -4833,7 +4835,7 @@ const createFakeObjectOverrides = async (fakes: ScenarioFakes): Promise<LocalBac
     overrides.RESEND = () => ({
       queueEmail: (
         input: ResendSendEmailInput,
-        options: { idempotencyKey: string; senderName: string | null },
+        options: { idempotencyKey: string; senderName: string },
       ) => fakes.resend!.queueEmail(input, options),
       fetch: (request: Request) => fakes.resend!.fetch(request),
       alarm: async () => undefined,
