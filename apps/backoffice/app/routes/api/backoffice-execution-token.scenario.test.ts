@@ -587,7 +587,7 @@ describe("Backoffice execution token SQLite scenarios", () => {
             });
           }
           // Only the client at the earlier address is asked, through its agent, to reconnect: in
-          // the server's instructions, the tool's description, and beside every run's output.
+          // the server's instructions and the tool's description, which it reads on connecting.
           const reconnect = `Leyway's MCP server has a new address: ${mcpServerUrl}.`;
           for (const [{ client }, asked] of [
             [connected, false],
@@ -597,11 +597,6 @@ describe("Backoffice execution token SQLite scenarios", () => {
             const seen = [
               client.getInstructions() ?? "",
               tools.find(({ name }) => name === "codemode")?.description ?? "",
-              z
-                .object({ content: z.array(z.object({ text: z.string() })) })
-                .parse(await client.callTool(run))
-                .content.map(({ text }) => text)
-                .join("\n"),
             ];
             for (const text of seen) {
               assert.equal(text.includes(reconnect), asked, text);

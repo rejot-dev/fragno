@@ -161,12 +161,8 @@ export async function serveLeywayMcp(
           return {
             isError: !output.ok,
             structuredContent: output,
-            // For clients that read only text, as MCP asks of tools with structured results. The
-            // notice goes beside the output, which the output schema describes exactly.
-            content: [
-              { type: "text", text: JSON.stringify(output) },
-              ...(notice === null ? [] : [{ type: "text" as const, text: notice }]),
-            ],
+            // For clients that read only text, as MCP asks of tools with structured results.
+            content: [{ type: "text", text: JSON.stringify(output) }],
           };
         },
       );
@@ -212,8 +208,8 @@ export async function serveLeywayMcp(
 
 /**
  * Clients connected at /api/v0/mcp keep working there, so nothing forces them to move. This asks
- * their agent to tell the person to reconnect at the server's own address. Null at that address,
- * and where the deployment has none.
+ * their agent, in what it reads on connecting, to tell the person to reconnect at the server's own
+ * address. Null at that address, and where the deployment has none.
  */
 function reconnectNotice(server: LeywayMcpServer | null, url: URL): string | null {
   if (server === null || url.origin + url.pathname === server.url) {
