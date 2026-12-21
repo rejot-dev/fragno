@@ -1042,6 +1042,23 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
         }),
       );
     }
+    // A listing takes its details only from the release that creates it or adds a version, so
+    // details changed in a manifest whose versions are all published would otherwise never apply.
+    for (const indices of listingGroups) {
+      const listingId = listingIds[indices[0]];
+      if (!manifests.get(listingId)?.versions.length) {
+        continue;
+      }
+      const entry = staticEntries[indices[0]];
+      const updated = await marketplace.updateListing({
+        listingId,
+        owner: entry.owner,
+        metadata: entry.metadata,
+      });
+      if (!updated.ok) {
+        throw new Error(updated.error.message);
+      }
+    }
     return { publications };
   }
 
