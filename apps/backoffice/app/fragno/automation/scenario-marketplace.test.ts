@@ -459,7 +459,7 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
                 .commands.getListingStorage({ listingId: MARKETPLACE_LISTING_ID }),
             ).resolves.toMatchObject({
               listingStatus: "published",
-              versions: ["2.1.0", "2.0.0", "1.4.0", "1.3.0", "1.2.1", "1.1.0", "1.0.0"],
+              versions: ["2.2.0", "2.1.0", "2.0.0", "1.4.0", "1.3.0", "1.2.1", "1.1.0", "1.0.0"],
             });
           }),
         ],
@@ -3040,7 +3040,7 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
               marketplace.commands.getListingStorage({ listingId }),
             ).resolves.toMatchObject({
               listingStatus: "archived",
-              versions: ["2.1.0", "2.0.0", "1.4.0", "1.3.0", "1.2.1", "1.1.0", "1.0.0"],
+              versions: ["2.2.0", "2.1.0", "2.0.0", "1.4.0", "1.3.0", "1.2.1", "1.1.0", "1.0.0"],
             });
           }),
         ],
