@@ -92,6 +92,7 @@ export class AuthSqlHarnessDurableObject extends DurableObject<CloudflareEnv> {
     const runtime = {
       config: {
         authEmailVerification: { enabled: false },
+        mcpServer: null,
         sandboxBackofficeBaseUrl: null,
         sandboxContainers: true,
         signUpAccessCodesRequired: true,
