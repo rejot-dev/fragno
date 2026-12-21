@@ -778,10 +778,11 @@ export class BackofficeKernel {
   /**
    * Checks that a context for `targetScope` may be made for `execution`, as `context.user(id)` and
    * the like make one. Making it does nothing in the target; every call through it is authorized.
-   * So beyond the scopes `assertScopedContextAccess` admits, an installed app acting for a member
-   * gets a context for the member's personal workspace, where the kernel admits only calls whose
-   * permissions it checks. `assertScopedContextAccess` does not, as some of its callers write to the
-   * target without checking a permission there.
+   * So beyond the scopes `assertScopedContextAccess` admits, an installed app acting for a member,
+   * and a user acting from their own workspace, as their assistant does, get a context for another
+   * person's personal workspace, where every call checks its permissions.
+   * `assertScopedContextAccess` does not admit them, as some of its callers write to the target
+   * without checking a permission there.
    */
   assertScopedContextHandle(
     execution: BackofficeExecutionContext,
@@ -792,9 +793,11 @@ export class BackofficeKernel {
     }
     // A user reaches the system scope through a handle, as `context.system()` does, for its agents:
     // the system scope grants permissions to administrators only, so every call through it is
-    // refused to anyone else. A credential restricted to a scope still reaches only that scope.
+    // refused to anyone else. A user reaches another person's personal workspace the same way: it
+    // grants permissions only to an owner or admin of an organization that person belongs to. A
+    // credential restricted to a scope still reaches only that scope.
     if (
-      targetScope.kind === "system" &&
+      (targetScope.kind === "system" || backofficeScopeRootOwner(targetScope)?.kind === "user") &&
       execution.actors.principal?.scope === "internal" &&
       execution.actors.principal.type === "user" &&
       backofficeExecutionScopeRestriction(execution) === null

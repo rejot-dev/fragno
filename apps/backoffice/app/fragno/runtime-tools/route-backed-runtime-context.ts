@@ -468,13 +468,19 @@ const createRuntimeContext = ({
     resolveRootOwner: rootOwnerResolver(runtime),
     createBackofficeScopedContext: (scope) => {
       kernel.assertScopedContextHandle(execution, scope);
+      // A request's verified authority names the one member it may act for: the owner of the scope
+      // it was verified in. In another person's workspace, authority is resolved live instead.
+      const target = backofficeScopeRootOwner(scope);
+      const actsForAnotherPerson =
+        execution.kind === "request" &&
+        target?.kind === "user" &&
+        target.userId !== execution.userAuthority.userId;
       return createRuntimeContext({
         runtime,
         kernel,
-        execution: {
-          ...execution,
-          scope,
-        },
+        execution: actsForAnotherPerson
+          ? deferBackofficeExecution({ ...execution, scope })
+          : { ...execution, scope },
         emitter,
         emittedEventActors,
         emittedEventSource,

@@ -13,14 +13,25 @@ import {
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
+import { codemodeRunnerFor } from "@/fragno/codemode/codemode-object-execute";
+import { runBackofficeCodemode } from "@/fragno/codemode/execute";
+import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
+import { createBackofficeToolContext } from "@/fragno/runtime-tools/tool-context";
+import { runtimeToolFamilies } from "@/fragno/runtime-tools/tool-families";
 import { behindBackofficeLayout } from "@/layouts/backoffice-layout.test-support";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { ApiObject } from "../../../../workers/api-object";
+import { AppInstallationsObject } from "../../../../workers/app-installations-object";
 import { AuthObject } from "../../../../workers/auth-object";
 import { AutomationsObject } from "../../../../workers/automations-object";
+import { BillingObject } from "../../../../workers/billing-object";
+import { CodemodeObject } from "../../../../workers/codemode-object";
+import { GitHubObject } from "../../../../workers/github-object";
+import { GitHubWebhookRouterObject } from "../../../../workers/github-webhook-router-object";
 import { OtpObject } from "../../../../workers/otp-object";
+import { ProjectConnectorObject } from "../../../../workers/project-connector-object";
 import { TelegramObject } from "../../../../workers/telegram-object";
 import { UploadObject } from "../../../../workers/upload-object";
 import type { DashboardCommandResult } from "../dashboard-terminal";
@@ -31,10 +42,16 @@ const ORIGIN = "https://backoffice.example";
 
 const scenarioObjects = {
   MCP: null,
+  APP_INSTALLATIONS: (input) => new AppInstallationsObject(input),
+  BILLING: (input) => new BillingObject(input),
+  GITHUB: (input) => new GitHubObject(input),
+  GITHUB_WEBHOOK_ROUTER: (input) => new GitHubWebhookRouterObject(input),
+  PROJECT_CONNECTOR: (input) => new ProjectConnectorObject(input),
   OTP: (input) => new OtpObject(input),
   TELEGRAM: (input) => new TelegramObject(input),
   API: (input) => new ApiObject(input),
   AUTOMATIONS: (input) => new AutomationsObject(input),
+  CODEMODE: (input) => new CodemodeObject(input),
   UPLOAD: (input) => new UploadObject(input),
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
 } satisfies LocalBackofficeObjects;
@@ -135,6 +152,32 @@ async function deferredPermissions(
   return await ctx.runtime.services.authorityResolver.resolvePrincipalPermissions({
     principal: execution.actors.principal,
     execution,
+  });
+}
+
+/**
+ * Runs code as the user's deferred work in their own personal workspace, as their assistant runs
+ * it, where `context.user(id)` reaches other people's workspaces.
+ */
+async function runAsAssistant(ctx: BackofficeScenarioContext, userId: string, code: string) {
+  const execution = createBackofficeUserExecution({
+    scope: { kind: "user", userId, jurisdiction: null },
+    userId,
+  });
+  const runtimeContext = createRouteBackedRuntimeContext({
+    emitter: { kind: "caller" },
+    runtime: ctx.runtime.services,
+    kernel: new BackofficeKernel(ctx.runtime.services),
+    execution,
+  });
+  return await runBackofficeCodemode({
+    code,
+    codemode: codemodeRunnerFor(
+      ctx.runtime.objects.codemode.for(execution.scope).commands,
+      execution,
+    ),
+    families: runtimeToolFamilies,
+    toolContext: createBackofficeToolContext(runtimeContext),
   });
 }
 
@@ -352,6 +395,43 @@ test("an organization's owners and admins work in its members' personal workspac
             ).toEqual([]);
           },
         ),
+        then.assert(
+          "Ada's assistant, working from her own workspace, lists Bea's integrations",
+          async (ctx) => {
+            const run = await runAsAssistant(
+              ctx,
+              ctx.vars.adaId,
+              `async () => await context.user(${JSON.stringify(ctx.vars.beaId)}).integrations.list({ cursor: null })`,
+            );
+            expect(run.error).toBeUndefined();
+            expect(run.result).toMatchObject({ connections: [] });
+          },
+        ),
+        then.assert(
+          "Cy's assistant reaches Bea's workspace but may neither list nor fire anything there",
+          async (ctx) => {
+            const bea = JSON.stringify(ctx.vars.beaId);
+            const listed = await runAsAssistant(
+              ctx,
+              ctx.vars.cyId,
+              `async () => await context.user(${bea}).integrations.list({ cursor: null })`,
+            );
+            expect(listed.error).toContain("integrations.read");
+            const fired = await runAsAssistant(
+              ctx,
+              ctx.vars.cyId,
+              `async () => await context.user(${bea}).events.fire({ source: "custom", eventType: "review.forwarded" })`,
+            );
+            expect(fired.error).toContain("events.emit");
+            expect(
+              await forwardedEvents(ctx, {
+                kind: "user",
+                userId: ctx.vars.beaId,
+                jurisdiction: null,
+              }),
+            ).toHaveLength(1);
+          },
+        ),
         when.auth.removeMember({
           orgId: ({ vars }) => vars.acmeId,
           userId: ({ vars }) => vars.beaId,
@@ -390,6 +470,12 @@ test("an organization's owners and admins work in its members' personal workspac
               ),
             );
             assert(listed.status === 404);
+            const assisted = await runAsAssistant(
+              ctx,
+              ctx.vars.adaId,
+              `async () => await context.user(${JSON.stringify(ctx.vars.beaId)}).integrations.list({ cursor: null })`,
+            );
+            expect(assisted.error).toContain("integrations.read");
           },
         ),
       ],
