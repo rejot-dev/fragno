@@ -10,6 +10,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { createBackofficeUserExecution } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
+import type { LeywayMcpServer } from "@/fragno/auth/mcp-oauth";
 import { renderCodemodeSystemPrompt } from "@/fragno/codemode/codemode-dts";
 import { renderCodemodeGlobalsSummary } from "@/fragno/codemode/codemode-type-files";
 import {
@@ -58,11 +59,31 @@ const docsInputSchema = z.strictObject({
     .describe("The docs' language: the person's, when the docs have it; else en."),
 });
 
+/**
+ * The MCP server's own host, such as mcp.leyway.com: the server, and through Auth its metadata.
+ * Nothing else is served there, so the app's pages and cookies never are.
+ */
+export async function serveLeywayMcpServerHost(
+  request: Request,
+  bindings: { runtime: BackofficeRuntimeServices; kernel: BackofficeKernel },
+  server: LeywayMcpServer,
+): Promise<Response> {
+  const url = new URL(request.url);
+  return url.origin + url.pathname === server.url
+    ? await serveLeywayMcp(request, bindings)
+    : await bindings.runtime.objects.auth.singleton().http.fetch(request);
+}
+
 export async function serveLeywayMcp(
   request: Request,
   { runtime, kernel }: { runtime: BackofficeRuntimeServices; kernel: BackofficeKernel },
 ): Promise<Response> {
   const url = new URL(request.url);
+  // The docs are Leyway's site's, wherever the server is reached.
+  const docsOrigin =
+    runtime.config.docsPublicBaseUrl === undefined
+      ? url.origin
+      : new URL(runtime.config.docsPublicBaseUrl).origin;
   const origin = request.headers.get("origin");
   if (origin !== null && origin !== url.origin) {
     return apiError("forbidden", "The request origin is not allowed.");
@@ -151,10 +172,10 @@ export async function serveLeywayMcp(
         },
         async ({ page, language }) => {
           if (page === null) {
-            return { content: [{ type: "text", text: docsIndex(url.origin, language) }] };
+            return { content: [{ type: "text", text: docsIndex(docsOrigin, language) }] };
           }
           const markdown = await docsPageMarkdown({
-            origin: url.origin,
+            origin: docsOrigin,
             locale: language,
             slug: page,
           });
@@ -164,7 +185,7 @@ export async function serveLeywayMcp(
               content: [
                 {
                   type: "text",
-                  text: `The docs have no page '${page}'.\n\n${docsIndex(url.origin, language)}`,
+                  text: `The docs have no page '${page}'.\n\n${docsIndex(docsOrigin, language)}`,
                 },
               ],
             };

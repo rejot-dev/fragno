@@ -60,6 +60,7 @@ export async function createNodeBackofficeProcessConfig(): Promise<NodeBackoffic
       DOCS_PUBLIC_BASE_URL: publicBaseUrl,
       BACKOFFICE_APP_URL: process.env.BACKOFFICE_APP_URL,
       BACKOFFICE_APP_ORIGINS: process.env.BACKOFFICE_APP_ORIGINS,
+      LEYWAY_MCP_URL: process.env.LEYWAY_MCP_URL,
       TURNSTILE_SITEKEY: process.env.TURNSTILE_SITEKEY,
       GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,

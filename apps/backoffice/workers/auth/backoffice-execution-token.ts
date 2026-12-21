@@ -28,7 +28,6 @@ import {
 import {
   LEYWAY_MCP_OAUTH_SCOPE,
   LEYWAY_MCP_OAUTH_SCOPES,
-  LEYWAY_MCP_PATH,
   type LeywayMcpRequestAuthorization,
 } from "@/fragno/auth/mcp-oauth";
 import { issueBackofficeJwt, issueInstalledAppJwt } from "@/fragno/auth/token-lifecycle";
@@ -173,16 +172,17 @@ export async function exchangeBackofficeExecutionToken(
  * Better Auth verifies the MCP request's Bearer or DPoP access token and answers invalid ones with
  * its sign-in challenge. Access tokens outlive revocation, so the client and consent are checked
  * live; the run then starts in the user's personal workspace.
+ *
+ * `auth` is the issuer's instance: the token must be bound to `resource` and issued by `issuer`.
  */
 export async function authorizeMcpRequest(
   auth: BetterAuthInstance,
   request: Request,
+  { resource, issuer }: { resource: string; issuer: string },
   dependencies: Pick<BackofficeExecutionTokenDependencies, "resolveUserGrant"> & {
     isOAuthClientEnabled(clientId: string): Promise<boolean>;
   },
 ): Promise<LeywayMcpRequestAuthorization> {
-  const { origin } = new URL(request.url);
-  const resource = new URL(LEYWAY_MCP_PATH, origin).href;
   const challengeScopes = [...LEYWAY_MCP_OAUTH_SCOPES];
   const authorized: { scope: BackofficeUserContextScope | null } = { scope: null };
   let response: Response;
@@ -197,8 +197,7 @@ export async function authorizeMcpRequest(
         );
         return new Response(null, { status: 204 });
       },
-      // Auth signs tokens as the origin, not Better Auth's `/api/auth` base URL.
-      { resource, issuer: origin, requiredScopes: [LEYWAY_MCP_OAUTH_SCOPE], challengeScopes },
+      { resource, issuer, requiredScopes: [LEYWAY_MCP_OAUTH_SCOPE], challengeScopes },
     )(request);
   } catch (error) {
     if (error instanceof BackofficeExecutionTokenAuthenticationError) {
@@ -236,7 +235,7 @@ export async function authorizeMcpRequest(
 async function authorizeMcpUser(
   authContext: BetterAuthContext,
   payload: z.infer<typeof backofficeOAuthAccessTokenPayloadSchema>,
-  dependencies: Parameters<typeof authorizeMcpRequest>[2],
+  dependencies: Parameters<typeof authorizeMcpRequest>[3],
 ) {
   if (!(await dependencies.isOAuthClientEnabled(payload.client_id))) {
     throw new BackofficeExecutionTokenAuthenticationError("This MCP client has been disabled.");

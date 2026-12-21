@@ -16,6 +16,7 @@ export type BackofficeRuntimeEnv = {
   DOCS_PUBLIC_BASE_URL?: string;
   BACKOFFICE_APP_URL?: string;
   BACKOFFICE_APP_ORIGINS?: string;
+  LEYWAY_MCP_URL?: string;
   TURNSTILE_SITEKEY?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;

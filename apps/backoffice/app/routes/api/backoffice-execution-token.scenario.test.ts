@@ -19,6 +19,7 @@ import {
 } from "@modelcontextprotocol/client";
 
 import { backofficeApiRouter } from "@/backoffice-api/backoffice-api-router";
+import { serveLeywayMcpServerHost } from "@/backoffice-api/leyway-mcp";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
@@ -57,6 +58,9 @@ const scenarioObjects = {
 const wholeOrganization = { kind: "owner" } as const;
 
 const origin = "https://backoffice.example";
+// The MCP server's own address, in the scenario that serves one, and that scenario's docs site.
+const mcpServerUrl = "https://mcp.backoffice.example/mcp";
+const docsOrigin = "https://docs.backoffice.example";
 const mcpClientRedirectUri = "http://127.0.0.1:48526/callback";
 const mcpClientMetadata = {
   client_id: "https://mcp-client.test/oauth/client.json",
@@ -181,9 +185,14 @@ async function requestExecutionToken(
   });
 }
 
+/** What the Worker answers an MCP request with: the MCP server's own host, or the API router. */
 function mcpGatewayFetch(ctx: BackofficeScenarioContext, request: Request) {
   const runtime = ctx.runtime.services;
-  return backofficeApiRouter.fetch(request, { runtime, kernel: new BackofficeKernel(runtime) });
+  const bindings = { runtime, kernel: new BackofficeKernel(runtime) };
+  const { mcpServer } = runtime.config;
+  return mcpServer !== null && new URL(request.url).origin === new URL(mcpServer.url).origin
+    ? serveLeywayMcpServerHost(request, bindings, mcpServer)
+    : backofficeApiRouter.fetch(request, bindings);
 }
 
 /**
@@ -193,13 +202,14 @@ function mcpGatewayFetch(ctx: BackofficeScenarioContext, request: Request) {
 async function connectMcpClient(
   ctx: BackofficeScenarioContext,
   input: {
+    endpoint: URL;
     metadata: OAuthClientMetadata & { client_id: string };
     redirectUri: string;
     dpop: DpopSession | null;
     versionNegotiation: VersionNegotiationOptions;
   },
 ) {
-  const endpoint = new URL(LEYWAY_MCP_PATH, origin);
+  const { endpoint } = input;
   const flow: {
     authorization: URL | null;
     tokens: StoredOAuthTokens | undefined;
@@ -282,7 +292,10 @@ async function connectMcpClient(
   return { client, tokens: flow.tokens };
 }
 
-async function runExecutionTokenScenario(check: (ctx: BackofficeScenarioContext) => Promise<void>) {
+async function runExecutionTokenScenario(
+  check: (ctx: BackofficeScenarioContext) => Promise<void>,
+  env: Record<string, string> = {},
+) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "backoffice-execution-token-"));
   try {
     await runBackofficeScenario(
@@ -290,7 +303,11 @@ async function runExecutionTokenScenario(check: (ctx: BackofficeScenarioContext)
         objects: scenarioObjects,
         name: "shared OAuth execution token exchange",
         options: { sqliteDataDirectory: directory },
-        env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false", SIGN_UP_ACCESS_CODES_REQUIRED: "false" },
+        env: {
+          AUTH_EMAIL_VERIFICATION_ENABLED: "false",
+          SIGN_UP_ACCESS_CODES_REQUIRED: "false",
+          ...env,
+        },
         // The MCP client's Client ID Metadata Document, which Auth fetches from the public web.
         fakes: ({ fake }) => ({
           web: fake.web({
@@ -421,6 +438,7 @@ describe("Backoffice execution token SQLite scenarios", () => {
       );
       assert.equal(registration.status, 403);
       const { client, tokens } = await connectMcpClient(ctx, {
+        endpoint: new URL(LEYWAY_MCP_PATH, origin),
         metadata: mcpClientMetadata,
         redirectUri: mcpClientRedirectUri,
         dpop: await DpopSession.create(),
@@ -434,13 +452,16 @@ describe("Backoffice execution token SQLite scenarios", () => {
           tools.map(({ name }) => name),
           ["codemode", "docs"],
         );
-        // The agent finds the page that answers a person's question, then reads it.
+        // The agent finds the page that answers a person's question, then reads it, on the docs' site.
+        const docsSite = ctx.runtime.services.config.docsPublicBaseUrl;
+        assert(docsSite);
+        const docs = new URL(docsSite).origin;
         const docsIndex = await client.callTool({
           name: "docs",
           arguments: { page: null, language: "nl" },
         });
         expect(docsIndex).toMatchObject({
-          content: [{ type: "text", text: expect.stringContaining(`${origin}/nl/docs/mcp`) }],
+          content: [{ type: "text", text: expect.stringContaining(`${docs}/nl/docs/mcp`) }],
         });
         const integrations = z.object({ content: z.tuple([z.object({ text: z.string() })]) }).parse(
           await client.callTool({
@@ -450,7 +471,7 @@ describe("Backoffice execution token SQLite scenarios", () => {
         ).content[0].text;
         assert.match(integrations, /^# Integraties\n/u);
         // A link to a heading on the same page stays on that page.
-        assert.include(integrations, `(${origin}/nl/docs/integrations#je-e-mailadres)`);
+        assert.include(integrations, `(${docs}/nl/docs/integrations#je-e-mailadres)`);
         expect(
           await client.callTool({ name: "docs", arguments: { page: "nope", language: "en" } }),
         ).toMatchObject({ isError: true });
@@ -514,10 +535,102 @@ describe("Backoffice execution token SQLite scenarios", () => {
     });
   });
 
+  test("the MCP server at its own address signs clients in on the app's origin, beside /api/v0/mcp, and each accepts only its own tokens", async () => {
+    await runExecutionTokenScenario(
+      async (ctx) => {
+        const { user } = await authorizeFirstPartyClient(ctx);
+        // The server's own metadata has the app origin's MCP policy and names it its authorization
+        // server; only the resource differs.
+        const serverMetadata = await mcpGatewayFetch(
+          ctx,
+          new Request(new URL("/.well-known/oauth-protected-resource/mcp", mcpServerUrl)),
+        );
+        assert(serverMetadata.ok, await serverMetadata.clone().text());
+        const appMetadata = await mcpGatewayFetch(
+          ctx,
+          new Request(new URL(LEYWAY_MCP_RESOURCE_METADATA_PATH, origin)),
+        );
+        expect(await serverMetadata.json()).toEqual({
+          ...z.record(z.string(), z.unknown()).parse(await appMetadata.json()),
+          resource: mcpServerUrl,
+          authorization_servers: [origin],
+        });
+        // Its host serves nothing else: no app pages, no sign-in, no API.
+        for (const pathname of ["/backoffice", "/api/auth/get-session", "/api/v0/mcp"]) {
+          const response = await mcpGatewayFetch(ctx, new Request(new URL(pathname, mcpServerUrl)));
+          assert.equal(response.status, 404, pathname);
+        }
+
+        const connected = await connectMcpClient(ctx, {
+          endpoint: new URL(mcpServerUrl),
+          metadata: mcpClientMetadata,
+          redirectUri: mcpClientRedirectUri,
+          dpop: null,
+          versionNegotiation: { mode: { pin: "2026-07-28" } },
+        });
+        // A client connected before keeps /api/v0/mcp on the app's origin.
+        const earlier = await connectMcpClient(ctx, {
+          endpoint: new URL(LEYWAY_MCP_PATH, origin),
+          metadata: piClientMetadata,
+          redirectUri: "http://127.0.0.1:48527/callback",
+          dpop: null,
+          versionNegotiation: { mode: "legacy" },
+        });
+        try {
+          const run = {
+            name: "codemode",
+            arguments: { code: "async () => context.getCurrentScope()" },
+          };
+          for (const { client } of [connected, earlier]) {
+            expect(await client.callTool(run)).toMatchObject({
+              structuredContent: { ok: true, result: { kind: "user", userId: user.id } },
+            });
+          }
+          // The docs link to the docs' site, not to the host the server was reached on.
+          expect(
+            await connected.client.callTool({
+              name: "docs",
+              arguments: { page: null, language: "nl" },
+            }),
+          ).toMatchObject({
+            content: [{ type: "text", text: expect.stringContaining(`${docsOrigin}/nl/docs/mcp`) }],
+          });
+        } finally {
+          await connected.client.close();
+          await earlier.client.close();
+        }
+        for (const [endpoint, tokens] of [
+          [new URL(LEYWAY_MCP_PATH, origin), connected.tokens],
+          [new URL(mcpServerUrl), earlier.tokens],
+        ] as const) {
+          const response = await mcpGatewayFetch(
+            ctx,
+            new Request(endpoint, {
+              method: "POST",
+              headers: {
+                authorization: `Bearer ${tokens.access_token}`,
+                "content-type": "application/json",
+                accept: "application/json, text/event-stream",
+              },
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+            }),
+          );
+          assert.equal(response.status, 401, endpoint.href);
+        }
+      },
+      {
+        BACKOFFICE_APP_URL: `${origin}/`,
+        DOCS_PUBLIC_BASE_URL: `${docsOrigin}/`,
+        LEYWAY_MCP_URL: mcpServerUrl,
+      },
+    );
+  });
+
   test("a 2025-11-25 MCP client like pi signs in with its metadata document and Bearer tokens, then runs Codemode", async () => {
     await runExecutionTokenScenario(async (ctx) => {
       const { user } = await authorizeFirstPartyClient(ctx);
       const { client, tokens } = await connectMcpClient(ctx, {
+        endpoint: new URL(LEYWAY_MCP_PATH, origin),
         metadata: piClientMetadata,
         // Pi listens on a free port; its document registers the loopback callback without one.
         redirectUri: "http://127.0.0.1:48527/callback",

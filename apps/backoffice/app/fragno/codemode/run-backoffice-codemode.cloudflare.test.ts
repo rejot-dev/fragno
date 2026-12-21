@@ -827,6 +827,7 @@ const createScopedMcpRuntimeServices = (
     config: {
       authEmailVerification: { enabled: false },
       appOrigins: [],
+      mcpServer: null,
       appBaseUrl: null,
       sandboxBackofficeBaseUrl: null,
       sandboxContainers: true,

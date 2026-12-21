@@ -111,7 +111,9 @@ import {
   type BackofficeExecutionTokenResult,
 } from "@/fragno/auth/execution-token";
 import {
+  LEYWAY_MCP_PATH,
   leywayMcpRequestCredentialsSchema,
+  mcpResourceMetadataPath,
   type LeywayMcpRequestCredentials,
 } from "@/fragno/auth/mcp-oauth";
 import {
@@ -189,6 +191,7 @@ import {
   initializeBackofficeCodemodeOAuthClient,
   getBackofficeOAuthClientFacts,
   initializeBackofficeOAuthResource,
+  leywayMcpServerResourceMetadataResponse,
   listBackofficeOAuthClients,
   resolveBackofficeOAuthExecutionPolicy,
   rotateBackofficeAdminOAuthClientSecret,
@@ -1166,6 +1169,10 @@ export class AuthObject implements AuthCommands {
       // Better Auth asks for, so redirects come back unfollowed and fail as non-200 responses.
       fetchClientMetadataResource:
         webFetch && (async (input, init) => await webFetch(input, { ...init, redirect: "manual" })),
+      mcpServerUrl:
+        runtime.config.mcpServer?.authorizationServer === origin.origin
+          ? runtime.config.mcpServer.url
+          : null,
       organizationHooks: {
         async beforeCreateOrganization({ organization: nextOrganization, user }) {
           return {
@@ -1849,8 +1856,9 @@ export class AuthObject implements AuthCommands {
     if (dpop !== null) {
       headers.set("dpop", dpop);
     }
-    const auth = this.#getAuth(new URL(url).origin);
-    return await authorizeMcpRequest(auth, new Request(url, { method, headers }), {
+    const verification = this.#mcpTokenVerification(url);
+    const auth = this.#getAuth(verification.issuer);
+    return await authorizeMcpRequest(auth, new Request(url, { method, headers }), verification, {
       async isOAuthClientEnabled(clientId) {
         const client = await getBackofficeOAuthClientFacts(auth, clientId);
         return client !== null && !client.disabled;
@@ -1858,6 +1866,24 @@ export class AuthObject implements AuthCommands {
       resolveUserGrant: (adapter, input) =>
         resolveBackofficeUserTokenGrant(adapter, this.#database, input),
     });
+  }
+
+  /**
+   * The MCP server's own address accepts the tokens its authorization server issued for it. Every
+   * host's /api/v0/mcp accepts the tokens that host issued for it, as clients connected there
+   * have them.
+   */
+  #mcpTokenVerification(url: string): { resource: string; issuer: string } {
+    const { mcpServer } = this.#runtime.config;
+    const requestUrl = new URL(url);
+    if (requestUrl.origin + requestUrl.pathname === mcpServer?.url) {
+      return { resource: mcpServer.url, issuer: mcpServer.authorizationServer };
+    }
+    // Auth signs tokens as the origin, not Better Auth's `/api/auth` base URL.
+    return {
+      resource: new URL(LEYWAY_MCP_PATH, requestUrl.origin).href,
+      issuer: requestUrl.origin,
+    };
   }
 
   async exchangeBackofficeExecutionToken(
@@ -3695,9 +3721,18 @@ export class AuthObject implements AuthCommands {
   async fetch(request: Request): Promise<Response> {
     await this.#ready;
     try {
-      const pathname = new URL(request.url).pathname;
+      const requestUrl = new URL(request.url);
+      const { pathname } = requestUrl;
       if (pathname === "/api/admin/grant") {
         return await this.#handleAdminGrantRequest(request);
+      }
+      const { mcpServer } = this.#runtime.config;
+      if (mcpServer !== null && requestUrl.origin === new URL(mcpServer.url).origin) {
+        // The MCP server's host answers only its metadata here; sign-in happens on the app's.
+        return pathname === mcpResourceMetadataPath(mcpServer.url) ||
+          pathname === "/.well-known/oauth-protected-resource"
+          ? leywayMcpServerResourceMetadataResponse(mcpServer)
+          : new Response(null, { status: 404 });
       }
       const baseURL = resolveAuthBaseUrl(request);
       const auth = this.#getAuth(baseURL);

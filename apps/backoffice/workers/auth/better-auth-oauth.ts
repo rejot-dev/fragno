@@ -1,5 +1,6 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
+import { DPOP_SIGNING_ALGORITHMS } from "better-auth/oauth2";
 
 import { Cursor, decodeCursor } from "@fragno-dev/db";
 
@@ -8,6 +9,7 @@ import { mcp } from "@better-auth/mcp";
 import {
   DEVICE_CODE_GRANT_TYPE,
   oauthDeviceAuthorization,
+  metadataResponse,
   type ClientMetadataResourceFetch,
   type OAuthClientAdministrativeResponse,
 } from "@better-auth/oauth-provider";
@@ -17,6 +19,7 @@ import {
   LEYWAY_MCP_OAUTH_SCOPE,
   LEYWAY_MCP_OAUTH_SCOPES,
   LEYWAY_MCP_PATH,
+  type LeywayMcpServer,
 } from "@/fragno/auth/mcp-oauth";
 import {
   BACKOFFICE_CLIENT_CREDENTIALS_SCOPES,
@@ -244,11 +247,15 @@ export function createBackofficeOAuthPlugins(input: {
   baseURL: string;
   isUserAdministrator: ((userId: string) => Promise<boolean>) | null;
   fetchClientMetadataResource: ClientMetadataResourceFetch | null;
+  mcpServerUrl: string | null;
 }): BetterAuthPlugin[] {
   return [
     // The OAuth provider for every client, which also binds tokens to and describes the MCP resource.
     mcp({
       resource: new URL(LEYWAY_MCP_PATH, input.baseURL).href,
+      // The MCP server at its own address verifies tokens this origin issues for it, and serves its
+      // own metadata; this origin only needs it among the resources clients may request.
+      resources: input.mcpServerUrl === null ? [] : [input.mcpServerUrl],
       loginPage: "/backoffice/login",
       consentPage: "/backoffice/oauth/consent",
       scopes: [...BACKOFFICE_OAUTH_SCOPES, LEYWAY_MCP_OAUTH_SCOPE],
@@ -298,6 +305,21 @@ export function createBackofficeOAuthPlugins(input: {
           }),
         ]),
   ];
+}
+
+/**
+ * The RFC 9728 metadata of the MCP server at its own address. `mcp()` describes only the resource on
+ * the provider's own origin, so this mirrors that document for the server's address and names the
+ * app's origin, which issues its tokens, as its authorization server.
+ */
+export function leywayMcpServerResourceMetadataResponse(server: LeywayMcpServer): Response {
+  return metadataResponse({
+    resource: server.url,
+    authorization_servers: [server.authorizationServer],
+    bearer_methods_supported: ["header"],
+    dpop_signing_alg_values_supported: [...DPOP_SIGNING_ALGORITHMS],
+    scopes_supported: [LEYWAY_MCP_OAUTH_SCOPE],
+  });
 }
 
 function decodeOAuthClientListCursor(input: BackofficeOAuthClientListInput): string | null {

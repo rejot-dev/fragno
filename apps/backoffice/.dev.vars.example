@@ -84,6 +84,10 @@ DOCS_PUBLIC_BASE_URL=http://127.0.0.1:5173/
 # return goes back to the one its flow started on; DOCS_PUBLIC_BASE_URL's origin is always one.
 # BACKOFFICE_APP_ORIGINS=
 
+# Leyway's MCP server at a host of its own, such as https://mcp.leyway.com/mcp, which serves nothing
+# else; BACKOFFICE_APP_URL's origin signs its clients in. Unset, MCP is at /api/v0/mcp alone.
+# LEYWAY_MCP_URL=
+
 # Pi model providers (configure at least one). Claude runs on Bedrock, with an AWS access key that
 # may invoke it. Gemini and Bedrock keys are optional secrets, which every target loads when set here.
 OPENAI_API_KEY=

@@ -102,10 +102,11 @@ const configPatches = [
       vars: {
         ...config.vars,
         SANDBOX_CONTAINERS: String(enableContainers),
-        // The preview serves the app alone, at DOCS_PUBLIC_BASE_URL, so its links point here rather
-        // than at the deployed app's host; .dev.vars can still set them.
+        // The preview serves the app and MCP alone, at DOCS_PUBLIC_BASE_URL, so its links point
+        // here rather than at the deployed hosts; .dev.vars can still set them.
         BACKOFFICE_APP_URL: "",
         BACKOFFICE_APP_ORIGINS: "",
+        LEYWAY_MCP_URL: "",
       },
       ai: enableWorkersAi ? config.ai : undefined,
       // Pi, on the object Worker, reads the model-provider secrets `.dev.vars` sets.

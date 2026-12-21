@@ -21,6 +21,8 @@ const requestHandler = createLazyRequestHandler(serverBuild, import.meta.env.MOD
 // Imported on the first API request, so a cold Worker serving pages does not compile the API.
 const loadBackofficeApiRouter = async () =>
   (await import("../app/backoffice-api/backoffice-api-router")).backofficeApiRouter;
+const loadMcpServerHost = async () =>
+  (await import("../app/backoffice-api/leyway-mcp")).serveLeywayMcpServerHost;
 // Imported on the first request to a site host, so a Worker serving only Backoffice does not
 // compile sites.
 const loadSiteHost = async () =>
@@ -64,7 +66,7 @@ export default {
 
       try {
         const url = new URL(request.url);
-        const { sitesDomain, docsPublicBaseUrl } = runtime.config;
+        const { sitesDomain, docsPublicBaseUrl, mcpServer } = runtime.config;
         // The sites domain serves only sites, never Backoffice, whose cookies it must not see.
         // Backoffice's own host is never a site's, even within the sites domain, as when a dev
         // server serves both under one domain; claimed hosts are three words, so none is it.
@@ -78,9 +80,13 @@ export default {
             ? await (
                 await loadSiteHost()
               )({ request, ctx, runtime, kernel, host: siteHost })
-            : isBackofficeApiPath(url.pathname)
-              ? await (await loadBackofficeApiRouter()).fetch(request, { runtime, kernel }, ctx)
-              : await requestHandler(request, context);
+            : mcpServer !== null && url.origin === new URL(mcpServer.url).origin
+              ? await (
+                  await loadMcpServerHost()
+                )(request, { runtime, kernel }, mcpServer)
+              : isBackofficeApiPath(url.pathname)
+                ? await (await loadBackofficeApiRouter()).fetch(request, { runtime, kernel }, ctx)
+                : await requestHandler(request, context);
         statusCode = response.status;
         // A socket travels only with the response that accepted it, so it cannot be rebuilt.
         if (response.webSocket) {

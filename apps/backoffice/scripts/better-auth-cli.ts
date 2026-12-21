@@ -24,6 +24,7 @@ const options: BetterAuthOptions = {
     isUserAdministrator: null,
     listFirstPartyOAuthClientIds: null,
     fetchClientMetadataResource: null,
+    mcpServerUrl: null,
   }),
 };
 
