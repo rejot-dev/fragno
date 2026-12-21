@@ -938,8 +938,14 @@
   }
 }
 
+/* Still with reduced motion: the appearance menu's choice, which sets data-reduced-motion on the
+   root, and the system's preference until one is made, like the motion-reduce variant (theme.css). */
+:root[data-reduced-motion="reduce"] .bo-ring-ink {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bo-ring-ink {
+  :root:not([data-reduced-motion]) .bo-ring-ink {
     animation: none;
   }
 }
@@ -1197,8 +1203,14 @@
   }
 }
 
+/* Still with reduced motion: the appearance menu's choice, which sets data-reduced-motion on the
+   root, and the system's preference until one is made, like the motion-reduce variant (theme.css). */
+:root[data-reduced-motion="reduce"] .bo-landing-drifting-dots {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bo-landing-drifting-dots {
+  :root:not([data-reduced-motion]) .bo-landing-drifting-dots {
     animation: none;
   }
 }
