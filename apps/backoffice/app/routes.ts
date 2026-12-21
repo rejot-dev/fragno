@@ -322,6 +322,7 @@ export default [
     route("admin/grant", "routes/api/admin-grant.ts"),
     route("auth/*", "routes/api/auth.ts"),
     route("backoffice/cli-config", "routes/api/leyway-cli-config.ts"),
+    route("backoffice/app-config", "routes/api/leyway-app-config.ts"),
     route("backoffice/execution-token", "routes/api/backoffice-execution-token.ts"),
     route("backoffice/me", "routes/api/backoffice-me.ts"),
     route("backoffice/app-installations/claim", "routes/api/backoffice-app-installation-claim.ts"),

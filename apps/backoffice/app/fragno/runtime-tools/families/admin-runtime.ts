@@ -268,7 +268,7 @@ export function createAdminRuntime({
       // could be installed but never used.
       if (client.managedByBackoffice) {
         throw new Error(
-          `OAuth client '${input.oauthClientId}' is the deployment's Codemode client and cannot be registered as an app. Create a dedicated client with admin.oauth-clients.create.`,
+          `OAuth client '${input.oauthClientId}' is one of Leyway's own clients and cannot be registered as an app. Create a dedicated client with admin.oauth-clients.create.`,
         );
       }
       // Without this scope the app could be installed but never exchange for execution access.

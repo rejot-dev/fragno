@@ -1,8 +1,8 @@
 import { assert, beforeEach, describe, expect, test, vi } from "vitest";
 
-const { getAuthDurableObject, getLeywayCliOAuthConfig } = vi.hoisted(() => ({
+const { getAuthDurableObject, getFirstPartyOAuthConfig } = vi.hoisted(() => ({
   getAuthDurableObject: vi.fn(),
-  getLeywayCliOAuthConfig: vi.fn(),
+  getFirstPartyOAuthConfig: vi.fn(),
 }));
 
 vi.mock("@/worker-runtime/durable-objects", () => ({ getAuthDurableObject }));
@@ -20,9 +20,9 @@ const config = {
 
 beforeEach(() => {
   getAuthDurableObject.mockReset();
-  getLeywayCliOAuthConfig.mockReset();
-  getLeywayCliOAuthConfig.mockResolvedValue(config);
-  getAuthDurableObject.mockReturnValue({ commands: { getLeywayCliOAuthConfig } });
+  getFirstPartyOAuthConfig.mockReset();
+  getFirstPartyOAuthConfig.mockResolvedValue(config);
+  getAuthDurableObject.mockReturnValue({ commands: { getFirstPartyOAuthConfig } });
 });
 
 describe("Leyway CLI OAuth configuration route", () => {
@@ -34,6 +34,9 @@ describe("Leyway CLI OAuth configuration route", () => {
     assert(response.status === 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
     expect(await response.json()).toEqual(config);
-    expect(getLeywayCliOAuthConfig).toHaveBeenCalledWith({ requestUrl: request.url });
+    expect(getFirstPartyOAuthConfig).toHaveBeenCalledWith({
+      requestUrl: request.url,
+      client: "cli",
+    });
   });
 });

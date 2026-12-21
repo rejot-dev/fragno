@@ -80,7 +80,8 @@ import {
   administersMembers,
   type AuthHookContext,
   type AuthUser,
-  type LeywayCliOAuthConfig,
+  type BackofficeFirstPartyOAuthClient,
+  type BackofficeFirstPartyOAuthConfig,
   type BackofficeMeData,
   joinOrganizationRoles,
   type Organization,
@@ -187,8 +188,8 @@ import {
 } from "./auth/better-auth-migrations";
 import {
   createBackofficeAdminOAuthClient,
-  getLeywayCliOAuthConfig,
-  initializeBackofficeCodemodeOAuthClient,
+  getBackofficeFirstPartyOAuthConfig,
+  initializeBackofficeFirstPartyOAuthClients,
   getBackofficeOAuthClientFacts,
   initializeBackofficeOAuthResource,
   leywayMcpServerResourceMetadataResponse,
@@ -1100,7 +1101,7 @@ export class AuthObject implements AuthCommands {
         });
         // Installing creates the Codemode client once; activations then skip building a Better
         // Auth instance for it, and the paths that hand the client out still ensure it exists.
-        await initializeBackofficeCodemodeOAuthClient(this.#getAuth("http://localhost"));
+        await initializeBackofficeFirstPartyOAuthClients(this.#getAuth("http://localhost"));
       }
 
       if (!runtime.config.authEmailVerification.enabled) {
@@ -1810,10 +1811,13 @@ export class AuthObject implements AuthCommands {
     return { ticket: issued.token, expiresAt: issued.expiresAt.toISOString() };
   }
 
-  async getLeywayCliOAuthConfig(input: { requestUrl: string }): Promise<LeywayCliOAuthConfig> {
+  async getFirstPartyOAuthConfig(input: {
+    requestUrl: string;
+    client: BackofficeFirstPartyOAuthClient;
+  }): Promise<BackofficeFirstPartyOAuthConfig> {
     await this.#ready;
     const baseURL = new URL(input.requestUrl).origin;
-    return await getLeywayCliOAuthConfig(this.#getAuth(baseURL), input);
+    return await getBackofficeFirstPartyOAuthConfig(this.#getAuth(baseURL), input);
   }
 
   #resolveOAuthClientPolicy(auth: BetterAuthInstance, requestUrl: string) {

@@ -98,7 +98,7 @@ export type BackofficeOAuthClientFacts = {
   redirectUris: string[];
   scopes: string[];
   disabled: boolean;
-  /** The deployment's Codemode client: first-party, never an app, and not administrator-owned. */
+  /** One of Leyway's own clients, the CLI or the app: first-party, never an app, and not administrator-owned. */
   managedByBackoffice: boolean;
 };
 

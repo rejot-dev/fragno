@@ -337,7 +337,7 @@ async function runExecutionTokenScenario(
 
 async function authorizeFirstPartyClient(ctx: BackofficeScenarioContext) {
   const auth = ctx.runtime.objects.auth.singleton().commands;
-  const config = await auth.getLeywayCliOAuthConfig({ requestUrl: origin });
+  const config = await auth.getFirstPartyOAuthConfig({ requestUrl: origin, client: "cli" });
   const token = await authorizeOAuthDevice(ctx, {
     clientId: config.clientId,
     scopes: config.scope,
@@ -792,7 +792,7 @@ describe("Backoffice execution token SQLite scenarios", () => {
       assert.equal(tampered.status, 401);
       const config = await ctx.runtime.objects.auth
         .singleton()
-        .commands.getLeywayCliOAuthConfig({ requestUrl: origin });
+        .commands.getFirstPartyOAuthConfig({ requestUrl: origin, client: "cli" });
       const identityOnly = await authorizeOAuthDevice(ctx, {
         clientId: config.clientId,
         scopes: "openid offline_access",
@@ -890,7 +890,10 @@ describe("Backoffice execution token SQLite scenarios", () => {
     await runExecutionTokenScenario(async (ctx) => {
       const freshOrigin = "https://fresh.backoffice.example";
       const auth = ctx.runtime.objects.auth.singleton();
-      const config = await auth.commands.getLeywayCliOAuthConfig({ requestUrl: origin });
+      const config = await auth.commands.getFirstPartyOAuthConfig({
+        requestUrl: origin,
+        client: "cli",
+      });
       const responses = await Promise.allSettled(
         Array.from({ length: 10 }, () =>
           auth.http.fetch(

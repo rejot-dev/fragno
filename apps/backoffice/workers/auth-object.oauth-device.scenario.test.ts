@@ -66,8 +66,9 @@ for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173"]) {
             "approved local device token exchanges without weakening audience verification",
             async ({ runtime, vars }) => {
               const auth = runtime.objects.auth.singleton();
-              const config = await auth.commands.getLeywayCliOAuthConfig({
+              const config = await auth.commands.getFirstPartyOAuthConfig({
                 requestUrl: `${origin}/api/backoffice/cli-config`,
+                client: "cli",
               });
               assert.equal(new URL(config.tokenEndpoint).origin, origin);
               const requested = await requestOAuth(
@@ -144,3 +145,86 @@ for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173"]) {
     );
   });
 }
+
+test("the mobile app signs in as Leyway App and acts as the person who approved it", async () => {
+  const origin = "http://127.0.0.1:5173";
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "Leyway App device login",
+      env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false" },
+      vars: () => ({ cookie: "" }),
+      steps: ({ when, then }) => [
+        when.auth.signUp({
+          email: "mobile-app@example.com",
+          captureSessionCookieAs: "cookie",
+          origin,
+        }),
+        then.assert(
+          "the approval names Leyway App and its token exchanges for first-party authority",
+          async ({ runtime, vars }) => {
+            const auth = runtime.objects.auth.singleton();
+            const app = await auth.commands.getFirstPartyOAuthConfig({
+              requestUrl: `${origin}/api/backoffice/app-config`,
+              client: "app",
+            });
+            const cli = await auth.commands.getFirstPartyOAuthConfig({
+              requestUrl: `${origin}/api/backoffice/cli-config`,
+              client: "cli",
+            });
+            assert.notEqual(app.clientId, cli.clientId);
+
+            const requested = await requestOAuth(
+              auth,
+              app.deviceAuthorizationEndpoint,
+              new URLSearchParams({ client_id: app.clientId, scope: app.scope, resource: origin }),
+              null,
+            );
+            assert.equal(requested.status, 200, await requested.clone().text());
+            const device = await requested.json<{ device_code: string; user_code: string }>();
+
+            // What the device page shows the person approving.
+            const claimUrl = new URL("/api/auth/device", origin);
+            claimUrl.searchParams.set("user_code", device.user_code);
+            const claimed = await requestOAuth(auth, claimUrl.toString(), null, vars.cookie);
+            assert.equal(claimed.status, 200, await claimed.clone().text());
+            const { client_id: clientId } = await claimed.json<{ client_id: string }>();
+            const client = await auth.commands.getOAuthClientFacts({ clientId });
+            expect(client).toMatchObject({ name: "Leyway App", managedByBackoffice: true });
+
+            const approved = await requestOAuth(
+              auth,
+              `${origin}/api/auth/device/approve`,
+              { userCode: device.user_code },
+              vars.cookie,
+            );
+            assert.equal(approved.status, 200, await approved.clone().text());
+            const granted = await requestOAuth(
+              auth,
+              app.tokenEndpoint,
+              new URLSearchParams({
+                grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+                device_code: device.device_code,
+                client_id: app.clientId,
+                resource: origin,
+              }),
+              null,
+            );
+            assert.equal(granted.status, 200, await granted.clone().text());
+            const oauth = await granted.json<{ access_token: string }>();
+
+            const token = await auth.commands.exchangeBackofficeExecutionToken({
+              requestUrl: `${origin}/api/backoffice/execution-token`,
+              oauthAccessToken: oauth.access_token,
+              scope: null,
+            });
+            assert.equal(token.scope.kind, "user");
+            const verified = await verifyBackofficeJwt(token.accessToken, origin, auth.http);
+            assert(verified.ok);
+            assert.equal(verified.payload.email, "mobile-app@example.com");
+          },
+        ),
+      ],
+    }),
+  );
+});

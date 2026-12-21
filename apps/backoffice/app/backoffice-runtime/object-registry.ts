@@ -115,7 +115,8 @@ import type {
 } from "@/fragno/auth/app-provisioning";
 import type {
   AdministeredMember,
-  LeywayCliOAuthConfig,
+  BackofficeFirstPartyOAuthClient,
+  BackofficeFirstPartyOAuthConfig,
   BackofficeMeData,
   Organization,
   OrganizationHookPayload,
@@ -504,7 +505,10 @@ export type AuthCommands = DurableHookCommands &
     issuePiAgentWatchTicket(input: PiAgentWatchTicketInput): Promise<PiAgentWatchTicket>;
     /** Signs a short-lived ticket that opens a Reson8 realtime stream with the execution named. */
     issueReson8RealtimeTicket(input: Reson8RealtimeTicketInput): Promise<Reson8RealtimeTicket>;
-    getLeywayCliOAuthConfig(input: { requestUrl: string }): Promise<LeywayCliOAuthConfig>;
+    getFirstPartyOAuthConfig(input: {
+      requestUrl: string;
+      client: BackofficeFirstPartyOAuthClient;
+    }): Promise<BackofficeFirstPartyOAuthConfig>;
     /** Verifies an installed app's client-credentials token and returns its registered app. */
     authenticateInstalledAppClient(input: {
       requestUrl: string;

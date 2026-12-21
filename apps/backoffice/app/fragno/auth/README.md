@@ -48,7 +48,7 @@ Auth selects the policy from the verified OAuth client ID. Callers never choose 
 
 | Client                                      | Policy             | Credential                                  |
 | ------------------------------------------- | ------------------ | ------------------------------------------- |
-| The deployment's Codemode client            | `first-party-user` | User JWT with a scope ceiling               |
+| Leyway's own clients, the CLI and the app   | `first-party-user` | User JWT with a scope ceiling               |
 | An enabled client registered as an app      | `installed-app`    | App-bound JWT for one scope under its owner |
 | Any other, disabled, or unregistered client | none               | `401 authentication_failed`                 |
 
@@ -58,9 +58,9 @@ client itself) carry no user and no consent, and are accepted only for installed
 
 ### First-party user
 
-Auth assigns `first-party-user` only to the active deployment Codemode client, and only for user
-tokens. Its bootstrap reference owner distinguishes it from managed clients that copy its name or
-software metadata. Disabled clients are ineligible.
+Auth assigns `first-party-user` only to Leyway's own clients, the CLI (Leyway CLI) and the mobile
+app (Leyway App), and only for user tokens. Their bootstrap reference owner distinguishes them from
+managed clients that copy their names or software metadata. Disabled clients are ineligible.
 
 Authority comes from the authenticated user's current role, banned status, and organization
 membership. Already-issued execution JWTs remain user authority snapshots with the existing scope
@@ -154,10 +154,12 @@ scope; Better Auth intersects requested scopes with it, so a narrower resource w
 
 ## Codemode and browser entry points
 
-The CLI still discovers its device-flow configuration through `/api/backoffice/cli-config`, obtains
-OAuth access/refresh tokens through the internal Codemode client, and exchanges an access token at
-the shared execution-token route. Device approval now records a user consent in Better Auth's
-`oauthConsent` model, so it can be reviewed and revoked alongside authorization-code grants.
+The CLI discovers its device-flow configuration through `/api/backoffice/cli-config`, and the mobile
+app through `/api/backoffice/app-config`, each naming its own client, so people approving a sign-in
+see which one asks. Each obtains OAuth access/refresh tokens through its client and exchanges an
+access token at the shared execution-token route. Device approval now records a user consent in
+Better Auth's `oauthConsent` model, so it can be reviewed and revoked alongside authorization-code
+grants.
 
 The selected origin is preserved through configuration, browser approval links, OAuth issuance,
 refresh, and execution-token exchange. `localhost` and `127.0.0.1` are distinct issuer and browser

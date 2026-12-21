@@ -94,8 +94,8 @@ scopes, and client-credentials access; all three are required, so nothing change
 `admin.oauthClientsRotateSecret` / `admin.oauth-clients.rotate-secret` replaces a confidential
 client's secret, returning the new one once; the previous secret stops working immediately. Both
 require `admin.oauth-clients.manage` and act as the calling administrator: Better Auth allows only
-the client's owner to change it, and the deployment's Codemode client cannot be changed at all.
-Widening scopes does not widen existing consents; users authorize again.
+the client's owner to change it, and Leyway's own clients, the CLI and the app, cannot be changed at
+all. Widening scopes does not widen existing consents; users authorize again.
 
 ```bash
 admin.oauth-clients.update --client-id CLIENT_ID \
@@ -106,11 +106,11 @@ admin.oauth-clients.rotate-secret --client-id CLIENT_ID
 
 `admin.oauthClientsList` / `admin.oauth-clients.list` requires `admin.oauth-clients.read` and the
 same System administrator user context. It reads the **global** Auth client catalog, including other
-administrators' clients and the deployment Codemode client, rather than only the caller's clients.
-Output is `{ clients, nextCursor, hasNextPage }`, with client IDs, names, redirects, scopes,
-authentication methods, owner references, and disabled flags; no credentials or credential hashes
-are selected or returned. Pages default to 25 clients, allow 1–100, and use ascending client-ID
-cursor pagination. Resume with the same page size.
+administrators' clients and Leyway's own clients, rather than only the caller's clients. Output is
+`{ clients, nextCursor, hasNextPage }`, with client IDs, names, redirects, scopes, authentication
+methods, owner references, and disabled flags; no credentials or credential hashes are selected or
+returned. Pages default to 25 clients, allow 1–100, and use ascending client-ID cursor pagination.
+Resume with the same page size.
 
 ```ts
 const page = await admin.oauthClientsList({ pageSize: 25, cursor: null });
@@ -131,8 +131,8 @@ grant for the `backoffice` scope only, letting an installed app act as its insta
 a confidential client with the `backoffice` scope. Supported OAuth scopes are defined by
 `BACKOFFICE_OAUTH_SCOPES` in `auth/oauth-client.ts`; they are not app capability declarations or
 organization installation grants. The shared Backoffice execution token exchange grants first-party
-user authority only to the deployment's Codemode client. A registered app's client receives an
-app-bound credential instead; see [Installed-app execution](#installed-app-execution) and
+user authority only to Leyway's own clients, the CLI and the app. A registered app's client receives
+an app-bound credential instead; see [Installed-app execution](#installed-app-execution) and
 [`../auth/README.md`](../auth/README.md) for the shared execution flow.
 
 OAuth client creation is **not idempotent** and does not register or install an app. Creating a
@@ -187,8 +187,8 @@ Use this exact local test profile:
 | Scopes                | `openid profile email`           |
 | PKCE                  | Required; the script uses S256   |
 
-**Do not use the deployment Codemode client.** This is a native authorization-code test client, not
-a device-code client. Better Auth rejects HTTP loopback redirects for `web` clients; native clients
+**Do not use Leyway's own clients.** This is a native authorization-code test client, not a
+device-code client. Better Auth rejects HTTP loopback redirects for `web` clients; native clients
 allow this callback. Create it through the runtime tool in the **Backoffice terminal with System
 context**, as a global administrator (this command is not a host-shell command):
 
@@ -323,9 +323,9 @@ admin.apps.create --slug accounting --oauth-client-id existing-client-id \
 admin.apps.list --page-size 25 --format json
 ```
 
-Registration requires an existing client that allows the `backoffice` scope. The deployment's
-Codemode client is rejected: it always receives first-party authority, so an app registered for it
-could never act as an app.
+Registration requires an existing client that allows the `backoffice` scope. Leyway's own clients
+are rejected: they always receive first-party authority, so an app registered for one could never
+act as an app.
 
 Listing defaults to 25 registrations, allows 1–100 per page, and returns `apps`, `nextCursor`, and
 `hasNextPage`. Resume using the same page size. Output contains only registry data, never OAuth
