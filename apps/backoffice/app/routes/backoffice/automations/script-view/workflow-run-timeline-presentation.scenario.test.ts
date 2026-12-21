@@ -1,4 +1,4 @@
-import { assert, describe, test } from "vitest";
+import { afterEach, assert, beforeEach, describe, test, vi } from "vitest";
 
 import type { AutomationEvent } from "@leyway/api/v0/events";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
@@ -159,6 +159,17 @@ async function timelineRows(ctx: BackofficeScenarioContext, instanceId = INSTANC
 }
 
 describe("workflow run timeline", () => {
+  // The scenario's clock is the wall clock plus the time it advanced, so the work between two
+  // drains would add to a span. Held still, the clock moves only as the scenario advances it, and
+  // the spans are exact.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("draws a Codemode run from the program it executed, with inferred step spans", async () => {
     await runBackofficeScenario(
       defineBackofficeScenario({
