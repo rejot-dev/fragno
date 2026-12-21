@@ -179,6 +179,16 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
     return await this.#object.getFirstPartyOAuthConfig(input);
   }
 
+  /**
+   * The CLI's config under its old RPC name. A release deploys this worker before the web worker,
+   * whose `/api/backoffice/cli-config` still calls it until it updates. Remove after a release.
+   */
+  async getLeywayCliOAuthConfig(input: {
+    requestUrl: string;
+  }): Promise<BackofficeFirstPartyOAuthConfig> {
+    return await this.#object.getFirstPartyOAuthConfig({ ...input, client: "cli" });
+  }
+
   async authorizeMcpRequest(input: LeywayMcpRequestCredentials) {
     return await this.#object.authorizeMcpRequest(input);
   }

@@ -8,6 +8,8 @@ import {
   Component,
   createContext,
   useContext,
+  useId,
+  useMemo,
   useState,
   type ReactNode,
   useEffect,
@@ -52,6 +54,53 @@ export type WorkflowInput = {
 };
 
 const WorkflowInputContext = createContext<WorkflowInput | null>(null);
+
+/**
+ * The required fields an interface shows, which its event buttons check before sending, as the
+ * web's form does. `checked` once a send found one empty, so the empty ones say so.
+ */
+type RequiredFields = {
+  fields: Map<string, { label: string; filled: boolean }>;
+  checked: boolean;
+  markChecked: () => void;
+};
+
+const RequiredFieldsContext = createContext<RequiredFields | null>(null);
+
+function RequiredFieldsScope({ children }: { children: ReactNode }) {
+  const [fields] = useState(() => new Map<string, { label: string; filled: boolean }>());
+  const [checked, setChecked] = useState(false);
+  const scope = useMemo(
+    () => ({
+      fields,
+      checked,
+      markChecked: () => {
+        setChecked(true);
+      },
+    }),
+    [fields, checked],
+  );
+  return <RequiredFieldsContext.Provider value={scope}>{children}</RequiredFieldsContext.Provider>;
+}
+
+/**
+ * Counts a field the reader must fill toward its interface's check, while it can be filled. True
+ * when a send found it empty and it still is.
+ */
+function useRequiredField(label: string, enforced: boolean, filled: boolean): boolean {
+  const scope = useContext(RequiredFieldsContext);
+  const id = useId();
+  useEffect(() => {
+    if (scope === null || !enforced) {
+      return undefined;
+    }
+    scope.fields.set(id, { label, filled });
+    return () => {
+      scope.fields.delete(id);
+    };
+  }, [scope, id, label, enforced, filled]);
+  return scope?.checked === true && enforced && !filled;
+}
 
 // A PanelTable's rows label their cells with its columns, as the web's do when they stack on phones.
 const PanelTableColumnsContext = createContext<readonly { label: string }[]>([]);
@@ -129,18 +178,20 @@ function Field({
   label,
   description,
   required,
+  missing,
   children,
 }: {
   label: string;
   description: string | undefined;
   required: boolean;
+  missing: boolean;
   children: ReactNode;
 }) {
   return (
     <View style={styles.field}>
       <View style={styles.fieldLabelRow}>
         <Text style={styles.fieldLabel}>{label}</Text>
-        {required ? <Text style={styles.required}>Required</Text> : null}
+        <RequiredTag required={required} missing={missing} />
       </View>
       {description ? <Text style={styles.fieldDescription}>{description}</Text> : null}
       {children}
@@ -220,8 +271,24 @@ function Select({
   );
 }
 
+/** Marks a required field, in the failure color while a send waits for it. */
+function RequiredTag({ required, missing }: { required: boolean; missing: boolean }) {
+  if (!required) {
+    return null;
+  }
+  return (
+    <Text
+      accessibilityRole={missing ? "alert" : undefined}
+      style={[styles.required, missing && styles.requiredMissing]}
+    >
+      Required
+    </Text>
+  );
+}
+
 type SubmissionState =
   | { kind: "idle" }
+  | { kind: "incomplete"; fields: string[] }
   | { kind: "sending" }
   | { kind: "sent" }
   | { kind: "failed"; error: string };
@@ -240,6 +307,7 @@ function WorkflowEventButton({
   confirmation: string | undefined;
 }) {
   const input = useContext(WorkflowInputContext);
+  const required = useContext(RequiredFieldsContext);
   const [submission, setSubmission] = useState<SubmissionState>({ kind: "idle" });
   const available = input?.canSend(eventType) === true;
 
@@ -258,6 +326,15 @@ function WorkflowEventButton({
 
   function press() {
     if (input === null) {
+      return;
+    }
+    // The run would take the event and go on without what it asked for.
+    const empty = [...(required?.fields.values() ?? [])]
+      .filter((field) => !field.filled)
+      .map((field) => field.label);
+    if (empty.length > 0) {
+      required?.markChecked();
+      setSubmission({ kind: "incomplete", fields: empty });
       return;
     }
     if (confirmation === undefined) {
@@ -283,6 +360,11 @@ function WorkflowEventButton({
       />
       {input !== null && !available && submission.kind !== "sent" ? (
         <Text style={styles.eventNote}>This workflow is no longer waiting for {eventType}.</Text>
+      ) : null}
+      {submission.kind === "incomplete" ? (
+        <Text accessibilityRole="alert" style={[styles.eventNote, { color: colors.failed }]}>
+          Fill in {submission.fields.join(", ")} first.
+        </Text>
       ) : null}
       {submission.kind === "failed" ? (
         <Text accessibilityRole="alert" style={[styles.eventNote, { color: colors.failed }]}>
@@ -649,8 +731,18 @@ const components: Components<typeof backofficeUiCatalog> = {
     const input = useContext(WorkflowInputContext);
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const disabled = props.disabled === true || input?.canEdit !== true;
+    const missing = useRequiredField(
+      props.label,
+      props.required === true && !disabled,
+      (value ?? "") !== "",
+    );
     return (
-      <Field label={props.label} description={props.description} required={props.required === true}>
+      <Field
+        label={props.label}
+        description={props.description}
+        required={props.required === true}
+        missing={missing}
+      >
         <TextInput
           accessibilityLabel={props.label}
           style={[styles.input, disabled && styles.disabled]}
@@ -670,8 +762,18 @@ const components: Components<typeof backofficeUiCatalog> = {
     const input = useContext(WorkflowInputContext);
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const disabled = props.disabled === true || input?.canEdit !== true;
+    const missing = useRequiredField(
+      props.label,
+      props.required === true && !disabled,
+      (value ?? "") !== "",
+    );
     return (
-      <Field label={props.label} description={props.description} required={props.required === true}>
+      <Field
+        label={props.label}
+        description={props.description}
+        required={props.required === true}
+        missing={missing}
+      >
         <TextInput
           accessibilityLabel={props.label}
           // A line of the field's text is 24 tall, above and below its padding.
@@ -694,13 +796,24 @@ const components: Components<typeof backofficeUiCatalog> = {
   Select: function SelectField({ props, bindings }) {
     const input = useContext(WorkflowInputContext);
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
+    const disabled = props.disabled === true || input?.canEdit !== true;
+    const missing = useRequiredField(
+      props.label,
+      props.required === true && !disabled,
+      (value ?? "") !== "",
+    );
     return (
-      <Field label={props.label} description={props.description} required={props.required === true}>
+      <Field
+        label={props.label}
+        description={props.description}
+        required={props.required === true}
+        missing={missing}
+      >
         <Select
           label={props.label}
           value={value ?? ""}
           options={props.options}
-          disabled={props.disabled === true || input?.canEdit !== true}
+          disabled={disabled}
           onValueChange={setValue}
         />
       </Field>
@@ -710,6 +823,11 @@ const components: Components<typeof backofficeUiCatalog> = {
     const input = useContext(WorkflowInputContext);
     const [checked, setChecked] = useBoundProp(props.checked, bindings?.checked);
     const disabled = props.disabled === true || input?.canEdit !== true;
+    const missing = useRequiredField(
+      props.label,
+      props.required === true && !disabled,
+      checked === true,
+    );
     return (
       <Pressable
         accessibilityRole="checkbox"
@@ -728,7 +846,7 @@ const components: Components<typeof backofficeUiCatalog> = {
         <View style={styles.calloutBody}>
           <View style={styles.fieldLabelRow}>
             <Text style={styles.fieldLabel}>{props.label}</Text>
-            {props.required ? <Text style={styles.required}>Required</Text> : null}
+            <RequiredTag required={props.required === true} missing={missing} />
           </View>
           {props.description ? (
             <Text style={styles.fieldDescription}>{props.description}</Text>
@@ -792,9 +910,11 @@ export function GeneratedUi({
       fallback={<InterfaceUnavailable message="The app could not draw this interface." />}
     >
       <WorkflowInputContext.Provider value={input}>
-        <JSONUIProvider registry={registry} initialState={ui.state}>
-          <Renderer spec={ui.spec} registry={registry} />
-        </JSONUIProvider>
+        <RequiredFieldsScope>
+          <JSONUIProvider registry={registry} initialState={ui.state}>
+            <Renderer spec={ui.spec} registry={registry} />
+          </JSONUIProvider>
+        </RequiredFieldsScope>
       </WorkflowInputContext.Provider>
     </FailureBoundary>
   );
@@ -1109,6 +1229,7 @@ const styles = StyleSheet.create({
   checkboxBoxChecked: { borderColor: colors.accent, backgroundColor: colors.accent },
 
   eventButton: { alignItems: "flex-start", gap: space.s050 },
+  requiredMissing: { backgroundColor: tones.failed.bg, color: tones.failed.color },
   eventNote: { fontFamily: fonts.regular, fontSize: 10, lineHeight: 16, color: colors.muted2 },
 
   failure: {
