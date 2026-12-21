@@ -63,7 +63,7 @@ describe("Resend Durable Object", () => {
       subject: "Welcome",
       text: "Welcome",
     };
-    const options = { idempotencyKey: "auth:user-created:user-1:tx-1", senderName: "Leyway" };
+    const options = { idempotencyKey: "auth:user-created:user-1:tx-1", senderName: null };
     await resend.commands.queueEmail(email, options);
     await resend.commands.queueEmail(email, options);
     // A first-party app's email keeps the configured address under the app's name.
@@ -82,7 +82,7 @@ describe("Resend Durable Object", () => {
     };
     expect(body.emails.map(({ subject, from }) => ({ subject, from }))).toEqual(
       expect.arrayContaining([
-        { subject: "[DEVELOPMENT] Welcome", from: '"Leyway" <hello@example.com>' },
+        { subject: "[DEVELOPMENT] Welcome", from: "Fragno <hello@example.com>" },
         { subject: "[DEVELOPMENT] Your code", from: '"Bookkeeping" <hello@example.com>' },
       ]),
     );

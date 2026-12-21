@@ -1086,7 +1086,7 @@ export type ResendCommands = DurableHookCommands &
   AdminConfigurableCommands<AwaitedMethodReturn<Resend, "getAdminConfig">> & {
     queueEmail(
       input: ResendSendEmailInput,
-      options: { idempotencyKey: string; senderName: string },
+      options: { idempotencyKey: string; senderName: string | null },
     ): Promise<void>;
     /** Throws when Resend is not configured. */
     checkWebhook(): Promise<WebhookRegistrationCheck>;
