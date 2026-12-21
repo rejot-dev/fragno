@@ -105,11 +105,13 @@ export function LandingAppsPlatform() {
                     value: "workspace",
                     label: "The whole organization",
                     description: "Every project in Harbor Booking.",
+                    mark: null,
                   },
                   {
                     value: "projects",
                     label: "Selected projects",
                     description: "Only Billing.",
+                    mark: null,
                   },
                 ]}
               />

@@ -1,11 +1,12 @@
 import "@leyway/design-system/components.css";
 
+import { AppSetupPage } from "@leyway/design-system/app-preview/app-setup-page";
 import { Button } from "@leyway/design-system/controls/button";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
 import { RadioCards } from "@leyway/design-system/controls/radio-cards";
 import { Callout } from "@leyway/design-system/feedback/callout";
-import { WorkingIndicator } from "@leyway/design-system/feedback/working-indicator";
+import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { StandalonePageAccount } from "@leyway/design-system/layout/standalone-page";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -30,7 +31,6 @@ import {
   type OnboardingQuestion,
   type UserOnboardingState,
 } from "@/fragno/onboarding/contracts";
-import { BackofficeStandaloneLayout } from "@/layouts/backoffice-standalone-layout";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/onboarding";
@@ -188,17 +188,15 @@ export function meta() {
 export default function BackofficeOnboarding({ loaderData, actionData }: Route.ComponentProps) {
   const { state, email, memberOf, administrations, workspaceSetUp } = loaderData;
   return (
-    <BackofficeStandaloneLayout headerEnd={<OnboardingAccount email={email} />}>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-space-200 px-space-200 py-space-400">
-        <OnboardingStep
-          state={state}
-          memberOf={memberOf}
-          administrations={administrations}
-          workspaceSetUp={workspaceSetUp}
-          error={actionData?.error ?? null}
-        />
-      </div>
-    </BackofficeStandaloneLayout>
+    <AppSetupPage account={<OnboardingAccount email={email} />}>
+      <OnboardingStep
+        state={state}
+        memberOf={memberOf}
+        administrations={administrations}
+        workspaceSetUp={workspaceSetUp}
+        error={actionData?.error ?? null}
+      />
+    </AppSetupPage>
   );
 }
 
@@ -209,9 +207,15 @@ function OnboardingAccount({ email }: { email: string }) {
     <StandalonePageAccount
       email={email}
       signOut={
-        <Button variant="ghost" type="button" disabled={signingOut} onClick={signOut}>
+        // A link-like button: signing out is a way out of setting up, not one of its steps.
+        <button
+          type="button"
+          disabled={signingOut}
+          onClick={signOut}
+          className="cursor-pointer text-[var(--bo-muted)] underline underline-offset-2 transition-colors duration-150 hover:text-[var(--bo-fg)] disabled:cursor-not-allowed disabled:opacity-60"
+        >
           {signingOut ? "Signing out…" : "Sign out"}
-        </Button>
+        </button>
       }
     />
   );
@@ -260,7 +264,7 @@ function OnboardingStep({
 function QuestionHeading({ title, description }: { title: string; description: string }) {
   return (
     <div className="space-y-space-100">
-      <h1 className="text-3xl leading-tight font-semibold text-balance">{title}</h1>
+      <h1 className="text-2xl leading-tight font-semibold text-balance">{title}</h1>
       <p className="text-sm text-pretty text-[var(--bo-muted)]">{description}</p>
     </div>
   );
@@ -368,16 +372,22 @@ function QuestionForm({
   children: ReactNode;
 }) {
   return (
-    <Form method="post" className="space-y-space-200">
+    <Form method="post" className="flex flex-col">
       <input type="hidden" name="question" value={question} />
       <QuestionHeading title={title} description={description} />
-      {children}
-      {error ? (
-        <Callout tone="failed" title="Check your answer">
-          {error}
-        </Callout>
+      {/* A question that only offers its actions, such as whether to add another client, has no
+          body, so its heading leads straight to them. */}
+      {children !== null || error ? (
+        <div className="mt-space-300 flex flex-col gap-space-200">
+          {children}
+          {error ? (
+            <Callout tone="failed" title="Check your answer">
+              {error}
+            </Callout>
+          ) : null}
+        </div>
       ) : null}
-      <div className="flex flex-wrap gap-space-100">{actions}</div>
+      <div className="mt-space-400 flex flex-wrap justify-end gap-space-100">{actions}</div>
     </Form>
   );
 }
@@ -586,16 +596,19 @@ function UsageQuestion({ error }: { error: string | null }) {
             value: "personal",
             label: "Just me",
             description: "Work in your own workspace. Nothing else to set up.",
+            mark: { kind: "icon", icon: "user" },
           },
           {
             value: "organization",
             label: "My organization",
             description: "Share projects, automations, and integrations with your team.",
+            mark: { kind: "icon", icon: "users" },
           },
           {
             value: "agency",
             label: "An agency",
             description: "Run Leyway for clients, each in an organization your agency manages.",
+            mark: { kind: "icon", icon: "briefcase" },
           },
         ]}
       />
@@ -635,13 +648,20 @@ function JurisdictionQuestion({
             value: NO_JURISDICTION,
             label: "No preference",
             description: "Data is kept close to wherever it is used.",
+            mark: { kind: "icon", icon: "globe" },
           },
           {
             value: "eu",
             label: "European Union",
             description: "Data stays in the EU, such as for the GDPR.",
+            mark: { kind: "flag", region: "eu" },
           },
-          { value: "us", label: "United States", description: "Data stays in the United States." },
+          {
+            value: "us",
+            label: "United States",
+            description: "Data stays in the United States.",
+            mark: { kind: "flag", region: "us" },
+          },
         ]}
       />
     </QuestionForm>
@@ -663,12 +683,11 @@ function SettingUp() {
   }, [revalidator]);
 
   return (
-    <div className="space-y-space-150">
-      <QuestionHeading
-        title="Setting up Leyway"
-        description="This takes a moment. The page continues on its own."
-      />
-      <WorkingIndicator>Working on your answers…</WorkingIndicator>
+    // Shown before the first question, between questions, and before the app opens, so it promises
+    // only what comes next.
+    <div className="flex flex-col gap-space-100">
+      <h1 className="text-2xl leading-tight font-semibold text-balance">One moment</h1>
+      <PaneSpinner label="Getting your next step ready" />
     </div>
   );
 }
