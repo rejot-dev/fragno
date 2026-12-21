@@ -79,6 +79,7 @@ export async function serveLeywayMcp(
   { runtime, kernel }: { runtime: BackofficeRuntimeServices; kernel: BackofficeKernel },
 ): Promise<Response> {
   const url = new URL(request.url);
+  const notice = reconnectNotice(runtime.config.mcpServer, url);
   // The docs are Leyway's site's, wherever the server is reached.
   const docsOrigin =
     runtime.config.docsPublicBaseUrl === undefined
@@ -110,9 +111,11 @@ export async function serveLeywayMcp(
       const server = new McpServer(
         { name: "leyway", version: "v0" },
         {
-          instructions:
+          instructions: withNotice(
             "Read the Codemode guide at leyway://codemode/SYSTEM.md before your first run. " +
-            "Each Codemode run starts in your personal Leyway workspace. Use Codemode context handles to work in other workspaces you can access.",
+              "Each Codemode run starts in your personal Leyway workspace. Use Codemode context handles to work in other workspaces you can access.",
+            notice,
+          ),
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
         },
       );
@@ -136,7 +139,7 @@ export async function serveLeywayMcp(
       server.registerTool(
         "codemode",
         {
-          description: codemodeToolDescription,
+          description: withNotice(codemodeToolDescription, notice),
           inputSchema: backofficeCodemodeInputSchema,
           outputSchema: codemodeOutputSchema,
         },
@@ -158,8 +161,12 @@ export async function serveLeywayMcp(
           return {
             isError: !output.ok,
             structuredContent: output,
-            // For clients that read only text, as MCP asks of tools with structured results.
-            content: [{ type: "text", text: JSON.stringify(output) }],
+            // For clients that read only text, as MCP asks of tools with structured results. The
+            // notice goes beside the output, which the output schema describes exactly.
+            content: [
+              { type: "text", text: JSON.stringify(output) },
+              ...(notice === null ? [] : [{ type: "text" as const, text: notice }]),
+            ],
           };
         },
       );
@@ -201,6 +208,25 @@ export async function serveLeywayMcp(
   const response = await mcp.fetch(request);
   response.headers.set("cache-control", "no-store");
   return response;
+}
+
+/**
+ * Clients connected at /api/v0/mcp keep working there, so nothing forces them to move. This asks
+ * their agent to tell the person to reconnect at the server's own address. Null at that address,
+ * and where the deployment has none.
+ */
+function reconnectNotice(server: LeywayMcpServer | null, url: URL): string | null {
+  if (server === null || url.origin + url.pathname === server.url) {
+    return null;
+  }
+  return (
+    `Leyway's MCP server has a new address: ${server.url}. This address still works. ` +
+    "Once in this conversation, tell the person to reconnect their MCP client at the new address; they sign in to Leyway again there."
+  );
+}
+
+function withNotice(text: string, notice: string | null): string {
+  return notice === null ? text : `${text}\n\n${notice}`;
 }
 
 /** The docs' pages in `locale` as markdown: each section's pages, with slug, link, and summary. */
