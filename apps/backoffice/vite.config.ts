@@ -274,10 +274,11 @@ export default defineConfig(({ command }) => {
     // Sites live at subdomains of this server's own port, such as quiet-amber-falcon.localhost,
     // which browsers resolve to this machine, rather than at the deployed domain.
     workerConfig.vars.SITES_DOMAIN = `localhost:${port}`;
-    // The app is served on this server alone, at DOCS_PUBLIC_BASE_URL, so its links point here
-    // rather than at the deployed app's host.
+    // The app and MCP are served on this server alone, at DOCS_PUBLIC_BASE_URL, so their links
+    // point here rather than at the deployed hosts.
     workerConfig.vars.BACKOFFICE_APP_URL = "";
     workerConfig.vars.BACKOFFICE_APP_ORIGINS = "";
+    workerConfig.vars.LEYWAY_MCP_URL = "";
   };
   // Workers AI has no local runtime: its binding always reaches Cloudflare, which needs wrangler
   // signed in to an account with a workers.dev subdomain. The dev server leaves the binding out

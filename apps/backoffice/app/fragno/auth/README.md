@@ -234,14 +234,21 @@ v0 adapters (`app/backoffice-api/v0-adapters.ts`) until dedicated file transfer 
 
 ## Remote MCP
 
-Connect an MCP client to `/api/v0/mcp` on your Leyway server. Clients on protocol revision
-2026-07-28 use its stateless requests; clients on 2025-11-25, such as pi, connect with `initialize`
-and each of their requests is answered on its own. Better Auth's MCP plugin (`@better-auth/mcp`) is
-Auth's OAuth provider and publishes the resource's discovery metadata. The client identifies itself
-with a Client ID Metadata Document (its `client_id` is the document's HTTPS URL) and opens browser
-sign-in and consent with OAuth authorization code and PKCE. Dynamic client registration is off. Auth
-fetches metadata documents through the runtime's public `webFetch`, so a runtime without one cannot
-serve MCP clients. Every metadata-document client gets only the MCP scopes.
+Connect an MCP client to `LEYWAY_MCP_URL`, such as `https://mcp.leyway.com/mcp`, or to `/api/v0/mcp`
+on any host the app is served on. The server's own address is on a host that serves nothing else, so
+it never sees the app's cookies; the app's origin (`BACKOFFICE_APP_URL`) signs its clients in and
+issues tokens bound to it, and the host serves the resource metadata naming that origin. Each
+`/api/v0/mcp` is its own host's resource, signed in on that host, as Auth issues tokens per origin;
+clients connected to one keep it. A token works only at the address it was issued for.
+
+Clients on protocol revision 2026-07-28 use its stateless requests; clients on 2025-11-25, such as
+pi, connect with `initialize` and each of their requests is answered on its own. Better Auth's MCP
+plugin (`@better-auth/mcp`) is Auth's OAuth provider and publishes the resource's discovery
+metadata. The client identifies itself with a Client ID Metadata Document (its `client_id` is the
+document's HTTPS URL) and opens browser sign-in and consent with OAuth authorization code and PKCE.
+Dynamic client registration is off. Auth fetches metadata documents through the runtime's public
+`webFetch`, so a runtime without one cannot serve MCP clients. Every metadata-document client gets
+only the MCP scopes.
 
 Access tokens are bound to the MCP resource, as Bearer tokens or, for clients that use DPoP, to the
 client's key. Auth verifies each request with Better Auth's `requireMcpAuth`, then checks that the

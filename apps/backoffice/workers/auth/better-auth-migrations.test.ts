@@ -81,6 +81,7 @@ async function pendingSchemaChanges(database: Kysely<unknown>) {
       isUserAdministrator: null,
       listFirstPartyOAuthClientIds: null,
       fetchClientMetadataResource: null,
+      mcpServerUrl: null,
     }),
   });
   return {

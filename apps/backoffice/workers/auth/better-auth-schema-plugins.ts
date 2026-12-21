@@ -21,6 +21,8 @@ export function createBackofficeBetterAuthSchemaPlugins(input: {
   isUserAdministrator: ((userId: string) => Promise<boolean>) | null;
   listFirstPartyOAuthClientIds: (() => Promise<string[]>) | null;
   fetchClientMetadataResource: ClientMetadataResourceFetch | null;
+  /** The MCP server's own address when this origin is its authorization server, else null. */
+  mcpServerUrl: string | null;
 }): BetterAuthPlugin[] {
   const organizationOptions = {
     allowUserToCreateOrganization: true,
@@ -91,6 +93,7 @@ export function createBackofficeBetterAuthSchemaPlugins(input: {
       baseURL: input.baseURL,
       isUserAdministrator: input.isUserAdministrator,
       fetchClientMetadataResource: input.fetchClientMetadataResource,
+      mcpServerUrl: input.mcpServerUrl,
     }),
     createBackofficeOAuthConsentPlugin({
       listFirstPartyOAuthClientIds: input.listFirstPartyOAuthClientIds,

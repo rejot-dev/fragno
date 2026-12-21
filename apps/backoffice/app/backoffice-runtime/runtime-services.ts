@@ -22,6 +22,7 @@ import {
 } from "@/artifacts/sites/site-event-limiter";
 import { normalizedSitesDomain } from "@/artifacts/sites/site-host-names";
 import { createAppInstallationAuthorityResolver } from "@/fragno/app-installations/authority";
+import type { LeywayMcpServer } from "@/fragno/auth/mcp-oauth";
 import { createAutomationRouteAuthorityResolver } from "@/fragno/automation/authority";
 import { createCodemodeCapabilityAuthorityResolver } from "@/fragno/automation/engine/codemode-capability-authority";
 import { blobsR2BucketsFromEnv, type BlobsR2Access } from "@/fragno/blobs-r2-buckets";
@@ -67,6 +68,12 @@ export type BackofficeRuntimeConfig = {
    * is configured. Addresses providers have registered stay on the public base URL.
    */
   appBaseUrl: string | null;
+  /**
+   * Leyway's MCP server at an address of its own, such as https://mcp.leyway.com/mcp. Its host
+   * serves nothing else, and the app's origin signs people in and issues its tokens. Null serves
+   * MCP only at /api/v0/mcp on each of the app's hosts, which keep serving it either way.
+   */
+  mcpServer: LeywayMcpServer | null;
   /** Where sandbox commands reach Backoffice file links, or null when they cannot. */
   sandboxBackofficeBaseUrl: string | null;
   /** Whether the sandbox host runs containers; local servers started without them do not. */
@@ -231,6 +238,35 @@ function parseAppOrigins(input: {
   return [...new Set([...baseOrigins, ...listed])];
 }
 
+/**
+ * LEYWAY_MCP_URL, served on a host of its own: a host the app is also served on would answer only
+ * MCP. The app's origin is its authorization server, so it needs the app's base URL.
+ */
+function parseMcpServer(input: {
+  mcpUrl: string | undefined;
+  appBaseUrl: string | null;
+  appOrigins: readonly string[];
+}): LeywayMcpServer | null {
+  if (!input.mcpUrl?.trim()) {
+    return null;
+  }
+  const url = new URL(parsePublicHttpUrl("LEYWAY_MCP_URL", input.mcpUrl));
+  if (url.search !== "" || url.hash !== "") {
+    throw new Error(`LEYWAY_MCP_URL must have no query or fragment. Received: ${input.mcpUrl}`);
+  }
+  if (input.appOrigins.includes(url.origin)) {
+    throw new Error(
+      `LEYWAY_MCP_URL needs a host of its own, as that host serves only MCP; the app is served on ${url.origin}.`,
+    );
+  }
+  if (input.appBaseUrl === null) {
+    throw new Error(
+      "LEYWAY_MCP_URL needs BACKOFFICE_APP_URL or DOCS_PUBLIC_BASE_URL, whose origin signs MCP clients in.",
+    );
+  }
+  return { url: url.href, authorizationServer: new URL(input.appBaseUrl).origin };
+}
+
 /** Empty means the deployment gives no one email addresses. */
 export const parseMailboxDomain = (value: string | undefined): string | null =>
   value?.trim().toLowerCase() || null;
@@ -269,23 +305,29 @@ export const parseAuthEmailVerificationRuntimeConfig = (input: {
   };
 };
 
-/** The app's base URL and the origins it is served on, from a runtime's environment. */
+/**
+ * The app's base URL, the origins it is served on, and the MCP server's own address, from a
+ * runtime's environment.
+ */
 export function appUrls(env: {
   DOCS_PUBLIC_BASE_URL?: string;
   BACKOFFICE_APP_URL?: string;
   BACKOFFICE_APP_ORIGINS?: string;
-}): Pick<BackofficeRuntimeConfig, "appBaseUrl" | "appOrigins"> {
+  LEYWAY_MCP_URL?: string;
+}): Pick<BackofficeRuntimeConfig, "appBaseUrl" | "appOrigins" | "mcpServer"> {
   const appBaseUrl = parseAppBaseUrl({
     appUrl: env.BACKOFFICE_APP_URL,
     publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
   });
+  const appOrigins = parseAppOrigins({
+    appOrigins: env.BACKOFFICE_APP_ORIGINS,
+    publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
+    appBaseUrl,
+  });
   return {
     appBaseUrl,
-    appOrigins: parseAppOrigins({
-      appOrigins: env.BACKOFFICE_APP_ORIGINS,
-      publicBaseUrl: env.DOCS_PUBLIC_BASE_URL,
-      appBaseUrl,
-    }),
+    appOrigins,
+    mcpServer: parseMcpServer({ mcpUrl: env.LEYWAY_MCP_URL, appBaseUrl, appOrigins }),
   };
 }
 
