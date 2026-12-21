@@ -144,6 +144,7 @@ test("password recovery delivers a reset link, changes the password, and revokes
         then.resend.queuedEmail({
           to: email,
           subject: "Reset your Leyway password",
+          senderName: "Leyway",
           text: /\/backoffice\/reset-password\?token=/u,
           idempotencyKey: /^auth:password-reset:/u,
         }),
