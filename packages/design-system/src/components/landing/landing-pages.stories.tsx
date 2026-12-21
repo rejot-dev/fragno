@@ -21,7 +21,10 @@ function placeholderLogo(name: string) {
 
 // Velocity's wordmark is theirs and lives with the app; stories show a neutral one in its place.
 const VELOCITY_MARK = (
-  <span aria-hidden="true" className="text-lg font-extrabold tracking-[-0.02em]">
+  <span
+    aria-hidden="true"
+    className="block font-medium tracking-[0.19em] text-(--bo-fg) uppercase [text-box:trim-both_cap_alphabetic]"
+  >
     Partner
   </span>
 );

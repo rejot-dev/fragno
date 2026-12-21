@@ -16,11 +16,16 @@ const BASE =
   "group/pill inline-flex shrink-0 items-center justify-center gap-space-100 rounded-full text-[13px] font-semibold whitespace-nowrap no-underline transition-[background-color,opacity,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bo-fg)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS: Record<PillVariant, string> = {
-  filled: "bg-[var(--bo-fg)] text-[var(--bo-bg)] hover:opacity-85 active:scale-[0.98]",
+  filled: "bg-[var(--bo-fg)] text-[var(--bo-bg)] active:scale-[0.98]",
   outlined: "border border-[color-mix(in_srgb,var(--bo-fg)_30%,transparent)] text-[var(--bo-fg)]",
 };
-// An outlined pill tints on hover, unless its ring already answers the hover.
-const OUTLINED_HOVER = "hover:bg-[color-mix(in_srgb,var(--bo-fg)_10%,transparent)]";
+// A pill answers the hover itself, unless its ring already does: a filled pill fades, and an
+// outlined one tints. A ringed pill keeps its fill, so on a colored surface it does not darken
+// with the surface showing through.
+const HOVER: Record<PillVariant, string> = {
+  filled: "hover:opacity-85",
+  outlined: "hover:bg-[color-mix(in_srgb,var(--bo-fg)_10%,transparent)]",
+};
 
 const SIZES: Record<PillSize, string> = {
   default: "min-h-12 px-space-200",
@@ -41,12 +46,7 @@ export function pillClassName({
   size: PillSize;
   ring: boolean;
 }) {
-  return cn(
-    BASE,
-    VARIANTS[variant],
-    SIZES[size],
-    ring ? "bo-pill-ring" : variant === "outlined" && OUTLINED_HOVER,
-  );
+  return cn(BASE, VARIANTS[variant], SIZES[size], ring ? "bo-pill-ring" : HOVER[variant]);
 }
 
 export function PillButton({

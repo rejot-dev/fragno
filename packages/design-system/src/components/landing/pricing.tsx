@@ -5,11 +5,7 @@ import { PillArrow, PillButtonLink, PillLabel, pillClassName } from "../controls
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
 import { useAppOrigins } from "../layout/app-origins";
-import {
-  LANDING_SECTION_INTRO_CLASS_NAME,
-  LANDING_SECTION_TITLE_CLASS_NAME,
-  LandingColumn,
-} from "./landing-section";
+import { LandingColumn } from "./landing-section";
 
 const CONTACT_HREF = "mailto:founders@leyway.com";
 const SEAT_PRICE_EUR = 100;
@@ -36,6 +32,7 @@ const COPY: Record<
     seatsCost: (seats: number) => string;
     perMonth: string;
     contact: string;
+    agency: { title: string; body: string; action: string };
   }
 > = {
   en: {
@@ -75,6 +72,11 @@ const COPY: Record<
     seatsCost: (seats) => `${seats} ${seats === 1 ? "seat" : "seats"} is`,
     perMonth: "a month, credits included.",
     contact: "Contact us",
+    agency: {
+      title: "Start with our agency partner.",
+      body: "Velocity, our dedicated agency partner, maps how your business runs, connects your tools, and builds your first workflows with you.",
+      action: "Talk to Velocity",
+    },
   },
   nl: {
     title: "Begin gratis. Haal je team erbij zodra het draait.",
@@ -113,27 +115,46 @@ const COPY: Record<
     seatsCost: (seats) => (seats === 1 ? "1 gebruiker kost" : `${seats} gebruikers kosten`),
     perMonth: "per maand, inclusief credits.",
     contact: "Neem contact op",
+    agency: {
+      title: "Begin met ons partnerbureau.",
+      body: "Velocity, ons vaste partnerbureau, brengt in kaart hoe je bedrijf draait, koppelt je tools en bouwt samen met jou je eerste workflows.",
+      action: "Praat met Velocity",
+    },
   },
 };
 
 /**
  * The three plans side by side: Individual free to start, Professional per seat, and Enterprise on request,
  * each with a small picture of what it buys. Professional is set in a violet gradient,
- * so the plan most teams pick leads. Under them, what every plan includes.
+ * so the plan most teams pick leads. Under them, the agency partner, for teams that would rather
+ * have Leyway set up with them, and what every plan includes.
  */
-export function LandingPricing() {
+export function LandingPricing({
+  velocityMark,
+}: {
+  /**
+   * The agency partner's wordmark, drawn in --bo-fg and sized by its parent's font, shown large in
+   * their color in the agency partner's block. It is theirs, so the app supplies it.
+   */
+  velocityMark: ReactNode;
+}) {
   const copy = COPY[useLocale()];
   const origins = useAppOrigins();
   return (
     <section aria-labelledby="landing-pricing" className="text-(--bo-fg)">
       <LandingColumn>
-        <h2
-          id="landing-pricing"
-          className={`${LANDING_SECTION_TITLE_CLASS_NAME} text-[var(--bo-ink)]`}
-        >
-          {copy.title}
-        </h2>
-        <p className={LANDING_SECTION_INTRO_CLASS_NAME}>{copy.intro}</p>
+        {/* Centered, like the integrations' and workflows' headings. */}
+        <div className="mx-auto max-w-3xl text-center">
+          <h2
+            id="landing-pricing"
+            className="font-heading text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-[var(--bo-ink)]"
+          >
+            {copy.title}
+          </h2>
+          <p className="mt-stack text-base leading-relaxed text-pretty text-(--bo-muted) sm:text-lg">
+            {copy.intro}
+          </p>
+        </div>
         {/* The cards are rows of one grid, so side by side their prices, pictures, and actions
             start level however their summaries wrap. Side by side they join into one strip, with
             the featured card standing out of it above and below; the grid's vertical margin makes
@@ -178,6 +199,7 @@ export function LandingPricing() {
             picture={null}
           />
         </ul>
+        <AgencyPartner velocityMark={velocityMark} />
         <div className="mt-heading border-t border-(--bo-border) pt-heading md:mt-[calc(var(--spacing-heading)+var(--spacing-space-300))]">
           <h3 className="text-sm text-(--bo-muted)">{copy.everyPlanTitle}</h3>
           <ul className="mt-space-300 grid grid-cols-[minmax(0,1fr)] gap-cards md:grid-cols-[repeat(3,minmax(0,1fr))]">
@@ -198,6 +220,50 @@ export function LandingPricing() {
         </div>
       </LandingColumn>
     </section>
+  );
+}
+
+/**
+ * The agency partner as a block the plans' full width, a card like theirs: Velocity's wordmark,
+ * large, then who they are, then the way to reach them, in a row, stacked on phones.
+ */
+function AgencyPartner({ velocityMark }: { velocityMark: ReactNode }) {
+  const copy = COPY[useLocale()].agency;
+  return (
+    // Side by side, the featured plan overhangs the strip by space-300, so the block keeps a cards'
+    // gap below that overhang.
+    <div className="mt-cards flex flex-col gap-space-300 rounded-[14px] border border-(--bo-border) bg-(--bo-panel) p-card md:mt-[calc(var(--spacing-cards)+var(--spacing-space-300))] md:flex-row md:items-center md:gap-cards">
+      {/* Their wordmark, large and in their cobalt, which lightens in the dark theme as their own
+          site's does on dark. Side by side it stands in a column of its own, ruled off from the
+          text. */}
+      <div className="shrink-0 text-3xl [--bo-fg:#193d65] md:flex md:items-center md:self-stretch md:border-r md:border-(--bo-border) md:pr-cards dark:[--bo-fg:#94a4f5]">
+        {velocityMark}
+      </div>
+      <div className="max-w-2xl md:flex-1">
+        <h3 className="font-heading text-2xl leading-8 font-medium tracking-[-0.02em]">
+          {copy.title}
+        </h3>
+        <p className="mt-space-100 text-base leading-relaxed text-pretty text-(--bo-muted)">
+          {copy.body}
+        </p>
+      </div>
+      {/* It leaves the site, so it is a plain link drawn as a pill rather than a router link. The
+          wordmark beside it names them, so the pill says it in words. It keeps to the block's
+          right edge however wide the text runs, and runs the logo's ring on hover, like the plans'
+          outlined pills. */}
+      <a
+        href="https://www.velocity-ai.nl/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          pillClassName({ variant: "outlined", size: "default", ring: true }),
+          "shrink-0 self-end md:ml-auto md:self-center",
+        )}
+      >
+        <PillLabel>{copy.action}</PillLabel>
+        <PillArrow />
+      </a>
+    </div>
   );
 }
 
@@ -222,7 +288,7 @@ function PricingTier({
     <li
       className={cn(
         "row-span-4 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 rounded-[14px] border p-card",
-        // The featured card redefines the page's colors, as the get-started band does, so its text,
+        // The featured card redefines the page's colors, as the footer does, so its text,
         // rules, pictures, and pills take white ink without saying so. Its shadow lifts it off the
         // page, like the section frames'.
         // Side by side, the outer cards give up their inner border and corners to the featured card
@@ -233,7 +299,7 @@ function PricingTier({
         featured
           ? // It reaches past its neighbours by space-300 at the top and bottom. Its padding grows by
             // the same amount, so its content still shares the grid's rows with theirs.
-            // A quiet gradient from deep indigo to the get-started band's violet, dark enough that
+            // A quiet gradient from deep indigo to the hero sky's violet, dark enough that
             // white text keeps at least 6:1. --bo-bg is its darkest stop, the ink of its filled pill.
             "relative z-10 border-transparent bg-[linear-gradient(160deg,#231a5c_0%,#3d2f99_55%,#5a3fc0_100%)] md:-my-space-300 md:py-[calc(var(--spacing-card)+var(--spacing-space-300))] text-(--bo-fg) shadow-[0_1px_2px_rgb(11_11_10/0.06),0_24px_48px_-24px_rgb(70_60_150/0.6)] [--bo-bg:#231a5c] [--bo-border:rgb(255_255_255/0.24)] [--bo-fg:#ffffff] [--bo-muted:rgb(255_255_255/0.78)]"
           : "border-(--bo-border) bg-(--bo-panel)",

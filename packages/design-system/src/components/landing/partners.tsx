@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export function LandingPartners({
   velocityMark,
 }: {
-  /** Velocity's wordmark for its tile; it is theirs, so the app supplies it. */
+  /** Velocity's wordmark for its tile, sized by its parent's font; it is theirs, so the app supplies it. */
   velocityMark: ReactNode;
 }) {
   return (
@@ -29,7 +29,7 @@ export function LandingPartners({
             aria-label="Velocity"
             className="group flex h-24 items-center justify-center bg-[color-mix(in_srgb,var(--bo-fg)_3%,var(--bo-bg))] no-underline transition-colors duration-150 outline-none hover:bg-[color-mix(in_srgb,var(--bo-fg)_5%,var(--bo-bg))] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30"
           >
-            {velocityMark}
+            <span className="text-lg">{velocityMark}</span>
           </a>
         </li>
       </ul>
