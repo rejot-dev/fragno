@@ -13,7 +13,7 @@
     "category": "productivity",
     "tags": ["google", "google-meet", "google-calendar", "appointments", "scheduling"]
   },
-  "versions": ["1.0.0", "1.0.1", "1.1.0"],
+  "versions": ["1.0.0", "1.0.1", "1.0.2"],
   "media": {
     "1.0.1": {
       "icon": ".marketplace/icon.png",
@@ -28,7 +28,7 @@
         }
       ]
     },
-    "1.1.0": {
+    "1.0.2": {
       "icon": ".marketplace/icon.png",
       "screenshots": [
         {
