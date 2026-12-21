@@ -47,7 +47,7 @@ export class Resend
 
   async queueEmail(
     input: ResendSendEmailInput,
-    options: { idempotencyKey: string; senderName: string },
+    options: { idempotencyKey: string; senderName: string | null },
   ): Promise<void> {
     await this.#object.queueEmail(input, options);
   }

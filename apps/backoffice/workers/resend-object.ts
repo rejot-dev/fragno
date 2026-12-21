@@ -129,7 +129,7 @@ const prefixDevelopmentEmailSubject = <T extends { subject: string }>(
   };
 };
 
-/** The configured sender's address under the name of who sends: Leyway or a first-party app. */
+/** The configured sender's address under another name, e.g. a first-party app's. */
 function fromAs(senderName: string, defaultFrom: string): string {
   const address = /<([^<>]+)>\s*$/u.exec(defaultFrom)?.[1] ?? defaultFrom;
   // Quoted, the name cannot break out of the header; quotes and line breaks in it are dropped.
@@ -559,10 +559,10 @@ export class ResendObject implements ResendCommands, MailboxCommands {
     });
   }
 
-  /** Sends from the configured address under `senderName`, so no email shows the configured name. */
+  /** `senderName` sends from the configured address under that name instead of its own. */
   async queueEmail(
     input: ResendSendEmailInput,
-    options: { idempotencyKey: string; senderName: string },
+    options: { idempotencyKey: string; senderName: string | null },
   ): Promise<void> {
     const configured = this.#host.getConfigured();
     if (this.#runtimeServices.config.localEmailLog) {
@@ -578,7 +578,10 @@ export class ResendObject implements ResendCommands, MailboxCommands {
       throw new Error("Resend is not configured for email delivery.");
     }
     const { runtime: fragment, stored } = configured;
-    const email = { ...input, from: fromAs(options.senderName, stored.defaultFrom) };
+    const email =
+      options.senderName === null
+        ? input
+        : { ...input, from: fromAs(options.senderName, stored.defaultFrom) };
 
     try {
       await fragment.callServices(() =>
