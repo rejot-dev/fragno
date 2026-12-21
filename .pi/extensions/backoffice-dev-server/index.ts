@@ -9,7 +9,7 @@ const TMUX_SECTION = "tmux";
 const LEYWAY_MCP_SERVER = "leyway";
 // A separate name keeps prod connectable next to the dev server and its tools visibly prod's.
 const LEYWAY_PROD_MCP_SERVER = "leyway-prod";
-const LEYWAY_PROD_MCP_URL = "https://app.leyway.com/api/v0/mcp";
+const LEYWAY_PROD_MCP_URL = "https://mcp.leyway.com/mcp";
 // Dev server sign-in callbacks take 25173 and 25200–25999 (port + 20000), so this one is free.
 const LEYWAY_PROD_OAUTH_CALLBACK_PORT = 25_172;
 
