@@ -106,3 +106,33 @@ export function ModelAndEffort() {
     </Column>
   );
 }
+
+/** The model menu open, as the scope selector's menu, unfolding upward from its trigger. */
+export function ModelMenuOpen() {
+  return (
+    // Room above the composer, as the drawer leaves it, for the menu to unfold into.
+    <div className="flex min-h-[28rem] flex-col justify-end">
+      <ModelAndEffort />
+    </div>
+  );
+}
+
+ModelMenuOpen.play = ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  canvasElement.querySelector<HTMLButtonElement>("button[aria-label^='Model:']")?.click();
+};
+
+/** The send button's menu open, as the scope selector's menu, unfolding upward from its trigger. */
+export function ActionMenuOpen() {
+  return (
+    // Room above the composer, as the drawer leaves it, for the menu to unfold into.
+    <div className="flex min-h-[28rem] flex-col justify-end">
+      <Idle />
+    </div>
+  );
+}
+
+ActionMenuOpen.play = ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  canvasElement
+    .querySelector<HTMLButtonElement>("button[aria-label='Choose composer action']")
+    ?.click();
+};

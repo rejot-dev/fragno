@@ -259,7 +259,6 @@ function SampleComposerInput({ running }: { running: boolean }) {
               </ChatComposerButton>
               <ChatComposerActionMenu
                 label="Choose composer action"
-                heading="Composer action"
                 mode={action}
                 modes={COMPOSER_MODES}
                 onModeChange={setAction}

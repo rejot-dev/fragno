@@ -1,120 +1,124 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-import { Button } from "../controls/button";
-import { InlineAlert } from "../feedback/inline-alert";
-
-// Below this height, such as above an on-screen keyboard on a phone on its side, the prompt and the
-// action that sends it would not fit under the introduction.
-const COMPACT_HEIGHT_PX = 352;
+import { Icon } from "../icon";
+import { ChatColumn, ChatThread, ChatViewport, ChatViewportFooter } from "./chat-thread";
 
 /**
- * Introduces an agent before its first turn, centered over the prompt that starts it. Where the
- * panel is short, it shows only the prompt.
+ * Stands in for an agent's conversation before its first turn, laid out as the conversation it
+ * becomes: the agent introduces itself in the middle of the thread, and the composer waits where
+ * the conversation's does, so sending the first message moves nothing. Suggestions sit right above
+ * the composer, where the reader's eyes already are.
  */
 export function ChatStartPanel({
+  mark,
   title,
   description,
-  details,
-  children,
+  suggestions,
+  composer,
+  note,
+  alert,
 }: {
+  /** The agent's face or monogram. */
+  mark: ReactNode;
   title: string;
   description: string;
-  /** Facts that shape the conversation, such as the agent's permissions. */
-  details: ReactNode;
-  children: ReactNode;
+  /** A ChatStartSuggestions, or null. */
+  suggestions: ReactNode;
+  /** A ChatComposer that sends the first message. */
+  composer: ReactNode;
+  /** A note about the first turn under the composer, such as what the agent may change. */
+  note: string | null;
+  alert: string | null;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (panel === null) {
+  return (
+    <ChatThread>
+      <ChatViewport>
+        <ChatColumn>
+          <ChatStartIntro mark={mark} title={title} description={description} />
+          {suggestions}
+        </ChatColumn>
+        <ChatViewportFooter alert={alert}>
+          {composer}
+          {note === null ? null : (
+            <p className="mt-space-100 text-center text-[11px] text-[var(--bo-muted-2)] group-data-typing/drawer:hidden">
+              {note}
+            </p>
+          )}
+        </ChatViewportFooter>
+      </ChatViewport>
+    </ChatThread>
+  );
+}
+
+/**
+ * Holds what follows a cleared context, such as the agent introducing itself again, under the
+ * earlier messages. It fills what the composer leaves of the viewport, so the thread, kept at its
+ * bottom, shows only it, and the reader scrolls up to the earlier messages.
+ *
+ * Must be a child of the ChatColumn, which sits directly inside the ChatViewport, whose last child
+ * is the ChatViewportFooter.
+ */
+export function ChatClearedStart({ children }: { children: ReactNode }) {
+  const startRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const start = startRef.current;
+    const column = start?.parentElement;
+    const viewport = column?.parentElement;
+    const footer = viewport?.lastElementChild;
+    if (!start || !column || !viewport || !(footer instanceof HTMLElement)) {
       return undefined;
     }
-    const observer = new ResizeObserver(() => {
-      setCompact(panel.clientHeight < COMPACT_HEIGHT_PX);
-    });
-    observer.observe(panel);
+    const fill = () => {
+      const columnPadding = Number.parseFloat(getComputedStyle(column).paddingBottom);
+      start.style.minHeight = `${viewport.clientHeight - footer.offsetHeight - columnPadding}px`;
+    };
+    const observer = new ResizeObserver(fill);
+    observer.observe(viewport);
+    observer.observe(footer);
+    fill();
     return () => {
       observer.disconnect();
     };
   }, []);
-
   return (
-    <div
-      ref={panelRef}
-      data-compact={compact || undefined}
-      className="group/start backoffice-scroll h-full overflow-y-auto"
-    >
-      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-space-150 py-space-300 group-data-compact/start:py-space-100 group-data-side-drawer/drawer:max-w-5xl sm:px-space-300">
-        <div className="group-data-compact/start:hidden">
-          <h2 className="text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)] sm:text-2xl">
-            {title}
-          </h2>
-          <p className="mt-space-100 text-sm text-pretty text-[var(--bo-muted)]">{description}</p>
-          <div className="mt-space-100 mb-space-200">{details}</div>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/** A roomy labelled textarea for writing a first message, two lines in a compact start panel. */
-export function ChatPromptField({
-  id,
-  label,
-  ...props
-}: Omit<ComponentProps<"textarea">, "className" | "id"> & { id: string; label: string }) {
-  return (
-    <div className="bo-input">
-      <label
-        htmlFor={id}
-        className="block px-space-150 pt-space-100 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase group-data-compact/start:sr-only"
-      >
-        {label}
-      </label>
-      {/* The bottom scroll margin is room Safari keeps below the field when it scrolls it above the
-          keyboard, for the action that sends what is typed. */}
-      <textarea
-        id={id}
-        {...props}
-        className="block min-h-28 w-full resize-none scroll-mb-20 bg-transparent px-space-150 pt-space-100 pb-space-150 text-base leading-7 text-[var(--bo-fg)] outline-none group-data-compact/start:h-18 group-data-compact/start:min-h-0! group-data-compact/start:pb-space-100 placeholder:text-[var(--bo-muted-2)] sm:min-h-32"
-      />
+    <div ref={startRef} className="flex shrink-0 flex-col">
+      {children}
     </div>
   );
 }
 
 /**
- * A note about the first turn, such as who pays for it, beside the action that sends it, and above
- * it on narrow screens unless the start panel is compact.
+ * The agent introducing itself, centered in the space a ChatColumn leaves it: before the first
+ * turn, and again once its context is cleared.
  */
-export function ChatStartFooter({
-  note,
-  action,
-  alert,
+export function ChatStartIntro({
+  mark,
+  title,
+  description,
 }: {
-  note: string;
-  action: ReactNode;
-  alert: string | null;
+  /** The agent's face or monogram. */
+  mark: ReactNode;
+  title: string;
+  description: string;
 }) {
   return (
-    <>
-      <div className="mt-space-100 grid gap-x-gutter gap-y-space-100 group-data-compact/start:grid-cols-[minmax(0,1fr)_auto] group-data-compact/start:items-center sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <p className="text-xs text-[var(--bo-muted)]">{note}</p>
-        {action}
-      </div>
-      {alert === null ? null : (
-        <div className="mt-space-100">
-          <InlineAlert>{alert}</InlineAlert>
-        </div>
-      )}
-    </>
+    <div className="flex flex-1 flex-col items-center justify-center py-space-300 text-center">
+      {mark}
+      <h2 className="mt-space-200 text-xl font-semibold tracking-[-0.02em] text-balance text-[var(--bo-fg)]">
+        {title}
+      </h2>
+      <p className="mt-space-100 max-w-sm text-sm text-pretty text-[var(--bo-muted)]">
+        {description}
+      </p>
+    </div>
   );
 }
 
 /**
- * Questions a reader may start with; picking one writes it into the prompt, to send or change.
- * `disabled` while something else writes the prompt, such as dictation.
+ * Questions a reader may start with, one per row, centered and each as wide as the longest; picking
+ * one sends it. `disabled` while nothing can be sent, such as while a message sends or dictation
+ * writes the prompt. Hidden while the reader types in a side drawer, where the keyboard leaves no
+ * room for them.
  */
 export function ChatStartSuggestions({
   suggestions,
@@ -126,19 +130,27 @@ export function ChatStartSuggestions({
   disabled: boolean;
 }) {
   return (
-    <ul className="mt-space-150 flex flex-wrap gap-space-100" aria-label="Suggestions">
+    <ul
+      aria-label="Suggestions"
+      className="mx-auto flex w-fit max-w-full flex-col gap-space-100 group-data-typing/drawer:hidden"
+    >
       {suggestions.map((suggestion) => (
         <li key={suggestion}>
-          <Button
-            variant="ghost"
+          <button
+            type="button"
             disabled={disabled}
             onClick={() => {
               onPick(suggestion);
             }}
-            className="min-h-8 py-space-050 text-left text-xs font-normal text-[var(--bo-muted)] not-disabled:hover:text-[var(--bo-fg)]"
+            className="group/suggestion flex min-h-10 w-full cursor-pointer items-center justify-between gap-space-200 rounded-[6px] bg-[color-mix(in_srgb,var(--bo-fg)_4%,transparent)] py-space-100 pr-space-150 pl-space-200 text-left text-sm text-pretty text-[var(--bo-muted)] transition-[background-color,color,scale] duration-150 ease-out outline-none hover:not-disabled:bg-[color-mix(in_srgb,var(--bo-fg)_7%,transparent)] hover:not-disabled:text-[var(--bo-fg)] focus-visible:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {suggestion}
-          </Button>
+            <span className="min-w-0">{suggestion}</span>
+            {/* Picking sends at once, so the send arrow shows where the reader points. */}
+            <Icon
+              name="arrow-up"
+              className="size-3.5 shrink-0 translate-y-space-025 text-[var(--bo-accent-fg)] opacity-0 transition-[opacity,translate] duration-150 ease-out group-hover/suggestion:translate-y-0 group-hover/suggestion:opacity-100 group-focus-visible/suggestion:translate-y-0 group-focus-visible/suggestion:opacity-100"
+            />
+          </button>
         </li>
       ))}
     </ul>

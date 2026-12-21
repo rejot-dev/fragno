@@ -62,6 +62,7 @@ import {
   defaultAgentModelChoice,
   type AgentModelChoice,
 } from "./agent-model-menu";
+import { assistantStartIntro } from "./agent-start-intro";
 import {
   AgentSubagentsProvider,
   useAgentSubagentsState,
@@ -661,6 +662,11 @@ function AgentConversationThread({
         historyError={history.error ?? subagents.failure?.message ?? null}
         onLoadMoreHistory={history.loadMore}
         onRetryHistory={history.retry ?? subagents.failure?.retry ?? null}
+        start={
+          isPiAssistant(agent)
+            ? assistantStartIntro(agent.agentName, agent.description, personalScope)
+            : null
+        }
       />
     </AgentSubagentsProvider>
   );

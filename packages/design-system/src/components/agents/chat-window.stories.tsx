@@ -1,9 +1,22 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import { Button } from "../controls/button";
+import { AgentFace } from "../brand/agent-face";
 import { OperationNotice } from "../feedback/operation-notice";
 import { PaneMessage, PaneSpinner } from "../feedback/pane-message";
-import { ChatPromptField, ChatStartFooter, ChatStartPanel } from "./chat-start";
+import {
+  ChatComposer,
+  ChatComposerButton,
+  ChatComposerModel,
+  ChatComposerToolbar,
+  chatComposerInputClassName,
+} from "./chat-composer";
+import { ChatBoundaryDivider } from "./chat-divider";
+import {
+  ChatClearedStart,
+  ChatStartIntro,
+  ChatStartPanel,
+  ChatStartSuggestions,
+} from "./chat-start";
 import { SampleComposer, SampleConversation } from "./chat-story-support";
 import {
   ChatColumn,
@@ -123,6 +136,53 @@ export function Failed() {
   );
 }
 
+const START_SUGGESTIONS = [
+  "What can you do for me in Leyway?",
+  "Automate a task I do every week",
+  "Walk me through setting up my first workflow",
+];
+
+/** After the reader clears the context: the agent introduces itself again, as before its first turn. */
+export function Cleared() {
+  return (
+    <Frame>
+      <ChatThread>
+        <ChatViewport>
+          <ChatColumn>
+            <SampleConversation />
+            <ChatClearedStart>
+              <ChatBoundaryDivider>
+                Context cleared. Earlier messages are still visible but out of context for the
+                agent.
+              </ChatBoundaryDivider>
+              <ChatStartIntro
+                mark={<AgentFace size="peel" motion="lively" />}
+                title="Assistant"
+                description="General-purpose agent for everything you can use in Leyway."
+              />
+              <ChatStartSuggestions
+                suggestions={START_SUGGESTIONS}
+                disabled={false}
+                onPick={() => undefined}
+              />
+            </ChatClearedStart>
+            <ChatTurnSpacer />
+          </ChatColumn>
+          <ChatViewportFooter alert={null}>
+            <SampleComposer running={false} disabled={null} queue={[]} />
+          </ChatViewportFooter>
+        </ChatViewport>
+      </ChatThread>
+    </Frame>
+  );
+}
+
+// The thread keeps to its bottom, as a chat runtime does.
+Cleared.play = ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const viewport = canvasElement.querySelector(".overflow-y-auto");
+  viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "instant" });
+};
+
 export function Loading() {
   return (
     <Frame>
@@ -140,40 +200,50 @@ export function Unavailable() {
 }
 
 export function Start() {
+  const [prompt, setPrompt] = useState("");
   return (
     <Frame>
       <ChatStartPanel
-        title="Invoice Agent"
-        description="Chases unpaid invoices and drafts reminders for overdue customers."
-        details={
-          <p className="font-mono text-xs">
-            <span className="text-[var(--bo-muted-2)]">Permissions: </span>
-            <span className="text-[var(--bo-fg)]">invoices.read, email.draft</span>
-          </p>
+        mark={<AgentFace size="peel" motion="lively" />}
+        title="Assistant"
+        description="General-purpose agent for everything you can use in Leyway."
+        suggestions={
+          <ChatStartSuggestions
+            suggestions={START_SUGGESTIONS}
+            disabled={false}
+            onPick={setPrompt}
+          />
         }
-      >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-        >
-          <ChatPromptField
-            id="story-start-prompt"
-            label="Message"
-            rows={3}
-            placeholder="Message Invoice Agent"
-          />
-          <ChatStartFooter
-            note="Billing organization: Acme Bookkeeping"
-            action={
-              <Button type="submit" variant="solid">
-                Send
-              </Button>
-            }
-            alert={null}
-          />
-        </form>
-      </ChatStartPanel>
+        note={null}
+        alert={null}
+        composer={
+          <ChatComposer
+            disabled={false}
+            onSubmit={(event) => {
+              event.preventDefault();
+            }}
+          >
+            <textarea
+              aria-label="Message Assistant"
+              rows={1}
+              placeholder="Message Assistant"
+              value={prompt}
+              onChange={(event) => {
+                setPrompt(event.target.value);
+              }}
+              className={chatComposerInputClassName}
+            />
+            <ChatComposerToolbar
+              start={<ChatComposerModel>Claude Opus 5.5</ChatComposerModel>}
+              end={
+                <ChatComposerButton tone="accent" joined={false} type="submit">
+                  Send
+                </ChatComposerButton>
+              }
+            />
+          </ChatComposer>
+        }
+      />
     </Frame>
   );
 }

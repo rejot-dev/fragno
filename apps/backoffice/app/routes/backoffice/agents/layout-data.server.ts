@@ -1,4 +1,4 @@
-import { backofficeScopeRootOwner, backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
 import type { RouterContextProvider } from "react-router";
 
 import { backofficeContextScopeLabel } from "@/backoffice-runtime/context";
@@ -17,18 +17,9 @@ export async function loadPiLayoutData(request: Request, context: Readonly<Route
     execution.scope,
   );
 
-  const owner = backofficeScopeRootOwner(resolvedScope);
-  const usageLabel =
-    owner === null
-      ? "System work"
-      : owner.kind === "user"
-        ? "Personal usage"
-        : `Usage: ${owner.organization.name}`;
-
   return {
     resolvedScope,
     scopeLabel: backofficeContextScopeLabel(execution.scope),
-    usageLabel,
     availableModelOptions,
     dictationMountRoute: context.get(BackofficeWorkerContext).runtime.reson8Realtime
       ? `/api/reson8/${backofficeScopePathSegment(execution.scope)}`

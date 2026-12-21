@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button } from "../controls/button";
+import { AgentMonogram } from "./agent-monogram";
 import {
   ChatAttachmentDropZone,
   ChatComposerAttachButton,
@@ -19,7 +19,7 @@ import {
   chatComposerInputClassName,
 } from "./chat-composer";
 import { ChatAssistantMessage, ChatUserMessage } from "./chat-message";
-import { ChatPromptField, ChatStartFooter, ChatStartPanel } from "./chat-start";
+import { ChatStartPanel } from "./chat-start";
 import { SAMPLE_TIME } from "./chat-story-support";
 import {
   ChatColumn,
@@ -478,44 +478,38 @@ export function StartWithAttachments() {
     <div className="flex h-[38rem] flex-col overflow-hidden border border-[color:var(--bo-border)]">
       <ChatAttachmentDropZone disabled={false} onFiles={uploads.add}>
         <ChatStartPanel
+          mark={<AgentMonogram agentName="bookkeeper" displayName="Bookkeeper" size="header" />}
           title="Bookkeeper"
           description="Books receipts and invoices, and reconciles them against your ledger."
-          details={
-            <p className="font-mono text-xs">
-              <span className="text-[var(--bo-muted-2)]">Permissions: </span>
-              <span className="text-[var(--bo-fg)]">upload.read, models.extract, ledger.write</span>
-            </p>
-          }
-        >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-            }}
-          >
-            <ChatPromptField
-              id="story-start-attachments"
-              label="Message"
-              rows={3}
-              placeholder="Message Bookkeeper"
-              defaultValue="Book these for October."
-            />
-            <div className="mt-space-100">
+          suggestions={null}
+          note={null}
+          alert={null}
+          composer={
+            <ChatComposer
+              disabled={false}
+              onSubmit={(event) => {
+                event.preventDefault();
+              }}
+            >
               <ChatComposerAttachments attachments={uploads.items} />
-            </div>
-            <ChatStartFooter
-              note="Billing organization: Acme Bookkeeping"
-              action={
-                <div className="flex items-center justify-end gap-space-100">
-                  <ChatComposerAttachButton disabled={false} onFiles={uploads.add} />
-                  <Button type="submit" variant="solid">
+              <textarea
+                aria-label="Message Bookkeeper"
+                rows={1}
+                placeholder="Message Bookkeeper"
+                defaultValue="Book these for October."
+                className={chatComposerInputClassName}
+              />
+              <ChatComposerToolbar
+                start={<ChatComposerAttachButton disabled={false} onFiles={uploads.add} />}
+                end={
+                  <ChatComposerButton tone="accent" joined={false} type="submit">
                     Send
-                  </Button>
-                </div>
-              }
-              alert={null}
-            />
-          </form>
-        </ChatStartPanel>
+                  </ChatComposerButton>
+                }
+              />
+            </ChatComposer>
+          }
+        />
       </ChatAttachmentDropZone>
     </div>
   );

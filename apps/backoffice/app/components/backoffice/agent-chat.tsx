@@ -144,22 +144,19 @@ export function AgentChat({
     return (
       <>
         {header}
-        <div className="backoffice-scroll-invisible flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <AgentStartComposer
-            action={agentPath}
-            agentName={agent.agentName}
-            builtIn={agent.steward.kind === "backoffice"}
-            availableModelOptions={data.availableModelOptions}
-            description={agent.description}
-            permissions={agent.permissions}
-            usageLabel={data.usageLabel}
-            resolvedScope={resolvedScope}
-            personalScope={personalScope}
-            draft={draft}
-            onDraftChange={null}
-            onStarted={reload}
-          />
-        </div>
+        <AgentStartComposer
+          action={agentPath}
+          agentName={agent.agentName}
+          builtIn={agent.steward.kind === "backoffice"}
+          availableModelOptions={data.availableModelOptions}
+          description={agent.description}
+          permissions={agent.permissions}
+          resolvedScope={resolvedScope}
+          personalScope={personalScope}
+          draft={draft}
+          onDraftChange={null}
+          onStarted={reload}
+        />
       </>
     );
   }
