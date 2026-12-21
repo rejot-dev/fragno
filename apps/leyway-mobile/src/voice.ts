@@ -65,6 +65,9 @@ export function useDictation({
 } {
   const [state, setState] = useState<DictationState>("idle");
   const live = useRef<LiveDictation | null>(null);
+  // A start still waiting on the microphone's permission, the audio session, or a credential; a
+  // stop meanwhile cancels it, so the microphone does not open after the person stopped it.
+  const starting = useRef<{ cancelled: boolean } | null>(null);
 
   const { stream } = useAudioStream({
     sampleRate: requestedSampleRate,
@@ -92,24 +95,42 @@ export function useDictation({
       stream.stop();
       current.socket.close();
       setState("idle");
-      // Out of the recording session, so replies play from the speaker, not the earpiece.
-      void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      leaveRecordingSession();
     },
     [stream],
   );
 
   const start = useCallback(async () => {
-    if (live.current !== null) {
+    if (live.current !== null || starting.current !== null) {
       return;
     }
-    void Speech.stop();
-    const permission = await requestRecordingPermissionsAsync();
-    if (!permission.granted) {
-      throw new Error("Voice needs microphone access. Allow it for Leyway in Settings.");
+    const attempt = { cancelled: false };
+    starting.current = attempt;
+    let accessToken: string;
+    try {
+      void Speech.stop();
+      const permission = await requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        throw new Error("Voice needs microphone access. Allow it for Leyway in Settings.");
+      }
+      if (attempt.cancelled) {
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      accessToken = await session.accessToken();
+      if (attempt.cancelled) {
+        leaveRecordingSession();
+        return;
+      }
+      await stream.start();
+      if (attempt.cancelled) {
+        stream.stop();
+        leaveRecordingSession();
+        return;
+      }
+    } finally {
+      starting.current = null;
     }
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-    const accessToken = await session.accessToken();
-    await stream.start();
 
     const url = new URL(
       `/api/v0/scopes/${backofficeScopePathSegment(session.scope)}/reson8.realtime.stream`,
@@ -200,6 +221,9 @@ export function useDictation({
   const stop = useCallback(async () => {
     const current = live.current;
     if (current === null || current.stopping) {
+      if (starting.current !== null) {
+        starting.current.cancelled = true;
+      }
       return "";
     }
     current.stopping = true;
@@ -226,6 +250,11 @@ export function useDictation({
   }, [stream, onTranscript, onError, end]);
 
   return { state, start, stop };
+}
+
+/** Out of the recording session, so replies play from the speaker, not the earpiece. */
+function leaveRecordingSession(): void {
+  void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
 }
 
 /**

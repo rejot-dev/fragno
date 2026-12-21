@@ -154,6 +154,9 @@ function openSession(initial: StoredSession, initialOAuth: Credential | null): S
   let execution: Credential | null = null;
   // Refresh tokens rotate, so concurrent callers share one renewal instead of racing.
   let renewal: Promise<Credential> | null = null;
+  // Once signed out, a refresh still under way must not store its rotated token again, which would
+  // sign the person back in when the app next opens.
+  let signedOut = false;
   const scope: BackofficeUserContextScope = {
     kind: "user",
     userId: stored.userId,
@@ -175,6 +178,9 @@ function openSession(initial: StoredSession, initialOAuth: Credential | null): S
       throw new SignedOutError("Your sign-in ended. Sign in again.");
     }
     const token = tokenSchema.parse(await readOk(response));
+    if (signedOut) {
+      throw new SignedOutError("You signed out.");
+    }
     stored = { ...stored, refreshToken: requireRefreshToken(token, stored.refreshToken) };
     await SecureStore.setItemAsync(storedSessionKey, JSON.stringify(stored));
     oauth = credentialFromToken(token);
@@ -216,6 +222,9 @@ function openSession(initial: StoredSession, initialOAuth: Credential | null): S
       });
     },
     async signOut() {
+      signedOut = true;
+      // A renewal past that check stores its token first; the session is deleted after it.
+      await renewal?.catch(() => {});
       await SecureStore.deleteItemAsync(storedSessionKey);
     },
   };

@@ -7,7 +7,7 @@ import { backofficeUserIdCodec, encodeBackofficeScopeForPath } from "@leyway/api
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   ActionSheetIOS,
   Alert,
@@ -270,6 +270,11 @@ function ChatScreen({ session, onSignOut }: { session: Session; onSignOut: () =>
   const steering = useRef<Promise<void>[]>([]);
   // The photos the next message carries, which upload when it is sent.
   const [photos, setPhotos] = useState<Photo[]>([]);
+  // For a message that outlives the render that sent it, which sends the photos added meanwhile.
+  const photosRef = useRef(photos);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
   const [error, setError] = useState<string | null>(null);
   // The composer floats over the messages, so the list keeps its height clear below the newest.
   const [composerHeight, setComposerHeight] = useState(0);
@@ -390,11 +395,10 @@ function ChatScreen({ session, onSignOut }: { session: Session; onSignOut: () =>
   // In talk mode, a pause after speech sends what was heard. Each change to the draft is new
   // speech, which restarts the pause.
   const heardSomething = draft.trim() !== draftBeforeDictation.current.trim();
-  const finishTurn = useRef<() => Promise<void>>(async () => {});
-  finishTurn.current = async () => {
+  const finishTurn = useEffectEvent(async () => {
     if (pending !== null) {
       // Registered before anything waits, so the message under way waits for this steer too.
-      steering.current.push(steer());
+      steering.current.push(steer(photos));
       return;
     }
     const heard = await dictation.stop();
@@ -406,32 +410,46 @@ function ChatScreen({ session, onSignOut }: { session: Session; onSignOut: () =>
       await listen("");
       return;
     }
-    await ask(content, []);
-  };
+    await ask(content, photos);
+  });
 
   /** Sends what was heard while the assistant works into its turn, and listens on. */
-  async function steer() {
+  async function steer(carried: Photo[]) {
+    let content = "";
+    let accepted = false;
     try {
       const heard = await dictation.stop();
-      const content = joinSpeech([draftBeforeDictation.current, heard]);
+      content = joinSpeech([draftBeforeDictation.current, heard]);
       if (talkModeRef.current) {
         void listen("");
       }
       if (content.length === 0) {
         return;
       }
+      setPhotos((current) => current.filter((photo) => !carried.includes(photo)));
       setSteers((current) => [...current, content]);
-      await waitForPrompt(session, await submitPrompt(session, content, [], "steer"));
+      const requestId = await submitPrompt(session, content, carried, "steer");
+      accepted = true;
+      await waitForPrompt(session, requestId);
     } catch (cause) {
+      if (!accepted) {
+        giveBack(content, carried);
+      }
       handleError(cause);
     }
+  }
+
+  /** Puts a message that could not be sent back in the composer, to send again. */
+  function giveBack(text: string, carried: Photo[]) {
+    setDraft((current) => joinSpeech([text, current]));
+    setPhotos((current) => [...carried, ...current].slice(0, PI_AGENT_MAX_ATTACHMENTS));
   }
   useEffect(() => {
     if (!talkMode || dictation.state !== "listening" || !heardSomething) {
       return undefined;
     }
     const timer = setTimeout(() => {
-      void finishTurn.current();
+      void finishTurn();
     }, talkModeSilenceMs);
     return () => {
       clearTimeout(timer);
@@ -441,13 +459,16 @@ function ChatScreen({ session, onSignOut }: { session: Session; onSignOut: () =>
   async function ask(text: string, carried: Photo[]) {
     stopSpeaking();
     setDraft("");
-    setPhotos([]);
+    // Photos added while it was getting ready to send stay for the next message.
+    setPhotos((current) => current.filter((photo) => !carried.includes(photo)));
     setError(null);
     setPending({ text, photos: carried, after: messages?.at(-1)?.id ?? null });
     setSteers([]);
     steering.current = [];
+    let accepted = false;
     try {
       const requestId = await submitPrompt(session, text, carried, "followUp");
+      accepted = true;
       // In talk mode it listens while the assistant works, so what is said then steers the turn.
       if (talkModeRef.current) {
         void listen("");
@@ -466,7 +487,7 @@ function ChatScreen({ session, onSignOut }: { session: Session; onSignOut: () =>
       const conversation = await reload();
       if (unsent.length > 0) {
         // The person spoke on past the answer, so what they said is next, not reading it out.
-        await ask(unsent, []);
+        await ask(unsent, photosRef.current);
         return;
       }
       const answer = conversation.at(-1);
@@ -486,6 +507,9 @@ function ChatScreen({ session, onSignOut }: { session: Session; onSignOut: () =>
         listenAgain();
       }
     } catch (cause) {
+      if (!accepted) {
+        giveBack(text, carried);
+      }
       handleError(cause);
     } finally {
       setPending(null);
