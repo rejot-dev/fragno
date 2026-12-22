@@ -3014,18 +3014,19 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
             assertToolCalls: ["admin.marketplace.push-static"],
           }),
 
+          when.codemode.run({
+            scope: { kind: "system" },
+            label: "archive the bundled listing",
+            code: `async () => await admin.marketplaceArchive({ listingId: "system#telegram-test-command" })`,
+            assertToolCalls: ["admin.marketplace.archive"],
+          }),
+
           then.assert("an archived listing is not republished by a later request", async (ctx) => {
             const listingId = marketplaceListingId({
               ownerScope: { kind: "system" },
               slug: "telegram-test-command",
             });
             const marketplace = ctx.runtime.objects.marketplace.singleton();
-            const archived = await marketplace.commands.archiveListing({
-              owner: { scope: { kind: "system" }, publisherName: "Fragno" },
-              listingId,
-            });
-            assert(archived.ok);
-            expect(archived.value).toMatchObject({ archived: true });
 
             await expect(
               ctx.runtime.objects.automations

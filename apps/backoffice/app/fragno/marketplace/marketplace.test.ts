@@ -262,7 +262,9 @@ describe("marketplace fragment", async () => {
     ).resolves.toMatchObject({ published: false });
 
     await expect(
-      callServices(() => marketplace.services.archiveListing({ listingId, owner })),
+      callServices(() =>
+        marketplace.services.archiveListing({ listingId, ownerScope: owner.scope }),
+      ),
     ).resolves.toMatchObject({ archived: true });
     await expect(
       callServices(() => marketplace.services.getListingStorage({ listingId })),
@@ -545,7 +547,7 @@ describe("marketplace fragment", async () => {
       callServices(() =>
         marketplace.services.archiveListing({
           listingId: dailyOperationsListingId,
-          owner: acme,
+          ownerScope: acme.scope,
         }),
       ),
     ).resolves.toEqual({

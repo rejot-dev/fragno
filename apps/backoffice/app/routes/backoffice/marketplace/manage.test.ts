@@ -216,7 +216,7 @@ describe("marketplace listing management action", () => {
     assert(response instanceof Response);
     expect(archiveListingMock).toHaveBeenCalledWith({
       listingId,
-      owner,
+      ownerScope: owner.scope,
     });
     expect(addDraftVersionMock).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toContain("archived=1");

@@ -287,7 +287,7 @@ describe("Marketplace curation scenarios", () => {
             const archived = await ctx.runtime.objects.marketplace
               .singleton()
               .commands.archiveListing({
-                owner: { scope: { kind: "org", orgId: "org-1" }, publisherName: "Ada Labs" },
+                ownerScope: { kind: "org", orgId: "org-1" },
                 listingId: listingIdOf("payroll-sync"),
               });
             assert(archived.ok);

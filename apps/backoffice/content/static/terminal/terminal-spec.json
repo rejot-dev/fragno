@@ -2213,6 +2213,37 @@
     ]
   },
   {
+    "command": "admin.marketplace.archive",
+    "summary": "admin.marketplace.archive removes a listing System owns from the public Marketplace, from System context.",
+    "options": [
+      {
+        "name": "listing-id",
+        "required": true,
+        "valueRequired": true,
+        "description": "System-owned Marketplace listing ID, system#<slug>."
+      },
+      {
+        "name": "help",
+        "description": "Show this help text",
+        "valueRequired": false,
+        "valueName": ""
+      },
+      {
+        "name": "print",
+        "description": "Extract a nested JSON field (kebab-case path) from command result",
+        "valueRequired": true,
+        "valueName": "selector",
+        "required": false
+      },
+      {
+        "name": "format",
+        "description": "Output format: text (default) or json",
+        "valueRequired": true,
+        "valueName": "format"
+      }
+    ]
+  },
+  {
     "command": "admin.marketplace.publish-app-package",
     "summary": "admin.marketplace.publish-app-package publishes a release into an app's Marketplace (System administrators only).",
     "options": [

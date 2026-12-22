@@ -11,6 +11,7 @@ import {
   type MarketplaceListingMedia,
   type MarketplaceListingPageInput,
   type MarketplaceOwner,
+  type MarketplaceOwnerScope,
   type MarketplacePublishedListingInput,
   type MarketplaceScope,
 } from "@leyway/api/v0/marketplace";
@@ -251,10 +252,10 @@ function planMarketplacePackagePublication(
 
 const assertOwnerOwnsListing = (
   owners: readonly { ownerKey: string }[],
-  owner: MarketplaceOwner,
+  ownerScope: MarketplaceOwnerScope,
   slug: string,
 ) => {
-  if (!owners.some((candidate) => candidate.ownerKey === marketplaceOwnerKey(owner.scope))) {
+  if (!owners.some((candidate) => candidate.ownerKey === marketplaceOwnerKey(ownerScope))) {
     throw new MarketplaceOwnerConflictError(slug);
   }
 };
@@ -960,7 +961,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
           )
           .mutate(({ uow, retrieveResult: [existingListing, existingVersion, owners] }) => {
             if (existingListing) {
-              assertOwnerOwnsListing(owners, input.owner, input.slug);
+              assertOwnerOwnsListing(owners, input.owner.scope, input.slug);
               if (existingVersion) {
                 return {
                   listingId,
@@ -1040,7 +1041,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
             if (!listing) {
               throw new MarketplaceListingNotFoundError(slug);
             }
-            assertOwnerOwnsListing(owners, input.owner, slug);
+            assertOwnerOwnsListing(owners, input.owner.scope, slug);
 
             if (existingVersion) {
               return {
@@ -1099,7 +1100,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
             if (!listing) {
               throw new MarketplaceListingNotFoundError(slug);
             }
-            assertOwnerOwnsListing(owners, input.owner, slug);
+            assertOwnerOwnsListing(owners, input.owner.scope, slug);
 
             const { category, ...metadata } = input.metadata;
             const now = uow.now();
@@ -1151,7 +1152,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
             if (!listing) {
               throw new MarketplaceListingNotFoundError(slug);
             }
-            assertOwnerOwnsListing(owners, input.owner, slug);
+            assertOwnerOwnsListing(owners, input.owner.scope, slug);
             if (!version) {
               throw new MarketplaceVersionNotFoundError(slug, input.version);
             }
@@ -1287,7 +1288,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
                 throw new MarketplaceListingArchivedError(slug);
               }
               if (listing) {
-                assertOwnerOwnsListing(owners, intent.owner, slug);
+                assertOwnerOwnsListing(owners, intent.owner.scope, slug);
               }
               const currentPublish = version?.publish;
               if (version && currentPublish?.workflowInstanceId === workflowInstanceId) {
@@ -1439,7 +1440,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
             if (listing.status === "archived") {
               throw new MarketplaceListingArchivedError(slug);
             }
-            assertOwnerOwnsListing(owners, intent.owner, slug);
+            assertOwnerOwnsListing(owners, intent.owner.scope, slug);
             const now = uow.now();
             const { category, ...metadata } = intent.metadata;
             const isLatest =
@@ -1497,7 +1498,7 @@ export const marketplaceFragmentDefinition = defineFragment<MarketplaceFragmentC
             if (!listing) {
               throw new MarketplaceListingNotFoundError(slug);
             }
-            assertOwnerOwnsListing(owners, input.owner, slug);
+            assertOwnerOwnsListing(owners, input.ownerScope, slug);
             if (listing.status === "archived") {
               return {
                 listingId: input.listingId,

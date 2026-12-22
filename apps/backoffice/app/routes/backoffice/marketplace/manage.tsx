@@ -237,7 +237,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (intent === "archive") {
     const operation = await marketplace.archiveListing({
       listingId,
-      owner,
+      ownerScope: owner.scope,
     });
     if (!operation.ok) {
       return { ok: false, message: operation.error.message } satisfies ManageActionData;
