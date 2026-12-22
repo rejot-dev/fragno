@@ -118,7 +118,7 @@ describe("Marketplace Durable Object", () => {
 
     await marketplace.commands.archiveListing({
       listingId,
-      owner: draftInput.owner,
+      ownerScope: draftInput.owner.scope,
     });
     await expect(marketplace.commands.getPublishedListing({ listingId })).resolves.toBeNull();
   });

@@ -249,6 +249,11 @@ type AdminCodemodeProvider = {
     input: AdminMarketplacePushStaticInput,
   ): Promise<AdminMarketplacePushStaticOutput>;
   /**
+   * Archive a listing System owns, system#<slug>, from System context: it leaves the public Marketplace, and its feature entry turns hidden. Installed copies keep working. Archiving an archived listing succeeds with archived false. Static publication fails while the bundle holds an archived listing's entry.
+   * Requires `internal.manage`.
+   */
+  marketplaceArchive(input: AdminMarketplaceArchiveInput): Promise<AdminMarketplaceArchiveOutput>;
+  /**
    * Publish a release into a registered app's Marketplace, which only the app's installations install from (packages.install with app visibility). The app owns the listing, app:<slug>#<package slug>. Versions are immutable: publishing a published version again with the same files changes nothing, and with other files fails. Publishing is durable; installs of a requested release fail until it is published.
    * Requires `admin.apps.manage`.
    */
@@ -1209,6 +1214,14 @@ type AdminMarketplacePushStaticOutput = {
         };
       }
   )[];
+};
+type AdminMarketplaceArchiveInput = {
+  listingId: string;
+};
+type AdminMarketplaceArchiveOutput = {
+  listingId: string;
+  slug: string;
+  archived: boolean;
 };
 type AdminMarketplacePublishAppPackageInput = {
   /** The package; its listing ID is app:<app slug>#<slug>. */

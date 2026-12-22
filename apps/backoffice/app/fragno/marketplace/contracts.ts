@@ -216,7 +216,7 @@ export const marketplaceAppPackagePublishResultSchema = appPackagePublishResultS
 export type MarketplaceAppPackagePublishResult = AppPackagePublishResult;
 
 export const marketplaceArchiveListingInputSchema = z.object({
-  owner: marketplaceOwnerSchema,
+  ownerScope: marketplaceOwnerScopeSchema,
   listingId: marketplaceListingIdSchema,
 });
 
@@ -325,6 +325,11 @@ export const marketplaceArchiveResultSchema = z.object({
 });
 
 export type MarketplaceArchiveResult = z.infer<typeof marketplaceArchiveResultSchema>;
+
+/** System administrators' request to archive a listing System owns. */
+export const marketplaceArchiveInputSchema = z.strictObject({
+  listingId: marketplaceListingIdSchema,
+});
 
 /** Featured listings carry the curator's note for the browsing surfaces. */
 export type MarketplaceFeaturedListing = {

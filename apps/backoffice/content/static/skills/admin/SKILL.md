@@ -126,6 +126,12 @@ Bundled seeding skips published versions unless forced, submits backfills throug
 override, and never regresses the latest version. Its shared listing-root documents are initialized
 separately; they are not part of release replacement.
 
+`admin.marketplaceArchive` archives a listing System owns, `system#<slug>`, from System context: it
+leaves the public Marketplace, its feature entry turns hidden, and installed copies keep working.
+Bundled seeding fails for every entry while the bundle still holds an archived listing's entry, so
+archive a bundled listing only once the deployment no longer bundles it. Organizations archive their
+own listings from the listing's manage page.
+
 `admin.marketplacePublishAppPackage` publishes a release from its files into a registered app's own
 Marketplace, which only that app's installations install from (`packages.install` with
 `visibility: "app"`). The app owns the listing, `app:<app slug>#<slug>`, and only the app uninstalls

@@ -36,8 +36,10 @@ import { publishAppPackage } from "@/fragno/marketplace/app-package-publishing";
 import type {
   MarketplaceAppPackagePublishInput,
   MarketplaceAppPackagePublishResult,
+  MarketplaceArchiveResult,
   MarketplaceOperationResult,
   MarketplaceStaticPublicationResult,
+  marketplaceArchiveInputSchema,
   marketplaceFeatureInputSchema,
   marketplaceUnfeatureInputSchema,
   marketplaceUnfeatureResultSchema,
@@ -65,6 +67,9 @@ export type MarketplaceRuntime = {
   ): Promise<z.output<typeof marketplaceUnfeatureResultSchema>>;
   featured(): Promise<z.output<typeof marketplaceFeaturedResultSchema>>;
   pushStaticEntries(input: { force?: boolean }): Promise<MarketplaceStaticPublicationResult>;
+  archiveSystemListing(
+    input: z.output<typeof marketplaceArchiveInputSchema>,
+  ): Promise<MarketplaceArchiveResult>;
   publishAppPackage(
     input: MarketplaceAppPackagePublishInput,
   ): Promise<MarketplaceAppPackagePublishResult>;
@@ -248,6 +253,13 @@ export function createMarketplaceRuntime({
       return await objects.automations
         .singleton()
         .commands.requestStaticMarketplacePublications(input);
+    },
+    async archiveSystemListing({ listingId }) {
+      return marketplaceOperationValue(
+        await objects.marketplace
+          .singleton()
+          .commands.archiveListing({ ownerScope: { kind: "system" }, listingId }),
+      );
     },
     async publishAppPackage({ appId, ...release }) {
       const app = await objects.apps.singleton().commands.getApp({ appId });

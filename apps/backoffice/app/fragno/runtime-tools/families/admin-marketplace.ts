@@ -5,6 +5,8 @@ import { z } from "zod";
 import {
   marketplaceAppPackagePublishInputSchema,
   marketplaceAppPackagePublishResultSchema,
+  marketplaceArchiveInputSchema,
+  marketplaceArchiveResultSchema,
   marketplaceFeatureInputSchema,
   marketplaceStaticPublicationResultSchema,
   marketplaceUnfeatureInputSchema,
@@ -220,6 +222,52 @@ const pushStaticTool = defineBackofficeRuntimeTool({
   },
 });
 
+const archiveTool = defineBackofficeRuntimeTool({
+  id: "admin.marketplace.archive",
+  namespace: "admin",
+  name: "marketplaceArchive",
+  activity: { label: "Archive listing", target: (input) => input.listingId },
+  description:
+    "Archive a listing System owns, system#<slug>, from System context: it leaves the public Marketplace, and its feature entry turns hidden. Installed copies keep working. Archiving an archived listing succeeds with archived false. Static publication fails while the bundle holds an archived listing's entry.",
+  requiredPermissions: [BACKOFFICE_PERMISSION.internal.manage],
+  inputSchema: marketplaceArchiveInputSchema,
+  outputSchema: marketplaceArchiveResultSchema,
+  execute: async (input, context: AdminMarketplaceToolContext) => {
+    if (context.execution.scope.kind !== "system") {
+      throw new Error("Archiving a System listing requires System context.");
+    }
+    return await getMarketplaceRuntime(context).archiveSystemListing(input);
+  },
+  adapters: {
+    bash: {
+      command: "admin.marketplace.archive",
+      help: {
+        summary:
+          "admin.marketplace.archive removes a listing System owns from the public Marketplace, from System context.",
+        options: [
+          {
+            name: "listing-id",
+            required: true,
+            valueRequired: true,
+            description: "System-owned Marketplace listing ID, system#<slug>.",
+          },
+        ],
+        examples: ["admin.marketplace.archive --listing-id 'system#telegram-test-command'"],
+      },
+      parse: defineCliArgsParser<z.input<typeof marketplaceArchiveInputSchema>>(
+        "admin.marketplace.archive",
+        { listingId: { required: true } },
+      ),
+      format: (result, options) =>
+        options.format === "json" || options.print
+          ? { data: result }
+          : {
+              stdout: `${result.archived ? "archived" : "already archived"}\t${result.listingId}\n`,
+            },
+    },
+  },
+});
+
 const publishAppPackageTool = defineBackofficeRuntimeTool({
   id: "admin.marketplace.publish-app-package",
   namespace: "admin",
@@ -301,7 +349,7 @@ export const adminMarketplaceCurationToolFamily = defineBackofficeRuntimeToolFam
 
 export const adminMarketplacePublicationToolFamily = defineBackofficeRuntimeToolFamily({
   namespace: "admin",
-  tools: [pushStaticTool, publishAppPackageTool],
+  tools: [pushStaticTool, archiveTool, publishAppPackageTool],
   isAvailable: (context: AdminMarketplaceToolContext) =>
     context.execution.scope.kind === "system" && !!context.runtimes.marketplace,
 });
