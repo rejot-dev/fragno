@@ -57,10 +57,12 @@ conversation's model.
 
 Claude runs on Amazon Bedrock, on Leyway's AWS account, with the access key of the `leyway-bedrock`
 IAM user that [leyway-infra](https://github.com/rejot-dev/leyway-infra) manages
-(`BEDROCK_AWS_ACCESS_KEY_ID` and `BEDROCK_AWS_SECRET_ACCESS_KEY`). Agents name a Claude model
-without a region, such as `amazon-bedrock/anthropic.claude-opus-5-5`. When the agent object opens,
-`piAgentModels` runs those models through the inference profile of the scope's jurisdiction, where
-the object itself is kept: `eu.` from eu-central-1, `us.` from us-east-1, and `global.`, which
+(`BEDROCK_AWS_ACCESS_KEY_ID` and `BEDROCK_AWS_SECRET_ACCESS_KEY`). The dev server serves its Worker
+the current credentials of the AWS CLI's `rejot` profile when `.dev.vars` sets none
+(`BEDROCK_AWS_CREDENTIALS_URL`): sign in with `aws login --profile rejot`. Agents name a Claude
+model without a region, such as `amazon-bedrock/anthropic.claude-opus-5-5`. When the agent object
+opens, `piAgentModels` runs those models through the inference profile of the scope's jurisdiction,
+where the object itself is kept: `eu.` from eu-central-1, `us.` from us-east-1, and `global.`, which
 routes anywhere and costs less, for a scope without one. Billing prices a turn at the profile it ran
 on. Only Bedrock follows the jurisdiction; the other providers run where they run (LW-114).
 

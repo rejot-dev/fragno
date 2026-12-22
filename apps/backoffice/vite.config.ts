@@ -1,3 +1,5 @@
+import { execFile, execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -260,6 +262,57 @@ function previewServerUrlShortcutPlugin(): Plugin {
   };
 }
 
+// The AWS CLI profile signed in to Leyway's AWS account, where Bedrock runs Claude.
+const LEYWAY_AWS_PROFILE = "rejot";
+// Only the dev server's own Worker is told this path, so nothing else reads the credentials.
+const awsCliCredentialsPath = `/__aws-cli-credentials/${randomUUID()}`;
+
+function hasLeywayAwsProfile(): boolean {
+  try {
+    return execFileSync("aws", ["configure", "list-profiles"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .split("\n")
+      .includes(LEYWAY_AWS_PROFILE);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Serves the Leyway profile's current credentials to the dev server's Worker, which cannot run the
+ * AWS CLI itself. A profile signed in with `aws login` has credentials that last minutes and that
+ * the CLI renews as it exports them, so the Worker asks before each Bedrock call. A signed-out
+ * profile answers 503, and Claude is unavailable until `aws login --profile rejot`.
+ */
+function awsCliCredentialsPlugin(): Plugin {
+  return {
+    name: "aws-cli-credentials",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(awsCliCredentialsPath, (_request, response) => {
+        execFile(
+          "aws",
+          [
+            "configure",
+            "export-credentials",
+            "--profile",
+            LEYWAY_AWS_PROFILE,
+            "--format",
+            "process",
+          ],
+          (error, credentials) => {
+            response.statusCode = error ? 503 : 200;
+            response.setHeader("Content-Type", "application/json");
+            response.end(error ? "{}" : credentials);
+          },
+        );
+      });
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const isDevServer = command === "serve";
   // Only serving needs a port; builds must not depend on running inside a git checkout.
@@ -297,14 +350,27 @@ export default defineConfig(({ command }) => {
     // Pi reads the model-provider secrets `.dev.vars` sets, as scripts/run-vite-preview.mjs
     // gives them to preview.
     if (isDevServer) {
-      workerConfig.secrets = {
-        ...workerConfig.secrets,
-        required: withLocalModelSecrets(workerConfig.secrets?.required ?? [], localDevVarsPath),
-      };
+      const required = withLocalModelSecrets(
+        workerConfig.secrets?.required ?? [],
+        localDevVarsPath,
+      );
+      workerConfig.secrets = { ...workerConfig.secrets, required };
+      // Claude runs on Bedrock with the AWS CLI's credentials unless `.dev.vars` sets a key.
+      if (!required.includes("BEDROCK_AWS_ACCESS_KEY_ID") && hasLeywayAwsProfile()) {
+        workerConfig.vars.BEDROCK_AWS_CREDENTIALS_URL = `http://127.0.0.1:${port}${awsCliCredentialsPath}`;
+      }
     }
   };
+  // The dev server pre-bundles dependencies without the plugins below, so the AWS SDK's clients
+  // would get Node's config there, beside the browser build of the packages it calls.
+  const awsSdkFetchRuntimeConfig = {
+    optimizeDeps: { rolldownOptions: { plugins: [awsSdkFetchRuntimeConfigPlugin()] } },
+  };
   const environments: Record<string, EnvironmentOptions> = isDevServer
-    ? { ssr: { dev: { preTransformRequests: true } } }
+    ? {
+        ssr: { dev: { preTransformRequests: true }, ...awsSdkFetchRuntimeConfig },
+        rejot_backoffice: awsSdkFetchRuntimeConfig,
+      }
     : {
         // Worker builds emit source maps, which the Cloudflare plugin uploads with each Worker so
         // its logs and exceptions show source stacks. The client build keeps none: its maps would
@@ -340,6 +406,8 @@ export default defineConfig(({ command }) => {
       },
     },
     plugins: [
+      // Before the Cloudflare plugin, which hands every other request to the Worker.
+      awsCliCredentialsPlugin(),
       localR2PublicOriginPlugin(),
       cloudflare({
         configPath: "./wrangler.web.jsonc",
