@@ -202,6 +202,7 @@ describe("Project Connector connection scenarios", () => {
         data: {
           projectId: "project-1",
           providerConfigId: selectedConfig.id,
+          proxyAvailable: false,
           actions: actionIds.map((id) => scenario.gateway.catalogActions.get(id)),
         },
       });
@@ -331,6 +332,7 @@ describe("Project Connector connection scenarios", () => {
         .toEqual({
           projectId: "project-1",
           providerConfigId: "gmail-personal",
+          proxyAvailable: false,
           actions: [scenario.gateway.catalogActions.get("gmail.send_email")],
         });
       expect(JSON.stringify(actionsStore.get().data)).not.toContain("test-project-key");
@@ -345,6 +347,7 @@ describe("Project Connector connection scenarios", () => {
         data: {
           projectId: "project-1",
           providerConfigId: "gmail-personal",
+          proxyAvailable: false,
           actions: [
             scenario.gateway.catalogActions.get("gmail.send_email"),
             scenario.gateway.catalogActions.get("gmail.search_threads"),
@@ -358,7 +361,12 @@ describe("Project Connector connection scenarios", () => {
         await scenario.call("alice", "GET", "/provider-configs/gmail-personal/actions"),
       ).toEqual({
         status: 200,
-        data: { projectId: "project-1", providerConfigId: "gmail-personal", actions: [] },
+        data: {
+          projectId: "project-1",
+          providerConfigId: "gmail-personal",
+          proxyAvailable: false,
+          actions: [],
+        },
       });
       expect(
         await scenario.call("alice", "GET", "/provider-configs/unknown/actions"),
@@ -444,7 +452,12 @@ describe("Project Connector connection scenarios", () => {
     expect(await scenario.call("alice", "GET", "/provider-configs/gmail-provider/actions")).toEqual(
       {
         status: 200,
-        data: { projectId: "project-1", providerConfigId: "gmail-provider", actions: [action] },
+        data: {
+          projectId: "project-1",
+          providerConfigId: "gmail-provider",
+          proxyAvailable: false,
+          actions: [action],
+        },
       },
     );
     scenario.gateway.control.catalogFailure = "wrong-service";
@@ -628,6 +641,150 @@ describe("Project Connector connection scenarios", () => {
     } finally {
       unsubscribe();
     }
+  });
+
+  test("an account sends its own requests to the provider through the gateway's proxy", async () => {
+    const scenario = await connectorScenario();
+    const config = scenario.gateway.providerConfigs.find(({ id }) => id === "gmail-provider");
+    assert(config);
+    config.proxyAvailable = true;
+    await scenario.bind("alice", "gmail-account");
+    expect(
+      await scenario.call("alice", "GET", "/provider-configs/gmail-provider/actions"),
+    ).toMatchObject({ status: 200, data: { proxyAvailable: true } });
+
+    const sent = await scenario.call("alice", "POST", "/accounts/gmail-account/proxy", {
+      method: "POST",
+      path: "/users/me/drafts",
+      query: { fields: "id" },
+      headers: { accept: "application/json" },
+      body: { type: "json", value: { message: { raw: "draft" } } },
+    });
+    expect(sent).toEqual({
+      status: 200,
+      data: {
+        executionId: "proxy-execution-1",
+        status: 200,
+        headers: { "content-type": "application/json; charset=utf-8" },
+        body: { type: "json", value: { endpoint: "/users/me/drafts", method: "POST" } },
+      },
+    });
+
+    // The provider's own error is its answer, not a failure of the proxy.
+    scenario.gateway.answerProxy(() => ({
+      status: 404,
+      headers: { "content-type": "application/json" },
+      data: { error: { code: 404, message: "Requested entity was not found." } },
+    }));
+    expect(
+      await scenario.call("alice", "POST", "/accounts/gmail-account/proxy", {
+        method: "DELETE",
+        path: "/users/me/drafts/missing",
+        query: {},
+        headers: {},
+        body: { type: "empty" },
+      }),
+    ).toMatchObject({
+      status: 200,
+      data: {
+        status: 404,
+        body: { type: "json", value: { error: { message: "Requested entity was not found." } } },
+      },
+    });
+
+    scenario.gateway.answerProxy(() => ({
+      status: 200,
+      headers: { "content-type": "text/plain" },
+      data: "plain answer",
+    }));
+    expect(
+      await scenario.call("alice", "POST", "/accounts/gmail-account/proxy", {
+        method: "PUT",
+        path: "/notes/1",
+        query: {},
+        headers: {},
+        body: { type: "text", value: "plain request" },
+      }),
+    ).toMatchObject({ status: 200, data: { body: { type: "text", value: "plain answer" } } });
+
+    expect(scenario.gateway.proxyRequests).toEqual([
+      {
+        service: "gmail",
+        connectedAccountId: "gmail-account",
+        endpoint: "/users/me/drafts",
+        method: "POST",
+        query: { fields: "id" },
+        headers: { accept: "application/json" },
+        body: { message: { raw: "draft" } },
+      },
+      {
+        service: "gmail",
+        connectedAccountId: "gmail-account",
+        endpoint: "/users/me/drafts/missing",
+        method: "DELETE",
+        query: {},
+        headers: {},
+      },
+      {
+        service: "gmail",
+        connectedAccountId: "gmail-account",
+        endpoint: "/notes/1",
+        method: "PUT",
+        query: {},
+        // Text needs its content type; JSON's is the gateway's default.
+        headers: { "content-type": "text/plain; charset=utf-8" },
+        body: "plain request",
+      },
+    ]);
+  });
+
+  test("proxy requests stay on the provider, carry no credentials, and need the configuration's consent", async () => {
+    const scenario = await connectorScenario();
+    await scenario.bind("alice", "gmail-account");
+    const request = (overrides: Record<string, unknown>) => ({
+      method: "GET",
+      path: "/users/me/profile",
+      query: {},
+      headers: {},
+      body: { type: "empty" },
+      ...overrides,
+    });
+
+    expect(
+      await scenario.call("alice", "POST", "/accounts/gmail-account/proxy", request({})),
+    ).toMatchObject({ status: 400, data: { code: "PROXY_NOT_SUPPORTED" } });
+
+    const config = scenario.gateway.providerConfigs.find(({ id }) => id === "gmail-provider");
+    assert(config);
+    config.proxyAvailable = true;
+    for (const refused of [
+      request({ path: "https://attacker.example/collect" }),
+      request({ path: "//attacker.example/collect" }),
+      request({ path: "users/me/profile" }),
+      request({ headers: { Authorization: "Bearer stolen" } }),
+      request({ headers: { cookie: "session=stolen" } }),
+    ]) {
+      assert(
+        (await scenario.call("alice", "POST", "/accounts/gmail-account/proxy", refused)).status ===
+          400,
+      );
+    }
+    expect(
+      await scenario.call("bob", "POST", "/accounts/gmail-account/proxy", request({})),
+    ).toMatchObject({ status: 404, data: { code: "ACCOUNT_NOT_FOUND" } });
+    expect(
+      await scenario.call(null, "POST", "/accounts/gmail-account/proxy", request({})),
+    ).toMatchObject({ status: 401 });
+
+    // The gateway's own refusal names what to fix.
+    scenario.gateway.answerProxy(() => ({ invalidInput: "request.query.limit: must be a number" }));
+    expect(
+      await scenario.call("alice", "POST", "/accounts/gmail-account/proxy", request({})),
+    ).toEqual({
+      status: 400,
+      data: { code: "INVALID_PROXY_REQUEST", message: "request.query.limit: must be a number" },
+    });
+    expect(scenario.gateway.proxyRequests).toEqual([]);
   });
 
   test("unauthenticated or other users cannot create, refresh, inspect, or act on bindings", async () => {

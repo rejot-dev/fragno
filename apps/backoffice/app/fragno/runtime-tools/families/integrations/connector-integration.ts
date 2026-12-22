@@ -1,6 +1,8 @@
+import { apiRequestInputSchema, apiRequestOutputSchema } from "@fragno-dev/api-fragment/types";
 import { createRouteCaller } from "@fragno-dev/core/api";
 import {
   projectConnectorNamedConnectionSchema,
+  projectConnectorProxyRequestSchema,
   type ProjectConnectorConnectionState,
   type projectConnectorAccountSchema,
   type projectConnectorConnectionSchema,
@@ -40,7 +42,12 @@ import {
 } from "./connector-connection-id";
 import type { IntegrationSetupOperation } from "./integration-contracts";
 import { connectionStateOfInspection } from "./integration-events";
-import type { IntegrationContext, IntegrationImplementation } from "./integration-implementation";
+import {
+  checkedIntegrationActionDefinition,
+  type IntegrationActionImplementation,
+  type IntegrationContext,
+  type IntegrationImplementation,
+} from "./integration-implementation";
 
 type ConnectorRuntime = Pick<BackofficeRuntimeServices, "objects" | "config">;
 type ConnectorAccount = z.output<typeof projectConnectorAccountSchema>;
@@ -68,6 +75,21 @@ const connectorSetupInputSchema = z.strictObject({
     ),
 });
 const connectorProfileCheck = { id: "account.profile", label: "Read provider profile" };
+// The API source's request, so agents write every custom HTTP call the same way. The gateway sets
+// the time a request may take, and forwards only JSON values.
+const connectorRequestInputSchema = z.strictObject({
+  ...apiRequestInputSchema.omit({ timeoutMs: true }).shape,
+  body: projectConnectorProxyRequestSchema.shape.body,
+});
+const connectorRequestActionId = "request";
+const connectorRequestActionDefinition = checkedIntegrationActionDefinition({
+  id: connectorRequestActionId,
+  label: "Send HTTP request",
+  description:
+    "Send one HTTP request to the provider's own API as the connected account, for what its other actions do not cover. The path is relative to the provider's API base URL, such as /me/messages for Outlook on Microsoft Graph; the gateway adds the account's credentials, so send no Authorization header. Upstream errors are returned in the result envelope. JSON and text answers only.",
+  input: connectorRequestInputSchema,
+  output: apiRequestOutputSchema,
+});
 
 function inspectConnectorAccount(account: ConnectorAccount | null): IntegrationInspection {
   return {
@@ -711,6 +733,37 @@ export function createConnectorIntegration({
         }
         return jsonValueSchema.parse(result.data.output);
       }
+      async function sendRequest(input: JsonValue): Promise<JsonValue> {
+        if (!account) {
+          throw new Error(
+            "Connector integration requires a confirmed account before action execution.",
+          );
+        }
+        const { query, headers, ...request } = connectorRequestInputSchema.parse(input);
+        const result = await access.invoke(
+          BACKOFFICE_PERMISSION.integrations.execute,
+          { accountId: account.id, actionId: connectorRequestActionId },
+          () =>
+            access.callRoute("POST", "/accounts/:accountId/proxy", {
+              pathParams: { accountId: account.id },
+              body: { ...request, query: query ?? {}, headers: headers ?? {} },
+            }),
+        );
+        if (result.type !== "json" || !isSuccessStatus(result.status)) {
+          return access.fail(result);
+        }
+        const { status, headers: responseHeaders, body } = result.data;
+        // The gateway reports no status text.
+        const response = { status, statusText: "", headers: responseHeaders, body };
+        const ok = status >= 200 && status < 300;
+        return jsonValueSchema.parse(
+          apiRequestOutputSchema.parse(
+            ok
+              ? { ok, response, error: null }
+              : { ok, response, error: { code: "HTTP_ERROR", message: `HTTP ${status}` } },
+          ),
+        );
+      }
       return {
         identity: {
           connectionId: encodeConnectorConnectionId(address),
@@ -737,7 +790,8 @@ export function createConnectorIntegration({
         async settings() {
           return null;
         },
-        execute: ({ actionId, input }) => runAction(actionId, input),
+        execute: ({ actionId, input }) =>
+          actionId === connectorRequestActionId ? sendRequest(input) : runAction(actionId, input),
         async actions() {
           const response = await access.invoke(
             BACKOFFICE_PERMISSION.connections.read,
@@ -759,24 +813,33 @@ export function createConnectorIntegration({
               "Connector integration action discovery does not match the selected source connection.",
             );
           }
-          return response.data.actions.map((action) => {
-            // The native execution route accepts objects; publishing a scalar contract would promise an unusable action.
-            if (!describesOnlyObjects(action.inputSchema)) {
-              throw new Error("Connector integration requires an object action input schema.");
-            }
-            return {
-              definition: {
-                id: action.id,
-                label: action.name,
-                description: action.description ?? "",
-                // The gateway checks input; the answer passes as the provider gave it.
-                validation: { kind: "input-checked" },
-                inputSchema: action.inputSchema,
-                outputSchema: action.outputSchema,
-              },
-              invoke: (input) => runAction(action.id, input),
-            };
-          });
+          const catalogActions = response.data.actions.map(
+            (action): IntegrationActionImplementation => {
+              // The native execution route accepts objects; publishing a scalar contract would promise an unusable action.
+              if (!describesOnlyObjects(action.inputSchema)) {
+                throw new Error("Connector integration requires an object action input schema.");
+              }
+              return {
+                definition: {
+                  id: action.id,
+                  label: action.name,
+                  description: action.description ?? "",
+                  // The gateway checks input; the answer passes as the provider gave it.
+                  validation: { kind: "input-checked" },
+                  inputSchema: action.inputSchema,
+                  outputSchema: action.outputSchema,
+                },
+                invoke: (input) => runAction(action.id, input),
+              };
+            },
+          );
+          // Only configurations that allow the gateway's proxy can send their own requests.
+          return response.data.proxyAvailable
+            ? [
+                ...catalogActions,
+                { definition: connectorRequestActionDefinition(), invoke: sendRequest },
+              ]
+            : catalogActions;
         },
         async verify() {
           const inspection = inspectConnectorAccount(account);

@@ -18,6 +18,8 @@ import {
   projectConnectorHttpUrlSchema,
   projectConnectorProfileSchema,
   projectConnectorProviderCatalogSchema,
+  type projectConnectorProxyRequestSchema,
+  projectConnectorProxyResultSchema,
   type ProjectConnectorConnectionState,
 } from "./project-connector-contracts";
 
@@ -38,6 +40,11 @@ const projectConnectorCallOptions = { retries: 0 } satisfies ProjectCallOptions;
 // The gateway answers in a few seconds even with its whole catalog; a hung gateway should not hold
 // a page for the SDK's default 30 seconds.
 const PROJECT_CONNECTOR_TIMEOUT_MS = 10_000;
+// A proxied answer can carry a file: Microsoft Graph returns a 25 MB attachment as about 34 MB of
+// base64 in JSON, which takes longer than the gateway's own answers to come through two hops. The
+// bound fails a larger answer before parsing it can exhaust a Worker's 128 MB.
+const PROJECT_CONNECTOR_PROXY_TIMEOUT_MS = 120_000;
+const PROJECT_CONNECTOR_PROXY_MAX_RESPONSE_BYTES = 48 * 1024 * 1024;
 const projectConnectorDiscoveryEnvelopeSchema = z.object({
   success: z.literal(true),
   data: projectConnectorGatewayProviderConfigsSchema,
@@ -46,6 +53,17 @@ const projectConnectorDiscoveryEnvelopeSchema = z.object({
 const projectConnectorAccountDeletionEnvelopeSchema = z.object({
   success: z.literal(true),
   data: z.object({ connectedAccountId: z.string().min(1), deleted: z.literal(true) }),
+});
+
+const projectConnectorProxyEnvelopeSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    status: z.number().int(),
+    headers: z.record(z.string(), z.string()),
+    data: z.unknown(),
+    bodyEncoding: z.string().optional(),
+  }),
+  meta: z.object({ executionId: z.string().min(1), service: z.string().min(1) }),
 });
 
 const projectConnectorCatalogActionSchema = projectConnectorActionSchema.extend({
@@ -200,18 +218,32 @@ async function fetchProjectConnectorWithoutRedirects(
   return response;
 }
 
+type ProjectConnectorSaasRequest = {
+  method: "GET" | "POST" | "DELETE";
+  path: string;
+  headers: Record<string, string>;
+  /** A JSON document, sent with its content type; null sends no body. */
+  body: string | null;
+  timeoutMs: number;
+};
+
 /** Calls a SaaS route the SDK does not wrap; redirects must not forward the project key elsewhere. */
 async function sendProjectConnectorSaas(
   config: Pick<ProjectConnectorClientConfig, "baseUrl" | "apiKey">,
-  request: { method: "GET" | "DELETE"; path: string; headers: Record<string, string> },
+  request: ProjectConnectorSaasRequest,
 ) {
-  const signal = AbortSignal.timeout(PROJECT_CONNECTOR_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(request.timeoutMs);
   try {
     const response = await fetchProjectConnectorWithoutRedirects(
       `${config.baseUrl}/saas${request.path}`,
       {
         method: request.method,
-        headers: { ...request.headers, authorization: `Bearer ${config.apiKey}` },
+        headers: {
+          ...request.headers,
+          ...(request.body === null ? {} : { "content-type": "application/json" }),
+          authorization: `Bearer ${config.apiKey}`,
+        },
+        ...(request.body === null ? {} : { body: request.body }),
         signal,
       },
     );
@@ -229,22 +261,66 @@ async function sendProjectConnectorSaas(
 
 async function fetchProjectConnectorSaas<T>(
   config: Pick<ProjectConnectorClientConfig, "baseUrl" | "apiKey">,
-  request: { method: "GET" | "DELETE"; path: string },
+  request: Omit<ProjectConnectorSaasRequest, "headers">,
   envelopeSchema: z.ZodType<T>,
+  maxResponseBytes: number | null,
 ): Promise<T> {
   const { response, signal } = await sendProjectConnectorSaas(config, { ...request, headers: {} });
-  return readProjectConnectorSaas(response, signal, envelopeSchema);
+  return readProjectConnectorSaas(response, signal, envelopeSchema, maxResponseBytes);
 }
 
+/** Reads a body whole, refusing one larger than `maxBytes` before holding all of it. */
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  const tooLarge = () => new ProjectConnectorClientError("proxy_response_too_large", 502);
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    throw tooLarge();
+  }
+  if (!response.body) {
+    return "";
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/** Null `maxResponseBytes` reads the gateway's own answers, which it bounds, without a limit. */
 async function readProjectConnectorSaas<T>(
   response: Response,
   signal: AbortSignal,
   envelopeSchema: z.ZodType<T>,
+  maxResponseBytes: number | null,
 ): Promise<T> {
   let payload: unknown;
   try {
-    payload = await response.json();
+    payload =
+      maxResponseBytes === null
+        ? await response.json()
+        : JSON.parse(await readBoundedText(response, maxResponseBytes));
   } catch (cause) {
+    if (cause instanceof ProjectConnectorClientError) {
+      throw cause;
+    }
     if (signal.aborted) {
       throw new ProjectConnectorClientError("client_timeout", 0);
     }
@@ -256,7 +332,13 @@ async function readProjectConnectorSaas<T>(
     }
     payload = null;
   }
-  const failure = z.object({ errorCode: z.string().min(1) }).safeParse(payload);
+  const failure = z
+    .object({ errorCode: z.string().min(1), errorMessage: z.string().optional() })
+    .safeParse(payload);
+  // As for actions, callers see a refused input's message, which names what to fix.
+  if (failure.success && failure.data.errorCode === "invalid_input" && failure.data.errorMessage) {
+    throw new ProjectConnectorInputError(response.status, failure.data.errorMessage);
+  }
   if (!response.ok || failure.success) {
     throw new ProjectConnectorClientError(
       failure.success
@@ -276,8 +358,14 @@ async function fetchProjectConnectorProviderConfigs(
   // The SDK has no discovery method.
   const envelope = await fetchProjectConnectorSaas(
     config,
-    { method: "GET", path: "/oauth/provider-configs" },
+    {
+      method: "GET",
+      path: "/oauth/provider-configs",
+      body: null,
+      timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
+    },
     projectConnectorDiscoveryEnvelopeSchema,
+    null,
   );
   return envelope.data;
 }
@@ -323,6 +411,8 @@ export function createProjectConnectorClient(
           method: "GET",
           path: "/providers",
           headers: cached ? { "if-none-match": cached.etag } : {},
+          body: null,
+          timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
         },
       );
       if (cached && response.status === 304) {
@@ -333,6 +423,7 @@ export function createProjectConnectorClient(
         response,
         signal,
         projectConnectorProvidersEnvelopeSchema,
+        null,
       );
       const etag = response.headers.get("etag");
       providerCatalog = etag === null ? null : { etag, providers: envelope.data };
@@ -402,6 +493,7 @@ export function createProjectConnectorClient(
       return {
         projectId: discovery.projectId,
         providerConfigId: config.id,
+        proxyAvailable: config.proxyAvailable,
         actions,
       };
     },
@@ -478,8 +570,11 @@ export function createProjectConnectorClient(
         {
           method: "DELETE",
           path: `/connected-accounts/${encodeURIComponent(account.id)}?${query}`,
+          body: null,
+          timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
         },
         projectConnectorAccountDeletionEnvelopeSchema,
+        null,
       );
       if (envelope.data.connectedAccountId !== account.id) {
         throw new ProjectConnectorClientError("account_identity_mismatch", 502);
@@ -509,7 +604,73 @@ export function createProjectConnectorClient(
         output: result.data,
       });
     },
+    /**
+     * Sends one request to the provider's own API as the account. The SDK's project API has no
+     * proxy. An upstream error status is the provider's answer, not a failure of this call.
+     */
+    async proxy(
+      account: { externalUserId: string; providerConfigId: string; id: string; service: string },
+      request: z.output<typeof projectConnectorProxyRequestSchema>,
+    ) {
+      const { body } = request;
+      const headers =
+        body.type === "text" &&
+        !Object.keys(request.headers).some((name) => name.toLowerCase() === "content-type")
+          ? { ...request.headers, "content-type": "text/plain; charset=utf-8" }
+          : request.headers;
+      const envelope = await fetchProjectConnectorSaas(
+        { apiKey, baseUrl },
+        {
+          method: "POST",
+          path: `/proxy/${encodeURIComponent(account.service)}`,
+          body: JSON.stringify({
+            providerConfigId: account.providerConfigId,
+            userId: account.externalUserId,
+            connectedAccountId: account.id,
+            request: {
+              endpoint: request.path,
+              method: request.method,
+              query: request.query,
+              headers,
+              ...(body.type === "empty" ? {} : { body: body.value }),
+            },
+          }),
+          timeoutMs: PROJECT_CONNECTOR_PROXY_TIMEOUT_MS,
+        },
+        projectConnectorProxyEnvelopeSchema,
+        PROJECT_CONNECTOR_PROXY_MAX_RESPONSE_BYTES,
+      );
+      if (envelope.meta.service !== account.service) {
+        throw new ProjectConnectorClientError("proxy_identity_mismatch", 502);
+      }
+      if (envelope.data.bodyEncoding !== undefined) {
+        throw new ProjectConnectorClientError("proxy_binary_response_unsupported", 502);
+      }
+      return parseProjectConnectorResponse(projectConnectorProxyResultSchema, {
+        executionId: envelope.meta.executionId,
+        status: envelope.data.status,
+        headers: envelope.data.headers,
+        body: projectConnectorProxyBody(envelope.data.headers, envelope.data.data),
+      });
+    },
   };
+}
+
+/** The gateway parses JSON answers and passes text as a string; its headers say which it read. */
+function projectConnectorProxyBody(headers: Record<string, string>, data: unknown) {
+  const contentType = Object.entries(headers).find(
+    ([name]) => name.toLowerCase() === "content-type",
+  )?.[1];
+  const mediaType = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (mediaType === "application/json" || mediaType.endsWith("+json")) {
+    return { type: "json" as const, value: data ?? null };
+  }
+  if (data === undefined || data === null || data === "") {
+    return { type: "empty" as const, value: null };
+  }
+  return typeof data === "string"
+    ? { type: "text" as const, value: data }
+    : { type: "json" as const, value: data };
 }
 
 /**

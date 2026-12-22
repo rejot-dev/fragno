@@ -322,6 +322,22 @@ headers, and body.
   endpoint expects.
 - Responses decode as JSON or text, so binary downloads arrive altered.
 
+### Open Connector connections
+
+Prefer the connection's catalog actions: their schemas are typed and checked. When none covers the
+task, such as reading an Outlook message's attachments, use the connection's `request` action if its
+actions list one. It sends one call to the provider's own API as the connected account, and takes
+and returns the same shapes as a direct API connection's `request`. Build `path` relative to the
+provider's API base URL from the provider's API documentation, such as `/me/messages` for Outlook on
+Microsoft Graph.
+
+- A connection without `request` in its actions cannot make custom calls; tell the user.
+- The gateway adds the account's credentials; send only the provider's own headers.
+- The account's OAuth scopes still bound each call. A `403` names a missing scope; reconnect with
+  the scope, or tell the user.
+- Responses decode as JSON or text. Ask for a provider's JSON form of a file, such as Microsoft
+  Graph's base64 `contentBytes`, rather than a binary download.
+
 ### MCP servers
 
 Each server tool is an action with the tool's own input schema. Results are

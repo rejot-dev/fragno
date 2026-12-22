@@ -66,6 +66,9 @@ export function createProjectConnectorServer(
     await ifMatchesRoute("POST", "/accounts/:accountId/actions/:actionId", () => {
       access = BACKOFFICE_PERMISSION.integrations.execute;
     });
+    await ifMatchesRoute("POST", "/accounts/:accountId/proxy", () => {
+      access = BACKOFFICE_PERMISSION.integrations.execute;
+    });
     if (owner === "org" && !readsCatalog) {
       access = null;
     }

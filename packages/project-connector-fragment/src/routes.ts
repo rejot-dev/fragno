@@ -24,6 +24,8 @@ import {
   projectConnectorConnectionDeletionSchema,
   projectConnectorProfileSchema,
   projectConnectorExecutionSchema,
+  projectConnectorProxyRequestSchema,
+  projectConnectorProxyResultSchema,
   type ProjectConnectorConnectionState,
 } from "./project-connector-contracts";
 import { projectConnectorSchema } from "./schema";
@@ -839,6 +841,59 @@ export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefin
           }
           if (!(cause instanceof ProjectConnectorClientError)) {
             throw cause;
+          }
+          return error({ code: "PROJECT_CONNECTOR_ERROR", message: cause.message }, 502);
+        }
+      },
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/accounts/:accountId/proxy",
+      inputSchema: projectConnectorProxyRequestSchema,
+      outputSchema: projectConnectorProxyResultSchema,
+      errorCodes: [
+        "UNAUTHENTICATED",
+        "ACCOUNT_NOT_FOUND",
+        "INVALID_PROXY_REQUEST",
+        "PROXY_NOT_SUPPORTED",
+        "PROJECT_CONNECTOR_ERROR",
+      ],
+      handler: async function ({ headers, pathParams, input }, { json, error }) {
+        const externalUserId = await config.getExternalUserId(headers);
+        if (!externalUserId) {
+          return error({ code: "UNAUTHENTICATED", message: "Authentication required" }, 401);
+        }
+        const body = await input.valid();
+        const [account] = await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(projectConnectorSchema).findFirst("connectedAccount", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", pathParams.accountId)),
+            ),
+          )
+          .execute();
+        if (!account || account.externalUserId !== externalUserId) {
+          return error({ code: "ACCOUNT_NOT_FOUND", message: "Connected account not found" }, 404);
+        }
+        try {
+          return json(
+            await deps.projectConnector.proxy({ ...account, id: account.id.toString() }, body),
+          );
+        } catch (cause) {
+          if (cause instanceof ProjectConnectorInputError) {
+            return error({ code: "INVALID_PROXY_REQUEST", message: cause.problem }, 400);
+          }
+          if (!(cause instanceof ProjectConnectorClientError)) {
+            throw cause;
+          }
+          // The provider configuration decides; a retry gets the same refusal.
+          if (cause.code === "proxy_not_supported") {
+            return error(
+              {
+                code: "PROXY_NOT_SUPPORTED",
+                message: "The account's provider configuration does not allow proxy requests",
+              },
+              400,
+            );
           }
           return error({ code: "PROJECT_CONNECTOR_ERROR", message: cause.message }, 502);
         }

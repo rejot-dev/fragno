@@ -28,6 +28,33 @@ const actionSchema = z.object({
   input: z.record(z.string(), z.unknown()),
 });
 
+const proxySchema = z.object({
+  providerConfigId: z.string(),
+  userId: z.string(),
+  connectedAccountId: z.string(),
+  request: z.strictObject({
+    endpoint: z.string(),
+    method: z.string(),
+    query: z.record(z.string(), z.unknown()).optional(),
+    headers: z.record(z.string(), z.string()).optional(),
+    body: z.unknown().optional(),
+  }),
+});
+
+/** A request the gateway proxied, as it reached the provider. */
+export type ProjectConnectorTestProxyRequest = z.output<typeof proxySchema>["request"] & {
+  service: string;
+  connectedAccountId: string;
+};
+
+/**
+ * What the provider answers a proxied request, reported whatever its status, or the gateway's own
+ * refusal of the request's input.
+ */
+export type ProjectConnectorTestProxyResult =
+  | { status: number; headers: Record<string, string>; data: unknown }
+  | { invalidInput: string };
+
 /** What a provider answers an action: its output, or the HTTP status of its own failure. */
 export type ProjectConnectorTestActionResult = { output: unknown } | { providerStatus: number };
 
@@ -171,6 +198,15 @@ export async function startProjectConnectorTestGateway() {
     connectedAccountId: string;
     input: Record<string, unknown>;
   }[] = [];
+  const proxyRequests: ProjectConnectorTestProxyRequest[] = [];
+  // Without a handler, the provider echoes the request back as JSON.
+  let proxyHandler: (
+    request: ProjectConnectorTestProxyRequest,
+  ) => ProjectConnectorTestProxyResult = (request) => ({
+    status: 200,
+    headers: { "content-type": "application/json; charset=utf-8" },
+    data: { endpoint: request.endpoint, method: request.method },
+  });
   const deletions: {
     connectedAccountId: string;
     externalUserId: string;
@@ -455,6 +491,42 @@ export async function startProjectConnectorTestGateway() {
       });
       return;
     }
+    if (req.method === "POST" && route === "proxy") {
+      const input = proxySchema.parse(payload);
+      const account = accounts.get(input.connectedAccountId);
+      if (
+        !account ||
+        input.userId !== account.externalUserId ||
+        input.providerConfigId !== account.providerConfigId ||
+        id !== account.service
+      ) {
+        failure("connected_account_not_found", 404);
+        return;
+      }
+      if (
+        !providerConfigs.find((config) => config.id === account.providerConfigId)?.proxyAvailable
+      ) {
+        failure("proxy_not_supported", 501);
+        return;
+      }
+      const request = {
+        ...input.request,
+        service: id,
+        connectedAccountId: input.connectedAccountId,
+      };
+      const answer = proxyHandler(request);
+      if ("invalidInput" in answer) {
+        json({ errorCode: "invalid_input", errorMessage: answer.invalidInput }, 400);
+        return;
+      }
+      proxyRequests.push(request);
+      json({
+        success: true,
+        data: answer,
+        meta: { executionId: `proxy-execution-${proxyRequests.length}`, service: id },
+      });
+      return;
+    }
     if (route === "actions") {
       const input = actionSchema.parse(payload);
       const account = accounts.get(input.connectedAccountId);
@@ -537,6 +609,13 @@ export async function startProjectConnectorTestGateway() {
     catalogProviders,
     actionHandlers,
     executions,
+    proxyRequests,
+    /** Answers the next proxied requests as the provider would. */
+    answerProxy(
+      handler: (request: ProjectConnectorTestProxyRequest) => ProjectConnectorTestProxyResult,
+    ) {
+      proxyHandler = handler;
+    },
     deletions,
     control,
     authorize(requestId: string, accountId: string) {
