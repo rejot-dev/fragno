@@ -166,6 +166,18 @@ export function piAgentDefinitionPermissions(
 }
 
 /**
+ * Whether a definition lets its agent open a skill. Reading one takes file access, so an agent
+ * without it is offered none instead of a list it cannot follow.
+ */
+export function piAgentDefinitionReadsSkills(
+  definition: Pick<PiAgentDefinition, "permissions">,
+): boolean {
+  return piAgentDefinitionPermissions(definition).some(
+    ({ namespace, permission }) => namespace === "upload" && permission === "read",
+  );
+}
+
+/**
  * The available model a defined agent runs: its definition's, or the first available one when it
  * names none, which is the preference order. Null when that model is not available.
  */
@@ -272,7 +284,7 @@ export function piAgentTurnOf(
       model,
       instructions: definition.instructions,
       permissions: piAgentDefinitionPermissions(definition),
-      skills: definition.reloadedSkills,
+      skills: piAgentDefinitionReadsSkills(definition) ? definition.reloadedSkills : [],
       skillFolders: definition.skills,
       disabledSkills: definition.disabledSkills,
     },
