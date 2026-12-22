@@ -185,7 +185,56 @@ export const projectConnectorActionSchema = z.object({
 export const projectConnectorProviderActionsSchema = z.object({
   projectId: projectConnectorProviderConfigsSchema.shape.projectId,
   providerConfigId: projectConnectorProviderConfigsSchema.shape.providerConfigs.element.shape.id,
+  /** Whether the configuration's accounts can send their own requests through `/proxy`. */
+  proxyAvailable: z.boolean(),
   actions: z.array(projectConnectorActionSchema),
+});
+
+// The gateway adds the account's credentials; a caller's own would replace or leak them.
+const projectConnectorProxyCredentialHeaders = new Set([
+  "authorization",
+  "proxy-authorization",
+  "cookie",
+  "host",
+  "x-api-key",
+]);
+
+/** One request to the provider's own API, sent as the connected account. */
+export const projectConnectorProxyRequestSchema = z.strictObject({
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+  path: z
+    .string()
+    .regex(/^\/(?!\/)/, "The path starts with a single /")
+    .describe(
+      "Relative to the provider's API base URL, which the gateway adds, such as /me/messages.",
+    ),
+  query: z.record(z.string(), z.string()),
+  headers: z
+    .record(z.string(), z.string())
+    .refine(
+      (headers) =>
+        Object.keys(headers).every(
+          (name) => !projectConnectorProxyCredentialHeaders.has(name.toLowerCase()),
+        ),
+      "Credential headers are not allowed; the gateway adds the account's credentials",
+    ),
+  body: z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("empty") }),
+    z.strictObject({ type: z.literal("json"), value: z.json() }),
+    z.strictObject({ type: z.literal("text"), value: z.string() }),
+  ]),
+});
+
+/** The provider's answer, whatever its status; the gateway reads JSON and text bodies only. */
+export const projectConnectorProxyResultSchema = z.object({
+  executionId: z.string(),
+  status: z.number().int(),
+  headers: z.record(z.string(), z.string()),
+  body: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("json"), value: z.unknown() }),
+    z.object({ type: z.literal("text"), value: z.string() }),
+    z.object({ type: z.literal("empty"), value: z.null() }),
+  ]),
 });
 
 /** Project authentication does not imply that an individual provider account is usable. */

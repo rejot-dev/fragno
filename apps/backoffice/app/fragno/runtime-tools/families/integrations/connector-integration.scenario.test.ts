@@ -482,3 +482,127 @@ test("Connector setup replaces an ended attempt, offers started names, and start
     },
   }));
 });
+
+test("A Connector connection sends its own requests through the gateway when its configuration allows it", async () => {
+  await runProjectConnectorScenario((gateway) => ({
+    objects: scenarioObjects,
+    name: "Connector custom requests",
+    vars: () => ({}),
+    steps: ({ then }) => {
+      const request = (input: unknown) =>
+        `integrations.execute({ connectionId: ${JSON.stringify(target)}, actionId: "request", input: ${JSON.stringify(input)} })`;
+      /** Lists the connection's actions and sends one request, reporting a refusal as its message. */
+      const actionsAndRequest = (input: unknown) => `async () => {
+        const actions = (await integrations.actions({ connectionId: ${JSON.stringify(target)} }))
+          .map(({ id, validation }) => ({ id, validation }));
+        try {
+          return { actions, sent: await ${request(input)} };
+        } catch (error) {
+          return { actions, sent: error.message };
+        }
+      }`;
+      const profile = { method: "GET", path: "/users/me/profile", body: { type: "empty" } };
+      return [
+        then.assert("the owner connects an account", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await integrations.setup({ kind: "input", connectionId: ${JSON.stringify(target)}, input: { start: true } })`,
+          });
+          const progress = integrationSetupProgressSchema.parse(run.result);
+          assert(progress.status === "needs-authorization");
+          const requestId = new URL(progress.authorizationUrl).pathname.split("/").at(-1);
+          assert(requestId);
+          gateway.authorize(requestId, "gmail-account");
+          const checked = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await integrations.setup({ kind: "check", connectionId: ${JSON.stringify(target)} })`,
+          });
+          expect(checked.result).toMatchObject({ status: "ready" });
+        }),
+        then.assert("a configuration without the proxy offers no request action", async (ctx) => {
+          const run = await ctx.runCodemode({ scope: owner, code: actionsAndRequest(profile) });
+          expect(run.result).toEqual({
+            actions: [{ id: "gmail.search_threads", validation: { kind: "input-checked" } }],
+            sent: "Connector integration returned 400: The account's provider configuration does not allow proxy requests",
+          });
+          expect(gateway.proxyRequests).toEqual([]);
+        }),
+        then.assert(
+          "with the proxy, the request reaches the provider as the account and returns its answer",
+          async (ctx) => {
+            const config = gateway.providerConfigs.find(({ id }) => id === "gmail-provider");
+            assert(config);
+            config.proxyAvailable = true;
+            gateway.answerProxy(() => ({
+              status: 200,
+              headers: { "content-type": "application/json" },
+              data: { emailAddress: "owner@example.com" },
+            }));
+            const run = await ctx.runCodemode({
+              scope: owner,
+              code: actionsAndRequest({ ...profile, query: { fields: "emailAddress" } }),
+            });
+            expect(run.result).toEqual({
+              actions: [
+                { id: "gmail.search_threads", validation: { kind: "input-checked" } },
+                { id: "request", validation: { kind: "checked" } },
+              ],
+              sent: {
+                ok: true,
+                response: {
+                  status: 200,
+                  statusText: "",
+                  headers: { "content-type": "application/json" },
+                  body: { type: "json", value: { emailAddress: "owner@example.com" } },
+                },
+                error: null,
+              },
+            });
+            expect(gateway.proxyRequests).toEqual([
+              {
+                service: "gmail",
+                connectedAccountId: "gmail-account",
+                endpoint: "/users/me/profile",
+                method: "GET",
+                query: { fields: "emailAddress" },
+                headers: {},
+              },
+            ]);
+          },
+        ),
+        then.assert("the provider's error status is a result the caller can read", async (ctx) => {
+          gateway.answerProxy(() => ({
+            status: 404,
+            headers: { "content-type": "application/json" },
+            data: { error: { message: "Requested entity was not found." } },
+          }));
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await ${request({ method: "DELETE", path: "/users/me/drafts/missing", body: { type: "empty" } })}`,
+          });
+          expect(run.result).toMatchObject({
+            ok: false,
+            response: {
+              status: 404,
+              body: {
+                type: "json",
+                value: { error: { message: "Requested entity was not found." } },
+              },
+            },
+            error: { code: "HTTP_ERROR" },
+          });
+        }),
+        then.assert("another user cannot send as the owner's account", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: stranger,
+            code: `async () => { try { return await ${request(profile)}; } catch (error) { return error.message; } }`,
+          });
+          expect(run.result).toEqual(
+            "Connector integration requires a confirmed account before action execution.",
+          );
+          expect(gateway.proxyRequests).toHaveLength(2);
+        }),
+      ];
+    },
+  }));
+});
