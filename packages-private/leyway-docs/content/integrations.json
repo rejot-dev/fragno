@@ -456,6 +456,12 @@
     "categories": ["Data & Analytics", "Developer Tools"]
   },
   {
+    "id": "apaleo",
+    "name": "apaleo",
+    "iconUrl": "https://static.oomol.com/logo/third-party/apaleo.png",
+    "categories": ["Productivity", "Finance"]
+  },
+  {
     "id": "api_ninjas",
     "name": "API Ninjas",
     "iconUrl": "https://static.oomol.com/logo/third-party/API%20Ninjas.svg",
@@ -738,6 +744,12 @@
     "categories": ["Maps & Location"]
   },
   {
+    "id": "baidu_netdisk",
+    "name": "Baidu Netdisk",
+    "iconUrl": "https://static.oomol.com/logo/third-party/baidu_netdisk.png",
+    "categories": ["Storage", "Productivity"]
+  },
+  {
     "id": "qianfan",
     "name": "Baidu Qianfan",
     "iconUrl": "https://static.oomol.com/logo/third-party/Qianfan.png",
@@ -942,6 +954,12 @@
     "categories": ["Communication", "Marketing"]
   },
   {
+    "id": "bitbucket",
+    "name": "Bitbucket",
+    "iconUrl": "https://static.oomol.com/logo/third-party/bitbucket.svg",
+    "categories": ["Developer Tools"]
+  },
+  {
     "id": "bitly",
     "name": "Bitly",
     "iconUrl": "https://static.oomol.com/logo/third-party/bitly.svg",
@@ -1048,6 +1066,12 @@
     "name": "Bouncer",
     "iconUrl": "https://static.oomol.com/logo/third-party/Bouncer.svg",
     "categories": ["Communication", "Marketing"]
+  },
+  {
+    "id": "box",
+    "name": "Box",
+    "iconUrl": "https://static.oomol.com/logo/third-party/box.svg",
+    "categories": ["Storage", "Productivity"]
   },
   {
     "id": "boxhero",
@@ -1222,6 +1246,12 @@
     "name": "ByteForms",
     "iconUrl": "https://static.oomol.com/logo/third-party/byteforms.png",
     "categories": ["Productivity", "Data & Analytics"]
+  },
+  {
+    "id": "cal",
+    "name": "Cal.com",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Cal.svg",
+    "categories": ["Productivity", "Communication"]
   },
   {
     "id": "calendarific",
@@ -1554,6 +1584,12 @@
     "categories": ["Productivity"]
   },
   {
+    "id": "clickup_mcp",
+    "name": "ClickUp MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/clickup_mcp.svg",
+    "categories": ["Productivity"]
+  },
+  {
     "id": "clinicalkey",
     "name": "ClinicalKey",
     "iconUrl": "https://static.oomol.com/logo/third-party/clinicalkey.svg",
@@ -1582,6 +1618,12 @@
     "name": "Close",
     "iconUrl": "https://static.oomol.com/logo/third-party/Close.svg",
     "categories": ["Productivity", "Marketing"]
+  },
+  {
+    "id": "closedloop_ai",
+    "name": "ClosedLoop AI",
+    "iconUrl": "https://static.oomol.com/logo/third-party/closedloop_ai.png",
+    "categories": ["Productivity", "Data & Analytics"]
   },
   {
     "id": "cloudconvert",
@@ -2262,6 +2304,12 @@
     "categories": ["Productivity", "Data & Analytics"]
   },
   {
+    "id": "dida365",
+    "name": "Dida365",
+    "iconUrl": "https://static.oomol.com/logo/third-party/dida365.svg",
+    "categories": ["Productivity"]
+  },
+  {
     "id": "diffbot",
     "name": "Diffbot",
     "iconUrl": "https://static.oomol.com/logo/third-party/Diffbot.svg",
@@ -2296,6 +2344,12 @@
     "name": "DiscoLike",
     "iconUrl": "https://static.oomol.com/logo/third-party/discolike.svg",
     "categories": ["Marketing", "Data & Analytics"]
+  },
+  {
+    "id": "discord",
+    "name": "Discord",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Discord.svg",
+    "categories": ["Communication", "Social"]
   },
   {
     "id": "discordbot",
@@ -2446,6 +2500,12 @@
     "name": "Drimify",
     "iconUrl": "https://static.oomol.com/logo/third-party/drimify.svg",
     "categories": ["Marketing", "Data & Analytics"]
+  },
+  {
+    "id": "dropbox",
+    "name": "Dropbox",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Dropbox.svg",
+    "categories": ["Storage", "Productivity", "Documents & Content"]
   },
   {
     "id": "dropbox_sign",
@@ -2740,6 +2800,12 @@
     "name": "Excalidraw MCP",
     "iconUrl": "https://static.oomol.com/logo/third-party/excalidraw_mcp.png",
     "categories": ["Design & Media", "Developer Tools"]
+  },
+  {
+    "id": "excel",
+    "name": "Excel",
+    "iconUrl": "https://static.oomol.com/logo/third-party/excel.svg",
+    "categories": ["Productivity", "Data & Analytics"]
   },
   {
     "id": "exhibitday",
@@ -3162,6 +3228,12 @@
     "categories": ["Data & Analytics", "Marketing"]
   },
   {
+    "id": "futunn",
+    "name": "Futunn",
+    "iconUrl": "https://static.oomol.com/logo/third-party/futunn.svg",
+    "categories": ["Finance", "Data & Analytics"]
+  },
+  {
     "id": "fxbaogao",
     "name": "Fxbaogao",
     "iconUrl": "https://static.oomol.com/logo/third-party/fxbaogao.png",
@@ -3348,6 +3420,12 @@
     "categories": ["Developer Tools"]
   },
   {
+    "id": "github",
+    "name": "GitHub",
+    "iconUrl": "https://static.oomol.com/logo/third-party/github.svg",
+    "categories": ["Developer Tools"]
+  },
+  {
     "id": "gitlab",
     "name": "GitLab",
     "iconUrl": "https://static.oomol.com/logo/third-party/gitlab.svg",
@@ -3384,6 +3462,12 @@
     "categories": ["AI", "Productivity"]
   },
   {
+    "id": "gmail",
+    "name": "Gmail",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Gmail.svg",
+    "categories": ["Communication", "Productivity"]
+  },
+  {
     "id": "godial",
     "name": "GoDial",
     "iconUrl": "https://static.oomol.com/logo/third-party/godial.png",
@@ -3408,10 +3492,94 @@
     "categories": ["Maps & Location", "Data & Analytics"]
   },
   {
+    "id": "googleads",
+    "name": "Google Ads",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Ads.svg",
+    "categories": ["Marketing", "Data & Analytics"]
+  },
+  {
+    "id": "google_analytics",
+    "name": "Google Analytics",
+    "iconUrl": "https://static.oomol.com/logo/third-party/google_analytics.svg",
+    "categories": ["Data & Analytics", "Marketing"]
+  },
+  {
+    "id": "google_bigquery",
+    "name": "Google BigQuery",
+    "iconUrl": "https://static.oomol.com/logo/third-party/google_bigquery.png",
+    "categories": ["Data & Analytics", "Developer Tools"]
+  },
+  {
+    "id": "googlecalendar",
+    "name": "Google Calendar",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Calendar.svg",
+    "categories": ["Productivity", "Communication"]
+  },
+  {
+    "id": "googlechat",
+    "name": "Google Chat",
+    "iconUrl": "https://static.oomol.com/logo/third-party/googlechat.svg",
+    "categories": ["Communication", "Productivity"]
+  },
+  {
+    "id": "googledocs",
+    "name": "Google Docs",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Docs.svg",
+    "categories": ["Productivity", "Documents & Content"]
+  },
+  {
+    "id": "googledrive",
+    "name": "Google Drive",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Drive.svg",
+    "categories": ["Storage", "Productivity", "Documents & Content"]
+  },
+  {
+    "id": "googleforms",
+    "name": "Google Forms",
+    "iconUrl": "https://static.oomol.com/logo/third-party/googleforms.svg",
+    "categories": ["Productivity", "Data & Analytics", "Documents & Content"]
+  },
+  {
     "id": "google_maps",
     "name": "Google Maps",
     "iconUrl": "https://static.oomol.com/logo/third-party/google_maps.svg",
     "categories": ["Maps & Location", "Developer Tools"]
+  },
+  {
+    "id": "googlemeet",
+    "name": "Google Meet",
+    "iconUrl": "https://static.oomol.com/logo/third-party/googlemeet.svg",
+    "categories": ["Communication", "Productivity"]
+  },
+  {
+    "id": "googlephotos",
+    "name": "Google Photos",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Photos.svg",
+    "categories": ["Documents & Content", "Storage", "Design & Media"]
+  },
+  {
+    "id": "google_search_console",
+    "name": "Google Search Console",
+    "iconUrl": "https://static.oomol.com/logo/third-party/google_search_console.svg",
+    "categories": ["Data & Analytics", "Marketing"]
+  },
+  {
+    "id": "googlesheets",
+    "name": "Google Sheets",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Sheets.svg",
+    "categories": ["Productivity", "Data & Analytics", "Documents & Content"]
+  },
+  {
+    "id": "googleslides",
+    "name": "Google Slides",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Slides.svg",
+    "categories": ["Productivity", "Design & Media", "Documents & Content"]
+  },
+  {
+    "id": "googletasks",
+    "name": "Google Tasks",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Google%20Tasks.svg",
+    "categories": ["Productivity"]
   },
   {
     "id": "gorgias",
@@ -3642,6 +3810,12 @@
     "categories": ["Finance", "Productivity"]
   },
   {
+    "id": "helium10",
+    "name": "Helium 10",
+    "iconUrl": "https://static.oomol.com/logo/third-party/helium10.svg",
+    "categories": ["Data & Analytics", "Marketing", "Cross-border E-commerce"]
+  },
+  {
     "id": "helloleads",
     "name": "HelloLeads",
     "iconUrl": "https://static.oomol.com/logo/third-party/helloleads.png",
@@ -3810,6 +3984,18 @@
     "categories": ["Communication"]
   },
   {
+    "id": "hubspot",
+    "name": "HubSpot",
+    "iconUrl": "https://static.oomol.com/logo/third-party/HubSpot.svg",
+    "categories": ["Marketing", "Productivity"]
+  },
+  {
+    "id": "huggingface",
+    "name": "Hugging Face",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Hugging%20Face.svg",
+    "categories": ["AI", "Developer Tools"]
+  },
+  {
     "id": "humaans",
     "name": "Humaans",
     "iconUrl": "https://static.oomol.com/logo/third-party/humaans.svg",
@@ -3952,6 +4138,12 @@
     "name": "Intelliprint",
     "iconUrl": "https://static.oomol.com/logo/third-party/intelliprint.png",
     "categories": ["Productivity", "Communication"]
+  },
+  {
+    "id": "intercom",
+    "name": "Intercom",
+    "iconUrl": "https://static.oomol.com/logo/third-party/intercom.svg",
+    "categories": ["Communication", "Productivity"]
   },
   {
     "id": "internetdata",
@@ -4210,6 +4402,12 @@
     "name": "Juniper Mist",
     "iconUrl": "https://static.oomol.com/logo/third-party/juniper_mist.png",
     "categories": ["Security & Identity", "Developer Tools"]
+  },
+  {
+    "id": "jushuitan",
+    "name": "Jushuitan ERP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/jushuitan.svg",
+    "categories": ["Productivity", "Data & Analytics", "Finance", "Cross-border E-commerce"]
   },
   {
     "id": "justoneapi",
@@ -4620,10 +4818,28 @@
     "categories": ["Productivity"]
   },
   {
+    "id": "limrun_mcp",
+    "name": "Limrun MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/limrun_mcp.svg",
+    "categories": ["Developer Tools"]
+  },
+  {
     "id": "line",
     "name": "LINE",
     "iconUrl": "https://static.oomol.com/logo/third-party/line.png",
     "categories": ["Communication", "Social"]
+  },
+  {
+    "id": "linear",
+    "name": "Linear",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Linear.svg",
+    "categories": ["Productivity", "Developer Tools"]
+  },
+  {
+    "id": "linear_mcp",
+    "name": "Linear MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/linear_mcp.svg",
+    "categories": ["Productivity"]
   },
   {
     "id": "linguapop",
@@ -4644,6 +4860,12 @@
     "categories": ["Productivity", "Data & Analytics", "Marketing", "Cross-border E-commerce"]
   },
   {
+    "id": "linkedin",
+    "name": "LinkedIn",
+    "iconUrl": "https://static.oomol.com/logo/third-party/linkedin.svg",
+    "categories": ["Social", "Marketing"]
+  },
+  {
     "id": "linkfox",
     "name": "LinkFox",
     "iconUrl": "https://static.oomol.com/logo/third-party/linkfox.svg",
@@ -4654,6 +4876,12 @@
     "name": "LinkFox AI",
     "iconUrl": "https://static.oomol.com/logo/third-party/linkfox_ai.svg",
     "categories": ["AI", "Design & Media", "Cross-border E-commerce"]
+  },
+  {
+    "id": "linkhut",
+    "name": "Linkhut",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Linkhut.svg",
+    "categories": ["Productivity"]
   },
   {
     "id": "linkly",
@@ -4744,6 +4972,12 @@
     "name": "Lokalise",
     "iconUrl": "https://static.oomol.com/logo/third-party/lokalise.svg",
     "categories": ["Productivity", "Developer Tools"]
+  },
+  {
+    "id": "longbridge",
+    "name": "Longbridge",
+    "iconUrl": "https://static.oomol.com/logo/third-party/longbridge.png",
+    "categories": ["Finance", "Data & Analytics"]
   },
   {
     "id": "loomio",
@@ -5088,6 +5322,12 @@
     "categories": ["Productivity"]
   },
   {
+    "id": "mendeley",
+    "name": "Mendeley",
+    "iconUrl": "https://static.oomol.com/logo/third-party/mendeley.svg",
+    "categories": ["Productivity", "Data & Analytics"]
+  },
+  {
     "id": "menglar_ozon",
     "name": "Menglar Ozon Data",
     "iconUrl": "https://static.oomol.com/logo/third-party/menglar_ozon.svg",
@@ -5148,6 +5388,12 @@
     "categories": ["Data & Analytics"]
   },
   {
+    "id": "microsoft_teams",
+    "name": "Microsoft Teams",
+    "iconUrl": "https://static.oomol.com/logo/third-party/microsoft_teams.svg",
+    "categories": ["Productivity", "Communication"]
+  },
+  {
     "id": "microsoft_teams_bot",
     "name": "Microsoft Teams Bot",
     "iconUrl": "https://static.oomol.com/logo/third-party/microsoft_teams_bot.svg",
@@ -5158,6 +5404,12 @@
     "name": "Microsoft Text Translate",
     "iconUrl": "https://static.oomol.com/logo/third-party/microsoft_text_translate.svg",
     "categories": ["AI", "Productivity"]
+  },
+  {
+    "id": "microsoft_todo",
+    "name": "Microsoft To Do",
+    "iconUrl": "https://static.oomol.com/logo/third-party/microsoft_todo.png",
+    "categories": ["Productivity"]
   },
   {
     "id": "mindbody",
@@ -5260,6 +5512,12 @@
     "name": "Momentum.io",
     "iconUrl": "https://static.oomol.com/logo/third-party/momentum_io.svg",
     "categories": ["AI", "Productivity"]
+  },
+  {
+    "id": "monday",
+    "name": "monday",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Monday.svg",
+    "categories": ["Productivity"]
   },
   {
     "id": "moneyforward_mcp",
@@ -5574,6 +5832,18 @@
     "categories": ["Developer Tools"]
   },
   {
+    "id": "notion",
+    "name": "Notion",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Notion.svg",
+    "categories": ["Productivity", "Documents & Content"]
+  },
+  {
+    "id": "notion_mcp",
+    "name": "Notion MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/notion_mcp.svg",
+    "categories": ["Productivity"]
+  },
+  {
     "id": "novu",
     "name": "Novu",
     "iconUrl": "https://static.oomol.com/logo/third-party/novu.svg",
@@ -5706,6 +5976,12 @@
     "categories": ["Productivity"]
   },
   {
+    "id": "one_drive",
+    "name": "OneDrive",
+    "iconUrl": "https://static.oomol.com/logo/third-party/OneDrive.svg",
+    "categories": ["Documents & Content", "Storage", "Productivity"]
+  },
+  {
     "id": "one_page_crm",
     "name": "OnePageCRM",
     "iconUrl": "https://static.oomol.com/logo/third-party/one_page_crm.svg",
@@ -5781,6 +6057,12 @@
     "id": "openalex",
     "name": "OpenAlex",
     "iconUrl": "https://static.oomol.com/logo/third-party/openalex.svg",
+    "categories": ["Data & Analytics"]
+  },
+  {
+    "id": "openalex_mcp",
+    "name": "OpenAlex MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/openalex_mcp.svg",
     "categories": ["Data & Analytics"]
   },
   {
@@ -5874,6 +6156,12 @@
     "categories": ["AI", "Developer Tools"]
   },
   {
+    "id": "orcid",
+    "name": "ORCID",
+    "iconUrl": "https://static.oomol.com/logo/third-party/orcid.svg",
+    "categories": ["Data & Analytics"]
+  },
+  {
     "id": "ordinal",
     "name": "Ordinal",
     "iconUrl": "https://static.oomol.com/logo/third-party/ordinal.png",
@@ -5908,6 +6196,18 @@
     "name": "Outline",
     "iconUrl": "https://static.oomol.com/logo/third-party/outline.svg",
     "categories": ["Productivity"]
+  },
+  {
+    "id": "outlook",
+    "name": "Outlook",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Outlook.webp",
+    "categories": ["Communication", "Productivity"]
+  },
+  {
+    "id": "outlook_calendar",
+    "name": "Outlook Calendar",
+    "iconUrl": "https://static.oomol.com/logo/third-party/outlook_calendar.svg",
+    "categories": ["Productivity", "Communication"]
   },
   {
     "id": "owl_protocol",
@@ -7122,6 +7422,12 @@
     "categories": ["Productivity", "Marketing"]
   },
   {
+    "id": "salesforce",
+    "name": "Salesforce",
+    "iconUrl": "https://static.oomol.com/logo/third-party/salesforce.svg",
+    "categories": ["Productivity"]
+  },
+  {
     "id": "salesforge",
     "name": "Salesforge",
     "iconUrl": "https://static.oomol.com/logo/third-party/salesforge.svg",
@@ -7392,6 +7698,12 @@
     "categories": ["Productivity"]
   },
   {
+    "id": "sentry",
+    "name": "Sentry",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Sentry.svg",
+    "categories": ["Developer Tools", "Security & Identity"]
+  },
+  {
     "id": "seqera",
     "name": "Seqera",
     "iconUrl": "https://static.oomol.com/logo/third-party/Seqera.svg",
@@ -7486,6 +7798,12 @@
     "name": "Shodan",
     "iconUrl": "https://static.oomol.com/logo/third-party/shodan.png",
     "categories": ["Security & Identity", "Data & Analytics"]
+  },
+  {
+    "id": "shopee",
+    "name": "Shopee",
+    "iconUrl": "https://static.oomol.com/logo/third-party/shopee.svg",
+    "categories": ["Cross-border E-commerce"]
   },
   {
     "id": "shopify",
@@ -7648,6 +7966,18 @@
     "name": "Slab",
     "iconUrl": "https://static.oomol.com/logo/third-party/slab.svg",
     "categories": ["Productivity"]
+  },
+  {
+    "id": "slack",
+    "name": "Slack",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Slack.svg",
+    "categories": ["Communication", "Productivity"]
+  },
+  {
+    "id": "slackbot",
+    "name": "Slack Bot",
+    "iconUrl": "https://static.oomol.com/logo/third-party/slackbot.svg",
+    "categories": ["Communication", "Productivity"]
   },
   {
     "id": "slickdeals",
@@ -7836,6 +8166,12 @@
     "categories": ["Data & Analytics"]
   },
   {
+    "id": "spotify",
+    "name": "Spotify",
+    "iconUrl": "https://static.oomol.com/logo/third-party/spotify.svg",
+    "categories": ["Design & Media", "Social"]
+  },
+  {
     "id": "spyfu",
     "name": "SpyFu",
     "iconUrl": "https://static.oomol.com/logo/third-party/spyfu.svg",
@@ -7968,6 +8304,12 @@
     "categories": ["AI", "Developer Tools"]
   },
   {
+    "id": "strava",
+    "name": "Strava",
+    "iconUrl": "https://static.oomol.com/logo/third-party/Strava.svg",
+    "categories": ["Social"]
+  },
+  {
     "id": "streak",
     "name": "Streak",
     "iconUrl": "https://static.oomol.com/logo/third-party/streak.png",
@@ -8020,6 +8362,12 @@
     "name": "SunoAPI",
     "iconUrl": "https://static.oomol.com/logo/third-party/sunoapi.png",
     "categories": ["AI", "Design & Media"]
+  },
+  {
+    "id": "sunsama_mcp",
+    "name": "Sunsama MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/sunsama_mcp.svg",
+    "categories": ["Productivity"]
   },
   {
     "id": "supabase",
@@ -8250,6 +8598,12 @@
     "categories": ["Design & Media", "Developer Tools"]
   },
   {
+    "id": "tencent_docs",
+    "name": "Tencent Docs",
+    "iconUrl": "https://static.oomol.com/logo/third-party/tencent_docs.svg",
+    "categories": ["Documents & Content", "Productivity", "Storage"]
+  },
+  {
     "id": "tencent_maps",
     "name": "Tencent Maps",
     "iconUrl": "https://static.oomol.com/logo/third-party/tencent_maps.png",
@@ -8422,6 +8776,12 @@
     "name": "TikHub",
     "iconUrl": "https://static.oomol.com/logo/third-party/tikhub.jpeg",
     "categories": ["Data & Analytics", "Social"]
+  },
+  {
+    "id": "tiktok_business_mcp",
+    "name": "TikTok for Business MCP",
+    "iconUrl": "https://static.oomol.com/logo/third-party/tiktok_business_mcp.svg",
+    "categories": ["Marketing", "Data & Analytics"]
   },
   {
     "id": "timebuzzer",
@@ -8688,12 +9048,6 @@
     "categories": ["Communication"]
   },
   {
-    "id": "twitterapi_io",
-    "name": "TwitterAPI.io",
-    "iconUrl": "https://static.oomol.com/logo/third-party/twitterapi_io.svg",
-    "categories": ["Social", "Data & Analytics"]
-  },
-  {
     "id": "twittrapi",
     "name": "TwittrAPI",
     "iconUrl": "https://static.oomol.com/logo/third-party/twittrapi.svg",
@@ -8958,6 +9312,12 @@
     "categories": ["AI", "Design & Media"]
   },
   {
+    "id": "vimeo",
+    "name": "Vimeo",
+    "iconUrl": "https://static.oomol.com/logo/third-party/vimeo.svg",
+    "categories": ["Design & Media", "Social"]
+  },
+  {
     "id": "vincario",
     "name": "Vincario",
     "iconUrl": "https://static.oomol.com/logo/third-party/vincario.svg",
@@ -9118,6 +9478,12 @@
     "name": "Web of Science Expanded",
     "iconUrl": "https://static.oomol.com/logo/third-party/web_of_science_expanded.svg",
     "categories": ["Data & Analytics"]
+  },
+  {
+    "id": "webex",
+    "name": "Webex",
+    "iconUrl": "https://static.oomol.com/logo/third-party/webex.svg",
+    "categories": ["Communication", "Productivity"]
   },
   {
     "id": "webflow",
@@ -9468,6 +9834,12 @@
     "categories": ["AI", "Data & Analytics"]
   },
   {
+    "id": "youtube",
+    "name": "YouTube",
+    "iconUrl": "https://static.oomol.com/logo/third-party/youtube.svg",
+    "categories": ["Design & Media", "Social"]
+  },
+  {
     "id": "youzan",
     "name": "Youzan",
     "iconUrl": "https://static.oomol.com/logo/third-party/youzan.png",
@@ -9540,6 +9912,12 @@
     "categories": ["AI", "Data & Analytics"]
   },
   {
+    "id": "zeplin",
+    "name": "Zeplin",
+    "iconUrl": "https://static.oomol.com/logo/third-party/zeplin.svg",
+    "categories": ["Design & Media", "Productivity"]
+  },
+  {
     "id": "zerobounce",
     "name": "ZeroBounce",
     "iconUrl": "https://static.oomol.com/logo/third-party/zerobounce.svg",
@@ -9586,6 +9964,18 @@
     "name": "Zixflow",
     "iconUrl": "https://static.oomol.com/logo/third-party/zixflow.svg",
     "categories": ["Marketing", "Productivity"]
+  },
+  {
+    "id": "zoho_mail",
+    "name": "Zoho Mail",
+    "iconUrl": "https://static.oomol.com/logo/third-party/zoho_mail.svg",
+    "categories": ["Communication", "Productivity"]
+  },
+  {
+    "id": "zoom",
+    "name": "Zoom",
+    "iconUrl": "https://static.oomol.com/logo/third-party/zoom.svg",
+    "categories": ["Communication", "Productivity"]
   },
   {
     "id": "zorus",

@@ -1,7 +1,9 @@
 // Snapshots the integrations Leyway's docs and landing page list: the Connector catalog's providers
-// that the Connect screen offers, by the same rule (connect.tsx), and, for the site's page on each,
-// its description, links, and actions. The site ships this snapshot rather than reading the catalog
-// live; rerun after the catalog or WORKING_CATALOG_PROVIDERS changes:
+// that the Connect screen offers, by the same rule (connect.tsx): those the agent sets up with a key,
+// and those whose OAuth the Oomol project configured, which discovery lists. For the site's page on
+// each it also takes the description, links, and actions. The site ships this snapshot rather than
+// reading the catalog live; rerun after the catalog, the project's OAuth configurations, or
+// WORKING_CATALOG_PROVIDERS change:
 //
 //   pnpm --filter @fragno-apps/backoffice-rr site-integrations:snapshot
 //   pnpm exec oxfmt packages-private/leyway-docs/content/integrations.json
@@ -48,6 +50,11 @@ const providersSchema = z.object({
   ),
 });
 
+const providerConfigsSchema = z.object({
+  success: z.literal(true),
+  data: z.object({ providerConfigs: z.array(z.object({ service: z.string().min(1) })) }),
+});
+
 const actionsSchema = z.object({
   success: z.literal(true),
   data: z.array(z.object({ name: z.string().min(1), description: z.string().nullable() })),
@@ -79,10 +86,28 @@ if (!response.ok) {
 }
 const { data } = providersSchema.parse(await response.json());
 
+const configsResponse = await fetch(
+  `${setting("OOMOL_CONNECTOR_BASE_URL")}/saas/oauth/provider-configs`,
+  { headers: { authorization: `Bearer ${setting("OOMOL_PROJECT_API_KEY")}` }, redirect: "error" },
+);
+if (!configsResponse.ok) {
+  throw new Error(
+    `The Connector answered ${configsResponse.status} for the project's OAuth configurations.`,
+  );
+}
+const oauthConfigured = new Set(
+  providerConfigsSchema
+    .parse(await configsResponse.json())
+    .data.providerConfigs.map((config) => config.service),
+);
+
 const providers = data.filter(
   (provider) =>
-    WORKING_CATALOG_PROVIDERS.has(provider.service) &&
-    provider.authTypes.some((type) => ["api_key", "custom_credential", "no_auth"].includes(type)),
+    oauthConfigured.has(provider.service) ||
+    (WORKING_CATALOG_PROVIDERS.has(provider.service) &&
+      provider.authTypes.some((type) =>
+        ["api_key", "custom_credential", "no_auth"].includes(type),
+      )),
 );
 
 const integrations = providers
