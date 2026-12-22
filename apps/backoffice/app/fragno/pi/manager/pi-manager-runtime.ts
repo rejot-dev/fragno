@@ -41,6 +41,7 @@ import {
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { installedAppBrowserOrigins } from "@/fragno/app-installations/browser-origins";
 import { createRuntimeStateBackend } from "@/fragno/codemode/runtime-state-backend";
+import { piAgentDefinitionReadsSkills } from "@/fragno/pi/agent/agent-definitions";
 import type { PiAgentAddress } from "@/fragno/pi/agent/pi-agent-contract";
 import {
   listBackofficePiSkills,
@@ -281,7 +282,9 @@ export function createPiManagerRuntime(input: {
     // The manager has no files, so the caller reads the skills with its own authority.
     async reloadAgent({ agentName }) {
       const agent = await request<PiManagerAgent>(agentRoute(agentName), null);
-      const reload = await reloadBackofficePiSkills(callerState(), agent);
+      const reload = piAgentDefinitionReadsSkills(agent)
+        ? await reloadBackofficePiSkills(callerState(), agent)
+        : { skills: [], problems: [] };
       await request(`${agentRoute(agentName)}/skills`, { skills: reload.skills }, "PUT");
       return reload;
     },
@@ -292,7 +295,10 @@ export function createPiManagerRuntime(input: {
       return await input.kernel.invoke({
         execution: input.execution,
         operation: BACKOFFICE_PERMISSION.upload.read,
-        execute: async () => await listBackofficePiSkills(callerState(), agent),
+        execute: async () =>
+          piAgentDefinitionReadsSkills(agent)
+            ? await listBackofficePiSkills(callerState(), agent)
+            : { skills: [], problems: [] },
       });
     },
     async submitPrompt({

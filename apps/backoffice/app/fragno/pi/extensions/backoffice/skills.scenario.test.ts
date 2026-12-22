@@ -128,6 +128,30 @@ test("an agent finds every skill, and is offered those it neither disables nor r
             expect(result).not.toContain("/workspace/playbook/extraction/SKILL.md");
           },
         ),
+        then.assert("an agent that cannot read files is offered no skills", async (ctx) => {
+          const { result } = await ctx.runCodemode({
+            scope,
+            code: `async () => {
+              await pi.createAgent({
+                agentName: "searcher",
+                description: "Searches the web.",
+                model: null,
+                permissions: ["web.search"],
+                instructions: "",
+                skills: ["/workspace/playbook"],
+                disabledSkills: [],
+              });
+              return {
+                reloaded: await pi.reloadAgent({ agentName: "searcher" }),
+                listed: await pi.listAgentSkills({ agentName: "searcher" }),
+              };
+            }`,
+          });
+          expect(result).toEqual({
+            reloaded: { skills: [], problems: [] },
+            listed: { skills: [], problems: [] },
+          });
+        }),
         then.assert("the built-in assistant is still offered web", async (ctx) => {
           const { result } = await ctx.runCodemode({
             scope,
