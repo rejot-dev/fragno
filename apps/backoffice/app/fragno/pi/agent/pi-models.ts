@@ -77,6 +77,7 @@ type PiModelsEnv = Pick<
   | "GEMINI_API_KEY"
   | "BEDROCK_AWS_ACCESS_KEY_ID"
   | "BEDROCK_AWS_SECRET_ACCESS_KEY"
+  | "BEDROCK_AWS_CREDENTIALS_URL"
 >;
 
 /** Builds durable Pi providers from Worker or Node credentials without filesystem auth lookup. */
@@ -110,7 +111,10 @@ export function createPiModels(env: PiModelsEnv): Models {
  * (rejot-dev/leyway-infra). `piAgentModels` names each call's region.
  */
 function leywayBedrockProvider(
-  env: Pick<BackofficeRuntimeEnv, "BEDROCK_AWS_ACCESS_KEY_ID" | "BEDROCK_AWS_SECRET_ACCESS_KEY">,
+  env: Pick<
+    BackofficeRuntimeEnv,
+    "BEDROCK_AWS_ACCESS_KEY_ID" | "BEDROCK_AWS_SECRET_ACCESS_KEY" | "BEDROCK_AWS_CREDENTIALS_URL"
+  >,
 ): Provider {
   // pi-ai imports its AWS SDK implementation through a specifier bundlers cannot follow, so a
   // Worker would not have it. This loader's literal import bundles it as a chunk, loaded on the
@@ -118,6 +122,7 @@ function leywayBedrockProvider(
   registerLazyBedrockProvider();
   const accessKeyId = env.BEDROCK_AWS_ACCESS_KEY_ID;
   const secretAccessKey = env.BEDROCK_AWS_SECRET_ACCESS_KEY;
+  const credentialsUrl = env.BEDROCK_AWS_CREDENTIALS_URL;
   return createProvider({
     id: BEDROCK,
     name: "Amazon Bedrock",
@@ -127,14 +132,38 @@ function leywayBedrockProvider(
       apiKey: {
         name: "Leyway's Bedrock access key",
         // pi-ai reads credentials from the resolved env before the process's.
-        resolve: async () =>
-          accessKeyId && secretAccessKey
-            ? {
-                auth: {},
-                env: { AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey },
-                source: "BEDROCK_AWS_ACCESS_KEY_ID",
-              }
-            : undefined,
+        resolve: async () => {
+          if (accessKeyId && secretAccessKey) {
+            return {
+              auth: {},
+              env: { AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey },
+              source: "BEDROCK_AWS_ACCESS_KEY_ID",
+            };
+          }
+          if (!credentialsUrl) {
+            return undefined;
+          }
+          // The dev server's AWS CLI credentials last minutes, so each call asks for them again.
+          const response = await fetch(credentialsUrl);
+          if (!response.ok) {
+            return undefined;
+          }
+          const credentials = await response.json<{
+            AccessKeyId: string;
+            SecretAccessKey: string;
+            SessionToken?: string;
+          }>();
+          return {
+            auth: {},
+            env: {
+              AWS_ACCESS_KEY_ID: credentials.AccessKeyId,
+              AWS_SECRET_ACCESS_KEY: credentials.SecretAccessKey,
+              // An IAM user's own access key has no session token.
+              ...(credentials.SessionToken ? { AWS_SESSION_TOKEN: credentials.SessionToken } : {}),
+            },
+            source: "BEDROCK_AWS_CREDENTIALS_URL",
+          };
+        },
       },
     },
   });

@@ -44,6 +44,8 @@ export type BackofficeRuntimeEnv = {
   GEMINI_API_KEY?: string;
   BEDROCK_AWS_ACCESS_KEY_ID?: string;
   BEDROCK_AWS_SECRET_ACCESS_KEY?: string;
+  /** Set by the dev server alone: where it serves the AWS CLI's current credentials. */
+  BEDROCK_AWS_CREDENTIALS_URL?: string;
   RESON8_API_KEY?: string;
   BLOBS_R2_ENDPOINT?: string;
   BLOBS_R2_BUCKET?: string;
