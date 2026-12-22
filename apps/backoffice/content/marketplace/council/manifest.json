@@ -1,0 +1,23 @@
+{
+  "owner": {
+    "scope": {
+      "kind": "system"
+    },
+    "publisherName": "Leyway"
+  },
+  "slug": "council",
+  "metadata": {
+    "name": "Council",
+    "summary": "Ask OpenAI's and Anthropic's strongest models the same question, separately, and see where they agree and differ.",
+    "description": "Installs two councilor agents, one on OpenAI's GPT-6.2 Sol and one on Anthropic's Claude Opus 5.5, and a skill the assistant follows when you ask it to consult the council: both answer the same brief without seeing each other, review each other's answer once when they disagree, and the assistant reports what they agree on, where they differ, and why.",
+    "category": "productivity",
+    "tags": ["council", "second-opinion", "agents", "decisions", "review"]
+  },
+  "versions": ["1.0.4"],
+  "media": {
+    "1.0.4": {
+      "icon": ".marketplace/icon.png",
+      "screenshots": []
+    }
+  }
+}
