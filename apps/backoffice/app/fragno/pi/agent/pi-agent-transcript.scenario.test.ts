@@ -522,8 +522,8 @@ test("each subagent is transcribed once it ends, and again on request", async ()
 
             const keys = await subagentArchives(ctx);
             expect(keys).toEqual([
-              expect.stringMatching(/^agents\/assistant\/subagents\/\d+\.jsonl$/),
-              expect.stringMatching(/^agents\/assistant\/subagents\/\d+\.jsonl$/),
+              "agents/assistant/subagents/invoice-1.jsonl",
+              "agents/assistant/subagents/invoice-2.jsonl",
             ]);
             for (const archive of keys) {
               const [header, ...lines] = (await readBlob(ctx, archive))
@@ -711,6 +711,104 @@ test("a subagent that cannot be archived holds no day's archive back", async () 
             .filter(([key]) => key.includes("/subagents/"))
             .reduce((total, [, count]) => total + count, 0);
           expect(subagentAttempts).toBeGreaterThanOrEqual(2);
+        }),
+      ],
+    }),
+  );
+});
+
+test("subagents asked for under IDs refused since keep transcripts of their own", async () => {
+  const execution = createBackofficeServiceExecution({
+    scope: org,
+    service: { type: "automation", id: "refused-id-scenario" },
+  });
+  const r2 = createFakeR2(buckets);
+  // The prompt route refuses these now, but an earlier deployment's queue handed them over.
+  const refusedSince: Record<string, string> = { dotted: "invoice.2", slashed: "invoice/2" };
+  class EarlierQueuePiObject extends PiObject {
+    override async recordSubagent(...args: Parameters<PiObject["recordSubagent"]>) {
+      const [config, requestId, subagent] = args;
+      const earlier = refusedSince[requestId] ?? requestId;
+      return await super.recordSubagent(
+        config,
+        earlier,
+        subagent.status === "waiting"
+          ? { ...subagent, ask: { ...subagent.ask, requestId: earlier } }
+          : subagent,
+      );
+    }
+    override async startSubagent(...args: Parameters<PiObject["startSubagent"]>) {
+      const [config, revision, turn, ask] = args;
+      const requestId = refusedSince[ask.requestId] ?? ask.requestId;
+      return await super.startSubagent(config, revision, turn, { ...ask, requestId });
+    }
+  }
+
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "subagent transcripts under refused IDs",
+      options: { drain: false },
+      objects: {
+        ...allLocalObjects,
+        BLOBS: (input) => new BlobsObject({ ...input, storage: { buckets, fetch: r2.fetch } }),
+        PI: ({ state, runtime, openPiSessionStore, piAgentIdFromConfig, nowEpochMs }) => {
+          const faux = fauxProvider();
+          faux.setResponses(Array.from({ length: 3 }, () => fauxAssistantMessage("Done.")));
+          const models = createModels();
+          models.setProvider(faux.provider);
+          return new EarlierQueuePiObject({
+            state,
+            runtime,
+            dependencies: createScriptedPiAgentDependencies(models),
+            openStorage: openPiSessionStore,
+            idFromConfig: piAgentIdFromConfig,
+            nowEpochMs,
+          });
+        },
+      },
+      piAvailableModels: [
+        {
+          provider: "faux",
+          modelId: "faux-1",
+          label: "Faux 1",
+          contextWindow: 128_000,
+          thinkingLevels: ["off"],
+        },
+      ],
+      setup: ({ given }) => [given.organization.exists({ id: org.orgId })],
+      steps: ({ then }) => [
+        then.assert("each is named by its number, beside the ID both resemble", async (ctx) => {
+          await prompt(ctx.runtime, execution, "dotted", "Check the dotted.", true);
+          await prompt(ctx.runtime, execution, "slashed", "Check the slashed.", true);
+          await prompt(ctx.runtime, execution, "invoice-2", "Check the dashed.", true);
+
+          const { result } = await ctx.runCodemode({
+            scope: org,
+            code: `async () => await pi.archiveSubagents({ agentName: "assistant" })`,
+          });
+          const { archived } = result as {
+            archived: { requestId: string; transcript: string[]; archive: string[] }[];
+          };
+          const numbered = {
+            transcript: [
+              expect.stringMatching(/^\/workspace\/agents\/assistant\/subagents\/\d+\.md$/),
+            ],
+            archive: [expect.stringMatching(/^agents\/assistant\/subagents\/\d+\.jsonl$/)],
+          };
+          expect(archived).toEqual([
+            { requestId: "invoice.2", ...numbered },
+            { requestId: "invoice/2", ...numbered },
+            {
+              requestId: "invoice-2",
+              transcript: ["/workspace/agents/assistant/subagents/invoice-2.md"],
+              archive: ["agents/assistant/subagents/invoice-2.jsonl"],
+            },
+          ]);
+          const tasks = ["Check the dotted.", "Check the slashed.", "Check the dashed."];
+          for (const [index, { transcript, archive }] of archived.entries()) {
+            expect(await readWorkspaceFile(ctx, transcript[0])).toContain(tasks[index]);
+            expect(await readBlob(ctx, archive[0])).toContain(tasks[index]);
+          }
         }),
       ],
     }),

@@ -414,6 +414,20 @@ export const piRequestIdSchema = z
     message: "A request ID cannot contain NUL or a lone UTF-16 surrogate.",
   });
 
+/**
+ * A request ID that starts a subagent, which names the subagent's transcript files too. Older
+ * transcripts are named by numbers, such as `42` and its second part `42-2`, so none may be one.
+ */
+export const piSubagentRequestIdSchema = piRequestIdSchema
+  .regex(/^[A-Za-z0-9_:-]+$/, {
+    message:
+      "A subagent's request ID names its transcript, so it holds only letters, digits, and the characters _ : -.",
+  })
+  .refine((requestId) => !/^\d+(-\d+)?$/.test(requestId), {
+    message:
+      "A subagent's request ID cannot be only a number, such as 42 or 42-2, which name older transcripts; prefix it, as in issue-42.",
+  });
+
 const agentInputSchema = z.lazy(() => z.strictObject({ agentName: piAgentNameSchema }));
 
 /** Names one of the agent's subagents, by the request ID that started it; null names the agent. */
@@ -429,7 +443,11 @@ function subagentInputSchema(read: "conversation" | "work") {
 const promptSubmitInputSchema = z.lazy(() =>
   agentInputSchema._zod.innerType.extend({
     content: z.string().trim().min(1),
-    requestId: piRequestIdSchema.optional(),
+    requestId: piRequestIdSchema
+      .optional()
+      .describe(
+        "Names the prompt, so submitting it again never runs it twice; a UUIDv7 when left out. A subagent's names its transcript too, so it holds only letters, digits, and the characters _ : -, and is not only a number.",
+      ),
     whenBusy: piPromptWhenBusySchema.optional(),
     whenPaused: piPromptWhenPausedSchema
       .optional()
@@ -446,7 +464,7 @@ const promptSubmitInputSchema = z.lazy(() =>
       .boolean()
       .optional()
       .describe(
-        "Run the prompt in a subagent of the agent: a new conversation under the agent's definition that answers it alongside the agent's other work, a few at a time, and then ends. Use it for independent tasks, such as one per document; it cannot steer or be refused as busy.",
+        "Run the prompt in a subagent of the agent: a new conversation under the agent's definition that answers it alongside the agent's other work, a few at a time, and then ends. Once it ended, its transcript is written to /workspace/agents/<agent>/subagents/<requestId>.md in the agent's scope. Use it for independent tasks, such as one per document; it cannot steer or be refused as busy.",
       ),
   }),
 );
@@ -801,7 +819,7 @@ export const piOperations = {
   },
   "pi.agent.archiveSubagents": {
     description:
-      "Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<n>.md, <n> being a number the agent gave the subagent as it started: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<n>.jsonl, continuing in <n>-2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.",
+      "Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<requestId>.md, by the request ID that started it, continuing in <requestId>.2.md and on past 1.9 MB: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<requestId>.jsonl, continuing in <requestId>.2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.",
     permissions: [BACKOFFICE_PERMISSION.pi.read, BACKOFFICE_PERMISSION.upload.modify],
     input: agentInputSchema,
     output: piArchivedSubagentsSchema,

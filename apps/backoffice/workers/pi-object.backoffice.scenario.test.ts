@@ -870,6 +870,20 @@ test("a turn that fills the context is compacted before the next turn waiting fo
             }
           },
         ),
+        then.assert(
+          "no subagent starts under a request ID its transcript cannot be named by",
+          async ({ runtime }) => {
+            for (const requestId of ["../notes", "invoice.2", "invoice 2", "42", "42-2"]) {
+              const refused = await request(runtime, execution, "/agents/assistant/prompts", {
+                requestId,
+                content: "Never runs.",
+                subagent: true,
+              });
+              assert.equal(refused.status, 400, await refused.clone().text());
+              expect(await refused.json()).toMatchObject({ code: "INVALID_PROMPT" });
+            }
+          },
+        ),
       ],
     }),
   );
