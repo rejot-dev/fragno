@@ -7,9 +7,8 @@ const ARTIFACT_SUFFIXES = {
 export type ArtifactKind = keyof typeof ARTIFACT_SUFFIXES;
 
 export function artifactKind(path: string): ArtifactKind | null {
-  const lowerPath = path.toLowerCase();
   const kind = (Object.keys(ARTIFACT_SUFFIXES) as ArtifactKind[]).find((candidate) =>
-    lowerPath.endsWith(ARTIFACT_SUFFIXES[candidate]),
+    path.endsWith(ARTIFACT_SUFFIXES[candidate]),
   );
   return kind ?? null;
 }
