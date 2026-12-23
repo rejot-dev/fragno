@@ -159,8 +159,8 @@ export class Interpreter {
   readonly #fieldValues = new Map<string, Value>();
   /** Instances `new` made, by class and arguments. */
   readonly #constructions = new Map<string, InstanceValue>();
-  /** Instances the platform constructs, like Durable Objects', and whether their constructor ran. */
-  readonly #platformConstructed = new WeakMap<InstanceValue, boolean>();
+  /** Instances the platform constructs, like Durable Objects'. */
+  readonly #platformConstructed = new WeakSet<InstanceValue>();
   readonly #typeDeclarations = new Map<AstNode, Value | "pending">();
   readonly #identities = new WeakMap<WeakKey, number>();
   /** Calls whose promise is awaited or returned where they are made. */
@@ -713,13 +713,17 @@ export class Interpreter {
 
   /**
    * The instance the platform constructs, like a Durable Object: its constructor runs with unknown
-   * arguments for the fields its methods use. Other instances the analysis did not see constructed,
+   * arguments, for the fields its methods use and the Fragments it instantiates. Other instances the analysis did not see constructed,
    * like a field's declared type, keep unknown fields: their real arguments are elsewhere.
    */
-  constructedByPlatform(classValue: ClassValue): InstanceValue {
+  constructedByPlatform(
+    classValue: ClassValue,
+    annotations: ReadonlyMap<string, Value>,
+  ): InstanceValue {
     const instance = this.instanceOf(classValue);
     if (!this.#platformConstructed.has(instance)) {
-      this.#platformConstructed.set(instance, false);
+      this.#platformConstructed.add(instance);
+      this.#runConstructor(instance, [], { ...ROOT_FRAME, dynamic: annotations });
     }
     return instance;
   }
@@ -827,7 +831,7 @@ export class Interpreter {
       current = this.superClass(current);
     }
     // A field no class declares, assigned in the constructor, as plain JavaScript does.
-    return this.#assignedField(instance, property, frame);
+    return instance.fields.get(property) ?? unknownValue;
   }
 
   /**
@@ -870,15 +874,6 @@ export class Interpreter {
     return instance;
   }
 
-  /** A field the constructor or a method assigns. */
-  #assignedField(instance: InstanceValue, name: string, frame: Frame): Value {
-    if (this.#platformConstructed.get(instance) === false) {
-      this.#platformConstructed.set(instance, true);
-      this.#runConstructor(instance, [], frame);
-    }
-    return instance.fields.get(name) ?? unknownValue;
-  }
-
   #fieldValue(
     classValue: ClassValue,
     member: AstNode,
@@ -903,7 +898,7 @@ export class Interpreter {
     if (value.kind === "unknown") {
       const keyNode = child(member, "key");
       const name = keyNode ? keyName(keyNode, member["computed"] === true) : null;
-      value = name ? this.#assignedField(instance, name, frame) : unknownValue;
+      value = name ? (instance.fields.get(name) ?? unknownValue) : unknownValue;
     }
     if (value.kind === "unknown") {
       const annotation = child(member, "typeAnnotation");

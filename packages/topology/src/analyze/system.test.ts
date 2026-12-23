@@ -565,6 +565,69 @@ export async function action({ request, context }: { request: Request; context: 
   });
 });
 
+describe("a Fragment's config", () => {
+  test("is what the locus it is placed in instantiates it with", () => {
+    // Both objects run the Fragment, each configured to reach the other.
+    const object = (name: string, other: string) => `
+import { createFragmentDurableObjectHost } from "@fragno-dev/db/dispatchers/cloudflare-do";
+import { DurableObject } from "cloudflare:workers";
+
+import { createNotices } from "./notices.ts";
+
+export class ${name} extends DurableObject {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    createFragmentDurableObjectHost({
+      createRuntime: () => createNotices({ recipient: (id) => env.${other}.getByName(id) }),
+    });
+  }
+
+  async notify() {}
+}
+`;
+    const report = analyze(
+      {
+        "src/notices.ts": `
+import { defineFragment, defineRoutes, instantiate } from "@fragno-dev/core";
+
+type NoticesConfig = { recipient: (id: string) => { notify(): Promise<void> } };
+
+const definition = defineFragment<NoticesConfig>("notices").build();
+
+const routes = defineRoutes(definition).create(({ defineRoute, config }) => [
+  defineRoute({
+    method: "POST",
+    path: "/notices",
+    handler: async function () {
+      await config.recipient("one").notify();
+    },
+  }),
+]);
+
+export function createNotices(config: NoticesConfig) {
+  return instantiate(definition).withConfig(config).withRoutes([routes]).build();
+}
+`,
+        "src/orders.ts": object("Orders", "STOCK"),
+        "src/stock.ts": object("Stock", "ORDERS"),
+      },
+      {
+        recognizers: [
+          fragno({ placement: { notices: "ORDERS" } }),
+          cloudflare({ workers: ["wrangler.jsonc"] }),
+        ],
+      },
+    );
+
+    expect(
+      renderEndpoint(endpoint(report, "durable-object:Orders notices POST /notices"), {
+        background: false,
+        depth: 1,
+      }),
+    ).toContain("→ durable-object:Stock notify");
+  });
+});
+
 describe("distributed writes", () => {
   test("are those one path makes, not those of branches that exclude each other", () => {
     const place =

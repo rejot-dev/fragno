@@ -124,6 +124,18 @@ export function mergeValues(values: readonly Value[]): Value {
   if (known.every((value) => value.kind === "string")) {
     return stringValue(known.flatMap((value) => value.values));
   }
+  if (known.length > 1 && known.every((value) => value.kind === "object")) {
+    const names = new Set(known.flatMap((value) => [...value.properties.keys()]));
+    return {
+      kind: "object",
+      properties: new Map(
+        [...names].map((name) => [
+          name,
+          mergeValues(known.map((value) => value.properties.get(name) ?? unknownValue)),
+        ]),
+      ),
+    };
+  }
   return known[0];
 }
 

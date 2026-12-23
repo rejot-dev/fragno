@@ -1,5 +1,6 @@
 import {
   customValue,
+  mergeValues,
   nativeValue,
   objectValue,
   unknownValue,
@@ -9,6 +10,7 @@ import {
 import { noEffect, seq, type Effect, type Site } from "../model.ts";
 import {
   defineRecognizer,
+  LOCUS_ANNOTATION,
   type CallSite,
   type EvaluationContext,
   type Recognizer,
@@ -41,6 +43,13 @@ type FragmentData = {
   hooks: Map<string, Value>;
   /** What `withDependencies` provides, as services, routes, and hooks see it in `deps`. */
   deps: Value;
+  /**
+   * What the Fragment is configured with, as far as it is known, by the locus that instantiates it;
+   * null for code that belongs to no locus. Several loci may run the same Fragment.
+   */
+  configs: Map<string | null, Map<string, Value>>;
+  /** The locus its routes and hooks run in; null until known, and for Fragments placed nowhere. */
+  locus: string | null;
 };
 
 type TxData = {
@@ -253,9 +262,26 @@ export function fragno(options: FragnoOptions): Recognizer {
           namedServices: new Map(),
           hooks: new Map(),
           deps: unknownValue,
+          configs: new Map(),
+          locus: null,
         };
         fragments.push(fragment);
         return { value: customValue(NAME, "definition", fragment), effect: noEffect };
+      }
+      if (name === "instantiate") {
+        const fragment = custom(args[0] ?? unknownValue, "definition");
+        return {
+          value: fragment ? customValue(NAME, "instantiation", fragment) : unknownValue,
+          effect: noEffect,
+        };
+      }
+      // The host creates the Fragment when its object starts, which is where it gets its config.
+      if (name === "createFragmentDurableObjectHost" && args[0]?.kind === "object") {
+        const createRuntime = args[0].properties.get("createRuntime");
+        if (createRuntime) {
+          context.invoke(createRuntime, [], null, new Map());
+        }
+        return { value: unknownValue, effect: noEffect };
       }
       if (name === "defineRoutes") {
         return {
@@ -265,6 +291,23 @@ export function fragno(options: FragnoOptions): Recognizer {
       }
     }
 
+    const instantiated = receiver
+      ? (custom(receiver, "instantiation") as FragmentData | null)
+      : null;
+    if (instantiated && property === "withConfig") {
+      const config = args[0];
+      if (config?.kind === "object") {
+        const annotation = context.annotation(LOCUS_ANNOTATION);
+        const locus = annotation?.kind === "string" ? annotation.values[0] : null;
+        const known = instantiated.configs.get(locus) ?? new Map<string, Value>();
+        for (const [name, value] of config.properties) {
+          known.set(name, mergeValues([known.get(name) ?? unknownValue, value]));
+        }
+        instantiated.configs.set(locus, known);
+      }
+      return { value: unknownValue, effect: noEffect };
+    }
+
     const definition = receiver ? (custom(receiver, "definition") as FragmentData | null) : null;
     if (definition && property) {
       const value = customValue(NAME, "definition", definition);
@@ -272,7 +315,7 @@ export function fragno(options: FragnoOptions): Recognizer {
       if (property === "withDependencies") {
         definition.deps = invokeCallback(
           callbackArg,
-          [objectValue({ config: unknownValue })],
+          [objectValue({ config: configValue(definition) })],
           context,
           definition,
         ).value;
@@ -356,6 +399,7 @@ export function fragno(options: FragnoOptions): Recognizer {
         serviceDeps: customValue(NAME, "service-deps", null),
         privateServices: servicesValue(fragment, fragment?.name ?? null),
         deps: fragment?.deps ?? unknownValue,
+        config: fragment ? configValue(fragment) : unknownValue,
       });
       invokeCallback(args[0], [routeContext], context, fragment);
       return { value: unknownValue, effect: noEffect };
@@ -503,6 +547,16 @@ export function fragno(options: FragnoOptions): Recognizer {
       if (services) {
         return findService(services, property);
       }
+      const configured = custom(object, "config") as FragmentData | null;
+      if (configured) {
+        const { configs, locus } = configured;
+        // Other loci that run the Fragment say nothing of the one it is placed in.
+        const applicable = configs.has(locus) ? new Set([locus, null]) : new Set(configs.keys());
+        const known = [...applicable].flatMap(
+          (candidate) => configs.get(candidate)?.get(property) ?? [],
+        );
+        return known.length > 0 ? mergeValues(known) : null;
+      }
       if (is(object, "route-caller") && property === "raw") {
         return object;
       }
@@ -522,6 +576,10 @@ export function fragno(options: FragnoOptions): Recognizer {
     },
     call,
     finish(context) {
+      for (const fragment of fragments) {
+        const placement = options.placement[fragment.name];
+        fragment.locus = placement ? context.locus(placement) : null;
+      }
       for (const schema of schemas.values()) {
         context.declareStore(schema.name, {
           entities: schema.entities,
@@ -574,7 +632,16 @@ export function fragno(options: FragnoOptions): Recognizer {
       privateServices: servicesValue(fragment, fragment.name),
       serviceDeps: customValue(NAME, "service-deps", null),
       deps: fragment.deps,
+      config: configValue(fragment),
     });
+  }
+
+  /**
+   * A Fragment's `config`, read when code uses it: definitions are evaluated before the code that
+   * instantiates them.
+   */
+  function configValue(fragment: FragmentData): Value {
+    return customValue(NAME, "config", fragment);
   }
 }
 

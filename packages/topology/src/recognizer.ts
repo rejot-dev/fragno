@@ -11,6 +11,9 @@ import type {
 } from "./model.ts";
 import type { AstNode } from "./source/ast.ts";
 
+/** The annotation that names the locus a platform constructs an object for, while it does. */
+export const LOCUS_ANNOTATION = "locus";
+
 export type Evaluation = { value: Value; effect: Effect };
 
 export type CallSite = {
@@ -110,8 +113,11 @@ export type FinishContext = {
   moduleExports(path: string): ReadonlyMap<string, Value> | null;
   /** The methods of a class value's instances, by name, including inherited ones. */
   instanceMethods(value: Value): ReadonlyMap<string, Value>;
-  /** The instance of a class the platform constructs, like a Durable Object, to call its methods on. */
-  instantiate(value: Value): Value;
+  /**
+   * The instance of a class the platform constructs, like a Durable Object, to call its methods on.
+   * The code its constructor runs sees the locus it is in as `LOCUS_ANNOTATION`.
+   */
+  instantiate(value: Value, locus: string): Value;
   /** The effect of calling a function value. */
   summarize(callee: Value, args: readonly Value[], thisValue: Value | null): Effect;
   site(node: AstNode, modulePath: string): Site;

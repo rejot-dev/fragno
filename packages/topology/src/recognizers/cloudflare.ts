@@ -281,7 +281,7 @@ export function cloudflare(options: CloudflareOptions): Recognizer {
         if (classValue?.kind !== "class") {
           continue;
         }
-        const instance = context.instantiate(classValue);
+        const instance = context.instantiate(classValue, object.locus);
         for (const [name, method] of context.instanceMethods(classValue)) {
           if (name === "constructor" || name.startsWith("#")) {
             continue;

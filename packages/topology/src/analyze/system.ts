@@ -14,7 +14,7 @@ import {
   WAIT_UNTIL_CHANNEL,
 } from "../interpret/interpreter.ts";
 import type { ModuleRecord } from "../interpret/scope.ts";
-import type { Value } from "../interpret/values.ts";
+import { stringValue, type Value } from "../interpret/values.ts";
 import { readMarkers, type Marker } from "../markers.ts";
 import type {
   Budget,
@@ -24,7 +24,12 @@ import type {
   Site,
   StoreDeclaration,
 } from "../model.ts";
-import type { EndpointTrigger, FinishContext, SetupContext } from "../recognizer.ts";
+import {
+  LOCUS_ANNOTATION,
+  type EndpointTrigger,
+  type FinishContext,
+  type SetupContext,
+} from "../recognizer.ts";
 import { child, children, isFunction, type AstNode } from "../source/ast.ts";
 import { globToRegExp, Project } from "../source/project.ts";
 import type { TopologyDefinition } from "../topology.ts";
@@ -281,8 +286,13 @@ export function analyzeTopology(definition: TopologyDefinition, topologyFile: st
     },
     instanceMethods: (value) =>
       value.kind === "class" ? interpreter.instanceMethods(value) : new Map<string, Value>(),
-    instantiate: (value) =>
-      value.kind === "class" ? interpreter.constructedByPlatform(value) : value,
+    instantiate: (value, locus) =>
+      value.kind === "class"
+        ? interpreter.constructedByPlatform(
+            value,
+            new Map([[LOCUS_ANNOTATION, stringValue([locus])]]),
+          )
+        : value,
     summarize: (callee, args, thisValue) => interpreter.summarize(callee, args, thisValue).effect,
     site: (node, modulePath) => {
       const module = interpreter.module(absolute(root, modulePath));

@@ -148,7 +148,8 @@ export default defineTopology({
         "Model providers, such as Anthropic and OpenAI, through Pi's model API or directly.",
       packages: ["@earendil-works/pi-ai"],
       hosts: ["api.openai.com", "api.anthropic.com"],
-      local: [],
+      // Lists the models credentials are configured for.
+      local: ["getAvailable"],
     },
     telegram: {
       description: "Telegram's Bot API.",
