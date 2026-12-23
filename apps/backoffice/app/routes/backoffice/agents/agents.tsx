@@ -148,6 +148,7 @@ function AgentRoster({
           agent={rosterAgent(assistant, personalScope, now)}
           tint={piAgentTint(assistant.agentName, selectedScope, personalScope)}
           onWrite={writeToAssistant}
+          profileTo={piAgentPath(routeScope, assistant.agentName)}
         />
       )}
       <section aria-label="Agents" className="flex flex-col gap-space-300">

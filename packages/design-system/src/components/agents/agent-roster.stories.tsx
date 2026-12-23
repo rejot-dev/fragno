@@ -80,7 +80,12 @@ function Page({ children }: { children: ReactNode }) {
 export function Overview() {
   return (
     <Page>
-      <AgentRosterAssistant agent={assistant} tint={assistantTintInOrder(0)} onWrite={() => {}} />
+      <AgentRosterAssistant
+        agent={assistant}
+        tint={assistantTintInOrder(0)}
+        onWrite={() => {}}
+        profileTo="#assistant"
+      />
       <AgentRosterGroup title="Finance" agents={[bookkeeper, receiptFiler]} />
       <AgentRosterGroup title="Operations" agents={[triage]} />
       <AgentRosterGroup title="Sales" agents={[leadScorer]} />
@@ -96,6 +101,7 @@ export function OnlyTheBuiltInAssistant() {
         agent={{ ...assistant, status: "idle", queue: null, activity: "Not started", turns: null }}
         tint={assistantTintInOrder(0)}
         onWrite={() => {}}
+        profileTo="#assistant"
       />
     </Page>
   );
