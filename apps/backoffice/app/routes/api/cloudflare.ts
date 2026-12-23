@@ -1,11 +1,14 @@
-import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/cloudflare";
 
 const forwardToCloudflare = async (request: Request, context: Route.LoaderArgs["context"]) => {
   const scope = { kind: "system" as const };
-  await requireBackofficeContext(request, context, scope);
+  const authorization = await authorizeBackofficeContext(request, context, scope);
+  if (!authorization.ok) {
+    return authorization.response;
+  }
 
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
   const cloudflareObject = kernel.scoped("CLOUDFLARE", scope, runtime.objects.cloudflare);

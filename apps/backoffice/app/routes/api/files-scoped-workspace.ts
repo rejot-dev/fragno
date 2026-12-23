@@ -7,13 +7,23 @@ import type { ActionFunctionArgs } from "react-router";
 
 import { requireBackofficeContextScopeFromRouteParams } from "@/backoffice-runtime/scope-codec";
 import { inferFileContentType } from "@/file-collection/file-content-type";
-import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
 import { createUploadRouteCaller } from "@/fragno/upload-server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
+import { uploadRefusal } from "./upload-refusal.server";
+
 export async function action({ request, context, params }: ActionFunctionArgs) {
   const scope = requireBackofficeContextScopeFromRouteParams(params);
-  await requireBackofficeContext(request, context, scope);
+  const authorization = await authorizeBackofficeContext(request, context, scope);
+  if (!authorization.ok) {
+    return authorization.response;
+  }
+  const { runtime, kernel } = context.get(BackofficeWorkerContext);
+  const refusal = await uploadRefusal(kernel, authorization.execution, "modify");
+  if (refusal !== null) {
+    return refusal;
+  }
   const path = new URL(request.url).searchParams.get("path")?.trim() ?? "";
   if (!isNormalizedPathIn("workspace", path)) {
     throw new Response(`A safe absolute ${FILE_ROOTS.workspace} file path is required.`, {
@@ -29,7 +39,6 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
     throw new Response("A file request body is required.", { status: 400 });
   }
 
-  const { runtime, kernel } = context.get(BackofficeWorkerContext);
   const uploadObject = kernel.scoped("UPLOAD", scope, runtime.objects.upload);
   const routes = createUploadRouteCaller(uploadObject.http);
   const fileKey = workspaceFileKey(path);
