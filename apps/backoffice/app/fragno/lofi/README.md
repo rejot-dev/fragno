@@ -51,6 +51,10 @@ the `file` rows whose status is `ready`, of one provider or of all. Both build t
 whole list whenever it changes. `upload/lofi/replica.scenario.test.ts` uploads, deletes, and lists
 files through the view. The explorer does not preview pages; it links to their route.
 
+Artifacts (`routes/backoffice/artifacts/artifacts.tsx`) picks the workspace's pages, sites, and
+workflows out of the same list. What each site serves is in R2, not in the replica, so the page asks
+`artifacts/<scope>/sites` for it once the sites are listed.
+
 ## What reads the Automations replica
 
 The dashboard's Overview, Activity, and Map tabs. Each view is one of `automationReads`

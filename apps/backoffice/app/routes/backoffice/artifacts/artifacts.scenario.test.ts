@@ -12,6 +12,8 @@ import {
 } from "@/fragno/automation/scenario";
 import { blobsR2BucketsFromEnv } from "@/fragno/blobs-r2-buckets";
 import { createFakeR2 } from "@/fragno/blobs-r2.test-utils";
+import { readScenarioReplicaView } from "@/fragno/lofi/scenario-replica-database";
+import { readyUploadFilesView } from "@/fragno/upload/lofi/replica";
 import {
   behindBackofficeLayout,
   sessionUserId,
@@ -19,7 +21,8 @@ import {
 } from "@/layouts/backoffice-layout.test-support";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
-import { loader } from "./artifacts";
+import { action } from "./site-servings";
+import { workspaceArtifacts } from "./workspace-artifacts";
 
 const backoffice = "https://backoffice.example";
 
@@ -44,26 +47,36 @@ async function ownScope(ctx: Ctx): Promise<BackofficeContextScope & { kind: "use
   return { kind: "user", userId: await sessionUserId(ctx, ctx.vars.session), jurisdiction: null };
 }
 
-/** Opens the Artifacts page of the person's own scope, as their browser does. */
-async function openArtifacts(ctx: Ctx) {
+/** What the page lists: the artifacts among the files the browser's replica holds. */
+async function listArtifacts(ctx: Ctx) {
+  const upload = ctx.lofi.upload.forScope(await ownScope(ctx));
+  await upload.drain();
+  return workspaceArtifacts(await readScenarioReplicaView(readyUploadFilesView(upload.replica)));
+}
+
+/** Asks what the sites serve, as the page does once it listed them. */
+async function siteServings(ctx: Ctx, sitePaths: readonly string[]) {
   const scope = await ownScope(ctx);
   const cookie = await withBackofficeAccessToken(ctx, ctx.vars.session, null);
-  const url = new URL(`/backoffice/artifacts/user/${scope.userId}`, backoffice);
-  const request = new Request(url, { headers: { cookie } });
+  const url = new URL(`/backoffice/artifacts/user/${scope.userId}/sites`, backoffice);
+  const request = new Request(url, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify(sitePaths),
+  });
   const context = createBackofficeRouterContextProvider(request, {
     runtime: ctx.runtime.services,
     kernel: new BackofficeKernel(ctx.runtime.services),
     env: ctx.runtime.env as unknown as CloudflareEnv,
     ctx: {} as ExecutionContext,
   });
-  const { listing } = await behindBackofficeLayout(loader)({
+  return await behindBackofficeLayout(action)({
     request,
     context,
     url,
     params: { scopeKind: "user", scopeId: scope.userId },
-    pattern: "/backoffice/artifacts/:scopeKind/:scopeId",
+    pattern: "/backoffice/artifacts/:scopeKind/:scopeId/sites",
   });
-  return listing;
 }
 
 async function runInOwnScope(ctx: Ctx, code: string, assertToolCalls: readonly string[] = []) {
@@ -94,97 +107,66 @@ test("Artifacts lists the workspace's pages, workflows, and sites as they are se
       vars: () => ({ session: "" }),
       steps: ({ when, then }) => [
         when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
-        then.assert("a new workspace has no pages, sites, or workflows", async (ctx) => {
-          const listing = await openArtifacts(ctx);
-          assert.deepEqual(listing, { pages: [], sites: [], workflows: [] });
+        then.assert("the workspace gets artifacts, and two of its sites are built", async (ctx) => {
+          await runInOwnScope(
+            ctx,
+            writeFiles({
+              "/workspace/reports/operations.page.js": "export default {};",
+              "/workspace/automations/file-invoices.workflow.js": "export default {};",
+              "/workspace/notes.site/public/index.html": "<title>Notes</title>",
+              "/workspace/tools/form.site/public/index.html": "<title>Form</title>",
+              "/workspace/tools/form.site/site.json": '{ "public": true }',
+              "/workspace/drafts/idea.site/public/index.html": "<title>Idea</title>",
+              // Named like a site, but a file, which no build reads as one.
+              "/workspace/readme.site": "Not a site.",
+            }),
+          );
+          for (const path of ["/workspace/notes.site", "/workspace/tools/form.site"]) {
+            const built = await runInOwnScope(
+              ctx,
+              `async () => await artifacts.buildSite({ path: ${JSON.stringify(path)} })`,
+              ["artifacts.buildSite"],
+            );
+            assert.equal((built.result as { status: string }).status, "built");
+          }
         }),
         then.assert(
-          "each page and workflow is listed, and each site with what it serves",
+          "the browser's replica lists them, and the server says what sites serve",
           async (ctx) => {
-            const before = Date.now();
-            await runInOwnScope(
-              ctx,
-              writeFiles({
-                "/workspace/reports/operations.page.js": "export default {};",
-                "/workspace/automations/file-invoices.workflow.js": "export default {};",
-                "/workspace/notes.site/public/index.html": "<title>Notes</title>",
-                "/workspace/tools/form.site/public/index.html": "<title>Form</title>",
-                "/workspace/tools/form.site/site.json": '{ "public": true }',
-                "/workspace/drafts/idea.site/public/index.html": "<title>Idea</title>",
-                // Named like a site, but a file, which no build reads as one.
-                "/workspace/readme.site": "Not a site.",
-              }),
-            );
-            for (const path of ["/workspace/notes.site", "/workspace/tools/form.site"]) {
-              const built = await runInOwnScope(
-                ctx,
-                `async () => await artifacts.buildSite({ path: ${JSON.stringify(path)} })`,
-                ["artifacts.buildSite"],
-              );
-              assert.equal((built.result as { status: string }).status, "built");
+            const { pages, sites, workflows } = await listArtifacts(ctx);
+            const paths = (artifacts: readonly { path: string }[]) =>
+              artifacts.map(({ path }) => path);
+            assert.deepEqual(paths(pages), ["/workspace/reports/operations.page.js"]);
+            assert.deepEqual(paths(workflows), [
+              "/workspace/automations/file-invoices.workflow.js",
+            ]);
+            assert.deepEqual(paths(sites), [
+              "/workspace/drafts/idea.site",
+              "/workspace/notes.site",
+              "/workspace/tools/form.site",
+            ]);
+            for (const { editedAt } of [...pages, ...workflows, ...sites]) {
+              assert.isAbove(editedAt, 0);
             }
 
-            const listing = await openArtifacts(ctx);
-            assert(listing.sites !== null);
-            const sites = runtimeSiteHosts(ctx.runtime.services);
-            assert(sites);
-            const host = await sites.hosts.hostFor(await ownScope(ctx));
-            assert.deepEqual(
-              listing.pages.map(({ sourcePath }) => sourcePath),
-              ["/workspace/reports/operations.page.js"],
-            );
-            assert.deepEqual(
-              listing.workflows.map(({ sourcePath }) => sourcePath),
-              ["/workspace/automations/file-invoices.workflow.js"],
-            );
-            assert.deepEqual(
-              listing.sites.map(({ sitePath, serving }) => ({ sitePath, serving })),
-              [
-                { sitePath: "/workspace/drafts/idea.site", serving: { kind: "unbuilt" } },
-                {
-                  sitePath: "/workspace/notes.site",
-                  serving: {
-                    kind: "built",
-                    public: false,
-                    url: `https://${host}.ley.run/notes.site/`,
-                  },
-                },
-                {
-                  sitePath: "/workspace/tools/form.site",
-                  serving: {
-                    kind: "built",
-                    public: true,
-                    url: `https://${host}-public.ley.run/tools/form.site/`,
-                  },
-                },
-              ],
-            );
-            for (const { editedAt } of [...listing.pages, ...listing.workflows, ...listing.sites]) {
-              assert.isAtLeast(editedAt, before - 1000);
-            }
+            const siteHosts = runtimeSiteHosts(ctx.runtime.services);
+            assert(siteHosts);
+            const host = await siteHosts.hosts.hostFor(await ownScope(ctx));
+            assert.deepEqual(await siteServings(ctx, paths(sites)), {
+              "/workspace/drafts/idea.site": { kind: "unbuilt" },
+              "/workspace/notes.site": {
+                kind: "built",
+                public: false,
+                url: `https://${host}.ley.run/notes.site/`,
+              },
+              "/workspace/tools/form.site": {
+                kind: "built",
+                public: true,
+                url: `https://${host}-public.ley.run/tools/form.site/`,
+              },
+            });
           },
         ),
-      ],
-    }),
-  );
-});
-
-test("Without Upload, Artifacts lists an empty workspace instead of failing", async () => {
-  await runBackofficeScenario(
-    defineBackofficeScenario<Vars>({
-      objects: { ...allLocalObjects, UPLOAD: null },
-      name: "listing artifacts without Upload",
-      env: {
-        AUTH_EMAIL_VERIFICATION_ENABLED: "false",
-        SIGN_UP_ACCESS_CODES_REQUIRED: "false",
-        DOCS_PUBLIC_BASE_URL: `${backoffice}/`,
-      },
-      vars: () => ({ session: "" }),
-      steps: ({ when, then }) => [
-        when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
-        then.assert("the listing is empty", async (ctx) => {
-          assert.deepEqual(await openArtifacts(ctx), { pages: [], sites: null, workflows: [] });
-        }),
       ],
     }),
   );
