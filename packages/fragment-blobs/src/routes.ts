@@ -1,6 +1,8 @@
+import type { FragnoId } from "@fragno-dev/db/schema";
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";
+import type { HookFn, TypedUnitOfWork } from "@fragno-dev/db";
 
 import { blobsFragmentDefinition, type StoredBlob, type UnfinishedUpload } from "./definition";
 import { blobsSchema } from "./schema";
@@ -15,12 +17,16 @@ const UNFINISHED_UPLOAD_DISCARD_GRACE_MS = 60 * 60 * 1000;
 const MAX_OBJECT_KEY_BYTES = 1024;
 /** The most bytes one range read returns; it bounds what the read holds in memory. */
 export const BLOBS_MAX_RANGE_BYTES = 8 * 1024 * 1024;
+/** The most bytes one direct write stores; the write holds them all in memory. */
+export const BLOBS_MAX_WRITE_BYTES = 32 * 1024 * 1024;
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 1000;
 
 const errorCodes = [
   "INVALID_KEY",
+  "INVALID_CONTENT_TYPE",
   "INVALID_RANGE",
+  "BLOB_TOO_LARGE",
   "RANGE_NOT_SATISFIABLE",
   "UPLOAD_NOT_FOUND",
   "UPLOAD_EXPIRED",
@@ -34,7 +40,9 @@ type BlobsErrorCode = (typeof errorCodes)[number];
 
 const ERROR_STATUS = {
   INVALID_KEY: 400,
+  INVALID_CONTENT_TYPE: 400,
   INVALID_RANGE: 400,
+  BLOB_TOO_LARGE: 413,
   RANGE_NOT_SATISFIABLE: 416,
   UPLOAD_NOT_FOUND: 404,
   UPLOAD_EXPIRED: 410,
@@ -90,6 +98,74 @@ function blobKeyQuery(query: URLSearchParams): string | null {
   return key !== null && isBlobKey(key) ? key : null;
 }
 
+/**
+ * A fresh object for the blob's bytes, so writing a blob never touches the object an earlier upload
+ * or download URL still uses. It ends in the blob's name, so browsers save downloads under that
+ * name. Null when the key is invalid or the object's key would be too long.
+ */
+function newObjectKey(storagePrefix: string, key: string): string | null {
+  const segments = key.split("/");
+  const objectKey = [storagePrefix, ...segments.slice(0, -1), crypto.randomUUID(), segments.at(-1)]
+    .filter(Boolean)
+    .join("/");
+  return isBlobKey(key) && new TextEncoder().encode(objectKey).length <= MAX_OBJECT_KEY_BYTES
+    ? objectKey
+    : null;
+}
+
+/** The body's bytes, or null when it holds more than `maxBytes`. */
+async function readBoundedBody(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    size += read.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(read.value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+type BlobsUnitOfWork = TypedUnitOfWork<
+  typeof blobsSchema,
+  unknown[],
+  unknown,
+  { onBlobStored: HookFn<StoredBlob>; deleteObject: HookFn<{ objectKey: string }> }
+>;
+
+/** Makes the stored object its key's blob, replacing the blob there and deleting its object. */
+function publishBlob(
+  uow: BlobsUnitOfWork,
+  previous: { id: FragnoId; objectKey: string } | null | undefined,
+  values: { key: string; objectKey: string; sizeBytes: bigint; contentType: string; etag: string },
+): StoredBlob {
+  if (previous) {
+    uow.update("blob", previous.id, (b) => b.set({ ...values, updatedAt: uow.now() }).check());
+    uow.triggerHook("deleteObject", { objectKey: previous.objectKey });
+  } else {
+    uow.create("blob", values, {
+      // Another write of the same key may land concurrently; the retry replaces the blob it
+      // created.
+      retryOnUniqueConflict: ({ error }) => error.kind === "unique",
+    });
+  }
+  const blob = toBlob(values);
+  uow.triggerHook("onBlobStored", blob);
+  return blob;
+}
+
 function integerQuery(query: URLSearchParams, name: string): number | null {
   const value = query.get(name);
   return value !== null && /^\d+$/.test(value) ? Number(value) : null;
@@ -114,21 +190,8 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
         errorCodes,
         handler: async function ({ input }, { json, error }) {
           const { key, contentType } = await input.valid();
-          // Every upload gets its own object, so an unfinished upload never touches the blob. The
-          // object's key ends in the blob's name, so browsers save downloads under that name.
-          const segments = key.split("/");
-          const objectKey = [
-            storagePrefix,
-            ...segments.slice(0, -1),
-            crypto.randomUUID(),
-            segments.at(-1),
-          ]
-            .filter(Boolean)
-            .join("/");
-          if (
-            !isBlobKey(key) ||
-            new TextEncoder().encode(objectKey).length > MAX_OBJECT_KEY_BYTES
-          ) {
+          const objectKey = newObjectKey(storagePrefix, key);
+          if (objectKey === null) {
             return error({ message: "The blob key is invalid.", code: "INVALID_KEY" }, 400);
           }
 
@@ -214,29 +277,14 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
                 // afterRetrieve rejected a missing upload and a missing object.
                 const { blob: previous, ...completed } = upload!;
                 const uow = forSchema(blobsSchema);
-                const values = {
+                uow.delete("blob_upload", completed.id, (b) => b.check());
+                return publishBlob(uow, previous, {
                   key: completed.key,
                   objectKey: completed.objectKey,
                   sizeBytes: stored!.sizeBytes,
                   contentType: completed.contentType,
                   etag: stored!.etag,
-                };
-                uow.delete("blob_upload", completed.id, (b) => b.check());
-                if (previous) {
-                  uow.update("blob", previous.id, (b) =>
-                    b.set({ ...values, updatedAt: uow.now() }).check(),
-                  );
-                  uow.triggerHook("deleteObject", { objectKey: previous.objectKey });
-                } else {
-                  uow.create("blob", values, {
-                    // Another upload of the same key may complete concurrently; the retry replaces
-                    // the blob it created.
-                    retryOnUniqueConflict: ({ error }) => error.kind === "unique",
-                  });
-                }
-                const blob = toBlob(values);
-                uow.triggerHook("onBlobStored", blob);
-                return blob;
+                });
               })
               .execute();
 
@@ -245,6 +293,70 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
             if (cause instanceof BlobsError) {
               return error({ message: cause.message, code: cause.code }, ERROR_STATUS[cause.code]);
             }
+            throw cause;
+          }
+        },
+      }),
+
+      defineRoute({
+        method: "PUT",
+        path: "/blobs/by-key",
+        contentType: "application/octet-stream",
+        queryParameters: ["key", "contentType"],
+        outputSchema: blobSchema,
+        errorCodes,
+        handler: async function (context, { json, error }) {
+          const key = context.query.get("key");
+          const objectKey = key === null ? null : newObjectKey(storagePrefix, key);
+          if (key === null || objectKey === null) {
+            return error({ message: "The blob key is invalid.", code: "INVALID_KEY" }, 400);
+          }
+          const contentType = context.query.get("contentType");
+          if (!contentType) {
+            return error(
+              { message: "The blob needs a content type.", code: "INVALID_CONTENT_TYPE" },
+              400,
+            );
+          }
+          const bytes = await readBoundedBody(context.bodyStream(), BLOBS_MAX_WRITE_BYTES);
+          if (bytes === null) {
+            return error(
+              {
+                message: `A blob written directly holds at most ${BLOBS_MAX_WRITE_BYTES} bytes; upload a larger one.`,
+                code: "BLOB_TOO_LARGE",
+              },
+              413,
+            );
+          }
+
+          let stored;
+          try {
+            stored = await config.storage.putObject({ objectKey, contentType, bytes });
+          } catch {
+            return error({ message: "Storage error", code: "STORAGE_ERROR" }, 502);
+          }
+
+          try {
+            const blob = await this.handlerTx()
+              .retrieve(({ forSchema }) =>
+                forSchema(blobsSchema).findFirst("blob", (b) =>
+                  b.whereIndex("idx_blob_key", (eb) => eb("key", "=", key)),
+                ),
+              )
+              .mutate(({ forSchema, retrieveResult: [previous] }) =>
+                publishBlob(forSchema(blobsSchema), previous, {
+                  key,
+                  objectKey,
+                  sizeBytes: stored.sizeBytes,
+                  contentType,
+                  etag: stored.etag,
+                }),
+              )
+              .execute();
+            return json(blob);
+          } catch (cause) {
+            // The object never became the blob, so nothing else will delete it.
+            await config.storage.deleteObject(objectKey).catch(() => {});
             throw cause;
           }
         },

@@ -465,10 +465,10 @@ same ID.
 
 ### Order of work
 
-Steps 1 and 5 shipped together, with the skill change below; the rest follow.
+Steps 1 and 5 shipped together, with the skill change below, then step 2; the rest follow.
 
 1. The proxy: client method, Fragment route, and Backoffice permission.
-2. A server-side blob write for integrations, so a source can store bytes in the caller's scope.
+2. A direct blob write, `blobs.write`, so agents and sources store bytes in the caller's scope.
 3. The overrides registry and its merge into `actions()` and `runAction`.
 4. The Outlook attachment overrides and their scenario tests.
 5. The `request` action, with the skill change described above. Overrides need no skill change:
@@ -492,9 +492,9 @@ Decided:
     it with `blobs.read` and `state.writeFileBytes`.
   - The caller chooses the key, so a workflow names its files predictably, such as
     `outlook/<messageId>/<name>`, and can find and delete them.
-  - Blobs are written today only through presigned uploads, which agent code cannot reach without a
-    network. Sources need a server-side write into the caller's scope, a new primitive over the
-    Blobs Fragment, checked against the caller's upload permission.
+  - Presigned uploads need a network, which agent code lacks, so blobs also take a direct write: the
+    Blobs Fragment's `PUT /blobs/by-key` stores the bytes it receives, up to 32 MiB, and
+    `blobs.write` exposes it to agents and sources under the caller's `upload.modify`.
 
 Still open:
 

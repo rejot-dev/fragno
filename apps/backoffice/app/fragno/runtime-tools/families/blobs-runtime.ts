@@ -16,6 +16,7 @@ import type { AcceptedShares } from "../shares-runtime";
 export type BlobsRuntime = {
   createUpload(input: { key: string; contentType: string }): Promise<BlobUpload>;
   completeUpload(input: { uploadId: string }): Promise<Blob>;
+  write(input: { key: string; contentType: string; content: Uint8Array }): Promise<Blob>;
   get(input: { key: string }): Promise<Blob | null>;
   list(input: { prefix?: string; cursor?: string }): Promise<BlobPage>;
   createDownloadUrl(input: { key: string }): Promise<BlobDownloadUrl>;
@@ -118,6 +119,18 @@ export function createBlobsRuntime({
           runtimeLabel: "Blobs",
           label: "blobs.completeUpload",
         });
+      }
+      return response.data;
+    },
+    async write({ key, contentType, content }) {
+      assertWritable(key);
+      const response = await ownRoutes()("PUT", "/blobs/by-key", {
+        query: { key, contentType },
+        headers: { "Content-Type": "application/octet-stream" },
+        body: content,
+      });
+      if (response.type !== "json" || !isSuccessStatus(response.status)) {
+        return throwOnRouteRuntimeError(response, { runtimeLabel: "Blobs", label: "blobs.write" });
       }
       return response.data;
     },

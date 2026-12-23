@@ -10,6 +10,9 @@ import { SHARE_NAME_MAX_LENGTH } from "./shares";
 /** R2 accepts at most 5 GiB less 5 MiB in one PUT, and a blob uploads in one PUT. */
 export const BLOB_MAX_SIZE_BYTES = 5 * 1024 ** 3 - 5 * 1024 ** 2;
 
+/** Bounds one direct write, whose bytes arrive inside the call. */
+export const BLOB_WRITE_MAX_BYTES = 32 * 1024 ** 2;
+
 /** Bounds one read, whose bytes return inside the result. */
 export const BLOB_READ_MAX_BYTES = 1024 ** 2;
 
@@ -118,6 +121,18 @@ export const blobsOperations = {
       }),
     ),
     output: blobUploadSchema,
+  },
+  "blobs.write": {
+    description: `Store bytes you hold as a blob of this scope, such as a file an integration request downloaded, and return the blob. It replaces the blob at the key. A blob written this way holds at most ${BLOB_WRITE_MAX_BYTES} bytes; store a larger file with blobs.createUpload.`,
+    permissions: [BACKOFFICE_PERMISSION.upload.modify],
+    input: z.lazy(() =>
+      z.strictObject({
+        key: blobKeySchema,
+        contentType: z.string().trim().min(1).default("application/octet-stream"),
+        content: base64BytesSchema,
+      }),
+    ),
+    output: blobSchema,
   },
   "blobs.completeUpload": {
     description:

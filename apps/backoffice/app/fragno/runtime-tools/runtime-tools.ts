@@ -213,7 +213,11 @@ export function backofficeApiOperationToolFields<TId extends keyof BackofficeApi
 
 /** Bytes, which Codemode passes as `Uint8Array`s where the HTTP API passes base64. */
 export const codemodeBytesSchema = z
-  .custom<Uint8Array>((value) => value instanceof Uint8Array, "Expected Uint8Array")
+  .custom<Uint8Array>(
+    // A sandbox may hand over a Uint8Array of its own realm, which fails `instanceof Uint8Array`.
+    (value) => Object.prototype.toString.call(value) === "[object Uint8Array]",
+    "Expected Uint8Array",
+  )
   .meta({ codemodeType: "Uint8Array" });
 
 export function defineBackofficeRuntimeTool<

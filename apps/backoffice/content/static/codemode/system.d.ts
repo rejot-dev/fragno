@@ -7,7 +7,7 @@
 /// <reference path="/static/codemode/page.d.ts" />
 // Files in /workspace and /static, and temporary links to them. Read for file work beyond searching, reading, and writing, or to link or move files.
 /// <reference path="/static/codemode/providers/state.d.ts" />
-// Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.
+// Large files kept outside /workspace, written from bytes a run holds or uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace, such as one an integration downloaded.
 /// <reference path="/static/codemode/providers/blobs.d.ts" />
 // Usage and cost: what a scope and its workflows used, and what an installed app allocated to its customers and tasks. Read when asked what something used or cost.
 /// <reference path="/static/codemode/providers/billing.d.ts" />
