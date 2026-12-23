@@ -125,6 +125,7 @@ export default [
       ),
       route("artifacts", "routes/backoffice/artifacts/index.tsx"),
       route("artifacts/:scopeKind/:scopeId", "routes/backoffice/artifacts/artifacts.tsx"),
+      route("artifacts/:scopeKind/:scopeId/sites", "routes/backoffice/artifacts/site-servings.ts"),
       route("files", "routes/backoffice/files/index.tsx"),
       route("files/:scopeKind/:scopeId/download", "routes/backoffice/files/download.ts"),
       route("files/:scopeKind/:scopeId/preview", "routes/backoffice/files/preview.ts"),
