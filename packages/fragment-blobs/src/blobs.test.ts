@@ -5,7 +5,7 @@ import { getInternalFragment } from "@fragno-dev/db";
 import { buildDatabaseFragmentsTest, drainDurableHooks } from "@fragno-dev/test";
 
 import { blobsFragmentDefinition, type StoredBlob } from "./definition";
-import { blobsRoutesFactory } from "./routes";
+import { BLOBS_MAX_WRITE_BYTES, blobsRoutesFactory } from "./routes";
 import { createS3BlobStorage, type S3Signer } from "./storage";
 
 const BUCKET_URL = "https://storage.example/blobs-bucket/";
@@ -233,6 +233,61 @@ describe("blobs fragment", async () => {
       { event: "stored", blob: replaced.data },
       { event: "deleted", blob: replaced.data },
     ]);
+  });
+
+  test("writes a blob's bytes directly, replacing the uploaded one at its key", async () => {
+    // Streamed, as a request's body reaches the route.
+    const write = (key: string, contentType: string, bytes: Uint8Array<ArrayBuffer>) =>
+      fragment.callRoute("PUT", "/blobs/by-key", {
+        query: { key, contentType },
+        body: new Blob([bytes]).stream(),
+      });
+
+    const upload = await createUpload("mail/invoice.pdf");
+    await putBytes(upload, "uploaded");
+    const uploaded = await completeUpload(upload.uploadId);
+    assert(uploaded.type === "json");
+
+    const written = await write(
+      "mail/invoice.pdf",
+      "application/pdf",
+      new TextEncoder().encode("%PDF-written"),
+    );
+    assert(written.type === "json", JSON.stringify(written));
+    expect(written.data).toEqual({
+      key: "mail/invoice.pdf",
+      sizeBytes: 12,
+      contentType: "application/pdf",
+      etag: expect.stringMatching(/^[0-9a-f]{32}$/),
+    });
+    const read = await fragment.callRouteRaw("GET", "/blobs/by-key/range", {
+      query: { key: "mail/invoice.pdf", offset: "0", length: "12" },
+    });
+    assert((await read.text()) === "%PDF-written");
+    await drainDurableHooks(fragment);
+    expect([...bucket.objects.values()].map((bytes) => new TextDecoder().decode(bytes))).toEqual([
+      "%PDF-written",
+    ]);
+    expect(events).toEqual([
+      { event: "stored", blob: uploaded.data },
+      { event: "stored", blob: written.data },
+    ]);
+
+    const tooLarge = await write(
+      "mail/huge.bin",
+      "application/octet-stream",
+      new Uint8Array(BLOBS_MAX_WRITE_BYTES + 1),
+    );
+    assert(tooLarge.type === "error");
+    expect([tooLarge.status, tooLarge.error.code]).toEqual([413, "BLOB_TOO_LARGE"]);
+    const untyped = await write("mail/note.txt", "", new TextEncoder().encode("note"));
+    assert(untyped.type === "error");
+    assert(untyped.error.code === "INVALID_CONTENT_TYPE");
+    const badKey = await write("mail/../note.txt", "text/plain", new TextEncoder().encode("note"));
+    assert(badKey.type === "error");
+    assert(badKey.error.code === "INVALID_KEY");
+    // Refused writes store nothing.
+    assert(bucket.objects.size === 1);
   });
 
   test("reads ranges of a blob's bytes, ending at the blob's end", async () => {

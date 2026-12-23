@@ -246,6 +246,63 @@ test("a scope stores a large file as a blob through presigned URLs, apart from o
   );
 });
 
+test("an agent stores bytes it holds as a blob, such as a file a request downloaded", async () => {
+  const r2 = createFakeR2(localBuckets);
+  const invoice = new TextEncoder().encode("%PDF-1.7 the invoice %%EOF");
+  const corrected = new TextEncoder().encode("%PDF-1.7 the corrected invoice %%EOF");
+  const write = (bytes: Uint8Array) =>
+    `async () => await blobs.write({ key: "mail/invoice.pdf", contentType: "application/pdf", content: new Uint8Array(${JSON.stringify(Array.from(bytes))}) })`;
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      name: "blobs written directly",
+      objects: scenarioObjects(r2, localBuckets),
+      setup: ({ given }) => [
+        given.organization.exists({ id: acme.orgId }),
+        given.organization.exists({ id: globex.orgId }),
+      ],
+      steps: ({ then, runner }) => [
+        then.assert("the agent writes the bytes and reads them back", async (ctx) => {
+          await expect(runCodemode(ctx, acme, write(invoice))).resolves.toEqual({
+            key: "mail/invoice.pdf",
+            sizeBytes: invoice.byteLength,
+            contentType: "application/pdf",
+            etag: await etagOf(invoice),
+          });
+          await expect(
+            runCodemode(
+              ctx,
+              acme,
+              `async () => Array.from((await blobs.read({ key: "mail/invoice.pdf", offset: 0, length: 1024 })).content)`,
+            ),
+          ).resolves.toEqual(Array.from(invoice));
+          await expect(
+            runCodemode(ctx, globex, `async () => await blobs.get({ key: "mail/invoice.pdf" })`),
+          ).resolves.toBeNull();
+        }),
+        then.assert("writing the key again replaces the blob", async (ctx) => {
+          await expect(runCodemode(ctx, acme, write(corrected))).resolves.toMatchObject({
+            sizeBytes: corrected.byteLength,
+            etag: await etagOf(corrected),
+          });
+        }),
+        then.assert("blobs another scope shares stay read-only", async (ctx) => {
+          await expect(
+            runCodemode(
+              ctx,
+              acme,
+              `async () => await blobs.write({ key: "/shared/globex-mail/invoice.pdf", content: new Uint8Array([1]) })`,
+            ),
+          ).rejects.toThrow("read-only");
+        }),
+        runner.drain(),
+        then.assert("only the replacement's bytes stay in storage", () => {
+          expect([...r2.objects.values()].map((object) => object.bytes)).toEqual([corrected]);
+        }),
+      ],
+    }),
+  );
+});
+
 test("an organization's blobs stay in its jurisdiction's bucket", async () => {
   const r2 = createFakeR2(deployedBuckets);
   const initech = { kind: "org", orgId: "initech", jurisdiction: "eu" } as const;

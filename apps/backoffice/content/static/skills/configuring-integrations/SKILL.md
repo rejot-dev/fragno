@@ -337,6 +337,8 @@ Microsoft Graph.
   the scope, or tell the user.
 - Responses decode as JSON or text. Ask for a provider's JSON form of a file, such as Microsoft
   Graph's base64 `contentBytes`, rather than a binary download.
+- Keep a file a response carries as a blob: decode its bytes, store them with `blobs.write`, and
+  pass the blob's key on rather than the bytes.
 
 ### MCP servers
 

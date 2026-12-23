@@ -1,4 +1,4 @@
-// Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.
+// Large files kept outside /workspace, written from bytes a run holds or uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace, such as one an integration downloaded.
 type BlobsCodemodeProvider = {
   /**
    * Start storing a large file as a blob of this scope. Blobs are kept apart from /workspace files: state.* does not see them and their bytes never pass through Backoffice. Whoever holds the file PUTs its bytes to `url` with `headers` before `expiresAt`: the URL works from sandboxes, and can be given to people and services outside Backoffice. When the file is on the user's computer, give them that command with the URL and their file filled in, for example `curl -sS --fail-with-body -X PUT -H "Content-Type: $contentType" -T file "$url"`. Then call blobs.completeUpload. The size need not be known in advance; a blob may be at most 5363466240 bytes. Creating another upload for the same key replaces an unfinished one, and completing it replaces the existing blob.
@@ -10,6 +10,11 @@ type BlobsCodemodeProvider = {
    * Requires `upload.modify`.
    */
   completeUpload(input: BlobsCompleteUploadInput): Promise<BlobsCompleteUploadOutput>;
+  /**
+   * Store bytes you hold as a blob of this scope, such as a file an integration request downloaded, and return the blob. It replaces the blob at the key. A blob written this way holds at most 33554432 bytes; store a larger file with blobs.createUpload.
+   * Requires `upload.modify`.
+   */
+  write(input: BlobsWriteInput): Promise<BlobsWriteOutput>;
   /**
    * Get a blob's metadata by key, or null when the scope has no such blob.
    * Requires `upload.read`.
@@ -60,6 +65,19 @@ type BlobsCompleteUploadInput = {
   uploadId: string;
 };
 type BlobsCompleteUploadOutput = {
+  key: string;
+  sizeBytes: number;
+  contentType: string;
+  /** Storage's tag for the blob's bytes; it changes whenever they do, so equal tags mean the same upload's bytes. */
+  etag: string;
+};
+type BlobsWriteInput = {
+  /** The blob's key. A scope's own blob has a key like recordings/2026-10-26.mp4: segments joined by slashes, none empty, '.' or '..'. A blob another scope shares has a key that starts /shared/<name>/, such as /shared/client1-calls/monday.wav: give it whole, leading slash included. Shared blobs are read-only. */
+  key: string;
+  contentType?: string;
+  content: Uint8Array;
+};
+type BlobsWriteOutput = {
   key: string;
   sizeBytes: number;
   contentType: string;

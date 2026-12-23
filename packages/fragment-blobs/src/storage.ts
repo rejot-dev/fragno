@@ -1,6 +1,6 @@
 /**
  * Object storage that hands out presigned URLs, so blob bytes travel between callers and storage
- * without passing through the server.
+ * without passing through the server, and takes small objects from the server itself.
  */
 export interface BlobStorage {
   /** A URL that accepts one PUT of the object's bytes, sent with `headers` unchanged. */
@@ -9,6 +9,12 @@ export interface BlobStorage {
     contentType: string;
     expiresInSeconds: number;
   }): Promise<{ url: string; headers: Record<string, string> }>;
+  /** Stores the object's bytes, replacing any object at the key. */
+  putObject(input: {
+    objectKey: string;
+    contentType: string;
+    bytes: Uint8Array<ArrayBuffer>;
+  }): Promise<StoredObject>;
   /** A URL whose GET returns the object's bytes. */
   createDownloadUrl(input: { objectKey: string; expiresInSeconds: number }): Promise<string>;
   /**
@@ -43,7 +49,7 @@ export type ObjectRange =
 export type S3Signer = {
   /** Signs a request the server sends itself, with the signature in its headers. */
   sign(request: {
-    method: "GET" | "HEAD" | "DELETE";
+    method: "GET" | "HEAD" | "PUT" | "DELETE";
     url: string;
     headers: Record<string, string>;
   }): Promise<{ url: string; headers: Record<string, string> }>;
@@ -83,14 +89,15 @@ export function createS3BlobStorage(options: S3BlobStorageOptions): BlobStorage 
   };
 
   const send = async (
-    method: "GET" | "HEAD" | "DELETE",
+    method: "GET" | "HEAD" | "PUT" | "DELETE",
     objectKey: string,
     headers: Record<string, string>,
+    body: Uint8Array<ArrayBuffer> | null = null,
   ) => {
     const signed = await options.signer.sign({ method, url: objectUrl(objectKey), headers });
     // Called unbound: Workers' global `fetch` throws when called as a method of another object.
     const sendRequest = options.fetch;
-    return await sendRequest(signed.url, { method, headers: signed.headers });
+    return await sendRequest(signed.url, { method, headers: signed.headers, body });
   };
 
   return {
@@ -101,6 +108,20 @@ export function createS3BlobStorage(options: S3BlobStorageOptions): BlobStorage 
         headers: { "Content-Type": contentType },
         expiresInSeconds,
       });
+    },
+    async putObject({ objectKey, contentType, bytes }) {
+      const response = await send(
+        "PUT",
+        objectKey,
+        // The signature leaves the body out, so signing never hashes the whole object.
+        { "Content-Type": contentType, "X-Amz-Content-Sha256": "UNSIGNED-PAYLOAD" },
+        bytes,
+      );
+      const etag = response.headers.get("etag")?.replace(/^"|"$/g, "");
+      if (!response.ok || !etag) {
+        throw new Error(`Storage could not store object ${objectKey} (${response.status}).`);
+      }
+      return { sizeBytes: BigInt(bytes.byteLength), etag };
     },
     async createDownloadUrl({ objectKey, expiresInSeconds }) {
       const signed = await options.signer.presign({

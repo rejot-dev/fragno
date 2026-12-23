@@ -35,7 +35,7 @@ const CODEMODE_PROVIDER_SUMMARIES: Record<string, string> = {
   state:
     "Files in /workspace and /static, and temporary links to them. Read for file work beyond searching, reading, and writing, or to link or move files.",
   blobs:
-    "Large files kept outside /workspace, uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace.",
+    "Large files kept outside /workspace, written from bytes a run holds or uploaded and downloaded through presigned storage URLs. Read to store or share a file too large for the workspace, such as one an integration downloaded.",
   billing:
     "Usage and cost: what a scope and its workflows used, and what an installed app allocated to its customers and tasks. Read when asked what something used or cost.",
   shares:

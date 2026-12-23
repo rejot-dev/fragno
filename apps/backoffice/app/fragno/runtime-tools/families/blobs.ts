@@ -1,3 +1,4 @@
+import { blobKeySchema } from "@leyway/api/v0/blobs";
 import { z } from "zod";
 
 import {
@@ -37,6 +38,19 @@ export const blobsToolFamily = defineBackofficeRuntimeToolFamily({
       activity: { label: "Finish blob upload", target: (input) => input.uploadId },
       execute: async (input, context: BlobsToolContext) =>
         await getBlobsRuntime(context).completeUpload(input),
+    }),
+    defineBackofficeRuntimeTool({
+      ...backofficeApiOperationToolFields("blobs.write"),
+      inputSchema: z.strictObject({
+        key: blobKeySchema,
+        contentType: z.string().trim().min(1).default("application/octet-stream"),
+        content: codemodeBytesSchema,
+      }),
+      namespace: "blobs",
+      name: "write",
+      activity: { label: "Store blob", target: (input) => input.key },
+      execute: async (input, context: BlobsToolContext) =>
+        await getBlobsRuntime(context).write(input),
     }),
     defineBackofficeRuntimeTool({
       ...backofficeApiOperationToolFields("blobs.get"),
