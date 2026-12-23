@@ -352,6 +352,10 @@ function BackofficeShellFrame({
           setAgentWorkGivenAt(Date.now());
           showAgent();
         },
+        write: () => {
+          showAgent();
+          setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text: null }));
+        },
       },
     [assistant, showAgent],
   );
@@ -532,6 +536,7 @@ function BackofficeShellFrame({
           sidebarCollapsed={sidebarShownCollapsed}
           coveredByAgent={agentCoversPage}
           agentDrawer={{
+            assistant,
             open: agentDrawerOpen,
             onToggle: toggleAgentDrawer,
             onReach: reachAgentDrawer,
@@ -563,6 +568,7 @@ function BackofficeShellFrame({
         <BackofficePhoneTabBar
           sections={sections}
           agentBeside={agentBesidePhone}
+          assistant={assistant}
           agentDrawerOpen={agentDrawerOpen}
           onAgentDrawerToggle={toggleAgentDrawer}
           onAgentDrawerReach={reachAgentDrawer}

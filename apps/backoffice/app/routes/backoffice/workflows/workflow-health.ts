@@ -6,7 +6,7 @@ import type {
 
 import { AUTOMATION_SCHEDULE_SOURCE } from "@/fragno/automation/route-triggers";
 
-import { describeScheduleCadence } from "./overview";
+import { describeScheduleCadence } from "../dashboard/overview";
 import type { readWorkflowList, readWorkflowScriptRuns } from "./workflows-replica";
 
 /** A saved workflow, by its script, with how its runs have been doing. */

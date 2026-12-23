@@ -1,8 +1,9 @@
 import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
+import { highlightChatComposer } from "@leyway/design-system/agents/chat-composer";
 import { ClientOnly } from "@leyway/design-system/client-only";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
-import { lazy, Suspense, useState, type ComponentProps } from "react";
+import { lazy, Suspense, useRef, useState, type ComponentProps } from "react";
 import { useLocation } from "react-router";
 
 import { prefetchAgentChatData } from "./agent-chat-data";
@@ -121,10 +122,15 @@ export function AgentDrawer({
   onClose: () => void;
 }) {
   const [filledDraftId, setFilledDraftId] = useState<number | null>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const loading = (
     <>
-      <AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />
+      <AgentDrawerHeader
+        assistant={assistant}
+        fullWidth={screen !== "narrow-phone"}
+        onClose={onClose}
+      />
       <PaneSpinner label="Loading agent" />
     </>
   );
@@ -143,12 +149,16 @@ export function AgentDrawer({
     >
       {assistant === null ? (
         <>
-          <AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />
+          <AgentDrawerHeader
+            assistant={assistant}
+            fullWidth={screen !== "narrow-phone"}
+            onClose={onClose}
+          />
           <PaneMessage tone="muted">Agents are unavailable on this page.</PaneMessage>
         </>
       ) : (
         <ClientOnly fallback={loading}>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div ref={conversationRef} className="flex min-h-0 flex-1 flex-col">
             <Suspense fallback={loading}>
               <AgentDrawerScope
                 open={open}
@@ -162,6 +172,13 @@ export function AgentDrawer({
                         text: draft.text,
                         onFilled: () => {
                           setFilledDraftId(draft.id);
+                          // The composer that filled it is on screen, and holds the text from the
+                          // next frame on.
+                          requestAnimationFrame(() => {
+                            if (conversationRef.current !== null) {
+                              highlightChatComposer(conversationRef.current);
+                            }
+                          });
                         },
                       }
                     : null

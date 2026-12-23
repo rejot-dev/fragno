@@ -1,5 +1,4 @@
 import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
-import { AgentFace } from "@leyway/design-system/brand/agent-face";
 import { Button } from "@leyway/design-system/controls/button";
 import { Icon } from "@leyway/design-system/icon";
 import { BottomNavigation } from "@leyway/design-system/navigation/navigation";
@@ -23,8 +22,9 @@ import type { AdministeredMember, BackofficeMeData, Organization } from "@/fragn
 import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
 
-import { AGENT_DRAWER_ID } from "./agent-drawer";
+import { AGENT_DRAWER_ID, type AgentDrawerAssistant } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
+import { DrawerAssistantFace } from "./drawer-assistant-face";
 import { BackofficeNavigationProgress } from "./navigation-progress";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
 import {
@@ -158,6 +158,7 @@ export function BackofficePhoneHeader({
 export function BackofficePhoneTabBar({
   sections,
   agentBeside,
+  assistant,
   agentDrawerOpen,
   onAgentDrawerToggle,
   onAgentDrawerReach,
@@ -167,6 +168,8 @@ export function BackofficePhoneTabBar({
   sections: BackofficeSections;
   /** Whether the phone is wide enough to keep the agent beside the page. */
   agentBeside: boolean;
+  /** Whose assistant the drawer holds, for the toggle's face; null where the page has none. */
+  assistant: AgentDrawerAssistant | null;
   agentDrawerOpen: boolean;
   onAgentDrawerToggle: () => void;
   /** Called as the user reaches for the drawer's toggle, which starts loading the conversation. */
@@ -195,7 +198,7 @@ export function BackofficePhoneTabBar({
               onPointerDown={onAgentDrawerReach}
               className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset ${agentDrawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
             >
-              <AgentFace size="bar" motion="lively" />
+              <DrawerAssistantFace assistant={assistant} />
             </button>
           }
         >

@@ -4,6 +4,7 @@ import type { PiAgentAttachment } from "@leyway/api/v0/pi-conversation/prompt-at
 import type { StepState } from "@leyway/design-system/agents/chat-activity";
 import type { ChatCodemodeCalls } from "@leyway/design-system/agents/chat-codemode-step";
 import { ChatEventDisclosure } from "@leyway/design-system/agents/chat-divider";
+import type { AssistantTint } from "@leyway/design-system/brand/assistant-face";
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
 /** One of the agent's subagents reporting how it ended, as the thread names it. */
@@ -39,6 +40,9 @@ export type ChatToolCalls = {
 export type ChatExtensions = {
   /** What the thread calls the agent, e.g. as its messages' author. */
   agentLabel: string;
+  /** The agent's face beside its messages: a person's assistant's round one in this tint, or null
+   * for an agent's square one. */
+  agentTint: AssistantTint | null;
   /** How the thread shows tool calls; null shows each with its code, result, and calls. */
   toolCalls: ChatToolCalls | null;
   /** The files a user's message carried; null shows none. */
@@ -64,6 +68,7 @@ const noSubagentReports: ChatExtensions["useSubagentReports"] = (notifications) 
 
 const ChatExtensionsContext = createContext<ChatExtensions>({
   agentLabel: "Agent",
+  agentTint: null,
   toolCalls: null,
   UserAttachments: null,
   WorkflowRun: null,
@@ -80,7 +85,7 @@ export function ChatExtensionsProvider({
   children,
 }: {
   // Only the host knows which agent the thread talks to.
-  value: Partial<ChatExtensions> & Pick<ChatExtensions, "agentLabel">;
+  value: Partial<ChatExtensions> & Pick<ChatExtensions, "agentLabel" | "agentTint">;
   children: ReactNode;
 }) {
   const defaults = useContext(ChatExtensionsContext);

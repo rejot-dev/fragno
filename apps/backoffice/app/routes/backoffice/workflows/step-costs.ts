@@ -4,7 +4,7 @@ import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/re
 import { billingPeriodSchema } from "@/fragno/billing";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
-import type { Route } from "./+types/workflow-step-costs";
+import type { Route } from "./+types/step-costs";
 import { readWorkflowRunCosts, readWorkflowStepCosts } from "./workflow-costs.server";
 
 const RUN_GENERATION = z

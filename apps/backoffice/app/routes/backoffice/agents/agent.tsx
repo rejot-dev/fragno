@@ -1,13 +1,13 @@
 import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { AgentDetailHeader } from "@leyway/design-system/agents/agent-detail-header";
-import { AgentMonogram } from "@leyway/design-system/agents/agent-monogram";
 import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { AssistantFace, type AssistantTint } from "@leyway/design-system/brand/assistant-face";
 import { Button } from "@leyway/design-system/controls/button";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { Icon } from "@leyway/design-system/icon";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { backofficePageColumnClassName } from "@leyway/design-system/navigation/tab-header";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import {
   backofficeRouteScopeFromResolvedScope,
@@ -16,8 +16,10 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import { AgentChat, useAgentChatData } from "@/components/backoffice/agent-chat";
 import { AgentProfilePanel } from "@/components/backoffice/agent-profile-panel";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentTint } from "@/fragno/pi/agent/pi-agent-tint";
 import {
   getBackofficeShellRequest,
   requireRouteScope,
@@ -138,17 +140,18 @@ function PiAgentPage({
   // Only the person's own personal scope's main agent is their assistant, written to in the drawer;
   // every other scope's is one of its agents.
   const assistant = personalScope && isPiAssistant({ agentName });
+  const assistantTint = piAgentTint(agentName, selectedScope, personalScope);
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const agentsPath = piAgentsPath(routeScope);
 
   return (
     <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
       <BackofficeTabHeader
-        trail={[{ label: "Agents", to: agentsPath }]}
+        trail={[{ label: "Agents", to: agentsPath, icon: SECTION_ICONS.agents }]}
         items={[
           {
             id: agentName,
-            icon: null,
+            icon: { face: <PiAgentFace tint={assistantTint} size="option" /> },
             label: displayName,
             // The menu switches between the agents the assistant hands work to; the assistant is
             // written to in the drawer, so its own page has none.
@@ -160,13 +163,13 @@ function PiAgentPage({
                       id: agent.agentName,
                       label: piAgentDisplayName(agent.agentName, personalScope),
                       to: piAgentPath(routeScope, agent.agentName),
-                      // Seeded like the agent's monogram, so each agent keeps its colour.
                       tile: {
-                        mark: {
-                          kind: "letter",
-                          letter: piAgentDisplayName(agent.agentName, personalScope).slice(0, 1),
-                        },
-                        color: { kind: "seeded", seed: agent.agentName },
+                        face: (
+                          <PiAgentFace
+                            tint={piAgentTint(agent.agentName, selectedScope, personalScope)}
+                            size="option"
+                          />
+                        ),
                       },
                       description: null,
                       current: agent.agentName === agentName,
@@ -179,13 +182,7 @@ function PiAgentPage({
         options={null}
       />
       <AgentDetailHeader
-        mark={
-          assistant ? (
-            <AgentFace size="peel" motion="lively" />
-          ) : (
-            <AgentMonogram agentName={agentName} displayName={displayName} size="header" />
-          )
-        }
+        mark={<PiAgentFace tint={assistantTint} size="peel" />}
         displayName={displayName}
         listing={
           listing === null
@@ -257,5 +254,20 @@ function PiAgentPage({
         </div>
       </div>
     </div>
+  );
+}
+
+/** An agent's face: round and in its person's tint when it is someone's assistant. */
+function PiAgentFace({
+  tint,
+  size,
+}: {
+  tint: AssistantTint | null;
+  size: ComponentProps<typeof AgentFace>["size"];
+}) {
+  return tint === null ? (
+    <AgentFace size={size} motion="lively" />
+  ) : (
+    <AssistantFace tint={tint} size={size} motion="lively" />
   );
 }

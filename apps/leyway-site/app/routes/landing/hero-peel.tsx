@@ -1,4 +1,4 @@
-import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";
 import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { Link } from "react-router";
@@ -41,12 +41,12 @@ export function HeroPeel() {
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(to_top_left,transparent_30%,color-mix(in_srgb,var(--bo-panel),#000_6%)_50%,transparent_50%)] [mask-image:radial-gradient(closest-side,#000_25%,transparent)]"
       />
-      {/* The agent, waiting under the corner all along: it stays put while the fold moves in and
+      {/* The reader's assistant, waiting under the corner all along: it stays put while the fold moves in and
           uncovers it. Clipped to the corner in the flap's rounded shape, so nothing of it shows past
           the flap's tip; the flap, drawn above it, covers the rest until the fold moves past it. */}
       <span className="absolute inset-0 overflow-hidden rounded-tl-[40%]">
         <span className="absolute right-[2.4375rem] bottom-[2.4375rem]">
-          <AgentFace size="peel" motion="lively" />
+          <AssistantFace tint={DEFAULT_ASSISTANT_TINT} size="peel" motion="lively" />
         </span>
       </span>
       {/* A faint edge where the flap lifts off the hero, drawn by a filter so it follows the flap's

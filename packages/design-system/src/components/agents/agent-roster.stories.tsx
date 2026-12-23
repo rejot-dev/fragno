@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { assistantTintInOrder } from "../brand/assistant-face";
 import { AgentRosterAssistant, AgentRosterGroup, type AgentRosterAgent } from "./agent-roster";
 
 export default { title: "Agents/Roster" };
@@ -79,7 +80,7 @@ function Page({ children }: { children: ReactNode }) {
 export function Overview() {
   return (
     <Page>
-      <AgentRosterAssistant agent={assistant} onWrite={() => {}} profileTo="#assistant" />
+      <AgentRosterAssistant agent={assistant} tint={assistantTintInOrder(0)} onWrite={() => {}} />
       <AgentRosterGroup title="Finance" agents={[bookkeeper, receiptFiler]} />
       <AgentRosterGroup title="Operations" agents={[triage]} />
       <AgentRosterGroup title="Sales" agents={[leadScorer]} />
@@ -93,8 +94,8 @@ export function OnlyTheBuiltInAssistant() {
     <Page>
       <AgentRosterAssistant
         agent={{ ...assistant, status: "idle", queue: null, activity: "Not started", turns: null }}
+        tint={assistantTintInOrder(0)}
         onWrite={() => {}}
-        profileTo="#assistant"
       />
     </Page>
   );

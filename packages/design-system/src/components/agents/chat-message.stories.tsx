@@ -27,6 +27,7 @@ export function UserAndAnswer() {
         <p>How much revenue did we book last week?</p>
       </ChatUserMessage>
       <ChatAssistantMessage
+        tint={null}
         running={false}
         author={{ name: "Assistant", time: SAMPLE_TIME }}
         footer={
@@ -48,7 +49,12 @@ export function Working() {
   const [startedAt] = useState(() => new Date(Date.now() - 4_000));
   return (
     <Column>
-      <ChatAssistantMessage running author={{ name: "Assistant", time: SAMPLE_TIME }} footer={null}>
+      <ChatAssistantMessage
+        running
+        tint={null}
+        author={{ name: "Assistant", time: SAMPLE_TIME }}
+        footer={null}
+      >
         <ChatActivity
           status={{ kind: "running", headline: "Grouping invoices by week", startedAt }}
         >
@@ -78,7 +84,12 @@ export function Interleaved() {
       <ChatUserMessage time={SAMPLE_TIME} attachments={null}>
         <p>Send a reminder for every unpaid invoice.</p>
       </ChatUserMessage>
-      <ChatAssistantMessage running author={{ name: "Assistant", time: SAMPLE_TIME }} footer={null}>
+      <ChatAssistantMessage
+        running
+        tint={null}
+        author={{ name: "Assistant", time: SAMPLE_TIME }}
+        footer={null}
+      >
         <ChatActivity
           status={{
             kind: "settled",
@@ -138,7 +149,12 @@ export function WorkingAfterSpeaking() {
       <ChatUserMessage time={SAMPLE_TIME} attachments={null}>
         <p>Send a reminder for every unpaid invoice.</p>
       </ChatUserMessage>
-      <ChatAssistantMessage running author={{ name: "Assistant", time: SAMPLE_TIME }} footer={null}>
+      <ChatAssistantMessage
+        running
+        tint={null}
+        author={{ name: "Assistant", time: SAMPLE_TIME }}
+        footer={null}
+      >
         <ChatActivity
           status={{
             kind: "settled",
@@ -169,6 +185,7 @@ export function StoppedAndFailed() {
   return (
     <Column>
       <ChatAssistantMessage
+        tint={null}
         running={false}
         author={{ name: "Assistant", time: null }}
         footer={<ChatStoppedNotice />}
@@ -176,6 +193,7 @@ export function StoppedAndFailed() {
         <p>Looking up the overdue invoices…</p>
       </ChatAssistantMessage>
       <ChatAssistantMessage
+        tint={null}
         running={false}
         author={{ name: "Assistant", time: null }}
         footer={<InlineAlert>The model provider returned an overloaded error.</InlineAlert>}

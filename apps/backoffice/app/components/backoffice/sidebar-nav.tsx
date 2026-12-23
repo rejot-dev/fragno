@@ -1,7 +1,9 @@
 import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
-import type { IconName } from "@leyway/design-system/icon";
 import { SidebarNavigation } from "@leyway/design-system/navigation/navigation";
-import type { NavigationItem } from "@leyway/design-system/navigation/navigation-item";
+import type {
+  NavigationIconName,
+  NavigationItem,
+} from "@leyway/design-system/navigation/navigation-item";
 import { useState } from "react";
 import { useLocation } from "react-router";
 
@@ -13,12 +15,13 @@ import {
 import type { BackofficeMeData, Organization } from "@/fragno/auth/contracts";
 
 import { scopeSwitchPath } from "./scope-switch-path";
+import { SECTION_ICONS } from "./section-icons";
 import { SendFeedbackDialog } from "./send-feedback-dialog";
 
 type PrimaryNavigationItem = {
   label: string;
   to: string;
-  icon: IconName;
+  icon: NavigationIconName;
   isActive: (pathname: string) => boolean;
   /** Which phones give it a tab of its own; the others list it in the phone menu. */
   phoneTab: PhoneTab;
@@ -47,7 +50,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
     label: "Dashboard",
     to: "/backoffice/dashboard",
-    icon: "grid",
+    icon: SECTION_ICONS.dashboard,
     isActive: (pathname) => pathname.startsWith("/backoffice/dashboard"),
     phoneTab: "every-phone",
     resumesAt: whereLeft,
@@ -55,7 +58,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
     label: "Integrations",
     to: "/backoffice/integrations",
-    icon: "link",
+    icon: SECTION_ICONS.integrations,
     isActive: (pathname) => pathname.startsWith("/backoffice/integrations"),
     phoneTab: "wide-phones",
     resumesAt: whereLeft,
@@ -63,7 +66,7 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
     label: "Agents",
     to: "/backoffice/agents",
-    icon: "message-square",
+    icon: SECTION_ICONS.agents,
     isActive: (pathname) => pathname.startsWith("/backoffice/agents"),
     phoneTab: "none",
     // An agent's page is a look at one agent, not a place to come back to: Agents opens the
@@ -73,31 +76,23 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
     label: "Artifacts",
     to: "/backoffice/artifacts",
-    icon: "layers",
+    icon: SECTION_ICONS.artifacts,
     isActive: (pathname) => pathname.startsWith("/backoffice/artifacts"),
     phoneTab: "wide-phones",
     resumesAt: whereLeft,
   },
   {
-    label: "Files",
-    to: "/backoffice/files",
-    icon: "folder",
-    isActive: (pathname) => pathname.startsWith("/backoffice/files"),
+    label: "Workflows",
+    to: "/backoffice/workflows",
+    icon: SECTION_ICONS.workflows,
+    isActive: (pathname) => pathname.startsWith("/backoffice/workflows"),
     phoneTab: "every-phone",
-    resumesAt: whereLeft,
-  },
-  {
-    label: "Computers",
-    to: "/backoffice/computers",
-    icon: "monitor",
-    isActive: (pathname) => pathname.startsWith("/backoffice/computers"),
-    phoneTab: "none",
     resumesAt: whereLeft,
   },
   {
     label: "Marketplace",
     to: "/backoffice/marketplace",
-    icon: "shopping-bag",
+    icon: SECTION_ICONS.marketplace,
     isActive: (pathname) => pathname.startsWith("/backoffice/marketplace"),
     phoneTab: "none",
     // A package, or a listing being managed, is a look at one; Marketplace returns to the catalog
@@ -135,8 +130,9 @@ const SETTINGS_SECTIONS = [
 ];
 
 /**
- * Internals for system administrators, in whichever scope they are in, then Settings. Both stay
- * open across scope switches like every section. Settings appear in every scope that has them:
+ * Resources, the scope's files and computers, then Internals for system administrators, in
+ * whichever scope they are in, then Settings. They stay open across scope switches like every
+ * section. Settings appear in every scope that has them:
  * an organization's settings in its scopes, and in the user's own scopes theirs, which
  * list their organizations. System and another person's workspace have none; that workspace's
  * banner leads back to the organization.
@@ -156,15 +152,20 @@ function resolveContextNavigationItems(
       : owner?.kind === "user" && owner.userId === me.user.id
         ? "/backoffice/settings"
         : null;
+  const routeScope = backofficeRouteScopeFromResolvedScope(scope);
   return [
+    {
+      label: "Resources",
+      to: scopeSwitchPath("/backoffice/files", routeScope),
+      icon: "server",
+      active:
+        pathname.startsWith("/backoffice/files") || pathname.startsWith("/backoffice/computers"),
+    },
     ...(me.user.role === "admin"
       ? [
           {
             label: "Internals",
-            to: scopeSwitchPath(
-              "/backoffice/internals",
-              backofficeRouteScopeFromResolvedScope(scope),
-            ),
+            to: scopeSwitchPath("/backoffice/internals", routeScope),
             icon: "shield" as const,
             active: pathname.startsWith("/backoffice/internals"),
           },
@@ -237,7 +238,7 @@ export function BackofficeSidebarNav({
 
 export type BackofficeSections = {
   primary: NavigationItem[];
-  /** Internals and Settings, after the primary sections. */
+  /** Resources, Internals, and Settings, after the primary sections. */
   context: NavigationItem[];
   /** Phones' sections. */
   phone: {

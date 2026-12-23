@@ -155,7 +155,7 @@ function inlineRun(instanceId: string) {
   return { orgId, instanceId, remoteWorkflowName: "tally", params };
 }
 
-/** The Workflows tab's list and invoice-sync's latest `limit` runs, in a line each. */
+/** The Workflows list and invoice-sync's latest `limit` runs, in a line each. */
 async function readWorkflows(ctx: BackofficeScenarioContext, limit: number) {
   const handle = ctx.lofi.automations.forOrg(orgId);
   await handle.drain();

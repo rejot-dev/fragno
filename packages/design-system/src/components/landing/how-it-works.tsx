@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import anthropicUrl from "../../connection-icons/anthropic.svg?url";
 import openaiUrl from "../../connection-icons/openai.svg?url";
-import { AgentFace } from "../brand/agent-face";
+import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
 import { prefersReducedMotion } from "../controls/appearance-preferences";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
@@ -453,7 +453,7 @@ function HubVisual() {
         className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
         style={{ left: `${(HUB.x / 400) * 100}%`, top: `${(HUB.y / 400) * 100}%` }}
       >
-        <AgentFace size="peel" motion="lively" />
+        <AssistantFace tint={DEFAULT_ASSISTANT_TINT} size="peel" motion="lively" />
         {/* Under the face without moving it off the center the lines meet at. A soft-cornered
             label in the other names' type, on the card's white so the line under it does not
             run through the word. */}

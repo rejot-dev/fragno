@@ -20,7 +20,7 @@ import {
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { loader as usageLoader } from "../organization-billing";
-import { loader as stepCostsLoader } from "./workflow-step-costs";
+import { loader as stepCostsLoader } from "./step-costs";
 import { loader as workflowsLoader } from "./workflows";
 
 const ORIGIN = "https://backoffice.example";
@@ -101,7 +101,7 @@ function models(nanoUsd: number) {
   return expect.objectContaining({ total: String(nanoUsd), models: String(nanoUsd) });
 }
 
-test("the Workflows tab shows what each workflow, each of its steps, and each run's steps cost", async () => {
+test("Workflows shows what each workflow, each of its steps, and each run's steps cost", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       name: "workflow costs",
@@ -166,7 +166,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
             );
 
             const page = await openWorkflows(
-              routeRequest(ctx, "/backoffice/dashboard/org/ada/workflows", adaOrg),
+              routeRequest(ctx, "/backoffice/workflows/org/ada", adaOrg),
             );
             expect(await page.costs).toEqual({
               kind: "read",
@@ -179,7 +179,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               await openStepCosts(
                 routeRequest(
                   ctx,
-                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams(search)}`,
+                  `/backoffice/workflows/org/ada/step-costs?${new URLSearchParams(search)}`,
                   adaOrg,
                 ),
               );
@@ -230,7 +230,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               await openStepCosts(
                 routeRequest(
                   ctx,
-                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams({ file: CLOSE_BOOKS, run: "close-0", generation: "1", since })}`,
+                  `/backoffice/workflows/org/ada/step-costs?${new URLSearchParams({ file: CLOSE_BOOKS, run: "close-0", generation: "1", since })}`,
                   adaOrg,
                 ),
               ),
@@ -304,7 +304,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
           },
         ),
         then.assert(
-          "past the files a read lists, the Workflows tab knows others cost something too",
+          "past the files a read lists, Workflows knows others cost something too",
           async (ctx) => {
             const org = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
             // With the two above, three more files than a read lists, each costing less.
@@ -318,7 +318,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               );
             }
             const page = await openWorkflows(
-              routeRequest(ctx, "/backoffice/dashboard/org/ada/workflows", adaOrg),
+              routeRequest(ctx, "/backoffice/workflows/org/ada", adaOrg),
             );
             const costs = await page.costs;
             assert(costs.kind === "read");
@@ -342,7 +342,7 @@ test("the Workflows tab shows what each workflow, each of its steps, and each ru
               await openStepCosts(
                 routeRequest(
                   ctx,
-                  `/backoffice/dashboard/org/ada/workflows/step-costs?${new URLSearchParams({ file: INVOICE_SYNC, ...search })}`,
+                  `/backoffice/workflows/org/ada/step-costs?${new URLSearchParams({ file: INVOICE_SYNC, ...search })}`,
                   adaOrg,
                 ),
               );

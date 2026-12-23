@@ -11,7 +11,11 @@ import {
 
 import { cn } from "../../cn";
 import slackUrl from "../../connection-icons/slack.svg?url";
-import { AgentFace } from "../brand/agent-face";
+import {
+  AssistantFace,
+  assistantTintInOrder,
+  DEFAULT_ASSISTANT_TINT,
+} from "../brand/assistant-face";
 import { LeywayMark } from "../brand/leyway-mark";
 import { prefersReducedMotion } from "../controls/appearance-preferences";
 import { Icon, type IconName } from "../icon";
@@ -452,29 +456,19 @@ function ConceptCard({
   );
 }
 
-// Each person's agent wears the agent face in its own colors, so the drawings tell the agents
-// apart: Maya's keeps the mark's own, the others turn its three colors a little each. Maya's sets
-// nothing, as a variable set from itself would be invalid and leave the face blank.
-const AGENT_COLORS = {
-  maya: null,
-  joris: ["#3b82f6", "#5eead4", "#6d5dfc"],
-  sanne: ["#fb7185", "#fdba74", "#f43f5e"],
-  omar: ["#34d399", "#bef264", "#0ea5e9"],
-  lena: ["#c084fc", "#f9a8d4", "#7c3aed"],
-  ravi: ["#f97316", "#fde047", "#ec4899"],
-  jonas: ["#14b8a6", "#a7f3d0", "#6366f1"],
-} satisfies Record<PersonId, readonly [string, string, string] | null>;
+// Maya's teammates, in the order they joined in, which picks each one's assistant's tint.
+const TEAMMATES = (Object.keys(PEOPLE) as PersonId[]).filter((person) => person !== "maya");
 
 // How long the face's blink cycle runs (components.css), so each face can start anywhere in it.
 const FACE_BLINK_MS = 4500;
 
 /**
- * A person's assistant: the agent face, its gradient set from the person's colors through the
- * brand variables the face reads, so the face itself stays as it is everywhere else. The faces'
- * animations all start when the page does, so every face would blink and swirl in step; each one
- * here starts at its own point in them and runs a little faster or slower, so they drift apart.
+ * A person's assistant. Maya is the reader, in the assistant's violet as everywhere else;
+ * her teammates take the tints in the order they joined in, as in the app. The faces' animations
+ * all start when the page does, so every face would blink and swirl in step; each one here starts
+ * at its own point in them and runs a little faster or slower, so they drift apart.
  */
-function PersonalAgentFace({
+function PersonalAssistantFace({
   person,
   size,
 }: {
@@ -495,18 +489,17 @@ function PersonalAgentFace({
       animation.playbackRate = pace;
     }
   }, []);
-  const colors = AGENT_COLORS[person];
-  const style =
-    colors === null
-      ? undefined
-      : ({
-          "--bo-brand-pink": colors[0],
-          "--bo-brand-yellow": colors[1],
-          "--bo-brand-purple": colors[2],
-        } as CSSProperties);
   return (
-    <span ref={wrapper} className="contents" style={style}>
-      <AgentFace size={size} motion="lively" />
+    <span ref={wrapper} className="contents">
+      <AssistantFace
+        tint={
+          person === "maya"
+            ? DEFAULT_ASSISTANT_TINT
+            : assistantTintInOrder(TEAMMATES.indexOf(person))
+        }
+        size={size}
+        motion="lively"
+      />
     </span>
   );
 }
@@ -622,7 +615,7 @@ function HeroScene() {
           clip it and sits above Joris's card. */}
       <div className={cn(APP_CARD_CLASS_NAME, "relative z-20 overflow-visible")}>
         <div className="flex items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-150 py-space-100">
-          <PersonalAgentFace person="maya" size="message" />
+          <PersonalAssistantFace person="maya" size="message" />
           <span className="text-xs font-semibold">Maya’s assistant</span>
         </div>
         <div className="relative min-h-[4.5rem] px-space-150 pt-space-150 pb-space-200 text-sm leading-relaxed">
@@ -676,7 +669,7 @@ function HeroScene() {
         />
         <div className={`${APP_CARD_CLASS_NAME} p-space-150`}>
           <div className="flex flex-wrap items-center gap-space-100">
-            <PersonalAgentFace person="joris" size="message" />
+            <PersonalAssistantFace person="joris" size="message" />
             <span className="text-xs font-semibold">Joris’s assistant</span>
             <Pill>From @maya</Pill>
           </div>
@@ -884,7 +877,7 @@ function OrgVisual() {
             style={placed(member.agent, ORG_BOX)}
             className="absolute -translate-x-1/2 -translate-y-1/2"
           >
-            <PersonalAgentFace person={member.person} size="bar" />
+            <PersonalAssistantFace person={member.person} size="bar" />
           </span>
           <div
             style={placed(member.at, ORG_BOX)}
@@ -1171,10 +1164,10 @@ function FlowVisual() {
             <PersonDisc person="maya" size="md" />
           </FlowNode>
           <FlowNode point={FLOW_POINTS.mayaAgent} label="Maya’s assistant" detail="Delivers it">
-            <PersonalAgentFace person="maya" size="peel" />
+            <PersonalAssistantFace person="maya" size="peel" />
           </FlowNode>
           <FlowNode point={FLOW_POINTS.jorisAgent} label="Joris’s assistant" detail="Weighs it">
-            <PersonalAgentFace person="joris" size="peel" />
+            <PersonalAssistantFace person="joris" size="peel" />
           </FlowNode>
           <ul
             style={placed({ x: FLOW_POINTS.jorisAgent.x, y: 205 }, FLOW_BOX)}
@@ -1375,7 +1368,7 @@ function DayVisual() {
   return (
     <div ref={ref} className={APP_CARD_CLASS_NAME}>
       <div className="flex items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-200 py-space-100">
-        <PersonalAgentFace person="joris" size="message" />
+        <PersonalAssistantFace person="joris" size="message" />
         <span className="text-xs font-semibold">Joris’s assistant</span>
         <span className="text-xs text-[var(--bo-muted)]">Joris’s day</span>
       </div>
@@ -1651,7 +1644,7 @@ function ReplyMessage({
   return (
     <li className={cn("flex gap-space-100", shown(visible))}>
       {agent ? (
-        <PersonalAgentFace person={person} size="message" />
+        <PersonalAssistantFace person={person} size="message" />
       ) : (
         <PersonDisc person={person} size="sm" />
       )}
@@ -1702,7 +1695,7 @@ function BoundaryVisual() {
   return (
     <div ref={ref} className={APP_CARD_CLASS_NAME}>
       <div className="flex items-center gap-space-100 border-b border-[color:var(--bo-border)] px-space-150 py-space-100">
-        <PersonalAgentFace person="joris" size="message" />
+        <PersonalAssistantFace person="joris" size="message" />
         <span className="text-xs font-semibold">Joris’s assistant</span>
         <span className="ml-auto">
           <Pill>

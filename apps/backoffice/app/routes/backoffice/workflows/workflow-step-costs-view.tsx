@@ -21,7 +21,7 @@ import type { WorkflowStepCosts } from "./workflow-costs.server";
 const FOLLOW_UP_WAITS_MS = [5_000, 25_000];
 
 /**
- * What a workflow's steps cost, from the Workflows tab's resource route at `path`, read again
+ * What a workflow's steps cost, from the Workflows page's resource route at `path`, read again
  * whenever the path or `progress` changes, such as when a step ends, and twice more a little later;
  * null while first reading, and where there is no path to read.
  */

@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { AgentFace } from "../brand/agent-face";
-import { Button, ButtonLink } from "../controls/button";
+import { AssistantFace, type AssistantTint } from "../brand/assistant-face";
+import { Button } from "../controls/button";
 import { SparkBars } from "../data/spark-bars";
 import { CornerMark } from "../feedback/corner-mark";
 import { Icon } from "../icon";
 import { Surface } from "../layout/surface";
-import { AgentMonogram } from "./agent-monogram";
 
 export type AgentRosterStatus = "answering" | "stopped" | "idle";
 
@@ -36,18 +36,18 @@ export type AgentRosterAgent = {
 
 /**
  * The assistant, the one agent people write to, above the agents it hands work to. Its face and
- * the button to write to it make it the overview's first stop.
+ * the button to write to it make it the overview's first stop: a person's own assistant's round
+ * face in its `tint`, or, for a workspace's agent, the agents' square one.
  */
 export function AgentRosterAssistant({
   agent,
+  tint,
   onWrite,
-  profileTo,
 }: {
   agent: AgentRosterAgent;
+  tint: AssistantTint | null;
   /** Opens the conversation with it beside the page. */
   onWrite: () => void;
-  /** The assistant's page, with its profile: model, permissions, instructions, and skills. */
-  profileTo: string;
 }) {
   return (
     <Surface
@@ -58,7 +58,11 @@ export function AgentRosterAssistant({
     >
       <div className="flex flex-col gap-space-200 sm:flex-row sm:items-center sm:gap-space-300">
         <MarkedIcon status={agent.status}>
-          <AgentFace size="peel" motion="lively" />
+          {tint === null ? (
+            <AgentFace size="peel" motion="lively" />
+          ) : (
+            <AssistantFace tint={tint} size="peel" motion="lively" />
+          )}
         </MarkedIcon>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-space-150 gap-y-space-050">
@@ -72,14 +76,6 @@ export function AgentRosterAssistant({
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-space-100">
-          <ButtonLink
-            variant="ghost"
-            to={profileTo}
-            className="px-space-150 text-[var(--bo-muted)]"
-          >
-            <Icon name="user" className="size-4" />
-            Profile
-          </ButtonLink>
           <Button variant="secondary" onClick={onWrite} className="px-space-200">
             <Icon name="message-square" className="size-4" />
             Write to the assistant
@@ -129,7 +125,7 @@ function AgentRosterCard({ agent }: { agent: AgentRosterAgent & { to: string } }
     >
       <div className="flex min-w-0 items-center gap-space-150">
         <MarkedIcon status={agent.status}>
-          <AgentMonogram agentName={agent.agentName} displayName={agent.displayName} size="card" />
+          <AgentFace size="bar" motion="lively" />
         </MarkedIcon>
         <div className="min-w-0">
           <h4 className="truncate text-sm font-semibold text-[var(--bo-fg)]">

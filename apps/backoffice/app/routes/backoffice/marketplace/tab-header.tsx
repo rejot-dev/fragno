@@ -2,6 +2,7 @@ import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header
 import type { ReactNode } from "react";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 
 import { marketplaceScopeTabPath, type MarketplaceCatalog } from "./scope";
 
@@ -33,11 +34,22 @@ export function MarketplaceTabHeader({
       trail={
         page === null
           ? []
-          : [{ label: "Marketplace", to: marketplaceScopeTabPath(selectedScope, catalog) }]
+          : [
+              {
+                label: "Marketplace",
+                to: marketplaceScopeTabPath(selectedScope, catalog),
+                icon: SECTION_ICONS.marketplace,
+              },
+            ]
       }
       items={[
         page === null
-          ? { id: "marketplace", label: "Marketplace", icon: null, siblings: null }
+          ? {
+              id: "marketplace",
+              label: "Marketplace",
+              icon: SECTION_ICONS.marketplace,
+              siblings: null,
+            }
           : { id: page.id, label: page.label, icon: null, siblings: null },
       ]}
       ariaLabel="Marketplace"

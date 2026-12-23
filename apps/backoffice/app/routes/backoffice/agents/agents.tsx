@@ -14,10 +14,12 @@ import {
   backofficeRuntimeScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
-import { useOpenScopeAssistant } from "@/components/backoffice/open-agent-drawer";
+import { useWriteToScopeAssistant } from "@/components/backoffice/open-agent-drawer";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentTint } from "@/fragno/pi/agent/pi-agent-tint";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
@@ -53,7 +55,7 @@ export default function BackofficeAgents({ loaderData }: Route.ComponentProps) {
       <h1 className="sr-only">Agents for {selectedScope.label}</h1>
       <BackofficeTabHeader
         trail={[]}
-        items={[{ id: "agents", label: "Agents", icon: null, siblings: null }]}
+        items={[{ id: "agents", label: "Agents", icon: SECTION_ICONS.agents, siblings: null }]}
         ariaLabel="Breadcrumb"
         trailing={null}
         options={null}
@@ -108,8 +110,8 @@ function AgentRoster({
   selectedScope: BackofficeScopeSelection;
 }) {
   // Only the person's own personal scope has their assistant, which the drawer opens.
-  const openAssistant = useOpenScopeAssistant(selectedScope);
-  const personalScope = openAssistant !== null;
+  const writeToAssistant = useWriteToScopeAssistant(selectedScope);
+  const personalScope = writeToAssistant !== null;
   const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const assistant = personalScope ? (agents.find((agent) => isPiAssistant(agent)) ?? null) : null;
   const builtIn: (AgentRosterAgent & { to: string })[] = [];
@@ -141,11 +143,11 @@ function AgentRoster({
   }
   return (
     <div className="flex flex-col gap-space-500">
-      {assistant === null || openAssistant === null ? null : (
+      {assistant === null || writeToAssistant === null ? null : (
         <AgentRosterAssistant
           agent={rosterAgent(assistant, personalScope, now)}
-          onWrite={openAssistant}
-          profileTo={piAgentPath(routeScope, assistant.agentName)}
+          tint={piAgentTint(assistant.agentName, selectedScope, personalScope)}
+          onWrite={writeToAssistant}
         />
       )}
       <section aria-label="Agents" className="flex flex-col gap-space-300">

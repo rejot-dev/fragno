@@ -30,7 +30,7 @@ import {
   ScopeOrchestration,
   type OrchestrationLoaderData,
 } from "@/routes/backoffice/dashboard/orchestration-panel";
-import { dashboardRunPath, dashboardSelectionPath } from "@/routes/backoffice/dashboard/path";
+import { dashboardSelectionPath } from "@/routes/backoffice/dashboard/path";
 import { WorkflowRunResponse } from "@/routes/backoffice/dashboard/workflow-run-response";
 import { filesDownloadPath, filesScopeBasePath } from "@/routes/backoffice/files/scope";
 import {
@@ -38,6 +38,7 @@ import {
   integrationsScopeBasePath,
 } from "@/routes/backoffice/integrations/connection-paths";
 import type { PageUploadSource } from "@/routes/backoffice/pages/load.server";
+import { workflowRunPath } from "@/routes/backoffice/workflows/path";
 
 import { pageFileData, PageFileError } from "./page-files";
 import { openPageUpload } from "./page-upload";
@@ -360,12 +361,12 @@ function usePageResults(
   return useSyncExternalStore(store.subscribe, store.get, store.get);
 }
 
-/** Runs open on the dashboard's Workflows tab, routes on its Map, and connections in Integrations. */
+/** Runs open in Workflows, routes on its Map, and connections in Integrations. */
 function pageLinks(scope: BackofficeResolvedScope) {
   return (target: BackofficeUiLinkTarget) => {
     switch (target.kind) {
       case "run":
-        return dashboardRunPath(scope, target);
+        return workflowRunPath(scope, target);
       case "route":
         return dashboardSelectionPath(scope, { kind: "route", id: target.id });
       case "connection":

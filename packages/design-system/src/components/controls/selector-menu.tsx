@@ -83,6 +83,10 @@ type WorkspaceColor = { kind: "primary" } | { kind: "seeded"; seed: string };
 // The tile an option shows beside its label, matching the one its trigger shows once chosen.
 export type SelectorMenuTile = { mark: WorkspaceMark; color: WorkspaceColor };
 
+// What an option shows before its label: a tile, or a face (AgentFace at its option size) for an
+// option that is an agent.
+export type SelectorMenuLead = SelectorMenuTile | { face: ReactNode };
+
 // "trigger" is the tile in the top bar; "option" is a smaller one beside an option's label.
 function WorkspaceTile({
   mark,
@@ -397,6 +401,22 @@ export function SelectorMenuGroup({
   );
 }
 
+/**
+ * The popup's last group, kept in view at its foot while the groups above it scroll beneath, for
+ * an action people must always reach, such as signing out. Its own rule sets it off, as a
+ * separator does a group.
+ */
+export function SelectorMenuFooter({ children }: { children: ReactNode }) {
+  const still = use(StillContext);
+  const className =
+    "sticky bottom-0 flex flex-col border-t border-[color:var(--bo-border)] bg-[var(--bo-panel)]";
+  return still ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <Menu.Group className={className}>{children}</Menu.Group>
+  );
+}
+
 const OPTION_CLASS_NAME =
   "flex min-h-(--selector-menu-row-height) items-center gap-space-100 py-(--selector-menu-row-padding) pr-space-150 pl-(--selector-menu-inset) text-left outline-none transition-colors duration-150 ease-out";
 
@@ -411,7 +431,7 @@ export function SelectorMenuOption({
   current,
 }: {
   to: string;
-  tile: SelectorMenuTile | null;
+  tile: SelectorMenuLead | null;
   label: string;
   description: string | null;
   badge: string | null;
@@ -440,7 +460,7 @@ export function SelectorMenuChoice({
   disabled,
   onSelect,
 }: {
-  tile: SelectorMenuTile | null;
+  tile: SelectorMenuLead | null;
   label: string;
   description: string | null;
   badge: string | null;
@@ -544,7 +564,7 @@ function SelectorMenuRow({
   choose:
     | { kind: "link"; to: string }
     | { kind: "callback"; onSelect: () => void; disabled: boolean };
-  tile: SelectorMenuTile | null;
+  tile: SelectorMenuLead | null;
   label: string;
   description: string | null;
   badge: string | null;
@@ -557,7 +577,11 @@ function SelectorMenuRow({
           accessible name. */}
       {tile === null ? null : (
         <span aria-hidden="true" className={TILE_SLOT_CLASS_NAME}>
-          <WorkspaceTile mark={tile.mark} color={tile.color} size="option" className="" />
+          {"face" in tile ? (
+            tile.face
+          ) : (
+            <WorkspaceTile mark={tile.mark} color={tile.color} size="option" className="" />
+          )}
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-space-025">

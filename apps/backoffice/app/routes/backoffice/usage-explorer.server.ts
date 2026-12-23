@@ -28,7 +28,7 @@ const CHILDREN_SHOWN = 100;
 /**
  * Reads the explorer's place from the page's `owner`, `axis`, and repeated `path` parameters: one
  * read of the ledger, of the roots or of one node. A workflow file's node is not one, as its runs
- * are too many to rank on a page view: its scope's Workflows tab reads them a run at a time.
+ * are too many to rank on a page view: its scope's Workflows page reads them a run at a time.
  */
 export async function readUsageExplorer(
   billing: BillingCommands,

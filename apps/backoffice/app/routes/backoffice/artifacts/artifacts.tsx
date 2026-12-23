@@ -16,17 +16,18 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 import { useClock } from "@/components/backoffice/use-clock";
 import { LofiReplicaGate } from "@/fragno/lofi/replica-gate";
 import { useReadyUploadFiles } from "@/fragno/upload/lofi/replica";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
-import { dashboardWorkflowsPath } from "../dashboard/path";
 import { filesExplorerPath } from "../files/scope";
 import { FilesErrorBoundary } from "../files/shared";
 import { loadPageUploadSource, type PageUploadSource } from "../pages/load.server";
 import { pageName, pagePath } from "../pages/path";
+import { workflowsPath } from "../workflows/path";
 import type { Route } from "./+types/artifacts";
 import {
   requestSiteServings,
@@ -66,7 +67,15 @@ export default function BackofficeArtifacts({ loaderData }: Route.ComponentProps
       <h1 className="sr-only">Artifacts for {selectedScope.label}</h1>
       <BackofficeTabHeader
         trail={[]}
-        items={[{ id: "artifacts", label: "Artifacts", icon: null, to: path, active: true }]}
+        items={[
+          {
+            id: "artifacts",
+            label: "Artifacts",
+            icon: SECTION_ICONS.artifacts,
+            to: path,
+            active: true,
+          },
+        ]}
         ariaLabel="Artifacts"
         trailing={null}
         options={null}
@@ -144,7 +153,7 @@ function WorkspaceArtifactsView({
       workflows={artifacts.workflows.map(({ path, editedAt }) => ({
         path: workspaceFileKey(path),
         name: artifactName(workspaceFileKey(path), "workflow"),
-        to: dashboardWorkflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
+        to: workflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
           scriptPath: path,
           filter: { kind: "all" },
           run: null,

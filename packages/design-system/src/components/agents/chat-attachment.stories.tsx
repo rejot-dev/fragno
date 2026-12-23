@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { AgentMonogram } from "./agent-monogram";
+import { AgentFace } from "../brand/agent-face";
 import {
   ChatAttachmentDropZone,
   ChatComposerAttachButton,
@@ -421,6 +421,7 @@ export function InAConversation() {
                 <p>Here&apos;s the receipt and Babbage&apos;s invoice. Do the totals match?</p>
               </ChatUserMessage>
               <ChatAssistantMessage
+                tint={null}
                 running={false}
                 author={{ name: "Assistant", time: SAMPLE_TIME }}
                 footer={null}
@@ -478,7 +479,7 @@ export function StartWithAttachments() {
     <div className="flex h-[38rem] flex-col overflow-hidden border border-[color:var(--bo-border)]">
       <ChatAttachmentDropZone disabled={false} onFiles={uploads.add}>
         <ChatStartPanel
-          mark={<AgentMonogram agentName="bookkeeper" displayName="Bookkeeper" size="header" />}
+          mark={<AgentFace size="peel" motion="lively" />}
           title="Bookkeeper"
           description="Books receipts and invoices, and reconciles them against your ledger."
           suggestions={null}

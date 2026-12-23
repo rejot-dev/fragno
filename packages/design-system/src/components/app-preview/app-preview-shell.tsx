@@ -13,7 +13,7 @@ import {
 } from "../agents/chat-composer";
 import { ChatColumn, ChatThread, ChatViewport, ChatViewportFooter } from "../agents/chat-thread";
 import { ContextUsageMeter } from "../agents/context-usage-meter";
-import { AgentFace } from "../brand/agent-face";
+import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
 import { IconButton } from "../controls/button";
 import {
   SelectorMenu,
@@ -33,7 +33,7 @@ import { SideDrawerHeader } from "../overlays/side-drawer";
 
 const NAVIGATION = [
   { label: "Dashboard", to: "/backoffice/dashboard", icon: "grid" },
-  { label: "Integrations", to: "/backoffice/integrations", icon: "link" },
+  { label: "Integrations", to: "/backoffice/integrations", icon: "integrations" },
   { label: "Files", to: "/backoffice/files", icon: "folder" },
   { label: "Computers", to: "/backoffice/computers", icon: "monitor" },
   { label: "Marketplace", to: "/backoffice/marketplace", icon: "shopping-bag" },
@@ -236,12 +236,12 @@ function TopBar({
           </SelectorMenu>
         </div>
       </div>
-      {/* The agent button's face, pressed while the drawer is open. */}
+      {/* The assistant button's face, the reader's assistant, pressed while the drawer is open. */}
       <div
         data-agent-drawer-open={drawerOpen || undefined}
         className={`flex w-16 shrink-0 items-center justify-center border-l border-[color:var(--bo-border)] transition-colors duration-150 ${drawerOpen ? "bg-[color:var(--bo-sidebar-bg)]" : ""}`}
       >
-        <AgentFace size="bar" motion="lively" />
+        <AssistantFace tint={DEFAULT_ASSISTANT_TINT} size="bar" motion="lively" />
       </div>
     </header>
   );

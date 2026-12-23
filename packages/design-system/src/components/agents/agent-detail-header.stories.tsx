@@ -3,7 +3,6 @@ import { Button } from "../controls/button";
 import { BackofficeStatusLight } from "../feedback/status-light";
 import { Icon } from "../icon";
 import { AgentDetailHeader } from "./agent-detail-header";
-import { AgentMonogram } from "./agent-monogram";
 
 export default { title: "Agents/Detail header" };
 
@@ -17,7 +16,7 @@ const profileToggle = (
 export function Agent() {
   return (
     <AgentDetailHeader
-      mark={<AgentMonogram agentName="bookkeeper" displayName="Bookkeeper" size="header" />}
+      mark={<AgentFace size="peel" motion="lively" />}
       displayName="Bookkeeper"
       listing={{ group: "Finance", maintainer: "Installed by package bookkeeping" }}
       status={
@@ -49,7 +48,7 @@ export function Assistant() {
 export function WhileSynchronizing() {
   return (
     <AgentDetailHeader
-      mark={<AgentMonogram agentName="triage" displayName="Triage" size="header" />}
+      mark={<AgentFace size="peel" motion="lively" />}
       displayName="Triage"
       listing={null}
       status={null}

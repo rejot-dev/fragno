@@ -25,6 +25,7 @@ import {
   backofficePageBleedClassName,
   backofficePageBodyClassName,
 } from "@/components/backoffice/page-body";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 import { useAutomationRead, useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import {
@@ -621,7 +622,14 @@ export default function BackofficeIntegrationsConnect({
     <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
       <BackofficeTabHeader
         trail={[]}
-        items={[{ id: "integrations", label: "Integrations", icon: null, siblings: null }]}
+        items={[
+          {
+            id: "integrations",
+            label: "Integrations",
+            icon: SECTION_ICONS.integrations,
+            siblings: null,
+          },
+        ]}
         ariaLabel="Breadcrumb"
         trailing={null}
         options={null}

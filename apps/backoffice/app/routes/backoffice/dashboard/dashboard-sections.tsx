@@ -29,6 +29,7 @@ import { piAgentPath } from "../agents/path";
 import { WorkflowRunCard } from "../agents/session-detail/session-workflow";
 import type { AutomationWorkflowRun } from "../automations/script-view/workflow-run-presentation";
 import { integrationConnectionPath } from "../integrations/connection-paths";
+import { workflowRunPath, workflowsPath } from "../workflows/path";
 import {
   RepeatsOutcome,
   TraceOutcome,
@@ -38,12 +39,7 @@ import {
 } from "./activity-parts";
 import type { EventTraceListEntry, EventTraceSummary } from "./event-traces";
 import type { BackofficeDashboard, DashboardAttention } from "./overview";
-import {
-  dashboardActivityPath,
-  dashboardRunPath,
-  dashboardSelectionPath,
-  dashboardWorkflowsPath,
-} from "./path";
+import { dashboardActivityPath, dashboardSelectionPath } from "./path";
 
 const WINDOW_LABEL = "24 hours";
 
@@ -154,7 +150,7 @@ function AttentionRow({
         <li className="py-space-100">
           <WorkflowRunCard
             run={item.run}
-            nameTo={dashboardRunPath(selectedScope, item.run)}
+            nameTo={workflowRunPath(selectedScope, item.run)}
             actions={<ConversationButton run={item.run} selectedScope={selectedScope} />}
           />
         </li>
@@ -162,7 +158,7 @@ function AttentionRow({
     case "failing-workflow":
       return (
         <ListRow
-          to={dashboardWorkflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
+          to={workflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
             scriptPath: null,
             filter: { kind: "failed" },
             run: {
@@ -328,7 +324,7 @@ function ComingUpPanel({
         {dashboard.waiting.map((entry) => (
           <ListRow
             key={`waiting:${entry.workflow}`}
-            to={dashboardRunPath(selectedScope, entry.latestRun)}
+            to={workflowRunPath(selectedScope, entry.latestRun)}
             leading={<ListRowIcon name="pause-circle" tone={null} />}
             title={entry.workflow}
             detail={describeWaiting(entry.runCount, entry.waitingFor)}

@@ -75,7 +75,7 @@ function ExplorerBody({ period, view }: { period: string; view: UsageExplorerVie
       // Children are named by their owner, so summary rows' keys stay apart from theirs.
       key: `child:${segment}`,
       name: ranksWorkflowRuns(place) ? (
-        <span title="Its runs are on the Workflows tab of its scope.">{segment}</span>
+        <span title="Its runs are in Workflows, in its scope.">{segment}</span>
       ) : (
         <ExplorerLink to={explorerPath(period, place)}>{segment}</ExplorerLink>
       ),

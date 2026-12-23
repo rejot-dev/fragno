@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { cn } from "../../cn";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
 import { Icon, type IconName } from "../icon";
 import { BackofficeTabHeader } from "../navigation/tab-header";
 import { LandingSection } from "./landing-section";
@@ -229,6 +230,7 @@ function ProcessPanel({ process }: { process: Process }) {
             <p>{process.prompt}</p>
           </ChatUserMessage>
           <ChatAssistantMessage
+            tint={DEFAULT_ASSISTANT_TINT}
             running={false}
             author={{ name: `${process.team} agent`, time: null }}
             footer={null}
@@ -241,6 +243,7 @@ function ProcessPanel({ process }: { process: Process }) {
                 <p>{process.change.request}</p>
               </ChatUserMessage>
               <ChatAssistantMessage
+                tint={DEFAULT_ASSISTANT_TINT}
                 running={false}
                 author={{ name: `${process.team} agent`, time: null }}
                 footer={null}

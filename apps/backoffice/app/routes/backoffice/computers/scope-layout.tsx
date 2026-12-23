@@ -6,10 +6,10 @@ import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/reso
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
+import { resourcesTabs } from "../resources-tabs";
 import { getRouteErrorMessage } from "../route-errors";
 import type { Route } from "./+types/scope-layout";
 import type { ComputersLayoutContext } from "./layout-context";
-import { sandboxesPath } from "./paths";
 
 export async function loader({ context }: Route.LoaderArgs) {
   return { selectedScope: requireScopeSelection(context) };
@@ -56,16 +56,8 @@ export default function BackofficeComputersScopeLayout({ loaderData }: Route.Com
       <h1 className="sr-only">Computers for {selectedScope.label}</h1>
       <BackofficeTabHeader
         trail={[]}
-        items={[
-          {
-            id: "sandboxes",
-            label: "Computers",
-            icon: null,
-            to: sandboxesPath(routeScope),
-            active: true,
-          },
-        ]}
-        ariaLabel="Computer kinds"
+        items={resourcesTabs(selectedScope, "computers")}
+        ariaLabel="Resources"
         trailing={null}
         options={null}
       />

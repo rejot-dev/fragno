@@ -35,13 +35,14 @@ export default [
       route("dashboard", "routes/backoffice/dashboard/index.tsx"),
       route("dashboard/:scopeKind/:scopeId", "routes/backoffice/dashboard/dashboard.tsx"),
       route("dashboard/:scopeKind/:scopeId/activity", "routes/backoffice/dashboard/activity.tsx"),
-      route("dashboard/:scopeKind/:scopeId/workflows", "routes/backoffice/dashboard/workflows.tsx"),
-      route(
-        "dashboard/:scopeKind/:scopeId/workflows/step-costs",
-        "routes/backoffice/dashboard/workflow-step-costs.ts",
-      ),
       route("dashboard/:scopeKind/:scopeId/map", "routes/backoffice/dashboard/map.tsx"),
       route("dashboard/:scopeKind/:scopeId/pages/*", "routes/backoffice/pages/page.tsx"),
+      route("workflows", "routes/backoffice/workflows/index.tsx"),
+      route("workflows/:scopeKind/:scopeId", "routes/backoffice/workflows/workflows.tsx"),
+      route(
+        "workflows/:scopeKind/:scopeId/step-costs",
+        "routes/backoffice/workflows/step-costs.ts",
+      ),
       route("sites/open", "routes/backoffice/sites/open.ts"),
       route("sites/:scopeKind/:scopeId/*", "routes/backoffice/sites/site.ts"),
       route("organizations/:orgSlug", "routes/backoffice/organization-layout.tsx", [

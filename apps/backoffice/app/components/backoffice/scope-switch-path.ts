@@ -59,6 +59,9 @@ export const scopeSwitchPath = (
     // A selected computer belongs to its scope, so switching lands on the scope's list.
     case "computers":
       return `/backoffice/computers/${scopePath}/sandboxes`;
+    // A run belongs to its scope, so switching lands on the scope's workflows.
+    case "workflows":
+      return `/backoffice/workflows/${scopePath}`;
     case "agents":
       return `/backoffice/agents/${scopePath}/agents`;
     case "artifacts":

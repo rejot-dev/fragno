@@ -103,7 +103,7 @@ export function AssistantMessage({
   );
   const parts = useAuiState((state) => state.message.parts);
   const running = useAuiState((state) => state.message.status?.type === "running");
-  const { agentLabel, WorkflowRun, ToolCallFollowUps, toolCalls } = useChatExtensions();
+  const { agentLabel, agentTint, WorkflowRun, ToolCallFollowUps, toolCalls } = useChatExtensions();
   const MarkdownText = useMarkdownText();
 
   const segments = agentTurn(parts, running);
@@ -264,6 +264,7 @@ export function AssistantMessage({
       <MessagePrimitive.Root asChild>
         <ChatAssistantMessage
           author={{ name: agentLabel, time: createdAt ?? null }}
+          tint={agentTint}
           running={running}
           footer={footer}
         >

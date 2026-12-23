@@ -46,6 +46,32 @@
   opacity: 0.5;
 }
 
+/* A composer called to (highlightChatComposer) rings in the accent, then fades back. With reduced
+   motion it is only focused. */
+.bo-input[data-highlighted] {
+  animation: bo-input-highlight 1.6s ease-out;
+}
+
+@keyframes bo-input-highlight {
+  0%,
+  35% {
+    border-color: var(--bo-accent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--bo-accent) 30%, transparent),
+      var(--bo-selected-shadow);
+  }
+}
+
+:root[data-reduced-motion="reduce"] .bo-input[data-highlighted] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion]) .bo-input[data-highlighted] {
+    animation: none;
+  }
+}
+
 /* iOS Safari zooms the page into a field whose text is under 16px when it takes focus, so on touch
    screens every field is at least 16px; mouse screens keep their denser sizes. Unlayered, so it
    wins over Tailwind text-size utilities on the element. */
@@ -657,7 +683,7 @@
   }
 }
 
-/* The agent's face (AgentFace): the logo's pink and violet swirling in a rounded square, under a
+/* The agent's face (AgentFace): two violets swirling in a rounded square, under a
    soft highlight, with two white eyes. The swirl is a blurred conic gradient larger than the face,
    turning, and clipped by it. The eyes carry a faint shadow, so they keep their shape over the
    swirl's lighter patches. They blink now and then, follow the pointer through
@@ -670,6 +696,9 @@
    (santa-hat.tsx) can stand out past the face's edge. */
 .bo-agent-face {
   --bo-agent-face-unit: calc(var(--bo-agent-face-size) / 28);
+  /* The eyes' own unit: --bo-agent-face-eyes shrinks them at the smallest sizes (agent-face.tsx),
+     about the same centers, so the face keeps its look. */
+  --bo-agent-face-eye-unit: calc(var(--bo-agent-face-unit) * var(--bo-agent-face-eyes, 1));
   /* How far the face tilts and its eyes look: 0 with reduced motion. */
   --bo-agent-face-moves: 1;
   position: relative;
@@ -684,6 +713,37 @@
     translate 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
+/* A person's assistant (AssistantFace) is round, like a person's avatar; the workspace's agents keep
+   the square. The wrapper only carries the assistant's colors, so it takes no room of its own. */
+.bo-assistant-face {
+  display: contents;
+}
+
+.bo-assistant-face > .bo-agent-face {
+  border-radius: 50%;
+}
+
+/* A brim as wide as the face would stand clear of a round face's sides, so the assistant's hat is
+   86% as wide, centered, and sits lower. Its brim, 22 of the drawing's 106 units below its top, then
+   starts 3.5 units into the face, high enough to cover the top of the face: the brim's corners
+   overhang the curve a little, as a hat sits on a head, and the scallops end clear of the eyes. */
+.bo-assistant-face > .bo-agent-face .bo-agent-face-hat {
+  display: block;
+  top: calc((3.5 - 0.86 * 28 * 22 / 100) * var(--bo-agent-face-unit));
+  left: 7%;
+  width: calc(86% * 106 / 100);
+}
+
+/* The hat's tip hangs straight down a square face's side, and droops along a round one's. */
+.bo-hat-tip-curved,
+.bo-assistant-face .bo-hat-tip-straight {
+  display: none;
+}
+
+.bo-assistant-face .bo-hat-tip-curved {
+  display: inline;
+}
+
 .bo-agent-face-skin {
   position: absolute;
   inset: 0;
@@ -694,7 +754,12 @@
 .bo-agent-face-skin::before {
   position: absolute;
   inset: -35%;
-  background: conic-gradient(var(--bo-brand-pink), var(--bo-brand-purple), var(--bo-brand-pink));
+  /* An assistant's colors (AssistantFace) where it has them, else an agent's (AgentFace). */
+  background: conic-gradient(
+    var(--bo-assistant-face-primary, var(--bo-agent-face-primary)),
+    var(--bo-assistant-face-variant, var(--bo-agent-face-variant)),
+    var(--bo-assistant-face-primary, var(--bo-agent-face-primary))
+  );
   content: "";
   filter: blur(calc(4 * var(--bo-agent-face-unit)));
   animation: bo-agent-face-swirl 6s linear infinite;
@@ -710,10 +775,11 @@
 .bo-agent-face-eye {
   position: absolute;
   z-index: 1;
-  top: calc(10 * var(--bo-agent-face-unit));
-  width: calc(4 * var(--bo-agent-face-unit));
-  height: calc(7 * var(--bo-agent-face-unit));
-  border-radius: calc(3 * var(--bo-agent-face-unit));
+  /* Centered 13.5 units down, 4 by 7 units at full size. */
+  top: calc(13.5 * var(--bo-agent-face-unit) - 3.5 * var(--bo-agent-face-eye-unit));
+  width: calc(4 * var(--bo-agent-face-eye-unit));
+  height: calc(7 * var(--bo-agent-face-eye-unit));
+  border-radius: calc(3 * var(--bo-agent-face-eye-unit));
   background: #fff;
   box-shadow: 0 0.5px 1.5px rgb(17 24 39 / 0.4);
   translate: calc(var(--bo-agent-face-look-x, 0px) * var(--bo-agent-face-moves))
@@ -726,12 +792,13 @@
     border-radius 200ms ease-out;
 }
 
+/* Each eye centered 10 units in from its side. */
 .bo-agent-face-eye-left {
-  left: calc(8 * var(--bo-agent-face-unit));
+  left: calc(10 * var(--bo-agent-face-unit) - 2 * var(--bo-agent-face-eye-unit));
 }
 
 .bo-agent-face-eye-right {
-  right: calc(8 * var(--bo-agent-face-unit));
+  right: calc(10 * var(--bo-agent-face-unit) - 2 * var(--bo-agent-face-eye-unit));
 }
 
 :is(a, button):is(:hover, :focus-visible):not([aria-expanded="true"], [data-agent-drawer-open])
@@ -743,10 +810,11 @@
 :is(a, button):is(:hover, :focus-visible):not([aria-expanded="true"], [data-agent-drawer-open])
   > .bo-agent-face
   .bo-agent-face-eye {
-  top: calc(11 * var(--bo-agent-face-unit));
-  height: calc(4 * var(--bo-agent-face-unit));
-  border-radius: calc(4 * var(--bo-agent-face-unit)) calc(4 * var(--bo-agent-face-unit))
-    calc(1 * var(--bo-agent-face-unit)) calc(1 * var(--bo-agent-face-unit));
+  /* Centered 13 units down, 4 units tall at full size. */
+  top: calc(13 * var(--bo-agent-face-unit) - 2 * var(--bo-agent-face-eye-unit));
+  height: calc(4 * var(--bo-agent-face-eye-unit));
+  border-radius: calc(4 * var(--bo-agent-face-eye-unit)) calc(4 * var(--bo-agent-face-eye-unit))
+    calc(1 * var(--bo-agent-face-eye-unit)) calc(1 * var(--bo-agent-face-eye-unit));
 }
 
 /* While the button's drawer is open the agent is there, in its messages, so the button's face holds
@@ -778,6 +846,8 @@
    hat rises only 5 units above it, as little as a top bar has room for, and the scallops end 4.8
    into the face, clear of the eyes. */
 .bo-agent-face-hat {
+  /* Only a person's assistant wears it: the workspace's agents go bare. */
+  display: none;
   position: absolute;
   z-index: 2;
   top: calc(-5.16 * var(--bo-agent-face-unit));

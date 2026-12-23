@@ -20,7 +20,7 @@ const SAVED_SCRIPT_RUN = `"workflowName" = ? AND ${SCRIPT_PATH} IS NOT NULL
   AND ${SCRIPT_PATH} NOT LIKE '${INLINE_WORKFLOW_ROOT}%'`;
 
 /**
- * What the Workflows tab lists: each saved workflow script that ran, with how many of its runs
+ * What Workflows lists: each saved workflow script that ran, with how many of its runs
  * failed and its latest run, and the routes, which start scripts that may not have run yet.
  */
 export function readWorkflowList(reader: LofiSqliteReader) {

@@ -33,6 +33,8 @@ import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server
 import { formatTimestamp } from "../automations/formatting";
 import { loadPageSources } from "../pages/load.server";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
+import { workflowRunPath } from "../workflows/path";
+import { WorkflowRunDetail } from "../workflows/workflow-run-detail";
 import type { Route } from "./+types/activity";
 import {
   RepeatsOutcome,
@@ -63,13 +65,11 @@ import {
   dashboardActivityFilter,
   dashboardActivityPath,
   dashboardOpenedTrace,
-  dashboardRunPath,
   dashboardSelectedTraceNode,
   withSelectedTraceNode,
   type ActivityFilter,
 } from "./path";
 import { retryEventRoute, type RouteRetryActionData } from "./route-retry.server";
-import { WorkflowRunDetail } from "./workflow-run-detail";
 
 const TRACE_LIMIT = 100;
 const CLOCK_TICK_MS = 60_000;
@@ -901,7 +901,7 @@ function RunSelection({
       {header(
         // Runs of saved workflows open among the workflow's other runs, other runs on their own.
         <Link
-          to={dashboardRunPath(selectedScope, reference)}
+          to={workflowRunPath(selectedScope, reference)}
           aria-label="Open in Workflows"
           title="Open in Workflows"
           className="inline-flex size-7 items-center justify-center rounded-[4px] text-[var(--bo-muted)] transition-colors duration-150 hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none"

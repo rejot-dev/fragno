@@ -1,4 +1,4 @@
-import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/i18n/locale";
 import { Icon, type IconName } from "@leyway/design-system/icon";
@@ -13,7 +13,7 @@ export function AssistantIntro({ children }: { children: ReactNode }) {
   return (
     <div className="docs-assistant-intro">
       <div className="min-w-0">{children}</div>
-      <AgentFace size="docs" motion="lively" />
+      <AssistantFace tint={DEFAULT_ASSISTANT_TINT} size="docs" motion="lively" />
     </div>
   );
 }

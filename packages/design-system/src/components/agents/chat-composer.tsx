@@ -29,11 +29,36 @@ export function ChatComposer({
   return (
     <form
       aria-disabled={disabled}
+      data-chat-composer=""
       {...props}
       // Shares the selected navigation item's surface, like the other prompt fields. A container,
       // because the composer is narrow both on phones and in a drawer beside a wide page.
       className="bo-input @container/composer p-space-100 group-data-typing/drawer:grid group-data-typing/drawer:grid-cols-[minmax(0,1fr)_auto] group-data-typing/drawer:items-end group-data-typing/drawer:gap-x-space-050 group-data-typing/drawer:p-space-050"
     />
+  );
+}
+
+/**
+ * Calls the reader to the composer inside `container`, such as after a button that says to write
+ * there: focuses its input, where it has one, and highlights it briefly. Highlighting it again
+ * restarts the highlight.
+ */
+export function highlightChatComposer(container: HTMLElement) {
+  const composer = container.querySelector<HTMLElement>("[data-chat-composer]");
+  if (composer === null) {
+    return;
+  }
+  composer.querySelector("textarea")?.focus({ preventScroll: true });
+  composer.removeAttribute("data-highlighted");
+  // Reading the layout between removing and setting the attribute restarts its animation.
+  void composer.offsetWidth;
+  composer.setAttribute("data-highlighted", "");
+  composer.addEventListener(
+    "animationend",
+    () => {
+      composer.removeAttribute("data-highlighted");
+    },
+    { once: true },
   );
 }
 

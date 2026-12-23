@@ -9,6 +9,7 @@ import { backofficeRuntimeScopeFromResolvedScope } from "@/backoffice-runtime/re
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
+import { resourcesTabs } from "../resources-tabs";
 import type { Route } from "./+types/scope-layout";
 import type { FilesLayoutContext } from "./layout-context";
 import { filesViews } from "./scope";
@@ -49,8 +50,8 @@ export default function BackofficeFilesScopeLayout({ loaderData }: Route.Compone
       <h1 className="sr-only">Files for {selectedScope.label}</h1>
       <BackofficeTabHeader
         trail={[]}
-        items={[{ id: "files", label: "Files", icon: null, siblings: null }]}
-        ariaLabel="Files"
+        items={resourcesTabs(selectedScope, "files")}
+        ariaLabel="Resources"
         trailing={null}
         options={null}
       />

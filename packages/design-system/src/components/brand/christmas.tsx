@@ -27,15 +27,30 @@ export function FoldedHat({ className }: { className: string }) {
         fill="#f7f4ee"
       />
       {/* The tip, drawn after the brim so it hangs in front of it, shaded on its inner side. */}
-      <path
-        d="M60 2.6 C84 0.5 101 8 101 24 C101 32 99.5 38.5 97 44 C95.5 36 92 28.5 86.5 22 C80 14 71 8 60 2.6 Z"
-        fill="#e0245a"
-      />
-      <path
-        d="M97 44 C95.5 36 92 28.5 86.5 22 C80 14 71 8 60 2.6 C72 4.5 81 9.5 87.5 16.5 C93.5 23.5 96.5 33 97 44 Z"
-        fill="#b0163f"
-      />
-      <circle cx="96" cy="45" r="8" fill="#f7f4ee" />
+      <g className="bo-hat-tip-straight">
+        <path
+          d="M60 2.6 C84 0.5 101 8 101 24 C101 32 99.5 38.5 97 44 C95.5 36 92 28.5 86.5 22 C80 14 71 8 60 2.6 Z"
+          fill="#e0245a"
+        />
+        <path
+          d="M97 44 C95.5 36 92 28.5 86.5 22 C80 14 71 8 60 2.6 C72 4.5 81 9.5 87.5 16.5 C93.5 23.5 96.5 33 97 44 Z"
+          fill="#b0163f"
+        />
+        <circle cx="96" cy="45" r="8" fill="#f7f4ee" />
+      </g>
+      {/* On a round wearer (components.css) the tip droops along the wearer's side instead of
+          straight down, and lower, so its pompom rests on the side clear of the eyes. */}
+      <g className="bo-hat-tip-curved">
+        <path
+          d="M60 2.6 C84 0.5 97 10 99 24 C101 33 101.5 41 100 47 C98 39 93.5 31 87 24 C80 16 71 8.5 60 2.6 Z"
+          fill="#e0245a"
+        />
+        <path
+          d="M100 47 C98 39 93.5 31 87 24 C80 16 71 8.5 60 2.6 C72 4.5 81 10 88 17.5 C94 24.5 98 35 100 47 Z"
+          fill="#b0163f"
+        />
+        <circle cx="98.5" cy="50" r="7.5" fill="#f7f4ee" />
+      </g>
     </svg>
   );
 }
