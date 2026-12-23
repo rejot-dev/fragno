@@ -14,6 +14,8 @@ import type {
   TelemetrySpan,
 } from "@earendil-works/pi-telemetry";
 
+import { genAiFinishReasons, genAiProviderName } from "@/fragno/pi/agent/gen-ai-conventions";
+
 type CloudflareSpanAttributes = Record<string, boolean | number | string>;
 
 function cloudflareSpanAttributes(attributes: SpanAttributes): CloudflareSpanAttributes {
@@ -109,34 +111,13 @@ type PiAiEndAttributes = TelemetrySchemaSpanEndAttributes<
   "pi.ai.request"
 >;
 
-/** Pi's provider IDs that differ from the GenAI conventions' provider names. */
-const genAiProviderNames: Partial<Record<string, string>> = {
-  // Pi's `google` provider calls generativelanguage.googleapis.com.
-  google: "gcp.gemini",
-};
-
-/**
- * The conventions take provider-reported finish reasons; pi reports only its normalized stop
- * reason, so each maps to its closest conventional reason. A pending or deferred response has not
- * finished.
- */
-const genAiFinishReasons: Record<NonNullable<PiAiEndAttributes["stop"]>, string | null> = {
-  stop: "stop",
-  length: "length",
-  toolUse: "tool_call",
-  error: "error",
-  aborted: "interrupted",
-  pending: null,
-  deferred: null,
-};
-
 /** Records pi's model requests under the OpenTelemetry GenAI semantic conventions. */
 const piAiSpanRecording: PiSpanRecording = {
   startAttributes(attributes) {
     const start = attributes as PiAiStartAttributes;
     return {
       "gen_ai.operation.name": "chat",
-      "gen_ai.provider.name": genAiProviderNames[start.provider] ?? start.provider,
+      "gen_ai.provider.name": genAiProviderName(start.provider),
       "gen_ai.request.model": start.model,
       "gen_ai.request.reasoning.level": start.reasoning,
       "pi.ai.api": start.api,
@@ -144,12 +125,12 @@ const piAiSpanRecording: PiSpanRecording = {
   },
   endAttributes(attributes) {
     const end = attributes as PiAiEndAttributes;
-    const finishReason = end.stop === undefined ? null : genAiFinishReasons[end.stop];
     const cacheRead = end["usage.cache_read"] ?? 0;
     const cacheWrite = end["usage.cache_write"] ?? 0;
     return {
       "gen_ai.response.id": end["response.id"],
-      "gen_ai.response.finish_reasons": finishReason === null ? undefined : [finishReason],
+      "gen_ai.response.finish_reasons":
+        end.stop === undefined ? undefined : (genAiFinishReasons(end.stop) ?? undefined),
       // Pi counts input without cached tokens; the conventions' input total includes them.
       "gen_ai.usage.input_tokens":
         end["usage.input"] === undefined ? undefined : end["usage.input"] + cacheRead + cacheWrite,

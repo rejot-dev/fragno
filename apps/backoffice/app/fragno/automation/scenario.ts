@@ -4760,7 +4760,7 @@ const createFakeObjectOverrides = async (fakes: ScenarioFakes): Promise<LocalBac
                       createBackofficeAgentContext({
                         config,
                         runtime,
-                        readActiveTurn: async () => answered.turn,
+                        readActiveTurn: async () => ({ requestId, turn: answered.turn }),
                       }),
                       { requestId, turn: answered.turn },
                       answered.answerEntryId,

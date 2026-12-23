@@ -62,10 +62,11 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
         ...(await loadDependencies()),
         telemetry: this.#telemetry.telemetry,
       };
-      const analyticsEnabled =
-        import.meta.env.BACKOFFICE_TARGET === "cloudflare" &&
-        import.meta.env.PROD &&
-        Boolean(env.POSTHOG_PROJECT_TOKEN);
+      const { createAgentTracesExtension } =
+        await import("@/fragno/pi/extensions/agent-traces/agent-traces-extension");
+      const { entitlementInScope } = await import("@/fragno/entitlements/entitlements.server");
+      const deployed = import.meta.env.BACKOFFICE_TARGET === "cloudflare" && import.meta.env.PROD;
+      const analyticsEnabled = deployed && Boolean(env.POSTHOG_PROJECT_TOKEN);
       async function queuePiGenerationEvent(event: Parameters<PostHog["capture"]>[0]) {
         const client = await createCloudflarePostHog(env);
         if (!client) {
@@ -80,20 +81,40 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
       const runtime = createCloudflareDurableObjectRuntimeServices(env, state);
       this.#object = new PiObject({
         state,
-        dependencies: analyticsEnabled
-          ? {
-              ...dependencies,
-              extensions: (config, agent) => [
-                ...dependencies.extensions(config, agent),
-                createPiPostHogExtension({
-                  config,
-                  agent,
-                  auth: runtime.objects.auth.singleton().commands,
-                  capture: queuePiGenerationEvent,
-                }),
-              ],
-            }
-          : dependencies,
+        dependencies: {
+          ...dependencies,
+          extensions: (config, agent) => [
+            ...dependencies.extensions(config, agent),
+            ...(analyticsEnabled
+              ? [
+                  createPiPostHogExtension({
+                    config,
+                    agent,
+                    auth: runtime.objects.auth.singleton().commands,
+                    capture: queuePiGenerationEvent,
+                  }),
+                ]
+              : []),
+            // The binding has no local simulator.
+            ...(deployed
+              ? [
+                  createAgentTracesExtension({
+                    config,
+                    agent,
+                    objectId: state.id.toString(),
+                    serviceVersion: env.CF_VERSION_METADATA.id,
+                    recordsContent: async () =>
+                      (await entitlementInScope(runtime, config.scope, "agent-traces.content")) ===
+                      "full",
+                    sink: env.OTLP,
+                    background: (work) => {
+                      state.waitUntil(work);
+                    },
+                  }),
+                ]
+              : []),
+          ],
+        },
         runtime,
         openStorage: () => openPiAgentStorage(state.storage),
         idFromConfig: (config) => piAgentDurableObjectId(env, config),

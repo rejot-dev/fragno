@@ -24,9 +24,6 @@
     "traces": {
       "enabled": true,
       "head_sampling_rate": 1,
-      // Also exports traces, including pi's `gen_ai.*` model-request spans, to moyai. The
-      // destination is configured in the Cloudflare dashboard, where its API key lives.
-      "destinations": ["moyai-traces"],
     },
     // Feeds the "new Worker issue" alert in rejot-dev/leyway-infra.
     "issues": {
@@ -130,6 +127,10 @@
   // has no local simulator, so local dev calls, and bills, the account Wrangler is logged in to.
   // `remote: false` is an error for it; CLOUDFLARE_VITE_FORCE_LOCAL=true in .env keeps dev local.
   "ai": { "binding": "AI", "remote": true },
+  // Takes the agents' own traces (see agent-traces-extension.ts), apart from the Worker traces above.
+  // The account's `agents` dataset exports them to moyai; its destination, which holds moyai's API
+  // key, and sampling are set there: `cf o11y config datasets get agents`.
+  "otlp": { "binding": "OTLP" },
   // Tags telemetry with the deployed version, so errors and metrics can be compared per release.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Codemode guests compile and run in the bridge, one request each. Backoffice loads only the

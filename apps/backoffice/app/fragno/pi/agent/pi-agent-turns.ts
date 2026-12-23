@@ -287,7 +287,12 @@ export async function recordPiAgentCompactionTurn(
 }
 
 /** A running run whose turn record is missing has no authority, which fails closed. */
-export type PiAgentRun = { type: "idle" } | { type: "running"; turn: PiAgentTurn | null };
+export type PiAgentRun =
+  | { type: "idle" }
+  | { type: "running"; requestId: string | null; turn: PiAgentTurn | null };
+
+/** The turn that owns an agent's work, and the prompt request whose run it is; null outside any run. */
+export type ActivePiAgentTurn = { requestId: string | null; turn: PiAgentTurn };
 
 /** The current run of `conversationId`: the root's, or a subagent's. */
 export async function readPiAgentRun(
@@ -304,11 +309,11 @@ export async function readPiAgentRun(
   if (input === undefined) {
     return { type: "idle" };
   }
-  const requestId = (await storage.submission(input, context))?.requestId;
+  const requestId = (await storage.submission(input, context))?.requestId ?? null;
   return {
     type: "running",
-    turn:
-      requestId === undefined ? null : ((turns?.pending[requestId] ?? null) as PiAgentTurn | null),
+    requestId,
+    turn: requestId === null ? null : ((turns?.pending[requestId] ?? null) as PiAgentTurn | null),
   };
 }
 
@@ -322,14 +327,14 @@ export async function readActivePiAgentTurn(
   storage: Pick<Storage, "submission">,
   conversationId: ConversationId,
   context: Context,
-): Promise<PiAgentTurn | null> {
+): Promise<ActivePiAgentTurn | null> {
   const run = await readPiAgentRun(read, storage, conversationId, context);
   if (run.type === "running") {
-    return run.turn;
+    return run.turn && { requestId: run.requestId, turn: run.turn };
   }
   if (conversationId !== ROOT_CONVERSATION_ID) {
     return null;
   }
-  const turns = await read.snapshot(PiAgentTurnsDoc, context);
-  return (turns?.latest ?? null) as PiAgentTurn | null;
+  const latest = (await read.snapshot(PiAgentTurnsDoc, context))?.latest ?? null;
+  return latest && { requestId: null, turn: latest as unknown as PiAgentTurn };
 }
