@@ -9,6 +9,8 @@ import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { instantiate } from "@fragno-dev/core";
 import type { FragnoPublicConfigWithDatabase } from "@fragno-dev/db";
 
+import { uuidv7 } from "@earendil-works/pi-ai";
+
 import {
   backofficeExecutionScopeRestriction,
   type BackofficeExecutionContext,
@@ -129,7 +131,7 @@ export function createPiManagerFragment(
         const values = parsed.data;
         requestState.setBody({
           ...values,
-          requestId: values.requestId ?? crypto.randomUUID(),
+          requestId: values.requestId ?? uuidv7(),
           provenance,
         });
         return undefined;

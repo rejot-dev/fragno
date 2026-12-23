@@ -192,11 +192,7 @@ export function createCodemodeTool(agent: BackofficeAgentContext, images: ImageQ
       }
 
       const taskId = String(api.taskId);
-      const runtimeToolContext = turn.toolContext(
-        `${agent.agentName}:${taskId}`,
-        api.callId,
-        durableContext,
-      );
+      const runtimeToolContext = turn.toolContext(api.callId, durableContext);
       const workflowRuntime = runtimeToolContext.workflow?.runtime;
       const workflowScheduler =
         workflowRuntime && "createInternalInstance" in workflowRuntime

@@ -55,11 +55,7 @@ export type BackofficeAgentTurnContext = {
   /** Offers the agent its skills as the files are now, from its next turn; see `pi.agent.reload`. */
   reloadSkills: (context: Context) => Promise<PiAgentSkillReload>;
   /** `toolCallId` names the tool call that uses it; null outside one, such as in a prompt section. */
-  toolContext: (
-    invocationId: string,
-    toolCallId: string | null,
-    context: Context,
-  ) => PiRuntimeToolContext;
+  toolContext: (toolCallId: string | null, context: Context) => PiRuntimeToolContext;
 };
 
 /** One agent's Backoffice identity; every capability comes from the turn that owns its work. */
@@ -132,13 +128,7 @@ export function createBackofficeAgentContext(input: {
       }).reloadAgent({ agentName: config.agentName });
     }
 
-    function toolContext(
-      invocationId: string,
-      toolCallId: string | null,
-      context: Context,
-    ): PiRuntimeToolContext {
-      let promptIndex = 0;
-      const createPromptRequestId = () => `${invocationId}:${promptIndex++}`;
+    function toolContext(toolCallId: string | null, context: Context): PiRuntimeToolContext {
       // Whichever scope a tool addresses, prompts and workflows it starts reply to this agent.
       const callingAgent = { scope: config.scope, agentName: config.agentName };
       const options = {
@@ -155,7 +145,6 @@ export function createBackofficeAgentContext(input: {
             caller: subagent
               ? { kind: "subagent" }
               : { kind: "agent", agent: callingAgent, toolCallId },
-            createPromptRequestId,
             context,
           }),
         }),
