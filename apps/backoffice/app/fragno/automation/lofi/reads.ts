@@ -192,8 +192,7 @@ export function readWorkflowRuns(
   const instances = reader.query({
     sql: `SELECT ${internalId} AS "ref", "id", "instanceId", "workflowName",
               "remoteWorkflowName", "status", "runGeneration", "params", "output", "errorName",
-              "errorMessage", "createdAt", "updatedAt", "startedAt", "completedAt",
-              "stepsExpiredAt"
+              "errorMessage", "createdAt", "updatedAt", "startedAt", "completedAt"
             FROM ${workflowTable("workflow_instance")}
             WHERE ${where}
             ORDER BY "updatedAt" DESC, "id" DESC`,
@@ -214,7 +213,6 @@ export function readWorkflowRuns(
       updatedAt: instance.updatedAt,
       startedAt: instance.startedAt,
       completedAt: instance.completedAt,
-      stepsExpiredAt: instance.stepsExpiredAt,
     },
   });
   // Codemode runs name the program they run, which runs of the same program share.

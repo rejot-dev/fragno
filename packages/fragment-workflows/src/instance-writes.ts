@@ -99,21 +99,24 @@ export function restartRun(
   }
 
   const runGeneration = instance.runGeneration + 1;
-  uow.update("workflow_instance", instance.id, (b) =>
-    b
-      .set({
-        status: "active",
-        runGeneration,
-        startedAt: null,
-        completedAt: null,
-        stepsExpiredAt: null,
-        output: null,
-        errorName: null,
-        errorMessage: null,
-        updatedAt: b.now(),
-      })
-      .check(),
-  );
+  uow.update("workflow_instance", instance.id, (b) => {
+    b.set({
+      status: "active",
+      runGeneration,
+      startedAt: null,
+      completedAt: null,
+      stepsExpiredAt: null,
+      output: null,
+      errorName: null,
+      errorMessage: null,
+      updatedAt: b.now(),
+    }).check();
+    // Replicas dropped an expired run; publishing it whole has them hold it again. Its steps are
+    // deleted above, so nothing replicas hold references it.
+    if (instance.stepsExpiredAt !== null) {
+      b.publishAsCreate(instance);
+    }
+  });
   const { workflowName, instanceId } = instance;
   const instanceRef = String(instance.id);
   uow.triggerHook("onWorkflowRestarted", {

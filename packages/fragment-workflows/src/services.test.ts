@@ -2,7 +2,12 @@
 import { beforeAll, beforeEach, describe, expect, test, assert } from "vitest";
 
 import { defaultFragnoRuntime, instantiate } from "@fragno-dev/core";
-import { getDurableHooksService, type Cursor, type TxResult } from "@fragno-dev/db";
+import {
+  getDurableHooksService,
+  getInternalFragment,
+  type Cursor,
+  type TxResult,
+} from "@fragno-dev/db";
 import { buildDatabaseFragmentsTest, drainDurableHooks } from "@fragno-dev/test";
 
 import { workflowsFragmentDefinition } from "./definition";
@@ -29,11 +34,13 @@ describe("Workflows Fragment Services", () => {
       .withTestAdapter({ type: "drizzle-pglite" })
       .withFragment(
         "workflows",
-        instantiate(workflowsFragmentDefinition).withConfig({
-          autoTickHooks: false,
-          runtime: defaultFragnoRuntime,
-          workflows: { demo: demoWorkflow, remoteDemo: remoteDemoWorkflow },
-        }),
+        instantiate(workflowsFragmentDefinition)
+          .withConfig({
+            autoTickHooks: false,
+            runtime: defaultFragnoRuntime,
+            workflows: { demo: demoWorkflow, remoteDemo: remoteDemoWorkflow },
+          })
+          .withOptions({ outbox: { enabled: true } }),
       )
       .build();
 
@@ -812,6 +819,91 @@ describe("Workflows Fragment Services", () => {
     await expect(
       runService(() => fragment.services.retryFailedStep("demo-workflow", "expiring-retry")),
     ).rejects.toThrow("FAILED_STEP_NOT_RETRYABLE");
+  });
+
+  /** What a replica downloads about runs themselves, in order. */
+  const runOperations = async () => {
+    const internalFragment = getInternalFragment(testContext.adapter);
+    const entries = await internalFragment.inContext(function () {
+      return this.handlerTx()
+        .withServiceCalls(() => [internalFragment.services.outboxService.list()] as const)
+        .transform(({ serviceResult: [result] }) => result)
+        .execute();
+    });
+    return entries
+      .flatMap(
+        ({ payload }) =>
+          (payload as { json: { operations: { op: string; table: string }[] } }).json.operations,
+      )
+      .filter(({ table }) => table === "workflow_instance")
+      .map(({ op }) => op);
+  };
+
+  const finishedInJanuary = {
+    finishedFrom: null,
+    finishedBefore: new Date("2026-02-01T00:00:00.000Z"),
+    cursor: null,
+  };
+
+  test("a run leaves replicas before it loses all its steps, once however often it expires", async () => {
+    await createErroredRetryFixture(
+      "large-run",
+      Array.from({ length: 150 }, (_, index) => ({
+        stepKey: `do:step-${index}`,
+        parentStepKey: null,
+      })),
+    );
+    expect(await runOperations()).toEqual(["create"]);
+
+    const expire = () =>
+      runService<{ next: { cursor: string | null } | null }>(() =>
+        fragment.services.expireRunSteps(finishedInJanuary),
+      );
+    expect(await expire()).toEqual({ next: { cursor: null } });
+    expect(await runOperations()).toEqual(["truncate"]);
+
+    expect(await expire()).toEqual({ next: null });
+    expect(await expire()).toEqual({ next: null });
+    expect(await runOperations()).toEqual(["truncate"]);
+  });
+
+  test("a run restarted while a call expires it stays in replicas", async () => {
+    await createErroredRetryFixture("restarted-run", []);
+    // Its steps expired before replicas dropped expired runs, so its history remains.
+    const [[run]] = await db
+      .createUnitOfWork("read-run")
+      .forSchema(workflowsSchema)
+      .find("workflow_instance", (b) => b.whereIndex("primary"))
+      .executeRetrieve();
+    const uow = db.createUnitOfWork("expire-steps").forSchema(workflowsSchema);
+    uow.update("workflow_instance", run!.id, (b) =>
+      b.set({ stepsExpiredAt: new Date("2026-01-31T00:00:00.000Z") }),
+    );
+    assert((await uow.executeMutations()).success);
+
+    let restarted = false;
+    await fragment.inContext(function () {
+      return (
+        this.handlerTx()
+          .withServiceCalls(() => [fragment.services.expireRunSteps(finishedInJanuary)] as const)
+          .retrieve(({ forSchema }) =>
+            forSchema(workflowsSchema).find("workflow_instance", (b) => b.whereIndex("primary")),
+          )
+          // Between the call's read and its write.
+          .afterRetrieve(async () => {
+            if (!restarted) {
+              restarted = true;
+              await runService(() =>
+                fragment.services.restartInstance("demo-workflow", "restarted-run"),
+              );
+            }
+          })
+          .execute()
+      );
+    });
+
+    assert(restarted);
+    expect(await runOperations()).toEqual(["create", "update", "create"]);
   });
 
   test("restartOrCreateInstance should create a missing instance with create params", async () => {

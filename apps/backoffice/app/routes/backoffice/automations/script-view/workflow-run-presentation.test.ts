@@ -1368,7 +1368,6 @@ function workflowRun(overrides: Partial<AutomationWorkflowRun> = {}): Automation
     updatedAt: "2026-07-24T10:00:00.000Z",
     startedAt: "2026-07-24T09:00:00.000Z",
     completedAt: null,
-    stepsExpiredAt: null,
     workflowSteps: [],
     workflowEvents: [],
     workflowStepEmissions: [],
