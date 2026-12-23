@@ -1,6 +1,6 @@
 # Subprocessors
 
-**Last updated: 14 December 2026**
+**Last updated: 23 December 2026**
 
 ReJot Nederland B.V. uses the service providers below to operate Leyway. Depending on the service, a
 provider processes data we control, such as account and analytics data, Customer Data we process for
@@ -41,6 +41,7 @@ changes, email leyway-privacy@rejot.dev.
 | Subprocessor             | Purpose                                                                                           | Data involved                                                                                                                                                                                                   | Location            | Transfer safeguard |
 | ------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------ |
 | PostHog, Inc. (EU Cloud) | Product analytics and browser error reports, with consent; operational telemetry from our servers | From browsers: usage events, user ID, email, name, role, approximate location. From our servers: user, organization and workspace IDs, routes, workflow and file names, AI model usage and cost, error messages | Germany (Frankfurt) | SCCs; DPF          |
+| Moyai Operations B.V.    | Monitoring how reliably agents run                                                                | User, organization, app and automation IDs; which agents, AI models and tools ran, when, and whether they succeeded; AI model usage and cost                                                                    | Ireland             | Not needed (EU)    |
 
 ## Services you connect
 
