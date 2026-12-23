@@ -123,7 +123,7 @@ export function Recorded({ observed }: { observed: NonNullable<EndpointRow["obse
 export function RecordedRequests({ traces }: { traces: TracesView }) {
   return (
     <div className="gap-gutter flex flex-wrap items-center text-xs text-[var(--bo-muted)]">
-      <span title={`From ${traces.sources.join(", ")}`}>
+      <span title={`From ${traces.source}`}>
         {traces.traces} traces since {new Date(traces.since).toLocaleString()}
       </span>
       <Button

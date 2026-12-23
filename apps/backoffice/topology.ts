@@ -3,7 +3,11 @@ import { fileURLToPath } from "node:url";
 import { cloudflare } from "@fragno-dev/topology/recognizers/cloudflare";
 import { fragno } from "@fragno-dev/topology/recognizers/fragno";
 import { reactRouter } from "@fragno-dev/topology/recognizers/react-router";
-import { cloudflareLocalTraces, cloudflareSpans } from "@fragno-dev/topology/traces/cloudflare";
+import {
+  cloudflareLocalTraces,
+  cloudflareSpans,
+  cloudflareTraces,
+} from "@fragno-dev/topology/traces/cloudflare";
 
 import { defineTopology } from "@fragno-dev/topology";
 
@@ -228,6 +232,20 @@ export default defineTopology({
     sources: [
       cloudflareLocalTraces({
         stateDirectory: fileURLToPath(new URL(".wrangler/state/v3", import.meta.url)),
+      }),
+      cloudflareTraces({
+        accountId: "cda934461b3c3f24b4899fc8a100ffe6",
+        apiToken: () => {
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          if (!token) {
+            throw new Error(
+              "Reading production's traces takes CLOUDFLARE_API_TOKEN, a token that may read Workers Observability.",
+            );
+          }
+          return token;
+        },
+        requests: { span: "react_router.request", kind: ["http.route", "http.request.method"] },
+        samplesPerKind: 5,
       }),
     ],
     readers: [reactRouterSpans("worker:rejot-backoffice-web"), cloudflareSpans()],

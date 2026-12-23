@@ -91,8 +91,18 @@ directory was deleted records nothing until it restarts.
 - `calls` counts all a request led to, in parallel or in the background too, so fewer calls than the
   predicted hops in a row means those requests took a cheaper path than the worst one.
 
-Traces of one's own clicks say nothing about how often a path runs, and local durations are no
-measure of production's.
+Endpoints are listed by the time spent in them: requests times median duration. Traces of one's own
+clicks say nothing about how often a path runs, and local durations are no measure of production's.
+For those, read production:
+
+```bash
+CLOUDFLARE_API_TOKEN=… pnpm topology traces --source cloudflare --since 168 worker:rejot-backoffice-web
+```
+
+It counts every kind of request in the window and reads the latest 5 of each in full; `(5 read)`
+says how many the durations and calls come from. The token must be able to read Workers
+Observability. A week's window scans about 100 GB of the account's query allowance, which the
+dashboard shares, so do not run it in a loop.
 
 ## Reading findings
 

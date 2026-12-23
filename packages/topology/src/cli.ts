@@ -33,7 +33,8 @@ Commands:
   map                Print a Mermaid flowchart of the loci and channels.
   stores             List each store's entities, who reads and writes them, and their indexes.
   traces [filter]    Hold recorded requests against the analysis: the calls each endpoint made and
-                     the calls predicted. With a filter, call by call.
+                     the calls predicted, those that took most time in all first. With a filter,
+                     call by call.
   json               Print the report as JSON.
   serve              Explore the report in a browser; analyzes again when the code changes.
 
@@ -46,6 +47,7 @@ Options:
   --background       show: expand background work too.
   --depth <n>        show: how many hops deep to follow calls (default: 8).
   --since <hours>    traces, serve: how far back to read recorded requests (default: 24).
+  --source <name>    traces: the topology's trace source to read (default: its first).
   --limit <n>        endpoints, show: how many endpoints to print (default: 20 for show).
   --port <n>         serve: the port (default: 5870; 0 picks a free one).
   --host <host>      serve: the host (default: 127.0.0.1).
@@ -63,6 +65,7 @@ export async function run(argv: readonly string[]): Promise<number> {
       depth: { type: "string", default: "8" },
       limit: { type: "string" },
       since: { type: "string", default: "24" },
+      source: { type: "string" },
       port: { type: "string", default: "5870" },
       host: { type: "string", default: "127.0.0.1" },
       help: { type: "boolean", default: false },
@@ -157,11 +160,16 @@ export async function run(argv: readonly string[]): Promise<number> {
       process.stdout.write(`${renderStores(report)}\n`);
       return 0;
     case "traces": {
-      const observations = await observe(report, loaded.definition.traces, lastHours(traceHours));
-      if (!observations) {
-        process.stderr.write("The topology names no trace sources.\n");
+      const { sources, readers } = loaded.definition.traces;
+      const source = values.source
+        ? sources.find(({ name }) => name === values.source)
+        : sources[0];
+      if (!source) {
+        const names = sources.map(({ name }) => name).join(", ") || "none";
+        process.stderr.write(`No such trace source; the topology has ${names}.\n`);
         return 1;
       }
+      const observations = await observe(report, source, readers, lastHours(traceHours));
       process.stdout.write(
         `${renderObservations(matching, observations, { calls: filter !== undefined })}\n`,
       );

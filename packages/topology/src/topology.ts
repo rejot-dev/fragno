@@ -74,6 +74,7 @@ export type {
 } from "./model.ts";
 export type {
   Observation,
+  RecordedTrace,
   Span,
   SpanReader,
   Trace,

@@ -47,9 +47,9 @@ critical path: its hops, its database phases, and whether a loop makes them grow
   span shows: a request an endpoint serves, a call to another locus, or a call outside. They are
   apart so that requests recorded elsewhere need only another source.
   `@fragno-dev/topology/traces/cloudflare` has `cloudflareLocalTraces`, the store `vite dev` and
-  `wrangler dev` keep, and `cloudflareSpans`, which reads Cloudflare's own spans. A source leaves
-  out the data requests carry, like a query's bound values. Findings, budgets, and `check` never
-  depend on traces.
+  `wrangler dev` keep; `cloudflareTraces`, a sample of what deployed Workers served; and
+  `cloudflareSpans`, which reads Cloudflare's own spans. A source leaves out the data requests
+  carry, like a query's bound values. Findings, budgets, and `check` never depend on traces.
 
 The `topology` CLI loads a topology file and prints findings, endpoint trees, Mermaid diagrams, and
 store usage; `topology --help` lists the commands.

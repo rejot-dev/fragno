@@ -13,13 +13,14 @@ import {
 
 /** Recorded requests to hold the analysis against: where they are, and how to read their spans. */
 export type TraceDefinition = {
+  /** Read one at a time: what a development server served says nothing of production. */
   sources: readonly TraceSource[];
   readers: readonly SpanReader[];
 };
 
 /** What recorded requests did, by the endpoints that served them. */
 export type Observations = {
-  sources: readonly string[];
+  source: string;
   since: string;
   until: string;
   traces: number;
@@ -29,7 +30,12 @@ export type Observations = {
 };
 
 export type EndpointObservation = {
+  /** How many recorded requests this is about. */
   requests: number;
+  /** How many requests of the window they stand for; more than `requests` when they are a sample. */
+  represents: number;
+  /** The median, of the requests they stand for; null when none has ended. */
+  durationMs: number | null;
   /**
    * How many calls a request led to, in all the loci it reached. Calls may overlap or run in the
    * background, so at most this many ran one after another.
@@ -58,66 +64,72 @@ export type CallComparison = {
   requests: number;
   /** The most times one request made it. */
   most: number;
+  /** The median of one such call; null when none was recorded, or none has ended. */
+  durationMs: number | null;
 };
 
 type Call = Pick<CallComparison, "kind" | "to" | "operation">;
 
 /** One request an endpoint served: the calls its own code made, and all it led to. */
 type Served = {
-  own: Map<string, { call: Call; times: number }>;
+  represents: number;
+  durationMs: number | null;
+  own: Map<string, { call: Call; durationsMs: (number | null)[] }>;
   unnamed: number;
   calls: number;
 };
 
-/** Holds recorded requests against the report; null when the topology names no source of them. */
+/** Holds the requests a source recorded against the report. */
 export async function observe(
   report: Report,
-  { sources, readers }: TraceDefinition,
+  source: TraceSource,
+  readers: readonly SpanReader[],
   window: TraceWindow,
-): Promise<Observations | null> {
-  if (sources.length === 0) {
-    return null;
-  }
+): Promise<Observations> {
   const calleeOf = calleeResolver(report);
   const served = new Map<string, Served[]>();
   let traces = 0;
-  for (const source of sources) {
-    for await (const spans of source.traces(window)) {
-      traces += 1;
-      const trace = traceOf(spans);
-      const read = (span: Span): Observation | null => {
-        for (const reader of readers) {
-          const observation = reader(span, trace);
-          if (observation) {
-            return observation;
-          }
-        }
-        return null;
-      };
-      const visit = (span: Span, serving: readonly Served[]) => {
-        const observation = read(span);
-        let within = serving;
+  for await (const { spans, represents } of source.traces(window)) {
+    traces += 1;
+    const trace = traceOf(spans);
+    const read = (span: Span): Observation | null => {
+      for (const reader of readers) {
+        const observation = reader(span, trace);
         if (observation) {
-          const callee = calleeOf(observation);
-          if (observation.kind !== "request") {
-            recordCall(callee, serving);
-          }
-          if (observation.kind !== "external") {
-            const request: Served = { own: new Map(), unnamed: 0, calls: 0 };
-            within = [...serving, request];
-            if (callee) {
-              const endpoint = `${callee.to} ${callee.operation}`;
-              served.set(endpoint, [...(served.get(endpoint) ?? []), request]);
-            }
-          }
+          return observation;
         }
-        for (const child of trace.children(span)) {
-          visit(child, within);
-        }
-      };
-      for (const root of trace.roots) {
-        visit(root, []);
       }
+      return null;
+    };
+    const visit = (span: Span, serving: readonly Served[]) => {
+      const observation = read(span);
+      let within = serving;
+      if (observation) {
+        const callee = calleeOf(observation);
+        if (observation.kind !== "request") {
+          recordCall(callee, span.durationMs, serving);
+        }
+        if (observation.kind !== "external") {
+          const request: Served = {
+            represents,
+            durationMs: span.durationMs,
+            own: new Map(),
+            unnamed: 0,
+            calls: 0,
+          };
+          within = [...serving, request];
+          if (callee) {
+            const endpoint = `${callee.to} ${callee.operation}`;
+            served.set(endpoint, [...(served.get(endpoint) ?? []), request]);
+          }
+        }
+      }
+      for (const child of trace.children(span)) {
+        visit(child, within);
+      }
+    };
+    for (const root of trace.roots) {
+      visit(root, []);
     }
   }
 
@@ -130,6 +142,10 @@ export async function observe(
       const calls = requests.map((request) => request.calls).toSorted((a, b) => a - b);
       endpoints.set(id, {
         requests: requests.length,
+        represents: Math.round(requests.reduce((sum, { represents }) => sum + represents, 0)),
+        durationMs: weightedMedian(
+          requests.map(({ durationMs, represents }) => ({ value: durationMs, weight: represents })),
+        ),
         calls: { median: calls[Math.floor((calls.length - 1) / 2)], most: calls[calls.length - 1] },
         own: compareCalls(endpoint, requests, endpointsById),
         unnamed: requests.reduce((total, request) => total + request.unnamed, 0),
@@ -139,7 +155,7 @@ export async function observe(
     }
   }
   return {
-    sources: sources.map(({ name }) => name),
+    source: source.name,
     since: window.since.toISOString(),
     until: window.until.toISOString(),
     traces,
@@ -149,7 +165,7 @@ export async function observe(
 }
 
 /** A call is the own code's of the innermost request being served; all around it led to it. */
-function recordCall(call: Call | null, serving: readonly Served[]) {
+function recordCall(call: Call | null, durationMs: number | null, serving: readonly Served[]) {
   for (const request of serving) {
     request.calls += 1;
   }
@@ -159,7 +175,8 @@ function recordCall(call: Call | null, serving: readonly Served[]) {
   }
   if (caller && call) {
     const key = callKey(call);
-    caller.own.set(key, { call, times: (caller.own.get(key)?.times ?? 0) + 1 });
+    const durationsMs = [...(caller.own.get(key)?.durationsMs ?? []), durationMs];
+    caller.own.set(key, { call, durationsMs });
   }
 }
 
@@ -218,12 +235,16 @@ function compareCalls(
 ): CallComparison[] {
   const predicted = predictedCalls(endpoint.tree, endpointsById);
   const matched = new Set<PredictedCall>();
-  const recorded = new Map<string, { call: Call; requests: number; most: number }>();
-  for (const { own } of requests) {
-    for (const [key, { call, times }] of own) {
-      const entry = recorded.get(key) ?? { call, requests: 0, most: 0 };
+  const recorded = new Map<
+    string,
+    { call: Call; requests: number; most: number; timed: Weighted[] }
+  >();
+  for (const { own, represents } of requests) {
+    for (const [key, { call, durationsMs }] of own) {
+      const entry = recorded.get(key) ?? { call, requests: 0, most: 0, timed: [] };
       entry.requests += 1;
-      entry.most = Math.max(entry.most, times);
+      entry.most = Math.max(entry.most, durationsMs.length);
+      entry.timed.push(...durationsMs.map((value) => ({ value, weight: represents })));
       recorded.set(key, entry);
     }
   }
@@ -238,7 +259,7 @@ function compareCalls(
         b.most - a.most ||
         callKey(a.call).localeCompare(callKey(b.call)),
     )
-    .map(({ call, ...counts }): CallComparison => {
+    .map(({ call, timed, ...counts }): CallComparison => {
       const predictions = predicted.filter((candidate) => predicts(candidate, call));
       for (const prediction of predictions) {
         matched.add(prediction);
@@ -246,6 +267,7 @@ function compareCalls(
       return {
         ...call,
         ...counts,
+        durationMs: weightedMedian(timed),
         target: target(call),
         prediction:
           predictions.length === 0
@@ -264,9 +286,21 @@ function compareCalls(
         prediction: background ? "background" : "waited",
         requests: 0,
         most: 0,
+        durationMs: null,
       }),
     );
   return [...seen, ...unseen];
+}
+
+type Weighted = { value: number | null; weight: number };
+
+function weightedMedian(items: readonly Weighted[]): number | null {
+  const known = items
+    .flatMap(({ value, weight }) => (value === null ? [] : { value, weight }))
+    .toSorted((a, b) => a.value - b.value);
+  const half = known.reduce((sum, { weight }) => sum + weight, 0) / 2;
+  let passed = 0;
+  return known.find(({ weight }) => (passed += weight) >= half)?.value ?? null;
 }
 
 type PredictedCall = Call & { background: boolean };

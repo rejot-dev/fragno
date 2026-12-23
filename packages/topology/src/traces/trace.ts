@@ -26,8 +26,14 @@ export function lastHours(hours: number): TraceWindow {
  */
 export type TraceSource = {
   name: string;
-  /** The spans of each trace that began in the window. */
-  traces(window: TraceWindow): AsyncIterable<readonly Span[]>;
+  /** Traces that began in the window: all of them, or a sample. */
+  traces(window: TraceWindow): AsyncIterable<RecordedTrace>;
+};
+
+export type RecordedTrace = {
+  spans: readonly Span[];
+  /** How many traces of the window it stands for: 1, unless the source reads a sample. */
+  represents: number;
 };
 
 /** A trace's spans, by how they nest. */

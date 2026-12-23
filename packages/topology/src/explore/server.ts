@@ -68,11 +68,10 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
     try {
       const loaded = await options.load();
       const report = analyzeTopology(loaded.definition, loaded.file);
-      const observations = await observe(
-        report,
-        loaded.definition.traces,
-        lastHours(options.traceHours),
-      );
+      const { sources, readers } = loaded.definition.traces;
+      const observations = sources[0]
+        ? await observe(report, sources[0], readers, lastHours(options.traceHours))
+        : null;
       const version = status.version + 1;
       explorer = buildExplorer(report, observations, version);
       watched = await modificationTimes([...loaded.files, ...report.inputs]);

@@ -305,6 +305,8 @@ describe("exploring a system", () => {
         .observed;
     expect(await observed("worker:shop fetch")).toEqual({
       requests: 2,
+      represents: 2,
+      durationMs: 1,
       calls: { median: 1, most: 3 },
       own: [
         {
@@ -315,6 +317,7 @@ describe("exploring a system", () => {
           prediction: "waited",
           requests: 1,
           most: 1,
+          durationMs: 1,
         },
         {
           kind: "hop",
@@ -324,6 +327,7 @@ describe("exploring a system", () => {
           prediction: "none",
           requests: 1,
           most: 1,
+          durationMs: 1,
         },
       ],
       unnamed: 0,

@@ -45,7 +45,7 @@ export type ExplorerReport = {
   traces: TracesView | null;
 };
 
-export type TracesView = Pick<Observations, "sources" | "since" | "until" | "traces"> & {
+export type TracesView = Pick<Observations, "source" | "since" | "until" | "traces"> & {
   /** Endpoints that served requests and the analysis does not know. */
   unknown: readonly { endpoint: string; requests: number }[];
 };
@@ -319,7 +319,7 @@ export function buildExplorer(
       edges: [...own.edges.values(), ...replicaEdges(replicas)],
       stores: storeViews(report, own, replicas),
       traces: observations && {
-        sources: observations.sources,
+        source: observations.source,
         since: observations.since,
         until: observations.until,
         traces: observations.traces,

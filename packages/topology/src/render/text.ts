@@ -6,7 +6,7 @@ import {
 } from "../analyze/expand.ts";
 import type { AnalyzedEndpoint, Finding, Report } from "../analyze/report.ts";
 import type { Site } from "../model.ts";
-import type { CallComparison, Observations } from "../traces/observe.ts";
+import type { CallComparison, EndpointObservation, Observations } from "../traces/observe.ts";
 
 export type TreeOptions = {
   /** Whether to expand what background work does. */
@@ -343,14 +343,14 @@ export function renderStores(report: Report): string {
   return lines.join("\n");
 }
 
-/** The endpoints recorded requests reached, those the analysis overestimates most first. */
+/** The endpoints recorded requests reached, those they spent most time in first. */
 export function renderObservations(
   endpoints: readonly AnalyzedEndpoint[],
   observations: Observations,
   options: { calls: boolean },
 ): string {
   const lines = [
-    `${observations.traces} traces since ${observations.since} from ${observations.sources.join(", ")}`,
+    `${observations.traces} traces since ${observations.since} from ${observations.source}`,
   ];
   const seen = endpoints
     .flatMap((endpoint) => {
@@ -359,17 +359,15 @@ export function renderObservations(
     })
     .toSorted(
       (a, b) =>
-        b.endpoint.metrics.hops -
-          b.observation.calls.most -
-          (a.endpoint.metrics.hops - a.observation.calls.most) ||
+        totalMs(b.observation) - totalMs(a.observation) ||
         a.endpoint.id.localeCompare(b.endpoint.id),
     );
   for (const { endpoint, observation } of seen) {
-    const { requests, calls, own, unnamed } = observation;
+    const { requests, represents, durationMs, calls, own, unnamed } = observation;
     lines.push(
       "",
       endpoint.id,
-      `  ${requests} requests · calls ${calls.median} median, ${calls.most} most · predicted ${endpoint.metrics.hops} hops in a row${endpoint.metrics.unbounded ? " ×n" : ""}`,
+      `  ${represents} requests${represents === requests ? "" : ` (${requests} read)`} · ${durationText(durationMs)} · calls ${calls.median} median, ${calls.most} most · predicted ${endpoint.metrics.hops} hops in a row${endpoint.metrics.unbounded ? " ×n" : ""}`,
     );
     if (options.calls) {
       lines.push(...own.map((call) => `  ${renderComparison(call, requests)}`));
@@ -385,6 +383,14 @@ export function renderObservations(
   return lines.join("\n");
 }
 
+function totalMs({ represents, durationMs }: EndpointObservation): number {
+  return represents * (durationMs ?? 0);
+}
+
+function durationText(durationMs: number | null): string {
+  return durationMs === null ? "still running" : `${durationMs} ms`;
+}
+
 function renderComparison(call: CallComparison, requests: number): string {
   const name = `${call.to}${call.operation === null ? "" : ` ${call.operation}`}`;
   if (call.requests === 0) {
@@ -392,5 +398,5 @@ function renderComparison(call: CallComparison, requests: number): string {
   }
   const mark = call.prediction === "none" ? "unpredicted" : "seen       ";
   const times = call.most > 1 ? `, up to ${call.most} times` : "";
-  return `${mark}  ${name} (${call.requests} of ${requests} requests${times})`;
+  return `${mark}  ${name} (${call.requests} of ${requests} requests${times}, ${durationText(call.durationMs)})`;
 }
