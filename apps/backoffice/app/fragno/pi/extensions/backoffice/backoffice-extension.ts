@@ -84,9 +84,7 @@ function preparePromptParts(
     await turn.authorize();
     return turn;
   });
-  const runtimeToolContext = turn.then((turn) =>
-    turn.toolContext(agent.agentName, null, BACKGROUND_CONTEXT),
-  );
+  const runtimeToolContext = turn.then((turn) => turn.toolContext(null, BACKGROUND_CONTEXT));
   const parts: PromptParts = {
     systemMd: Promise.all([turn, runtimeToolContext]).then(([turn, runtimeToolContext]) =>
       buildBackofficePiSystemPrompt({

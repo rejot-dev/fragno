@@ -180,11 +180,8 @@ export function createPiManagerRuntime(input: {
   kernel: BackofficeKernel;
   execution: BackofficeExecutionContext;
   caller: PiManagerCaller;
-  createPromptRequestId?: () => string;
   context?: Context;
 }): PiManagerRuntime {
-  const createPromptRequestId = input.createPromptRequestId ?? (() => crypto.randomUUID());
-
   async function awaitRequest<T>(promise: Promise<T>): Promise<T> {
     input.context?.abortSignal?.throwIfAborted();
     return input.context ? await awaitWithContext(promise, input.context) : await promise;
@@ -337,7 +334,7 @@ export function createPiManagerRuntime(input: {
         caller.agent.agentName === piAgentNameSchema.parse(agentName.trim()) &&
         backofficeContextScopesEqual(caller.agent.scope, input.execution.scope);
       return await request<PiPromptReceipt>(`${agentRoute(agentName)}/prompts`, {
-        requestId: requestId?.trim() || createPromptRequestId(),
+        requestId,
         content: normalizedContent,
         ...(whenBusy ? { whenBusy } : {}),
         ...(whenPaused ? { whenPaused } : {}),

@@ -554,9 +554,10 @@ carry no independent billing choice. See [usage attribution](../billing/README.m
 Runtime tools target the scoped manager directly: `pi.listAgents`, `pi.getAgent`, `pi.listMessages`,
 `pi.exportConversation`, `pi.archiveSubagents`, `pi.submitPrompt`, `pi.getPrompt`, `pi.stopAgent`,
 and `pi.backfillAgentEvents`. Scoped context handles rebuild this runtime for the selected scope. No
-tool waits for a turn; its turn events report how it ended. Prompt request IDs are stable within
-durable tool invocations. Manager failures throw `PiManagerRuntimeRequestError` with stable `status`
-and `code` fields, which codemode preserves for workflow recovery decisions.
+tool waits for a turn; its turn events report how it ended. The manager gives a prompt without a
+request ID a UUIDv7, so a caller that may submit a prompt again names it. Manager failures throw
+`PiManagerRuntimeRequestError` with stable `status` and `code` fields, which codemode preserves for
+workflow recovery decisions.
 
 ## Reading conversations
 
