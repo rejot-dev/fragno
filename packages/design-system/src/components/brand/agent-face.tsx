@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 
 import { prefersReducedMotion } from "../controls/appearance-preferences";
+import { FoldedHat, isChristmas } from "./christmas";
 
 // How near the pointer must come before the eyes follow it, in pixels, and how far they move, as a
 // share of the face's width.
@@ -31,8 +32,9 @@ let pointer = { x: 0, y: 0 };
 let frame = 0;
 
 /**
- * The agent's face: a rounded square of the Leyway mark's pink, yellow and violet, with two white
- * eyes, moving as `motion` says. Decorative: the control or name beside it says who it is.
+ * The agent's face: a rounded square of the Leyway mark's pink and violet, with two white
+ * eyes, moving as `motion` says, and a Christmas hat at Christmas. Decorative: the control or name
+ * beside it says who it is.
  */
 export function AgentFace({ size, motion }: { size: keyof typeof SIZES; motion: AgentFaceMotion }) {
   const faceRef = useRef<HTMLSpanElement>(null);
@@ -73,8 +75,13 @@ export function AgentFace({ size, motion }: { size: keyof typeof SIZES; motion: 
       data-motion={motion}
       style={{ "--bo-agent-face-size": SIZES[size] } as CSSProperties}
     >
-      <span className="bo-agent-face-eye" />
-      <span className="bo-agent-face-eye" />
+      <span className="bo-agent-face-skin" />
+      <span className="bo-agent-face-eye bo-agent-face-eye-left" />
+      <span className="bo-agent-face-eye bo-agent-face-eye-right" />
+      {/* Read at render rather than from the server, since faces appear across every app. A page
+        rendered in the last moments of Christmas may hydrate without the hat; React then redraws
+        it bare, which is what the visitor should see anyway. */}
+      {isChristmas(Date.now()) && <FoldedHat className="bo-agent-face-hat" />}
     </span>
   );
 }

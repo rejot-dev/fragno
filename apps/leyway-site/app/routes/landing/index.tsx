@@ -2,6 +2,7 @@ import "@leyway/design-system/components.css";
 
 import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
 import { headingFontLatinUrl } from "@leyway/design-system/brand-font";
+import { isChristmas } from "@leyway/design-system/brand/christmas";
 import { ClientOnly } from "@leyway/design-system/client-only";
 import { PillArrow, PillButtonLink, PillLabel } from "@leyway/design-system/controls/pill-button";
 import { LoadingBar } from "@leyway/design-system/feedback/loading-bar";
@@ -13,6 +14,7 @@ import {
 } from "@leyway/design-system/i18n/locale";
 import { LandingHeroCopy } from "@leyway/design-system/landing/hero-copy";
 import { LandingHeroDawn, LandingHeroRange } from "@leyway/design-system/landing/hero-range";
+import { LandingHeroSnow } from "@leyway/design-system/landing/hero-snow";
 import { LandingHomeSections } from "@leyway/design-system/landing/home";
 import { LANDING_GRID_CLASS_NAME } from "@leyway/design-system/landing/landing-section";
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
@@ -117,6 +119,11 @@ export function meta({ params }: Route.MetaArgs) {
   ];
 }
 
+// Decided on the server, so the page hydrates with the snow it was rendered with.
+export function loader() {
+  return { christmas: isChristmas(Date.now()) };
+}
+
 // The loading bar shows at least this long, even when the demo's chunk is already cached, so it
 // reads as the demo arriving rather than a flicker.
 const DASHBOARD_DEMO_MIN_LOADING_MS = 800;
@@ -158,7 +165,7 @@ function DashboardDemoLoading() {
   );
 }
 
-export default function LandingPage() {
+export default function LandingPage({ loaderData }: Route.ComponentProps) {
   const origins = useAppOrigins();
   const copy = COPY[useLocale()];
   const localized = useLocalizedPath();
@@ -184,6 +191,8 @@ export default function LandingPage() {
             <LandingHeroDawn />
             <LandingHeroRange />
           </div>
+          {/* Outside the film, so the flakes stay white rather than taking its grain. */}
+          {loaderData.christmas && <LandingHeroSnow />}
           {/* The bottom padding is the dashboard's overlap (36 spacing units on sm, 44 on lg), the
             YC pill above it (space-300 tall, space-300 clear of the preview), and a section's
             space between the copy and the pill. From sm up the top padding is that same section's

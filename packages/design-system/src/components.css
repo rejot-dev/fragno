@@ -657,16 +657,17 @@
   }
 }
 
-/* The agent's face (AgentFace): the logo's three colors swirling in a rounded square, under a soft
-   highlight, with two white eyes. The swirl is a blurred conic gradient larger than the face,
-   turning, and clipped by it. The eyes carry a faint shadow, so they keep their shape as the yellow
-   passes behind them. They blink now and then, follow the pointer through
+/* The agent's face (AgentFace): the logo's pink and violet swirling in a rounded square, under a
+   soft highlight, with two white eyes. The swirl is a blurred conic gradient larger than the face,
+   turning, and clipped by it. The eyes carry a faint shadow, so they keep their shape over the
+   swirl's lighter patches. They blink now and then, follow the pointer through
    --bo-agent-face-look-x/y, and smile while the link or button the face sits in is hovered or
    focused. A thinking face (data-motion) swirls fast and glances from side to side instead of
    following the pointer. With reduced motion, as the appearance menu chooses or else as the system
    prefers (appearance-preferences.ts), the face holds still and its eyes stay ahead. Everything is
    drawn for a 28px face, the workspace tile's size (selector-menu.tsx), and scales with
-   --bo-agent-face-size. */
+   --bo-agent-face-size. The swirl and highlight sit in the face's skin, which clips them, so a hat
+   (santa-hat.tsx) can stand out past the face's edge. */
 .bo-agent-face {
   --bo-agent-face-unit: calc(var(--bo-agent-face-size) / 28);
   /* How far the face tilts and its eyes look: 0 with reduced motion. */
@@ -676,7 +677,6 @@
   flex-shrink: 0;
   width: var(--bo-agent-face-size);
   height: var(--bo-agent-face-size);
-  overflow: hidden;
   isolation: isolate;
   border-radius: calc(6 * var(--bo-agent-face-unit));
   transition:
@@ -684,21 +684,23 @@
     translate 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
-.bo-agent-face::before {
+.bo-agent-face-skin {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.bo-agent-face-skin::before {
   position: absolute;
   inset: -35%;
-  background: conic-gradient(
-    var(--bo-brand-pink),
-    var(--bo-brand-yellow),
-    var(--bo-brand-purple),
-    var(--bo-brand-pink)
-  );
+  background: conic-gradient(var(--bo-brand-pink), var(--bo-brand-purple), var(--bo-brand-pink));
   content: "";
   filter: blur(calc(4 * var(--bo-agent-face-unit)));
   animation: bo-agent-face-swirl 6s linear infinite;
 }
 
-.bo-agent-face::after {
+.bo-agent-face-skin::after {
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 30% 22%, rgb(255 255 255 / 0.6), transparent 50%);
@@ -724,11 +726,11 @@
     border-radius 200ms ease-out;
 }
 
-.bo-agent-face-eye:first-child {
+.bo-agent-face-eye-left {
   left: calc(8 * var(--bo-agent-face-unit));
 }
 
-.bo-agent-face-eye:last-child {
+.bo-agent-face-eye-right {
   right: calc(8 * var(--bo-agent-face-unit));
 }
 
@@ -750,7 +752,7 @@
 /* While the button's drawer is open the agent is there, in its messages, so the button's face holds
    still, neither swirling, blinking, smiling nor looking around. A picture of the button, such as
    the landing page's demo, says so with data-agent-drawer-open. */
-:is([aria-expanded="true"], [data-agent-drawer-open]) > .bo-agent-face::before {
+:is([aria-expanded="true"], [data-agent-drawer-open]) > .bo-agent-face .bo-agent-face-skin::before {
   animation-play-state: paused;
 }
 
@@ -759,7 +761,7 @@
   animation: none;
 }
 
-.bo-agent-face[data-motion="thinking"]::before {
+.bo-agent-face[data-motion="thinking"] .bo-agent-face-skin::before {
   animation-duration: 1.5s;
 }
 
@@ -767,6 +769,22 @@
   animation:
     bo-agent-face-blink 4.5s infinite,
     bo-agent-face-glance 2.4s ease-in-out infinite;
+}
+
+/* At Christmas the face wears a hat (FoldedHat in christmas.tsx), as wide as the face, its brim
+   pulled down over the face's top edge and its tip hanging down the face's right side. The brim is
+   100 of the drawing's units wide, from 22 down to its scallops' lowest at 35.5, so at the face's 28
+   units wide the brim's top is 6.16 down. Lifting the hat 5.16 puts that 1 unit into the face: the
+   hat rises only 5 units above it, as little as a top bar has room for, and the scallops end 4.8
+   into the face, clear of the eyes. */
+.bo-agent-face-hat {
+  position: absolute;
+  z-index: 2;
+  top: calc(-5.16 * var(--bo-agent-face-unit));
+  left: 0;
+  /* The drawing is 106 wide for a brim of 100, so the brim is as wide as the face. */
+  width: calc(100% * 106 / 100);
+  filter: drop-shadow(0 0.5px 1px rgb(17 24 39 / 0.35));
 }
 
 @keyframes bo-agent-face-swirl {
@@ -809,7 +827,7 @@
   transition: none;
 }
 
-:root[data-reduced-motion="reduce"] .bo-agent-face::before,
+:root[data-reduced-motion="reduce"] .bo-agent-face .bo-agent-face-skin::before,
 :root[data-reduced-motion="reduce"] .bo-agent-face .bo-agent-face-eye {
   animation: none;
   transition: none;
@@ -821,7 +839,7 @@
     transition: none;
   }
 
-  :root:not([data-reduced-motion]) .bo-agent-face::before,
+  :root:not([data-reduced-motion]) .bo-agent-face .bo-agent-face-skin::before,
   :root:not([data-reduced-motion]) .bo-agent-face .bo-agent-face-eye {
     animation: none;
     transition: none;
@@ -836,8 +854,7 @@
     background: ButtonText;
   }
 
-  .bo-agent-face::before,
-  .bo-agent-face::after {
+  .bo-agent-face-skin {
     display: none;
   }
 
@@ -1080,13 +1097,57 @@
   animation: none;
 }
 
+/* Snow over the landing hero (LandingHeroSnow): small soft flakes, each falling from above the hero
+   to below it at its own pace, drifting a little sideways. They fall through the hero's height,
+   which the snow measures as a size container. Gone with reduced motion, as the appearance menu
+   chooses or else as the system prefers, since still flakes would read as dust. */
+.landing-hero-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+
+.landing-hero-snow > span {
+  position: absolute;
+  top: 0;
+  width: var(--landing-snow-size);
+  height: var(--landing-snow-size);
+  border-radius: 9999px;
+  background: #fff;
+  opacity: var(--landing-snow-opacity);
+  filter: blur(0.5px);
+  animation: landing-hero-snow-fall linear infinite;
+}
+
+@keyframes landing-hero-snow-fall {
+  from {
+    translate: 0 -10px;
+  }
+  to {
+    translate: var(--landing-snow-drift) calc(100cqh + 10px);
+  }
+}
+
+:root[data-reduced-motion="reduce"] .landing-hero-snow,
+[data-landing-still] .landing-hero-snow {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduced-motion]) .landing-hero-snow {
+    display: none;
+  }
+}
+
 /* The hero held still, for a still image of it such as the LinkedIn banner: the sky keeps its
    violet, the range stands where it starts, the flash stays hidden, and an agent face on it neither
    swirls, blinks nor looks around. Here rather than as utilities on the image, because these rules
    sit outside Tailwind's layers and would win over them. */
 [data-landing-still] .landing-hero-dawn,
 [data-landing-still] .landing-hero-ridges,
-[data-landing-still] .bo-agent-face::before,
+[data-landing-still] .bo-agent-face-skin::before,
 [data-landing-still] .bo-agent-face-eye {
   animation: none;
 }
