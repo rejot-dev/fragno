@@ -21,7 +21,10 @@ import {
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 
-import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import {
+  backofficePageBleedClassName,
+  backofficePageBodyClassName,
+} from "@/components/backoffice/page-body";
 import { useAutomationRead, useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import {
@@ -745,6 +748,8 @@ function ConnectCatalog({
         to: linkTo(listed),
       }))}
       leadingCategoryIds={LEADING_CATEGORY_IDS}
+      setApartCategoryId={CONFIGURED.id}
+      toolbarBleed={backofficePageBleedClassName}
       complete={read.status === "ready" || read.status === "stale"}
       scrollsToExpanded
       expanded={

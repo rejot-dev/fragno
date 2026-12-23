@@ -9,6 +9,7 @@ import {
 } from "@leyway/api/v0/marketplace";
 import { z } from "zod";
 
+import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import {
@@ -21,10 +22,16 @@ import { behindBackofficeLayout } from "@/layouts/backoffice-layout.test-support
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
 import { ApiObject } from "../../../../workers/api-object";
+import { AppInstallationsObject } from "../../../../workers/app-installations-object";
+import { AppsObject } from "../../../../workers/apps-object";
 import { AuthObject } from "../../../../workers/auth-object";
 import { AutomationsObject } from "../../../../workers/automations-object";
+import { BillingObject } from "../../../../workers/billing-object";
+import { CodemodeObject } from "../../../../workers/codemode-object";
 import { MarketplaceObject } from "../../../../workers/marketplace-object";
+import { McpObject } from "../../../../workers/mcp-object";
 import { OtpObject } from "../../../../workers/otp-object";
+import { ResendObject } from "../../../../workers/resend-object";
 import { TelegramObject } from "../../../../workers/telegram-object";
 import { UploadObject } from "../../../../workers/upload-object";
 import { loader as siteCatalogLoader } from "../../api/site-marketplace";
@@ -54,6 +61,18 @@ const scenarioObjects = {
   OTP: (input) => new OtpObject(input),
   TELEGRAM: (input) => new TelegramObject(input),
   UPLOAD: (input) => new UploadObject(input),
+} satisfies LocalBackofficeObjects;
+
+/** Installing a package runs its install workflow, which syncs the package's agents. */
+const installingObjects = {
+  ...scenarioObjects,
+  APPS: (input) => new AppsObject(input),
+  APP_INSTALLATIONS: (input) => new AppInstallationsObject(input),
+  BILLING: (input) => new BillingObject(input),
+  CODEMODE: (input) => new CodemodeObject(input),
+  MCP: (input) => new McpObject(input),
+  PI_MANAGER: allLocalObjects.PI_MANAGER,
+  RESEND: (input) => new ResendObject(input),
 } satisfies LocalBackofficeObjects;
 
 const ORG_ID = "org-1";
@@ -260,6 +279,19 @@ async function ownedInCatalog(
   const data = await catalogLoader(catalogRequest(ctx, scope, `/${catalog}`, { catalog }, cookie));
   assert(!(data instanceof Response));
   return data.ownedListings.map(({ name, status }) => `${name} (${status})`).sort();
+}
+
+/** The listings a catalog files under Installed. */
+async function installedInCatalog(
+  ctx: BackofficeScenarioContext,
+  scope: CatalogScope,
+  catalog: "marketplace" | "organization",
+  cookie: string,
+) {
+  const data = await catalogLoader(catalogRequest(ctx, scope, `/${catalog}`, { catalog }, cookie));
+  assert(!(data instanceof Response));
+  const installed = new Set(data.installedListingIds);
+  return data.listings.filter(({ listingId }) => installed.has(listingId)).map(({ name }) => name);
 }
 
 async function sessionUser(ctx: BackofficeScenarioContext) {
@@ -495,6 +527,67 @@ describe("Marketplace browsing scenarios", () => {
       }),
     );
   });
+  test("the catalog marks the packages the workspace installed", async () => {
+    await runBackofficeScenario(
+      defineBackofficeScenario<{ cookie: string }>({
+        objects: installingObjects,
+        name: "Installed packages are marked in the catalog",
+        vars: () => ({ cookie: "" }),
+        setup: ({ given }) => [
+          given.organization.exists({ id: ORG_ID, slug: "ada-labs", name: "Ada Labs" }),
+        ],
+        steps: ({ when, then }) => [
+          when.auth.signUp({ email: "member@example.test", captureSessionCookieAs: "session" }),
+          then.assert("the member signs in with the organization active", async (ctx) => {
+            ctx.vars.cookie = await memberCookie(ctx);
+          }),
+          when.marketplace.install({
+            targetScope: { kind: "org", orgId: ORG_ID, jurisdiction: null },
+            slug: "telegram-channel",
+            version: "3.1.0",
+            installationRoot: "/workspace",
+          }),
+          then.assert("only the installed package is marked installed", async (ctx) => {
+            expect(
+              await installedInCatalog(ctx, ORG_SCOPE, "marketplace", ctx.vars.cookie),
+            ).toEqual(["Telegram Channel"]);
+          }),
+          then.assert(
+            "the installed package's page names the release and folder it is installed in",
+            async (ctx) => {
+              const catalog = await catalogLoader(
+                catalogRequest(
+                  ctx,
+                  ORG_SCOPE,
+                  "/marketplace",
+                  { catalog: "marketplace" },
+                  ctx.vars.cookie,
+                ),
+              );
+              assert(!(catalog instanceof Response));
+              const installedOf = async (name: string) => {
+                const listing = catalog.listings.find((candidate) => candidate.name === name);
+                assert(listing);
+                const detail = await viewCatalogListing(
+                  ctx,
+                  ORG_SCOPE,
+                  catalog.listingRefs[listing.listingId],
+                  ctx.vars.cookie,
+                );
+                return detail.installed;
+              };
+              expect(await installedOf("Telegram Channel")).toEqual({
+                version: "3.1.0",
+                installationRoot: "/workspace",
+              });
+              expect(await installedOf("Slack setup")).toBeNull();
+            },
+          ),
+        ],
+      }),
+    );
+    // Installing runs the package's install workflow.
+  }, 30_000);
   test("visitors browse featured public listings, search everything public, and hand installs to Backoffice", async () => {
     await runBackofficeScenario(
       defineBackofficeScenario<{ cookie: string }>({

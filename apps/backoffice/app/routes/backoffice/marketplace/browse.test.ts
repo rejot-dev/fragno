@@ -37,7 +37,12 @@ const marketplace = {
 function routeContext(routeScope: BackofficeResolvedScope<Organization, BackofficeNamedProject>) {
   const context = new RouterContextProvider();
   context.set(BackofficeWorkerContext, {
-    runtime: { objects: { marketplace: { for: marketplaceForMock } } },
+    runtime: {
+      objects: {
+        marketplace: { for: marketplaceForMock },
+        automations: { for: () => ({ commands: { listPackageInstallations: () => [] } }) },
+      },
+    },
   } as never);
   provideBackofficeShellRequest(context, {
     me: authenticatedUser as unknown as BackofficeMeData,

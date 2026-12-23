@@ -324,7 +324,7 @@ function MarketplacePackageOverview({
     <article>
       <Streamdown
         mode="streaming"
-        className="bo-session-markdown max-w-4xl text-sm leading-7 text-pretty [&_h1]:text-2xl [&_h2]:text-xl"
+        className="bo-session-markdown max-w-4xl text-sm leading-7 text-pretty [&_h1]:text-lg [&_h2]:text-base"
         controls={{ code: true, table: true }}
         skipHtml
       >

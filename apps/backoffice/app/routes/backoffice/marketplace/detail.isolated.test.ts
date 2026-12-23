@@ -90,6 +90,7 @@ const authenticatedUser = {
 };
 const automations = {
   restartMarketplaceIngestion: restartMarketplaceIngestionMock,
+  getPackageInstallation: () => Promise.resolve(null),
 };
 const automationsForMock = vi.fn(() => ({ commands: automations }));
 const marketplace = {
@@ -317,7 +318,8 @@ describe("marketplace detail loader", () => {
 
     assert(!(result instanceof Response));
     assert(result.installationCollectionSource === null);
-    expect(automationsForMock).not.toHaveBeenCalled();
+    // It reads the workspace's own installation, but no organization coordinates one.
+    expect(automationsForMock).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "org" }));
   });
 
   test("loads a validated package version outside the current page", async () => {
