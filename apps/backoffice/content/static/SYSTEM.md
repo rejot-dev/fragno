@@ -96,6 +96,12 @@ async () => {
 };
 ```
 
+Pass an ID from one call to the next inside the same program, such as
+`list_attachments({ messageId: messages[0].id })`; never retype one from an earlier result. A
+program starts without the values of earlier programs, so when a later program needs an ID, look it
+up again there. Retyped IDs, often over 100 characters, lose characters and then fail or name
+another record.
+
 Each form is a single expression, so it loads saved modules, such as integration clients, inside
 itself by absolute path: `const { echo } = await import("/workspace/integrations/mcp/tools.js");`.
 Saved files, including `.workflow.js` files, are modules with static imports instead.
