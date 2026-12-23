@@ -1,5 +1,10 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { CodemodeCallSubject, PiAgentConfig, PiArchivedSubagents } from "@leyway/api/v0/pi";
+import {
+  piSubagentRequestIdSchema,
+  type CodemodeCallSubject,
+  type PiAgentConfig,
+  type PiArchivedSubagents,
+} from "@leyway/api/v0/pi";
 import {
   getCodemodeCallsDetail,
   isCodemodeTool,
@@ -110,14 +115,22 @@ type PiAgentTranscriptState = {
 
 const PiAgentTranscriptDoc = defineDoc<PiAgentTranscriptState>({
   kind: "backoffice.pi.transcript",
-  version: 4,
+  version: 5,
   scope: "session",
   checkpointWhen: (_value, _ops, { deltasSinceBase }) => deltasSinceBase >= 31,
   initial: () => ({ written: null, unarchived: [], failures: 0, subagents: null }),
   // Version 1 kept no part's first entry; a later part's then starts at the newest written.
   // Versions before 3 archived a day at once, so a day waiting starts with its first part.
-  // Versions before 4 archived no subagents.
+  // Versions before 4 archived no subagents. Version 4 named a subagent's files by its anchor, so
+  // one it left partly archived starts over under its request ID.
   migrate: (value, fromVersion) => {
+    if (fromVersion === 4) {
+      const state = value as PiAgentTranscriptState;
+      return {
+        ...state,
+        subagents: state.subagents && { ...state.subagents, nextPart: 1, nextEntryId: 0 },
+      };
+    }
     if (fromVersion === 3) {
       return { ...(value as Omit<PiAgentTranscriptState, "subagents">), subagents: null };
     }
@@ -150,11 +163,22 @@ function transcriptKey(agentName: string, date: string, part: number, extension:
 }
 
 /**
- * A subagent's prose or archive, by its anchor's Pi ID: a request ID may be any text, too long or
- * with characters a key cannot hold, and the files name it.
+ * A subagent's prose or archive, by the request ID that asked for it, so whoever asked knows its
+ * files. A later part follows a dot, which no such request ID holds: part 2 of `invoice` is never
+ * `invoice-2`'s file.
  */
-function subagentKey(agentName: string, taskId: number, part: number, extension: string) {
-  return `agents/${agentName}/subagents/${taskId}${part === 1 ? "" : `-${part}`}.${extension}`;
+function subagentKey(
+  agentName: string,
+  { taskId, summary: { requestId } }: PiEndedSubagent,
+  part: number,
+  extension: string,
+) {
+  // Subagents were once named by their anchor's Pi ID, `42` and `42-2`. One whose request ID the
+  // prompt route would refuse now still is: `piSubagentRequestIdSchema` keeps the two apart.
+  const name = piSubagentRequestIdSchema.safeParse(requestId).success
+    ? `${requestId}${part === 1 ? "" : `.${part}`}`
+    : `${taskId}${part === 1 ? "" : `-${part}`}`;
+  return `agents/${agentName}/subagents/${name}.${extension}`;
 }
 
 function utcDate(epochMs: number) {
@@ -500,8 +524,9 @@ function splitByDay(
  * conversation grows; and each finished day's entries, as JSONL blobs under the same keys. A day
  * whose prose outgrows a workspace file continues in `<date>-2.md`, and so on, as does an archive
  * past 8 MiB. Each subagent's conversation, once it ended, is transcribed the same way, its prose
- * at `agents/<agentName>/subagents/<anchor>.md` and its entries at `<anchor>.jsonl`; subagents that
- * ended before the agent transcribed them are left to `archiveSubagents`.
+ * at `agents/<agentName>/subagents/<requestId>.md` and its entries at `<requestId>.jsonl`, by the
+ * request ID that asked for it, continuing in `<requestId>.2.md` and on; subagents that ended before
+ * the agent transcribed them are left to `archiveSubagents`.
  *
  * Each pass writes the entries since the last, in order, and stores at most one part of a finished
  * day's archive and one of an ended subagent's, with that subagent's prose when it starts it, then
@@ -755,7 +780,7 @@ export function createPiAgentTranscript(input: {
     return await storeArchivePart(
       blobStore,
       await subagentConversation(subagent, context),
-      subagentKey(agentName, subagent.taskId, part, "jsonl"),
+      subagentKey(agentName, subagent, part, "jsonl"),
       {
         type: "pi-durable-subagent",
         version: 1,
@@ -770,7 +795,7 @@ export function createPiAgentTranscript(input: {
 
   /**
    * Writes the ended subagent's prose, as a day's is written, to the workspace at
-   * `agents/<agentName>/subagents/<anchor>.md`, continuing in `-2.md` and on past a workspace
+   * `agents/<agentName>/subagents/<requestId>.md`, continuing in `.2.md` and on past a workspace
    * file's size, and returns the parts' keys. A part that exists stays as it is: an earlier pass or
    * call wrote it, or someone edited it since.
    */
@@ -779,7 +804,7 @@ export function createPiAgentTranscript(input: {
     subagent: PiEndedSubagent,
     context: Context,
   ): Promise<string[]> {
-    const { summary, taskId } = subagent;
+    const { summary } = subagent;
     const title = (part: number) =>
       `# ${formatPiAgentName(agentName)} · subagent ${summary.requestId}${part === 1 ? "" : ` (part ${part})`}\n`;
     const keys: string[] = [];
@@ -795,7 +820,7 @@ export function createPiAgentTranscript(input: {
       if (current.firstEntryId === null) {
         return;
       }
-      const key = subagentKey(agentName, taskId, current.part, "md");
+      const key = subagentKey(agentName, subagent, current.part, "md");
       keys.push(key);
       if ((await readWorkspaceFile(files, key)) !== null) {
         return;
@@ -810,7 +835,7 @@ export function createPiAgentTranscript(input: {
         part: current.part,
         firstEntryId: current.firstEntryId,
         lastEntryId: current.lastEntryId,
-        archive: subagentKey(agentName, taskId, 1, "jsonl"),
+        archive: subagentKey(agentName, subagent, 1, "jsonl"),
       };
       // Written only where there is none, so a part someone edited since keeps their edit.
       await writeWorkspaceFile(
@@ -934,7 +959,7 @@ export function createPiAgentTranscript(input: {
         if (stored === "unconfigured") {
           return { type: "unconfigured" };
         }
-        archive.push(subagentKey(agentName, subagent.taskId, part, "jsonl"));
+        archive.push(subagentKey(agentName, subagent, part, "jsonl"));
         from = stored.nextEntryId;
       }
       archived.push({

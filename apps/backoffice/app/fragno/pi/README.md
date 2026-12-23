@@ -623,16 +623,23 @@ from. Each subagent's conversation is transcribed the same way once it ends.
   stored in one request, which bounds it. A deployment without blobs keeps no archive; the agent's
   own storage still holds every entry.
 - **Subagents, once they end.** A subagent's prose is written to
-  `/workspace/agents/<agentName>/subagents/<anchor>.md` (`-2.md` and on past 1.9 MB), and its whole
-  conversation stored as JSONL blobs at `agents/<agentName>/subagents/<anchor>.jsonl` (`-2` and on
-  past 8 MiB). `<anchor>` is the Pi ID of its anchor task: a request ID may be any text, which a key
-  cannot always hold. The prose is a day's, with its task headed `Task`; its frontmatter names the
-  agent, scope, request ID, who asked (`askedBy`), how it ended (`status`) and when it started, the
-  part, the entries the file covers, and the archive's first blob. The archive's header names the
-  agent and holds the subagent as the agent's page lists it (`PiSubagentSummary`). A subagent a stop
-  ended before its prompt said nothing and is left out. Nothing in either changes once the subagent
-  ended: a prose part is written only where none exists, so edits are kept, and an archive's bytes
-  depend only on the conversation, so storing it again changes nothing.
+  `/workspace/agents/<agentName>/subagents/<requestId>.md` (`.2.md` and on past 1.9 MB), and its
+  whole conversation stored as JSONL blobs at `agents/<agentName>/subagents/<requestId>.jsonl` (`.2`
+  and on past 8 MiB). `<requestId>` is the request ID that asked for it, so whoever asked knows its
+  files from the start, though they exist only once it ended and every subagent started before it
+  did. The prompt route therefore refuses a subagent's request ID a file name cannot hold
+  (`piSubagentRequestIdSchema`): letters, digits, `_`, `:`, and `-` only, and not only a number.
+  Files were once named by the anchor's Pi ID, `42` and `42-2`; a subagent whose request ID is
+  refused now, asked for before, still is, so no two subagents share a file. Without a dot, a later
+  part's name is never another request's. A prompt without a request ID gets a UUIDv7, so those
+  files sort by when they were asked for. The prose is a day's, with its task headed `Task`; its
+  frontmatter names the agent, scope, request ID, who asked (`askedBy`), how it ended (`status`) and
+  when it started, the part, the entries the file covers, and the archive's first blob. The
+  archive's header names the agent and holds the subagent as the agent's page lists it
+  (`PiSubagentSummary`). A subagent a stop ended before its prompt said nothing and is left out.
+  Nothing in either changes once the subagent ended: a prose part is written only where none exists,
+  so edits are kept, and an archive's bytes depend only on the conversation, so storing it again
+  changes nothing.
 
 The agent's alarm (see Turn events) writes the transcript after reporting turns, so turn reports
 never wait for it, and prose is written once the agent's work stops. A record in the agent's

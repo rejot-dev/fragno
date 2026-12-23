@@ -36,7 +36,7 @@ type PiCodemodeProvider = {
    */
   exportConversation(input: PiExportConversationInput): Promise<PiExportConversationOutput>;
   /**
-   * Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<n>.md, <n> being a number the agent gave the subagent as it started: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<n>.jsonl, continuing in <n>-2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.
+   * Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<requestId>.md, by the request ID that started it, continuing in <requestId>.2.md and on past 1.9 MB: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<requestId>.jsonl, continuing in <requestId>.2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.
    * Requires `pi.read` and `upload.modify`.
    */
   archiveSubagents(input: PiArchiveSubagentsInput): Promise<PiArchiveSubagentsOutput>;
@@ -487,13 +487,14 @@ type PiListAgentSkillsOutput = {
 type PiSubmitPromptInput = {
   agentName: string;
   content: string;
+  /** Names the prompt, so submitting it again never runs it twice; a UUIDv7 when left out. A subagent's names its transcript too, so it holds only letters, digits, and the characters _ : -, and is not only a number. */
   requestId?: string;
   whenBusy?: "followUp" | "steer" | "reject";
   /** When someone stopped the agent: `wait` (the default) leaves the prompt in its paused queue, and `resume` resumes the queue, as a person writing to the agent does. */
   whenPaused?: "wait" | "resume";
   /** Only from an agent's turn, prompting another agent or starting a subagent: notify you, the calling agent, with the event recording how the prompt ended. Works for agents in other scopes too. */
   notifyWhenDone?: boolean;
-  /** Run the prompt in a subagent of the agent: a new conversation under the agent's definition that answers it alongside the agent's other work, a few at a time, and then ends. Use it for independent tasks, such as one per document; it cannot steer or be refused as busy. */
+  /** Run the prompt in a subagent of the agent: a new conversation under the agent's definition that answers it alongside the agent's other work, a few at a time, and then ends. Once it ended, its transcript is written to /workspace/agents/<agent>/subagents/<requestId>.md in the agent's scope. Use it for independent tasks, such as one per document; it cannot steer or be refused as busy. */
   subagent?: boolean;
 };
 type PiSubmitPromptOutput = {

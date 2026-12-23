@@ -6,6 +6,7 @@ import {
   piPromptWhenBusySchema,
   piPromptWhenPausedSchema,
   piRequestIdSchema,
+  piSubagentRequestIdSchema,
 } from "@leyway/api/v0/pi";
 import { piAgentNotificationSchema } from "@leyway/api/v0/pi-conversation/notification-entry";
 import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
@@ -38,25 +39,34 @@ export const turnProvenanceSchema = piAgentTurnSchema.pick({
   allocation: true,
 });
 // A person's message resumes a stopped agent's queue; automations wait until someone does.
-export const promptRequestSchema = z.object({
-  requestId: piRequestIdSchema
-    .max(256)
-    .refine((requestId) => !isPiInternalRequestId(requestId), {
-      message: `Request IDs starting with ${Object.values(PI_INTERNAL_REQUEST_ID_PREFIX).join(", ")} are reserved for Backoffice's own work.`,
-    })
-    .optional(),
-  content: piAgentPromptSchema.shape.content,
-  whenBusy: piPromptWhenBusySchema.default("followUp"),
-  whenPaused: piPromptWhenPausedSchema.default("wait"),
-  // A built-in agent's model for this prompt's turn; null keeps the conversation's.
-  model: piAgentModelChoiceSchema.nullable().default(null),
-  // The agent, in any scope, whose turn sends the prompt and is notified of how it ends.
-  replyTo: piAgentConfigSchema.nullable().default(null),
-  // Runs the prompt in a new conversation of the agent, beside its own.
-  subagent: z.boolean().default(false),
-  // The tool call of the agent's own turn that starts the subagent, which its page shows it under.
-  askingToolCall: z.string().min(1).nullable().default(null),
-});
+export const promptRequestSchema = z
+  .object({
+    requestId: piRequestIdSchema
+      .max(256)
+      .refine((requestId) => !isPiInternalRequestId(requestId), {
+        message: `Request IDs starting with ${Object.values(PI_INTERNAL_REQUEST_ID_PREFIX).join(", ")} are reserved for Backoffice's own work.`,
+      })
+      .optional(),
+    content: piAgentPromptSchema.shape.content,
+    whenBusy: piPromptWhenBusySchema.default("followUp"),
+    whenPaused: piPromptWhenPausedSchema.default("wait"),
+    // A built-in agent's model for this prompt's turn; null keeps the conversation's.
+    model: piAgentModelChoiceSchema.nullable().default(null),
+    // The agent, in any scope, whose turn sends the prompt and is notified of how it ends.
+    replyTo: piAgentConfigSchema.nullable().default(null),
+    // Runs the prompt in a new conversation of the agent, beside its own.
+    subagent: z.boolean().default(false),
+    // The tool call of the agent's own turn that starts the subagent, which its page shows it under.
+    askingToolCall: z.string().min(1).nullable().default(null),
+  })
+  .superRefine(({ requestId, subagent }, context) => {
+    if (!subagent || requestId === undefined) {
+      return;
+    }
+    for (const { message } of piSubagentRequestIdSchema.safeParse(requestId).error?.issues ?? []) {
+      context.addIssue({ code: "custom", path: ["requestId"], message });
+    }
+  });
 const promptSchema = piAgentPromptSchema.extend({
   subagent: z.boolean(),
   whenBusy: piPromptWhenBusySchema,
