@@ -27,15 +27,12 @@ export function matchRoutes(request: HttpRequest, endpoints: readonly RoutedEndp
       return [];
     }
     const mount = normalize(route.mount);
-    return [
-      {
-        name,
-        mounted:
-          route.mount === "" ||
-          segments.slice(0, offset).some((segment) => related(normalize(segment), mount)),
-        literal: pattern.filter((segment) => !segment.startsWith(":")).length,
-      },
-    ];
+    const mounted =
+      route.mount === "" ||
+      segments.slice(0, offset).some((segment) => related(normalize(segment), mount));
+    const literal = pattern.filter((segment) => !segment.startsWith(":")).length;
+    // A route like `/` or `/:id` ends any path: without its mount, nothing says it is the one.
+    return mounted || literal > 0 ? [{ name, mounted, literal }] : [];
   });
   const best = (candidate: { mounted: boolean; literal: number }) =>
     (candidate.mounted ? 1000 : 0) + candidate.literal;
