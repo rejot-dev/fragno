@@ -495,8 +495,8 @@ Decided:
   - Presigned uploads need a network, which agent code lacks, so blobs also take a direct write: the
     Blobs Fragment's `PUT /blobs/by-key` streams a body of a stated `Content-Length` to storage, up
     to R2's 5 GiB less 5 MiB for one PUT, and `blobs.write` exposes it to agents and sources under
-    the caller's `upload.modify`. Bytes an agent holds pass inside one codemode call, so its writes
-    stop at 31 MiB.
+    the caller's `upload.modify`. Bytes a caller holds pass inside one call, as base64 over HTTP, so
+    `blobs.write` stops at 8 MiB to keep decoding inside a Worker's memory.
   - Catalog downloads already return a transit file: `gmail.download_attachment`,
     `outlook.download_attachment`, `googledrive.files.export`, and `slack.download_file` answer with
     `transitUrl`, `mimeType`, and `sizeBytes`. The Connector source publishes every such action with

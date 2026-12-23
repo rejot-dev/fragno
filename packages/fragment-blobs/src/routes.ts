@@ -124,6 +124,9 @@ function newObjectKey(storagePrefix: string, key: string): string | null {
 function checkLength(body: ReadableStream<Uint8Array>, sizeBytes: number) {
   let received = 0;
   let mismatched = false;
+  // The chunk that completes the stated size waits for the body's end: storage can accept an
+  // object once it holds that many bytes, before a later chunk would show the body is longer.
+  let last: Uint8Array | null = null;
   const fail = (controller: TransformStreamDefaultController<Uint8Array>) => {
     mismatched = true;
     controller.error(new Error(`The body does not hold ${sizeBytes} bytes.`));
@@ -135,13 +138,17 @@ function checkLength(body: ReadableStream<Uint8Array>, sizeBytes: number) {
           received += chunk.byteLength;
           if (received > sizeBytes) {
             fail(controller);
-            return;
+          } else if (received === sizeBytes) {
+            last = chunk;
+          } else {
+            controller.enqueue(chunk);
           }
-          controller.enqueue(chunk);
         },
         flush(controller) {
           if (received !== sizeBytes) {
             fail(controller);
+          } else if (last !== null) {
+            controller.enqueue(last);
           }
         },
       }),
@@ -349,7 +356,15 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
             );
           }
 
-          const checked = checkLength(context.bodyStream(), sizeBytes);
+          // A request without a body holds no bytes.
+          const body = context.isBodyStream()
+            ? context.bodyStream()
+            : new ReadableStream<Uint8Array>({
+                start(controller) {
+                  controller.close();
+                },
+              });
+          const checked = checkLength(body, sizeBytes);
           let stored;
           try {
             stored = await config.storage.putObject({
@@ -372,6 +387,7 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
             return error({ message: "Storage error", code: "STORAGE_ERROR" }, 502);
           }
 
+          let published = false;
           try {
             const blob = await this.handlerTx()
               .retrieve(({ forSchema }) =>
@@ -388,11 +404,19 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
                   etag: stored.etag,
                 }),
               )
+              // Runs once the blob is committed, before work after the commit that can still fail.
+              .transform(({ mutateResult }) => {
+                published = true;
+                return mutateResult;
+              })
               .execute();
             return json(blob);
           } catch (cause) {
-            // The object never became the blob, so nothing else will delete it.
-            await config.storage.deleteObject(objectKey).catch(() => {});
+            // An object that never became the blob has nothing else to delete it; one that did is
+            // the blob, and stays.
+            if (!published) {
+              await config.storage.deleteObject(objectKey).catch(() => {});
+            }
             throw cause;
           }
         },
