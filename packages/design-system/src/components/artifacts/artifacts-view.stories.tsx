@@ -107,6 +107,19 @@ export function Empty() {
   );
 }
 
+/** Sites are listed before what they serve is known. */
+export function LoadingSites() {
+  return (
+    <Page>
+      <ArtifactsView
+        pages={PAGES}
+        sites={SITES.map((site) => ({ ...site, serving: { kind: "loading" } }))}
+        workflows={WORKFLOWS}
+      />
+    </Page>
+  );
+}
+
 /** Deployments without a sites domain serve no sites, so only pages and workflows are listed. */
 export function WithoutSites() {
   return (

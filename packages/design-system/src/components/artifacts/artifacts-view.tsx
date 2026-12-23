@@ -23,8 +23,12 @@ export type ArtifactFile = {
   edited: string;
 };
 
-/** What a site serves: nothing until it is built, then its last good build at its address. */
+/**
+ * What a site serves: nothing until it is built, then its last good build at its address. `loading`
+ * until that is known, as sites can be listed before it is.
+ */
 export type ArtifactSiteServing =
+  | { kind: "loading" }
   | { kind: "unbuilt" }
   | { kind: "unreadable"; message: string }
   | { kind: "built"; public: boolean; url: string };
@@ -205,6 +209,13 @@ function SiteAddress({ serving }: { serving: ArtifactSiteServing }) {
 
 function SiteVisibility({ serving }: { serving: ArtifactSiteServing }) {
   switch (serving.kind) {
+    case "loading":
+      return (
+        <span className="text-xs text-[var(--bo-muted-2)]">
+          <span aria-hidden="true">…</span>
+          <span className="sr-only">Loading</span>
+        </span>
+      );
     case "unbuilt":
       return <BackofficeStatusLight tone="waiting">Not built</BackofficeStatusLight>;
     case "unreadable":
