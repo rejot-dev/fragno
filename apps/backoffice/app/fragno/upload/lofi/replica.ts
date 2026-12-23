@@ -31,10 +31,11 @@ export function describeUploadReplicaSource(source: UploadReplicaSource) {
   };
 }
 
-/** The scope's Upload replica in this tab. */
+/** The scope's Upload replica in this tab, open while the tab shows the scope. */
 export function getUploadReplica(source: UploadReplicaSource): Promise<LofiSqliteClient> {
   const description = describeUploadReplicaSource(source);
   return getWorkerReplica({
+    scope: backofficeScopePathSegment(source.scope),
     target: { baseUrl: description.baseUrl, adapterIdentity: source.adapterIdentity },
     schemas: UPLOAD_REPLICA_SCHEMAS,
     startWorker: (name) =>

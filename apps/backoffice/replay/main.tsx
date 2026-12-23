@@ -5,12 +5,16 @@ import "@leyway/design-system/components.css";
 
 import { BackofficeDownloadState } from "@leyway/design-system/feedback/download-state";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
-import { StrictMode, Suspense, use, useMemo } from "react";
+import { StrictMode, Suspense, use, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 
-import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
+import {
+  backofficeResolvedScopeId,
+  type BackofficeScopeSelection,
+} from "@/backoffice-runtime/resolved-scope";
 import { getAutomationReplica } from "@/fragno/automation/lofi/replica";
 import type { AutomationReplicaSource } from "@/fragno/automation/lofi/replica-source";
+import { showScopeReplicas } from "@/fragno/lofi/browser-replica";
 import { LofiReplicaGate } from "@/fragno/lofi/replica-gate";
 import {
   OrganizationUniverseAt,
@@ -74,6 +78,8 @@ function replayedScopes(manifest: UniverseReplayManifest) {
 function ReplayedUniverse({ manifest }: { manifest: UniverseReplayManifest }) {
   const { selectedScope, source, scopes } = useMemo(() => replayedScopes(manifest), [manifest]);
   const replica = use(getAutomationReplica(source));
+  const scope = backofficeResolvedScopeId(source.resolvedScope);
+  useEffect(() => showScopeReplicas(scope), [scope]);
   return (
     <LofiReplicaGate replica={replica} title={DOWNLOAD_TITLE}>
       <OrganizationUniverseAt

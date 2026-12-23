@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi, assert } from "vitest";
 
-import { getWorkerReplica, retainWorkerReplica } from "./browser-replica";
+import { getWorkerReplica, retainWorkerReplica, showScopeReplicas } from "./browser-replica";
 import { readWorkerReplicaName } from "./worker-replica-target";
 
 /** A replica worker that opens at once and confirms closing, recording what the page sent it. */
@@ -28,6 +28,7 @@ let backend = 0;
 function newBackend() {
   backend += 1;
   return {
+    scope: `org:acme-${backend}`,
     target: { baseUrl: `/api/automations/org/acme-${backend}`, adapterIdentity: "do:abc" },
     schemas: [],
     startWorker(name: string) {
@@ -101,13 +102,60 @@ describe("worker replicas", () => {
     expect(started[0]!.worker.terminate).not.toHaveBeenCalled();
   });
 
-  test("stay open for the life of the tab once a view reads them unheld", async () => {
-    const options = newBackend();
-    const held = retainWorkerReplica(options);
-    expect(getWorkerReplica(options)).toBe(held.replica);
-    held.release();
+  test("stay open while a view shows their scope, and close once the tab left it", async () => {
+    const automations = newBackend();
+    const upload = { ...newBackend(), scope: automations.scope };
+    // Rendering opens a replica before the view that shows the scope has mounted.
+    const opened = getWorkerReplica(automations);
+    const leavePage = showScopeReplicas(automations.scope);
+    const leaveDrawer = showScopeReplicas(automations.scope);
+    await getWorkerReplica(upload);
+    const held = retainWorkerReplica(upload);
+
+    leavePage();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(getWorkerReplica(automations)).toBe(opened);
+    expect(started).toHaveLength(2);
+
+    // Switching back in time keeps them.
+    leaveDrawer();
+    await vi.advanceTimersByTimeAsync(9_000);
+    const leaveAgain = showScopeReplicas(automations.scope);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(started[0]!.worker.terminate).not.toHaveBeenCalled();
+
+    leaveAgain();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started[0]!.worker.terminate).toHaveBeenCalledOnce();
+    expect(started[1]!.worker.terminate).not.toHaveBeenCalled();
+    held.release();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started[1]!.worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  test("close when the view that read them never shows their scope", async () => {
+    await getWorkerReplica(newBackend());
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started[0]!.worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  test("stay open while a view waits for them, however long they take to open", async () => {
+    const options = newBackend();
+    const { worker } = fakeWorker();
+    const slow = { ...options, startWorker: () => worker as unknown as Worker };
+    const leave = showScopeReplicas(options.scope);
+    const waiting = getWorkerReplica(slow);
+    leave();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(worker.terminate).not.toHaveBeenCalled();
+
+    worker.onmessage?.({
+      data: { type: "status", status: { phase: "caught-up", error: null } },
+    } as MessageEvent);
+    await waiting;
+    showScopeReplicas(options.scope);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(worker.terminate).not.toHaveBeenCalled();
   });
 
   test("poll once caught up when only held, where the page came over HTTP/1.1", async () => {

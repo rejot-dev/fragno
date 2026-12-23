@@ -1,9 +1,10 @@
 import { pendingWaitEventTypes } from "@fragno-dev/workflows/pending-waits";
 import { Button, ButtonLink, IconButton } from "@leyway/design-system/controls/button";
 import { Icon } from "@leyway/design-system/icon";
-import { use, type ReactNode } from "react";
+import { use, useEffect, type ReactNode } from "react";
 
 import {
+  backofficeResolvedScopeId,
   backofficeRuntimeScopeFromResolvedScope,
   type BackofficeRoutableResolvedScope,
 } from "@/backoffice-runtime/resolved-scope";
@@ -15,6 +16,7 @@ import {
   MARKETPLACE_PACKAGE_INSTALL_WORKFLOW_NAME,
   marketplaceInstallationWorkflowInstanceId,
 } from "@/fragno/automation/marketplace-package-install-identity";
+import { showScopeReplicas } from "@/fragno/lofi/browser-replica";
 import { useWorkflowRunRecords } from "@/routes/backoffice/automations/script-view/use-script-workflow-runs";
 import { WorkflowGeneratedUi } from "@/routes/backoffice/automations/script-view/workflow-generated-ui";
 import { type AutomationWorkflowRun } from "@/routes/backoffice/automations/script-view/workflow-run-presentation";
@@ -84,6 +86,9 @@ function SynchronizedMarketplaceInstallationWorkflow({
   targetScope: BackofficeRoutableResolvedScope;
 }) {
   const replica = use(getAutomationReplica(collectionSource));
+  // Installing into a project follows its organization's runs, which the page's scope is not.
+  const collectionScope = backofficeResolvedScopeId(collectionSource.resolvedScope);
+  useEffect(() => showScopeReplicas(collectionScope), [collectionScope]);
   const ingestionRecords = useWorkflowRunRecords({
     replica,
     selector: {
