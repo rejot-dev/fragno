@@ -104,6 +104,7 @@ measure of production's.
   claim, send, record is fine. A call to another locus does not: needing its data between two
   transactions means the data is in the wrong place.
 - `forwarding-hop`: a Durable Object method that only calls another; call the target directly.
+  Durable hooks and alarms are exempt, since handing something on is their job.
 - `distributed-write`: writes in several loci on the critical path commit separately.
 - `background-write-not-synced`: background work writes an entity clients read on request, but no
   replica pushes it; add it to a replica or push it.

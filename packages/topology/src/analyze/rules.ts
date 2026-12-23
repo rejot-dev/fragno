@@ -65,15 +65,19 @@ export function checkEndpoints(
 
   for (const endpoint of endpoints) {
     checkBudget(endpoint, findings);
-    checkVisit(
-      endpoint.tree,
-      endpoint.id,
-      endpoint.locus,
-      endpoint.site,
-      context,
-      findings,
-      endpoint.id,
-    );
+    checkSequence(endpoint.tree, endpoint.id, endpoint.site, findings, endpoint.id);
+    // Work that nobody called for, like a durable hook, may be there just to hand something on.
+    if (endpoint.trigger !== "message" && endpoint.trigger !== "schedule") {
+      checkForwarding(
+        endpoint.tree,
+        endpoint.id,
+        endpoint.locus,
+        endpoint.site,
+        context,
+        findings,
+        endpoint.id,
+      );
+    }
 
     visitExpanded(endpoint.tree, (node, inBackground) => {
       if (node.kind === "loop" && !inBackground) {
@@ -92,15 +96,10 @@ export function checkEndpoints(
       }
       if (node.kind === "hop") {
         if (node.resolution === "resolved" && !inBackground) {
-          checkVisit(
-            node.body,
-            `${node.to} ${node.endpoint ?? "?"}`,
-            node.to,
-            context.endpointSite(node.to, node.endpoint ?? "") ?? node.site,
-            context,
-            findings,
-            endpoint.id,
-          );
+          const label = `${node.to} ${node.endpoint ?? "?"}`;
+          const site = context.endpointSite(node.to, node.endpoint ?? "") ?? node.site;
+          checkSequence(node.body, label, site, findings, endpoint.id);
+          checkForwarding(node.body, label, node.to, site, context, findings, endpoint.id);
         }
         if (node.resolution === "unknown-locus") {
           findings.add(
@@ -299,16 +298,11 @@ function checkBudget(endpoint: AnalyzedEndpoint, findings: Findings) {
   }
 }
 
-/**
- * Checks what one locus does for one call: the units of work it runs in sequence, and whether it
- * only forwards the call.
- */
-function checkVisit(
+/** Checks the units of work one locus runs in sequence for one call. */
+function checkSequence(
   body: Expanded,
   label: string,
-  locus: string,
   site: Site,
-  context: RuleContext,
   findings: Findings,
   endpoint: string,
 ) {
@@ -324,6 +318,18 @@ function checkVisit(
       endpoint,
     );
   }
+}
+
+/** Checks whether a locus only forwards a call. */
+function checkForwarding(
+  body: Expanded,
+  label: string,
+  locus: string,
+  site: Site,
+  context: RuleContext,
+  findings: Findings,
+  endpoint: string,
+) {
   const declaration = context.loci.get(locus)?.declaration;
   const local = localWork(body);
   if (
