@@ -3,7 +3,8 @@ name: pi-agents
 description: >
   Define, change, and prompt Pi agents: named instructions and permissions with one ongoing
   conversation each, and their one-task subagents. Load when creating, editing, or deleting an
-  agent, choosing which agent should do work, or delegating work to subagents.
+  agent, choosing which agent should do work, delegating work to subagents, or reading what an agent
+  or subagent did before.
 ---
 
 # Pi agents
@@ -123,6 +124,9 @@ slot. Then get their answers one of two ways, not both:
 - **Later:** pass `notifyWhenDone` to be notified as each one ends, and read its answer with
   `pi.getPrompt({ agentName, requestId })`.
 
+A subagent's `requestId` names its transcript (see Transcripts), so it may hold only letters,
+digits, `_`, `:`, and `-`, and not be only a number; leave it out to get one that sorts by time.
+
 Subagents cannot wait for subagents. Prompt a named agent without `subagent` instead when the work
 needs that agent's conversation.
 
@@ -145,3 +149,20 @@ authority; otherwise it is queued, and the receipt's `status` says `queued` inst
 `reject` fails with `409 AGENT_BUSY` while the agent runs a turn or has queued work. Event
 notifications wait in the same queue, and those from one sender share a turn. Aborting an agent
 pauses its queue: queued work, including yours, waits until a person resumes it.
+
+## Transcripts
+
+Each agent's conversations are written to its scope's workspace as Markdown: what was said, the
+input of each tool call, and what failed, without thinking or tool output.
+
+- **Its own conversation:** `/workspace/agents/<agentName>/transcript/<yyyy-mm-dd>.md`, one file per
+  UTC day, updated once the agent's work stops.
+- **Each subagent:** `/workspace/agents/<agentName>/subagents/<requestId>.md`, written after it
+  ends, or later while subagents started before it still run.
+
+Long ones continue in `<yyyy-mm-dd>-2.md` or `<requestId>.2.md`, and so on. Every entry, with
+thinking and tool output, is in a blob: `agents/<agentName>/transcript/<yyyy-mm-dd>.jsonl` once the
+day is over, and `agents/<agentName>/subagents/<requestId>.jsonl`. Search the Markdown first, and
+read a blob only for what it leaves out.
+
+To find how a prompt ended, use `pi.getPrompt` instead: its transcript may not be written yet.
