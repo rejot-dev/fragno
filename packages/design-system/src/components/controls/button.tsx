@@ -27,7 +27,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: cn(SELECTED_SURFACE, "text-[var(--bo-failed)]"),
 };
 
-function buttonClassName(variant: ButtonVariant, className: string | undefined) {
+/** A button's look, for a control that must be another element, such as a disclosure's summary. */
+export function buttonClassName(variant: ButtonVariant, className: string | undefined) {
   return cn(BASE, VARIANTS[variant], className);
 }
 

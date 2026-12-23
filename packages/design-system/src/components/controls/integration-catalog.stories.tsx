@@ -105,6 +105,8 @@ export function Integrations() {
         searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
+        setApartCategoryId={configured.id}
+        toolbarBleed={null}
         complete
         scrollsToExpanded
         expanded={null}
@@ -124,6 +126,8 @@ export function ExpandedIntegration() {
         searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
+        setApartCategoryId={configured.id}
+        toolbarBleed={null}
         complete
         scrollsToExpanded
         footer={null}
@@ -161,6 +165,8 @@ export function ExpandedIntegrationNeedingAttention() {
         searchExamples="like Gmail or Linear"
         items={ITEMS}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
+        setApartCategoryId={configured.id}
+        toolbarBleed={null}
         complete
         scrollsToExpanded
         footer={null}
@@ -191,6 +197,60 @@ export function ExpandedIntegrationNeedingAttention() {
  * Before the catalog arrives: the configured integration is listed, its category alone in the row,
  * and a spinner at the end of the list says the rest are on their way.
  */
+const installed = { id: "installed", label: "Installed" };
+const reporting = { id: "reporting", label: "Reporting" };
+const PACKAGES: IntegrationCatalogItem[] = [
+  {
+    id: "weekly-digest",
+    label: "Weekly digest",
+    description: "Summarize the workspace's activity from the past week.",
+    icon: { kind: "symbol", name: "bar-chart-2" },
+    categories: [installed, reporting],
+    attention: null,
+    to: "#weekly-digest",
+  },
+  {
+    id: "daily-report",
+    label: "Daily report",
+    description: "Generate a daily operations report.",
+    icon: { kind: "symbol", name: "bar-chart-2" },
+    categories: [reporting],
+    attention: null,
+    to: "#daily-report",
+  },
+  {
+    id: "telegram-channel",
+    label: "Telegram Channel",
+    description: "Link people's Telegram accounts and route their messages to workflows.",
+    icon: { kind: "symbol", name: "message-circle" },
+    categories: [communication],
+    attention: null,
+    to: "#telegram-channel",
+  },
+];
+
+/** Marketplace packages: what the workspace installed leads the list, set apart by a divider. */
+export function PackagesWithInstalled() {
+  return (
+    <div className="flex h-[420px] max-w-4xl flex-col">
+      <IntegrationCatalog
+        empty={null}
+        label="Packages"
+        itemNoun={{ one: "package", other: "packages" }}
+        searchExamples="like a weekly digest"
+        items={PACKAGES}
+        leadingCategoryIds={[installed.id]}
+        setApartCategoryId={installed.id}
+        toolbarBleed={null}
+        complete
+        scrollsToExpanded={false}
+        expanded={null}
+        footer={null}
+      />
+    </div>
+  );
+}
+
 export function IntegrationsArriving() {
   return (
     <div className="flex h-[560px] max-w-4xl flex-col">
@@ -201,6 +261,8 @@ export function IntegrationsArriving() {
         searchExamples="like Gmail or Linear"
         items={ITEMS.filter((item) => item.categories[0]?.id === configured.id)}
         leadingCategoryIds={LEADING_CATEGORY_IDS}
+        setApartCategoryId={configured.id}
+        toolbarBleed={null}
         complete={false}
         scrollsToExpanded
         expanded={null}

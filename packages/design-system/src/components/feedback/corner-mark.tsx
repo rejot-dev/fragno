@@ -5,7 +5,7 @@
 export type CornerMarkKind = "attention" | "active";
 
 /**
- * A filled mark centred on the top-left corner of the icon it sits on, which must be positioned.
+ * A filled mark centred on the top-right corner of the icon it sits on, which must be positioned.
  * It only draws; the caller names the state for screen readers, beside the name it marks.
  */
 export function CornerMark({ kind }: { kind: CornerMarkKind }) {
@@ -15,7 +15,7 @@ export function CornerMark({ kind }: { kind: CornerMarkKind }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="absolute -top-2 -left-2 size-4 text-amber-500"
+      className="absolute -top-2 -right-2 size-4 text-amber-500"
     >
       <path
         d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
@@ -39,7 +39,7 @@ export function CornerMark({ kind }: { kind: CornerMarkKind }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="absolute -top-2.5 -left-2.5 size-5 text-[var(--bo-muted-2)]"
+      className="absolute -top-2.5 -right-2.5 size-5 text-[var(--bo-muted-2)]"
     >
       <circle cx="12" cy="12" r="11" fill="currentColor" />
       {TYPING_DOTS.map((dot) => (

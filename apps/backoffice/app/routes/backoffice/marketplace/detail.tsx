@@ -9,7 +9,7 @@ import {
   type BackofficeOrganizationContextScope,
 } from "@leyway/api/v0/shared/scope";
 import { ClientOnly } from "@leyway/design-system/client-only";
-import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Button, ButtonLink, buttonClassName } from "@leyway/design-system/controls/button";
 import { Input } from "@leyway/design-system/controls/input";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { Icon } from "@leyway/design-system/icon";
@@ -261,9 +261,15 @@ export async function loader({ request, params, context, url }: Route.LoaderArgs
 
   const runtime = context.get(BackofficeWorkerContext).runtime;
   const marketplace = runtime.objects.marketplace.for(marketplaceScope).commands;
-  const [detail, listingStorage] = await Promise.all([
+  const [detail, listingStorage, installation] = await Promise.all([
     marketplace.getPublishedListing({ listingId, versionCursor }),
     marketplace.getListingStorage({ listingId }),
+    // System installs nothing.
+    selectedScope.kind === "system"
+      ? Promise.resolve(null)
+      : runtime.objects.automations
+          .for(selectedScope)
+          .commands.getPackageInstallation({ listingId }),
   ]);
   if (!detail) {
     throw new Response("Not Found", { status: 404 });
@@ -323,6 +329,9 @@ export async function loader({ request, params, context, url }: Route.LoaderArgs
     listingRef,
     catalog,
     installationSetup,
+    installed: installation
+      ? { version: installation.version, installationRoot: installation.installationRoot }
+      : null,
     manageOrganizationSlug: manageableOrganization?.organization.slug ?? null,
     installationCollectionSource,
     installationUnavailableMessage:
@@ -453,6 +462,7 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
     installationUnavailableMessage,
     installationReference,
     installationSetup,
+    installed,
     packageFiles,
   } = loaderData;
   const category = MARKETPLACE_CATEGORY_DISPLAY[listing.category];
@@ -461,7 +471,10 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
   const navigationActionData = useActionData<IngestionActionData>();
   const actionData = installation.data ?? navigationActionData;
   const [installationRoot, setInstallationRoot] = useState(
-    installationReference?.installationRoot ?? workspacePath(listing.slug),
+    // A workspace holds one installation of a package, so installing again starts in its folder.
+    installationReference?.installationRoot ??
+      installed?.installationRoot ??
+      workspacePath(listing.slug),
   );
   const [installationPathError, setInstallationPathError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -530,25 +543,30 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
           {/* Narrow, the actions wrap under the text, in its column rather than under the icon. */}
           <div className="flex min-w-0 flex-1 flex-col gap-space-200 @2xl:flex-row @2xl:items-start @2xl:justify-between">
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold text-balance text-[var(--bo-fg)]">
-                {listing.name}
-              </h1>
+              <div className="flex flex-wrap items-center gap-x-space-150 gap-y-space-050">
+                <h1 className="text-xl font-semibold text-balance text-[var(--bo-fg)]">
+                  {listing.name}
+                </h1>
+                {/* Neutral, as the check beside it is the only green: the Install tab says
+                    where the package is installed. */}
+                {installed ? (
+                  <BackofficeStatusLight tone="muted" icon={false}>
+                    <Icon name="check" className="size-4 shrink-0 text-emerald-500" />
+                    Installed v{installed.version}
+                  </BackofficeStatusLight>
+                ) : null}
+              </div>
               <p className="mt-space-050 max-w-2xl text-sm text-pretty text-[var(--bo-muted)]">
                 {listing.summary}
               </p>
               <p className="mt-space-100 flex flex-wrap items-center gap-x-space-100 gap-y-space-050 text-xs text-[var(--bo-muted-2)]">
-                <span>{category.label}</span>
-                <span aria-hidden="true">·</span>
                 <span>
                   By <span className="text-[var(--bo-muted)]">{listing.publisherName}</span>
                 </span>
                 <span aria-hidden="true">·</span>
+                <span>{category.label}</span>
+                <span aria-hidden="true">·</span>
                 <span>Updated {formatDate(listing.updatedAt)}</span>
-                {listing.tags.map((tag) => (
-                  <span key={tag} className="font-mono">
-                    #{tag}
-                  </span>
-                ))}
               </p>
             </div>
 
@@ -578,8 +596,14 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                   Manage
                 </ButtonLink>
               ) : null}
-              <ButtonLink to={installationTabPath} variant="solid" preventScrollReset>
-                Install
+              {/* Installed, installing again upgrades it or changes its settings, which is less
+                  often wanted, so it no longer leads. */}
+              <ButtonLink
+                to={installationTabPath}
+                variant={installed ? "secondary" : "solid"}
+                preventScrollReset
+              >
+                {installed ? "Reinstall" : "Install"}
               </ButtonLink>
             </div>
           </div>
@@ -597,11 +621,14 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
           </p>
         ) : null}
 
-        <section aria-label="Package" className="mt-space-300 min-w-0">
+        {/* The tab row insets its tabs as the page's own does; pulled out by that inset, the
+            tabs and their content start where the header's icon does. */}
+        <section
+          aria-label="Package"
+          className="-mx-space-100 mt-space-300 min-w-0 sm:-mx-space-150"
+        >
           <MarketplacePackageTabs screenshots={hasScreenshots} />
-          {/* Inset to line up with the first tab's label, the way the page body lines up with
-              the page's own tabs. */}
-          <div className="px-space-150 pt-space-300 pb-space-200">
+          <div className="px-space-100 pt-space-300 pb-space-200 sm:px-space-150">
             {activeTab === "screenshots" ? (
               <ul aria-label="Screenshots" className="flex flex-col gap-space-300">
                 {listing.media.screenshots.map((screenshot) => (
@@ -674,6 +701,20 @@ function MarketplaceListingDetail({ loaderData }: Route.ComponentProps) {
                             v{installationVersion}
                           </dd>
                         </div>
+                        {installed ? (
+                          <div className="col-span-2 min-w-0">
+                            <dt className="text-xs text-[var(--bo-muted)]">Installed</dt>
+                            <dd className="mt-space-050 break-words text-[var(--bo-fg)]">
+                              <span className="font-mono">v{installed.version}</span> in{" "}
+                              <Link
+                                to={filesExplorerPath(selectedScope, installed.installationRoot)}
+                                className="font-mono underline underline-offset-2 hover:text-[var(--bo-muted)]"
+                              >
+                                {installed.installationRoot}
+                              </Link>
+                            </dd>
+                          </div>
+                        ) : null}
                       </dl>
                       {installationCollectionSource ? (
                         <installation.Form
@@ -839,7 +880,11 @@ function VersionHistoryDropdown({
     <details className="group relative">
       <summary
         aria-label={`Version history. Selected version v${selectedVersion}`}
-        className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-space-100 rounded-[4px] bg-[var(--bo-panel-2)] px-space-100 font-mono text-xs font-medium text-[var(--bo-fg)] transition-colors duration-150 hover:bg-[var(--bo-selected-bg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+        // Looks like the buttons beside it, so the row reads as one set of controls.
+        className={buttonClassName(
+          "secondary",
+          "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+        )}
       >
         <span>v{selectedVersion}</span>
         <Icon

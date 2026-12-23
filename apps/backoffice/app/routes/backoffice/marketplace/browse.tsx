@@ -9,6 +9,7 @@ import { marketplaceListingMediaSrc } from "@leyway/design-system/marketplace/li
 import { SegmentedNav } from "@leyway/design-system/navigation/segmented-nav";
 import { useOutletContext } from "react-router";
 
+import { backofficePageBleedClassName } from "@/components/backoffice/page-body";
 import { marketplaceOwnerScope } from "@/fragno/marketplace/owner";
 import {
   decodeMarketplaceListingCursor,
@@ -46,11 +47,10 @@ export async function loader({ params, context, url }: Route.LoaderArgs) {
     throw error;
   }
 
-  const marketplace = context
-    .get(BackofficeWorkerContext)
-    .runtime.objects.marketplace.for(marketplaceScope).commands;
+  const { objects } = context.get(BackofficeWorkerContext).runtime;
+  const marketplace = objects.marketplace.for(marketplaceScope).commands;
   // The catalog searches and groups what it holds, so it holds as much as a page allows.
-  const [page, owned] = await Promise.all([
+  const [page, owned, installations] = await Promise.all([
     marketplace.listPublishedListings(
       cursor ? { cursor } : { pageSize: MARKETPLACE_MAX_PAGE_SIZE },
     ),
@@ -62,12 +62,22 @@ export async function loader({ params, context, url }: Route.LoaderArgs) {
           ownerScope: marketplaceOwnerScope(scope),
           pageSize: MARKETPLACE_MAX_PAGE_SIZE,
         }),
+    // System installs nothing.
+    scope.kind === "system"
+      ? Promise.resolve([])
+      : objects.automations.for(scope).commands.listPackageInstallations(),
   ]);
-  const listingRefs = await loadMarketplaceListingRefs(
-    context.get(BackofficeWorkerContext).runtime.objects,
-    [...new Set([...page.listings, ...owned.listings].map((listing) => listing.listingId))],
-  );
-  return { basePath: url.pathname, catalog, ...page, ownedListings: owned.listings, listingRefs };
+  const listingRefs = await loadMarketplaceListingRefs(objects, [
+    ...new Set([...page.listings, ...owned.listings].map((listing) => listing.listingId)),
+  ]);
+  return {
+    basePath: url.pathname,
+    catalog,
+    ...page,
+    ownedListings: owned.listings,
+    installedListingIds: installations.map((installation) => installation.listingId),
+    listingRefs,
+  };
 }
 
 export function meta() {
@@ -80,7 +90,11 @@ export function meta() {
   ];
 }
 
-/** The workspace's own listings lead the catalog, then featured ones, as connected sources lead Connect's. */
+/**
+ * What the workspace installed leads the catalog, as configured sources lead Connect's, then its own
+ * listings, then featured ones.
+ */
+const INSTALLED = { id: "installed", label: "Installed" };
 const MINE = { id: "mine", label: "My listings" };
 const FEATURED = { id: "featured", label: "Featured" };
 
@@ -88,10 +102,19 @@ const UNPUBLISHED_STATUS = { draft: "Draft", archived: "Archived" } as const;
 
 export default function BackofficeMarketplaceBrowse({ loaderData }: Route.ComponentProps) {
   const { selectedScope } = useOutletContext<MarketplaceLayoutContext>();
-  const { basePath, catalog, listings, ownedListings, listingRefs, nextCursor, hasNextPage } =
-    loaderData;
+  const {
+    basePath,
+    catalog,
+    listings,
+    ownedListings,
+    installedListingIds,
+    listingRefs,
+    nextCursor,
+    hasNextPage,
+  } = loaderData;
   const isOrganizationCatalog = catalog === "organization";
   const ownedIds = new Set(ownedListings.map((listing) => listing.listingId));
+  const installedIds = new Set(installedListingIds);
   // Only an organization manages its listings, from its own workspace.
   const managingOrganizationSlug =
     selectedScope.kind === "org" ? selectedScope.organization.slug : null;
@@ -114,6 +137,7 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
           }
         : { kind: "symbol", name: category.icon },
       categories: [
+        ...(installedIds.has(listing.listingId) ? [INSTALLED] : []),
         ...(ownedIds.has(listing.listingId) ? [MINE] : []),
         ...(listing.featured ? [FEATURED] : []),
         category,
@@ -154,7 +178,12 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
                 ? listing.summary
                 : `${UNPUBLISHED_STATUS[listing.status]} · ${listing.summary}`,
             icon: { kind: "symbol", name: category.icon },
-            categories: [MINE, category],
+            // An archived listing stays installed where it was.
+            categories: [
+              ...(installedIds.has(listing.listingId) ? [INSTALLED] : []),
+              MINE,
+              category,
+            ],
             attention: null,
             to,
           },
@@ -186,7 +215,9 @@ export default function BackofficeMarketplaceBrowse({ loaderData }: Route.Compon
         itemNoun={{ one: "package", other: "packages" }}
         searchExamples="like a weekly digest"
         items={items}
-        leadingCategoryIds={[MINE.id, FEATURED.id]}
+        leadingCategoryIds={[INSTALLED.id, MINE.id, FEATURED.id]}
+        setApartCategoryId={INSTALLED.id}
+        toolbarBleed={backofficePageBleedClassName}
         complete
         footer={null}
         scrollsToExpanded={false}

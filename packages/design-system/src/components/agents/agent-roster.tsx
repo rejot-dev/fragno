@@ -190,7 +190,7 @@ function AgentRosterPulse({ agent, className }: { agent: AgentRosterAgent; class
 }
 
 /**
- * The agent's icon with what it is doing marked on its top-left corner, as the integrations mark
+ * The agent's icon with what it is doing marked on its top-right corner, as the integrations mark
  * theirs, and named for screen readers, who hear it change.
  */
 function MarkedIcon({ status, children }: { status: AgentRosterStatus; children: ReactNode }) {

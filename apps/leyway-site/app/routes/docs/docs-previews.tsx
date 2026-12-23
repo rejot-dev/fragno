@@ -1351,6 +1351,8 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
         searchExamples="like Gmail or Linear"
         items={[...OTHER_SOURCES, stripeSource(scene.connected)]}
         leadingCategoryIds={[CONFIGURED.id, POPULAR.id]}
+        setApartCategoryId={CONFIGURED.id}
+        toolbarBleed={null}
         expanded={
           scene.open
             ? {

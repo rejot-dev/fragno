@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 
+import { cn } from "../../cn";
 import { CornerMark } from "../feedback/corner-mark";
 import { Icon, type IconName } from "../icon";
 import { Input } from "./input";
@@ -230,6 +231,8 @@ export function IntegrationCatalog({
   searchExamples,
   items,
   leadingCategoryIds,
+  setApartCategoryId,
+  toolbarBleed,
   complete,
   expanded,
   scrollsToExpanded,
@@ -245,6 +248,17 @@ export function IntegrationCatalog({
   items: readonly IntegrationCatalogItem[];
   /** The categories listed before all others, in this order, such as Configured and Popular. */
   leadingCategoryIds: readonly string[];
+  /**
+   * The category set apart from the rest, such as what the reader already has: Configured or
+   * Installed. Its heading reads as strongly as the cards' names, and a divider closes it. Or null.
+   */
+  setApartCategoryId: string | null;
+  /**
+   * Classes that pull the search and categories out to the page's edges, so the line under them
+   * runs the page's full width, such as a page body's padding as negative margins; or null to keep
+   * the line to the catalog's own width.
+   */
+  toolbarBleed: string | null;
   /**
    * Whether `items` holds every integration. When it does not, such as after the rest failed to
    * load, a search that finds none says nothing, as the `footer` says why the list is incomplete.
@@ -269,6 +283,8 @@ export function IntegrationCatalog({
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const chipRowRef = useRef<HTMLElement>(null);
+  const [chipRowEdges, setChipRowEdges] = useState<HiddenEdges>({ start: false, end: false });
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const groups = useMemo(
@@ -284,6 +300,29 @@ export function IntegrationCatalog({
       groups.map(({ id, label, items }) => ({ id, label, count: items.length })),
     [groups],
   );
+  function updateChipRowEdges() {
+    const row = chipRowRef.current;
+    if (row) {
+      setChipRowEdges(hiddenEdges(row));
+    }
+  }
+
+  // The row's width and its chips change with the page and the search, not only as it scrolls.
+  useLayoutEffect(() => {
+    const row = chipRowRef.current;
+    if (!row) {
+      return undefined;
+    }
+    setChipRowEdges(hiddenEdges(row));
+    const observer = new ResizeObserver(() => {
+      setChipRowEdges(hiddenEdges(row));
+    });
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+    };
+  }, [chips]);
+
   // A search that leaves the chosen category without a chip lets the filter lapse with it.
   const selectedChip = chips.find((chip) => chip.id === selectedGroupId) ?? null;
   const shownGroups =
@@ -340,7 +379,12 @@ export function IntegrationCatalog({
   let remaining = mountedCount;
   return (
     <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-gutter border-b border-[color:var(--bo-border)] pt-space-050 pb-gutter">
+      <div
+        className={cn(
+          "flex shrink-0 flex-col gap-gutter border-b border-[color:var(--bo-border)] pt-space-050 pb-gutter",
+          toolbarBleed,
+        )}
+      >
         {/* The placeholder counts the integrations a search would look through: all of them, or the
             chosen category's. Screen readers hear the count as it changes. */}
         <Input
@@ -358,9 +402,13 @@ export function IntegrationCatalog({
         <p aria-live="polite" className="sr-only">
           {`${itemCount(total, itemNoun)} shown`}
         </p>
-        {/* One line that scrolls sideways rather than wrapping, so the toolbar keeps its height. */}
+        {/* One line that scrolls sideways rather than wrapping, so the toolbar keeps its height.
+            Its scrollbar is hidden, so an edge with chips past it fades out to say there are more. */}
         <nav
+          ref={chipRowRef}
           aria-label="Categories"
+          onScroll={updateChipRowEdges}
+          style={{ maskImage: edgeFadeMask(chipRowEdges) }}
           className="flex [scrollbar-width:none] gap-space-100 overflow-x-auto"
         >
           {chips.map((chip) => (
@@ -404,15 +452,27 @@ export function IntegrationCatalog({
             }
             const shown = group.items.slice(0, remaining);
             remaining -= shown.length;
+            const setApart = group.id === setApartCategoryId;
             return (
               <section
                 key={group.id}
                 id={integrationGroupElementId(group.id)}
                 aria-labelledby={`${integrationGroupElementId(group.id)}-heading`}
+                // Closed by a divider only when other groups follow it, midway between its last
+                // cards and the next group's heading, whose own top padding adds to the margin.
+                className={
+                  setApart && shownGroups.length > 1
+                    ? "mb-space-150 border-b border-[color:var(--bo-border)] pb-space-300"
+                    : undefined
+                }
               >
                 <h3
                   id={`${integrationGroupElementId(group.id)}-heading`}
-                  className="sticky top-0 z-10 bg-[var(--bo-bg)] px-space-150 pt-stack pb-space-150 text-xs font-semibold text-[var(--bo-muted-2)]"
+                  // Cards scrolling under the stuck heading fade out beneath it rather than being
+                  // cut off at its edge.
+                  className={`sticky top-0 z-10 bg-[var(--bo-bg)] px-space-150 pt-stack pb-space-150 text-xs font-semibold after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-[var(--bo-bg)] after:to-transparent ${
+                    setApart ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted-2)]"
+                  }`}
                 >
                   {group.label}
                 </h3>
@@ -440,6 +500,29 @@ export function IntegrationCatalog({
       </div>
     </section>
   );
+}
+
+/** Whether a sideways-scrolling row has content past its start and past its end. */
+type HiddenEdges = { start: boolean; end: boolean };
+
+function hiddenEdges(row: HTMLElement): HiddenEdges {
+  // Rounding: a row scrolled to its end can stop a fraction of a pixel short of it.
+  return {
+    start: row.scrollLeft > 1,
+    end: row.scrollLeft + row.clientWidth < row.scrollWidth - 1,
+  };
+}
+
+const EDGE_FADE = "var(--spacing-space-400)";
+
+/** Fades the row out at each edge with content past it; none when everything fits. */
+function edgeFadeMask({ start, end }: HiddenEdges): string | undefined {
+  if (!start && !end) {
+    return undefined;
+  }
+  return `linear-gradient(to right, ${start ? `transparent, black ${EDGE_FADE}` : "black"}, ${
+    end ? `black calc(100% - ${EDGE_FADE}), transparent` : "black"
+  })`;
 }
 
 // How a card glides to its place when the grid's column count changes.
