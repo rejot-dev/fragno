@@ -11,7 +11,7 @@ type BlobsCodemodeProvider = {
    */
   completeUpload(input: BlobsCompleteUploadInput): Promise<BlobsCompleteUploadOutput>;
   /**
-   * Store bytes you hold as a blob of this scope, such as a file an integration request downloaded, and return the blob. It replaces the blob at the key. A blob written this way holds at most 32505856 bytes; store a larger file with blobs.createUpload.
+   * Store bytes you hold as a blob of this scope, such as a file an integration request downloaded, and return the blob. It replaces the blob at the key. A blob written this way holds at most 8388608 bytes; store a larger file with blobs.createUpload.
    * Requires `upload.modify`.
    */
   write(input: BlobsWriteInput): Promise<BlobsWriteOutput>;

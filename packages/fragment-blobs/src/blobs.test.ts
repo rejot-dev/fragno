@@ -11,6 +11,31 @@ import { createS3BlobStorage, type S3Signer } from "./storage";
 const BUCKET_URL = "https://storage.example/blobs-bucket/";
 
 /**
+ * Reads a PUT's body as S3 does: given a Content-Length, it stops once it holds that many bytes,
+ * and the object is stored whatever follows. Null when the body ends sooner.
+ */
+async function readStatedLength(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
+  const statedLength = request.headers.get("content-length");
+  if (statedLength === null || request.body === null) {
+    return new Uint8Array(await request.arrayBuffer());
+  }
+  const bytes = new Uint8Array(Number(statedLength));
+  const reader = request.body.getReader();
+  let filled = 0;
+  while (filled < bytes.byteLength) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return null;
+    }
+    const taken = value.subarray(0, bytes.byteLength - filled);
+    bytes.set(taken, filled);
+    filled += taken.byteLength;
+  }
+  reader.releaseLock();
+  return bytes;
+}
+
+/**
  * An S3 bucket that accepts requests signed by `signer`: the server's own signed requests, and
  * presigned ones from callers holding a URL.
  */
@@ -40,7 +65,10 @@ function createFakeBucket() {
     const object = objects.get(objectKey);
     switch (request.method) {
       case "PUT": {
-        const bytes = new Uint8Array(await request.arrayBuffer());
+        const bytes = await readStatedLength(request);
+        if (bytes === null) {
+          return new Response("IncompleteBody", { status: 400 });
+        }
         const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
         objects.set(objectKey, bytes);
         etags.set(objectKey, `"${Buffer.from(digest).toString("hex").slice(0, 32)}"`);
@@ -294,6 +322,26 @@ describe("blobs fragment", async () => {
       assert(misstated.type === "error");
       expect([misstated.status, misstated.error.code]).toEqual([400, "LENGTH_MISMATCH"]);
     }
+    // Storage holds the stated bytes before the extra ones arrive, so the write waits for the end.
+    const overlong = await fragment.callRoute("PUT", "/blobs/by-key", {
+      query: { key: "mail/invoice.pdf", contentType: "application/pdf" },
+      headers: { "Content-Length": "4" },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("%PDF"));
+          controller.enqueue(new TextEncoder().encode("-more"));
+          controller.close();
+        },
+      }),
+    });
+    assert(overlong.type === "error");
+    expect([overlong.status, overlong.error.code]).toEqual([400, "LENGTH_MISMATCH"]);
+    const bodiless = await fragment.callRoute("PUT", "/blobs/by-key", {
+      query: { key: "mail/note.txt", contentType: "text/plain" },
+      headers: { "Content-Length": "4" },
+    });
+    assert(bodiless.type === "error");
+    expect([bodiless.status, bodiless.error.code]).toEqual([400, "LENGTH_MISMATCH"]);
     const unsized = await fragment.callRoute("PUT", "/blobs/by-key", {
       query: { key: "mail/note.txt", contentType: "text/plain" },
       body: new Blob([note]).stream(),

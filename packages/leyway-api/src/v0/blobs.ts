@@ -11,10 +11,11 @@ import { SHARE_NAME_MAX_LENGTH } from "./shares";
 export const BLOB_MAX_SIZE_BYTES = 5 * 1024 ** 3 - 5 * 1024 ** 2;
 
 /**
- * Bounds one write of bytes a run holds, which arrive inside the call. Codemode passes a call's
- * input in at most 32 MiB, key included.
+ * Bounds one write of bytes the caller holds, which arrive inside the call. Over HTTP they arrive
+ * as base64 in JSON, which the Worker holds several times over while decoding, so a write stays
+ * well inside its 128 MB of memory. Larger files take blobs.createUpload, which bypasses the Worker.
  */
-export const BLOB_WRITE_MAX_BYTES = 31 * 1024 ** 2;
+export const BLOB_WRITE_MAX_BYTES = 8 * 1024 ** 2;
 
 /** Bounds one read, whose bytes return inside the result. */
 export const BLOB_READ_MAX_BYTES = 1024 ** 2;
@@ -132,7 +133,14 @@ export const blobsOperations = {
       z.strictObject({
         key: blobKeySchema,
         contentType: z.string().trim().min(1).default("application/octet-stream"),
-        content: base64BytesSchema,
+        // Bounded before decoding, so an oversized write is refused before its bytes are
+        // allocated.
+        content: z
+          .base64()
+          .max(4 * Math.ceil(BLOB_WRITE_MAX_BYTES / 3), {
+            message: `A blob written this way holds at most ${BLOB_WRITE_MAX_BYTES} bytes; store a larger file with blobs.createUpload.`,
+          })
+          .describe("Bytes encoded as standard base64."),
       }),
     ),
     output: blobSchema,
