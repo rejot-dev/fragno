@@ -14,7 +14,8 @@ export function reactRouterSpans(locus: string): SpanReader {
     const trigger = method === "GET" || method === "HEAD" ? "navigate" : "submit";
     return {
       kind: "request",
-      target: { locus, endpoint: `${trigger} /${route}`, request: null },
+      // The home page's route is `/`; the others have no leading slash.
+      target: { locus, endpoint: `${trigger} /${route.replace(/^\//, "")}`, request: null },
     };
   };
 }
