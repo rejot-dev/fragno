@@ -22,6 +22,14 @@ export const entitlementDefinitions = {
     default: "invite-only",
     scopes: ["system", "user"],
   },
+  // Not on the system scope: one override there would send every customer's conversations out.
+  "agent-traces.content": {
+    description:
+      "What the traces of an owner's agents sent to our observability provider hold: only which models and tools ran, or also every message, instruction, tool input, and result.",
+    schema: z.enum(["metadata", "full"]),
+    default: "metadata",
+    scopes: ["org", "user"],
+  },
 } satisfies Record<string, OverrideDefinition>;
 
 export type EntitlementKey = keyof typeof entitlementDefinitions;

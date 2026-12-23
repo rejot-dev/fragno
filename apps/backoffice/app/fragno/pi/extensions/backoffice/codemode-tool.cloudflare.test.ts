@@ -1063,6 +1063,7 @@ const createCodemodeTool = async ({
     ...(automationsRuntime ? { automations: { runtime: automationsRuntime } } : {}),
   } as never;
   const turn = {
+    requestId: null,
     execution: createPiSystemFileContext().execution,
     instructions: "",
     skills: null,

@@ -30,6 +30,7 @@ import {
 
 import { piAgentActor } from "./pi-agent-actor";
 import type { PiAgentTurn } from "./pi-agent-contract";
+import type { ActivePiAgentTurn } from "./pi-agent-turns";
 
 /** Runtime services available to Backoffice tools executed by a durable Pi agent. */
 export type PiRuntimeToolContext = RouteBackedRuntimeContext & {
@@ -40,6 +41,8 @@ export type PiRuntimeToolContext = RouteBackedRuntimeContext & {
 
 /** Backoffice authority and services of the turn that owns an agent's current work. */
 export type BackofficeAgentTurnContext = {
+  /** The prompt request that started the turn's run; null outside any run. */
+  requestId: string | null;
   /** The submitter's actors with the agent appended as an assistant delegate. */
   execution: BackofficeExecutionContext;
   /** The agent definition's instructions, as read when the turn was admitted. */
@@ -78,13 +81,19 @@ export type BackofficeAgentContext = {
 export function createBackofficeAgentContext(input: {
   config: PiAgentConfig;
   runtime: BackofficeRuntimeServices;
-  readActiveTurn: (conversationId: ConversationId, context: Context) => Promise<PiAgentTurn | null>;
+  readActiveTurn: (
+    conversationId: ConversationId,
+    context: Context,
+  ) => Promise<ActivePiAgentTurn | null>;
 }): BackofficeAgentContext {
   const { config } = input;
   const agentActor = piAgentActor(config.scope, config.agentName);
 
   /** `subagent` for a subagent's turn, which nothing it starts notifies and which starts none. */
-  function createTurnContext(turn: PiAgentTurn, subagent: boolean): BackofficeAgentTurnContext {
+  function createTurnContext(
+    { requestId, turn }: ActivePiAgentTurn,
+    subagent: boolean,
+  ): BackofficeAgentTurnContext {
     // The turn runs with the definition it was admitted with; elsewhere, such as in the objects it
     // calls and the work it leaves behind, the agent's current definition narrows it.
     const runtime: BackofficeRuntimeServices = {
@@ -155,6 +164,7 @@ export function createBackofficeAgentContext(input: {
     }
 
     return {
+      requestId,
       execution,
       instructions: turn.agent.instructions,
       skills: turn.agent.skills,
@@ -178,13 +188,13 @@ export function createBackofficeAgentContext(input: {
     agentName: config.agentName,
     scope: config.scope,
     async activeTurn(conversationId, context) {
-      const turn = await input.readActiveTurn(conversationId, context);
-      if (!turn) {
+      const active = await input.readActiveTurn(conversationId, context);
+      if (!active) {
         throw new Error("PI_AGENT_TURN_UNAVAILABLE: no turn owns this agent's current work.");
       }
-      return createTurnContext(turn, conversationId !== ROOT_CONVERSATION_ID);
+      return createTurnContext(active, conversationId !== ROOT_CONVERSATION_ID);
     },
     // Admitted turns start in the agent's own conversation.
-    turn: (turn) => createTurnContext(turn, false),
+    turn: (turn) => createTurnContext({ requestId: null, turn }, false),
   };
 }

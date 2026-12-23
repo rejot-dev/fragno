@@ -953,51 +953,105 @@ type AdminFeatureFlagsListOutput = {
 type AdminEntitlementsGetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
 };
 type AdminEntitlementsGetOutput = {
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
   description: string;
-  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
-  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  default:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
+  value:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+    value:
+      | "own-and-verified-senders"
+      | "anyone"
+      | "invite-only"
+      | "create-accounts"
+      | "metadata"
+      | "full";
   }[];
 };
 type AdminEntitlementsSetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
   /** A value the entitlement accepts, as list describes it */
   value: string;
 };
 type AdminEntitlementsSetOutput = {
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
   description: string;
-  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
-  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  default:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
+  value:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+    value:
+      | "own-and-verified-senders"
+      | "anyone"
+      | "invite-only"
+      | "create-accounts"
+      | "metadata"
+      | "full";
   }[];
 };
 type AdminEntitlementsClearInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
 };
 type AdminEntitlementsClearOutput = {
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
   description: string;
-  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
-  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  default:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
+  value:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+    value:
+      | "own-and-verified-senders"
+      | "anyone"
+      | "invite-only"
+      | "create-accounts"
+      | "metadata"
+      | "full";
   }[];
 };
 type AdminEntitlementsListInput = {
@@ -1005,14 +1059,32 @@ type AdminEntitlementsListInput = {
   scope: string;
 };
 type AdminEntitlementsListOutput = {
-  key: "email.recipients" | "members.provision";
+  key: "email.recipients" | "members.provision" | "agent-traces.content";
   description: string;
-  default: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
-  value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+  default:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
+  value:
+    | "own-and-verified-senders"
+    | "anyone"
+    | "invite-only"
+    | "create-accounts"
+    | "metadata"
+    | "full";
   /** Overrides on the scope and the scopes that own it, most specific first; the first decides. */
   overrides: {
     scope: string;
-    value: "own-and-verified-senders" | "anyone" | "invite-only" | "create-accounts";
+    value:
+      | "own-and-verified-senders"
+      | "anyone"
+      | "invite-only"
+      | "create-accounts"
+      | "metadata"
+      | "full";
   }[];
 }[];
 type AdminEmailAssignAddressInput = {
