@@ -29,6 +29,7 @@ import { describeAutomationReplicaSource, type AutomationReplicaSource } from ".
 function automationWorkerReplica(source: AutomationReplicaSource) {
   const description = describeAutomationReplicaSource(source);
   return {
+    scope: backofficeResolvedScopeId(source.resolvedScope),
     target: { baseUrl: description.baseUrl, adapterIdentity: source.adapterIdentity },
     schemas: AUTOMATION_REPLICA_SCHEMAS,
     startWorker: (name: string) =>
@@ -37,8 +38,8 @@ function automationWorkerReplica(source: AutomationReplicaSource) {
 }
 
 /**
- * The scope's Automations replica in this tab, served by its replica worker, open for the life of
- * the tab. Tabs of one scope share the worker that leads.
+ * The scope's Automations replica in this tab, served by its replica worker, open while the tab
+ * shows the scope. Tabs of one scope share the worker that leads.
  */
 export function getAutomationReplica(source: AutomationReplicaSource): Promise<LofiSqliteClient> {
   return getWorkerReplica(automationWorkerReplica(source));
@@ -49,7 +50,7 @@ function keepAutomationReplica(source: AutomationReplicaSource) {
   return { replica: getAutomationReplica(source), release: () => {} };
 }
 
-/** Another scope's replica, which closes once nothing in the tab holds it. */
+/** Another scope's replica, which closes once nothing in the tab holds it or shows its scope. */
 function holdAutomationReplica(source: AutomationReplicaSource) {
   return retainWorkerReplica(automationWorkerReplica(source));
 }

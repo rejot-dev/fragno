@@ -31,7 +31,11 @@ again since its server looked. Pages connect with `@fragno-dev/lofi/sqlite` and 
 Shared pieces in this directory:
 
 - `browser-replica.ts`: `getWorkerReplica`, one connection to a replica worker per backend instance
-  and tab, cached so Suspense sees one promise, which resolves once a tab has opened the replica.
+  and tab, cached so Suspense sees one promise, which resolves once a tab has opened the replica. A
+  replica stays open while a view shows its scope (`showScopeReplicas`) or holds it
+  (`retainWorkerReplica`), and closes ten seconds after neither does. `CurrentBackofficeProvider`
+  shows the page's scope and the agent drawer's. A view that reads another scope with
+  `getWorkerReplica` must show that scope itself, or the replica can close while it reads.
 - `replica-gate.tsx`: `LofiReplicaGate` shows the download, with its percentage, until the replica
   has caught up, and only then the view. The download panel is the design system's
   `BackofficeDownloadState`. A replica that caught up in an earlier session opens caught up, so the

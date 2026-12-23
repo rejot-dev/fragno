@@ -1,6 +1,8 @@
 import { MarkdownTextProvider } from "@fragno-private/backoffice-ui/markdown-text";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 
+import { backofficeResolvedScopeId } from "@/backoffice-runtime/resolved-scope";
+import { showScopeReplicas } from "@/fragno/lofi/browser-replica";
 import {
   MarkdownText,
   SitesDomainProvider,
@@ -18,6 +20,9 @@ export function CurrentBackofficeProvider({
   value: CurrentBackofficeContext;
   children: ReactNode;
 }) {
+  const scope = backofficeResolvedScopeId(value.resolvedScope);
+  useEffect(() => showScopeReplicas(scope), [scope]);
+
   return (
     <CurrentBackofficeReactContext.Provider value={value}>
       <LinkableScopesProvider resolveScope={value.resolveScope}>
