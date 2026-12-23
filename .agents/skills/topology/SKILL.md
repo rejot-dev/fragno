@@ -1,10 +1,10 @@
 ---
 name: topology
-description:
-  Map and check a system's topology with `@fragno-dev/topology`: its loci (Workers, Durable
-  Objects, browsers), stores, and channels, statically from the code. Use when asked about round
-  trips, data flow, N+1 calls, how many database phases a request takes, background work reaching
-  clients, inefficient indexes, or when writing or fixing a `topology.ts` or `@topology` markers.
+description: >
+  Map and check a system's topology with `@fragno-dev/topology`: its loci (Workers, Durable Objects,
+  browsers), stores, and channels, statically from the code. Use when asked about round trips, data
+  flow, N+1 calls, how many database phases a request takes, background work reaching clients,
+  inefficient indexes, or when writing or fixing a `topology.ts` or `@topology` markers.
 ---
 
 # Topology
