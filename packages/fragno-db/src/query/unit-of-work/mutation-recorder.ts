@@ -29,6 +29,15 @@ export interface CreateOptions {
   retryOnUniqueConflict?: UniqueConflictRetryDecider;
 }
 
+/**
+ * What an update records in the outbox: the changed values, nothing, or a create of the whole row,
+ * `row` as read with the update applied, for replicas that dropped the row.
+ */
+export type UpdateOutbox =
+  | { kind: "update" }
+  | { kind: "omit" }
+  | { kind: "create"; row: Readonly<Record<string, unknown>> };
+
 export type MutationOperation<
   TSchema extends AnySchema,
   TTable extends AnyTable = TSchema["tables"][keyof TSchema["tables"]],
@@ -41,6 +50,7 @@ export type MutationOperation<
       id: FragnoId | string;
       checkVersion: boolean;
       set: TableToUpdateValues<TTable>;
+      outbox: UpdateOutbox;
       retryOnUniqueConflict?: UniqueConflictRetryDecider;
     }
   | {
@@ -192,7 +202,7 @@ export class SchemaMutationRecorder<TSchema extends AnySchema> {
   ): void {
     const builder = new UpdateBuilder<TSchema["tables"][TableName]>(tableName, id);
     buildUpdate(builder);
-    const { id: operationId, checkVersion, retryOnUniqueConflict, set } = builder.build();
+    const { id: operationId, checkVersion, retryOnUniqueConflict, set, outbox } = builder.build();
 
     this.#record({
       type: "update",
@@ -202,6 +212,7 @@ export class SchemaMutationRecorder<TSchema extends AnySchema> {
       id: operationId,
       checkVersion,
       set,
+      outbox,
       ...(retryOnUniqueConflict ? { retryOnUniqueConflict } : {}),
     });
   }
@@ -302,6 +313,7 @@ export class UpdateBuilder<TTable extends AnyTable> {
   #checkVersion = false;
   #retryOnUniqueConflict?: UniqueConflictRetryDecider;
   #setValues?: TableToUpdateValues<TTable>;
+  #outbox: UpdateOutbox = { kind: "update" };
 
   constructor(tableName: string, id: FragnoId | string) {
     this.#tableName = tableName;
@@ -337,12 +349,35 @@ export class UpdateBuilder<TTable extends AnyTable> {
     return this;
   }
 
+  /** Records nothing in the outbox, for a row replicas no longer hold or never need to see. */
+  omitOutbox(): this {
+    this.#outbox = { kind: "omit" };
+    return this;
+  }
+
+  /**
+   * Records the update in the outbox as a create of the whole row, `row` as read with the update
+   * applied, so a replica that dropped the row holds it again; replicas apply a create to a row
+   * they hold as an upsert. `row` must have every column. A replica resolves a reference when it
+   * applies it, so no row that references this one may be in the outbox before it: use this only
+   * for rows nothing synced references.
+   *
+   * Checks the row's version, as `check()` does: were the row changed or deleted since it was
+   * read, the create would give replicas values, or a row, the database no longer has.
+   */
+  publishAsCreate(row: Readonly<Record<string, unknown>>): this {
+    this.check();
+    this.#outbox = { kind: "create", row };
+    return this;
+  }
+
   /** @internal */
   build(): {
     id: FragnoId | string;
     checkVersion: boolean;
     retryOnUniqueConflict?: UniqueConflictRetryDecider;
     set: TableToUpdateValues<TTable>;
+    outbox: UpdateOutbox;
   } {
     if (!this.#setValues) {
       throw new Error(
@@ -357,6 +392,7 @@ export class UpdateBuilder<TTable extends AnyTable> {
         ? { retryOnUniqueConflict: this.#retryOnUniqueConflict }
         : {}),
       set: this.#setValues,
+      outbox: this.#outbox,
     };
   }
 }

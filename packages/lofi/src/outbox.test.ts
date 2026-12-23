@@ -199,6 +199,7 @@ describe("outbox utilities", () => {
         table: "users",
         id: "user-1",
         checkVersion: false,
+        outbox: { kind: "update" },
         set: { name: "Grace" },
       },
       {
@@ -292,6 +293,7 @@ describe("outbox utilities", () => {
           table: "users",
           id: "user-1",
           checkVersion: false,
+          outbox: { kind: "update" },
           set: { name: "Grace" },
         },
       ],
@@ -321,6 +323,7 @@ describe("outbox utilities", () => {
         table: "users",
         id: "user-1",
         checkVersion: false,
+        outbox: { kind: "update" },
         set: { name: "Grace" },
       },
     ]);
@@ -446,6 +449,7 @@ describe("outbox utilities", () => {
       table: "users",
       id: "user-1",
       checkVersion: false,
+      outbox: { kind: "update" },
       set: { name: "Grace" },
     });
     expect(ops[2]).toMatchObject({

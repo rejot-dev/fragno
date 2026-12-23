@@ -63,6 +63,28 @@ export function buildOutboxPlan(
       continue;
     }
 
+    if (op.type === "update" && op.outbox.kind === "omit") {
+      continue;
+    }
+
+    if (op.type === "update" && op.outbox.kind === "create") {
+      drafts.push({
+        op: "create",
+        schema: schemaName,
+        namespace,
+        table: op.table,
+        externalId: getExternalId(op.id),
+        values: encodeOutboxValues({
+          table,
+          values: wholeRow(table, op.outbox.row, op.set),
+          mutationIndex,
+          namespace,
+          lookups,
+        }),
+      });
+      continue;
+    }
+
     if (op.type === "update") {
       const checkVersion = op.checkVersion && op.id instanceof FragnoId ? op.id.version : undefined;
 
@@ -169,6 +191,28 @@ function materializeOutboxDbNowValue(value: unknown, now: Date): unknown {
   }
 
   return value;
+}
+
+/** The row's columns as read, with the update's values applied; every column must be present. */
+function wholeRow(
+  table: AnyTable,
+  row: Readonly<Record<string, unknown>>,
+  set: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  for (const [key, column] of Object.entries(table.columns)) {
+    if (column.role === "internal-id" || column.isHidden) {
+      continue;
+    }
+    const value = set[key] === undefined ? row[key] : set[key];
+    if (value === undefined) {
+      throw new Error(
+        `Publishing an update of ${table.name} as a create needs the whole row; it lacks ${key}.`,
+      );
+    }
+    values[key] = value;
+  }
+  return values;
 }
 
 function encodeOutboxCreateValues(options: {
