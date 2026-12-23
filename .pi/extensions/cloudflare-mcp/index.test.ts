@@ -178,7 +178,7 @@ test("Cloudflare stays opt-in and native codemode discovers and calls its MCP se
       .filter((message) => message.role === "system")
       .map(getSystemMessageText)
       .join("\n");
-    expect(prompt).toContain("<mcp_servers>");
+    expect(prompt).toContain("- mcp__cloudflare:");
     expect(prompt).toContain("<cloudflare_mode>");
   } finally {
     await session.extensionRunner.emit({ type: "session_shutdown", reason: "quit" });

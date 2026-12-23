@@ -13,9 +13,9 @@
     "lint:fix:package": "node ../../../scripts/run-package-quality.mjs lint:fix"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.0.0",
+    "@earendil-works/pi-ai": "1.11.0",
     "@earendil-works/pi-coding-agent": "catalog:",
-    "@earendil-works/pi-mcp": "1.0.2",
+    "@earendil-works/pi-mcp": "1.11.0",
     "@fragno-private/typescript-config": "workspace:*",
     "@types/node": "^22.19.7",
     "tsdown": "^0.22.4",

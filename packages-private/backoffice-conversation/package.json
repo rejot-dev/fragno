@@ -26,9 +26,9 @@
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.1",
-    "@earendil-works/chord": "1.8.0",
-    "@earendil-works/pi-ai": "1.8.0",
-    "@earendil-works/pi-durable": "1.8.0",
+    "@earendil-works/chord": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-durable": "1.11.0",
     "@leyway/api": "workspace:*"
   },
   "devDependencies": {

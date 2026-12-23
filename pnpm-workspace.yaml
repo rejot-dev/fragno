@@ -8,26 +8,26 @@ packages:
   - scripts
 
 catalog:
-  "@cloudflare/vite-plugin": 1.63.1
-  "@cloudflare/vitest-plugin": 1.11.3
-  "@cloudflare/workers-types": 5.20261006.1
+  "@cloudflare/vite-plugin": 1.72.3
+  "@cloudflare/vitest-plugin": 1.12.1
+  "@cloudflare/workers-types": 5.20261210.1
   "@earendil-works/pi-agent-core": 0.83.0
   "@earendil-works/pi-ai": 0.83.0
-  "@earendil-works/pi-coding-agent": 1.0.0
-  "@earendil-works/pi-tui": 1.0.0
+  "@earendil-works/pi-coding-agent": 1.11.0
+  "@earendil-works/pi-tui": 1.11.0
   "@types/react": ^19.2.14
   "@types/react-dom": ^19.2.3
   "@vitest/coverage-istanbul": ^5.1.2
   "@vitest/ui": ^5.1.2
   js-tokens: 10.0.0
-  miniflare: 5.20261006.1-alpha
+  miniflare: 5.20261210.1
   react: ^19.2.7
   react-dom: ^19.2.7
   typescript: npm:@typescript/typescript6@^6.0.2
   typescript-7: npm:typescript@^7.0.2
-  vite: ^8.0.0
+  vite: ^8.4.5
   vitest: ^5.1.2
-  wrangler: 4.149.0
+  wrangler: 4.175.0
 
 overrides:
   "@earendil-works/pi-ai@<1.0.0": 0.83.0
