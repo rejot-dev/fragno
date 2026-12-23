@@ -11,11 +11,8 @@ import {
 
 import { cn } from "../../cn";
 import slackUrl from "../../connection-icons/slack.svg?url";
-import {
-  AssistantFace,
-  assistantTintInOrder,
-  DEFAULT_ASSISTANT_TINT,
-} from "../brand/assistant-face";
+import { AssistantFace } from "../brand/assistant-face";
+import { assistantTintInOrder, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import { LeywayMark } from "../brand/leyway-mark";
 import { prefersReducedMotion } from "../controls/appearance-preferences";
 import { Icon, type IconName } from "../icon";

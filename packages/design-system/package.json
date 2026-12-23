@@ -24,6 +24,8 @@
     "./components.css": "./src/components.css",
     "./cn": "./src/cn.ts",
     "./brand-font": "./src/brand-font.ts",
+    "./agents/chat-composer-highlight": "./src/components/agents/chat-composer-highlight.ts",
+    "./brand/assistant-tint": "./src/components/brand/assistant-tint.ts",
     "./controls/appearance-preferences": "./src/components/controls/appearance-preferences.ts",
     "./data/relative-time": "./src/components/data/relative-time.ts",
     "./feedback/status-tone": "./src/components/feedback/status-tone.ts",

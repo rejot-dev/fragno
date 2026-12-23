@@ -13,7 +13,8 @@ import {
 } from "../agents/chat-composer";
 import { ChatColumn, ChatThread, ChatViewport, ChatViewportFooter } from "../agents/chat-thread";
 import { ContextUsageMeter } from "../agents/context-usage-meter";
-import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { AssistantFace } from "../brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import { IconButton } from "../controls/button";
 import {
   SelectorMenu,

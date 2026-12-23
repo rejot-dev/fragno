@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { assistantTintInOrder } from "../brand/assistant-face";
+import { assistantTintInOrder } from "../brand/assistant-tint";
 import { AgentRosterAssistant, AgentRosterGroup, type AgentRosterAgent } from "./agent-roster";
 
 export default { title: "Agents/Roster" };

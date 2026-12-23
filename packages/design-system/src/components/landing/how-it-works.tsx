@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import anthropicUrl from "../../connection-icons/anthropic.svg?url";
 import openaiUrl from "../../connection-icons/openai.svg?url";
-import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { AssistantFace } from "../brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import { prefersReducedMotion } from "../controls/appearance-preferences";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";

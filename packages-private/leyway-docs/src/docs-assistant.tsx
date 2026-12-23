@@ -1,4 +1,5 @@
-import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";
+import { AssistantFace } from "@leyway/design-system/brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-tint";
 import { ButtonLink } from "@leyway/design-system/controls/button";
 import { type Locale, useLocale, useLocalizedPath } from "@leyway/design-system/i18n/locale";
 import { Icon, type IconName } from "@leyway/design-system/icon";

@@ -1,5 +1,5 @@
 import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
-import { highlightChatComposer } from "@leyway/design-system/agents/chat-composer";
+import { highlightChatComposer } from "@leyway/design-system/agents/chat-composer-highlight";
 import { ClientOnly } from "@leyway/design-system/client-only";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";

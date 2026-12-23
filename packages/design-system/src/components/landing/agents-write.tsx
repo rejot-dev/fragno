@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { cn } from "../../cn";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
-import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import { Icon, type IconName } from "../icon";
 import { BackofficeTabHeader } from "../navigation/tab-header";
 import { LandingSection } from "./landing-section";

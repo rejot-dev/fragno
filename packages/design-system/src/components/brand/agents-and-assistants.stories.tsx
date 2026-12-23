@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "../icon";
 import { AgentFace } from "./agent-face";
 import { AgentsIcon } from "./agents-icon";
+import { AssistantFace } from "./assistant-face";
 import {
   ASSISTANT_TINTS,
-  AssistantFace,
   assistantTintColors,
   assistantTintFromId,
   assistantTintInOrder,
   type AssistantTint,
-} from "./assistant-face";
+} from "./assistant-tint";
 
 // A proposal: no stable mark until the app follows it.
 export default { title: "Brand/Agents and assistants" };

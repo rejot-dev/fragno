@@ -1,5 +1,6 @@
 import { AgentFace } from "@leyway/design-system/brand/agent-face";
-import { AssistantFace, assistantTintFromId } from "@leyway/design-system/brand/assistant-face";
+import { AssistantFace } from "@leyway/design-system/brand/assistant-face";
+import { assistantTintFromId } from "@leyway/design-system/brand/assistant-tint";
 
 import type { AgentDrawerAssistant } from "./agent-drawer";
 

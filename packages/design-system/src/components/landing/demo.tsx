@@ -7,7 +7,7 @@ import {
   type ChatWorkflowElement,
   type ChatWorkflowStatus,
 } from "../agents/chat-workflow";
-import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import { Button } from "../controls/button";
 import { Field } from "../controls/field";
 import { TextArea } from "../controls/text-area";

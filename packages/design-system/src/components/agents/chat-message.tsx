@@ -2,7 +2,8 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../../cn";
 import { AgentFace } from "../brand/agent-face";
-import { AssistantFace, type AssistantTint } from "../brand/assistant-face";
+import { AssistantFace } from "../brand/assistant-face";
+import { type AssistantTint } from "../brand/assistant-tint";
 
 // Message roots spread their props so a chat runtime can render them as its own message
 // primitives; the content inside them is the runtime's rendered parts.

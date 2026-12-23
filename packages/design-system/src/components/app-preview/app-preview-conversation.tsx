@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import { ChatActivity, ChatActivityStep } from "../agents/chat-activity";
 import { ChatAssistantMessage, ChatUserMessage } from "../agents/chat-message";
-import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import type { IconName } from "../icon";
 
 export type AppPreviewAgentStep = {

@@ -12,7 +12,8 @@ import {
   ChatComposerModel,
   ChatComposerToolbar,
 } from "../agents/chat-composer";
-import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { AssistantFace } from "../brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-tint";
 import { prefersReducedMotion } from "../controls/appearance-preferences";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";

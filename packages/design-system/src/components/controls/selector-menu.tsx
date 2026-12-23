@@ -553,6 +553,14 @@ export function SelectorMenuRadioChoice({
   );
 }
 
+function OptionLead({ lead }: { lead: SelectorMenuLead }) {
+  return "face" in lead ? (
+    lead.face
+  ) : (
+    <WorkspaceTile mark={lead.mark} color={lead.color} size="option" className="" />
+  );
+}
+
 function SelectorMenuRow({
   choose,
   tile,
@@ -577,11 +585,7 @@ function SelectorMenuRow({
           accessible name. */}
       {tile === null ? null : (
         <span aria-hidden="true" className={TILE_SLOT_CLASS_NAME}>
-          {"face" in tile ? (
-            tile.face
-          ) : (
-            <WorkspaceTile mark={tile.mark} color={tile.color} size="option" className="" />
-          )}
+          <OptionLead lead={tile} />
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-space-025">

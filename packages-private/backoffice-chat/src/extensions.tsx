@@ -4,7 +4,7 @@ import type { PiAgentAttachment } from "@leyway/api/v0/pi-conversation/prompt-at
 import type { StepState } from "@leyway/design-system/agents/chat-activity";
 import type { ChatCodemodeCalls } from "@leyway/design-system/agents/chat-codemode-step";
 import { ChatEventDisclosure } from "@leyway/design-system/agents/chat-divider";
-import type { AssistantTint } from "@leyway/design-system/brand/assistant-face";
+import type { AssistantTint } from "@leyway/design-system/brand/assistant-tint";
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
 /** One of the agent's subagents reporting how it ended, as the thread names it. */

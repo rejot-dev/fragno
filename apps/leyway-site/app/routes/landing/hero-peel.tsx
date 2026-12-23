@@ -1,4 +1,5 @@
-import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";
+import { AssistantFace } from "@leyway/design-system/brand/assistant-face";
+import { DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-tint";
 import { type Locale, useLocale } from "@leyway/design-system/i18n/locale";
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { Link } from "react-router";

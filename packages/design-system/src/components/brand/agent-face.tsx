@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 
 import { prefersReducedMotion } from "../controls/appearance-preferences";
-import { assistantTintColors, DEFAULT_ASSISTANT_TINT } from "./assistant-face";
+import { assistantTintColors, DEFAULT_ASSISTANT_TINT } from "./assistant-tint";
 import { FoldedHat, isChristmas } from "./christmas";
 
 // How near the pointer must come before the eyes follow it, in pixels, and how far they move, as a
@@ -15,6 +15,9 @@ const LOOK_REACH = 0.09;
 // tab's is as small as the workspace tile an option shows.
 // Each size's eyes, as a share of the size they are drawn at: at the smallest sizes eyes in
 // proportion read as too big for the face, so they are slightly smaller there.
+// Every agent swirls in the violet the website's assistant wears.
+const AGENT_COLORS = assistantTintColors(DEFAULT_ASSISTANT_TINT);
+
 const SIZES = {
   option: { size: "16px", eyes: 0.85 },
   bar: { size: "28px", eyes: 0.85 },
@@ -49,8 +52,6 @@ let frame = 0;
  */
 export function AgentFace({ size, motion }: { size: keyof typeof SIZES; motion: AgentFaceMotion }) {
   const faceRef = useRef<HTMLSpanElement>(null);
-  // Read at render: this module and assistant-face.tsx import each other.
-  const agentColors = assistantTintColors(DEFAULT_ASSISTANT_TINT);
 
   useEffect(() => {
     const face = faceRef.current;
@@ -91,8 +92,8 @@ export function AgentFace({ size, motion }: { size: keyof typeof SIZES; motion: 
           "--bo-agent-face-size": SIZES[size].size,
           "--bo-agent-face-eyes": SIZES[size].eyes,
           // An assistant's own colors, set around it (AssistantFace), take the place of these.
-          "--bo-agent-face-primary": agentColors.primary,
-          "--bo-agent-face-variant": agentColors.variant,
+          "--bo-agent-face-primary": AGENT_COLORS.primary,
+          "--bo-agent-face-variant": AGENT_COLORS.variant,
         } as CSSProperties
       }
     >

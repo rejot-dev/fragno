@@ -1,7 +1,8 @@
 import { backofficeContextScopesEqual } from "@leyway/api/v0/shared/scope";
 import { AgentDetailHeader } from "@leyway/design-system/agents/agent-detail-header";
 import { AgentFace } from "@leyway/design-system/brand/agent-face";
-import { AssistantFace, type AssistantTint } from "@leyway/design-system/brand/assistant-face";
+import { AssistantFace } from "@leyway/design-system/brand/assistant-face";
+import { type AssistantTint } from "@leyway/design-system/brand/assistant-tint";
 import { Button } from "@leyway/design-system/controls/button";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { Icon } from "@leyway/design-system/icon";

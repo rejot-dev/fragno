@@ -1,9 +1,7 @@
-// Apart from pi-agent-name.ts, which the automation replica's worker imports: the assistant's face
-// is React, and its module cannot load in a worker.
 import {
   assistantTintFromId,
   type AssistantTint,
-} from "@leyway/design-system/brand/assistant-face";
+} from "@leyway/design-system/brand/assistant-tint";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 

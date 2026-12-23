@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { AgentFace } from "../brand/agent-face";
-import { AssistantFace, type AssistantTint } from "../brand/assistant-face";
+import { AssistantFace } from "../brand/assistant-face";
+import { type AssistantTint } from "../brand/assistant-tint";
 import { Button } from "../controls/button";
 import { SparkBars } from "../data/spark-bars";
 import { CornerMark } from "../feedback/corner-mark";
