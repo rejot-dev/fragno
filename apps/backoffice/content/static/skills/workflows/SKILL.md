@@ -50,8 +50,19 @@ Use `defineWorkflow` for work that must survive retries, time, or an external co
     waits for time, an event, or its next retry stays pending until the run resumes, so a
     `try`/`catch` around it sees only how it finally ends.
 
-    **Complete when** every non-deterministic operation has a durable step and every continuation
-    has an exact event type.
+    Give each independent piece of work its own step, and a long list a step per **batch** that ends
+    within a minute. A run works only a minute or two at a stretch and continues after its last
+    finished step; a step that outlasts that fails the run.
+
+    Keep step results **lean**. Each is saved with its run and downloaded by every browser showing
+    the scope, until 30 days after the run finished, and a scheduled workflow adds one per
+    occurrence. Fetch and reduce in the same step, and return what later steps use: ids, counts, the
+    records that changed. Write a large result a later step needs whole, such as a report, to a file
+    and return its path.
+
+    **Complete when** every non-deterministic operation has a durable step, every step result is
+    ids, counts, or values a later step or the run's output uses, and every continuation has an
+    exact event type.
 
 3.  **Observe.** Copy the returned `instanceId`; code-mode calls do not share in-memory variables.
     Read the run with `workflow.getInstance({ instanceId })`. Inspect output for a completed run,
@@ -138,10 +149,10 @@ Read "/static/codemode/providers/workflow.d.ts" for exact inputs:
   reply, live as an inline run's card: its steps, every interface they return, and its output. Show
   a saved run the user should follow or answer, such as one waiting on a form, instead of relaying
   its state; reading a run with `getInstance` shows nothing.
-- `workflow.getHistory({ instanceId })` exposes steps, events, and emissions for diagnosis. Where
-  run expiry is on, they are deleted 30 days after the run finished, and the app no longer shows the
-  run; `getInstance` still reads its status, output, and error, its instance ID stays taken, and a
-  failed step can no longer be retried. Restarting it shows it again.
+- `workflow.getHistory({ instanceId })` exposes steps, events, and emissions for diagnosis. They are
+  deleted 30 days after the run finished, and the app no longer shows the run; `getInstance` still
+  reads its status, output, and error, its instance ID stays taken, and a failed step can no longer
+  be retried. Restarting it shows it again.
 - `workflow.sendEvent({ instanceId, type, payload })` resumes a waiting instance.
 - `workflow.retryFailedStep({ instanceId, delayMs })` retries the latest failed top-level step.
 

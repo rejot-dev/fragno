@@ -70,8 +70,10 @@ status, stored contract, and latest delivery outcomes, naming secrets only by re
 
 For each event type, call `events.catalogCreate` with `source` set to the endpoint ID, a stable
 `eventType` from the provider's discriminator, a label and description, a payload schema for the
-projected payload, a representative example, and `enabled: true`. Every route projection must
-produce all of the schema's required fields.
+projected payload, a representative example, and `enabled: true`. Where the events are about things,
+such as orders, make it a keyed type, as
+`/static/skills/building-automations/references/event-state.md` describes. Every route projection
+must produce all of the schema's required fields.
 
 **Complete when** every event type the user wants has a catalog entry.
 

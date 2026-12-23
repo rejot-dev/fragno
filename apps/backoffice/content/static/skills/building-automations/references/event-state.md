@@ -1,19 +1,35 @@
 # Event State
 
-An event type's **state** is what each thing its events are about is now. For a type whose
-definition has a `keyPath`, such as `$.entityId`, each event stored replaces the state of its key: a
-copy of the latest event with that key, kept after the events themselves. Pages and site Workers
-read it from the `event_state` relation. Agents read named keys with
-`events.stateGet({ source, eventType, keys })`, up to 50 at a time, and a type's every key with
-`events.stateList`, a page at a time. Each state names the `keyPath` that read its key.
+A **keyed type** is an event type whose definition has a `keyPath`, naming the field that holds the
+**key** of what each event is about, such as `$.entityId`. Its **state** is what each of those
+things is now: one row per key, a copy of the key's latest event, which outlives the events
+themselves.
+
+```js
+async () =>
+  await events.catalogCreate({
+    source: "bank",
+    eventType: "balance.updated",
+    label: "Balance updated",
+    keyPath: "$.entityId",
+  });
+```
+
+Two keys do separate jobs. The key path says which **thing** an event is about, and so which state
+it replaces. The `idempotencyKey` passed to `events.fire` says which **happening** it reports, so
+firing that again stores nothing more.
+
+- **Pages and site Workers** read state from the `event_state` relation.
+- **Agents and workflows** read named keys with `events.stateGet({ source, eventType, keys })`, up
+  to 50 at a time, and a type's every key with `events.stateList`, a page at a time.
 
 State is a **view** of what the type's events said: it follows each event moments after the event is
-stored, and any caller that may fire the type's events, with `events.emit`, changes it. Show things
-from it, and decide from the source that owns the fact, such as whether work is going from its
-workflow run. One run per thing is a keyed run:
+stored, or minutes after a large import, and any caller that may fire the type's events, with
+`events.emit`, changes it. Show things from it, and decide from the source that owns the fact, such
+as whether work is going from its workflow run. One run per thing is a keyed run:
 `/static/skills/building-automations/references/keyed-runs.md`.
 
-## Key paths
+## Keyed types
 
 - **Choose** the field naming the thing an event is about, unique within its type, such as an
   account's or a TODO's id. Give each kind of thing one type, and fire the whole thing with every
@@ -25,10 +41,11 @@ workflow run. One run per thing is a keyed run:
   a site Worker's `fire` throw.
 - **Order:** a key's state takes an event only when it occurred later than the one it holds, so a
   late delivery leaves newer state in place.
-- **Lasting:** a key's state stays until it is deleted, however long its events are kept. A type
-  grows a row per thing, such as one per transaction a feed syncs. Fire a removal as the thing's
-  latest event, such as `{ action: "delete", todo }`, leave those out where the state is read, and
-  delete the states that must go, as Delete state describes.
+- **Lasting:** events are deleted 30 days after they were stored; a key's state stays until it is
+  deleted, so what must last is read from state. A type grows a row per thing, such as one per
+  transaction a feed syncs. Fire a removal as the thing's latest event, such as
+  `{ action: "delete", todo }`, leave those out where the state is read, and delete the states that
+  must go, as Delete state describes.
 - **Built-in types:** Backoffice keys its own events. `pi` events key on `$.agentName`, and pages
   read agents from the `agents` relation; `integrations` connection events key on `$.connectionId`,
   read from `connections`; `sandbox` `instance.ready`, `instance.stopped`, and `instance.failed` key
@@ -39,8 +56,7 @@ workflow run. One run per thing is a keyed run:
 
 Changing a type's key path, or deleting its definition, leaves the state as it is: the states read
 with the old key path stay beside the new ones until you delete them. Their payloads are the copy
-that lasts, as events are deleted 30 days after they were stored, so fill the new state from them
-before deleting them.
+that lasts, so fill the new state from them before deleting them.
 
 1. **Change it** with
    `events.catalogUpdate({ source, eventType, patch: { keyPath: "$.productId" } })`. A package's
@@ -82,12 +98,10 @@ before deleting them.
    };
    ```
 
-   A feed can instead fetch every record again: delete its checkpoints, such as the `store` keys
-   `store.list({ prefix: "bank:entity:" })` returns, then run its route with `router.triggerNow`, as
-   `/static/skills/building-automations/references/syncing-external-data.md` describes. Events from
-   a site or an installed app fire only from it, so their old states stay until each thing changes;
-   meanwhile read only the states with the type's `keyPath`. **Complete when** each thing an old
-   state holds also has a state under the new key path, or the user knows which stay old.
+   Events from a site or an installed app fire only from it, so their old states stay until each
+   thing changes; meanwhile read only the states with the type's `keyPath`. **Complete when** each
+   thing an old state holds also has a state under the new key path, or the user knows which stay
+   old.
 
 3. **Delete the old states,** at most 50 keys per call. After a deleted definition, the type's
    states are all old.

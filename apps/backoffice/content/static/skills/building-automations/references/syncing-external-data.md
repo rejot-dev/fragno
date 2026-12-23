@@ -2,84 +2,135 @@
 
 A **feed** keeps a connected service's data current inside Backoffice as events, so pages, routes,
 and agents read it like any other event. A scheduled route starts one run per occurrence; the run
-fetches, compares each record with its checkpoint, and fires an event for each record that changed.
+fetches what may have changed and fires an event for each thing that **happened**, once.
 
 ## Steps
 
-1. **Define the events.** Name a `source` for the service, such as `bank`, and one event type per
-   kind of record, such as `balance.updated`, `account-transaction.changed`, and
-   `card-transaction.changed`. A kind is what the service's ids are unique within: a bank whose
-   account and card transactions may share an id fires them as two types. Create each with
-   `events.catalogCreate`, giving a payload schema and `keyPath: "$.entityId"`. Every payload
-   carries the record's `entityId`, the service's id, a `version` that counts its changes, and the
-   `record`'s values, including its `kind`. The key path makes the `event_state` relation keep each
-   record's latest event: its current state, which pages read. **Complete when** `events.catalogGet`
-   returns each type with its `keyPath`.
-2. **Save the workflow** in `/workspace/automations/`, one step per stage:
+1. **Define the events.** Name a `source` for the service, and create one **keyed type** per kind of
+   record, a kind being what the service's ids are unique within: a bank whose account and card
+   transactions may share an id has a type for each. Every payload holds the service's id, which the
+   key path names, and the record, which names its `kind`:
 
    ```js
-   import { fetchRecords } from "/workspace/automations/bank-feed.js";
+   async () => {
+     for (const [eventType, label] of [
+       ["balance.updated", "Balance updated"],
+       ["account-transaction.changed", "Account transaction changed"],
+       ["card-transaction.changed", "Card transaction changed"],
+     ]) {
+       await events.catalogCreate({
+         source: "bank",
+         eventType,
+         label,
+         keyPath: "$.entityId",
+         payloadSchema: {
+           type: "object",
+           required: ["entityId", "record"],
+           properties: { entityId: { type: "string" }, record: { type: "object" } },
+         },
+       });
+     }
+   };
+   ```
+
+   Pages then read each record as it is now from event state, which
+   `/static/skills/building-automations/references/event-state.md` describes. **Complete when**
+   `events.catalogGet` returns each type with its `keyPath`.
+
+2. **Save the workflow** in `/workspace/automations/`, with a step per kind of data. Each step
+   fetches and fires, so the run saves only counts:
+
+   ```js
+   import { fetchBalances, fetchTransactions } from "/workspace/automations/bank-feed.js";
 
    // The bank's ids are unique within a kind of record, so each kind has a type of its own.
-   const EVENT_TYPES = {
-     balance: "balance.updated",
+   const TRANSACTION_TYPES = {
      account: "account-transaction.changed",
      card: "card-transaction.changed",
    };
+   const RETRY = { retries: { limit: 3, delay: "30 seconds" } };
 
    export default defineWorkflow({ name: "bank-feed" }, async (event, step) => {
-     const records = await step.do(
-       "fetch",
-       { retries: { limit: 3, delay: "30 seconds", backoff: "exponential" } },
-       fetchRecords,
-     );
-     const changes = await step.do("diff", async () => {
-       const changed = [];
-       for (const { id, record } of records) {
-         const key = `bank:entity:${record.kind}:${id}`;
-         const saved = await store.get({ key });
-         const previous = saved ? JSON.parse(saved.value) : null;
-         const fingerprint = JSON.stringify(record);
-         if (previous?.fingerprint === fingerprint) continue;
-         const version = (previous?.version ?? 0) + 1;
-         const eventType = EVENT_TYPES[record.kind];
-         changed.push({ key, fingerprint, version, eventType, entityId: id, record });
-       }
-       return changed;
-     });
-     for (const change of changes) {
-       await step.do(`fire ${change.key} v${change.version}`, async () => {
-         const { entityId, version, record, eventType } = change;
-         await events.fire({ source: "bank", eventType, payload: { entityId, version, record } });
-         await store.set({
-           key: change.key,
-           value: JSON.stringify({ fingerprint: change.fingerprint, version }),
+     // The first import names its days; scheduled runs look back three weeks.
+     const { days = 21 } = /** @type {{ days?: number }} */ (event.payload);
+
+     await step.do("sync transactions", RETRY, async () => {
+       const transactions = await fetchTransactions({ days });
+       for (const { id, updatedAt, record } of transactions) {
+         await events.fire({
+           source: "bank",
+           eventType: TRANSACTION_TYPES[record.kind],
+           payload: { entityId: id, record },
+           idempotencyKey: `${record.kind}:${id}:${updatedAt}`,
+           occurredAt: new Date(updatedAt).toISOString(),
          });
+       }
+       return { transactions: transactions.length };
+     });
+
+     await step.do("sync balances", RETRY, async () => {
+       const balances = await fetchBalances();
+       // At most 50 keys per call.
+       const { states } = await events.stateGet({
+         source: "bank",
+         eventType: "balance.updated",
+         keys: balances.map(({ id }) => id),
        });
-     }
-     return { records: records.length, fired: changes.length };
+       const last = new Map(
+         states.map(({ key, payload }) => [key, JSON.stringify(payload.record)]),
+       );
+       const changed = balances.filter(({ id, record }) => last.get(id) !== JSON.stringify(record));
+       for (const { id, record } of changed) {
+         await events.fire({
+           source: "bank",
+           eventType: "balance.updated",
+           payload: { entityId: id, record },
+           idempotencyKey: `balance:${id}:${event.instanceId}`,
+         });
+       }
+       return { changed: changed.length };
+     });
    });
    ```
 
-   **Dedupe** lives in the checkpoints: a record fires only when its fingerprint differs from the
-   stored one, and a retried run resumes after its completed steps. A step that fails after its fire
-   can fire one record twice at the same version; the record's state keeps the later of the two,
-   which holds the same values. Fingerprint only the fields the record shows, so a changing
-   timestamp the page never reads fires nothing.
+   **The idempotency key names what happened**, so firing it again, on a retry or the next run,
+   stores nothing more. Choose it by what the record is:
+   - **A record the service versions**, such as a transaction with an update time: its kind, its id,
+     and that version. Its update time is the event's `occurredAt`, so event state holds the newest
+     version in whatever order they arrive.
+   - **Any other record**, such as a balance: its id and the run. Fire it only when it differs from
+     its event state, as the run makes every key new; it may return to an earlier value.
 
-   **Fetch window**: the first run backfills what the page needs, such as this year. Later runs
-   fetch a recent window that overlaps the last one, such as the last 30 days, so status changes on
-   recent records arrive without re-reading the whole history.
+   Build a record from the fields something reads, in one order, so only their changes count.
+
+   **Fetch window**: scheduled runs look back long enough for a record to settle, and under 30 days:
+   an event's idempotency key goes when the event does, so a record fetched after that fires again.
 
    **Complete when** `js.check` reports no diagnostics.
 
-3. **Schedule it** with a `schedule` route, such as `bank-feed-hourly`, whose `start_workflow`
+3. **Import the history** the page needs by starting the workflow once, such as for the last year.
+   Where a history is too long for one step, have the payload and `fetchTransactions` take a range
+   of dates instead, and start a run per range, each with an instance ID naming its range.
+
+   ```js
+   async () =>
+     await workflow.createInstance({
+       path: "/workspace/automations/bank-feed.workflow.js",
+       instanceId: "bank-feed-import",
+       payload: { days: 365 },
+     });
+   ```
+
+   **Complete when** the run is `complete` and `events.stateList` holds each type's records.
+
+4. **Schedule it** with a `schedule` route, such as `bank-feed-hourly`, whose `start_workflow`
    action renders a fresh instance ID per occurrence, such as `bank-feed-${event.id}`, as the
-   skill's schedule example shows. Choose a cadence longer than a run takes. **Complete when**
-   `router.get` returns the route.
-4. **Verify.** Run the route twice with `router.triggerNow`, following the skill's verification
-   step. **Complete when** the first run fires an event per record, the second fires none, and
-   `events.list({ source })` shows the first run's events.
+   skill's schedule example shows. Its grants are `events.read`, `events.emit`, and execute on the
+   service's connection. Choose a cadence longer than a run takes. **Complete when** `router.get`
+   returns the route.
+5. **Verify.** Run the route twice with `router.triggerNow`, following the skill's verification
+   step. **Complete when** `events.list({ ofType: { source, eventType }, limit: 100 })` returns the
+   same events for each type after the second run as after the first.
 
 ## Pages over a feed
 

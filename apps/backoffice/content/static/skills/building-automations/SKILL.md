@@ -19,8 +19,7 @@ reclassifies the event, or forwards it to another scope.
 1. Read the live declarations before editing:
    - "/static/codemode/providers/events.d.ts" for event definitions and stored delivery inspection;
    - "/static/codemode/providers/router.d.ts" for route schemas and actions;
-   - "/static/codemode/workflow-authoring.d.ts" when saving a workflow;
-   - "/static/codemode/providers/store.d.ts" only when durable key/value coordination is needed.
+   - "/static/codemode/workflow-authoring.d.ts" when saving a workflow.
 
    Then inspect the event descriptor and existing artifacts:
 
@@ -76,10 +75,10 @@ reclassifies the event, or forwards it to another scope.
    user has been told exactly what remains missing.
 
 4. Create the required artifacts in dependency order: destination event definitions or saved
-   workflows, then routes. Give a type whose events are about things pages or sites show, such as
-   orders, a site's notes, or records a feed syncs, a `keyPath`, so they read each thing as it is
-   now. Read `/static/skills/building-automations/references/event-state.md` to choose one, and
-   before changing a type's key path or deleting its state.
+   workflows, then routes. Make a type whose events are about things, such as orders, incidents, or
+   records a feed syncs, a **keyed type**, so pages, sites, and later runs read each thing as it is
+   now. Read `/static/skills/building-automations/references/event-state.md` before creating one,
+   changing its key path, or deleting its state.
 
    Save workflow implementations in `/workspace/automations/` with a `.workflow.js` suffix. A saved
    workflow is a module: it imports saved modules, such as integration clients, with static `import`
@@ -87,11 +86,11 @@ reclassifies the event, or forwards it to another scope.
    its imports, read **Changing a saved workflow** in `/static/skills/workflows/SKILL.md` before
    testing or switching its routes.
 
-   Record what a workflow learns as values: its step results, the events it emits, and the values it
-   stores hold numbers as numbers, times as milliseconds since the epoch, and statuses as codes,
-   such as `{ amountCents: -125000, currency: "USD", status: "PROCESSED" }`. Pages and agents that
-   read them choose the labels, colors, and formatting, so the record leaves out display text such
-   as `"-$1,250.00"` or a tone.
+   Record what a workflow learns as values: its step results and the events it emits hold numbers as
+   numbers, times as milliseconds since the epoch, and statuses as codes, such as
+   `{ amountCents: -125000, currency: "USD", status: "PROCESSED" }`. Pages and agents that read them
+   choose the labels, colors, and formatting, so the record leaves out display text such as
+   `"-$1,250.00"` or a tone.
 
    ```js
    async () => {
@@ -179,9 +178,9 @@ reclassifies the event, or forwards it to another scope.
      });
    ```
 
-   A run carries what the next one needs in the automation store. Signal one long-lived run with
-   `send_workflow_event` only when the run itself waits for the occurrence, such as a reminder
-   inside an approval; once that run ends or errors, the signals have nothing to resume.
+   What the next run needs, this one fires as an event, as step 5 describes. Signal one long-lived
+   run with `send_workflow_event` only when the run itself waits for the occurrence, such as a
+   reminder inside an approval; once that run ends or errors, the signals have nothing to resume.
 
    Create event-triggered routes with the `router` provider:
 
@@ -210,13 +209,14 @@ reclassifies the event, or forwards it to another scope.
    For `send_workflow_event`, identify the durable run only by its instance ID. Use
    `{ kind: "instance_id", template }` when the event can render the workflow instance id directly.
    Use `{ kind: "stored_instance_id", keyTemplate }` when a prior run stored the instance id under a
-   rendered store key. **Complete when** every required artifact has been created or updated
-   successfully.
+   rendered key with `store.set`. **Complete when** every required artifact has been created or
+   updated successfully.
 
-5. Use the automation store only for small durable coordination values. Values are strings,
-   structured values use `JSON.stringify`, and keys are stable and namespaced. Store inputs contain
-   domain data only; trusted execution provenance is recorded by the kernel. Categories are ordinary
-   labels. Use `verification` for JSON text that must satisfy a schema.
+5. Keep what outlasts a run in **events**. Fire each thing the work remembers, such as an open
+   incident or the last invoice handled, as an event of a keyed type, and read it back from event
+   state. One event per thing keeps each small: only the thing that changed is saved and synced
+   again. How a workflow last went needs no event, as pages read it from `runs`. **Complete when**
+   every value a later run or a page reads comes from event state, `runs`, or a file.
 
 6. Verify in one `codemode` call: re-read the route with `router.get({ id })` and run
    `integrations.verify({ connectionId })` for each connection it calls. When running the action

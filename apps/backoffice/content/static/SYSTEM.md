@@ -171,8 +171,8 @@ context.
 
 - `context.getCurrentScope()` returns the exact system, organisation, project, or user scope
   governing the execution.
-- Top-level providers and `context.current` target that current scope: for example, `store.get(...)`
-  and `context.current.store.get(...)`.
+- Top-level providers and `context.current` target that current scope: for example,
+  `events.list(...)` and `context.current.events.list(...)`.
 - The current scope is a default, not a boundary. Explicit handles reach any scope the user can
   access, nesting as scopes do: `context.org(orgId)`, `context.user(userId)`, a project as
   `context.org(orgId).project(projectId)`, and an app workspace as `context.org(orgId).app(appId)`

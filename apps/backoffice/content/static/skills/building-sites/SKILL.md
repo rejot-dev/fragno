@@ -188,16 +188,16 @@ examples/starter/
 
 - **Data:** `env.DATA.sql` reads the scope's automation data with the SQL pages read it with: one
   SELECT, which may start with `WITH`, over the relations `PageRelations` declares in
-  `/static/codemode/page-schema.d.ts`, such as `runs`, `events`, `kv_store`, and `agents`. It is a
-  tagged template: each `${value}` binds as a parameter, a list reads as `IN (${list})`, a `Date` as
-  milliseconds since the epoch, and another `sql` query nests as its SQL. Awaiting a query returns
-  its rows as objects by column, with values as SQL holds them: times as milliseconds since the
-  epoch, booleans as 0 or 1, and JSON as text, read with `->>`. Reads follow changes within moments.
-  The data is copied for sites from the site's first build; until that copy is done, a request that
-  reads it gets 503, "unavailable while its data is copied", whatever the Worker does with the
-  error. A query that writes, holds two statements, names an unknown relation, or returns more than
-  10000 rows or 4 MB throws, with a message naming what to fix. Everyone who opens the site sees
-  what the Worker returns, so it returns only what the site is for.
+  `/static/codemode/page-schema.d.ts`, such as `runs`, `events`, `event_state`, and `agents`. It is
+  a tagged template: each `${value}` binds as a parameter, a list reads as `IN (${list})`, a `Date`
+  as milliseconds since the epoch, and another `sql` query nests as its SQL. Awaiting a query
+  returns its rows as objects by column, with values as SQL holds them: times as milliseconds since
+  the epoch, booleans as 0 or 1, and JSON as text, read with `->>`. Reads follow changes within
+  moments. The data is copied for sites from the site's first build; until that copy is done, a
+  request that reads it gets 503, "unavailable while its data is copied", whatever the Worker does
+  with the error. A query that writes, holds two statements, names an unknown relation, or returns
+  more than 10000 rows or 4 MB throws, with a message naming what to fix. Everyone who opens the
+  site sees what the Worker returns, so it returns only what the site is for.
 
   ```js
   export default {
@@ -302,16 +302,14 @@ from the `events` relation, in the order it was fired.
   `firesEvents` reports. When it is false for a site that fires, tell the user firing needs
   `events.emit`.
 - **Items:** give each thing the site keeps an id, such as `crypto.randomUUID()` for a new guestbook
-  note, and fire the whole thing with every change. Before the first fire, create its type with a
-  key path naming the id, which needs `events.manage`:
+  note, and fire the whole thing with every change. Before the first fire, create its **keyed
+  type**, which needs `events.manage`:
   `events.catalogCreate({ source: "site:/workspace/tools/todo.site", eventType: "todos.changed", label: "TODO changed", keyPath: "$.todo.id" })`.
-  `event_state` then holds each item as its latest event, by `key`, with its `payload`, whether
-  items only grow, such as a guestbook's notes, or change, such as TODOs marked done or deleted.
-  Read the site's items from it by `source` and `eventType`, reading the payload with `->>` and
-  leaving out deletions, as below. `fire` throws for an event without the key. To change the key
-  path, follow `/static/skills/building-automations/references/event-state.md`.
+  Read the site's items, whether they only grow or also change, from `event_state` by `source` and
+  `eventType`, reading the payload with `->>` and leaving out deletions, as below. Read
+  `/static/skills/building-automations/references/event-state.md` before changing the key path.
 - **History:** `events` holds what was fired, for activity such as the latest notes or changes per
-  day. Events are history and may be deleted, so items and all-time counts come from `event_state`.
+  day. Events are deleted in time, so items and all-time counts come from `event_state`.
 - **Timing:** a fired event reaches reads within moments, so the page shows a change at once from
   what it sent, then reads again every second until it appears. The source is the site's path: a
   moved site reads none of the events it fired before, and needs its types created again under its
@@ -372,13 +370,30 @@ workflow with `/static/skills/building-automations/SKILL.md`.
   decisions it waits for with `workflow.sendEvent`, as its form would. Complete when the run reached
   its end, and the Worker's progress read shows it. Tell the user about the test request it made.
 
-### Through the store
+### Checked changes
 
-Keep the current state in the store instead when data must be erased for good, such as personal data
-an event and its state would keep; or when a change must be checked against what is there, or call a
-connected service. The event starts a workflow, as Starting workflows describes, that writes one
-`kv_store` key per item, such as `todo/<id>`, with the item as JSON, granted only `store.modify`;
-the Worker reads `kv_store` by key prefix.
+When a change must be checked against what is there, such as booking a free slot, the Worker fires a
+request, such as `booking.requested`, and a **keyed run** decides. Its route's instance ID names
+what is claimed, such as `booking-${event.payload.slotId}`, so the first request starts the run and
+later ones find the slot taken. Read `/static/skills/building-automations/references/keyed-runs.md`.
+
+The run fires what it accepted as an event of its own source, such as `bookings` `booking.changed`,
+keyed on the slot and naming the accepted request's event id; only the site fires the site's source.
+The Worker shows bookings from `event_state` by that source, and tells each viewer whether theirs
+was the one accepted. Event state trails the events, so it shows what was decided and the run
+decides.
+
+The first request holds the slot for good, also while its run has failed, until its failed step is
+retried. Where a slot can open again, keep a count of its releases in the booking, and have the run
+that refuses or cancels one fire it with the count raised. The Worker reads the count from
+`event_state` into each request, and the instance ID names it, such as
+`booking-${event.payload.slotId}-${event.payload.releases}`: a request that read an old count finds
+that run taken.
+
+### Erasing data
+
+Delete an item's state with `events.stateDelete`, which needs `events.manage`, and it is gone from
+the site. Its events are deleted later on their own.
 
 ## Links
 

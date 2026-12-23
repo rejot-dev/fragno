@@ -206,12 +206,11 @@ The title heads the page. Return the root element from the callback; `page.defin
   so intervals without rows show.
 - JSON columns read with `->>`, such as `route.trigger ->> '$.kind'` or
   `event.payload ->> '$.action'`; nest a JSON column in other JSON with `json(...)`.
-- `event_state` holds what things are now: for each event type whose definition has a `keyPath`, one
-  row per `key` with its latest event's `payload`, such as an account's balance or an order's
-  status. `events` holds what happened, for activity and counts over time; events are history and
-  may be deleted, so lists of things, values that must last, and all-time counts come from
-  `event_state`. A type without a `keyPath` has no state;
-  `/static/skills/building-automations/references/event-state.md` describes giving it one.
+- `event_state` holds what things are now: one row per `key` of each **keyed type**, with its latest
+  event's `payload`, such as an account's balance or an order's status. `events` holds what
+  happened, for activity and counts over time; events are deleted in time, so lists of things,
+  values that must last, and all-time counts come from `event_state`. To give a type state, read
+  `/static/skills/building-automations/references/event-state.md`.
 - Components show a bounded number of rows, such as a table's 64, so order and `LIMIT` lists.
 - Keep each query under about a second over the scope's data. The build runs queries on an empty
   database, so a slow query builds and then fails on the page.

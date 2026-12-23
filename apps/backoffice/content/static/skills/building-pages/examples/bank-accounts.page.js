@@ -1,5 +1,5 @@
-// Bank accounts kept current by a feed: each hourly run of the bank-feed workflow emits every
-// record that changed as an event keyed by its entityId, one type per kind of record, as
+// Bank accounts kept current by a feed: each hourly run of the bank-feed workflow fires an event for
+// every record that changed, keyed by its entityId, one type per kind of record, as
 // /static/skills/building-automations/references/syncing-external-data.md describes, and the page
 // shows each record as event_state holds it now. Totals lead, then accounts and transactions; the
 // sync's health and activity sit in the side column. Copy it into /workspace as a <name>.page.js
@@ -158,26 +158,18 @@ export default page.define({ title: "Bank accounts" }, ({ sql, now }) => {
     status: ["active", "paused", "waiting", "complete", "errored", "terminated"],
     detail: "string",
   });
-  // What the feed fired, history rather than state, so it reads events. A record fired twice at
-  // one version shows once.
+  // What the feed fired, history rather than state, so it reads events.
   const activity = sql`
-    WITH e AS (
-      SELECT *,
-        row_number() OVER (
-          PARTITION BY eventType, payload ->> '$.entityId', payload ->> '$.version'
-          ORDER BY occurredAt DESC, id DESC
-        ) AS n
-      FROM events WHERE source = 'bank'
+    WITH fired AS (
+      SELECT *, payload ->> '$.record.status' AS status FROM events WHERE source = 'bank'
     )
     SELECT id,
       coalesce(payload ->> '$.record.description', payload ->> '$.record.name') AS title,
-      CASE
-        WHEN eventType = 'balance.updated' THEN 'Balance updated'
-        WHEN payload ->> '$.version' = 1 THEN 'New transaction'
-        ELSE 'Transaction updated'
-      END AS detail,
+      CASE WHEN eventType = 'balance.updated' THEN 'Balance updated'
+        ELSE upper(substr(status, 1, 1)) || lower(replace(substr(status, 2), '_', ' ')) END
+        AS detail,
       occurredAt AS at
-    FROM e WHERE n = 1
+    FROM fired
     ORDER BY occurredAt DESC, id DESC LIMIT 8
   `.columns({ title: "string", detail: "string", at: "time" });
 
