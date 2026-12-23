@@ -3,17 +3,19 @@ import { createContext, useContext } from "react";
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 
 /**
- * A message waiting in the assistant's composer for the person to edit and send. Opening the drawer
- * again keeps it waiting. `id` tells one draft from the next, so asking the same thing twice fills
- * the composer again.
+ * A message waiting in the assistant's composer for the person to edit and send, or, with no
+ * `text`, a call to write there: either way the drawer focuses and highlights the composer. Opening
+ * the drawer again keeps it waiting. `id` tells one draft from the next, so asking the same thing
+ * twice fills the composer again.
  */
-export type AgentDraft = { id: number; text: string };
+export type AgentDraft = { id: number; text: string | null };
 
 /**
- * A draft for a composer to fill once. The composer reports it filled, so a conversation that
- * mounts again, such as once the assistant starts, does not put it back.
+ * A draft for a composer to fill once; with no `text` it keeps what the composer holds. The
+ * composer reports it filled, so a conversation that mounts again, such as once the assistant
+ * starts, does not put it back.
  */
-export type ComposerDraft = { text: string; onFilled: () => void };
+export type ComposerDraft = { text: string | null; onFilled: () => void };
 
 /**
  * Opens the assistant in the agent drawer with `text` in its composer, unsent. `scope` is where the

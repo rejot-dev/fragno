@@ -5,3 +5,8 @@
 @import "../src/components.css";
 
 @source "./preview.tsx";
+
+/* The toolbar's Christmas hat switch (preview.tsx) takes the hat off every agent face. */
+[data-christmas-hat="hidden"] .bo-agent-face-hat {
+  display: none;
+}

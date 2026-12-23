@@ -111,6 +111,7 @@ export function SampleConversation() {
         <p>Which invoices are still unpaid? Draft reminders for them.</p>
       </ChatUserMessage>
       <ChatAssistantMessage
+        tint={null}
         running={false}
         author={{ name: "Assistant", time: SAMPLE_TIME }}
         footer={

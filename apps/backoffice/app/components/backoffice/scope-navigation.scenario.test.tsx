@@ -101,6 +101,7 @@ function NavigationScenario({ navigation }: { navigation: Navigation }) {
         <BackofficePhoneTabBar
           sections={sections}
           agentBeside={false}
+          assistant={null}
           agentDrawerOpen={false}
           onAgentDrawerToggle={() => undefined}
           onAgentDrawerReach={() => undefined}
@@ -244,30 +245,46 @@ describe("scope navigation scenarios", () => {
     "%s navigation returns to where each section was left, per scope",
     async (navigation) => {
       const router = await renderNavigation("/backoffice/dashboard/user/ada", navigation);
-      const tab = (name: string) =>
-        within(screen.getByRole("navigation", { name: "Leyway" })).getByRole("link", { name });
+      // Phones list every section in the menu that More opens.
+      const link = async (name: string) => {
+        if (navigation === "desktop") {
+          return within(screen.getByRole("navigation", { name: "Leyway" })).getByRole("link", {
+            name,
+          });
+        }
+        if (screen.queryByRole("dialog", { name: "Menu" }) === null) {
+          fireEvent.click(screen.getByRole("button", { name: "More" }));
+        }
+        return within(await screen.findByRole("dialog", { name: "Menu" })).getByRole("link", {
+          name,
+        });
+      };
       const follow = async (name: string) => {
+        const target = await link(name);
         await act(async () => {
-          fireEvent.click(tab(name));
+          fireEvent.click(target);
         });
       };
       const pathname = () => router.state.location.pathname;
 
       await act(() => router.navigate("/backoffice/dashboard/user/ada/activity"));
-      await follow("Files");
+      await follow("Resources");
       assert(pathname() === "/backoffice/files/user/ada");
-      await act(() => router.navigate("/backoffice/files/user/ada?path=uploads"));
+      await act(() => router.navigate("/backoffice/computers/user/ada/sandboxes/box"));
 
       await follow("Dashboard");
       assert(pathname() === "/backoffice/dashboard/user/ada/activity");
-      assert(tab("Files").getAttribute("href") === "/backoffice/files/user/ada?path=uploads");
+      assert(
+        (await link("Resources")).getAttribute("href") ===
+          "/backoffice/computers/user/ada/sandboxes/box",
+      );
 
       // The current section's link starts it over.
       await follow("Dashboard");
       assert(pathname() === "/backoffice/dashboard/user/ada");
 
       await act(() => router.navigate("/backoffice/files/org/agency"));
-      assert(tab("Dashboard").getAttribute("href") === "/backoffice/dashboard/org/agency");
+      assert((await link("Dashboard")).getAttribute("href") === "/backoffice/dashboard/org/agency");
     },
   );
 
@@ -298,9 +315,7 @@ describe("scope navigation scenarios", () => {
     const personalProject = backofficeRouteScopePath(personalScopes("ada")[2]!);
     for (const scopePath of ["org/agency", personalProject]) {
       await act(() => router.navigate(`/backoffice/files/${scopePath}`));
-      await screen.findByRole("link", { name: "Connect" });
-      const link = personalLink();
-      assert(link);
+      const link = await screen.findByRole("link", { name: "Switch to your personal workspace" });
       await act(async () => {
         fireEvent.click(link);
       });
@@ -328,27 +343,5 @@ describe("scope navigation scenarios", () => {
       expect.stringContaining("Agency members"),
       "Sign out",
     ]);
-  });
-
-  test("the top bar's Connect opens the wizard of whichever scope is selected", async () => {
-    const router = await renderNavigation("/backoffice/dashboard/user/ada", "top-bar");
-    await screen.findByRole("link", { name: "Connect" });
-
-    const scopePaths = [
-      ...personalScopes("ada").map(backofficeRouteScopePath),
-      "org/agency",
-      "project/org:agency:sales",
-    ];
-    for (const scopePath of scopePaths) {
-      await act(() => router.navigate(`/backoffice/dashboard/${scopePath}`));
-      fireEvent.click(await screen.findByRole("link", { name: "Connect" }));
-      await waitFor(() => {
-        expect(router.state.location.pathname).toBe(
-          `/backoffice/integrations/${scopePath}/connect`,
-        );
-      });
-      const connect = await screen.findByRole("link", { name: "Connect" });
-      assert(connect.getAttribute("aria-current") === "page");
-    }
   });
 });

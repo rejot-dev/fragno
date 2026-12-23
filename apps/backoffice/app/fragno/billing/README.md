@@ -108,8 +108,8 @@ turns to it.
 
 Reads follow the tree, one node at a time, and read only a node's rows and its children's: a scope's
 node lists its files, without reading their runs; a file's node on `steps` its steps this month; a
-run's node its steps. A scope's Workflows tab shows each file's monthly cost, each step's this month
-as a column of the workflow's steps, and a run's cost by step
+run's node its steps. A scope's Workflows page shows each file's monthly cost, each step's this
+month as a column of the workflow's steps, and a run's cost by step
 (`dashboard/workflow-costs.server.ts`). A file past the 200 costliest has no cost shown rather than
 none, and the tab says "recorded", as usage from before the labels is in no file's cost. Nothing
 reads a file's own node on `workflow`, which would rank every run of the month

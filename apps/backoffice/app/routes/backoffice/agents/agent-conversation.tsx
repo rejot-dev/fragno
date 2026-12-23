@@ -49,6 +49,7 @@ import type {
   PiAvailableModel,
 } from "@/fragno/pi/agent/pi-agent-contract";
 import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentTint } from "@/fragno/pi/agent/pi-agent-tint";
 
 import { agentAttachmentTarget, useAgentAttachments } from "./agent-attachments";
 import type { action as compactionsAction } from "./agent-compactions";
@@ -504,8 +505,9 @@ function AgentConversationThread({
     () => ({
       ...backofficeChatExtensions,
       agentLabel: piAgentDisplayName(agent.agentName, personalScope),
+      agentTint: piAgentTint(agent.agentName, resolvedScope, personalScope),
     }),
-    [agent.agentName, personalScope],
+    [agent.agentName, resolvedScope, personalScope],
   );
   const queue = useMemo<ExternalThreadQueueAdapter>(
     () => ({
@@ -553,7 +555,9 @@ function AgentConversationThread({
     if (draft === null) {
       return;
     }
-    runtime.thread.composer.setText(draft.text);
+    if (draft.text !== null) {
+      runtime.thread.composer.setText(draft.text);
+    }
     draft.onFilled();
   }, [draft, runtime]);
 
@@ -664,7 +668,7 @@ function AgentConversationThread({
         onRetryHistory={history.retry ?? subagents.failure?.retry ?? null}
         start={
           isPiAssistant(agent)
-            ? assistantStartIntro(agent.agentName, agent.description, personalScope)
+            ? assistantStartIntro(agent.agentName, agent.description, resolvedScope, personalScope)
             : null
         }
       />

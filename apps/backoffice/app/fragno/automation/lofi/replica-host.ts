@@ -6,12 +6,12 @@ import {
   readEventTraceSummaries,
 } from "@/routes/backoffice/dashboard/event-traces-replica";
 import { readDashboardOverview } from "@/routes/backoffice/dashboard/overview-replica";
+import { readWebhookDeliveries } from "@/routes/backoffice/integrations/integrations-replica";
 import {
   readWorkflowList,
   readWorkflowRunScript,
   readWorkflowScriptRuns,
-} from "@/routes/backoffice/dashboard/workflows-replica";
-import { readWebhookDeliveries } from "@/routes/backoffice/integrations/integrations-replica";
+} from "@/routes/backoffice/workflows/workflows-replica";
 
 import { AUTOMATION_PAGE_VIEWS_SQL } from "./page-relations";
 import {

@@ -11,18 +11,22 @@ import {
   SelectorMenuGroup,
   SelectorMenuOption,
   SelectorMenuPopup,
-  type SelectorMenuTile,
+  type SelectorMenuLead,
 } from "../controls/selector-menu";
-import { Icon, type IconName } from "../icon";
+import { Icon } from "../icon";
 import {
   browserTabClassName,
   browserTabMenuClassName,
   browserTabOpenClassName,
 } from "./browser-tabs";
+import { NavigationGlyph, type NavigationIconName } from "./navigation-item";
 import { visibleOverflowTabCount } from "./tab-header-layout";
 
-/** A place above the current page, which its crumb links back to. */
-export type TabHeaderPlace = { label: string; to: string };
+/**
+ * A place above the current page, which its crumb links back to. Its icon is the one its tab
+ * shows, so the tab keeps its look as it moves off into the crumb.
+ */
+export type TabHeaderPlace = { label: string; to: string; icon: NavigationIconName | null };
 
 /** A page beside the current one, which the current tab's menu switches to. */
 export type TabHeaderSibling = {
@@ -30,7 +34,7 @@ export type TabHeaderSibling = {
   label: string;
   to: string;
   /** Its tile, as the project selector's options show one; null for none. */
-  tile: SelectorMenuTile | null;
+  tile: SelectorMenuLead | null;
   description: string | null;
   current: boolean;
 };
@@ -45,8 +49,11 @@ export type TabHeaderSibling = {
 export type TabHeaderItem = {
   id: string;
   label: string;
-  /** Shown before the label; null for none. */
-  icon: IconName | null;
+  /**
+   * Shown before the label: an icon, such as the sidebar shows for the tab's section, or a face
+   * (AgentFace at its option size); null for none.
+   */
+  icon: NavigationIconName | { face: ReactNode } | null;
   groupId?: string;
   disabled?: boolean;
   active?: boolean;
@@ -186,6 +193,7 @@ export function BackofficeTabHeader({
                     )}
                   >
                     {index === 0 ? null : <NestedMark />}
+                    {place.icon === null ? null : <TabGlyph icon={place.icon} />}
                     <span className="truncate">{place.label}</span>
                   </Link>
                 </li>
@@ -241,11 +249,26 @@ function MenuChevron() {
   );
 }
 
+// Softer than the label beside it, so the name stays what reads first.
+function TabGlyph({ icon }: { icon: NavigationIconName }) {
+  return (
+    <NavigationGlyph
+      icon={icon}
+      className="size-4 shrink-0 text-[var(--bo-muted-2)]"
+      strokeWidth={2}
+    />
+  );
+}
+
 function TabLabel({ tab, nested }: { tab: TabHeaderItem; nested: boolean }) {
   return (
     <>
       {nested ? <NestedMark /> : null}
-      {tab.icon === null ? null : <Icon name={tab.icon} className="size-4 shrink-0" />}
+      {tab.icon === null ? null : typeof tab.icon === "string" ? (
+        <TabGlyph icon={tab.icon} />
+      ) : (
+        tab.icon.face
+      )}
       <span className="truncate">{tab.label}</span>
       {"siblings" in tab && tab.siblings !== null ? <MenuChevron /> : null}
     </>

@@ -1,7 +1,4 @@
 import { backofficeScopeProjectOwner } from "@leyway/api/v0/shared/scope";
-import { AgentFace } from "@leyway/design-system/brand/agent-face";
-import { BarButtonLink } from "@leyway/design-system/controls/bar-button";
-import { useLocation } from "react-router";
 
 import {
   type BackofficeNamedProject,
@@ -11,10 +8,10 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import type { AdministeredMember, BackofficeMeData, Organization } from "@/fragno/auth/contracts";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
-import { integrationsConnectPath } from "@/routes/backoffice/integrations/connection-paths";
 
-import { AGENT_DRAWER_ID } from "./agent-drawer";
+import { AGENT_DRAWER_ID, type AgentDrawerAssistant } from "./agent-drawer";
 import { BackofficeAppearanceMenu } from "./appearance-menu";
+import { DrawerAssistantFace } from "./drawer-assistant-face";
 import { BackofficeNavigationProgress } from "./navigation-progress";
 import { BackofficePresenceIndicator } from "./presence-indicator";
 import { StreamedBackofficeProjectMenu } from "./project-menu";
@@ -36,34 +33,14 @@ type BackofficeTopBarProps = {
   coveredByAgent: boolean;
   /** The agent drawer's toggle; null where the bar has none. */
   agentDrawer: {
+    /** Whose assistant the drawer holds, for the toggle's face; null where the page has none. */
+    assistant: AgentDrawerAssistant | null;
     open: boolean;
     onToggle: () => void;
     /** Called as the user reaches for the toggle, which starts loading the conversation. */
     onReach: () => void;
   } | null;
 };
-
-// The Connect wizard opens from every page of a scope, so connecting a source is always one click
-// away. On the wizard it stays as the current place, and leads back to choosing a source.
-function ConnectButton({
-  scope,
-}: {
-  scope: BackofficeResolvedScope<Organization, BackofficeNamedProject>;
-}) {
-  const location = useLocation();
-  const to = integrationsConnectPath(scope);
-  const current = location.pathname === to;
-  return (
-    <BarButtonLink
-      side="end"
-      icon="plus"
-      label="Connect"
-      text={{ value: "Connect", shown: "wide" }}
-      to={to}
-      current={current}
-    />
-  );
-}
 
 export function BackofficeTopBar({
   me,
@@ -122,7 +99,6 @@ export function BackofficeTopBar({
               scopeProbe={scopeProbe}
               presentation="bar"
             />
-            {resolvedScope ? <ConnectButton scope={resolvedScope} /> : null}
             {me?.activeOrganizationId ? (
               // Keyed so switching organizations drops the previous organization's members.
               <BackofficePresenceIndicator key={me.activeOrganizationId} />
@@ -145,7 +121,7 @@ export function BackofficeTopBar({
               onFocus={agentDrawer.onReach}
               className={`flex w-16 shrink-0 cursor-pointer items-center justify-center border-l border-[color:var(--bo-border)] transition-[background-color,color] duration-150 ease-out outline-none ${agentDrawer.open ? "bg-[color:var(--bo-sidebar-bg)]" : "hover:bg-[var(--bo-panel-2)]"}`}
             >
-              <AgentFace size="bar" motion="lively" />
+              <DrawerAssistantFace assistant={agentDrawer.assistant} />
             </button>
           ) : null}
         </div>

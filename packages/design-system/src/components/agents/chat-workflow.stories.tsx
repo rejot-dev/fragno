@@ -470,6 +470,7 @@ export function InConversation() {
               <p>Chase the unpaid invoices. Let me check the Acme one before it goes out.</p>
             </ChatUserMessage>
             <ChatAssistantMessage
+              tint={null}
               running={false}
               author={{ name: "Assistant", time: SAMPLE_TIME }}
               footer={null}
@@ -531,6 +532,7 @@ export function InConversation() {
               <p>While that runs: how much is outstanding in total?</p>
             </ChatUserMessage>
             <ChatAssistantMessage
+              tint={null}
               running={false}
               author={{ name: "Assistant", time: minutesAfterStart(2) }}
               footer={null}
@@ -558,6 +560,7 @@ export function InConversation() {
             ) : null}
             {reached(run, "answered") && !stopped ? (
               <ChatAssistantMessage
+                tint={null}
                 running={false}
                 author={{ name: "Assistant", time: minutesAfterStart(5) }}
                 footer={null}

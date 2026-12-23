@@ -101,10 +101,12 @@ function BooksToolCall({ call }: { call: ChatToolCall }) {
  */
 function useBooksChatExtensions(
   base: string,
-): Partial<ChatExtensions> & Pick<ChatExtensions, "agentLabel"> {
+): Partial<ChatExtensions> & Pick<ChatExtensions, "agentLabel" | "agentTint"> {
   return useMemo(
     () => ({
       agentLabel: "Assistant",
+      // The books' assistant is the app's, not a person's, so it keeps the agent's square face.
+      agentTint: null,
       toolCalls: {
         Step: BooksToolCall,
         headline: (call) =>

@@ -218,7 +218,7 @@ export function CurrentPage() {
 export function PageBelowAnother() {
   return (
     <BackofficeTabHeader
-      trail={[{ label: "Agents", to: "#agents" }]}
+      trail={[{ label: "Agents", to: "#agents", icon: "agents" }]}
       items={[{ id: "bookkeeper", label: "Bookkeeper", icon: null, siblings: null }]}
       ariaLabel="Breadcrumb"
       trailing={null}
@@ -230,7 +230,7 @@ export function PageBelowAnother() {
 export function PageBelowAnotherWithSiblings() {
   return (
     <BackofficeTabHeader
-      trail={[{ label: "Agents", to: "#agents" }]}
+      trail={[{ label: "Agents", to: "#agents", icon: "agents" }]}
       items={[
         {
           id: "bookkeeper",
@@ -260,8 +260,8 @@ export function DeepTrail() {
   return (
     <BackofficeTabHeader
       trail={[
-        { label: "Computers", to: "#computers" },
-        { label: "Sandboxes", to: "#sandboxes" },
+        { label: "Computers", to: "#computers", icon: "monitor" },
+        { label: "Sandboxes", to: "#sandboxes", icon: null },
       ]}
       items={[{ id: "sandbox-7f3a2c", label: "sandbox-7f3a2c", icon: null, siblings: null }]}
       ariaLabel="Breadcrumb"
@@ -285,7 +285,7 @@ export function OpeningAndReturning() {
   return onSubpage ? (
     <BackofficeTabHeader
       key="subpage"
-      trail={[{ label: "Agents", to: "#agents" }]}
+      trail={[{ label: "Agents", to: "#agents", icon: "agents" }]}
       items={[{ id: "bookkeeper", label: "Bookkeeper", icon: null, siblings: null }]}
       ariaLabel="Breadcrumb"
       trailing={null}
@@ -307,14 +307,14 @@ const DEEP_STEPS = [
   { key: "computers", trail: [], label: "Computers" },
   {
     key: "sandboxes",
-    trail: [{ label: "Computers", to: "#computers" }],
+    trail: [{ label: "Computers", to: "#computers", icon: "monitor" }],
     label: "Sandboxes",
   },
   {
     key: "sandbox",
     trail: [
-      { label: "Computers", to: "#computers" },
-      { label: "Sandboxes", to: "#sandboxes" },
+      { label: "Computers", to: "#computers", icon: "monitor" },
+      { label: "Sandboxes", to: "#sandboxes", icon: null },
     ],
     label: "sandbox-7f3a2c",
   },

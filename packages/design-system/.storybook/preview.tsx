@@ -10,6 +10,8 @@ import { isLocale, LOCALE_NAMES, LOCALES, LocaleProvider } from "../src/componen
 type BackofficeTheme = "light" | "dark";
 /** Whether animations run: as the system prefers, or as if chosen in the appearance menu. */
 type BackofficeMotion = "system" | "on" | "off";
+/** Whether agent faces wear the Christmas hat: as the calendar says, or never. */
+type BackofficeChristmasHat = "season" | "hidden";
 /** How a story sits in the frame: inset like a component on a canvas, or edge to edge like a page. */
 type BackofficeFrameKind = "component" | "page";
 
@@ -21,11 +23,13 @@ type BackofficeFrameKind = "component" | "page";
 function BackofficeFrame({
   theme,
   motion,
+  christmasHat,
   kind,
   children,
 }: {
   theme: BackofficeTheme;
   motion: BackofficeMotion;
+  christmasHat: BackofficeChristmasHat;
   kind: BackofficeFrameKind;
   children: ReactNode;
 }) {
@@ -49,6 +53,7 @@ function BackofficeFrame({
     <MemoryRouter>
       <div
         data-backoffice-root
+        data-christmas-hat={christmasHat}
         className={`min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)] ${kind === "page" ? "" : "p-space-200"}`}
       >
         {children}
@@ -84,6 +89,19 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    christmasHat: {
+      description:
+        "Whether agent faces wear the Christmas hat; outside the season they never do, whatever this says",
+      toolbar: {
+        title: "Christmas hat",
+        icon: "star",
+        items: [
+          { value: "season", title: "Hat: as the calendar says" },
+          { value: "hidden", title: "Hat: hidden" },
+        ],
+        dynamicTitle: true,
+      },
+    },
     locale: {
       description: "The language public pages' components write in",
       toolbar: {
@@ -94,7 +112,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { theme: "light", motion: "system", locale: "en" },
+  initialGlobals: { theme: "light", motion: "system", christmasHat: "season", locale: "en" },
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story, context) => (
@@ -105,6 +123,7 @@ const preview: Preview = {
             ? context.globals.motion
             : "system"
         }
+        christmasHat={context.globals.christmasHat === "hidden" ? "hidden" : "season"}
         kind={context.parameters.frame === "page" ? "page" : "component"}
       >
         <LocaleProvider

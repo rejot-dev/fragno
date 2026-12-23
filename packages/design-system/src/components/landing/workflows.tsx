@@ -12,7 +12,7 @@ import {
   ChatComposerModel,
   ChatComposerToolbar,
 } from "../agents/chat-composer";
-import { AgentFace } from "../brand/agent-face";
+import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
 import { prefersReducedMotion } from "../controls/appearance-preferences";
 import { type Locale, useLocale } from "../i18n/locale";
 import { Icon, type IconName } from "../icon";
@@ -543,7 +543,11 @@ function Timeline({
 
       <Moment number={2} title={labels.moments[1]} moment={moment} last={false}>
         <div className="flex items-center gap-space-100">
-          <AgentFace size="message" motion={moment === 1 && !built ? "thinking" : "lively"} />
+          <AssistantFace
+            tint={DEFAULT_ASSISTANT_TINT}
+            size="message"
+            motion={moment === 1 && !built ? "thinking" : "lively"}
+          />
           {/* The assistant builds every workflow; the app's own name for it, English like the app. */}
           <span className="text-sm font-semibold">Assistant</span>
           <span className="truncate font-mono text-[11px] text-(--bo-muted-2)">

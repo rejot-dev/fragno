@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 
 import { prefersReducedMotion } from "../controls/appearance-preferences";
+import { assistantTintColors, DEFAULT_ASSISTANT_TINT } from "./assistant-face";
 import { FoldedHat, isChristmas } from "./christmas";
 
 // How near the pointer must come before the eyes follow it, in pixels, and how far they move, as a
@@ -10,8 +11,18 @@ const LOOK_REACH = 0.09;
 
 // The top bar's face matches the workspace tile; a message's sits beside its author's name; the
 // landing hero's peeled corner shows a larger one, and the LinkedIn banner's chat input a larger one
-// still. The docs introduce the assistant beside its text with the largest.
-const SIZES = { bar: "28px", message: "20px", peel: "40px", banner: "44px", docs: "64px" } as const;
+// still. The docs introduce the assistant beside its text with the largest. A menu option's or a
+// tab's is as small as the workspace tile an option shows.
+// Each size's eyes, as a share of the size they are drawn at: at the smallest sizes eyes in
+// proportion read as too big for the face, so they are slightly smaller there.
+const SIZES = {
+  option: { size: "16px", eyes: 0.85 },
+  bar: { size: "28px", eyes: 0.85 },
+  message: { size: "20px", eyes: 0.85 },
+  peel: { size: "40px", eyes: 1 },
+  banner: { size: "44px", eyes: 1 },
+  docs: { size: "64px", eyes: 1 },
+} as const;
 
 /**
  * How the face moves (components.css). A lively face swirls, blinks, smiles in a hovered control
@@ -32,12 +43,14 @@ let pointer = { x: 0, y: 0 };
 let frame = 0;
 
 /**
- * The agent's face: a rounded square of the Leyway mark's pink and violet, with two white
- * eyes, moving as `motion` says, and a Christmas hat at Christmas. Decorative: the control or name
- * beside it says who it is.
+ * The agent's face: a rounded square swirling in the violet the website's assistant wears
+ * (DEFAULT_ASSISTANT_TINT), with two white eyes, moving as `motion` says. At Christmas it carries a hat, which only a person's assistant
+ * (AssistantFace) shows. Decorative: the control or name beside it says who it is.
  */
 export function AgentFace({ size, motion }: { size: keyof typeof SIZES; motion: AgentFaceMotion }) {
   const faceRef = useRef<HTMLSpanElement>(null);
+  // Read at render: this module and assistant-face.tsx import each other.
+  const agentColors = assistantTintColors(DEFAULT_ASSISTANT_TINT);
 
   useEffect(() => {
     const face = faceRef.current;
@@ -73,7 +86,15 @@ export function AgentFace({ size, motion }: { size: keyof typeof SIZES; motion: 
       aria-hidden="true"
       className="bo-agent-face"
       data-motion={motion}
-      style={{ "--bo-agent-face-size": SIZES[size] } as CSSProperties}
+      style={
+        {
+          "--bo-agent-face-size": SIZES[size].size,
+          "--bo-agent-face-eyes": SIZES[size].eyes,
+          // An assistant's own colors, set around it (AssistantFace), take the place of these.
+          "--bo-agent-face-primary": agentColors.primary,
+          "--bo-agent-face-variant": agentColors.variant,
+        } as CSSProperties
+      }
     >
       <span className="bo-agent-face-skin" />
       <span className="bo-agent-face-eye bo-agent-face-eye-left" />

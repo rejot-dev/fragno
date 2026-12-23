@@ -1,8 +1,10 @@
 import type { SessionThreadStart } from "@fragno-private/backoffice-chat/thread/session-thread";
-import { AgentMonogram } from "@leyway/design-system/agents/agent-monogram";
 import { AgentFace } from "@leyway/design-system/brand/agent-face";
+import { AssistantFace } from "@leyway/design-system/brand/assistant-face";
 
+import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
+import { piAgentTint } from "@/fragno/pi/agent/pi-agent-tint";
 
 // Only the assistant starts a conversation, so its suggestions are what Leyway is for.
 const ASSISTANT_SUGGESTIONS = [
@@ -13,19 +15,22 @@ const ASSISTANT_SUGGESTIONS = [
 
 /**
  * How the assistant introduces itself before its first turn and once its context is cleared. In
- * the person's own scope it is their assistant, with the face; elsewhere it is the scope's agent.
+ * the person's own scope it is their assistant, with its round face; elsewhere it is the scope's
+ * agent, with the agents' square one.
  */
 export function assistantStartIntro(
   agentName: string,
   description: string,
+  resolvedScope: BackofficeResolvedScope,
   personalScope: boolean,
 ): SessionThreadStart {
   const displayName = piAgentDisplayName(agentName, personalScope);
+  const tint = piAgentTint(agentName, resolvedScope, personalScope);
   return {
-    mark: personalScope ? (
-      <AgentFace size="peel" motion="lively" />
+    mark: tint ? (
+      <AssistantFace tint={tint} size="peel" motion="lively" />
     ) : (
-      <AgentMonogram agentName={agentName} displayName={displayName} size="header" />
+      <AgentFace size="peel" motion="lively" />
     ),
     title: displayName,
     description,

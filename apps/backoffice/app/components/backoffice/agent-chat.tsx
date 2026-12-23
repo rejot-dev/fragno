@@ -29,7 +29,7 @@ import { PageScopeContext, type PageScope } from "./page-scope";
  */
 export function AgentDrawerScope({
   open,
-  assistant: { personalScope, agentPath, resolveScope, sitesDomain },
+  assistant,
   screen,
   draft,
   pageScope,
@@ -46,6 +46,7 @@ export function AgentDrawerScope({
   workGivenAt: number | null;
   onClose: () => void;
 }) {
+  const { personalScope, agentPath, resolveScope, sitesDomain } = assistant;
   const { state, reload } = useAgentChatData(agentPath, open, workGivenAt);
   // The page describes only its own scope's replica, so the drawer asks for the personal scope's.
   const [automationReplicaSource] = useState(() =>
@@ -73,7 +74,13 @@ export function AgentDrawerScope({
           state={state}
           reload={reload}
           // Narrow phones have only the full screen to give it.
-          header={<AgentDrawerHeader fullWidth={screen !== "narrow-phone"} onClose={onClose} />}
+          header={
+            <AgentDrawerHeader
+              assistant={assistant}
+              fullWidth={screen !== "narrow-phone"}
+              onClose={onClose}
+            />
+          }
           agentPath={agentPath}
           resolvedScope={personalScope}
           personalScope

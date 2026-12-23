@@ -86,13 +86,15 @@ export function AgentStartComposer({
   const started = fetcher.data?.ok === true;
   const displayName = piAgentDisplayName(agentName, personalScope);
   // Only the assistant starts here (see `AgentChat`).
-  const intro = assistantStartIntro(agentName, description, personalScope);
+  const intro = assistantStartIntro(agentName, description, resolvedScope, personalScope);
 
   useEffect(() => {
     if (draft === null) {
       return;
     }
-    setDraftPrompt(draft.text);
+    if (draft.text !== null) {
+      setDraftPrompt(draft.text);
+    }
     draft.onFilled();
   }, [draft]);
 

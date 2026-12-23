@@ -14,7 +14,7 @@ import type {
   WorkflowRunStep,
 } from "../automations/script-view/workflow-run-presentation";
 import { useWorkflowRunTimeline } from "../automations/script-view/workflow-run-timeline-presentation";
-import { dashboardWorkflowStepCostsPath } from "./path";
+import { workflowStepCostsPath } from "./path";
 import { stepCost, useWorkflowStepCosts, WorkflowStepCostsPanel } from "./workflow-step-costs-view";
 
 /**
@@ -48,7 +48,7 @@ export function WorkflowRunDetail({
   selectedStepRecordId: string | null;
   onSelectStepRecord: (stepRecordId: string | null) => void;
   presentation: WorkflowRunDetailPresentation;
-  /** The scope whose Workflows tab reads what the run's steps cost. */
+  /** The scope whose Workflows page reads what the run's steps cost. */
   costsIn: BackofficeRouteScope;
 }) {
   const run = useWorkflowRunTimeline({ replica, reference });
@@ -62,7 +62,7 @@ export function WorkflowRunDetail({
   const costs = useWorkflowStepCosts(
     program === null || run.instance === null || startedIn === null
       ? null
-      : dashboardWorkflowStepCostsPath(costsIn, program.filename, {
+      : workflowStepCostsPath(costsIn, program.filename, {
           instanceId: run.instance.instanceId,
           runGeneration: run.instance.runGeneration,
           startedIn,

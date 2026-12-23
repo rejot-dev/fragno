@@ -1,5 +1,6 @@
 import {
   SelectorMenuButton,
+  SelectorMenuFooter,
   SelectorMenuGroup,
   SelectorMenuLink,
   SelectorMenuNote,
@@ -27,7 +28,10 @@ export type ScopeMenuItemsGroup = {
   more: { to: string; label: string } | null;
 };
 
-/** The scope menu's groups, closed by signing out, which leaves every scope. */
+/**
+ * The scope menu's groups, closed by signing out, which leaves every scope: always in view at the
+ * menu's foot, however many scopes scroll above it.
+ */
 export function ScopeMenuItems({
   groups,
   signOut,
@@ -64,7 +68,7 @@ export function ScopeMenuItems({
           ) : null}
         </SelectorMenuGroup>
       ))}
-      <SelectorMenuGroup label={null}>
+      <SelectorMenuFooter>
         <SelectorMenuButton icon="log-out" disabled={signOut.signingOut} onClick={signOut.onClick}>
           {signOut.signingOut ? "Signing out…" : "Sign out"}
         </SelectorMenuButton>
@@ -73,7 +77,7 @@ export function ScopeMenuItems({
             {signOut.error instanceof Error ? signOut.error.message : "Unable to sign out."}
           </SelectorMenuNote>
         ) : null}
-      </SelectorMenuGroup>
+      </SelectorMenuFooter>
     </>
   );
 }

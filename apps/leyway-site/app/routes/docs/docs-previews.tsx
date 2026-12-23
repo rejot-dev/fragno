@@ -23,6 +23,7 @@ import {
   appPreviewOrganizationTopBar,
 } from "@leyway/design-system/app-preview/app-preview-shell";
 import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
+import { DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";
 import asanaUrl from "@leyway/design-system/connection-icons/asana.svg?url";
 import notionUrl from "@leyway/design-system/connection-icons/notion.svg?url";
 import stripeUrl from "@leyway/design-system/connection-icons/stripe.svg?url";
@@ -1324,6 +1325,7 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
             )}
             {scene.workflow === "answered" ? (
               <ChatAssistantMessage
+                tint={DEFAULT_ASSISTANT_TINT}
                 running={false}
                 author={{ name: "Assistant", time: null }}
                 footer={null}

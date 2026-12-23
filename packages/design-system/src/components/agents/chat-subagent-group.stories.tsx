@@ -332,6 +332,7 @@ export function InTurn() {
               <p>I uploaded this month's receipts. Propose an entry for each.</p>
             </ChatUserMessage>
             <ChatAssistantMessage
+              tint={null}
               running={false}
               author={{ name: "Bookkeeper", time: SAMPLE_TIME }}
               footer={null}
@@ -385,6 +386,7 @@ export function StartedElsewhere() {
               <p>Which invoices are still unpaid?</p>
             </ChatUserMessage>
             <ChatAssistantMessage
+              tint={null}
               running={false}
               author={{ name: "Bookkeeper", time: SAMPLE_TIME }}
               footer={null}

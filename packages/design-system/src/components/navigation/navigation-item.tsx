@@ -1,21 +1,26 @@
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
+import { AgentsIcon } from "../brand/agents-icon";
+import { IntegrationsIcon } from "../brand/integrations-icon";
 import { Icon, type IconName } from "../icon";
+
+/** A Feather icon, or one Leyway draws for itself, such as Agents' two faces. */
+export type NavigationIconName = IconName | "agents" | "integrations";
 
 // Resolved by the consumer: which destinations exist, where they point, and which one is current
 // are routing concerns, so navigation items only render them.
 export type NavigationItem = {
   label: string;
   to: string;
-  icon: IconName;
+  icon: NavigationIconName;
   active: boolean;
 };
 
 /** Something the sidebar opens rather than a place it goes to, such as a dialog to send feedback. */
 export type NavigationAction = {
   label: string;
-  icon: IconName;
+  icon: NavigationIconName;
   onClick: () => void;
 };
 
@@ -40,14 +45,14 @@ function SidebarNavigationItemContent({
   collapsed,
 }: {
   label: string;
-  icon: IconName;
+  icon: NavigationIconName;
   collapsed: boolean;
 }) {
   return (
     <>
       {/* Matches the selector's workspace tile so icons and labels share its columns. */}
       <span className="flex size-8 shrink-0 items-center justify-center">
-        <Icon name={icon} className="size-4 text-[var(--bo-muted)]" strokeWidth={1.75} />
+        <NavigationGlyph icon={icon} className="size-4 text-[var(--bo-muted)]" strokeWidth={1.75} />
       </span>
       {collapsed ? null : (
         // The margins and the 1px line sum to the selector's mr-space-050 + gap-space-100 after its
@@ -135,7 +140,7 @@ function bottomNavigationClassName(active: boolean) {
   );
 }
 
-function BottomNavigationGlyph({ icon, active }: { icon: IconName; active: boolean }) {
+function BottomNavigationGlyph({ icon, active }: { icon: NavigationIconName; active: boolean }) {
   return (
     <span
       className={cn(
@@ -143,7 +148,7 @@ function BottomNavigationGlyph({ icon, active }: { icon: IconName; active: boole
         active && "bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)]",
       )}
     >
-      <Icon name={icon} className="size-5" strokeWidth={active ? 2 : 1.75} />
+      <NavigationGlyph icon={icon} className="size-5" strokeWidth={active ? 2 : 1.75} />
     </span>
   );
 }
@@ -174,7 +179,7 @@ export function BottomNavigationButton({
   onClick,
 }: {
   label: string;
-  icon: IconName;
+  icon: NavigationIconName;
   active: boolean;
   expanded: boolean;
   onClick: () => void;
@@ -190,5 +195,24 @@ export function BottomNavigationButton({
       <BottomNavigationGlyph icon={icon} active={active} />
       <span className="max-w-full truncate px-space-050">{label}</span>
     </button>
+  );
+}
+
+/** A navigation icon: a Feather icon, or one drawn for Leyway's own sections. */
+export function NavigationGlyph({
+  icon,
+  className,
+  strokeWidth,
+}: {
+  icon: NavigationIconName;
+  className: string;
+  strokeWidth: number;
+}) {
+  return icon === "agents" ? (
+    <AgentsIcon className={className} strokeWidth={strokeWidth} />
+  ) : icon === "integrations" ? (
+    <IntegrationsIcon className={className} strokeWidth={strokeWidth} />
+  ) : (
+    <Icon name={icon} className={className} strokeWidth={strokeWidth} />
   );
 }

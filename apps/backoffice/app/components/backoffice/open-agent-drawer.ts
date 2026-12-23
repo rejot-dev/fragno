@@ -16,6 +16,8 @@ import {
 export const OpenAgentDrawerContext = createContext<{
   personalScope: BackofficeUserContextScope;
   open: () => void;
+  /** Opens the assistant to write to it, focusing and highlighting its composer. */
+  write: () => void;
 } | null>(null);
 
 /** Opens the person's assistant in the agent drawer beside the page; null where no person is known. */
@@ -30,6 +32,15 @@ export function useOpenAgentDrawer(): (() => void) | null {
 export function useOpenScopeAssistant(scope: BackofficeResolvedScope): (() => void) | null {
   const context = useContext(OpenAgentDrawerContext);
   return context !== null && isPersonalScope(scope, context.personalScope) ? context.open : null;
+}
+
+/**
+ * Opens the assistant of `scope` to write to it when it is the person's own: the drawer focuses and
+ * highlights its composer. Null for another scope's assistant, as useOpenScopeAssistant.
+ */
+export function useWriteToScopeAssistant(scope: BackofficeResolvedScope): (() => void) | null {
+  const context = useContext(OpenAgentDrawerContext);
+  return context !== null && isPersonalScope(scope, context.personalScope) ? context.write : null;
 }
 
 /**

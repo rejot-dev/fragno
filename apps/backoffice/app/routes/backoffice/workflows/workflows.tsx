@@ -5,6 +5,7 @@ import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { Icon } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import {
   WorkflowHealth,
   WorkflowRunStatusLight,
@@ -21,23 +22,22 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 import { useClock } from "@/components/backoffice/use-clock";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { useAutomationRead } from "@/fragno/automation/lofi/replica";
 import { formatNanoUsd } from "@/fragno/billing/nano-usd";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
-import { loadPageSources } from "../pages/load.server";
+import { DashboardReplica } from "../dashboard/dashboard-replica";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/workflows";
-import { DashboardReplica } from "./dashboard-replica";
-import { DashboardTabs } from "./dashboard-tabs";
 import {
-  dashboardWorkflowStepCostsPath,
-  dashboardWorkflowsPath,
-  dashboardWorkflowsView,
-  type DashboardWorkflowRun,
-  type DashboardWorkflowsView,
+  workflowStepCostsPath,
+  workflowsPath,
+  workflowsView,
+  type WorkflowsRun,
+  type WorkflowsView,
 } from "./path";
 import { readWorkflowCosts, type WorkflowCosts } from "./workflow-costs.server";
 import {
@@ -61,7 +61,6 @@ export async function loader({ context }: Route.LoaderArgs) {
   const selectedScope = requireScopeSelection(context);
   return {
     selectedScope,
-    pageSources: loadPageSources(context),
     costs: readWorkflowCosts(context, backofficeRuntimeScopeFromResolvedScope(selectedScope)),
   };
 }
@@ -73,14 +72,28 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Workflows · ${loaderData?.selectedScope.label ?? "scope"}` }];
 }
 
-export default function BackofficeDashboardWorkflows({ loaderData }: Route.ComponentProps) {
-  const { selectedScope, pageSources, costs } = loaderData;
+export default function BackofficeWorkflows({ loaderData }: Route.ComponentProps) {
+  const { selectedScope, costs } = loaderData;
   return (
     <>
-      <DashboardTabs
-        selectedScope={selectedScope}
-        active={{ kind: "workflows" }}
-        pageSources={pageSources}
+      <BackofficeTabHeader
+        trail={[]}
+        items={[
+          {
+            id: "workflows",
+            label: "Workflows",
+            icon: SECTION_ICONS.workflows,
+            to: workflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
+              scriptPath: null,
+              filter: { kind: "all" },
+              run: null,
+            }),
+            active: true,
+          },
+        ]}
+        ariaLabel="Workflows"
+        trailing={null}
+        options={null}
       />
       <div className={pageClassName}>
         <h1 className="sr-only">Workflows in {selectedScope.label}</h1>
@@ -104,7 +117,7 @@ function WorkflowsWorkspace({
   costs: Promise<WorkflowCosts>;
 }) {
   const [searchParams] = useSearchParams();
-  const view = dashboardWorkflowsView(searchParams);
+  const view = workflowsView(searchParams);
   const scope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const now = useClock(CLOCK_TICK_MS);
   const listRead = useAutomationRead(replica, "workflowList", undefined);
@@ -113,7 +126,7 @@ function WorkflowsWorkspace({
     [listRead],
   );
   // Links from elsewhere, such as the overview, name only the run. A Codemode run may have run a
-  // saved workflow, which the tab shows it among.
+  // saved workflow, which the page shows it among.
   const linkedRun = view.scriptPath === null ? view.run : null;
   const codemodeRun = linkedRun?.workflowName === CODEMODE_WORKFLOW ? linkedRun : null;
   const runScriptRead = useAutomationRead(
@@ -182,7 +195,7 @@ function WorkflowsWorkspace({
       </div>
       <div className={cn("flex min-w-0 flex-col gap-space-150", !picked && "hidden xl:flex")}>
         <Link
-          to={dashboardWorkflowsPath(scope, {
+          to={workflowsPath(scope, {
             scriptPath: null,
             filter: { kind: "all" },
             run: null,
@@ -217,7 +230,7 @@ function OwnRun({
   scope,
   replica,
 }: {
-  run: DashboardWorkflowRun;
+  run: WorkflowsRun;
   filter: WorkflowHealthFilter;
   scope: BackofficeRouteScope;
   replica: LofiSqliteClient;
@@ -237,7 +250,7 @@ function OwnRun({
         // Selecting a step inside the run keeps the run's place in history.
         onSelectStepRecord={(stepRecordId) => {
           void navigate(
-            dashboardWorkflowsPath(scope, {
+            workflowsPath(scope, {
               scriptPath: null,
               filter,
               run: { ...run, stepRecordId },
@@ -251,7 +264,7 @@ function OwnRun({
   );
 }
 
-/** What heads the workflow the tab shows. */
+/** What heads the workflow the page shows. */
 type ShownWorkflow = Pick<WorkflowListEntry, "scriptPath" | "name" | "startedBy">;
 
 function WorkflowList({
@@ -279,7 +292,7 @@ function WorkflowList({
           return (
             <li key={workflow.scriptPath}>
               <Link
-                to={dashboardWorkflowsPath(scope, {
+                to={workflowsPath(scope, {
                   scriptPath: workflow.scriptPath,
                   filter: { kind: "all" },
                   run: null,
@@ -369,7 +382,7 @@ function WorkflowView({
   now,
 }: {
   workflow: ShownWorkflow;
-  view: DashboardWorkflowsView;
+  view: WorkflowsView;
   scope: BackofficeRouteScope;
   replica: LofiSqliteClient;
   now: number;
@@ -384,7 +397,7 @@ function WorkflowView({
     [runsRead],
   );
   const stepCosts = useWorkflowStepCosts(
-    dashboardWorkflowStepCostsPath(scope, workflow.scriptPath, null),
+    workflowStepCostsPath(scope, workflow.scriptPath, null),
     // Read again as runs start and end.
     runs === null ? "" : runs.map((run) => run.status).join(),
   );
@@ -403,8 +416,8 @@ function WorkflowView({
   }
 
   // Links pin the workflow, because without it the page shows its first workflow.
-  const at = (next: Pick<DashboardWorkflowsView, "filter" | "run">) =>
-    dashboardWorkflowsPath(scope, { scriptPath: workflow.scriptPath, ...next });
+  const at = (next: Pick<WorkflowsView, "filter" | "run">) =>
+    workflowsPath(scope, { scriptPath: workflow.scriptPath, ...next });
   const paths: WorkflowHealthPaths = {
     filter: (filter) => at({ filter, run: view.run }),
     run: (instanceId, stepRecordId) =>
