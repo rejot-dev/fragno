@@ -240,9 +240,7 @@ function DetailPanel({
   return (
     <section className="space-y-space-100 border-t border-[color:var(--bo-border)] py-space-150">
       <div>
-        <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-          {eyebrow}
-        </p>
+        <p className="text-xs text-[var(--bo-muted)]">{eyebrow}</p>
         <h2 className="mt-space-050 text-sm font-semibold break-all text-[var(--bo-fg)]">
           {title}
         </h2>

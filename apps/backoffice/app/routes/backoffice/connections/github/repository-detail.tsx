@@ -79,9 +79,7 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
   if (error || !repoId || !repo) {
     return (
       <div className="space-y-space-100 text-sm text-[var(--bo-muted)]">
-        <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-          Repository detail
-        </p>
+        <p className="text-xs text-[var(--bo-muted)]">Repository detail</p>
         <p>{error ?? "Repository not found."}</p>
         <ButtonLink variant="secondary" to={basePath}>
           Back to repositories
@@ -94,9 +92,7 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
     <div className="space-y-space-150">
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            Repository
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Repository</p>
           <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
             {repo.fullName}
           </h3>
@@ -111,9 +107,7 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
 
       <div className="grid gap-space-100 md:grid-cols-2">
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Repo metadata
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Repo metadata</p>
           <p className="mt-space-100 text-[var(--bo-fg)]">{repo.fullName}</p>
           <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
             {repo.isPrivate ? "Private" : "Public"} · {repo.isFork ? "Fork" : "Source"} ·{" "}
@@ -127,9 +121,7 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
         </section>
 
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Pull request feed
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Pull request feed</p>
           <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
             Showing open pull requests from GitHub API.
           </p>
@@ -141,9 +133,7 @@ export default function BackofficeOrganizationGitHubRepositoryDetail() {
 
       <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Open pull requests
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Open pull requests</p>
           <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {pulls.length} shown
           </span>

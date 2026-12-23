@@ -81,11 +81,11 @@ function renderUsers(currentUserId = "current-user", combinePages = false) {
 describe("Backoffice internal users", () => {
   test("moves between traditional result pages", async () => {
     const router = renderUsers();
-    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
     expect(await screen.findByText("two@example.com")).toBeTruthy();
     expect(screen.getByText("Page 2 of 2")).toBeTruthy();
     assert(new URLSearchParams(router.state.location.search).get("page") === "2");
-    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     expect(await screen.findByText("one@example.com")).toBeTruthy();
   });
   test("keeps the success notice after updating a user's role", async () => {

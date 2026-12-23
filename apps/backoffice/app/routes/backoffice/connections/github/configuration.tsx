@@ -525,9 +525,7 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                 <div className="grid gap-space-100 md:grid-cols-2">
                   <section className="flex flex-col justify-between border border-[color:var(--bo-accent)] bg-[var(--bo-accent-bg)] p-space-150 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
                     <div>
-                      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-accent-fg)] uppercase">
-                        New install
-                      </p>
+                      <p className="text-xs font-medium text-[var(--bo-accent-fg)]">New install</p>
                       <h2 className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
                         Install the app into GitHub
                       </h2>
@@ -546,9 +544,7 @@ export default function BackofficeOrganizationGitHubConfiguration() {
 
                   <section className="flex flex-col justify-between border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
                     <div>
-                      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                        Existing install
-                      </p>
+                      <p className="text-xs font-medium text-[var(--bo-muted)]">Existing install</p>
                       <h2 className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
                         Connect an existing installation
                       </h2>
@@ -606,7 +602,7 @@ export default function BackofficeOrganizationGitHubConfiguration() {
                     >
                       <div className="flex flex-wrap items-start justify-between gap-space-100">
                         <div>
-                          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+                          <p className="text-xs text-[var(--bo-muted)]">
                             Installation {installation.id}
                           </p>
                           <h3 className="mt-space-050 text-lg font-semibold text-[var(--bo-fg)]">

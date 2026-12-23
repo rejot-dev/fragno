@@ -20,9 +20,7 @@ export function AutomationDetailRows({
     <dl className="divide-y divide-[color:var(--bo-border)]">
       {rows.map((row) => (
         <div key={row.label} className={rowClassName}>
-          <dt className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-            {row.label}
-          </dt>
+          <dt className="text-xs text-[var(--bo-muted)]">{row.label}</dt>
           <dd className="min-w-0 font-mono text-[11px] break-all whitespace-pre-wrap text-[var(--bo-fg)]">
             {row.to ? (
               <Link

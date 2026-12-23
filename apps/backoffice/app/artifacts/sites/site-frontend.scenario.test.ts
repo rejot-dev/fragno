@@ -179,3 +179,50 @@ createRoot(document.getElementById("root")).render(
     }),
   );
 });
+
+test("the building-sites skill's starter builds into a page on the design system", async () => {
+  const starterPath = "/workspace/orders.site";
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: allLocalObjects,
+      env: { SITES_ENABLED: "true" },
+      name: "an agent copies the starter site, fills in its versions, and builds it",
+      setup: ({ given }) => [given.organization.exists({ id: orgId })],
+      steps: ({ then }) => [
+        then.assert("the agent copies the starter from /static", async (ctx) => {
+          await ctx.runCodemode({
+            scope,
+            code: `async () => {
+              const from = "/static/skills/building-sites/examples/starter";
+              const versions = ${JSON.stringify(DEPENDENCIES)};
+              for (const file of ["site.json", "public/index.html", "src/app.css", "src/main.jsx"]) {
+                let content = await state.readFile({ path: from + "/" + file });
+                if (file === "site.json") {
+                  const settings = JSON.parse(content);
+                  for (const name of Object.keys(settings.frontend.dependencies)) {
+                    settings.frontend.dependencies[name] = versions[name];
+                  }
+                  content = JSON.stringify(settings);
+                }
+                await state.writeFile({ path: ${JSON.stringify(starterPath)} + "/" + file, content });
+              }
+            }`,
+            assertToolCalls: ["state.readFile", "state.writeFile"],
+          });
+        }),
+        then.assert("the starter builds", async (ctx) => {
+          const built = await buildSite(ctx, starterPath);
+          assert.equal(built.status === "failed" ? built.message : built.status, "built");
+        }),
+        then.assert("its page loads the built script on the design system's root", async (ctx) => {
+          const page = await (await request(ctx, starterPath, "/")).text();
+          expect(page).toContain("data-backoffice-root");
+          const script = await (await request(ctx, starterPath, "/main.js")).text();
+          expect(script).toContain("Orders per day");
+          const css = await (await request(ctx, starterPath, "/app.css")).text();
+          expect(css).toMatch(/\.gap-cards\s*\{/u);
+        }),
+      ],
+    }),
+  );
+});

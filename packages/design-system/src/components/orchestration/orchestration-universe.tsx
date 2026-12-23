@@ -787,7 +787,7 @@ function FocusCard({
     >
       <Icon name={icon} className="mt-space-025 size-4 shrink-0 text-[var(--bo-muted)]" />
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-medium tracking-[0.12em] text-[var(--bo-muted)] uppercase">
+        <p className="text-xs font-medium text-[var(--bo-muted)]">
           {kind}
           {pinned ? " · pinned" : ""}
         </p>

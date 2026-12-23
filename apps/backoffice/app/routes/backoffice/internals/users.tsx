@@ -1,10 +1,10 @@
 import { Button } from "@leyway/design-system/controls/button";
-import { Input } from "@leyway/design-system/controls/input";
+import { SearchInput } from "@leyway/design-system/controls/search-input";
 import { Select } from "@leyway/design-system/controls/select";
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   SurfacePanel,
-  SurfacePanelFooter,
+  SurfacePagination,
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
@@ -91,8 +91,7 @@ export default function BackofficeInternalUsers() {
             runSearch();
           }}
         >
-          <Input
-            type="search"
+          <SearchInput
             value={searchInput}
             onChange={(event) => {
               setSearchInput(event.target.value);
@@ -139,29 +138,15 @@ export default function BackofficeInternalUsers() {
       )}
 
       {totalPages > 1 ? (
-        <SurfacePanelFooter>
-          <span className="mr-auto text-xs text-[var(--bo-muted-2)] tabular-nums">
-            Page {page} of {totalPages}
-          </span>
-          <Button
-            disabled={loading || page === 1}
-            onClick={() => {
-              setSearchParams({ search, page: String(page - 1) });
-            }}
-            variant="secondary"
-          >
-            Previous
-          </Button>
-          <Button
-            disabled={loading || page >= totalPages}
-            onClick={() => {
-              setSearchParams({ search, page: String(page + 1) });
-            }}
-            variant="secondary"
-          >
-            Next
-          </Button>
-        </SurfacePanelFooter>
+        <SurfacePagination
+          summary={null}
+          page={page}
+          totalPages={totalPages}
+          loading={loading}
+          onPage={(next) => {
+            setSearchParams({ search, page: String(next) });
+          }}
+        />
       ) : null}
     </SurfacePanel>
   );

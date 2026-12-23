@@ -201,9 +201,7 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
         </div>
         <p className="text-xs leading-5 text-pretty text-[var(--bo-muted)]">{agent.description}</p>
         <div>
-          <p className="mb-space-050 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
-            Permissions
-          </p>
+          <p className="mb-space-050 text-xs font-medium text-[var(--bo-muted)]">Permissions</p>
           <p className="text-[11px] leading-5 text-pretty text-[var(--bo-muted)]">
             {narrowsNothing
               ? "Each turn runs with the permissions of whoever prompts it."
@@ -219,9 +217,7 @@ function AgentCard({ agent }: { agent: PackageSetupAgent }) {
       {agent.instructions ? (
         <details className="group/instructions border-t border-[color:var(--bo-border)]">
           <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-space-100 px-space-100 marker:hidden">
-            <span className="text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
-              Instructions
-            </span>
+            <span className="text-xs font-medium text-[var(--bo-muted)]">Instructions</span>
             <Icon
               name="chevron-down"
               className="size-3.5 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-open/instructions:rotate-180"
@@ -300,9 +296,7 @@ function RouteRow({ route }: { route: PackageSetupRoute }) {
 function RouteClause({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="pt-px text-[9px] leading-5 font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
-        {label}
-      </dt>
+      <dt className="pt-px text-xs leading-5 font-medium text-[var(--bo-muted)]">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </>
   );
@@ -324,9 +318,7 @@ function EventTypeRow({ eventType }: { eventType: PackageSetupEventType }) {
       ) : null}
       {eventType.payloadFields.length ? (
         <p className="text-[11px] leading-5 text-[var(--bo-muted)]">
-          <span className="mr-space-050 text-[9px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
-            Payload
-          </span>
+          <span className="mr-space-050 text-xs font-medium text-[var(--bo-muted)]">Payload</span>
           <span className="font-mono text-[10px] text-[var(--bo-fg)]">
             {eventType.payloadFields.join(", ")}
           </span>

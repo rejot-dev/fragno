@@ -64,7 +64,7 @@ export function RadioMenu<TValue extends string>({
             )}
           >
             {heading === null ? null : (
-              <p className="px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+              <p className="px-space-100 py-space-050 text-xs font-medium text-[var(--bo-muted)]">
                 {heading}
               </p>
             )}

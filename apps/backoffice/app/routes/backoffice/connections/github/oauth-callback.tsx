@@ -538,9 +538,7 @@ export default function BackofficeGitHubOAuthCallback() {
             >
               <div className="flex flex-wrap items-start justify-between gap-space-100">
                 <div>
-                  <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                    Installation {installation.id}
-                  </p>
+                  <p className="text-xs text-[var(--bo-muted)]">Installation {installation.id}</p>
                   <h2 className="mt-space-050 text-lg font-semibold text-[var(--bo-fg)]">
                     {installation.accountLogin}
                   </h2>

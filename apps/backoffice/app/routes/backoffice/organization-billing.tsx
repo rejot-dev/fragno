@@ -1,7 +1,8 @@
-import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { Button, IconButtonLink } from "@leyway/design-system/controls/button";
 import { Input } from "@leyway/design-system/controls/input";
 import { ProgressMeter } from "@leyway/design-system/data/progress-meter";
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
+import { Icon } from "@leyway/design-system/icon";
 import {
   SurfaceFacts,
   SurfacePanel,
@@ -115,6 +116,10 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.ownerName ?? "Personal"} usage` }];
 }
 
+// Framed like SurfacePagination's page buttons, so stepping months reads as stepping pages.
+const MONTH_BUTTON =
+  "border border-[color:var(--bo-border)] bg-[var(--bo-panel)] text-[var(--bo-fg)]";
+
 export default function BackofficeOrganizationBilling({ loaderData }: Route.ComponentProps) {
   const { orgSlug } = useParams();
   const usage = <BillingUsage {...loaderData} />;
@@ -158,9 +163,13 @@ function BillingUsage({
         caption={`${ownerName} usage · ${formatPeriod(period)}`}
         actions={
           <>
-            <ButtonLink variant="ghost" to={billingPagePath(previousPeriod)}>
-              ← Previous
-            </ButtonLink>
+            <IconButtonLink
+              label="Previous month"
+              to={billingPagePath(previousPeriod)}
+              className={MONTH_BUTTON}
+            >
+              <Icon name="chevron-left" className="size-4" />
+            </IconButtonLink>
             <Form method="get" className="flex gap-space-100">
               <Input
                 key={period}
@@ -175,9 +184,13 @@ function BillingUsage({
               </Button>
             </Form>
             {nextPeriod <= currentPeriod ? (
-              <ButtonLink variant="ghost" to={billingPagePath(nextPeriod)}>
-                Next →
-              </ButtonLink>
+              <IconButtonLink
+                label="Next month"
+                to={billingPagePath(nextPeriod)}
+                className={MONTH_BUTTON}
+              >
+                <Icon name="chevron-right" className="size-4" />
+              </IconButtonLink>
             ) : null}
           </>
         }
@@ -228,9 +241,7 @@ function BillingUsage({
                     <span className="block font-mono text-xs font-semibold text-[var(--bo-fg)]">
                       {tracker.meter}
                     </span>
-                    <span className="block text-[10px] tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
-                      {tracker.unit}
-                    </span>
+                    <span className="block text-xs text-[var(--bo-muted)]">{tracker.unit}</span>
                   </span>,
                   <span key="quantity" className="font-semibold text-[var(--bo-fg)]">
                     {formatTrackerQuantity(tracker)}

@@ -1,6 +1,7 @@
 import { Button } from "../controls/button";
 import { Field } from "../controls/field";
 import { Input } from "../controls/input";
+import { SearchInput } from "../controls/search-input";
 import { ListRow, RowList } from "../data/list-row";
 import { BackofficeStatusLight } from "../feedback/status-light";
 import { BackofficeSystemState } from "../feedback/system-state";
@@ -8,7 +9,7 @@ import {
   SurfaceFacts,
   SurfacePanel,
   SurfacePanelBody,
-  SurfacePanelFooter,
+  SurfacePagination,
   SurfacePanelRows,
   SurfaceSection,
   SurfaceTable,
@@ -31,7 +32,7 @@ export function Table() {
     <div className="max-w-3xl">
       <SurfacePanel
         caption="2 members"
-        actions={<Input type="search" aria-label="Search" placeholder="Search" />}
+        actions={<SearchInput aria-label="Search members" placeholder="Search" className="w-56" />}
       >
         <SurfaceTable columns={columns}>
           <SurfaceTableRow
@@ -55,10 +56,13 @@ export function Table() {
             ]}
           />
         </SurfaceTable>
-        <SurfacePanelFooter>
-          <Button variant="secondary">Previous</Button>
-          <Button variant="secondary">Next</Button>
-        </SurfacePanelFooter>
+        <SurfacePagination
+          summary="Showing 1–2 of 24 members"
+          page={1}
+          totalPages={12}
+          loading={false}
+          onPage={() => {}}
+        />
       </SurfacePanel>
     </div>
   );
@@ -154,25 +158,66 @@ const ledgerColumns: SurfaceTableColumn[] = [
   { label: "Credit", align: "end" },
 ];
 
+const journalEntries = [
+  {
+    number: "SAL 1",
+    description: "10 Mar 2026 · Invoice 2026-001",
+    lines: [
+      ["1300 Accounts receivable", "1,210.00", ""],
+      ["8000 Revenue", "", "1,000.00"],
+      ["1700 VAT payable", "", "210.00"],
+    ],
+  },
+  {
+    number: "SAL 2",
+    description: "12 Mar 2026 · Invoice 2026-002",
+    lines: [
+      ["1300 Accounts receivable", "605.00", ""],
+      ["8000 Revenue", "", "500.00"],
+      ["1700 VAT payable", "", "105.00"],
+    ],
+  },
+  {
+    number: "PUR 1",
+    description: "14 Mar 2026 · Office supplies",
+    lines: [
+      ["4000 Office supplies", "250.00", ""],
+      ["1600 VAT receivable", "52.50", ""],
+      ["2000 Accounts payable", "", "302.50"],
+    ],
+  },
+  {
+    number: "BNK 1",
+    description: "18 Mar 2026 · Payment of Invoice 2026-001",
+    lines: [
+      ["1100 Bank", "1,210.00", ""],
+      ["1300 Accounts receivable", "", "1,210.00"],
+    ],
+  },
+] as const;
+
 export function Section() {
   return (
     <div className="max-w-3xl">
       <SurfaceSection
         title="Journal"
-        meta="Sales · 2 entries"
+        meta="March 2026 · 4 entries"
         actions={<Button variant="solid">New entry</Button>}
       >
         <SurfaceTable columns={ledgerColumns}>
-          <SurfaceTableGroupRow columns={ledgerColumns}>
-            <span className="font-semibold">SAL 1</span> · 10 Mar 2026 · Invoice 2026-001
-          </SurfaceTableGroupRow>
-          <SurfaceTableRow
-            columns={ledgerColumns}
-            cells={["1300 Accounts receivable", "1,210.00", ""]}
-          />
-          <SurfaceTableRow columns={ledgerColumns} cells={["8000 Revenue", "", "1,000.00"]} />
-          <SurfaceTableRow columns={ledgerColumns} cells={["1700 VAT payable", "", "210.00"]} />
-          <SurfaceTableTotalRow columns={ledgerColumns} cells={["Total", "1,210.00", "1,210.00"]} />
+          {journalEntries.map((entry) => [
+            <SurfaceTableGroupRow key={entry.number} columns={ledgerColumns}>
+              <span className="font-semibold">{entry.number}</span> · {entry.description}
+            </SurfaceTableGroupRow>,
+            ...entry.lines.map((cells) => (
+              <SurfaceTableRow
+                key={`${entry.number} ${cells[0]}`}
+                columns={ledgerColumns}
+                cells={cells}
+              />
+            )),
+          ])}
+          <SurfaceTableTotalRow columns={ledgerColumns} cells={["Total", "3,327.50", "3,327.50"]} />
         </SurfaceTable>
       </SurfaceSection>
     </div>

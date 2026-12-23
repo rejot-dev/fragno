@@ -102,7 +102,7 @@ const PACKAGES: readonly MarketplacePackage[] = [
 ];
 
 const columnLabelClassName =
-  "px-space-200 pt-space-200 pb-space-100 text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase";
+  "px-space-200 pt-space-200 pb-space-100 text-xs font-medium text-[var(--bo-muted)]";
 
 /**
  * The tools a workspace works with: its own connections beside marketplace packages that set

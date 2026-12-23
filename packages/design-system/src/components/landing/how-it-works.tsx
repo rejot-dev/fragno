@@ -304,7 +304,7 @@ function ModelsVisual({ prompt }: { prompt: string }) {
   return (
     <div className="flex flex-col items-start">
       <div className={`${CARD_CLASS_NAME} w-64 max-w-full p-space-100`}>
-        <p className="px-space-100 py-space-050 text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
+        <p className="px-space-100 py-space-050 text-xs font-medium text-[var(--bo-muted)]">
           Model
         </p>
         <ul className="space-y-space-025">

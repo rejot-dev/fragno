@@ -166,9 +166,7 @@ export default function BackofficeAppInstall({
             </>
           ) : (
             <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
-              <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                Permissions
-              </legend>
+              <legend className="px-space-050 text-xs text-[var(--bo-muted)]">Permissions</legend>
               {install.requestedPermissions.length === 0 ? (
                 <p className="text-sm text-[var(--bo-muted)]">This app requests no permissions.</p>
               ) : (
@@ -272,7 +270,7 @@ function MemberReachField({
   const explanation = `${appName} can then ask members to let it into their personal workspaces, where it may do what it may do here, only when acting for that member. Each member decides for themselves.`;
   return (
     <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
-      <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+      <legend className="px-space-050 text-xs text-[var(--bo-muted)]">
         Members' personal workspaces
       </legend>
       {firstParty ? (
@@ -307,9 +305,7 @@ function ActionsSummary({
   }
   return (
     <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
-      <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-        Actions
-      </legend>
+      <legend className="px-space-050 text-xs text-[var(--bo-muted)]">Actions</legend>
       <p className="text-sm text-[var(--bo-muted)]">
         {personal ? "You and your agents" : "Members and agents in this organization"} can call
         these actions, which run on{" "}
@@ -351,9 +347,7 @@ function ResourceFields({
   );
   return (
     <fieldset className="space-y-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
-      <legend className="px-space-050 text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-        Access to
-      </legend>
+      <legend className="px-space-050 text-xs text-[var(--bo-muted)]">Access to</legend>
       <label className="flex items-center gap-space-100 text-sm">
         <input
           type="radio"

@@ -1073,7 +1073,7 @@ function MatchedRoutes({
 }) {
   return (
     <div className="mt-space-100 mb-space-150">
-      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+      <p className="text-xs font-medium text-[var(--bo-muted)]">
         {routes.length === 0 ? "Routes" : `Routes · ${routes.length}`}
       </p>
       {routes.length === 0 ? (
@@ -1202,9 +1202,7 @@ function DispatchFacts({ dispatch }: { dispatch: EventTraceDispatch }) {
 function JsonBlock({ label, value }: { label: string; value: unknown }) {
   return (
     <div className="mt-space-100">
-      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-        {label}
-      </p>
+      <p className="text-xs font-medium text-[var(--bo-muted)]">{label}</p>
       <pre className="backoffice-scroll mt-space-050 max-h-80 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
         {JSON.stringify(value, null, 2)}
       </pre>

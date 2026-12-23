@@ -87,9 +87,7 @@ export function TerminalOverlay({
       >
         <header className="flex h-12 shrink-0 items-center justify-between gap-space-150 border-b border-[color:var(--bo-border)] bg-[color:color-mix(in_srgb,var(--bo-panel)_62%,transparent)] px-space-150 backdrop-blur-3xl sm:px-space-200">
           <div className="flex min-w-0 items-center gap-space-100">
-            <p className="text-[10px] font-semibold tracking-[0.24em] text-[var(--bo-fg)] uppercase">
-              Terminal
-            </p>
+            <p className="text-xs font-medium text-[var(--bo-fg)]">Terminal</p>
             {scope}
           </div>
 
@@ -463,9 +461,7 @@ export function TerminalSuggestion({
           : "text-[var(--bo-fg)] hover:bg-[var(--bo-panel-2)]",
       )}
     >
-      <span className="mt-space-025 min-w-16 text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-        {kind}
-      </span>
+      <span className="mt-space-025 min-w-16 text-xs text-[var(--bo-muted)]">{kind}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate">{label}</span>
         <span className="mt-space-050 block truncate font-sans text-[11px] text-[var(--bo-muted)]">

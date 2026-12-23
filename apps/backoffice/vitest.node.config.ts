@@ -5,7 +5,7 @@ import { defineProject } from "vitest/config";
 
 import { globModuleCache } from "@fragno-private/vitest-config";
 
-import { docsVitestResolveConfig, marketplaceStylesheetsVitestCss } from "./vitest.shared";
+import { docsVitestResolveConfig, textStylesheetsVitestCss } from "./vitest.shared";
 
 export default defineProject({
   // Projects do not inherit the root config's plugins, so this one adds the base config's own, and
@@ -23,7 +23,7 @@ export default defineProject({
     ],
   },
   test: {
-    css: marketplaceStylesheetsVitestCss,
+    css: textStylesheetsVitestCss,
     name: "node",
     environment: "node",
     globals: true,

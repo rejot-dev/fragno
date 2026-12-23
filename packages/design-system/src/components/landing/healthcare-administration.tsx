@@ -902,7 +902,7 @@ function HeroAudit() {
       className="rounded-[18px] border border-white/15 bg-white/[0.07] p-card shadow-[0_24px_64px_-24px_rgb(0_0_0/0.6)] backdrop-blur-md"
     >
       <div className="flex items-center justify-between gap-space-100">
-        <p className="text-[9px] font-semibold tracking-[0.18em] text-white/55 uppercase">
+        <p className="text-xs font-medium text-white/55">
           {copy.audit.eyebrow(copy.auditedCase.id)}
         </p>
         {done ? (

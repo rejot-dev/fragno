@@ -63,9 +63,7 @@ export default function BackofficeConnectionsUpload() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-                    {organization.slug}
-                  </p>
+                  <p className="text-xs text-[var(--bo-muted)]">{organization.slug}</p>
                   <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
                     {organization.name}
                   </h2>
@@ -77,17 +75,13 @@ export default function BackofficeConnectionsUpload() {
 
               <div className="mt-space-150 space-y-space-100 text-sm text-[var(--bo-muted)]">
                 <p className="flex items-center justify-between">
-                  <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                    Roles
-                  </span>
+                  <span className="text-xs text-[var(--bo-muted)]">Roles</span>
                   <span className="font-semibold text-[var(--bo-fg)]">
                     {roles.join(", ") || "Member"}
                   </span>
                 </p>
                 <p className="flex items-center justify-between">
-                  <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                    Created
-                  </span>
+                  <span className="text-xs text-[var(--bo-muted)]">Created</span>
                   <span>{formatUploadTimestamp(organization.createdAt)}</span>
                 </p>
               </div>

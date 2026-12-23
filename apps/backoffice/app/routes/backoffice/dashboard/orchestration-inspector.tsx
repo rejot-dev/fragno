@@ -92,9 +92,7 @@ export function OrchestrationInspector({
   return (
     <aside className="flex min-h-0 min-w-0 flex-1 flex-col border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
       <div className="flex min-h-11 shrink-0 items-center justify-between gap-space-100 border-b border-[color:var(--bo-border)] px-space-100">
-        <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-          Inspector
-        </p>
+        <p className="text-xs font-medium text-[var(--bo-muted)]">Inspector</p>
         <IconButton label="Clear orchestration selection" onClick={onClear}>
           <Icon name="x" className="h-3.5 w-3.5" />
         </IconButton>
@@ -153,7 +151,7 @@ function InletInspector({
     <div className="space-y-space-100 p-space-100">
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.22em] text-violet-700 uppercase dark:text-violet-300">
+          <p className="text-xs font-medium text-violet-700 dark:text-violet-300">
             {accept ? "Forward accept" : "Trusted sender"}
           </p>
           <h2 className="mt-space-050 text-sm font-semibold break-all text-[var(--bo-fg)]">
@@ -186,9 +184,7 @@ function InletInspector({
 
       <section>
         <div className="flex items-center justify-between border-b border-[color:var(--bo-border)] pb-space-100">
-          <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Forwarded in the last day
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Forwarded in the last day</p>
           <span className="text-xs text-[var(--bo-muted-2)] tabular-nums">{forwards.length}</span>
         </div>
         {forwards.length > 0 ? (
@@ -230,7 +226,7 @@ function TargetInspector({
   return (
     <div className="space-y-space-100 p-space-100">
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold tracking-[0.22em] text-violet-700 uppercase dark:text-violet-300">
+        <p className="text-xs font-medium text-violet-700 dark:text-violet-300">
           {ORCHESTRATION_TARGET_KIND_LABEL[selection.targetKind]}
         </p>
         <h2 className="mt-space-050 text-sm font-semibold break-all text-[var(--bo-fg)]">
@@ -240,9 +236,7 @@ function TargetInspector({
 
       <section>
         <div className="flex items-center justify-between border-b border-[color:var(--bo-border)] pb-space-100">
-          <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Reached by
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Reached by</p>
           <span className="text-xs text-[var(--bo-muted-2)] tabular-nums">
             {selection.routes.length}
           </span>
@@ -333,18 +327,14 @@ function RecentEventInspector({
 
   return (
     <div className="p-space-100">
-      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-accent-strong)] uppercase">
-        Event
-      </p>
+      <p className="text-xs font-medium text-[var(--bo-accent-strong)]">Event</p>
       <h2 className="mt-space-050 font-mono text-sm font-semibold break-all text-[var(--bo-fg)]">
         {eventDefinition.source}.{eventDefinition.eventType}
       </h2>
       <p className="mt-space-050 text-xs text-[var(--bo-muted)]">{eventDefinition.label}</p>
 
       <div className="mt-space-150 flex items-center justify-between border-b border-[color:var(--bo-border)] pb-space-100">
-        <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-          Recent events
-        </p>
+        <p className="text-xs font-medium text-[var(--bo-muted)]">Recent events</p>
         <span className="text-xs text-[var(--bo-muted-2)] tabular-nums">{recentEvents.length}</span>
       </div>
       {recentEvents.length > 0 ? (
@@ -379,9 +369,7 @@ function RecentEventInspector({
 function EventJson({ label, value }: { label: string; value: unknown }) {
   return (
     <div className="mt-space-100">
-      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-        {label}
-      </p>
+      <p className="text-xs font-medium text-[var(--bo-muted)]">{label}</p>
       <pre className="backoffice-scroll mt-space-050 max-h-64 overflow-auto bg-[var(--bo-panel-2)] p-space-100 font-mono text-[11px] whitespace-pre-wrap text-[var(--bo-fg)]">
         {JSON.stringify(value, null, 2)}
       </pre>
@@ -434,9 +422,7 @@ function ActionPayloadDetail({ payload }: { payload: unknown }) {
           <Icon name="code" className="h-3.5 w-3.5" strokeWidth={1.8} />
         </span>
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Payload
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Payload</p>
           <p className="mt-space-050 text-sm font-medium text-[var(--bo-fg)]">
             {forwardsTriggerEvent ? "Original triggering event" : "Static event payload"}
           </p>
@@ -509,9 +495,7 @@ function WorkflowGraph({
             className={`h-1.5 w-1.5 shrink-0 rounded-full ${workflowRuns.selectedRun ? "bg-[var(--bo-live)]" : "bg-[var(--bo-muted-2)]"}`}
             aria-hidden="true"
           />
-          <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Live execution
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Live execution</p>
         </div>
         <p className="truncate font-mono text-[11px] text-[var(--bo-muted)]">
           {workflowRuns.error

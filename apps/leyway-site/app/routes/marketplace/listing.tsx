@@ -123,9 +123,7 @@ export default function PublicMarketplaceListing({ loaderData }: Route.Component
               <MarketplaceListingIcon listing={listing} mediaPath={mediaPath} size="page" />
               <div className="mt-space-150 flex flex-wrap items-center gap-space-100">
                 <span className="bo-product-code">PKG</span>
-                <p className="text-[10px] tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
-                  {listing.category}
-                </p>
+                <p className="text-xs text-[var(--bo-muted)]">{listing.category}</p>
               </div>
               <h1 className="mt-space-100 max-w-3xl text-3xl font-semibold tracking-[-0.03em] text-balance text-[var(--bo-fg)] md:text-4xl">
                 {listing.name}

@@ -305,9 +305,7 @@ function WorkflowCardDetails({
     >
       {details.map(([label, value]) => (
         <div key={label} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-space-100 sm:contents">
-          <dt className="text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
-            {label}
-          </dt>
+          <dt className="text-xs font-medium text-[var(--bo-muted)]">{label}</dt>
           <dd className="font-mono text-[11px] leading-4 break-all text-[var(--bo-muted)]">
             {value}
           </dd>

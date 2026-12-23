@@ -97,7 +97,7 @@ export default function BackofficeIntegrationConnectionDetail({
         className="flex items-start justify-between gap-space-100 p-space-150"
       >
         <div className="min-w-0 space-y-space-050">
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
+          <p className="text-xs text-[var(--bo-muted)]">
             {current ? describeIntegrationConnectionKind(current) : connection.integrationId}
           </p>
           <h2 className="truncate text-xl font-semibold text-[var(--bo-fg)]">{connection.name}</h2>

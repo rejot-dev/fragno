@@ -1,0 +1,11 @@
+{
+  "frontend": {
+    "entries": ["src/main.jsx", "src/app.css"],
+    "dependencies": {
+      "@leyway/design-system": "<latest>",
+      "react": "<latest>",
+      "react-dom": "<latest>",
+      "react-router": "<latest>"
+    }
+  }
+}

@@ -63,9 +63,7 @@ export function ChatComposerQueueItem({
 }) {
   return (
     <div className="mx-space-050 mb-space-050 flex items-baseline gap-space-100 border-l-2 border-[color:var(--bo-accent)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs group-data-typing/drawer:col-span-2">
-      <span className="shrink-0 text-[9px] font-semibold tracking-[0.12em] text-[var(--bo-accent-fg)] uppercase">
-        {label}
-      </span>
+      <span className="shrink-0 text-xs font-medium text-[var(--bo-accent-fg)]">{label}</span>
       <span className="line-clamp-2 min-w-0 text-pretty whitespace-pre-wrap text-[var(--bo-fg)]">
         {children}
       </span>

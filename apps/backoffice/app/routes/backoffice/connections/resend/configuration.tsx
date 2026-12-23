@@ -215,9 +215,7 @@ export default function BackofficeOrganizationResendConfiguration() {
         <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
           <div className="flex items-start justify-between gap-space-100">
             <div>
-              <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-                Status
-              </p>
+              <p className="text-xs text-[var(--bo-muted)]">Status</p>
               <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
                 Resend connection
               </h2>
@@ -389,9 +387,7 @@ export default function BackofficeOrganizationResendConfiguration() {
 
           <div className="space-y-space-100">
             <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-              <p className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                Webhook URL
-              </p>
+              <p className="text-xs text-[var(--bo-muted)]">Webhook URL</p>
               <p className="mt-space-100 break-all text-[var(--bo-fg)]">{webhookUrl}</p>
               <p className="mt-space-100 text-xs text-[var(--bo-muted-2)]">
                 Resend webhooks will be registered automatically when you save this configuration.

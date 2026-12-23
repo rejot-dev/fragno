@@ -29,9 +29,10 @@ export const docsVitestResolveConfig = {
 };
 
 /**
- * Marketplace packages ship stylesheets, which static-entries.ts imports as text. Vitest otherwise
- * empties every CSS file it does not process, even one imported with `?raw`.
+ * Stylesheets Backoffice imports as text: those marketplace packages ship, which
+ * static-entries.ts imports, and skills' examples, such as the building-sites starter's. Vitest
+ * otherwise empties every CSS file it does not process, even one imported with `?raw`.
  */
-export const marketplaceStylesheetsVitestCss = {
-  include: [/\/content\/marketplace\/.*\.css(?:\?|$)/u],
+export const textStylesheetsVitestCss = {
+  include: [/\/content\/(?:marketplace|static\/skills)\/.*\.css(?:\?|$)/u],
 };

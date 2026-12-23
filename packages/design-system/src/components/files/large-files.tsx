@@ -70,9 +70,7 @@ export function LargeFilesView({
     <div className="space-y-space-200">
       <header className="flex flex-wrap items-end justify-between gap-space-150">
         <div className="min-w-0 flex-1 basis-80">
-          <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
-            Object storage
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Object storage</p>
           <h2 className="mt-space-050 text-xl font-semibold tracking-tight text-[var(--bo-fg)]">
             Large files
           </h2>
@@ -215,7 +213,7 @@ function LargeFileTable({
       <div className="backoffice-scroll max-w-full overflow-x-auto">
         <table className="min-w-full border-collapse text-left text-xs">
           <thead className="bg-[var(--bo-panel-2)]">
-            <tr className="text-[9px] font-semibold tracking-[0.16em] whitespace-nowrap text-[var(--bo-muted-2)] uppercase">
+            <tr className="text-xs font-medium whitespace-nowrap text-[var(--bo-muted)]">
               <th
                 scope="col"
                 className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100"

@@ -47,9 +47,7 @@ export default function BackofficeOrganizationResendDomainDetail() {
   if (!domainId || error || !domain) {
     return (
       <div className="space-y-space-100 text-sm text-[var(--bo-muted)]">
-        <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-          Domain detail
-        </p>
+        <p className="text-xs text-[var(--bo-muted)]">Domain detail</p>
         <p>{error ?? "We could not load that domain."}</p>
         <ButtonLink variant="secondary" to={basePath}>
           Back to domains
@@ -65,7 +63,7 @@ export default function BackofficeOrganizationResendDomainDetail() {
     <div className="space-y-space-150">
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Domain</p>
+          <p className="text-xs text-[var(--bo-muted)]">Domain</p>
           <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">{domain.name}</h3>
           <p className="text-xs text-[var(--bo-muted-2)]">ID: {domain.id}</p>
         </div>
@@ -76,7 +74,7 @@ export default function BackofficeOrganizationResendDomainDetail() {
 
       <div className="grid gap-space-100 md:grid-cols-2">
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">Status</p>
+          <p className="text-xs text-[var(--bo-muted)]">Status</p>
           <div className="mt-space-100 flex items-center gap-space-100">
             <span
               className={`border px-space-100 py-space-050 text-[10px] tracking-[0.22em] uppercase ${statusTone}`}
@@ -91,9 +89,7 @@ export default function BackofficeOrganizationResendDomainDetail() {
         </section>
 
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Capabilities
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Capabilities</p>
           <div className="mt-space-100 space-y-space-100 text-xs text-[var(--bo-muted-2)]">
             <p>
               Sending:{" "}
@@ -116,9 +112,7 @@ export default function BackofficeOrganizationResendDomainDetail() {
 
       {receivingRecords.length > 0 ? (
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Receiving setup
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Receiving setup</p>
           <div className="mt-space-100 space-y-space-100">
             {receivingRecords.map((record, index) => (
               <article
@@ -149,9 +143,7 @@ export default function BackofficeOrganizationResendDomainDetail() {
 
       <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
         <div className="flex items-center justify-between gap-space-100">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            DNS records
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">DNS records</p>
           <span className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-050 text-[10px] tracking-[0.22em] text-[var(--bo-muted)] uppercase">
             {domain.records.length} total
           </span>
@@ -177,17 +169,13 @@ export default function BackofficeOrganizationResendDomainDetail() {
 
               <div className="mt-space-100 grid gap-space-100 md:grid-cols-2">
                 <div>
-                  <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                    Value
-                  </p>
+                  <p className="text-xs text-[var(--bo-muted)]">Value</p>
                   <p className="mt-space-050 text-xs break-all text-[var(--bo-fg)]">
                     {record.value}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                    Metadata
-                  </p>
+                  <p className="text-xs text-[var(--bo-muted)]">Metadata</p>
                   <div className="mt-space-050 space-y-space-050 text-xs text-[var(--bo-muted-2)]">
                     <p>
                       Type: <span className="text-[var(--bo-fg)]">{record.type}</span>

@@ -57,8 +57,7 @@ const APP_CARD_CLASS_NAME =
 const DISC_CLASS_NAME =
   "grid size-11 place-items-center rounded-full border border-[color:var(--bo-border)] bg-[var(--bo-panel)] shadow-[0_2px_8px_rgb(0_0_0/0.06)]";
 const ACTIVE_INK = "color-mix(in srgb, var(--bo-ink) 50%, var(--bo-panel))";
-const PANEL_LABEL_CLASS_NAME =
-  "text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase";
+const PANEL_LABEL_CLASS_NAME = "text-xs font-medium text-[var(--bo-muted)]";
 // A name under or over a disc, on the card's white so a line under it does not run through it.
 const NODE_LABEL_CLASS_NAME =
   "rounded-md border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-025 text-xs leading-4 font-semibold whitespace-nowrap text-[var(--bo-fg)]";
@@ -576,9 +575,7 @@ function Hero() {
       </div>
       <div className="relative mx-auto grid w-full max-w-landing items-center gap-space-600 px-page pt-space-800 pb-space-1200 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-space-800 lg:pt-space-1200 lg:pb-space-1600">
         <div>
-          <p className="text-xs font-semibold tracking-[0.18em] text-white/60 uppercase">
-            Concept · Agentic workspace
-          </p>
+          <p className="text-xs font-medium text-white/60">Concept · Agentic workspace</p>
           <h1
             id="concept-hero"
             className="mt-space-200 font-heading text-[clamp(2.25rem,4.2vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance"
