@@ -356,6 +356,7 @@ export function analyzeTopology(definition: TopologyDefinition, topologyFile: st
         name: entry.name,
         trigger: entry.trigger,
         group: entry.group,
+        route: entry.route,
         site: entry.site,
         budget,
         tree,

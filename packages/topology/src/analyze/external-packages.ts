@@ -33,19 +33,10 @@ export function externalPackages(externals: TopologyDefinition["externals"]): Re
       packages.map((pkg) => [pkg, system] as const),
     ),
   );
-  const byHost = new Map(
-    Object.entries(externals).flatMap(([system, { hosts }]) =>
-      hosts.map((host) => [host, system] as const),
-    ),
-  );
   const systemOfPackage = (specifier: string): string | null =>
     byPackage.get(specifier) ??
     [...byPackage].find(([pkg]) => specifier.startsWith(`${pkg}/`))?.[1] ??
     null;
-  const systemOfHost = (host: string): string =>
-    byHost.get(host) ??
-    [...byHost].find(([declared]) => host.endsWith(`.${declared}`))?.[1] ??
-    HTTP;
   const local = (system: string, operation: string) =>
     externals[system]?.local.includes(operation) ?? false;
   const client = (value: Value): Client | null =>
@@ -94,7 +85,7 @@ export function externalPackages(externals: TopologyDefinition["externals"]): Re
             }
           : {
               kind: "external",
-              system: made?.system ?? (host ? systemOfHost(host) : HTTP),
+              system: made?.system ?? (host ? externalSystemOfHost(externals, host) : HTTP),
               operation: host ?? "fetch",
               site: context.site(site.node),
             };
@@ -108,6 +99,19 @@ export function externalPackages(externals: TopologyDefinition["externals"]): Re
       return target ? call(site, context, target) : null;
     },
   });
+}
+
+/** The external system that serves a host: the one that declares it, or a domain it is under. */
+export function externalSystemOfHost(
+  externals: TopologyDefinition["externals"],
+  host: string,
+): string {
+  const systems = Object.entries(externals);
+  return (
+    systems.find(([, { hosts }]) => hosts.includes(host))?.[0] ??
+    systems.find(([, { hosts }]) => hosts.some((declared) => host.endsWith(`.${declared}`)))?.[0] ??
+    HTTP
+  );
 }
 
 function isFetch(callee: Value): boolean {

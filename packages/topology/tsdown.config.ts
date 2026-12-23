@@ -8,6 +8,7 @@ export default defineConfig({
     "./src/recognizers/cloudflare.ts",
     "./src/recognizers/fragno.ts",
     "./src/recognizers/react-router.ts",
+    "./src/traces/cloudflare.ts",
   ],
   dts: true,
   unbundle: true,

@@ -193,6 +193,7 @@ function analyze(
       externals: {},
       replicas: [],
       budgets: {},
+      traces: { sources: [], readers: [] },
       ...definition,
     },
     join(root, "topology.ts"),

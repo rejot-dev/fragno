@@ -2,6 +2,7 @@ import type {
   Budget,
   ChannelDeclaration,
   LocusDeclaration,
+  HttpRoute,
   ReplicaDeclaration,
   Site,
   StoreDeclaration,
@@ -45,6 +46,8 @@ export type AnalyzedEndpoint = {
   trigger: EndpointTrigger;
   /** What it is part of within its locus, like a Fragment. */
   group: string | null;
+  /** The HTTP route it serves. */
+  route: HttpRoute | null;
   site: Site;
   budget: Budget | null;
   tree: Expanded;

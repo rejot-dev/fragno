@@ -6,7 +6,15 @@ import { useSearchParams } from "react-router";
 
 import type { EndpointRow } from "../../src/explore/view.ts";
 import { useReport } from "./data.tsx";
-import { Cost, EndpointLink, Table, Tag, TRIGGER_LABELS } from "./parts.tsx";
+import {
+  Cost,
+  EndpointLink,
+  Recorded,
+  RecordedRequests,
+  Table,
+  Tag,
+  TRIGGER_LABELS,
+} from "./parts.tsx";
 
 const SORTS = {
   roundTrips: {
@@ -26,6 +34,10 @@ const SORTS = {
     label: "Most findings",
     compare: (a: EndpointRow, b: EndpointRow) => b.findings - a.findings,
   },
+  overestimated: {
+    label: "Most overestimated",
+    compare: (a: EndpointRow, b: EndpointRow) => overestimate(b) - overestimate(a),
+  },
   callers: {
     label: "Most callers",
     compare: (a: EndpointRow, b: EndpointRow) => b.callers - a.callers,
@@ -33,12 +45,18 @@ const SORTS = {
   name: { label: "Name", compare: (a: EndpointRow, b: EndpointRow) => a.id.localeCompare(b.id) },
 } as const;
 
+/** How many more hops are predicted in a row than any recorded request made in all. */
+function overestimate({ metrics, observed }: EndpointRow): number {
+  return observed ? metrics.hops - observed.calls.most : -Infinity;
+}
+
 type Sort = keyof typeof SORTS;
 
 const COLUMNS = [
   { label: "Endpoint", align: "start" },
   { label: "Trigger", align: "start" },
   { label: "Critical path", align: "end" },
+  { label: "Recorded", align: "end" },
   { label: "Findings", align: "end" },
   { label: "Callers", align: "end" },
 ] as const;
@@ -55,6 +73,7 @@ export function EndpointsPage() {
   const grows = params.has("grows");
   const withFindings = params.has("findings");
   const overBudget = params.has("over");
+  const recorded = params.has("recorded");
   const sortParam = params.get("sort");
   const sort: Sort = sortParam !== null && sortParam in SORTS ? (sortParam as Sort) : "roundTrips";
 
@@ -82,7 +101,8 @@ export function EndpointsPage() {
         (locus === ALL || endpoint.locus === locus) &&
         (!grows || endpoint.metrics.unbounded) &&
         (!withFindings || endpoint.findings > 0) &&
-        (!overBudget || endpoint.overBudget),
+        (!overBudget || endpoint.overBudget) &&
+        (!recorded || endpoint.observed !== null),
     )
     .toSorted((a, b) => SORTS[sort].compare(a, b) || a.id.localeCompare(b.id));
 
@@ -95,7 +115,7 @@ export function EndpointsPage() {
         eyebrow="Endpoints"
         title="What each endpoint waits for"
         meta={`${shown.length} of ${report.endpoints.length} endpoints`}
-        actions={null}
+        actions={report.traces ? <RecordedRequests traces={report.traces} /> : null}
       />
       <div className="gap-gutter flex flex-wrap items-center">
         <Input
@@ -167,6 +187,16 @@ export function EndpointsPage() {
             Over budget
           </Checkbox>
         ) : null}
+        {report.traces ? (
+          <Checkbox
+            checked={recorded}
+            onCheckedChange={(checked) => {
+              update("recorded", checked ? "1" : null);
+            }}
+          >
+            Has recorded requests
+          </Checkbox>
+        ) : null}
       </div>
       <Table
         columns={COLUMNS}
@@ -186,6 +216,7 @@ export function EndpointsPage() {
               ) : null}
               <Cost metrics={endpoint.metrics} quiet={false} />
             </span>,
+            endpoint.observed ? <Recorded key="recorded" observed={endpoint.observed} /> : "",
             endpoint.findings || "",
             endpoint.callers || "",
           ],

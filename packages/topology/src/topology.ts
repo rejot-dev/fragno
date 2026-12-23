@@ -1,5 +1,6 @@
 import type { Budget, ChannelDeclaration, LocusDeclaration, ReplicaDeclaration } from "./model.ts";
 import type { Recognizer } from "./recognizer.ts";
+import type { TraceDefinition } from "./traces/observe.ts";
 
 /**
  * What the code cannot say about a system: the loci, channels, and replicas recognizers do not
@@ -25,6 +26,8 @@ export type TopologyDefinition = {
   replicas: readonly ReplicaDeclaration[];
   /** Budgets by endpoint glob, matched against `<locus> <endpoint>`. */
   budgets: Readonly<Record<string, Budget>>;
+  /** Recorded requests, to hold what the analysis predicts against. Findings never depend on them. */
+  traces: TraceDefinition;
 };
 
 export type ExternalDeclaration = {
@@ -69,6 +72,14 @@ export type {
   Site,
   StoreDeclaration,
 } from "./model.ts";
+export type {
+  Observation,
+  Span,
+  SpanReader,
+  Trace,
+  TraceSource,
+  TraceWindow,
+} from "./traces/trace.ts";
 export { alt, loop, noEffect, par, seq } from "./model.ts";
 export type { Value } from "./interpret/values.ts";
 export {
