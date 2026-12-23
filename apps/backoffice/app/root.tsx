@@ -118,7 +118,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <p className="mt-space-100 text-zinc-600">{details}</p>
       {debugDetails ? (
         <details className="mt-space-200" open>
-          <summary className="cursor-pointer text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+          <summary className="cursor-pointer text-xs font-medium text-zinc-500">
             Error details
           </summary>
           <pre className="mt-space-100 max-h-[70vh] overflow-auto border border-zinc-200 bg-zinc-50 p-space-150 text-xs whitespace-pre-wrap text-zinc-900">

@@ -661,7 +661,7 @@ export function LandingCase({ slug }: { slug: CaseSlug }) {
       </Link>
 
       <header className="mt-space-400 border-b border-[color:var(--bo-border)] pb-space-600">
-        <p className="flex items-center gap-space-100 text-xs font-semibold tracking-[0.14em] text-[var(--bo-accent-strong)] uppercase">
+        <p className="flex items-center gap-space-100 text-xs font-medium text-[var(--bo-accent-strong)]">
           <Icon name={scene.icon} className="size-4" />
           {story.industry}
           <span className="text-[var(--bo-muted-2)]">· {copy.exampleCase}</span>
@@ -843,7 +843,7 @@ function CaseCards({ slugs, className }: { slugs: readonly CaseSlug[]; className
                   about a third down, so the headings line up across a row while each block sits
                   near the middle. Past a left slant's top corner, the industry clears the cut. */}
               <span
-                className={`block text-[11px] font-semibold tracking-[0.14em] text-white/75 uppercase xl:absolute xl:top-6 ${slantClassNames.label}`}
+                className={`block text-xs font-medium text-white/75 xl:absolute xl:top-6 ${slantClassNames.label}`}
               >
                 {story.industry}
               </span>

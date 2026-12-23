@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import { Surface } from "./surface";
+
 /** The app a sign-in page speaks for. */
 export type AppAuthBrand = {
   name: string;
@@ -48,12 +50,14 @@ export function AppAuthLayout({
         <img src={brand.logoUrl} alt="" width={40} height={40} className="size-10 rounded-[8px]" />
         <span className="text-xl font-semibold text-[var(--bo-fg)]">{brand.name}</span>
       </a>
-      <main className="mt-space-300 w-full max-w-sm rounded-[6px] border border-[var(--bo-border)] bg-[var(--bo-panel)] p-space-200 shadow-[var(--bo-selected-shadow)] sm:p-space-300">
-        <h1 className="text-2xl font-semibold text-balance">{title}</h1>
-        <div className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
-          {description}
-        </div>
-        <div className="mt-space-200">{children}</div>
+      <main className="mt-space-300 w-full max-w-sm">
+        <Surface variant="screen" element="section" className="p-space-200 sm:p-space-300">
+          <h1 className="text-2xl font-semibold text-balance">{title}</h1>
+          <div className="mt-space-100 text-sm leading-6 text-pretty text-[var(--bo-muted)]">
+            {description}
+          </div>
+          <div className="mt-space-200">{children}</div>
+        </Surface>
       </main>
       <footer className="mt-space-200 flex w-full max-w-sm flex-wrap items-center justify-between gap-space-100 text-xs text-[var(--bo-muted)]">
         <a

@@ -27,7 +27,7 @@ export function ProgressMeter({
       className="bo-status-tone bo-status-surface border p-space-100"
     >
       <div className="flex items-baseline justify-between gap-space-100">
-        <p className="text-[9px] font-semibold tracking-[0.18em] uppercase">{label}</p>
+        <p className="text-xs font-medium">{label}</p>
         <p className="text-xs font-semibold tabular-nums">{value}%</p>
       </div>
       <div className="mt-space-100 h-1.5 bg-[var(--bo-panel)]" aria-hidden="true">

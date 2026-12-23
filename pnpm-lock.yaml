@@ -404,6 +404,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.2.7(react@19.2.7)
+      react-email:
+        specifier: ^6.11.1
+        version: 6.11.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       react-router:
         specifier: ^8.2.0
         version: 8.2.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -516,9 +519,6 @@ importers:
       oxfmt:
         specifier: ^0.40.0
         version: 0.40.0
-      react-email:
-        specifier: ^6.11.1
-        version: 6.11.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       tailwindcss:
         specifier: ^4.1.18
         version: 4.3.0
@@ -3056,9 +3056,6 @@ importers:
       js-tokens:
         specifier: 'catalog:'
         version: 10.0.0
-      react-email:
-        specifier: ^6.11.1
-        version: 6.11.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       tailwind-merge:
         specifier: ^3.4.0
         version: 3.6.0
@@ -3105,6 +3102,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.2.7(react@19.2.7)
+      react-email:
+        specifier: ^6.11.1
+        version: 6.11.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       react-router:
         specifier: ^8.2.0
         version: 8.2.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)

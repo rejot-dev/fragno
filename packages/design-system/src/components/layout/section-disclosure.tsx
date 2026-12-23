@@ -13,10 +13,8 @@ export function SectionDisclosure({ label, children }: { label: string; children
       className="group/section border border-[color:var(--bo-border)] bg-[var(--bo-panel)]"
     >
       <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-space-100 px-space-100 marker:hidden">
-        <span className="text-[10px] font-semibold tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
-          {label}
-        </span>
-        <span className="text-[10px] font-medium tracking-[0.1em] text-[var(--bo-muted-2)] uppercase">
+        <span className="text-xs font-medium text-[var(--bo-muted)]">{label}</span>
+        <span className="text-xs font-medium text-[var(--bo-muted)]">
           <span className="group-open/section:hidden">Show</span>
           <span className="hidden group-open/section:inline">Hide</span>
         </span>

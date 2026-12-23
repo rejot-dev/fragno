@@ -90,9 +90,7 @@ export default function BackofficeOrganizationTelegramMessagesLayout() {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              Chats
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Chats</p>
             <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
               Chat overview
             </h2>

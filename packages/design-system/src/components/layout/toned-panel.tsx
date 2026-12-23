@@ -18,11 +18,7 @@ export function TonedPanel({
       data-tone={tone}
       className="bo-status-tone bo-status-surface min-w-0 border p-space-100"
     >
-      {label ? (
-        <p className="mb-space-100 text-[9px] font-semibold tracking-[0.2em] uppercase opacity-80">
-          {label}
-        </p>
-      ) : null}
+      {label ? <p className="mb-space-100 text-xs font-medium opacity-80">{label}</p> : null}
       <div className="min-w-0">{children}</div>
     </section>
   );

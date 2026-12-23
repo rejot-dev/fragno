@@ -1,11 +1,11 @@
 import { cn } from "@leyway/design-system/cn";
 import { Button } from "@leyway/design-system/controls/button";
 import { Checkbox } from "@leyway/design-system/controls/checkbox";
-import { Input } from "@leyway/design-system/controls/input";
+import { SearchInput } from "@leyway/design-system/controls/search-input";
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import {
   SurfacePanel,
-  SurfacePanelFooter,
+  SurfacePagination,
   SurfaceTable,
   SurfaceTableRow,
   type SurfaceTableColumn,
@@ -129,15 +129,14 @@ export default function BackofficeOrganizationMembers() {
           : `${membersData.total} ${membersData.total === 1 ? "member" : "members"}`
       }
       actions={
-        <Input
-          type="search"
+        <SearchInput
           aria-label="Search organization members"
           value={memberSearch}
           onChange={(event) => {
             setMemberSearch(event.target.value);
           }}
           placeholder="Search members"
-          className="w-full text-xs sm:w-56"
+          className="w-full sm:w-56"
         />
       }
     >
@@ -169,31 +168,15 @@ export default function BackofficeOrganizationMembers() {
       )}
 
       {totalPages > 1 ? (
-        <SurfacePanelFooter>
-          <span className="mr-auto text-xs text-[var(--bo-muted-2)]">
-            Page {membersPage} of {totalPages}
-          </span>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => {
-              setSearchParams({ page: String(Math.max(1, membersPage - 1)) });
-            }}
-            disabled={membersLoading || membersPage === 1}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => {
-              setSearchParams({ page: String(membersPage + 1) });
-            }}
-            disabled={membersLoading || membersPage >= totalPages}
-          >
-            Next
-          </Button>
-        </SurfacePanelFooter>
+        <SurfacePagination
+          summary={null}
+          page={membersPage}
+          totalPages={totalPages}
+          loading={membersLoading}
+          onPage={(page) => {
+            setSearchParams({ page: String(page) });
+          }}
+        />
       ) : null}
     </SurfacePanel>
   );
@@ -288,11 +271,7 @@ function OrganizationMemberRow({
     <div key="member" className="min-w-0">
       <div className="flex items-center gap-space-100">
         <span className="truncate font-semibold text-[var(--bo-fg)]">{member.user.name}</span>
-        {isSelf ? (
-          <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            You
-          </span>
-        ) : null}
+        {isSelf ? <span className="text-xs text-[var(--bo-muted)]">You</span> : null}
       </div>
       <span className="block truncate text-xs">{member.user.email}</span>
       {canOpenWorkspace && !isSelf ? (

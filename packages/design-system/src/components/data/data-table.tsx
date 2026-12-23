@@ -37,7 +37,7 @@ export function DataTable({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`border-b border-[color:var(--bo-border)] px-space-150 py-space-100 font-medium whitespace-nowrap text-[var(--bo-muted-2)] ${column.align === "end" ? "text-right" : "text-left"}`}
+                  className={`border-b border-[color:var(--bo-border)] px-space-150 py-space-100 font-medium whitespace-nowrap text-[var(--bo-muted)] ${column.align === "end" ? "text-right" : "text-left"}`}
                 >
                   {column.label}
                 </th>

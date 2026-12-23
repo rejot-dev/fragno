@@ -290,9 +290,7 @@ function InstallationWorkflowSurface({
     <section className="min-w-0">
       <div className="mb-space-200 flex items-center justify-between gap-space-150 border-b border-[color:var(--bo-border)] pb-space-150">
         <div>
-          <p className="text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
-            Installation
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Installation</p>
           <h3 className="mt-space-050 text-lg font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
             {status.title}
           </h3>

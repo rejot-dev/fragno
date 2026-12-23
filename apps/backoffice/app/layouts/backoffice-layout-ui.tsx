@@ -145,7 +145,7 @@ export function ErrorBoundary() {
           {status ? <p>Error code: {status}</p> : null}
           {debugDetails ? (
             <details className="mt-space-100" open>
-              <summary className="cursor-pointer text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+              <summary className="cursor-pointer text-xs font-medium text-[var(--bo-muted)]">
                 Error details
               </summary>
               <pre className="mt-space-100 max-h-[60vh] overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-xs whitespace-pre-wrap text-[var(--bo-fg)]">

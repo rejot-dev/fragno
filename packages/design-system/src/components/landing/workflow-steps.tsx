@@ -245,9 +245,5 @@ export function AiCount({ steps }: { steps: readonly Step[] }) {
 }
 
 export function PanelLabel({ children }: { children: string | string[] }) {
-  return (
-    <p className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-      {children}
-    </p>
-  );
+  return <p className="text-xs font-medium text-[var(--bo-muted)]">{children}</p>;
 }

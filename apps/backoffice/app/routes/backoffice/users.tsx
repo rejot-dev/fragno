@@ -49,9 +49,7 @@ export default function BackofficeUsers() {
       <Surface variant="panel" element="section" className="p-space-150">
         <div className="flex flex-wrap items-center justify-between gap-space-100">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              Active roster
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Active roster</p>
             <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
               {USERS.length} contributors
             </h2>
@@ -68,7 +66,7 @@ export default function BackofficeUsers() {
         <div className="mt-space-150 overflow-hidden border border-[color:var(--bo-border)]">
           <table className="min-w-full divide-y divide-[color:var(--bo-border)] text-sm">
             <thead className="bg-[var(--bo-panel-2)] text-left">
-              <tr className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+              <tr className="text-xs text-[var(--bo-muted)]">
                 <th scope="col" className="px-space-100 py-space-100">
                   Name
                 </th>

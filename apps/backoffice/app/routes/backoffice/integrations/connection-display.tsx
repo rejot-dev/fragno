@@ -36,7 +36,7 @@ export function IntegrationConnectionStateLight({
 export function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border border-[color:var(--bo-border)]">
-      <h3 className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
+      <h3 className="border-b border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] px-space-100 py-space-100 text-xs text-[var(--bo-muted)]">
         {title}
       </h3>
       {children}

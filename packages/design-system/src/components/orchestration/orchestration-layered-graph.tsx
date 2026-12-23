@@ -136,7 +136,7 @@ function Highlighted({ text, terms }: { text: string; terms: readonly string[] }
 function ColumnHeader({ left, width, title }: { left: number; width: number; title: string }) {
   return (
     <p
-      className="absolute top-2 truncate text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase"
+      className="absolute top-2 truncate text-xs font-medium text-[var(--bo-muted)]"
       style={{ left, width }}
     >
       {title}

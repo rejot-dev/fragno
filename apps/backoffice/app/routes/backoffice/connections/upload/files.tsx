@@ -625,9 +625,7 @@ function CreateFolderForm({
     >
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            Create folder
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Create folder</p>
           <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             Add a child folder under{" "}
             <span className="font-semibold text-[var(--bo-fg)]">
@@ -1077,9 +1075,7 @@ function UploadExplorerPanel({ state }: { state: UploadFilesViewState }) {
     <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            Explorer
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Explorer</p>
           <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             Browse the stored key hierarchy. Select a folder to upload into it or a file to inspect
             it.
@@ -1127,9 +1123,7 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
     return (
       <div className="space-y-space-150">
         <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            File detail
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">File detail</p>
           <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             The selected file is no longer available. Open its containing folder to upload a
             replacement or inspect nearby files.
@@ -1150,9 +1144,7 @@ function UploadFileSelectionPanel({ state }: { state: UploadFilesViewState }) {
       <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
         <div className="flex flex-wrap items-start justify-between gap-space-100">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              File detail
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">File detail</p>
             <p className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
               {selectedFile.filename}
             </p>
@@ -1238,9 +1230,7 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
       <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
         <div className="flex flex-wrap items-start justify-between gap-space-100">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              Upload target
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Upload target</p>
             <p className="mt-space-100 text-lg font-semibold text-[var(--bo-fg)]">
               {selectedNodeKind === "root"
                 ? "Root"
@@ -1295,9 +1285,7 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
 
         <div className="flex flex-col gap-space-150 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              Drop zone
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Drop zone</p>
             <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
               Drag files here or choose them manually. New files upload straight into{" "}
               <span className="font-semibold text-[var(--bo-fg)]">
@@ -1373,7 +1361,7 @@ function UploadFolderSelectionPanel({ state }: { state: UploadFilesViewState }) 
 function DetailStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100">
-      <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">{label}</p>
+      <p className="text-xs text-[var(--bo-muted)]">{label}</p>
       <p className="mt-space-100 text-sm font-semibold text-[var(--bo-fg)]">{value}</p>
     </div>
   );
@@ -1456,9 +1444,7 @@ function UploadRootTree({
           <Icon name="folder" className="h-4 w-4 shrink-0" />
           <span className="truncate text-sm font-semibold">Workspace</span>
         </span>
-        <span className="shrink-0 text-[11px] tracking-[0.22em] text-current/70 uppercase">
-          {root.fileCount} files
-        </span>
+        <span className="shrink-0 text-xs text-current/70">{root.fileCount} files</span>
       </Link>
 
       {root.folders.length === 0 && root.files.length === 0 ? (
@@ -1549,9 +1535,7 @@ function UploadFolderTreeNode({
               <span className="truncate text-sm font-medium">{folder.name}</span>
             </span>
 
-            <span className="shrink-0 text-[11px] tracking-[0.22em] text-current/70 uppercase">
-              {folder.fileCount} files
-            </span>
+            <span className="shrink-0 text-xs text-current/70">{folder.fileCount} files</span>
           </Link>
         </div>
 

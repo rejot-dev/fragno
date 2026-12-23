@@ -20,7 +20,7 @@ export function Metric({
   const figureTone = tone === "info" ? null : tone;
   return (
     <section aria-label={label} className="min-w-0">
-      <p className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">{label}</p>
+      <p className="text-xs text-[var(--bo-muted)]">{label}</p>
       {/* A figure wraps rather than truncating: a hidden digit reads as a different amount. */}
       <p
         data-tone={figureTone ?? undefined}

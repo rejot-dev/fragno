@@ -159,7 +159,7 @@ function WorkflowStartRouteSummary({ routing }: { routing: WorkflowFileRouting }
                 )}
               </span>
               <div className="min-w-0">
-                <p className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-accent-strong)] uppercase">
+                <p className="text-xs font-medium text-[var(--bo-accent-strong)]">
                   {route.trigger.kind === "event" ? "Runs on" : "Scheduled"}
                   {route.enabled ? "" : " · Disabled"}
                 </p>
@@ -297,9 +297,7 @@ const MarkdownRenderer: FilesContentRenderer = {
 
     return (
       <section className="bg-[var(--bo-panel-2)] p-space-100 shadow-[inset_0_0_0_1px_var(--bo-border)] md:p-space-150">
-        <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
-          Frontmatter
-        </p>
+        <p className="text-xs font-medium text-[var(--bo-muted)]">Frontmatter</p>
         <dl className="mt-space-100 divide-y divide-[var(--bo-border)] border-y border-[var(--bo-border)]">
           {Object.entries(frontmatter).map(([key, value]) => (
             <div

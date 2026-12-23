@@ -89,7 +89,7 @@ export function ScriptWorkflowGraph({
               <section key={workflow.id} aria-labelledby={`${workflow.id}-title`}>
                 <h3
                   id={`${workflow.id}-title`}
-                  className="mb-space-100 truncate px-space-050 text-[10px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase"
+                  className="mb-space-100 truncate px-space-050 text-xs font-medium text-[var(--bo-muted)]"
                   title={workflow.name}
                 >
                   {workflow.name}
@@ -248,9 +248,7 @@ function WorkflowFinalOutput({ run }: { run?: ScriptWorkflowRun }) {
       data-workflow-final-output
       className="mt-space-100 border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-100"
     >
-      <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
-        Final output
-      </p>
+      <p className="text-xs font-medium text-[var(--bo-muted)]">Final output</p>
       <div className="mt-space-100 border-t border-[color:var(--bo-border)] pt-space-100">
         <WorkflowGeneratedUi value={run.output} />
       </div>
@@ -443,7 +441,7 @@ function ConditionCard({
     <div className="border border-[color:var(--bo-accent)]/40 bg-[var(--bo-accent-bg)] p-space-100">
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-accent-fg)] uppercase">
+          <div className="flex items-center gap-space-100 text-xs font-medium text-[var(--bo-accent-fg)]">
             <Icon name="git-branch" className="h-3.5 w-3.5" />
             If
           </div>
@@ -473,9 +471,9 @@ function LoopCard({
     <div className="border border-violet-500/35 bg-violet-500/8 p-space-100">
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-violet-800 uppercase dark:text-violet-200">
+          <div className="flex items-center gap-space-100 text-xs font-medium text-violet-800 dark:text-violet-200">
             <Icon name="repeat" className="h-3.5 w-3.5" />
-            {loop.loopType} loop
+            Loop · {loop.loopType}
           </div>
           <code className="mt-space-100 block font-mono text-xs leading-5 break-all text-[var(--bo-fg)]">
             {loop.expression || "Loop header still being written"}
@@ -503,7 +501,7 @@ function ParallelCard({
     <div className="border border-sky-500/35 bg-sky-500/8 p-space-100">
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-sky-800 uppercase dark:text-sky-200">
+          <div className="flex items-center gap-space-100 text-xs font-medium text-sky-800 dark:text-sky-200">
             <Icon name="layers" className="h-3.5 w-3.5" />
             Parallel · {parallel.strategy}
           </div>
@@ -531,7 +529,7 @@ function CaughtThrowCard({
     <div className="border border-amber-500/35 bg-amber-500/8 p-space-100">
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-amber-800 uppercase dark:text-amber-200">
+          <div className="flex items-center gap-space-100 text-xs font-medium text-amber-800 dark:text-amber-200">
             <Icon name="log-out" className="h-3.5 w-3.5" />
             Throw to catch
           </div>
@@ -563,7 +561,7 @@ function TryCatchCard({
     <div className="border border-[color-mix(in_srgb,var(--bo-blue-2)_35%,transparent)] bg-[color-mix(in_srgb,var(--bo-blue-2)_8%,transparent)] p-space-100">
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
-          <div className="flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-blue-1)] uppercase">
+          <div className="flex items-center gap-space-100 text-xs font-medium text-[var(--bo-blue-1)]">
             <Icon name="git-branch" className="h-3.5 w-3.5" />
             Error boundary
           </div>
@@ -617,7 +615,7 @@ function TerminalCard({
       <div className="flex items-start justify-between gap-space-100">
         <div className="min-w-0">
           <div
-            className={`flex items-center gap-space-100 text-[9px] font-semibold tracking-[0.2em] uppercase ${presentation.labelClass}`}
+            className={`flex items-center gap-space-100 text-xs font-medium ${presentation.labelClass}`}
           >
             <Icon name={icon} className="h-3.5 w-3.5" />
             {presentation.label}
@@ -683,9 +681,7 @@ function BranchCard({
 }) {
   return (
     <div className="flex items-center justify-between gap-space-100 border border-dashed border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] px-space-100 py-space-100">
-      <p className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-        {branchLabel(branch)}
-      </p>
+      <p className="text-xs font-medium text-[var(--bo-muted)]">{branchLabel(branch)}</p>
       <SourceLocationButton source={branch.source} onSelect={onSourceSelect} />
     </div>
   );
@@ -822,9 +818,7 @@ function RuntimeMismatchNotice({
         </dl>
 
         <div>
-          <p className="mb-space-050 text-[9px] font-semibold tracking-[0.14em] uppercase opacity-70">
-            Unmatched runtime steps
-          </p>
+          <p className="mb-space-050 text-xs font-medium opacity-70">Unmatched runtime steps</p>
           <div className="overflow-x-auto border border-amber-500/25 bg-[var(--bo-panel)]">
             <table className="min-w-full border-collapse text-left font-mono text-[10px]">
               <thead className="text-amber-900/65 dark:text-amber-100/60">
@@ -910,7 +904,7 @@ function WorkflowDiagnostics({ visualization }: { visualization: WorkflowVisuali
 
   return (
     <div className="mt-space-200 border border-amber-500/30 bg-amber-500/8 p-space-100">
-      <div className="flex items-center gap-space-100 text-[10px] font-semibold tracking-[0.18em] text-amber-800 uppercase dark:text-amber-200">
+      <div className="flex items-center gap-space-100 text-xs font-medium text-amber-800 dark:text-amber-200">
         <Icon name="alert-triangle" className="h-3.5 w-3.5" />
         Parser notes
       </div>

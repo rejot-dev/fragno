@@ -967,9 +967,7 @@ function Tooltip({
     >
       <div className="flex items-center gap-space-100">
         <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
-        <span className="text-[10px] font-medium tracking-wide text-[var(--bo-muted-2)] uppercase">
-          {KIND_LABEL[node.kind]}
-        </span>
+        <span className="text-xs font-medium text-[var(--bo-muted)]">{KIND_LABEL[node.kind]}</span>
         <span className="ml-auto font-medium" style={{ color }}>
           {STATUS_LABEL[node.status]}
         </span>

@@ -190,9 +190,7 @@ function PermissionsSettings({
                   )
                   .map(([namespace, permissions]) => (
                     <section key={namespace} aria-label={namespace}>
-                      <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                        {namespace}
-                      </p>
+                      <p className="text-xs text-[var(--bo-muted)]">{namespace}</p>
                       <ul className="mt-space-100 space-y-space-050">
                         {permissions.map((permission) => (
                           <li

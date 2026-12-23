@@ -158,9 +158,7 @@ function CreateProjectPanel({ cancelPath }: { cancelPath: string }) {
     <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150">
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            New project
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">New project</p>
           <h1 className="mt-space-100 text-2xl font-semibold text-[var(--bo-fg)]">
             Create project
           </h1>
@@ -175,7 +173,7 @@ function CreateProjectPanel({ cancelPath }: { cancelPath: string }) {
 
       {actionData?.message ? (
         <div className="mt-space-150 border border-red-400/40 bg-red-500/8 p-space-100 text-sm text-red-700 dark:text-red-200">
-          <p className="text-[10px] tracking-[0.22em] uppercase">Project action failed</p>
+          <p className="text-xs">Project action failed</p>
           <p className="mt-space-100">{actionData.message}</p>
         </div>
       ) : null}

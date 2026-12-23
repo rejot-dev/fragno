@@ -37,7 +37,7 @@ export function FilesErrorBoundary({
         description="The requested scoped filesystem could not be opened."
       />
       <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+        <p className="text-xs text-[var(--bo-muted)]">
           {statusCode} · {statusText}
         </p>
         <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>

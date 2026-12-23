@@ -8,7 +8,7 @@ export function WorkflowOutputDisclosure({ value }: { value: unknown }) {
       data-workflow-output
       className="group mt-space-100 border-t border-[color:var(--bo-border)] pt-space-100"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-space-050 text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase select-none">
+      <summary className="flex cursor-pointer list-none items-center gap-space-050 text-xs font-medium text-[var(--bo-muted)] select-none">
         <Icon
           name="chevron-right"
           className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90"

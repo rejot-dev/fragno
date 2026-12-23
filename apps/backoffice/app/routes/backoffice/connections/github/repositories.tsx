@@ -77,9 +77,7 @@ export default function BackofficeOrganizationGitHubRepositories() {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              Repositories
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Repositories</p>
             <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
               Linked repositories
             </h2>

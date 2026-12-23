@@ -68,9 +68,7 @@ export function AutomationRouteTargetDetail({ target }: { target: AutomationRout
             <Icon name="git-branch" className="h-3.5 w-3.5" strokeWidth={1.8} />
           </span>
           <div className="min-w-0">
-            <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-              Target
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Target</p>
             <p className="mt-space-050 text-xs font-medium text-[var(--bo-fg)]">
               {targetLabel(target)}
             </p>
@@ -88,9 +86,7 @@ export function AutomationRouteTargetDetail({ target }: { target: AutomationRout
               key={row.label}
               className="grid grid-cols-[7rem_minmax(0,1fr)] gap-space-100 px-space-100 py-space-100"
             >
-              <dt className="text-[9px] tracking-[0.14em] text-[var(--bo-muted-2)] uppercase">
-                {row.label}
-              </dt>
+              <dt className="text-xs text-[var(--bo-muted)]">{row.label}</dt>
               <dd className="font-mono text-[11px] break-all text-[var(--bo-fg)]">{row.value}</dd>
             </div>
           ))}
@@ -151,9 +147,7 @@ function ActorMatcherNode({ matcher }: { matcher: AutomationActorMatcher }) {
       <dl className="mt-space-100 flex flex-wrap gap-x-space-150 gap-y-space-050 border-l border-sky-500/25 pl-space-100">
         {actorMatcherRows(matcher).map((row) => (
           <div key={row.label} className="flex items-baseline gap-space-050">
-            <dt className="text-[8px] tracking-[0.12em] text-[var(--bo-muted-2)] uppercase">
-              {row.label}
-            </dt>
+            <dt className="text-xs text-[var(--bo-muted)]">{row.label}</dt>
             <dd className="font-mono text-[10px] text-[var(--bo-fg)]">{row.value}</dd>
           </div>
         ))}
@@ -285,7 +279,7 @@ export function AutomationEventMatcherDetail({
           <Icon name="code" className="h-3.5 w-3.5" strokeWidth={1.8} />
         </span>
         <div>
-          <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">Matcher</p>
+          <p className="text-xs text-[var(--bo-muted)]">Matcher</p>
           <p className="mt-space-050 text-xs font-medium text-[var(--bo-fg)]">
             {matcher ? "Conditional event match" : "All source events"}
           </p>

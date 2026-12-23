@@ -254,9 +254,7 @@ function DocsNavigation() {
       {DOCS_SECTIONS.map((section) => (
         <div key={section.title.en}>
           {/* Muted, not muted-2: at this size muted-2 falls short of 4.5:1 on the light page. */}
-          <p className="text-xs font-semibold tracking-wide text-[var(--bo-muted)] uppercase">
-            {section.title[locale]}
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">{section.title[locale]}</p>
           <ul className="mt-space-100 flex flex-col gap-space-025 pl-space-150">
             {section.pages.map((page) => (
               <li key={page.slug}>

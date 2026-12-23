@@ -54,8 +54,7 @@ export function PanelEmpty({ children }: { children: ReactNode }) {
   return <p className="py-space-200 text-sm text-pretty text-[var(--bo-muted)]">{children}</p>;
 }
 
-const columnLabelClassName =
-  "h-9 text-[10px] font-normal tracking-[0.2em] text-[var(--bo-muted-2)] uppercase";
+const columnLabelClassName = "h-9 text-xs font-medium text-[var(--bo-muted)]";
 
 export type PanelTableColumn = { label: string; align: "start" | "end" };
 

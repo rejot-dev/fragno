@@ -35,9 +35,7 @@ export function HubDetail({
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-space-100 text-center">
-      <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-        {eyebrow}
-      </p>
+      <p className="text-xs font-medium text-[var(--bo-muted)]">{eyebrow}</p>
       <p className="mt-space-050 line-clamp-2 text-[15px] leading-tight font-semibold break-words text-[var(--bo-fg)]">
         {title}
       </p>

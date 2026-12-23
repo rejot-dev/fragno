@@ -327,9 +327,7 @@ function FilesSearchResults({
     >
       <div className="flex items-end justify-between gap-space-150 border-b border-[var(--bo-border)] pb-space-100">
         <div>
-          <p className="text-[9px] font-semibold tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
-            Search results
-          </p>
+          <p className="text-xs font-medium text-[var(--bo-muted)]">Search results</p>
           <h2 className="mt-space-050 text-xl font-semibold tracking-tight text-[var(--bo-fg)]">
             “{query}”
           </h2>
@@ -343,9 +341,7 @@ function FilesSearchResults({
         {groups.map((group) =>
           group.matches.length > 0 ? (
             <section key={group.rootPath}>
-              <p className="text-[9px] font-semibold tracking-[0.16em] text-[var(--bo-muted-2)] uppercase">
-                {group.rootTitle}
-              </p>
+              <p className="text-xs font-medium text-[var(--bo-muted)]">{group.rootTitle}</p>
               <div className="mt-space-100 grid gap-space-100">
                 {groupSearchMatchesByPath(group.matches).map(({ path, matches }) => (
                   <Link
@@ -509,18 +505,14 @@ function ExplorerNodeDetailPanel({
               <span className="sr-only">File information</span>
             </summary>
             <div className="backoffice-scroll absolute top-12 right-0 z-20 max-h-[calc(100dvh-8rem)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain bg-[var(--bo-panel)] p-space-100 shadow-[0_12px_32px_rgba(0,0,0,0.2),0_0_0_1px_var(--bo-border)]">
-              <p className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                File information
-              </p>
+              <p className="text-xs font-medium text-[var(--bo-muted)]">File information</p>
               <dl className="mt-space-100 grid gap-space-100 sm:grid-cols-2">
                 {detail.fields.map((field) => (
                   <div
                     key={`${field.label}-${field.value}`}
                     className="min-w-0 bg-[var(--bo-panel-2)] px-space-100 py-space-100"
                   >
-                    <dt className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                      {field.label}
-                    </dt>
+                    <dt className="text-xs text-[var(--bo-muted)]">{field.label}</dt>
                     <dd className="mt-space-050 text-xs break-all text-[var(--bo-muted)]">
                       {field.value}
                     </dd>
@@ -581,9 +573,7 @@ function RootSelectionState({
         <div className="bo-control-surface mx-auto flex size-12 items-center justify-center bg-[var(--bo-panel-2)] text-[var(--bo-accent-text)]">
           <Icon name={icon} className="size-5" />
         </div>
-        <p className="mt-space-150 text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-          Root selected
-        </p>
+        <p className="mt-space-150 text-xs text-[var(--bo-muted)]">Root selected</p>
         <Heading className="mt-space-100 text-xl font-semibold tracking-tight text-balance text-[var(--bo-fg)]">
           {detail.node.title}
         </Heading>

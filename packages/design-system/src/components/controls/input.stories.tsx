@@ -1,4 +1,5 @@
 import { Input } from "./input";
+import { SearchInput } from "./search-input";
 
 export default { title: "Controls/Input" };
 
@@ -19,6 +20,15 @@ export function States() {
       <Input defaultValue="Valid value" />
       <Input defaultValue="not-an-email" aria-invalid />
       <Input defaultValue="Read only" disabled />
+    </div>
+  );
+}
+
+export function Search() {
+  return (
+    <div className="flex max-w-sm flex-col gap-space-100">
+      <SearchInput aria-label="Search orders" placeholder="Search orders" />
+      <SearchInput aria-label="Search orders" defaultValue="Ada" />
     </div>
   );
 }

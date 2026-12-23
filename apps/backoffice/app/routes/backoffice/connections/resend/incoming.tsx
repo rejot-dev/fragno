@@ -96,9 +96,7 @@ export default function BackofficeOrganizationResendIncoming() {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-              Incoming
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Incoming</p>
             <h2 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
               Received email log
             </h2>

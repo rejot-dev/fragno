@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { IconButton } from "../controls/button";
+import { Icon } from "../icon";
 import {
   stackedTableBodyClassName,
   stackedTableCellClassName,
@@ -33,13 +35,9 @@ export function SurfacePanel({
       aria-label={caption}
       className="min-w-0 [--bo-surface:var(--bo-selected-bg)]"
     >
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
-        <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-          {caption}
-        </p>
-        {actions === null ? null : (
-          <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
-        )}
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-space-100 px-space-200 py-space-150">
+        <p className="text-xs text-[var(--bo-muted)]">{caption}</p>
+        {actions === null ? null : <div className={PANEL_ACTIONS}>{actions}</div>}
       </div>
       {children}
     </Surface>
@@ -64,16 +62,14 @@ export function SurfaceSection({
 }) {
   return (
     <Surface variant="panel" element="section" aria-label={title} className="min-w-0">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-space-100 px-space-200 py-space-150">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-space-100 gap-y-space-025">
-          <h2 className="text-[15px] font-semibold text-balance text-[var(--bo-fg)]">{title}</h2>
+          <h2 className="text-base font-semibold text-balance text-[var(--bo-fg)]">{title}</h2>
           {meta === null ? null : (
             <p className="text-sm text-[var(--bo-muted)] tabular-nums">{meta}</p>
           )}
         </div>
-        {actions === null ? null : (
-          <div className="flex flex-wrap items-center gap-space-100">{actions}</div>
-        )}
+        {actions === null ? null : <div className={PANEL_ACTIONS}>{actions}</div>}
       </div>
       {children}
     </Surface>
@@ -94,22 +90,81 @@ export function SurfaceCard({ children }: { children: ReactNode }) {
 
 /** Free-form panel content, such as a form. */
 export function SurfacePanelBody({ children }: { children: ReactNode }) {
-  return <div className="border-t border-[color:var(--bo-border)] p-space-150">{children}</div>;
+  return <div className="border-t border-[color:var(--bo-border)] p-space-200">{children}</div>;
 }
 
 /** The panel's records as a RowList, inset to line up with the caption. */
 export function SurfacePanelRows({ children }: { children: ReactNode }) {
-  return <div className="border-t border-[color:var(--bo-border)] px-space-150">{children}</div>;
+  return <div className="border-t border-[color:var(--bo-border)] px-space-200">{children}</div>;
 }
 
 /** The panel's last row, such as its pagination. */
 export function SurfacePanelFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-space-100 border-t border-[color:var(--bo-border)] px-space-150 py-space-100">
+    <div className="flex flex-wrap items-center justify-end gap-space-100 border-t border-[color:var(--bo-border)] px-space-200 py-space-150">
       {children}
     </div>
   );
 }
+
+// A field in the header already sits on the panel, so it drops the raised offset shadow: on the
+// right that shadow reads as a second edge and makes the field look inset past the text below.
+// Important, because .bo-input is unlayered and beats utilities.
+const PANEL_ACTIONS = "flex flex-wrap items-center gap-space-100 [&_.bo-input]:shadow-none!";
+
+/**
+ * The panel's last row for records shown a page at a time: what the page shows, which page it is,
+ * and square buttons to the pages before and after it. The buttons wait while a page loads.
+ */
+export function SurfacePagination({
+  summary,
+  page,
+  totalPages,
+  loading,
+  onPage,
+}: {
+  summary: ReactNode | null;
+  page: number;
+  totalPages: number;
+  loading: boolean;
+  onPage: (page: number) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-space-200 border-t border-[color:var(--bo-border)] px-space-200 py-space-150 text-xs text-[var(--bo-muted)]">
+      {summary === null ? null : <p>{summary}</p>}
+      <p className="ml-auto tabular-nums">
+        Page {page} of {totalPages}
+      </p>
+      <div className="flex gap-space-100">
+        <IconButton
+          label="Previous page"
+          className={PAGE_BUTTON}
+          disabled={loading || page <= 1}
+          onClick={() => {
+            onPage(page - 1);
+          }}
+        >
+          <Icon name="chevron-left" className="size-4" />
+        </IconButton>
+        <IconButton
+          label="Next page"
+          className={PAGE_BUTTON}
+          disabled={loading || page >= totalPages}
+          onClick={() => {
+            onPage(page + 1);
+          }}
+        >
+          <Icon name="chevron-right" className="size-4" />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+// A framed square, so the page buttons read as controls in a row of plain text; a page that is not
+// there fades its button.
+const PAGE_BUTTON =
+  "border border-[color:var(--bo-border)] bg-[var(--bo-panel)] text-[var(--bo-fg)] disabled:opacity-40";
 
 export type SurfaceFact = { key: string; label: string; value: ReactNode };
 
@@ -122,11 +177,9 @@ export function SurfaceFacts({ items }: { items: readonly SurfaceFact[] }) {
       {items.map((item) => (
         <div
           key={item.key}
-          className="min-w-44 flex-1 bg-[var(--bo-selected-bg)] px-space-150 py-space-100"
+          className="min-w-44 flex-1 bg-[var(--bo-selected-bg)] px-space-200 py-space-100"
         >
-          <dt className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            {item.label}
-          </dt>
+          <dt className="text-xs text-[var(--bo-muted)]">{item.label}</dt>
           <dd className="mt-space-050 text-sm font-semibold break-words text-[var(--bo-fg)]">
             {item.value}
           </dd>
@@ -155,25 +208,31 @@ export function SurfaceTable({
         className={`min-w-full divide-y divide-[color:var(--bo-border)] text-sm ${stackedTableClassName}`}
       >
         <thead className="bg-[var(--bo-panel-2)] max-sm:hidden">
-          <tr className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+          <tr className="text-xs text-[var(--bo-muted)]">
             {columns.map((column) => (
               <th
                 key={column.label}
                 scope="col"
-                className={`px-space-150 py-space-100 font-normal whitespace-nowrap ${column.align === "end" ? "text-right" : "text-left"}`}
+                className={`px-space-200 py-space-100 font-normal whitespace-nowrap ${column.align === "end" ? "text-right" : "text-left"}`}
               >
                 {column.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className={`divide-y divide-[color:var(--bo-border)] ${stackedTableBodyClassName}`}>
-          {children}
-        </tbody>
+        <tbody className={stackedTableBodyClassName}>{children}</tbody>
       </table>
     </div>
   );
 }
+
+// Once a table has a group row, its rows are the lines of the group above them: they drop the rule
+// between them and sit closer, so each group reads as one block under its own label.
+const GROUPED_ROW = "[tr[data-group]~&]:border-t-0 [tr[data-group]~&>td]:py-space-100";
+
+// The last row before a total leaves room above the total's rule, so the total stands apart.
+// Important, because a grouped row's padding is just as specific and comes later.
+const BEFORE_TOTAL = "[&:has(+tr[data-total])>td]:pb-space-200!";
 
 /**
  * One record of a SurfaceTable. Each cell fills the column at its position, aligned as the column
@@ -188,7 +247,7 @@ export function SurfaceTableRow({
 }) {
   return (
     <tr
-      className={`text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] ${stackedTableRowClassName} max-sm:px-space-150 max-sm:py-space-100`}
+      className={`${GROUPED_ROW} ${BEFORE_TOTAL} border-t border-[color:var(--bo-border)] text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] ${stackedTableRowClassName} max-sm:px-space-200 max-sm:py-space-100`}
     >
       {cells.map((cell, index) => (
         <SurfaceTableCell
@@ -197,7 +256,7 @@ export function SurfaceTableRow({
           key={index}
           column={columns[index]}
           first={index === 0}
-          className="px-space-150 py-space-100"
+          className={`px-space-200 py-space-150 ${index === 0 ? "font-medium text-[var(--bo-fg)]" : ""}`}
         >
           {cell}
         </SurfaceTableCell>
@@ -218,10 +277,13 @@ export function SurfaceTableGroupRow({
   children: ReactNode;
 }) {
   return (
-    <tr className="bg-[var(--bo-panel-2)] max-sm:block">
+    <tr
+      data-group
+      className="border-t border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] max-sm:block"
+    >
       <td
         colSpan={columns.length}
-        className="px-space-150 py-space-100 text-[var(--bo-fg)] max-sm:block"
+        className="px-space-200 py-space-100 text-xs font-medium text-[var(--bo-fg)] max-sm:block"
       >
         {children}
       </td>
@@ -239,7 +301,8 @@ export function SurfaceTableTotalRow({
 }) {
   return (
     <tr
-      className={`border-t border-[color:color-mix(in_srgb,var(--bo-fg)_22%,transparent)] font-semibold text-[var(--bo-fg)] ${stackedTableRowClassName} max-sm:px-space-150 max-sm:py-space-100`}
+      data-total
+      className={`border-t border-[color:var(--bo-border)] font-semibold text-[var(--bo-fg)] ${stackedTableRowClassName} max-sm:px-space-200 max-sm:py-space-100`}
     >
       {cells.map((cell, index) => (
         <SurfaceTableCell
@@ -248,7 +311,7 @@ export function SurfaceTableTotalRow({
           key={index}
           column={columns[index]}
           first={index === 0}
-          className="px-space-150 py-space-100"
+          className="px-space-200 pt-space-200 pb-space-200"
         >
           {cell}
         </SurfaceTableCell>

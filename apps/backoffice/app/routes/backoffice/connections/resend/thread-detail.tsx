@@ -149,9 +149,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
   if (!threadId || !thread) {
     return (
       <div className="space-y-space-100 text-sm text-[var(--bo-muted)]">
-        <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-          Thread detail
-        </p>
+        <p className="text-xs text-[var(--bo-muted)]">Thread detail</p>
         <p>{error ?? "We could not find that thread."}</p>
         <ButtonLink variant="secondary" to={basePath}>
           Back to threads
@@ -175,7 +173,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
     <div className="space-y-space-150">
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Thread</p>
+          <p className="text-xs text-[var(--bo-muted)]">Thread</p>
           <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">
             {thread.subject || "(No subject)"}
           </h3>
@@ -193,18 +191,14 @@ export default function BackofficeOrganizationResendThreadDetail() {
 
       <div className="grid gap-space-100 md:grid-cols-2">
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Participants
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Participants</p>
           <p className="mt-space-100 text-sm text-[var(--bo-fg)]">
             {formatAddressList(thread.participants)}
           </p>
         </section>
 
         <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
-          <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Activity
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Activity</p>
           <div className="mt-space-100 space-y-space-100 text-xs text-[var(--bo-muted-2)]">
             <p>
               Started:{" "}
@@ -223,9 +217,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
 
       <section className="space-y-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            Messages
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Messages</p>
           <p className="mt-space-100 text-sm text-[var(--bo-muted)]">
             Review the thread history before sending a reply.
           </p>
@@ -261,7 +253,7 @@ export default function BackofficeOrganizationResendThreadDetail() {
 
       <section className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-sm text-[var(--bo-muted)]">
         <div className="space-y-space-100 border-b border-[color:var(--bo-border)] pb-space-100">
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Reply</p>
+          <p className="text-xs text-[var(--bo-muted)]">Reply</p>
           <p>
             Send a reply through the thread route. Fragno will keep the thread headers and reply
             alias intact.
@@ -400,9 +392,7 @@ function ThreadMessageCard({ message }: { message: ResendThreadMessage }) {
 
         {message.attachments.length > 0 ? (
           <div className="mt-space-100 space-y-space-100">
-            <p className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-              Attachments
-            </p>
+            <p className="text-xs text-[var(--bo-muted)]">Attachments</p>
             {message.attachments.map((attachment) => (
               <div
                 key={attachment.id}

@@ -41,9 +41,7 @@ export function OAuthConsentReview({
           Signed in as <strong className="text-[var(--bo-fg)]">{request.userEmail}</strong>
         </p>
         <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-150">
-          <p className="text-[11px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-            Requested OAuth scopes
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Requested OAuth scopes</p>
           <ul className="mt-space-100 space-y-space-050 text-sm text-[var(--bo-fg)]">
             {request.scopes.map((scope) => (
               <li key={scope} className="font-mono">

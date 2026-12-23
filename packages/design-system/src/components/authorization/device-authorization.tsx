@@ -148,7 +148,5 @@ function DeviceHeading({ title, description }: { title: string; description: str
 }
 
 function DeviceCaption({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">{children}</p>
-  );
+  return <p className="text-xs text-[var(--bo-muted)]">{children}</p>;
 }

@@ -297,9 +297,7 @@ function CommandOutput({
 
       {result !== null ? (
         <div className="space-y-space-100">
-          <p className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
-            Last command result
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Last command result</p>
           <JsonResult value={result} />
         </div>
       ) : null}
@@ -311,9 +309,7 @@ function EventLog({ events, onClear }: { events: ConsoleEntry[]; onClear: () => 
   return (
     <div className="space-y-space-100">
       <div className="flex items-center justify-between gap-space-100">
-        <p className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">
-          Live console + network events
-        </p>
+        <p className="text-xs text-[var(--bo-muted)]">Live console + network events</p>
         <Button variant="secondary" disabled={events.length === 0} onClick={onClear}>
           Clear
         </Button>

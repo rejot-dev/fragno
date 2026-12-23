@@ -21,9 +21,7 @@ export function KeyValueList({
           key={item.key}
           className="min-w-0 border-b border-[color:var(--bo-border)] p-space-100 last:border-b-0 sm:border-r sm:last:border-r-0"
         >
-          <dt className="text-[9px] font-semibold tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-            {item.label}
-          </dt>
+          <dt className="text-xs font-medium text-[var(--bo-muted)]">{item.label}</dt>
           <dd className="mt-space-050 text-xs leading-5 break-words text-[var(--bo-fg)]">
             {item.value}
           </dd>

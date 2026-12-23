@@ -50,7 +50,7 @@ export function AutomationRouteDetail({
 
       <div className="overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
         <div className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100">
-          <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">Route</p>
+          <p className="text-xs text-[var(--bo-muted)]">Route</p>
         </div>
         <AutomationDetailRows
           compact={compact}
@@ -78,9 +78,7 @@ export function AutomationRouteDetail({
 
       <div className="overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
         <div className="border-b border-[color:var(--bo-border)] px-space-100 py-space-100">
-          <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-            Action · {route.action.kind}
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Action · {route.action.kind}</p>
           <p className="mt-space-050 text-xs font-medium text-[var(--bo-fg)]">
             {automationRouteActionLabel(route)}
           </p>
@@ -105,9 +103,7 @@ export function AutomationRouteDetail({
         <div className="overflow-hidden border border-[color:var(--bo-border)] bg-[var(--bo-panel)]">
           <div className="flex flex-wrap items-start justify-between gap-space-100 border-b border-[color:var(--bo-border)] px-space-100 py-space-100">
             <div>
-              <p className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                Schedule
-              </p>
+              <p className="text-xs text-[var(--bo-muted)]">Schedule</p>
               <p className="mt-space-050 text-xs font-medium text-[var(--bo-fg)]">
                 {route.trigger.cadence.kind === "once"
                   ? "One-time occurrence"
@@ -121,9 +117,7 @@ export function AutomationRouteDetail({
           <dl className="divide-y divide-[color:var(--bo-border)]">
             {route.trigger.cadence.kind === "once" ? (
               <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-space-050 px-space-100 py-space-100">
-                <dt className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                  Runs at
-                </dt>
+                <dt className="text-xs text-[var(--bo-muted)]">Runs at</dt>
                 <dd className="text-[11px] text-[var(--bo-fg)] tabular-nums">
                   <time dateTime={route.trigger.cadence.at}>
                     {formatTimestamp(route.trigger.cadence.at)}
@@ -133,17 +127,13 @@ export function AutomationRouteDetail({
             ) : (
               <>
                 <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-space-050 px-space-100 py-space-100">
-                  <dt className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                    Expression
-                  </dt>
+                  <dt className="text-xs text-[var(--bo-muted)]">Expression</dt>
                   <dd className="font-mono text-[11px] text-[var(--bo-fg)] tabular-nums">
                     {route.trigger.cadence.expression}
                   </dd>
                 </div>
                 <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-space-050 px-space-100 py-space-100">
-                  <dt className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                    Time zone
-                  </dt>
+                  <dt className="text-xs text-[var(--bo-muted)]">Time zone</dt>
                   <dd className="font-mono text-[11px] text-[var(--bo-fg)]">
                     {route.trigger.cadence.timeZone}
                   </dd>
@@ -151,9 +141,7 @@ export function AutomationRouteDetail({
               </>
             )}
             <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-space-050 bg-[var(--bo-panel-2)] px-space-100 py-space-100">
-              <dt className="text-[9px] tracking-[0.18em] text-[var(--bo-muted-2)] uppercase">
-                Next
-              </dt>
+              <dt className="text-xs text-[var(--bo-muted)]">Next</dt>
               <dd className="text-[11px] text-[var(--bo-fg)] tabular-nums">
                 {route.nextOccurrenceAt ? (
                   <time dateTime={route.nextOccurrenceAt}>

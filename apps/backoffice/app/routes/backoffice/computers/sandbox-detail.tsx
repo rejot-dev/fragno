@@ -225,7 +225,7 @@ function SandboxDetails({ sandbox }: { sandbox: SandboxView }) {
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] tracking-[0.2em] text-[var(--bo-muted-2)] uppercase">{label}</dt>
+      <dt className="text-xs text-[var(--bo-muted)]">{label}</dt>
       <dd className="mt-space-050 truncate text-sm text-[var(--bo-fg)]">{children}</dd>
     </div>
   );
@@ -267,7 +267,7 @@ function SandboxConsole({ sandbox }: { sandbox: SandboxView }) {
   return (
     <Surface variant="panel" element="section" className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-space-100 px-space-150 py-space-100">
-        <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">Console</p>
+        <p className="text-xs text-[var(--bo-muted)]">Console</p>
         <label className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
           Timeout
           <Input

@@ -409,9 +409,7 @@ function ChatMessages({
     <div className="space-y-space-100">
       <div className="flex flex-wrap items-start justify-between gap-space-100">
         <div>
-          <p className="text-[10px] tracking-[0.24em] text-[var(--bo-muted-2)] uppercase">
-            Messages
-          </p>
+          <p className="text-xs text-[var(--bo-muted)]">Messages</p>
           <h3 className="mt-space-100 text-xl font-semibold text-[var(--bo-fg)]">{chatTitle}</h3>
           <p className="text-xs text-[var(--bo-muted-2)]">Chat ID: {chatId}</p>
         </div>
@@ -441,7 +439,7 @@ function ChatMessages({
                   >
                     <div className="flex items-center justify-between gap-space-100">
                       <p className="text-xs font-semibold text-[var(--bo-fg)]">{author}</p>
-                      <span className="text-[10px] tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
+                      <span className="text-xs text-[var(--bo-muted)]">
                         {formatTimestamp(message.sentAt)}
                       </span>
                     </div>
@@ -461,9 +459,7 @@ function ChatMessages({
                     </div>
                     {hasAttachments ? (
                       <div className="mt-space-100 space-y-space-100 border-t border-[color:var(--bo-border)] pt-space-100">
-                        <p className="text-[10px] font-semibold tracking-[0.22em] text-[var(--bo-muted-2)] uppercase">
-                          Attachments
-                        </p>
+                        <p className="text-xs font-medium text-[var(--bo-muted)]">Attachments</p>
                         <div className="space-y-space-100">
                           {message.attachments.map((attachment) => (
                             <TelegramAttachmentCard

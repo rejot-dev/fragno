@@ -24,20 +24,31 @@ inside another site.
   lib/todos.js        a saved module worker.js imports
 ```
 
+A site's pages are React on Leyway's design system, `@leyway/design-system`: its components, its
+Tailwind CSS theme, and its spacing tokens, starting from the starter site in
+`/static/skills/building-sites/examples/starter/`, unless the user asks for another look. Read this
+whole file before writing: Frontend says how pages are built; Serving, Public sites, and Writing
+data cover the Worker.
+
 ## Steps
 
 1. **Plan.** Split the site into files the browser loads as they are, which go under `public/`, and
    requests that need code on the server, such as reads of automation data, which `worker.js`
-   answers. A site of HTML, CSS, and browser JavaScript alone needs no `worker.js`. Its pages are
-   built on Leyway's design system, as Frontend describes, unless the user asks for another look.
-   What viewers add or change, such as TODOs, is kept as Writing data describes. The site serves the
-   people who send and read; what the scope's own people do with what was sent, such as accepting or
-   denying a request, happens in the workflow its event starts, as Starting workflows describes.
-   Complete when every URL the site requests is a file under `public/`, a built frontend entry, or a
-   route `worker.js` answers itself, every change a viewer makes has its event and the read that
-   shows it, and every decision on what viewers send waits in a workflow.
-2. **Write.** Save each file with `state.writeFile`, following Serving below. Complete when every
-   link between its files is relative, as Links defines.
+   answers. A site of files alone, its built pages included, needs no `worker.js`. List each page's
+   parts as design-system components from
+   `/static/skills/building-sites/references/design-system.md`, such as `SurfaceFacts` for the
+   figures and a `SurfaceTable` of orders. What viewers add or change, such as TODOs, is kept as
+   Writing data describes. The site serves the people who send and read; what the scope's own people
+   do with what was sent, such as accepting or denying a request, happens in the workflow its event
+   starts, as Starting workflows describes. Complete when every URL the site requests is a file
+   under `public/`, a built frontend entry, or a route `worker.js` answers itself, every change a
+   viewer makes has its event and the read that shows it, every decision on what viewers send waits
+   in a workflow, and every part of every page is a component.
+2. **Write.** Copy the starter's files into the site's directory, then save each file with
+   `state.writeFile`, following Frontend and Serving below. Complete when every link between its
+   files is relative, as Links defines, `site.json` lists the pages' scripts and stylesheet under
+   `frontend.entries`, and `frontend.dependencies` holds `@leyway/design-system` with every other
+   package, each at its version, as Versions defines, with no `<latest>` left.
 3. **Build.** Run `artifacts.buildSite({ path })` with the site's directory, such as
    `/workspace/tools/todo.site`. Complete when it returns `{ status: "built", url }`; a `failed`
    result's `message` names what to fix, such as an import of a package `site.json` does not list.
@@ -59,7 +70,9 @@ inside another site.
    requested and what its page would have fired, which is kept rather than fired, with
    `artifacts.siteLogs({ path, link })`; every opening of the link is a `visit` of its own. Browser
    Run reaches only sites whose build `url` starts with `https://`. Complete when every route
-   answers as the pages expect and fires what it should, and no `log` has an exception.
+   answers as the pages expect and fires what it should, no `log` has an exception, and you have
+   looked at a screenshot of every page, where Browser Run reaches the site: the design system's
+   components on its background and font, with every value in place.
 5. **Hand off.** Give the user the `url` the build returned; selecting the directory in Files also
    shows an "Open site" link. Where `url` is null, tell them the site is built and checked, but this
    Backoffice cannot show it to people. Complete when the user has the URL, or knows why there is
@@ -90,6 +103,64 @@ inside another site.
 - When a site answers 503 or shows old data, check `artifacts.siteDataStatus({})`: whether the copy
   of the scope's data for sites is still running, how far it got, and its last error. Request again
   once it is `caught-up`.
+
+## Frontend
+
+The build bundles the scripts and compiles the stylesheets that `site.json` lists under
+`frontend.entries`, with the npm packages under `frontend.dependencies`; the Worker installs none of
+them. The starter in `/static/skills/building-sites/examples/starter/` is a complete page on the
+design system: read its files with `state.readFile` and write them into the site's directory.
+
+```text
+examples/starter/
+  site.json           the entries, and the packages at "<latest>"
+  public/index.html   the page, linking the built main.js and app.css
+  src/app.css         the design system's stylesheet
+  src/main.jsx        a heading, figures, a chart, and a table from the design system
+```
+
+- **Versions:** each package at its stable release: the version npm tags `latest`, read from the
+  registry, such as
+  `web.extract({ url: "https://registry.npmjs.org/@leyway/design-system/latest" })`, and written
+  exactly in place of the starter's `"<latest>"`, which no build installs. Versions under other
+  tags, such as `canary`, are previews that may change.
+- **Entries:** scripts (`.js`, `.jsx`, `.ts`, `.tsx`) and stylesheets (`.css`) under `src/`, served
+  at their path without `src/`: `src/main.jsx` at `main.js`, `src/app.css` at `app.css`.
+  `public/index.html` links them relatively, with `<script type="module" src="main.js">` and
+  `<link rel="stylesheet" href="app.css">`. The modules they import live under `src/` too, at most 1
+  MB in all. A file under `public/` at a built entry's path fails the build.
+- **Scripts:** each is bundled into one browser module with the packages it imports, and JSX renders
+  with React, so `react` is in `frontend.dependencies` for JSX. A package the site does not list
+  fails the build, naming it.
+- **Stylesheets:** compiled with Tailwind CSS 4, which the build brings, so `tailwindcss` stays out
+  of `frontend.dependencies`. The design system's stylesheet starts:
+
+  ```css
+  @import "tailwindcss";
+  @import "@leyway/design-system/theme.css";
+  @import "@leyway/design-system/components.css";
+  ```
+
+  It gets the classes named in the site's `src/` files, its HTML under `public/`, and the design
+  system's components, so write each class whole, such as `p-card`; a class built from parts at run
+  time gets no CSS. Fonts the design system uses are served by the site under `assets/`.
+
+- **Page root:** the design system's colours, such as a button variant's background, live under
+  `data-backoffice-root`, so `<body>` carries it with the page's background, font, and text colour:
+  `<body data-backoffice-root class="min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]">`.
+  `class="dark"` on `<html>` switches to the dark theme.
+- **Components:** each from its own entry point, named after its folder, such as
+  `import { Button } from "@leyway/design-system/controls/button"`.
+  `/static/skills/building-sites/references/design-system.md` lists them with their props, the
+  charts there are, how to draw others, and the colours to draw with. Some components, such as
+  `Button`, import `react-router`, so it is listed beside React. Tabs that switch what the page
+  shows, such as `BackofficeTabHeader` items with `onSelect`, sit in Base UI's `Tabs.Root` with a
+  `Tabs.Panel` per tab, so `@base-ui/react` is listed too, at its version as Versions defines.
+- **Spacing:** the design system's tokens. Layout first, named for what the space is for: `px-page`
+  for a column's inline padding, `py-section` between sections, `mt-heading` under a heading,
+  `mt-stack` under a heading's text, `gap-cards` between cards, `p-card` inside one, `gap-gutter`
+  between controls. Otherwise the 8px scale, such as `p-space-200` for 16px or `gap-space-100` for
+  8px. Numeric spacing such as `p-4` lands between pixels on this theme.
 
 ## Serving
 
@@ -157,9 +228,10 @@ inside another site.
   Everyone who opens the site sees what the Worker returns, so it returns only what the site is for.
 - **Imports:** `worker.js` imports saved `.js` modules by relative path, at most 1 MB of source in
   all, and npm packages that `site.json` lists under `dependencies` with their versions, such as
-  `{ "dependencies": { "zod": "4.1.5" } }`. Give exact versions: a range may install a newer version
-  the next time the site is built. The build bundles each package into the Worker, which runs with
-  Node.js compatibility. The frontend lists its own, as Frontend describes.
+  `{ "dependencies": { "zod": "4.1.5" } }`, at their versions as Frontend's Versions defines: a
+  range may install a newer version the next time the site is built. The build bundles each package
+  into the Worker, which runs with Node.js compatibility. The frontend lists its own, as Frontend
+  describes.
 - **Viewers:** each request carries `ley-viewer-id` and `ley-viewer-email` headers naming who is
   viewing, which only the host sets. `artifacts.requestSite` sets them from its
   `viewer: { id, email }`, and refuses `ley-` headers of its own. Requests to a public site carry
@@ -179,67 +251,6 @@ inside another site.
   empty. Treat them as a cache.
 - **Browser:** scripts in `public/` are served as written; build scripts that import packages as
   Frontend describes.
-
-## Frontend
-
-The build bundles the scripts and compiles the stylesheets that `site.json` lists under
-`frontend.entries`, with the npm packages under `frontend.dependencies`; the Worker installs none of
-them. Build pages on Leyway's design system, `@leyway/design-system`, with its React components and
-Tailwind CSS theme:
-
-```json
-{
-  "frontend": {
-    "entries": ["src/main.jsx", "src/app.css"],
-    "dependencies": {
-      "@leyway/design-system": "0.0.0",
-      "react": "19.3.1",
-      "react-dom": "19.3.1",
-      "react-router": "8.5.4"
-    }
-  }
-}
-```
-
-- **Versions:** each package at its stable release: the version npm tags `latest`, read from the
-  registry, such as
-  `web.extract({ url: "https://registry.npmjs.org/@leyway/design-system/latest" })`, and written
-  exactly. Versions under other tags, such as `canary`, are previews that may change.
-- **Entries:** scripts (`.js`, `.jsx`, `.ts`, `.tsx`) and stylesheets (`.css`) under `src/`, served
-  at their path without `src/`: `src/main.jsx` at `main.js`, `src/app.css` at `app.css`.
-  `public/index.html` links them relatively, with `<script type="module" src="main.js">` and
-  `<link rel="stylesheet" href="app.css">`. The modules they import live under `src/` too, at most 1
-  MB in all. A file under `public/` at a built entry's path fails the build.
-- **Scripts:** each is bundled into one browser module with the packages it imports, and JSX renders
-  with React, so `react` is in `frontend.dependencies` for JSX. A package the site does not list
-  fails the build, naming it.
-- **Stylesheets:** compiled with Tailwind CSS 4, which the build brings, so `tailwindcss` stays out
-  of `frontend.dependencies`. The design system's stylesheet starts:
-
-  ```css
-  @import "tailwindcss";
-  @import "@leyway/design-system/theme.css";
-  @import "@leyway/design-system/components.css";
-  ```
-
-  It gets the classes named in the site's `src/` files, its HTML under `public/`, and the design
-  system's components, so write each class whole, such as `p-card`; a class built from parts at run
-  time gets no CSS. Fonts the design system uses are served by the site under `assets/`.
-
-- **Page root:** the design system's colours, such as a button variant's background, live under
-  `data-backoffice-root`, so `<body>` carries it with the page's background, font, and text colour:
-  `<body data-backoffice-root class="min-h-screen bg-[var(--bo-bg)] font-sans text-[var(--bo-fg)]">`.
-  `class="dark"` on `<html>` switches to the dark theme.
-- **Components:** each from its own entry point, named after its folder, such as
-  `import { Button } from "@leyway/design-system/controls/button"`. Some components, such as
-  `Button`, import `react-router`, so it is listed beside React. Tabs that switch what the page
-  shows, such as `BackofficeTabHeader` items with `onSelect`, sit in Base UI's `Tabs.Root` with a
-  `Tabs.Panel` per tab, so `@base-ui/react` is listed too, at the version npm tags `latest`.
-- **Spacing:** the design system's tokens. Layout first, named for what the space is for: `px-page`
-  for a column's inline padding, `py-section` between sections, `mt-heading` under a heading,
-  `mt-stack` under a heading's text, `gap-cards` between cards, `p-card` inside one, `gap-gutter`
-  between controls. Otherwise the 8px scale, such as `p-space-200` for 16px or `gap-space-100` for
-  8px. Numeric spacing such as `p-4` lands between pixels on this theme.
 
 ## Public sites
 
