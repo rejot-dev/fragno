@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test, vi, assert } from "vitest";
 
 const {
-  requireBackofficeContextMock,
+  authorizeContextMock,
   requireBackofficeMeMock,
   uploadFetchMock,
   getUploadDurableObjectMock,
 } = vi.hoisted(() => ({
-  requireBackofficeContextMock: vi.fn(),
+  authorizeContextMock: vi.fn(),
   requireBackofficeMeMock: vi.fn(),
   uploadFetchMock: vi.fn(),
   getUploadDurableObjectMock: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock("@/fragno/auth/auth-server", () => ({
 }));
 
 vi.mock("@/fragno/auth/backoffice-principal.server", () => ({
-  requireBackofficeContext: requireBackofficeContextMock,
+  authorizeBackofficeContextThroughMembership: authorizeContextMock,
 }));
 
 vi.mock("@/worker-runtime/durable-objects", () => ({
@@ -29,11 +29,11 @@ import { loader } from "./upload";
 const context = {} as never;
 
 beforeEach(() => {
-  requireBackofficeContextMock.mockReset();
+  authorizeContextMock.mockReset();
   requireBackofficeMeMock.mockReset();
   uploadFetchMock.mockReset();
   getUploadDurableObjectMock.mockReset();
-  requireBackofficeContextMock.mockResolvedValue({});
+  authorizeContextMock.mockResolvedValue({ ok: true });
   requireBackofficeMeMock.mockResolvedValue({
     organizations: [
       { organization: { id: "org-1", slug: "acme", jurisdiction: null } },
@@ -50,7 +50,7 @@ describe("Upload API proxy", () => {
 
     await loader({ request, context, params: { orgSlug: "acme" } } as never);
 
-    expect(requireBackofficeContextMock).toHaveBeenCalledWith(request, context, {
+    expect(authorizeContextMock).toHaveBeenCalledWith(request, context, {
       kind: "org",
       orgId: "org-1",
       jurisdiction: null,
@@ -69,10 +69,10 @@ describe("Upload API proxy", () => {
 
   test("does not reach the Durable Object when authorization fails", async () => {
     const authorizationError = new Response("Not Found", { status: 404 });
-    requireBackofficeContextMock.mockRejectedValue(authorizationError);
+    authorizeContextMock.mockResolvedValue({ ok: false, response: authorizationError });
     const request = new Request("https://example.test/api/upload/other/_internal/outbox");
 
-    await expect(loader({ request, context, params: { orgSlug: "other" } } as never)).rejects.toBe(
+    expect(await loader({ request, context, params: { orgSlug: "other" } } as never)).toBe(
       authorizationError,
     );
 

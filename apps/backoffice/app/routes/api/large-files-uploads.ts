@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { requireBackofficeContextScopeFromRouteParams } from "@/backoffice-runtime/scope-codec";
-import { authorizeBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContextThroughMembership } from "@/fragno/auth/backoffice-principal.server";
 import {
   blobsFailure,
   openLargeFiles,
@@ -35,7 +35,7 @@ export type LargeFileUploadResult =
  */
 export async function action({ request, context, params }: Route.ActionArgs) {
   const scope = requireBackofficeContextScopeFromRouteParams(params);
-  const authorization = await authorizeBackofficeContext(request, context, scope);
+  const authorization = await authorizeBackofficeContextThroughMembership(request, context, scope);
   if (!authorization.ok) {
     return authorization.response;
   }

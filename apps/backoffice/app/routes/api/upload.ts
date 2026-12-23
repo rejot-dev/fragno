@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 
 import { backofficeOrganizationContextScope } from "@/backoffice-runtime/resolved-scope";
-import { requireBackofficeContext } from "@/fragno/auth/backoffice-principal.server";
+import { authorizeBackofficeContextThroughMembership } from "@/fragno/auth/backoffice-principal.server";
 import { getUploadDurableObject } from "@/worker-runtime/durable-objects";
 
 import { requireApiOrganization } from "./organization.server";
@@ -14,7 +14,10 @@ const forwardToUpload = async (
   const organization = await requireApiOrganization(request, context, orgSlug);
   const orgId = organization.id;
   const scope = backofficeOrganizationContextScope(organization);
-  await requireBackofficeContext(request, context, scope);
+  const authorization = await authorizeBackofficeContextThroughMembership(request, context, scope);
+  if (!authorization.ok) {
+    return authorization.response;
+  }
 
   const uploadDo = getUploadDurableObject(context, scope);
   const url = new URL(request.url);

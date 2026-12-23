@@ -24,6 +24,8 @@ import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-c
 
 import { loader } from "./automation-replica-source";
 import { loader as automationsScopedLoader } from "./automations-scoped";
+import { action as workspaceFileAction } from "./files-scoped-workspace";
+import { action as uploadScopedAction, loader as uploadScopedLoader } from "./upload-scoped";
 import { action as workflowsAction } from "./workflows";
 
 const ORIGIN = "https://backoffice.example";
@@ -45,11 +47,11 @@ type Ctx = BackofficeScenarioContext<Vars>;
 async function requestAsAda(
   ctx: Ctx,
   scope: BackofficeContextScope,
-  route: "automation-replica-source" | "automations-scoped",
+  route: "automation-replica-source" | "automations-scoped" | "upload-scoped",
 ) {
   const [scopeKind, scopeId] = backofficeContextScopeRoutePath(scope).split("/");
   assert(scopeKind && scopeId);
-  const suffix = route === "automations-scoped" ? "/_internal" : "";
+  const suffix = route === "automation-replica-source" ? "" : "/_internal";
   const url = new URL(`${ORIGIN}/api/${route}/${scopeKind}/${scopeId}${suffix}`);
   const request = new Request(url, { headers: { cookie: ctx.vars.adaCookie } });
   const params = {
@@ -63,19 +65,92 @@ async function requestAsAda(
     ctx: {} as ExecutionContext,
   });
   try {
-    return route === "automations-scoped"
-      ? await automationsScopedLoader({ request, context, params: { ...params, "*": "_internal" } })
-      : await loader({
+    switch (route) {
+      case "automations-scoped":
+        return await automationsScopedLoader({
+          request,
+          context,
+          params: { ...params, "*": "_internal" },
+        });
+      case "upload-scoped":
+        return await uploadScopedLoader({
+          request,
+          url,
+          pattern: "/api/upload-scoped/:scopeKind/:scopeId/*",
+          params: { ...params, "*": "_internal" },
+          context,
+        });
+      case "automation-replica-source":
+        return await loader({
           request,
           url,
           pattern: "/api/automation-replica-source/:scopeKind/:scopeId",
           params,
           context,
         });
+      default:
+        throw new Error("Unknown route.", { cause: route satisfies never });
+    }
   } catch (thrown) {
     assert(thrown instanceof Response, String(thrown));
     return thrown;
   }
+}
+
+/** Writes a file to a scope's workspace, through the browser's Upload proxy and as the CLI does. */
+async function writeFiles(ctx: Ctx, scope: BackofficeContextScope) {
+  const [scopeKind, scopeId] = backofficeContextScopeRoutePath(scope).split("/");
+  assert(scopeKind && scopeId);
+  const params = {
+    scopeKind: decodeURIComponent(scopeKind),
+    scopeId: decodeURIComponent(scopeId),
+  };
+  const send = async (
+    path: string,
+    body: BodyInit,
+    headers: Record<string, string>,
+    write: typeof workspaceFileAction,
+    splat: Record<string, string>,
+  ) => {
+    const url = new URL(path, ORIGIN);
+    const request = new Request(url, {
+      method: "POST",
+      headers: { cookie: ctx.vars.adaCookie, ...headers },
+      body,
+    });
+    const response = await write({
+      request,
+      url,
+      pattern: url.pathname,
+      params: { ...params, ...splat },
+      context: createBackofficeRouterContextProvider(request, {
+        runtime: ctx.runtime.services,
+        kernel: new BackofficeKernel(ctx.runtime.services),
+        env: ctx.runtime.env as unknown as CloudflareEnv,
+        ctx: {} as ExecutionContext,
+      }),
+    });
+    return response.status;
+  };
+  const form = new FormData();
+  form.set("fileKey", "proxied.md");
+  form.set("file", new File(["Hi"], "proxied.md", { type: "text/markdown" }));
+  return {
+    proxy: await send(
+      `/api/upload-scoped/${scopeKind}/${scopeId}/files`,
+      form,
+      {},
+      uploadScopedAction,
+      { "*": "files" },
+    ),
+    cli: await send(
+      `/api/files-scoped/${scopeKind}/${scopeId}/workspace?path=/workspace/sent.md`,
+      "Hi",
+      { "content-length": "2", "content-type": "text/markdown" },
+      workspaceFileAction,
+      {},
+    ),
+  };
 }
 
 /** Answers a run's form in `scope` from its card, as the drawer does, with Ada's credential. */
@@ -115,9 +190,12 @@ async function describeReplica(ctx: Ctx, scope: BackofficeContextScope) {
     : { status: response.status };
 }
 
-/** Reads the start of a scope's replica, as the replica the description names does. */
-async function readReplica(ctx: Ctx, scope: BackofficeContextScope) {
-  return (await requestAsAda(ctx, scope, "automations-scoped")).status;
+/** Reads the start of a scope's Automations and Upload replicas, as the replicas do. */
+async function readReplicas(ctx: Ctx, scope: BackofficeContextScope) {
+  return {
+    automations: (await requestAsAda(ctx, scope, "automations-scoped")).status,
+    upload: (await requestAsAda(ctx, scope, "upload-scoped")).status,
+  };
 }
 
 test("the assistant's conversation reads and answers its runs in every scope Ada can reach, and no other", async () => {
@@ -234,7 +312,7 @@ test("the assistant's conversation reads and answers its runs in every scope Ada
                 adapterIdentity: expect.any(String),
               },
             });
-            assert.equal(await readReplica(ctx, ventures), 200);
+            expect(await readReplicas(ctx, ventures)).toEqual({ automations: 200, upload: 200 });
           },
         ),
         then.assert(
@@ -266,12 +344,25 @@ test("the assistant's conversation reads and answers its runs in every scope Ada
             expect(done.result).toMatchObject({ details: { status: "complete" } });
           },
         ),
+        then.assert(
+          "she writes her organization's files, but only reads those of an app's workspace",
+          async (ctx) => {
+            const labs = { kind: "org", orgId: ctx.vars.orgId, jurisdiction: null } as const;
+            const ventures = { ...labs, orgId: ctx.vars.venturesId } as const;
+            expect(await writeFiles(ctx, labs)).toEqual({ proxy: 200, cli: 200 });
+            for (const owner of [labs, ventures]) {
+              const workspace = { kind: "app", owner, appId: "bookkeeping" } as const;
+              expect(await readReplicas(ctx, workspace)).toMatchObject({ upload: 200 });
+              expect(await writeFiles(ctx, workspace)).toEqual({ proxy: 403, cli: 403 });
+            }
+          },
+        ),
         then.assert("scopes Ada cannot reach are neither described nor read", async (ctx) => {
           const bobs = { kind: "user", userId: ctx.vars.bobId, jurisdiction: null } as const;
           const bakery = { kind: "org", orgId: ctx.vars.bobOrgId, jurisdiction: null } as const;
           expect(await describeReplica(ctx, bobs)).toEqual({ status: 403 });
           expect(await describeReplica(ctx, bakery)).toEqual({ status: 403 });
-          assert.equal(await readReplica(ctx, bakery), 403);
+          expect(await readReplicas(ctx, bakery)).toEqual({ automations: 403, upload: 403 });
           assert.equal((await answerForm(ctx, bakery, "any-run")).status, 403);
         }),
       ],
