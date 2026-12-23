@@ -13,6 +13,7 @@ import { SqlAdapter } from "../adapters/generic-sql/generic-sql-adapter";
 import { internalSchema, type InternalFragmentInstance } from "../fragments/internal-fragment";
 import { getInternalFragment } from "../internal/adapter-registry";
 import type { AnyFragnoInstantiatedDatabaseFragment, DatabaseRequestContext } from "../mod";
+import { ConcurrencyConflictError } from "../query/unit-of-work/execute-unit-of-work";
 import type { AnySchema } from "../schema/create";
 import { schema, idColumn, column, referenceColumn, FragnoReference } from "../schema/create";
 import { withDatabase } from "../with-database";
@@ -353,6 +354,59 @@ describe("Fragno DB Outbox", () => {
           externalIds: expect.any(Array),
         }),
       ]);
+
+      await cleanup();
+    },
+    15_000,
+  );
+
+  it.each(adapterConfigs)(
+    "records an update as nothing, or as a create of the whole row (%s)",
+    async (adapterConfig) => {
+      const { fragment, internalFragment, cleanup } = await buildOutboxTest({
+        ...adapterConfig,
+        outboxEnabled: true,
+      });
+      await createUser(fragment, "republished@example.com");
+      const user = await findUser(fragment, "republished@example.com");
+      assert(user);
+
+      const update = async (status: string, outbox: "omit" | Readonly<Record<string, unknown>>) =>
+        fragment.inContext(async function (this: DatabaseRequestContext) {
+          await this.handlerTx()
+            .mutate(({ forSchema }) => {
+              forSchema(outboxSchema).update("users", user.id, (b) =>
+                outbox === "omit"
+                  ? b.set({ status }).omitOutbox()
+                  : b.set({ status }).publishAsCreate(outbox),
+              );
+            })
+            .execute();
+        });
+
+      await update("active", user);
+      // The row changed since it was read, so publishing it as read would undo that in replicas.
+      await expect(update("stale", user)).rejects.toThrow(ConcurrencyConflictError);
+      await update("unsynced", "omit");
+
+      const operations = (await listOutbox(internalFragment)).flatMap(
+        (entry) =>
+          (superjson.deserialize(entry.payload as SuperJSONResult) as OutboxPayload).operations,
+      );
+      expect(operations.map(({ op }) => op)).toEqual(["create", "create"]);
+      expect(operations[1]).toMatchObject({
+        op: "create",
+        table: "users",
+        externalId: user.id.externalId,
+        values: {
+          id: user.id.externalId,
+          email: "republished@example.com",
+          status: "active",
+          count: 0,
+          enabled: true,
+          runtimeLabel: "runtime-generated",
+        },
+      });
 
       await cleanup();
     },

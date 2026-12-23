@@ -69,6 +69,7 @@ const outboxMutationBatch = (query: CompiledQuery): CompiledMutation<CompiledQue
     table: "records" as const,
     id: "record-1",
     checkVersion: false,
+    outbox: { kind: "update" as const },
     set: { label: "updated" },
   };
 

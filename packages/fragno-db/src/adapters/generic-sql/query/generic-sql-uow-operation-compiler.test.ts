@@ -295,6 +295,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
       table: "users",
       id: "user123",
       checkVersion: false,
+      outbox: { kind: "update" },
       set: {
         name: "Jane",
       },
@@ -316,6 +317,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
       table: "users",
       id: new FragnoId({ externalId: "user123", internalId: 1n, version: 5 }),
       checkVersion: true,
+      outbox: { kind: "update" },
       set: {
         name: "Jane",
       },
@@ -599,6 +601,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
         table: "posts",
         id: "post-123",
         checkVersion: false,
+        outbox: { kind: "update" },
         set: {
           userId: "new-user-id-456",
         },
@@ -619,6 +622,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
         table: "posts",
         id: "post-123",
         checkVersion: false,
+        outbox: { kind: "update" },
         set: {
           userId: 78910n,
         },
@@ -641,6 +645,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
         table: "users",
         id: "user-123",
         checkVersion: false,
+        outbox: { kind: "update" },
         set: {
           name: "Updated Name",
           email: "updated@example.com",
@@ -815,6 +820,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
         table: "products",
         id: "prod-456",
         checkVersion: false,
+        outbox: { kind: "update" },
         set: {
           price: 2000,
         },
@@ -1382,6 +1388,7 @@ describe("GenericSQLUOWOperationCompiler", () => {
         table: "users",
         id: new FragnoId({ externalId: "user123", internalId: 1n, version: 5 }),
         checkVersion: true,
+        outbox: { kind: "update" },
         set: { name: "Updated" },
       });
 

@@ -133,6 +133,7 @@ export function outboxMutationsToUowOperations(
         id: mutation.externalId,
         checkVersion: false,
         set: mutation.set,
+        outbox: { kind: "update" },
       };
     }
 

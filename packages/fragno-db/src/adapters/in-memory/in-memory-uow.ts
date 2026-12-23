@@ -1005,6 +1005,7 @@ const reserveOutboxVersion = (
       id: externalId,
       checkVersion: false,
       set: { value: next.toString() },
+      outbox: { kind: "omit" },
     };
     const rollback = updateRow(updateOp, namespaceStore, tableStore, options, resolver);
     return { version: next, now: options.clock.now(), rollback: rollback ?? (() => {}) };
