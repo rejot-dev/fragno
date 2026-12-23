@@ -853,18 +853,19 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
           .build();
       },
       /**
-       * Deletes part of the step history of the next run that finished at or after
-       * `finishedFrom`, when given, and before `finishedBefore`, after `cursor`: up to 100 of its
-       * steps, events, and step emissions each, with those rows' outbox history, so replicas drop
-       * them too. The run itself stays, with its status, output, and params, so its ID keeps
-       * naming it, and records when its step history expired. Bounded, so no run is too large to
-       * expire. Returns where the next call continues: the same run while it has rows left, else
-       * the run after it, or null when no run is left.
+       * Expires part of the next run that finished at or after `finishedFrom`, when given, and
+       * before `finishedBefore`, after `cursor`: deletes up to 100 of its steps, events, and step
+       * emissions each, with those rows' outbox history, so replicas drop them too. The run's
+       * first call also deletes the run's own outbox history, so replicas drop the run before it
+       * loses any step, and never show part of its steps as all of them. The run itself stays,
+       * with its status, output, and params, so its ID keeps naming it, and records when its
+       * expiry began. Returns where the next call continues: the same run while it has rows left,
+       * else the run after it, or null when no run is left.
        *
-       * A run whose step history expired, in part or whole, can't have a failed step retried,
-       * which would replay the steps it lost. The run and its rows are changed checked, so a run
-       * restarted or retried since they were read fails the call; its retry no longer finds the
-       * run finished.
+       * An expiring run can't have a failed step retried, which would replay the steps it lost,
+       * and a restart publishes it to replicas again. Whatever a call changes, it changes checked,
+       * so a run restarted or retried since it was read fails the call; its retry no longer finds
+       * the run finished.
        */
       expireRunSteps: function ({
         finishedFrom,
@@ -891,8 +892,9 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
                 )
                 .orderByIndex("idx_workflow_instance_completedAt_id", "asc")
                 .pageSize(1)
-                // Params can hold whole programs; deleting a run's steps needs none of them.
-                .select(["id", "completedAt", "stepsExpiredAt"])
+                // Params can hold whole programs; expiring a run needs none of them.
+                .select(["id", "instanceId", "completedAt", "stepsExpiredAt"])
+                .withOutboxMutations()
                 .joinMany("steps", "workflow_step", (step) =>
                   step
                     .onIndex("idx_workflow_step_instanceRef_createdAt", (eb) =>
@@ -950,11 +952,16 @@ export const workflowsFragmentDefinition = defineFragment<WorkflowsFragmentConfi
               ["workflow_event", run.events],
               ["workflow_step_emission", run.emissions],
             ] as const;
-            // A run that never had a step keeps its whole history.
-            if (run.stepsExpiredAt === null && expiring.some(([, rows]) => rows.length > 0)) {
+            // A run whose steps expired before replicas dropped expired runs still has its history.
+            if (run.stepsExpiredAt === null || run.$outboxMutations.length > 0) {
               uow.update("workflow_instance", run.id, (b) =>
-                b.set({ stepsExpiredAt: b.now() }).check(),
+                b.set({ stepsExpiredAt: b.now() }).check().omitOutbox(),
               );
+              uow.outbox.notifyTruncate("workflow_instance", {
+                match: { instanceId: run.instanceId },
+                externalIds: [instanceRef],
+              });
+              uow.outbox.deleteMutations(run.$outboxMutations.map(({ id }) => id));
             }
             for (const [table, rows] of expiring) {
               if (rows.length === 0) {

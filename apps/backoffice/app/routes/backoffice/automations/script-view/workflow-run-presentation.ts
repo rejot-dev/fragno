@@ -102,8 +102,6 @@ export type AutomationWorkflowRun = {
   startedAt: WorkflowRunTimestamp | null;
   /** Set by every terminal transition. */
   completedAt: WorkflowRunTimestamp | null;
-  /** When the run's step history began to be deleted, some time after it finished. */
-  stepsExpiredAt: WorkflowRunTimestamp | null;
   workflowSteps: readonly WorkflowRunStep[];
   workflowEvents: readonly WorkflowRunEvent[];
   workflowStepEmissions: readonly WorkflowRunEmission[];

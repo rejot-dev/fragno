@@ -6,11 +6,11 @@ import type { AutomationInternalHooks } from "./internal-hooks";
 import { automationFragmentSchema, type RunStepExpiryPass } from "./schema";
 
 /**
- * A workflow run's steps, events, and step emissions are deleted 30 days after the run finished,
- * as events are 30 days after they were stored, with their sync history, so browsers stop
- * downloading them. They are most of what a run weighs. The run itself stays, with its status,
- * output, and error: its ID still keeps a keyed route from starting it again, and it still names
- * the program it ran.
+ * 30 days after a workflow run finished, as events 30 days after they were stored, its steps,
+ * events, and step emissions are deleted, and browsers drop the run with them: their sync history
+ * is deleted, so browsers stop downloading them. The run itself stays on the server, with its
+ * status, output, and error: its ID still keeps a keyed route from starting it again, and it still
+ * names the program it ran. Restarting it brings it back to browsers.
  *
  * The object starts a sweep when it starts or wakes for its hooks, once a day has passed since the
  * last one, as `event-expiry` does. Runs stay once their steps are gone, so each sweep covers only
@@ -22,8 +22,11 @@ const RUN_STEP_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 const SWEEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-/** The `run_step_expiry` row's ID. */
-const RUN_STEP_EXPIRY_ID = "finished-runs";
+/**
+ * The `run_step_expiry` row's ID. Sweeps once only deleted steps, under the ID `finished-runs`;
+ * a new ID has the first sweep that drops runs from browsers cover the runs those sweeps passed.
+ */
+const RUN_STEP_EXPIRY_ID = "expired-runs";
 
 /**
  * Expires part of the steps of the sweep's next run and queues the next pass, if any run or row is

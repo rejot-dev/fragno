@@ -103,23 +103,11 @@ export function WorkflowRunDetail({
         {timeline.unmappedStepCount} unmatched {timeline.unmappedStepCount === 1 ? "step" : "steps"}
       </span>
     );
-  const deletedSteps =
-    instance.stepsExpiredAt === null ? null : (
-      <span
-        className="text-[var(--bo-muted)]"
-        title="A run's steps are deleted 30 days after it finished; its outcome is kept."
-      >
-        Steps deleted
-      </span>
-    );
 
   return (
     <div className="flex flex-col">
-      {presentation.kind === "embedded" && (unmatchedSteps !== null || deletedSteps !== null) ? (
-        <p className="flex gap-gutter pt-space-100 text-xs">
-          {unmatchedSteps}
-          {deletedSteps}
-        </p>
+      {presentation.kind === "embedded" && unmatchedSteps !== null ? (
+        <p className="pt-space-100 text-xs">{unmatchedSteps}</p>
       ) : null}
       <WorkflowRunTimeline
         title={timeline.title}
@@ -144,7 +132,6 @@ export function WorkflowRunDetail({
                   <>
                     <span className="font-mono">{instance.instanceId}</span>
                     {unmatchedSteps}
-                    {deletedSteps}
                   </>
                 ),
                 actions: null,

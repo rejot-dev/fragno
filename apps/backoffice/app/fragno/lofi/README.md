@@ -131,9 +131,10 @@ event per agent and per connection, and reads put them together from those state
 Events expire 30 days after they were stored (`../automation/event-expiry.ts`): a sweep, at most
 daily as the Automations object starts or wakes, deletes them with the route dispatches they matched
 and the outbox history of both, and tells browsers that held them through truncate notices. Sweeps
-delete only in scopes with the `event-expiry` feature flag on. Likewise, a finished workflow run's
-steps, events, and step emissions are deleted 30 days after it finished
-(`../automation/run-step-expiry.ts`), in scopes with the `run-expiry` flag on; the run itself stays.
+delete only in scopes with the `event-expiry` feature flag on. Likewise, 30 days after a workflow
+run finished (`../automation/run-step-expiry.ts`), in scopes with the `run-expiry` flag on, its
+steps, events, and step emissions are deleted, and the run's own outbox history with them, so
+browsers drop the run; the server keeps it, and restarting it publishes it to browsers again.
 
 Because the states outlive the events, a browser that downloads the outbox after events were deleted
 still reads every agent and connection, and the replica keeps no local projections. Workflow waits

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, assert } from "vitest";
 
 import type { AutomationEvent } from "@leyway/api/v0/events";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
@@ -95,16 +95,41 @@ async function shownRun(ctx: BackofficeScenarioContext, instanceId: string) {
         runGeneration: run.runGeneration,
         output: run.output,
         steps: run.workflowSteps.map(({ name }) => name),
-        stepsDeleted: run.stepsExpiredAt !== null,
       }
     : null;
 }
 
-test("a finished run's steps expire 30 days after it finished, and the run stays", async () => {
+const context = { execution: createBackofficeSystemExecution(orgScope), propagationContext: null };
+
+function workflowsRequest(path: string, body: unknown = null) {
+  return new Request(
+    `https://automations.test/api/workflows/${CODEMODE_WORKFLOW}/instances/${path}`,
+    body === null
+      ? {}
+      : {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        },
+  );
+}
+
+/** What the server keeps of a run. */
+async function storedRun(ctx: BackofficeScenarioContext, instanceId: string) {
+  const response = await ctx.runtime.objects.automations
+    .for(orgScope)
+    .http.fetchAuthorized(workflowsRequest(instanceId), context);
+  const { details } = await response.json<{
+    details: { status: string; runGeneration: number };
+  }>();
+  return { status: details.status, runGeneration: details.runGeneration };
+}
+
+test("a run leaves browsers 30 days after it finished, and the server keeps it", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects: scenarioObjects,
-      name: "old greetings lose their steps",
+      name: "old greetings leave browsers",
       files,
       setup: ({ given }) => [
         given.featureFlag({ scope: orgScope, key: "run-expiry", enabled: true }),
@@ -128,22 +153,19 @@ test("a finished run's steps expire 30 days after it finished, and the run stays
             runGeneration: 1,
             output: "hello Ada",
             steps: ["greet"],
-            stepsDeleted: false,
           });
         }),
         when.time.advance("2 days"),
         when.automation.ingestEvent(orderPlaced("order-3", "Linus")),
         then.assert(
-          "the old run keeps its outcome, without its steps, in the browser and its download",
+          "the old run leaves the browser and its download, and stays on the server",
           async (ctx) => {
-            expect(await shownRun(ctx, "greet-Ada")).toEqual({
+            expect(await shownRun(ctx, "greet-Ada")).toBeNull();
+            expect(await storedRun(ctx, "greet-Ada")).toEqual({
               status: "complete",
               runGeneration: 1,
-              output: "hello Ada",
-              steps: [],
-              stepsDeleted: true,
             });
-            // A new run, and a run still waiting however old, keep theirs.
+            // A new run, and a run still waiting however old, stay.
             expect(await shownRun(ctx, "greet-Linus")).toMatchObject({ steps: ["greet"] });
             expect(await shownRun(ctx, "approve-1")).toMatchObject({
               status: "waiting",
@@ -157,24 +179,44 @@ test("a finished run's steps expire 30 days after it finished, and the run stays
                 .flatMap(({ externalIds }) => externalIds ?? []),
             );
             const downloaded = operations.filter(
-              ({ op, table, externalId }) =>
-                op !== "truncate" && table === "workflow_step" && expiredIds.has(externalId ?? ""),
+              ({ op, externalId }) => op !== "truncate" && expiredIds.has(externalId ?? ""),
             );
-            expect(expiredIds.size).toBeGreaterThan(0);
+            assert(
+              operations.some(
+                ({ op, table }) => op === "truncate" && table === "workflow_instance",
+              ),
+            );
             expect(downloaded).toEqual([]);
             // Nor does the browser download the sweeps' own bookkeeping.
             expect(operations.filter(({ table }) => table === "run_step_expiry")).toEqual([]);
           },
         ),
-        // The run's ID still names it, so the route still greets Ada only once.
+        // The server still holds the run's ID, so the route still greets Ada only once.
         when.automation.ingestEvent(orderPlaced("order-4", "Ada")),
-        then.assert("a keyed run whose steps expired is not started again", async (ctx) => {
-          expect(await shownRun(ctx, "greet-Ada")).toEqual({
+        then.assert("a keyed run that left browsers is not started again", async (ctx) => {
+          expect(await storedRun(ctx, "greet-Ada")).toEqual({
             status: "complete",
             runGeneration: 1,
+          });
+          expect(await shownRun(ctx, "greet-Ada")).toBeNull();
+        }),
+        then.assert("restarting it brings it back to browsers", async (ctx) => {
+          const response = await ctx.runtime.objects.automations.for(orgScope).http.fetchAuthorized(
+            workflowsRequest("greet-Ada/restart-or-create", {
+              create: {},
+              restart: { precondition: { status: { in: ["complete"] } } },
+            }),
+            context,
+          );
+          assert(response.status === 200);
+        }),
+        when.time.advance("1 second"),
+        then.assert("the restarted run shows with its new steps", async (ctx) => {
+          expect(await shownRun(ctx, "greet-Ada")).toEqual({
+            status: "complete",
+            runGeneration: 2,
             output: "hello Ada",
-            steps: [],
-            stepsDeleted: true,
+            steps: ["greet"],
           });
         }),
         then.hooks.noFailed({ orgId: "org-1", objects: ["automations", "workflows"] }),
@@ -183,11 +225,11 @@ test("a finished run's steps expire 30 days after it finished, and the run stays
   );
 });
 
-test("run steps expire only where the run-expiry flag is on", async () => {
+test("runs expire only where the run-expiry flag is on", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects: scenarioObjects,
-      name: "old greetings lose their steps once the flag is on",
+      name: "old greetings leave browsers once the flag is on",
       files,
       setup: ({ given }) => [
         given.organization.exists({ id: "org-1", name: "Ada Labs" }),
@@ -203,8 +245,8 @@ test("run steps expire only where the run-expiry flag is on", async () => {
         given.featureFlag({ scope: orgScope, key: "run-expiry", enabled: true }),
         when.time.advance("1 day"),
         when.automation.ingestEvent(orderPlaced("order-3", "Linus")),
-        then.assert("within a day of the flag turning on, they expire", async (ctx) => {
-          expect(await shownRun(ctx, "greet-Ada")).toMatchObject({ steps: [] });
+        then.assert("within a day of the flag turning on, it leaves", async (ctx) => {
+          expect(await shownRun(ctx, "greet-Ada")).toBeNull();
           expect(await shownRun(ctx, "greet-Grace")).toMatchObject({ steps: ["greet"] });
         }),
         then.hooks.noFailed({ orgId: "org-1", objects: ["automations", "workflows"] }),
