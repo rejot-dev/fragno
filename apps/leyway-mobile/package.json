@@ -21,7 +21,7 @@
     "lint:fix:package": "node ../../scripts/run-package-quality.mjs lint:fix"
   },
   "dependencies": {
-    "@earendil-works/chord": "1.8.0",
+    "@earendil-works/chord": "1.11.0",
     "@expo-google-fonts/plus-jakarta-sans": "0.4.2",
     "@fragno-private/backoffice-ui": "workspace:*",
     "@json-render/react": "0.20.0",
@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
-    "@earendil-works/pi-durable": "1.8.0",
+    "@earendil-works/pi-durable": "1.11.0",
     "@types/feather-icons": "^4.29.4",
     "@types/react": "~19.3.0",
     "typescript": "catalog:"
