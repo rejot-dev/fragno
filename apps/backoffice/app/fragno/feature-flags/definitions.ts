@@ -19,7 +19,7 @@ export const featureFlagDefinitions = {
   }),
   "run-expiry": featureFlag({
     description:
-      "Delete the steps, events, and step emissions of workflow runs 30 days after they finished, keeping the runs.",
+      "Delete the steps, events, and step emissions of workflow runs 30 days after they finished, and drop the runs from browsers. The server keeps the runs.",
     default: false,
   }),
   "organization-access-summary": featureFlag({
