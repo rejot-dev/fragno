@@ -14,11 +14,14 @@ import {
   renderEndpoint,
   renderEndpointTable,
   renderFindings,
+  renderObservations,
   renderStores,
   renderSummary,
 } from "./render/text.ts";
 import { globToRegExp } from "./source/project.ts";
 import type { TopologyDefinition } from "./topology.ts";
+import { observe } from "./traces/observe.ts";
+import { lastHours } from "./traces/trace.ts";
 
 const USAGE = `Usage: topology <command> [filter] [options]
 
@@ -29,6 +32,8 @@ Commands:
   sequence <filter>  Print a Mermaid sequence diagram of the first matching endpoint.
   map                Print a Mermaid flowchart of the loci and channels.
   stores             List each store's entities, who reads and writes them, and their indexes.
+  traces [filter]    Hold recorded requests against the analysis: the calls each endpoint made and
+                     the calls predicted. With a filter, call by call.
   json               Print the report as JSON.
   serve              Explore the report in a browser; analyzes again when the code changes.
 
@@ -40,6 +45,7 @@ Options:
   --rule <rule>      check: list only findings of this rule.
   --background       show: expand background work too.
   --depth <n>        show: how many hops deep to follow calls (default: 8).
+  --since <hours>    traces, serve: how far back to read recorded requests (default: 24).
   --limit <n>        endpoints, show: how many endpoints to print (default: 20 for show).
   --port <n>         serve: the port (default: 5870; 0 picks a free one).
   --host <host>      serve: the host (default: 127.0.0.1).
@@ -56,6 +62,7 @@ export async function run(argv: readonly string[]): Promise<number> {
       background: { type: "boolean", default: false },
       depth: { type: "string", default: "8" },
       limit: { type: "string" },
+      since: { type: "string", default: "24" },
       port: { type: "string", default: "5870" },
       host: { type: "string", default: "127.0.0.1" },
       help: { type: "boolean", default: false },
@@ -67,6 +74,11 @@ export async function run(argv: readonly string[]): Promise<number> {
     return command ? 0 : 1;
   }
 
+  const traceHours = Number(values.since);
+  if (!(traceHours > 0)) {
+    process.stderr.write(`--since takes a number of hours, not \`${values.since}\`.\n`);
+    return 1;
+  }
   const configPath = resolve(values.config);
   if (!existsSync(configPath)) {
     process.stderr.write(`No topology file at ${configPath}.\n`);
@@ -77,6 +89,7 @@ export async function run(argv: readonly string[]): Promise<number> {
       load: () => loadTopology(configPath),
       host: values.host,
       port: Number(values.port),
+      traceHours,
       webRoot: fileURLToPath(new URL("web", import.meta.url)),
       pollMs: 500,
     });
@@ -143,6 +156,17 @@ export async function run(argv: readonly string[]): Promise<number> {
     case "stores":
       process.stdout.write(`${renderStores(report)}\n`);
       return 0;
+    case "traces": {
+      const observations = await observe(report, loaded.definition.traces, lastHours(traceHours));
+      if (!observations) {
+        process.stderr.write("The topology names no trace sources.\n");
+        return 1;
+      }
+      process.stdout.write(
+        `${renderObservations(matching, observations, { calls: filter !== undefined })}\n`,
+      );
+      return 0;
+    }
     case "json":
       process.stdout.write(`${JSON.stringify(toJson(report), null, 2)}\n`);
       return 0;

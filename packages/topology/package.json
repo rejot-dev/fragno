@@ -34,6 +34,10 @@
     "./recognizers/react-router": {
       "types": "./dist/recognizers/react-router.d.ts",
       "default": "./dist/recognizers/react-router.js"
+    },
+    "./traces/cloudflare": {
+      "types": "./dist/traces/cloudflare.d.ts",
+      "default": "./dist/traces/cloudflare.js"
     }
   },
   "scripts": {

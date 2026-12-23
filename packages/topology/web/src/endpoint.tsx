@@ -10,12 +10,14 @@ import { Link, useSearchParams } from "react-router";
 
 import { ruleTitle } from "../../src/analyze/rule-guide.ts";
 import type { EndpointDetail } from "../../src/explore/view.ts";
+import type { CallComparison } from "../../src/traces/observe.ts";
 import { endpointDetail, useReport } from "./data.tsx";
 import {
   CopyPromptButton,
   Cost,
   EndpointLink,
   LocusName,
+  Recorded,
   SiteLink,
   Tag,
   TRIGGER_LABELS,
@@ -156,7 +158,8 @@ export function EndpointPage() {
             <SequenceDiagram source={detail.sequence} />
           )}
         </section>
-        <aside className="min-w-0">
+        <aside className="gap-space-300 flex min-w-0 flex-col">
+          {report.traces ? <RecordedCalls detail={detail} /> : null}
           <Callers detail={detail} />
         </aside>
       </div>
@@ -187,6 +190,81 @@ function Findings({ detail }: { detail: EndpointDetail }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The calls recorded requests made, against those the analysis predicts of the endpoint's code. */
+function RecordedCalls({ detail }: { detail: EndpointDetail }) {
+  const { observed } = detail;
+  if (!observed) {
+    return (
+      <Panel title="Recorded requests" leading={null} footer={null}>
+        <p className="py-space-150 text-sm text-[var(--bo-muted)]">
+          None. Open the page or call the endpoint on a development server, then read the traces
+          again from the endpoints page.
+        </p>
+      </Panel>
+    );
+  }
+  return (
+    <Panel title="Recorded requests" leading={null} footer={null}>
+      <p className="py-space-100 text-sm">
+        <Recorded observed={observed} />
+      </p>
+      <ul className="divide-y divide-[color:var(--bo-border)]">
+        {observed.own.map((call) => (
+          <li
+            key={`${call.kind} ${call.to} ${call.operation}`}
+            className="gap-space-025 py-space-100 flex flex-col text-sm"
+          >
+            {call.target ? (
+              <EndpointLink id={call.target} />
+            ) : (
+              <span>
+                <span className="text-xs">
+                  <LocusName id={call.to} />
+                </span>{" "}
+                <span className="font-semibold">{call.operation}</span>
+              </span>
+            )}
+            <span className="gap-space-100 flex flex-wrap items-center text-xs text-[var(--bo-muted-2)]">
+              <CallVerdict call={call} />
+              {call.requests > 0
+                ? `${call.requests} of ${observed.requests}${call.most > 1 ? `, up to ${call.most} times` : ""}`
+                : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {observed.unnamed > 0 ? (
+        <p className="py-space-100 text-xs text-[var(--bo-muted)]">
+          The traces leave out what {observed.unnamed} more{" "}
+          {observed.unnamed === 1 ? "call" : "calls"} reached.
+        </p>
+      ) : null}
+    </Panel>
+  );
+}
+
+function CallVerdict({ call }: { call: CallComparison }) {
+  if (call.requests === 0) {
+    return (
+      <Tag
+        tone="muted"
+        title="Predicted, but no recorded request made it: a path they did not take, or one that cannot happen."
+      >
+        not seen
+      </Tag>
+    );
+  }
+  return call.prediction === "none" ? (
+    <Tag tone="waiting" title="Recorded requests made it, but the analysis does not predict it.">
+      not predicted
+    </Tag>
+  ) : (
+    <Tag tone="live" title="Predicted, and recorded requests made it.">
+      seen
+    </Tag>
   );
 }
 

@@ -5,6 +5,8 @@ import { extname, join, normalize, sep } from "node:path";
 
 import { analyzeTopology } from "../analyze/system.ts";
 import type { TopologyDefinition } from "../topology.ts";
+import { observe } from "../traces/observe.ts";
+import { lastHours } from "../traces/trace.ts";
 import { buildExplorer, type Explorer } from "./view.ts";
 
 /** A topology to analyze, loaded afresh for each analysis: recognizers keep state while they run. */
@@ -22,6 +24,8 @@ export type ExplorerOptions = {
   port: number;
   /** The built web app. */
   webRoot: string;
+  /** How far back to read recorded requests. */
+  traceHours: number;
   /** How often to look for changed inputs. */
   pollMs: number;
 };
@@ -42,7 +46,9 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /**
  * Serves the explorer: its web app, the report, endpoint details, and a stream of status events.
- * Analyzes again whenever an input changes, keeping the last report when an analysis fails.
+ * Analyzes again whenever an input changes, keeping the last report when an analysis fails. Recorded
+ * requests are no input, since a running server adds to them all the time: they are read again with
+ * each analysis, and when the app asks for one.
  */
 export async function serveExplorer(options: ExplorerOptions): Promise<RunningExplorer> {
   let explorer: Explorer | null = null;
@@ -62,8 +68,13 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
     try {
       const loaded = await options.load();
       const report = analyzeTopology(loaded.definition, loaded.file);
+      const observations = await observe(
+        report,
+        loaded.definition.traces,
+        lastHours(options.traceHours),
+      );
       const version = status.version + 1;
-      explorer = buildExplorer(report, version);
+      explorer = buildExplorer(report, observations, version);
       watched = await modificationTimes([...loaded.files, ...report.inputs]);
       status = { version, analyzing: false, error: null };
     } catch (error) {
@@ -78,6 +89,7 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
 
   await analyze();
 
+  let refresh = false;
   let polling = false;
   const poll = setInterval(() => {
     if (polling) {
@@ -86,7 +98,8 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
     polling = true;
     void (async () => {
       const current = await modificationTimes([...watched.keys()]);
-      if ([...watched].some(([file, time]) => current.get(file) !== time)) {
+      if (refresh || [...watched].some(([file, time]) => current.get(file) !== time)) {
+        refresh = false;
         await analyze();
       }
       polling = false;
@@ -141,6 +154,14 @@ export async function serveExplorer(options: ExplorerOptions): Promise<RunningEx
         }
         return;
       }
+      case "/api/refresh":
+        if (request.method !== "POST") {
+          sendText(response, 405, "Refresh with POST.");
+          return;
+        }
+        refresh = true;
+        sendText(response, 202, "Analyzing again.");
+        return;
       case "/api/events":
         response.writeHead(200, {
           "content-type": "text/event-stream",

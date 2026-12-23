@@ -6,6 +6,7 @@ import {
 } from "../analyze/expand.ts";
 import type { AnalyzedEndpoint, Finding, Report } from "../analyze/report.ts";
 import type { Site } from "../model.ts";
+import type { CallComparison, Observations } from "../traces/observe.ts";
 
 export type TreeOptions = {
   /** Whether to expand what background work does. */
@@ -340,4 +341,56 @@ export function renderStores(report: Report): string {
     }
   }
   return lines.join("\n");
+}
+
+/** The endpoints recorded requests reached, those the analysis overestimates most first. */
+export function renderObservations(
+  endpoints: readonly AnalyzedEndpoint[],
+  observations: Observations,
+  options: { calls: boolean },
+): string {
+  const lines = [
+    `${observations.traces} traces since ${observations.since} from ${observations.sources.join(", ")}`,
+  ];
+  const seen = endpoints
+    .flatMap((endpoint) => {
+      const observation = observations.endpoints.get(endpoint.id);
+      return observation ? [{ endpoint, observation }] : [];
+    })
+    .toSorted(
+      (a, b) =>
+        b.endpoint.metrics.hops -
+          b.observation.calls.most -
+          (a.endpoint.metrics.hops - a.observation.calls.most) ||
+        a.endpoint.id.localeCompare(b.endpoint.id),
+    );
+  for (const { endpoint, observation } of seen) {
+    const { requests, calls, own, unnamed } = observation;
+    lines.push(
+      "",
+      endpoint.id,
+      `  ${requests} requests · calls ${calls.median} median, ${calls.most} most · predicted ${endpoint.metrics.hops} hops in a row${endpoint.metrics.unbounded ? " ×n" : ""}`,
+    );
+    if (options.calls) {
+      lines.push(...own.map((call) => `  ${renderComparison(call, requests)}`));
+      if (unnamed > 0) {
+        lines.push(`  unnamed      ${unnamed} calls whose callee the traces leave out`);
+      }
+    }
+  }
+  if (!options.calls && observations.unknown.size > 0) {
+    lines.push("", "Endpoints the analysis does not know:");
+    lines.push(...[...observations.unknown].map(([id, requests]) => `  ${requests}  ${id}`));
+  }
+  return lines.join("\n");
+}
+
+function renderComparison(call: CallComparison, requests: number): string {
+  const name = `${call.to}${call.operation === null ? "" : ` ${call.operation}`}`;
+  if (call.requests === 0) {
+    return `not seen     ${name}${call.prediction === "background" ? " (background)" : ""}`;
+  }
+  const mark = call.prediction === "none" ? "unpredicted" : "seen       ";
+  const times = call.most > 1 ? `, up to ${call.most} times` : "";
+  return `${mark}  ${name} (${call.requests} of ${requests} requests${times})`;
 }

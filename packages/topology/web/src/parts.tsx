@@ -1,9 +1,11 @@
 import { cn } from "@leyway/design-system/cn";
+import { Button } from "@leyway/design-system/controls/button";
 import { CopyButton } from "@leyway/design-system/controls/copy-button";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import type { Metrics } from "../../src/analyze/metrics.ts";
+import type { EndpointRow, TracesView } from "../../src/explore/view.ts";
 import type { Site } from "../../src/model.ts";
 import { useReport } from "./data.tsx";
 
@@ -96,6 +98,43 @@ export function Cost({ metrics, quiet }: { metrics: Metrics; quiet: boolean }) {
       {parts.join(" · ")}
       {metrics.unbounded ? <GrowsBadge /> : null}
     </span>
+  );
+}
+
+/** What recorded requests to an endpoint did, beside what the analysis predicts of them. */
+export function Recorded({ observed }: { observed: NonNullable<EndpointRow["observed"]> }) {
+  const { requests, calls } = observed;
+  const range = calls.median === calls.most ? `${calls.most}` : `${calls.median}–${calls.most}`;
+  return (
+    <span
+      title="Calls a request led to, in all: the median and the most. At most this many ran in a row."
+      className="text-xs whitespace-nowrap text-[var(--bo-muted)] tabular-nums"
+    >
+      {range} {range === "1" ? "call" : "calls"}
+      <span className="text-[var(--bo-muted-2)]">
+        {" "}
+        in {requests} {requests === 1 ? "request" : "requests"}
+      </span>
+    </span>
+  );
+}
+
+/** How many recorded requests the report was held against, and a way to read them again. */
+export function RecordedRequests({ traces }: { traces: TracesView }) {
+  return (
+    <div className="gap-gutter flex flex-wrap items-center text-xs text-[var(--bo-muted)]">
+      <span title={`From ${traces.sources.join(", ")}`}>
+        {traces.traces} traces since {new Date(traces.since).toLocaleString()}
+      </span>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          void fetch("/api/refresh", { method: "POST" });
+        }}
+      >
+        Read again
+      </Button>
+    </div>
   );
 }
 

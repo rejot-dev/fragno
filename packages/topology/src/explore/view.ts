@@ -19,6 +19,7 @@ import type { Access, Budget, Site } from "../model.ts";
 import type { EndpointTrigger } from "../recognizer.ts";
 import { renderSequence } from "../render/mermaid.ts";
 import type { ExternalDeclaration } from "../topology.ts";
+import type { EndpointObservation, Observations } from "../traces/observe.ts";
 import { findingPrompt, hotspotPrompt } from "./prompt.ts";
 
 /** What the explorer shows of a report: plain data, with endpoint trees cut at each hop. */
@@ -40,6 +41,13 @@ export type ExplorerReport = {
   hotspots: readonly Hotspot[];
   edges: readonly MapEdge[];
   stores: readonly StoreView[];
+  /** The recorded requests endpoints were held against; null without a source of them. */
+  traces: TracesView | null;
+};
+
+export type TracesView = Pick<Observations, "sources" | "since" | "until" | "traces"> & {
+  /** Endpoints that served requests and the analysis does not know. */
+  unknown: readonly { endpoint: string; requests: number }[];
 };
 
 export type LocusView = LocusInfo & {
@@ -85,6 +93,8 @@ export type EndpointRow = {
   overBudget: boolean;
   findings: number;
   callers: number;
+  /** What recorded requests to it did; null when there are none. */
+  observed: Pick<EndpointObservation, "requests" | "calls"> | null;
 };
 
 /**
@@ -166,6 +176,7 @@ export type EndpointDetail = {
   tree: readonly TreeNode[];
   callers: readonly Caller[];
   findings: readonly FindingView[];
+  observed: EndpointObservation | null;
   /** A Mermaid sequence diagram. */
   sequence: string;
 };
@@ -238,7 +249,12 @@ const HOTSPOT_LIMIT = 100;
 const HOTSPOT_EXAMPLES = 5;
 
 /** Builds what the explorer serves from a report. Endpoint details are built on request. */
-export function buildExplorer(report: Report, version: number): Explorer {
+export function buildExplorer(
+  report: Report,
+  observations: Observations | null,
+  version: number,
+): Explorer {
+  const observedOf = (id: string) => observations?.endpoints.get(id) ?? null;
   const measurer = measurerFor(report.loci);
   const endpointsById = new Map(report.endpoints.map((endpoint) => [endpoint.id, endpoint]));
   const own = ownUsage(report, endpointsById);
@@ -252,7 +268,12 @@ export function buildExplorer(report: Report, version: number): Explorer {
   const rows = new Map(
     report.endpoints.map((endpoint) => [
       endpoint.id,
-      endpointRow(endpoint, findingsByEndpoint.get(endpoint.id)?.length ?? 0, own),
+      endpointRow(
+        endpoint,
+        findingsByEndpoint.get(endpoint.id)?.length ?? 0,
+        own,
+        observedOf(endpoint.id),
+      ),
     ]),
   );
   const replicas = report.replicas.map((replica) => ({
@@ -297,6 +318,13 @@ export function buildExplorer(report: Report, version: number): Explorer {
       hotspots: ranked.map(({ hotspot }) => hotspot),
       edges: [...own.edges.values(), ...replicaEdges(replicas)],
       stores: storeViews(report, own, replicas),
+      traces: observations && {
+        sources: observations.sources,
+        since: observations.since,
+        until: observations.until,
+        traces: observations.traces,
+        unknown: [...observations.unknown].map(([endpoint, requests]) => ({ endpoint, requests })),
+      },
     },
     endpoint(id) {
       const cached = details.get(id);
@@ -313,6 +341,7 @@ export function buildExplorer(report: Report, version: number): Explorer {
         tree: treeList(endpoint.tree, { measurer, endpointsById }),
         callers: own.callers.get(id) ?? [],
         findings: findingsByEndpoint.get(id) ?? [],
+        observed: observedOf(id),
         sequence: renderSequence(endpoint),
       };
       details.set(id, detail);
@@ -334,7 +363,12 @@ export function buildExplorer(report: Report, version: number): Explorer {
   };
 }
 
-function endpointRow(endpoint: AnalyzedEndpoint, findings: number, own: OwnUsage): EndpointRow {
+function endpointRow(
+  endpoint: AnalyzedEndpoint,
+  findings: number,
+  own: OwnUsage,
+  observed: EndpointObservation | null,
+): EndpointRow {
   const { budget, metrics } = endpoint;
   return {
     id: endpoint.id,
@@ -348,6 +382,7 @@ function endpointRow(endpoint: AnalyzedEndpoint, findings: number, own: OwnUsage
     overBudget: budget !== null && (metrics.hops > budget.hops || metrics.phases > budget.phases),
     findings,
     callers: own.callers.get(endpoint.id)?.length ?? 0,
+    observed: observed && { requests: observed.requests, calls: observed.calls },
   };
 }
 

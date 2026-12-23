@@ -42,14 +42,24 @@ critical path: its hops, its database phases, and whether a loop makes them grow
 - **Markers**: `@topology` comments for boundaries the recognizers miss, and for what the code
   cannot say about itself, like a retry loop that normally runs once (`once`).
 
+- **Traces**: recorded requests, to hold the predictions against. A **source** (`TraceSource`)
+  yields each trace's spans, shaped like OpenTelemetry's; a **reader** (`SpanReader`) says what a
+  span shows: a request an endpoint serves, a call to another locus, or a call outside. They are
+  apart so that requests recorded elsewhere need only another source.
+  `@fragno-dev/topology/traces/cloudflare` has `cloudflareLocalTraces`, the store `vite dev` and
+  `wrangler dev` keep, and `cloudflareSpans`, which reads Cloudflare's own spans. A source leaves
+  out the data requests carry, like a query's bound values. Findings, budgets, and `check` never
+  depend on traces.
+
 The `topology` CLI loads a topology file and prints findings, endpoint trees, Mermaid diagrams, and
 store usage; `topology --help` lists the commands.
 
 `topology serve` explores the report in a browser: hotspots (the calls most endpoints wait for), the
 system (each locus, channel, replica, and external system, and where each is declared), endpoints
 and their trees, a map of the loci, findings, and stores. Findings and hotspots copy a prompt that
-asks an agent to check them and propose a fix. It analyzes again when an input changes. The app is
-in `web/`; `pnpm dev:web` serves it with hot reload against a running `topology serve`.
+asks an agent to check them and propose a fix. Endpoints show what recorded requests did beside what
+is predicted. It analyzes again when an input changes, and reads the traces again when asked to. The
+app is in `web/`; `pnpm dev:web` serves it with hot reload against a running `topology serve`.
 
 ## Limits
 

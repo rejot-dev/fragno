@@ -25,6 +25,7 @@ pnpm topology endpoints automations # endpoints matching a filter, most round tr
 pnpm topology show "navigate /backoffice/dashboard/:scopeKind/:scopeId" --depth 3
 pnpm topology sequence "<filter>"   # Mermaid sequence diagram
 pnpm topology map                   # Mermaid flowchart of loci and channels
+pnpm topology traces                # recorded requests against predictions; a filter lists each call
 pnpm topology stores                # entities, who reads and writes them, index use
 ```
 
@@ -75,6 +76,23 @@ that would drop the call it retries.
 /** @topology allow sequential-units-of-work <reason> */
 // @topology once tries again only when Auth fails for a moment   (before a loop)
 ```
+
+## Checking predictions against recorded requests
+
+`pnpm topology traces "<endpoint>"` holds the requests the local dev server recorded in the last 24
+hours (`--since <hours>`) against the analysis. Open the page first; the server records every
+request in `apps/backoffice/.wrangler/state/v3/observability`. A server that was running when that
+directory was deleted records nothing until it restarts.
+
+- `seen`: predicted, and a request made it.
+- `unpredicted`: a request made it and the analysis misses it. Extend a recognizer or add a marker.
+- `not seen`: predicted, but no request made it. That is a path those requests did not take, or one
+  that cannot happen; read the code before calling it an overcount.
+- `calls` counts all a request led to, in parallel or in the background too, so fewer calls than the
+  predicted hops in a row means those requests took a cheaper path than the worst one.
+
+Traces of one's own clicks say nothing about how often a path runs, and local durations are no
+measure of production's.
 
 ## Reading findings
 

@@ -1,10 +1,14 @@
+import { fileURLToPath } from "node:url";
+
 import { cloudflare } from "@fragno-dev/topology/recognizers/cloudflare";
 import { fragno } from "@fragno-dev/topology/recognizers/fragno";
 import { reactRouter } from "@fragno-dev/topology/recognizers/react-router";
+import { cloudflareLocalTraces, cloudflareSpans } from "@fragno-dev/topology/traces/cloudflare";
 
 import { defineTopology } from "@fragno-dev/topology";
 
 import { backofficeObjects } from "./topology/backoffice-objects.ts";
+import { reactRouterSpans } from "./topology/react-router-spans.ts";
 
 /**
  * Leyway's topology: what the code cannot say about how Backoffice is laid out. Check it with
@@ -219,4 +223,12 @@ export default defineTopology({
     },
   ],
   budgets: {},
+  traces: {
+    sources: [
+      cloudflareLocalTraces({
+        stateDirectory: fileURLToPath(new URL(".wrangler/state/v3", import.meta.url)),
+      }),
+    ],
+    readers: [reactRouterSpans("worker:rejot-backoffice-web"), cloudflareSpans()],
+  },
 });
