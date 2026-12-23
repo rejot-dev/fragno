@@ -10,8 +10,11 @@ import { SHARE_NAME_MAX_LENGTH } from "./shares";
 /** R2 accepts at most 5 GiB less 5 MiB in one PUT, and a blob uploads in one PUT. */
 export const BLOB_MAX_SIZE_BYTES = 5 * 1024 ** 3 - 5 * 1024 ** 2;
 
-/** Bounds one direct write, whose bytes arrive inside the call. */
-export const BLOB_WRITE_MAX_BYTES = 32 * 1024 ** 2;
+/**
+ * Bounds one write of bytes a run holds, which arrive inside the call. Codemode passes a call's
+ * input in at most 32 MiB, key included.
+ */
+export const BLOB_WRITE_MAX_BYTES = 31 * 1024 ** 2;
 
 /** Bounds one read, whose bytes return inside the result. */
 export const BLOB_READ_MAX_BYTES = 1024 ** 2;

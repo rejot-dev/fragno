@@ -237,9 +237,15 @@ describe("blobs fragment", async () => {
 
   test("writes a blob's bytes directly, replacing the uploaded one at its key", async () => {
     // Streamed, as a request's body reaches the route.
-    const write = (key: string, contentType: string, bytes: Uint8Array<ArrayBuffer>) =>
+    const write = (
+      key: string,
+      contentType: string,
+      bytes: Uint8Array<ArrayBuffer>,
+      contentLength = String(bytes.byteLength),
+    ) =>
       fragment.callRoute("PUT", "/blobs/by-key", {
         query: { key, contentType },
+        headers: { "Content-Length": contentLength },
         body: new Blob([bytes]).stream(),
       });
 
@@ -273,13 +279,27 @@ describe("blobs fragment", async () => {
       { event: "stored", blob: written.data },
     ]);
 
+    const note = new TextEncoder().encode("note");
+    // The size is checked before any byte is read.
     const tooLarge = await write(
       "mail/huge.bin",
       "application/octet-stream",
-      new Uint8Array(BLOBS_MAX_WRITE_BYTES + 1),
+      note,
+      String(BLOBS_MAX_WRITE_BYTES + 1),
     );
     assert(tooLarge.type === "error");
     expect([tooLarge.status, tooLarge.error.code]).toEqual([413, "BLOB_TOO_LARGE"]);
+    for (const contentLength of ["3", "5"]) {
+      const misstated = await write("mail/note.txt", "text/plain", note, contentLength);
+      assert(misstated.type === "error");
+      expect([misstated.status, misstated.error.code]).toEqual([400, "LENGTH_MISMATCH"]);
+    }
+    const unsized = await fragment.callRoute("PUT", "/blobs/by-key", {
+      query: { key: "mail/note.txt", contentType: "text/plain" },
+      body: new Blob([note]).stream(),
+    });
+    assert(unsized.type === "error");
+    expect([unsized.status, unsized.error.code]).toEqual([411, "LENGTH_REQUIRED"]);
     const untyped = await write("mail/note.txt", "", new TextEncoder().encode("note"));
     assert(untyped.type === "error");
     assert(untyped.error.code === "INVALID_CONTENT_TYPE");

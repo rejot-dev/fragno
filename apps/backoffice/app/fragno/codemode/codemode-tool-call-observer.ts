@@ -26,7 +26,11 @@ function summarizeToolValue(value: unknown) {
     return "";
   }
   try {
-    const summary = JSON.stringify(value);
+    // Bytes, such as a file a call writes, stand in by their size: as JSON a Uint8Array is an object
+    // with a key per byte, and serializing a large one runs the Worker out of memory.
+    const summary = JSON.stringify(value, (_key, item: unknown) =>
+      ArrayBuffer.isView(item) ? `<${item.byteLength} bytes>` : item,
+    );
     if (typeof summary === "string") {
       return boundToolSummary(summary);
     }

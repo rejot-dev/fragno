@@ -7,6 +7,8 @@ import type { z } from "zod";
 
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { readAutomationReplica } from "@/fragno/automation/lofi/testing";
+import { blobsR2BucketsFromEnv } from "@/fragno/blobs-r2-buckets";
+import { createFakeR2, etagOf } from "@/fragno/blobs-r2.test-utils";
 
 import { ApiObject } from "../../../../../workers/api-object";
 import { AppInstallationsObject } from "../../../../../workers/app-installations-object";
@@ -14,6 +16,7 @@ import { AppsObject } from "../../../../../workers/apps-object";
 import { AuthObject } from "../../../../../workers/auth-object";
 import { AutomationsObject } from "../../../../../workers/automations-object";
 import { BillingObject } from "../../../../../workers/billing-object";
+import { BlobsObject } from "../../../../../workers/blobs-object";
 import { CodemodeObject } from "../../../../../workers/codemode-object";
 import { GitHubObject } from "../../../../../workers/github-object";
 import { GitHubWebhookRouterObject } from "../../../../../workers/github-webhook-router-object";
@@ -601,6 +604,180 @@ test("A Connector connection sends its own requests through the gateway when its
             "Connector integration requires a confirmed account before action execution.",
           );
           expect(gateway.proxyRequests).toHaveLength(2);
+        }),
+      ];
+    },
+  }));
+});
+
+test("A Connector download stores its file as a blob and never hands out the transit URL", async () => {
+  const buckets = blobsR2BucketsFromEnv(
+    {
+      BLOBS_R2_BUCKET: "backoffice-blobs",
+      BLOBS_R2_ACCESS_KEY_ID: "access-key-1",
+      BLOBS_R2_SECRET_ACCESS_KEY: "secret-key-1",
+      BLOBS_R2_ENDPOINT: "https://account-1.r2.cloudflarestorage.com",
+      DOCS_PUBLIC_BASE_URL: "https://backoffice.example/",
+    },
+    "enforced",
+  );
+  assert(buckets);
+  const r2 = createFakeR2(buckets);
+  const invoice = new TextEncoder().encode("%PDF-1.7 the invoice %%EOF");
+  await runProjectConnectorScenario((gateway) => ({
+    objects: {
+      ...scenarioObjects,
+      BLOBS: (input) => new BlobsObject({ ...input, storage: { buckets, fetch: r2.fetch } }),
+    },
+    name: "Connector downloads into blobs",
+    vars: () => ({}),
+    steps: ({ then }) => {
+      const execute = (actionId: string, input: unknown) => `async () => {
+        try {
+          return await integrations.execute({ connectionId: ${JSON.stringify(target)}, actionId: ${JSON.stringify(actionId)}, input: ${JSON.stringify(input)} });
+        } catch (error) {
+          return error.message;
+        }
+      }`;
+      const attachment = { messageId: "message-1", attachmentId: "attachment-1" };
+      return [
+        then.assert("the owner connects an account that may download attachments", async (ctx) => {
+          gateway.catalogActions.set("gmail.download_attachment", {
+            id: "gmail.download_attachment",
+            service: "gmail",
+            name: "Download Gmail attachment",
+            description: "Download a Gmail attachment to a temporary URL.",
+            inputSchema: {
+              type: "object",
+              properties: { messageId: { type: "string" }, attachmentId: { type: "string" } },
+              required: ["messageId", "attachmentId"],
+              additionalProperties: false,
+            },
+            outputSchema: {
+              type: "object",
+              properties: {
+                filename: { type: "string" },
+                mimeType: { type: "string" },
+                sizeBytes: { type: "integer" },
+                transitUrl: { type: "string", format: "uri" },
+              },
+              required: ["filename", "mimeType", "sizeBytes", "transitUrl"],
+              additionalProperties: false,
+            },
+          });
+          gateway.providerConfigs[0]!.actionIds.push("gmail.download_attachment");
+          gateway.actionHandlers.set("gmail.download_attachment", () => ({
+            output: {
+              filename: "invoice.pdf",
+              mimeType: "application/pdf",
+              sizeBytes: invoice.byteLength,
+              transitUrl: gateway.putInTransit(invoice),
+            },
+          }));
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await integrations.setup({ kind: "input", connectionId: ${JSON.stringify(target)}, input: { start: true } })`,
+          });
+          const progress = integrationSetupProgressSchema.parse(run.result);
+          assert(progress.status === "needs-authorization");
+          const requestId = new URL(progress.authorizationUrl).pathname.split("/").at(-1);
+          assert(requestId);
+          gateway.authorize(requestId, "gmail-account");
+          const checked = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await integrations.setup({ kind: "check", connectionId: ${JSON.stringify(target)} })`,
+          });
+          expect(checked.result).toMatchObject({ status: "ready" });
+        }),
+        then.assert("the download takes a blob key and returns the blob", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => (await integrations.actions({ connectionId: ${JSON.stringify(target)} }))
+              .find(({ id }) => id === "gmail.download_attachment")`,
+          });
+          expect(run.result).toMatchObject({
+            inputSchema: { required: ["messageId", "attachmentId", "blobKey"] },
+            outputSchema: { required: ["filename", "mimeType", "sizeBytes", "blob"] },
+          });
+          expect(JSON.stringify(run.result)).not.toContain("transitUrl");
+        }),
+        then.assert("downloading stores the file as the blob", async (ctx) => {
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: execute("gmail.download_attachment", {
+              ...attachment,
+              blobKey: "mail/invoice.pdf",
+            }),
+          });
+          const blob = {
+            key: "mail/invoice.pdf",
+            sizeBytes: invoice.byteLength,
+            contentType: "application/pdf",
+            etag: await etagOf(invoice),
+          };
+          expect(run.result).toEqual({
+            filename: "invoice.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: invoice.byteLength,
+            blob,
+          });
+          // The gateway never saw the blob key.
+          expect(gateway.executions.at(-1)?.input).toEqual(attachment);
+          const read = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => Array.from((await blobs.read({ key: "mail/invoice.pdf", offset: 0, length: 1024 })).content)`,
+          });
+          expect(read.result).toEqual(Array.from(invoice));
+        }),
+        then.assert(
+          "a download without a blob key refuses to hand out the transit URL",
+          async (ctx) => {
+            const run = await ctx.runCodemode({
+              scope: owner,
+              code: execute("gmail.download_attachment", attachment),
+            });
+            assert.strictEqual(
+              run.result,
+              "gmail.download_attachment downloads a file: give blobKey, the key of the blob to store it as.",
+            );
+          },
+        ),
+        then.assert("other actions take no blob key, and never run with one", async (ctx) => {
+          const executions = gateway.executions.length;
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: execute("gmail.search_threads", {
+              query: "invoice",
+              blobKey: "mail/search.json",
+            }),
+          });
+          assert.strictEqual(run.result, "Only actions that download a file take blobKey.");
+          expect(gateway.executions).toHaveLength(executions);
+        }),
+        then.assert("a file that differs from its stated size is not stored", async (ctx) => {
+          gateway.actionHandlers.set("gmail.download_attachment", () => ({
+            output: {
+              filename: "invoice.pdf",
+              mimeType: "application/pdf",
+              sizeBytes: invoice.byteLength + 1,
+              transitUrl: gateway.putInTransit(invoice),
+            },
+          }));
+          const run = await ctx.runCodemode({
+            scope: owner,
+            code: execute("gmail.download_attachment", {
+              ...attachment,
+              blobKey: "mail/short.pdf",
+            }),
+          });
+          expect(run.result).toBe(
+            `Blobs returned 400: The body does not hold the ${invoice.byteLength + 1} bytes its Content-Length states.`,
+          );
+          const got = await ctx.runCodemode({
+            scope: owner,
+            code: `async () => await blobs.get({ key: "mail/short.pdf" })`,
+          });
+          expect(got.result).toBeNull();
         }),
       ];
     },

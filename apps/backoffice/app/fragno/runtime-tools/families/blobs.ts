@@ -1,5 +1,7 @@
-import { blobKeySchema } from "@leyway/api/v0/blobs";
+import { BLOB_WRITE_MAX_BYTES, blobKeySchema } from "@leyway/api/v0/blobs";
 import { z } from "zod";
+
+import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 
 import {
   backofficeApiOperationToolFields,
@@ -49,8 +51,27 @@ export const blobsToolFamily = defineBackofficeRuntimeToolFamily({
       namespace: "blobs",
       name: "write",
       activity: { label: "Store blob", target: (input) => input.key },
-      execute: async (input, context: BlobsToolContext) =>
-        await getBlobsRuntime(context).write(input),
+      async execute({ key, contentType, content }, context: BlobsToolContext) {
+        // Checked here rather than in the schema: a failed schema check reports its input, and
+        // serializing this many bytes runs the Worker out of memory.
+        if (content.byteLength > BLOB_WRITE_MAX_BYTES) {
+          throw new BackofficeOperationError(
+            "invalid_request",
+            `A blob written this way holds at most ${BLOB_WRITE_MAX_BYTES} bytes; store a larger file with blobs.createUpload.`,
+          );
+        }
+        return await getBlobsRuntime(context).write({
+          key,
+          contentType,
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(content);
+              controller.close();
+            },
+          }),
+          sizeBytes: content.byteLength,
+        });
+      },
     }),
     defineBackofficeRuntimeTool({
       ...backofficeApiOperationToolFields("blobs.get"),
