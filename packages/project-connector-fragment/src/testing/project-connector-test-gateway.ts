@@ -199,6 +199,8 @@ export async function startProjectConnectorTestGateway() {
     input: Record<string, unknown>;
   }[] = [];
   const proxyRequests: ProjectConnectorTestProxyRequest[] = [];
+  // Files downloads put in transit, by the path of their URL.
+  const transitFiles = new Map<string, Uint8Array>();
   // Without a handler, the provider echoes the request back as JSON.
   let proxyHandler: (
     request: ProjectConnectorTestProxyRequest,
@@ -260,6 +262,17 @@ export async function startProjectConnectorTestGateway() {
       json({ errorCode: code, errorMessage: code }, status);
     }
     const url = new URL(req.url ?? "/", "http://localhost");
+    // Like the gateway's, a transit URL serves its file to anyone holding it.
+    const transitFile = req.method === "GET" ? transitFiles.get(url.pathname) : undefined;
+    if (transitFile) {
+      res
+        .writeHead(200, {
+          "content-type": "application/octet-stream",
+          "content-length": String(transitFile.byteLength),
+        })
+        .end(transitFile);
+      return;
+    }
     if (url.pathname === "/v1/saas/redirect-target") {
       control.redirectReads += 1;
       failure("redirect_followed", 500);
@@ -618,6 +631,12 @@ export async function startProjectConnectorTestGateway() {
     },
     deletions,
     control,
+    /** Puts a downloaded file in transit, as a download action does, and returns its URL. */
+    putInTransit(bytes: Uint8Array) {
+      const path = `/transit/${transitFiles.size + 1}`;
+      transitFiles.set(path, bytes);
+      return `${origin}${path}`;
+    },
     authorize(requestId: string, accountId: string) {
       const connection = requests.get(requestId);
       if (!connection) {

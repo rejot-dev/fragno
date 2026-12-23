@@ -17,8 +17,8 @@ const UNFINISHED_UPLOAD_DISCARD_GRACE_MS = 60 * 60 * 1000;
 const MAX_OBJECT_KEY_BYTES = 1024;
 /** The most bytes one range read returns; it bounds what the read holds in memory. */
 export const BLOBS_MAX_RANGE_BYTES = 8 * 1024 * 1024;
-/** The most bytes one direct write stores; the write holds them all in memory. */
-export const BLOBS_MAX_WRITE_BYTES = 32 * 1024 * 1024;
+/** The most bytes one direct write stores: R2's limit on one PUT, which streams them to storage. */
+export const BLOBS_MAX_WRITE_BYTES = 5 * 1024 ** 3 - 5 * 1024 ** 2;
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 1000;
 
@@ -27,6 +27,8 @@ const errorCodes = [
   "INVALID_CONTENT_TYPE",
   "INVALID_RANGE",
   "BLOB_TOO_LARGE",
+  "LENGTH_REQUIRED",
+  "LENGTH_MISMATCH",
   "RANGE_NOT_SATISFIABLE",
   "UPLOAD_NOT_FOUND",
   "UPLOAD_EXPIRED",
@@ -43,6 +45,8 @@ const ERROR_STATUS = {
   INVALID_CONTENT_TYPE: 400,
   INVALID_RANGE: 400,
   BLOB_TOO_LARGE: 413,
+  LENGTH_REQUIRED: 411,
+  LENGTH_MISMATCH: 400,
   RANGE_NOT_SATISFIABLE: 416,
   UPLOAD_NOT_FOUND: 404,
   UPLOAD_EXPIRED: 410,
@@ -113,29 +117,37 @@ function newObjectKey(storagePrefix: string, key: string): string | null {
     : null;
 }
 
-/** The body's bytes, or null when it holds more than `maxBytes`. */
-async function readBoundedBody(
-  body: ReadableStream<Uint8Array>,
-  maxBytes: number,
-): Promise<Uint8Array<ArrayBuffer> | null> {
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    size += read.value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(read.value);
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
+/**
+ * Passes the body on, failing the stream once it holds other than `sizeBytes` bytes, so storage
+ * never keeps an object whose size the blob would misstate. `mismatched()` tells why it failed.
+ */
+function checkLength(body: ReadableStream<Uint8Array>, sizeBytes: number) {
+  let received = 0;
+  let mismatched = false;
+  const fail = (controller: TransformStreamDefaultController<Uint8Array>) => {
+    mismatched = true;
+    controller.error(new Error(`The body does not hold ${sizeBytes} bytes.`));
+  };
+  return {
+    body: body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          received += chunk.byteLength;
+          if (received > sizeBytes) {
+            fail(controller);
+            return;
+          }
+          controller.enqueue(chunk);
+        },
+        flush(controller) {
+          if (received !== sizeBytes) {
+            fail(controller);
+          }
+        },
+      }),
+    ),
+    mismatched: () => mismatched,
+  };
 }
 
 type BlobsUnitOfWork = TypedUnitOfWork<
@@ -318,21 +330,45 @@ export const blobsRoutesFactory = defineRoutes(blobsFragmentDefinition).create(
               400,
             );
           }
-          const bytes = await readBoundedBody(context.bodyStream(), BLOBS_MAX_WRITE_BYTES);
-          if (bytes === null) {
+          // The bytes stream on to storage, which takes one PUT of a known length.
+          const contentLength = context.headers.get("content-length");
+          if (contentLength === null || !/^\d+$/.test(contentLength)) {
+            return error(
+              { message: "The write needs its size in Content-Length.", code: "LENGTH_REQUIRED" },
+              411,
+            );
+          }
+          const sizeBytes = Number(contentLength);
+          if (sizeBytes > BLOBS_MAX_WRITE_BYTES) {
             return error(
               {
-                message: `A blob written directly holds at most ${BLOBS_MAX_WRITE_BYTES} bytes; upload a larger one.`,
+                message: `A blob written directly holds at most ${BLOBS_MAX_WRITE_BYTES} bytes.`,
                 code: "BLOB_TOO_LARGE",
               },
               413,
             );
           }
 
+          const checked = checkLength(context.bodyStream(), sizeBytes);
           let stored;
           try {
-            stored = await config.storage.putObject({ objectKey, contentType, bytes });
+            stored = await config.storage.putObject({
+              objectKey,
+              contentType,
+              body: checked.body,
+              sizeBytes,
+            });
           } catch {
+            // A failed PUT stores nothing.
+            if (checked.mismatched()) {
+              return error(
+                {
+                  message: `The body does not hold the ${sizeBytes} bytes its Content-Length states.`,
+                  code: "LENGTH_MISMATCH",
+                },
+                400,
+              );
+            }
             return error({ message: "Storage error", code: "STORAGE_ERROR" }, 502);
           }
 

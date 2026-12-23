@@ -493,8 +493,16 @@ Decided:
   - The caller chooses the key, so a workflow names its files predictably, such as
     `outlook/<messageId>/<name>`, and can find and delete them.
   - Presigned uploads need a network, which agent code lacks, so blobs also take a direct write: the
-    Blobs Fragment's `PUT /blobs/by-key` stores the bytes it receives, up to 32 MiB, and
-    `blobs.write` exposes it to agents and sources under the caller's `upload.modify`.
+    Blobs Fragment's `PUT /blobs/by-key` streams a body of a stated `Content-Length` to storage, up
+    to R2's 5 GiB less 5 MiB for one PUT, and `blobs.write` exposes it to agents and sources under
+    the caller's `upload.modify`. Bytes an agent holds pass inside one codemode call, so its writes
+    stop at 31 MiB.
+  - Catalog downloads already return a transit file: `gmail.download_attachment`,
+    `outlook.download_attachment`, `googledrive.files.export`, and `slack.download_file` answer with
+    `transitUrl`, `mimeType`, and `sizeBytes`. The Connector source publishes every such action with
+    a required `blobKey`, streams the transit file into that blob, and returns the blob in place of
+    the URL, which opens without credentials. The file passes through neither codemode nor a
+    Worker's memory, so OOMOL's transit limit is the only size limit.
 
 Still open:
 

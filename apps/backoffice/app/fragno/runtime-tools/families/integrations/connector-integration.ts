@@ -7,6 +7,8 @@ import {
   type projectConnectorAccountSchema,
   type projectConnectorConnectionSchema,
 } from "@fragno-dev/project-connector-fragment/contracts";
+import { backofficeApiV0 } from "@leyway/api/v0";
+import { blobKeySchema } from "@leyway/api/v0/blobs";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
 import { jsonValueSchema, type JsonValue } from "@leyway/api/v0/shared/json";
 import {
@@ -35,6 +37,7 @@ import {
   throwOnBackofficeRouteAuthorizationError,
   throwOnRouteRuntimeError,
 } from "../../runtime-errors";
+import { createBlobsRuntime } from "../blobs-runtime";
 import {
   connectorOAuthReturnSegment,
   decodeConnectorConnectionLocalId,
@@ -90,6 +93,80 @@ const connectorRequestActionDefinition = checkedIntegrationActionDefinition({
   input: connectorRequestInputSchema,
   output: apiRequestOutputSchema,
 });
+
+// The gateway answers a file download, such as an email attachment, with a transit file: a URL
+// anyone holding it can GET the bytes from, described by its MIME type and size.
+const transitFileOutputSchema = z.looseObject({
+  transitUrl: z.url(),
+  mimeType: z.string().min(1),
+  sizeBytes: z.int().nonnegative(),
+});
+const transitFileFields = Object.keys(transitFileOutputSchema.shape);
+// A download names the blob it stores the file as, in place of handing out the transit URL.
+const blobKeyField = "blobKey";
+type JsonSchemaObject = {
+  type?: unknown;
+  properties?: Record<string, unknown>;
+  required?: string[];
+  [keyword: string]: unknown;
+};
+
+function answersWithTransitFile(outputSchema: JsonSchemaObject): boolean {
+  return transitFileFields.every((field) => outputSchema.required?.includes(field));
+}
+
+/**
+ * A catalog download as agents see it: it takes the blob key to store the file as, and returns that
+ * blob where the gateway returns the transit URL.
+ */
+function downloadActionDefinition(action: {
+  id: string;
+  name: string;
+  description: string | null;
+  inputSchema: JsonSchemaObject;
+  outputSchema: JsonSchemaObject;
+}) {
+  const { inputSchema, outputSchema } = action;
+  if (inputSchema.type !== "object" || inputSchema.properties?.[blobKeyField] !== undefined) {
+    throw new Error(`Connector integration cannot add a blob key to ${action.id}'s input.`);
+  }
+  const { transitUrl: _transitUrl, ...outputProperties } = outputSchema.properties ?? {};
+  return {
+    id: action.id,
+    label: action.name,
+    description: [
+      action.description,
+      `Leyway stores the file as the blob at ${blobKeyField}, replacing the blob there, and returns it as blob; read it with blobs.*.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+    validation: { kind: "input-checked" } as const,
+    inputSchema: {
+      ...inputSchema,
+      properties: {
+        ...inputSchema.properties,
+        [blobKeyField]: z.toJSONSchema(
+          blobKeySchema.describe(
+            "The key of this scope's blob to store the file as, such as mail/invoice.pdf.",
+          ),
+          { io: "input" },
+        ),
+      },
+      required: [...(inputSchema.required ?? []), blobKeyField],
+    },
+    outputSchema: {
+      ...outputSchema,
+      properties: {
+        ...outputProperties,
+        blob: z.toJSONSchema(backofficeApiV0.operations["blobs.write"].output),
+      },
+      required: [
+        ...(outputSchema.required ?? []).filter((field) => field !== "transitUrl"),
+        "blob",
+      ],
+    },
+  };
+}
 
 function inspectConnectorAccount(account: ConnectorAccount | null): IntegrationInspection {
   return {
@@ -733,6 +810,83 @@ export function createConnectorIntegration({
         }
         return jsonValueSchema.parse(result.data.output);
       }
+      /**
+       * Runs a download and streams its transit file into the blob it names, so the file passes
+       * through neither the run nor memory, and its unauthenticated URL never reaches the caller.
+       */
+      async function runDownload(actionId: string, input: JsonValue): Promise<JsonValue> {
+        if (!runtime.config.bindings.blobs) {
+          throw new BackofficeUnavailableError(
+            "Connector integration cannot store downloads: blobs are unavailable.",
+          );
+        }
+        const { [blobKeyField]: blobKey, ...values } = z
+          .looseObject({ [blobKeyField]: blobKeySchema })
+          .parse(input);
+        const blobs = createBlobsRuntime({
+          object: () =>
+            context.kernel.scoped("BLOBS", context.execution.scope, runtime.objects.blobs).http,
+          // A download only writes this scope's own blobs.
+          shares: null,
+          sharingObject: (scope) =>
+            context.kernel.scoped("BLOBS", scope, runtime.objects.blobs).http,
+        });
+        return await access.invoke(BACKOFFICE_PERMISSION.upload.modify, { blobKey }, async () => {
+          const { transitUrl, ...file } = transitFileOutputSchema.parse(
+            await runAction(actionId, jsonValueSchema.parse(values)),
+          );
+          const download = await fetch(transitUrl);
+          if (!download.ok || download.body === null) {
+            await download.body?.cancel();
+            throw new BackofficeOperationError(
+              "operation_failed",
+              `Connector could not download ${actionId}'s file (HTTP ${download.status}).`,
+            );
+          }
+          const blob = await blobs.write({
+            key: blobKey,
+            contentType: file.mimeType,
+            body: download.body,
+            sizeBytes: file.sizeBytes,
+          });
+          return jsonValueSchema.parse({ ...file, blob });
+        });
+      }
+      /** Runs an action that is no download, refusing one whose answer would hand out a transit URL. */
+      async function runOtherAction(actionId: string, input: JsonValue): Promise<JsonValue> {
+        const output = await runAction(actionId, input);
+        if (transitFileOutputSchema.safeParse(output).success) {
+          throw new BackofficeOperationError(
+            "invalid_request",
+            `${actionId} downloads a file: give ${blobKeyField}, the key of the blob to store it as.`,
+          );
+        }
+        return output;
+      }
+      /** The actions the connection's provider configuration allows, as the catalog defines them. */
+      async function catalogActions() {
+        const response = await access.invoke(
+          BACKOFFICE_PERMISSION.connections.read,
+          { providerConfigId },
+          () =>
+            access.callRoute("GET", "/provider-configs/:providerConfigId/actions", {
+              pathParams: { providerConfigId },
+            }),
+        );
+        if (response.type !== "json" || !isSuccessStatus(response.status)) {
+          return access.fail(response);
+        }
+        if (
+          response.data.projectId !== projectId ||
+          response.data.providerConfigId !== providerConfigId ||
+          response.data.actions.some((action) => action.service !== service)
+        ) {
+          throw new Error(
+            "Connector integration action discovery does not match the selected source connection.",
+          );
+        }
+        return response.data;
+      }
       async function sendRequest(input: JsonValue): Promise<JsonValue> {
         if (!account) {
           throw new Error(
@@ -790,56 +944,57 @@ export function createConnectorIntegration({
         async settings() {
           return null;
         },
-        execute: ({ actionId, input }) =>
-          actionId === connectorRequestActionId ? sendRequest(input) : runAction(actionId, input),
-        async actions() {
-          const response = await access.invoke(
-            BACKOFFICE_PERMISSION.connections.read,
-            { providerConfigId },
-            () =>
-              access.callRoute("GET", "/provider-configs/:providerConfigId/actions", {
-                pathParams: { providerConfigId },
-              }),
-          );
-          if (response.type !== "json" || !isSuccessStatus(response.status)) {
-            return access.fail(response);
+        async execute({ actionId, input }) {
+          if (actionId === connectorRequestActionId) {
+            return await sendRequest(input);
           }
-          if (
-            response.data.projectId !== projectId ||
-            response.data.providerConfigId !== providerConfigId ||
-            response.data.actions.some((action) => action.service !== service)
-          ) {
-            throw new Error(
-              "Connector integration action discovery does not match the selected source connection.",
+          // Only the catalog tells a download apart, and reading it takes as long as the action,
+          // so only input naming a blob key reads it.
+          if (typeof input !== "object" || input === null || !(blobKeyField in input)) {
+            return await runOtherAction(actionId, input);
+          }
+          const action = (await catalogActions()).actions.find(({ id }) => id === actionId);
+          if (!action) {
+            throw new BackofficeOperationError("not_found", "Integrations action not found.");
+          }
+          if (!answersWithTransitFile(action.outputSchema)) {
+            throw new BackofficeOperationError(
+              "invalid_request",
+              `Only actions that download a file take ${blobKeyField}.`,
             );
           }
-          const catalogActions = response.data.actions.map(
-            (action): IntegrationActionImplementation => {
-              // The native execution route accepts objects; publishing a scalar contract would promise an unusable action.
-              if (!describesOnlyObjects(action.inputSchema)) {
-                throw new Error("Connector integration requires an object action input schema.");
-              }
+          return await runDownload(actionId, input);
+        },
+        async actions() {
+          const catalog = await catalogActions();
+          const actions = catalog.actions.map((action): IntegrationActionImplementation => {
+            // The native execution route accepts objects; publishing a scalar contract would promise an unusable action.
+            if (!describesOnlyObjects(action.inputSchema)) {
+              throw new Error("Connector integration requires an object action input schema.");
+            }
+            if (answersWithTransitFile(action.outputSchema)) {
               return {
-                definition: {
-                  id: action.id,
-                  label: action.name,
-                  description: action.description ?? "",
-                  // The gateway checks input; the answer passes as the provider gave it.
-                  validation: { kind: "input-checked" },
-                  inputSchema: action.inputSchema,
-                  outputSchema: action.outputSchema,
-                },
-                invoke: (input) => runAction(action.id, input),
+                definition: downloadActionDefinition(action),
+                invoke: (input) => runDownload(action.id, input),
               };
-            },
-          );
+            }
+            return {
+              definition: {
+                id: action.id,
+                label: action.name,
+                description: action.description ?? "",
+                // The gateway checks input; the answer passes as the provider gave it.
+                validation: { kind: "input-checked" },
+                inputSchema: action.inputSchema,
+                outputSchema: action.outputSchema,
+              },
+              invoke: (input) => runOtherAction(action.id, input),
+            };
+          });
           // Only configurations that allow the gateway's proxy can send their own requests.
-          return response.data.proxyAvailable
-            ? [
-                ...catalogActions,
-                { definition: connectorRequestActionDefinition(), invoke: sendRequest },
-              ]
-            : catalogActions;
+          return catalog.proxyAvailable
+            ? [...actions, { definition: connectorRequestActionDefinition(), invoke: sendRequest }]
+            : actions;
         },
         async verify() {
           const inspection = inspectConnectorAccount(account);

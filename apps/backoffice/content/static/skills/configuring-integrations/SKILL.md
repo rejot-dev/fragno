@@ -324,12 +324,15 @@ headers, and body.
 
 ### Open Connector connections
 
-Prefer the connection's catalog actions: their schemas are typed and checked. When none covers the
-task, such as reading an Outlook message's attachments, use the connection's `request` action if its
-actions list one. It sends one call to the provider's own API as the connected account, and takes
-and returns the same shapes as a direct API connection's `request`. Build `path` relative to the
-provider's API base URL from the provider's API documentation, such as `/me/messages` for Outlook on
-Microsoft Graph.
+Prefer the connection's catalog actions: their schemas are typed and checked. An action that
+downloads a file, such as `outlook.download_attachment`, takes a `blobKey`: Leyway stores the file
+as that blob of the scope and returns it as `blob`, whatever its size. Pass the key on, and read or
+share the file with `blobs.*`.
+
+When no action covers the task, use the connection's `request` action if its actions list one. It
+sends one call to the provider's own API as the connected account, and takes and returns the same
+shapes as a direct API connection's `request`. Build `path` relative to the provider's API base URL
+from the provider's API documentation, such as `/me/messages` for Outlook on Microsoft Graph.
 
 - A connection without `request` in its actions cannot make custom calls; tell the user.
 - The gateway adds the account's credentials; send only the provider's own headers.

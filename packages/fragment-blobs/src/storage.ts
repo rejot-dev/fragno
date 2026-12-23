@@ -1,6 +1,6 @@
 /**
  * Object storage that hands out presigned URLs, so blob bytes travel between callers and storage
- * without passing through the server, and takes small objects from the server itself.
+ * without passing through the server, and takes objects the server streams to it.
  */
 export interface BlobStorage {
   /** A URL that accepts one PUT of the object's bytes, sent with `headers` unchanged. */
@@ -9,11 +9,15 @@ export interface BlobStorage {
     contentType: string;
     expiresInSeconds: number;
   }): Promise<{ url: string; headers: Record<string, string> }>;
-  /** Stores the object's bytes, replacing any object at the key. */
+  /**
+   * Streams the object's bytes to storage, replacing any object at the key. `body` holds exactly
+   * `sizeBytes` bytes: storage takes one PUT of a known length.
+   */
   putObject(input: {
     objectKey: string;
     contentType: string;
-    bytes: Uint8Array<ArrayBuffer>;
+    body: ReadableStream<Uint8Array>;
+    sizeBytes: number;
   }): Promise<StoredObject>;
   /** A URL whose GET returns the object's bytes. */
   createDownloadUrl(input: { objectKey: string; expiresInSeconds: number }): Promise<string>;
@@ -73,6 +77,17 @@ export type S3BlobStorageOptions = {
   fetch: typeof fetch;
 };
 
+/**
+ * S3 refuses a PUT sent in chunks. Workers send a stream of unknown length in chunks, and a
+ * `FixedLengthStream` gives it one; Node's fetch sends it with the Content-Length header's.
+ */
+function withKnownLength(body: ReadableStream<Uint8Array>, sizeBytes: number) {
+  const { FixedLengthStream } = globalThis as {
+    FixedLengthStream?: new (length: number) => TransformStream<Uint8Array, Uint8Array>;
+  };
+  return FixedLengthStream ? body.pipeThrough(new FixedLengthStream(sizeBytes)) : body;
+}
+
 /** Blob storage in an S3-compatible bucket, such as R2. */
 export function createS3BlobStorage(options: S3BlobStorageOptions): BlobStorage {
   const objectUrl = (objectKey: string) => {
@@ -92,12 +107,17 @@ export function createS3BlobStorage(options: S3BlobStorageOptions): BlobStorage 
     method: "GET" | "HEAD" | "PUT" | "DELETE",
     objectKey: string,
     headers: Record<string, string>,
-    body: Uint8Array<ArrayBuffer> | null = null,
+    body: ReadableStream<Uint8Array> | null = null,
   ) => {
     const signed = await options.signer.sign({ method, url: objectUrl(objectKey), headers });
     // Called unbound: Workers' global `fetch` throws when called as a method of another object.
     const sendRequest = options.fetch;
-    return await sendRequest(signed.url, { method, headers: signed.headers, body });
+    return await sendRequest(signed.url, {
+      method,
+      headers: signed.headers,
+      body,
+      ...(body === null ? {} : { duplex: "half" }),
+    });
   };
 
   return {
@@ -109,19 +129,23 @@ export function createS3BlobStorage(options: S3BlobStorageOptions): BlobStorage 
         expiresInSeconds,
       });
     },
-    async putObject({ objectKey, contentType, bytes }) {
+    async putObject({ objectKey, contentType, body, sizeBytes }) {
       const response = await send(
         "PUT",
         objectKey,
-        // The signature leaves the body out, so signing never hashes the whole object.
-        { "Content-Type": contentType, "X-Amz-Content-Sha256": "UNSIGNED-PAYLOAD" },
-        bytes,
+        {
+          "Content-Type": contentType,
+          "Content-Length": String(sizeBytes),
+          // The signature leaves the body out, so signing never hashes the whole object.
+          "X-Amz-Content-Sha256": "UNSIGNED-PAYLOAD",
+        },
+        withKnownLength(body, sizeBytes),
       );
       const etag = response.headers.get("etag")?.replace(/^"|"$/g, "");
       if (!response.ok || !etag) {
         throw new Error(`Storage could not store object ${objectKey} (${response.status}).`);
       }
-      return { sizeBytes: BigInt(bytes.byteLength), etag };
+      return { sizeBytes: BigInt(sizeBytes), etag };
     },
     async createDownloadUrl({ objectKey, expiresInSeconds }) {
       const signed = await options.signer.presign({
