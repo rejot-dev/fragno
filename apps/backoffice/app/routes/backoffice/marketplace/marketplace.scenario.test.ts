@@ -14,6 +14,7 @@ import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import {
   defineBackofficeScenario,
+  publishBundledMarketplaceReleases,
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
@@ -541,6 +542,9 @@ describe("Marketplace browsing scenarios", () => {
           then.assert("the member signs in with the organization active", async (ctx) => {
             ctx.vars.cookie = await memberCookie(ctx);
           }),
+          then.assert("another package is published, but not installed", (ctx) =>
+            publishBundledMarketplaceReleases(ctx, [{ slug: "slack-setup", version: "1.2.1" }]),
+          ),
           when.marketplace.install({
             targetScope: { kind: "org", orgId: ORG_ID, jurisdiction: null },
             slug: "telegram-channel",

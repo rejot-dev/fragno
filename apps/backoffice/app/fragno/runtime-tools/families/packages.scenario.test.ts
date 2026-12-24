@@ -15,6 +15,7 @@ import { createBackofficeExecutionForPrincipal } from "@/fragno/auth/backoffice-
 import { marketplaceInstallationWorkflowInstanceId } from "@/fragno/automation/marketplace-package-install-identity";
 import {
   defineBackofficeScenario,
+  publishBundledMarketplaceReleases,
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "@/fragno/automation/scenario";
@@ -54,8 +55,9 @@ const ORG_SCOPE = { kind: "org", orgId: "org-1", jurisdiction: null } as const;
 const INSTALLATION_ROOT = "/workspace/packages/telegram";
 const WORKFLOW_FILE = "automations/telegram-test-command.workflow.js";
 
-async function publishPackages(ctx: BackofficeScenarioContext) {
-  await ctx.runtime.objects.automations.singleton().commands.requestStaticMarketplacePublications();
+function publishPackages(version: string) {
+  return (ctx: BackofficeScenarioContext) =>
+    publishBundledMarketplaceReleases(ctx, [{ slug: "telegram-test-command", version }]);
 }
 
 async function createScenarioShell(ctx: BackofficeScenarioContext, scope: BackofficeContextScope) {
@@ -80,7 +82,7 @@ describe("Workspace package runtime scenarios", () => {
         vars: () => ({ instanceId: "" }),
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishPackages),
+          then.assert("publish packages", publishPackages("2.1.0")),
           runner.drain(),
           then.assert(
             "installation from the terminal approves the permissions the release declares",
@@ -403,7 +405,7 @@ describe("Workspace package runtime scenarios", () => {
             createdByUserId: "owner-1",
             captureIdAs: "projectId",
           }),
-          then.assert("publish packages", publishPackages),
+          then.assert("publish packages", publishPackages("1.0.0")),
           runner.drain(),
           then.assert(
             "personal installation selects the active organization and keeps its user destination",
@@ -536,7 +538,7 @@ describe("Workspace package runtime scenarios", () => {
           given.organization.exists({ id: "org-2", name: "Second Org", ownerUserId: "owner-1" }),
         ],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishPackages),
+          then.assert("publish packages", publishPackages("1.0.0")),
           runner.drain(),
           then.assert("the authenticated organization coordinates installation", async (ctx) => {
             const result = await (
@@ -644,7 +646,7 @@ describe("Workspace package runtime scenarios", () => {
         options: { allowErroredWorkflows: true },
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishPackages),
+          then.assert("publish packages", publishPackages("1.0.0")),
           runner.drain(),
           then.assert("a local file conflicts with the selected package", async (ctx) => {
             await ctx.runCodemode({

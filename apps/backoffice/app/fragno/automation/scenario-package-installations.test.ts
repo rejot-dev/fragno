@@ -47,6 +47,7 @@ import { createAutomationsRouteCaller, createWorkflowsRouteCaller } from "./rout
 import {
   bundledMarketplacePermissions,
   defineBackofficeScenario,
+  publishBundledMarketplaceReleases,
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "./scenario";
@@ -93,8 +94,8 @@ const SYSTEM_CONTEXT = {
   propagationContext: null,
 };
 
-async function publishMarketplacePackages(ctx: BackofficeScenarioContext) {
-  await ctx.runtime.objects.automations.singleton().commands.requestStaticMarketplacePublications();
+function publishMarketplacePackages(releases: readonly { slug: string; version: string }[]) {
+  return (ctx: BackofficeScenarioContext) => publishBundledMarketplaceReleases(ctx, releases);
 }
 
 /** Installs approve exactly what the release declares. */
@@ -211,7 +212,10 @@ describe("package installation scenarios", () => {
         name: "install a package with a declared route and settings",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([{ slug: "telegram-test-command", version: "2.1.0" }]),
+          ),
           runner.drain(),
           then.assert("installing without approving its permissions is refused", async (ctx) => {
             await expect(
@@ -402,7 +406,10 @@ describe("package installation scenarios", () => {
           given.router.route({ orgId: "org-1", ...installer }),
         ],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([{ slug: "telegram-test-command", version: "2.1.0" }]),
+          ),
           runner.drain(),
           then.assert(
             "the install is refused: the package's route would execute on every connection",
@@ -461,7 +468,13 @@ describe("package installation scenarios", () => {
         name: "upgrade a legacy Marketplace installation in place",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([
+              { slug: "telegram-test-command", version: "1.0.0" },
+              { slug: "telegram-test-command", version: "2.1.0" },
+            ]),
+          ),
           runner.drain(),
           then.assert(
             "version 1.0.0 was installed before installation records, with two notes 2.0.0 drops",
@@ -599,7 +612,13 @@ describe("package installation scenarios", () => {
         name: "sync a package's routes across versions",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([
+              { slug: "telegram-test-command", version: "1.0.0" },
+              { slug: "telegram-test-command", version: "2.1.0" },
+            ]),
+          ),
           runner.drain(),
           then.assert("install version 2.0.0", async (ctx) => {
             await installMarketplacePackage(ctx, {
@@ -689,7 +708,13 @@ describe("package installation scenarios", () => {
         name: "install several packages into one folder",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([
+              { slug: "github-channel", version: "1.2.0" },
+              { slug: "telegram-test-command", version: "2.1.0" },
+            ]),
+          ),
           runner.drain(),
           then.assert("install the GitHub channel and the Telegram test command", async (ctx) => {
             await installMarketplacePackage(ctx, {
@@ -767,7 +792,13 @@ describe("package installation scenarios", () => {
         name: "upgrade GitHub Channel to declared event definitions",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([
+              { slug: "github-channel", version: "1.1.0" },
+              { slug: "github-channel", version: "1.2.0" },
+            ]),
+          ),
           runner.drain(),
           then.assert("install 1.1.0, whose install workflow defines the events", (ctx) =>
             install(ctx, "1.1.0"),
@@ -885,7 +916,10 @@ describe("package installation scenarios", () => {
         name: "Telegram Channel declares its agent",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([{ slug: "telegram-channel", version: "3.1.0" }]),
+          ),
           runner.drain(),
           then.assert(
             "members define the agent the package declares, and a route the package can't take over",
@@ -1005,7 +1039,10 @@ describe("package installation scenarios", () => {
         name: "refuse installing next to a legacy Marketplace lock",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([{ slug: "telegram-test-command", version: "1.0.0" }]),
+          ),
           runner.drain(),
           then.assert("write a lock and request installation", async (ctx) => {
             const upload = ctx.runtime.objects.upload.for(TARGET_SCOPE);
@@ -1298,7 +1335,10 @@ describe("package installation scenarios", () => {
         },
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ then, runner }) => [
-          then.assert("publish packages", publishMarketplacePackages),
+          then.assert(
+            "publish packages",
+            publishMarketplacePackages([{ slug: "telegram-channel", version: "1.0.1" }]),
+          ),
           runner.drain(),
           then.assert("seed a matching file and request installation", async (ctx) => {
             const entry = getStaticMarketplaceEntry({ slug: "telegram-channel", version: "1.0.1" });
@@ -1356,7 +1396,10 @@ describe("package installation scenarios", () => {
           name: "reserve marketplace-lock.json for installation bookkeeping",
           setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
           steps: ({ then, runner }) => [
-            then.assert("publish packages", publishMarketplacePackages),
+            then.assert(
+              "publish packages",
+              publishMarketplacePackages([{ slug: "telegram-test-command", version: "1.0.0" }]),
+            ),
             runner.drain(),
             then.assert("add a reserved package file and request installation", async (ctx) => {
               const upload = ctx.runtime.objects.upload.forName(
