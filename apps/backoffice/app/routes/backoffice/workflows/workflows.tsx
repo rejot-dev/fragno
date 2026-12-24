@@ -1,19 +1,20 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
-import { cn } from "@leyway/design-system/cn";
+import {
+  IntegrationCatalog,
+  type IntegrationCatalogItem,
+} from "@leyway/design-system/controls/integration-catalog";
 import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
-import { Icon } from "@leyway/design-system/icon";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import {
   WorkflowHealth,
-  WorkflowRunStatusLight,
   type WorkflowHealthFilter,
   type WorkflowHealthPaths,
 } from "@leyway/design-system/workflow-runs/workflow-health";
-import { Suspense, use, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   backofficeRouteScopeFromResolvedScope,
@@ -21,7 +22,10 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRouteScope } from "@/backoffice-runtime/route-scope";
-import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import {
+  backofficePageBleedClassName,
+  backofficePageBodyClassName,
+} from "@/components/backoffice/page-body";
 import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 import { useClock } from "@/components/backoffice/use-clock";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
@@ -43,7 +47,9 @@ import { readWorkflowCosts, type WorkflowCosts } from "./workflow-costs.server";
 import {
   projectWorkflowHealthRuns,
   projectWorkflowList,
+  scriptName,
   type WorkflowListEntry,
+  type WorkflowStart,
 } from "./workflow-health";
 import { WorkflowRunDetail } from "./workflow-run-detail";
 import { healthStepCosts, useWorkflowStepCosts } from "./workflow-step-costs-view";
@@ -51,7 +57,13 @@ import { healthStepCosts, useWorkflowStepCosts } from "./workflow-step-costs-vie
 // Enough runs to see how a workflow on a five-minute schedule did over most of a day.
 const RUN_LIMIT = 200;
 const CLOCK_TICK_MS = 60_000;
-const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
+// The groups the overview lists workflows in, in this order.
+const START_GROUPS: Record<WorkflowStart, { id: WorkflowStart; label: string }> = {
+  schedule: { id: "schedule", label: "Scheduled" },
+  event: { id: "event", label: "Started by events" },
+  request: { id: "request", label: "Run on request" },
+};
+const START_GROUP_ORDER: WorkflowStart[] = ["schedule", "event", "request"];
 
 /**
  * Workflows come from the scope's Automations replica; the loader selects scope, and streams what
@@ -74,50 +86,87 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function BackofficeWorkflows({ loaderData }: Route.ComponentProps) {
   const { selectedScope, costs } = loaderData;
+  const [searchParams] = useSearchParams();
+  const view = workflowsView(searchParams);
+  // The overview fills the window and its catalog scrolls inside it, as Integrations does; a
+  // workflow's page scrolls the window.
+  const overview = view.scriptPath === null && view.run === null;
+  const scope = backofficeRouteScopeFromResolvedScope(selectedScope);
   return (
-    <>
+    <div
+      className={
+        overview ? "flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden" : undefined
+      }
+    >
+      {/* A workflow opens in a tab below Workflows, as a package does below the Marketplace. Named
+        by its script, since the header shows before the replica is read. */}
       <BackofficeTabHeader
-        trail={[]}
+        trail={
+          overview
+            ? []
+            : [
+                {
+                  label: "Workflows",
+                  to: workflowsPath(scope, {
+                    scriptPath: null,
+                    filter: { kind: "all" },
+                    run: null,
+                  }),
+                  icon: SECTION_ICONS.workflows,
+                },
+              ]
+        }
         items={[
-          {
-            id: "workflows",
-            label: "Workflows",
-            icon: SECTION_ICONS.workflows,
-            to: workflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
-              scriptPath: null,
-              filter: { kind: "all" },
-              run: null,
-            }),
-            active: true,
-          },
+          overview
+            ? {
+                id: "workflows",
+                label: "Workflows",
+                icon: SECTION_ICONS.workflows,
+                siblings: null,
+              }
+            : {
+                id: view.scriptPath ?? view.run?.instanceId ?? "workflow",
+                label: view.scriptPath === null ? "Workflow run" : scriptName(view.scriptPath),
+                icon: null,
+                siblings: null,
+              },
         ]}
         ariaLabel="Workflows"
         trailing={null}
         options={null}
       />
-      <div className={pageClassName}>
+      <div
+        className={`${backofficePageBodyClassName} flex flex-col gap-space-150 ${
+          overview ? "min-h-0 flex-1" : ""
+        }`}
+      >
         <h1 className="sr-only">Workflows in {selectedScope.label}</h1>
         <DashboardReplica>
           {(replica) => (
-            <WorkflowsWorkspace selectedScope={selectedScope} replica={replica} costs={costs} />
+            <WorkflowsWorkspace
+              selectedScope={selectedScope}
+              view={view}
+              replica={replica}
+              costs={costs}
+            />
           )}
         </DashboardReplica>
       </div>
-    </>
+    </div>
   );
 }
 
 function WorkflowsWorkspace({
   selectedScope,
+  view,
   replica,
   costs,
 }: {
   selectedScope: BackofficeScopeSelection;
+  view: WorkflowsView;
   replica: LofiSqliteClient;
   costs: Promise<WorkflowCosts>;
 }) {
-  const [searchParams] = useSearchParams();
-  const view = workflowsView(searchParams);
   const scope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const now = useClock(CLOCK_TICK_MS);
   const listRead = useAutomationRead(replica, "workflowList", undefined);
@@ -158,67 +207,35 @@ function WorkflowsWorkspace({
   // A run of no saved workflow, such as an agent's inline workflow or a system workflow, has no
   // other runs to show it among.
   const ownRun = linkedRun !== null && runScript === null ? linkedRun : null;
-  // A workflow someone picked, as opposed to the one the page shows by default.
+  // The workflow someone opened, by its script or a run of it.
   const chosen = view.scriptPath ?? runScript;
-  if (chosen === null && ownRun === null && workflows.length === 0) {
-    return (
-      <EmptyState
-        title="No workflows yet"
-        description="Saved workflows appear here once they run or a route starts them, with how each of their runs went."
-        action={null}
-      />
-    );
+  if (chosen === null && ownRun === null) {
+    return <WorkflowCatalog workflows={workflows} scope={scope} now={now} costs={costs} />;
   }
-  const shown: ShownWorkflow | undefined =
-    ownRun !== null
-      ? undefined
-      : chosen === null
-        ? workflows[0]
-        : (workflows.find((workflow) => workflow.scriptPath === chosen) ?? {
-            // A linked script that has neither run nor a route to start it.
-            scriptPath: chosen,
-            name: chosen,
-            startedBy: [],
-          });
-  const picked = chosen !== null || ownRun !== null;
-  // Side by side on wide screens. On narrower ones the list and a picked workflow take turns.
+  const shown: ShownWorkflow | null =
+    chosen === null
+      ? null
+      : (workflows.find((workflow) => workflow.scriptPath === chosen) ?? {
+          // A linked script that has neither run nor a route to start it.
+          scriptPath: chosen,
+          name: chosen,
+          startedBy: [],
+        });
   return (
-    <div className="grid items-start gap-x-space-400 gap-y-space-300 xl:grid-cols-[16rem_minmax(0,1fr)]">
-      <div className={cn("min-w-0", picked && "hidden xl:block")}>
-        <WorkflowList
-          workflows={workflows}
-          shown={shown?.scriptPath ?? null}
+    <div className="flex min-w-0 flex-col gap-space-150">
+      {ownRun !== null ? (
+        <OwnRun run={ownRun} filter={view.filter} scope={scope} replica={replica} />
+      ) : shown === null ? null : (
+        <WorkflowView
+          // Another workflow starts the view over, with its runs folded again.
+          key={shown.scriptPath}
+          workflow={shown}
+          view={view}
           scope={scope}
+          replica={replica}
           now={now}
-          costs={costs}
         />
-      </div>
-      <div className={cn("flex min-w-0 flex-col gap-space-150", !picked && "hidden xl:flex")}>
-        <Link
-          to={workflowsPath(scope, {
-            scriptPath: null,
-            filter: { kind: "all" },
-            run: null,
-          })}
-          className="inline-flex w-fit items-center gap-space-050 text-sm font-semibold text-[var(--bo-accent-fg)] hover:underline xl:hidden"
-        >
-          <Icon name="arrow-left" aria-hidden="true" className="size-4" />
-          All workflows
-        </Link>
-        {ownRun !== null ? (
-          <OwnRun run={ownRun} filter={view.filter} scope={scope} replica={replica} />
-        ) : shown === undefined ? null : (
-          <WorkflowView
-            // Another workflow starts the view over, with its runs folded again.
-            key={shown.scriptPath}
-            workflow={shown}
-            view={view}
-            scope={scope}
-            replica={replica}
-            now={now}
-          />
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -267,110 +284,114 @@ function OwnRun({
 /** What heads the workflow the page shows. */
 type ShownWorkflow = Pick<WorkflowListEntry, "scriptPath" | "name" | "startedBy">;
 
-function WorkflowList({
+/**
+ * The scope's workflows as Integrations lists its sources: cards grouped by how each starts, which
+ * open the workflow's page. A workflow whose latest run failed is marked as an integration that
+ * needs attention is.
+ */
+function WorkflowCatalog({
   workflows,
-  shown,
   scope,
   now,
   costs,
 }: {
   workflows: readonly WorkflowListEntry[];
-  shown: string | null;
   scope: BackofficeRouteScope;
   now: number;
   costs: Promise<WorkflowCosts>;
 }) {
+  const costRead = useWorkflowCosts(costs);
+  const items = workflows.map(
+    (workflow): IntegrationCatalogItem => ({
+      id: workflow.scriptPath,
+      label: workflow.name,
+      description: describeWorkflow(workflow, now, costRead),
+      icon: { kind: "symbol", name: SECTION_ICONS.workflows },
+      categories: [START_GROUPS[workflow.starts]],
+      attention: workflow.latestRun?.status === "errored" ? "Latest run failed" : null,
+      to: workflowsPath(scope, {
+        scriptPath: workflow.scriptPath,
+        filter: { kind: "all" },
+        run: null,
+      }),
+    }),
+  );
   return (
-    <nav aria-label="Workflows" className="flex min-w-0 flex-col">
-      <h2 className="px-space-100 pb-space-100 text-xs font-medium text-[var(--bo-muted-2)]">
-        Workflows
-      </h2>
-      <ul className="flex flex-col">
-        {workflows.map((workflow) => {
-          const current = workflow.scriptPath === shown;
-          const latest = workflow.latestRun;
-          return (
-            <li key={workflow.scriptPath}>
-              <Link
-                to={workflowsPath(scope, {
-                  scriptPath: workflow.scriptPath,
-                  filter: { kind: "all" },
-                  run: null,
-                })}
-                preventScrollReset
-                aria-current={current ? "page" : undefined}
-                title={workflow.scriptPath}
-                className={cn(
-                  "flex flex-col gap-space-050 rounded-[4px] px-space-100 py-space-100 transition-colors duration-150",
-                  current
-                    ? "bg-[var(--bo-accent-bg)]"
-                    : "hover:bg-[color-mix(in_srgb,var(--bo-accent-bg)_50%,transparent)]",
-                )}
-              >
-                <span className="flex min-h-6 items-center gap-space-100">
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--bo-fg)]">
-                    {workflow.name}
-                  </span>
-                  {latest === null ? null : <WorkflowRunStatusLight status={latest.status} />}
-                </span>
-                <span className="flex items-center gap-space-100 text-xs text-[var(--bo-muted)]">
-                  <span className="min-w-0 flex-1 truncate tabular-nums">
-                    {latest === null
-                      ? "Has not run yet"
-                      : `${workflow.runCount} ${workflow.runCount === 1 ? "run" : "runs"}`}
-                    {workflow.erroredCount === 0 ? null : (
-                      <span className="text-[var(--bo-failed)]">
-                        {" "}
-                        · {workflow.erroredCount} failed
-                      </span>
-                    )}
-                    <Suspense fallback={null}>
-                      <WorkflowCost costs={costs} scriptPath={workflow.scriptPath} />
-                    </Suspense>
-                  </span>
-                  {latest === null ? null : (
-                    <span className="shrink-0 text-[var(--bo-muted-2)] tabular-nums">
-                      {formatRelativeTime(latest.at, now)}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <IntegrationCatalog
+      label="Workflows"
+      itemNoun={{ one: "workflow", other: "workflows" }}
+      searchExamples="like a weekly digest"
+      items={items}
+      leadingCategoryIds={START_GROUP_ORDER}
+      setApartCategoryId={null}
+      toolbarBleed={backofficePageBleedClassName}
+      complete
+      expanded={null}
+      scrollsToExpanded={false}
+      footer={null}
+      empty={
+        <EmptyState
+          title="No workflows yet"
+          description="Saved workflows appear here once they run or a route starts them, with how each of their runs went."
+          action={null}
+        />
+      }
+    />
   );
 }
 
 /**
- * What a workflow's runs cost in AI this month, saying so when they cost nothing, so a workflow
- * without model calls or agents reads as free rather than untracked. Nothing where no ledger was
- * read.
+ * What starts a workflow and how its runs went, for its card: when it last ran, how many runs
+ * failed, and what they cost in AI this month once the ledger was read.
  */
-function WorkflowCost({
-  costs,
-  scriptPath,
-}: {
-  costs: Promise<WorkflowCosts>;
-  scriptPath: string;
-}) {
-  const read = use(costs);
-  if (read.kind !== "read") {
+function describeWorkflow(
+  workflow: WorkflowListEntry,
+  now: number,
+  costs: WorkflowCosts | null,
+): string {
+  const latest = workflow.latestRun;
+  const runs =
+    latest === null
+      ? "Has not run yet"
+      : `${workflow.runCount} ${workflow.runCount === 1 ? "run" : "runs"}${
+          workflow.erroredCount === 0 ? "" : `, ${workflow.erroredCount} failed`
+        }, latest ${formatRelativeTime(latest.at, now)}`;
+  const cost = costs === null ? null : describeWorkflowCost(costs, workflow.scriptPath);
+  return [...workflow.startedBy, runs, ...(cost === null ? [] : [cost])].join(" · ");
+}
+
+/**
+ * What a workflow's runs cost in AI this month, saying so when they cost nothing, so a workflow
+ * without model calls or agents reads as free rather than untracked. Null where no ledger was read.
+ */
+function describeWorkflowCost(costs: WorkflowCosts, scriptPath: string): string | null {
+  if (costs.kind !== "read") {
     return null;
   }
-  const total = read.byScriptPath[scriptPath] ?? null;
+  const total = costs.byScriptPath[scriptPath] ?? null;
   // A file the read did not list may be one of the files it left out, of unknown cost.
-  if (total === null && read.unlisted > 0) {
+  if (total === null && costs.unlisted > 0) {
     return null;
   }
   // Usage recorded before it named its workflow is in no file's cost, so "recorded".
-  return (
-    <span title="AI cost this UTC month">
-      {" "}
-      · {total === null || total === "0" ? "no AI cost recorded" : formatNanoUsd(total)} this month
-    </span>
-  );
+  return `${total === null || total === "0" ? "no AI cost recorded" : formatNanoUsd(total)} this month`;
+}
+
+/** The workflows' costs once read, so the cards show without waiting on the ledger; null until. */
+function useWorkflowCosts(costs: Promise<WorkflowCosts>): WorkflowCosts | null {
+  const [read, setRead] = useState<WorkflowCosts | null>(null);
+  useEffect(() => {
+    let current = true;
+    void costs.then((resolved) => {
+      if (current) {
+        setRead(resolved);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [costs]);
+  return read;
 }
 
 /** One workflow's runs, with the opened run beside or above them. */
@@ -431,7 +452,8 @@ function WorkflowView({
   return (
     <WorkflowHealth
       name={workflow.name}
-      description={[...workflow.startedBy, workflow.scriptPath].join(" · ")}
+      startedBy={workflow.startedBy}
+      path={workflow.scriptPath}
       runs={runs}
       filter={view.filter}
       openedRun={

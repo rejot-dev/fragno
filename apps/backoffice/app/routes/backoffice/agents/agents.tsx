@@ -6,6 +6,7 @@ import {
 import { EmptyState } from "@leyway/design-system/feedback/empty-state";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
+import { CardCatalogList } from "@leyway/design-system/layout/card-catalog";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 
 import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
@@ -26,7 +27,6 @@ import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/agents";
 import { describePiAgentActivity, piAgentQueueStatus, type PiAgentListing } from "./agent-activity";
 import { usePiAgentDirectory } from "./agent-directory";
-import { describePiAgentSteward } from "./agent-labels";
 import { piAgentPath } from "./path";
 
 export function loader({ context }: Route.LoaderArgs) {
@@ -50,8 +50,10 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function BackofficeAgents({ loaderData }: Route.ComponentProps) {
   const { selectedScope, hasAgents } = loaderData;
+  // The page fills the window and the roster scrolls inside it, under group headings that stick to
+  // its top, as the integrations catalog does.
   return (
-    <>
+    <div className="flex h-[var(--bo-page-height)] min-h-0 flex-col overflow-hidden">
       <h1 className="sr-only">Agents for {selectedScope.label}</h1>
       <BackofficeTabHeader
         trail={[]}
@@ -60,7 +62,7 @@ export default function BackofficeAgents({ loaderData }: Route.ComponentProps) {
         trailing={null}
         options={null}
       />
-      <div className={backofficePageBodyClassName}>
+      <div className={`${backofficePageBodyClassName} flex min-h-0 flex-1 flex-col`}>
         {hasAgents ? (
           <AgentDirectory selectedScope={selectedScope} />
         ) : (
@@ -71,7 +73,7 @@ export default function BackofficeAgents({ loaderData }: Route.ComponentProps) {
           />
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -142,7 +144,7 @@ function AgentRoster({
     groups.unshift(["Built in", builtIn]);
   }
   return (
-    <div className="flex flex-col gap-space-500">
+    <CardCatalogList ref={null}>
       {assistant === null || writeToAssistant === null ? null : (
         <AgentRosterAssistant
           agent={rosterAgent(assistant, personalScope, now)}
@@ -150,20 +152,18 @@ function AgentRoster({
           onWrite={writeToAssistant}
         />
       )}
-      <section aria-label="Agents" className="flex flex-col gap-space-300">
-        {groups.length === 0 ? (
-          <EmptyState
-            title="No other agents yet."
-            description="Ask the assistant to define one, or install one with a Marketplace package."
-            action={null}
-          />
-        ) : (
-          groups.map(([title, cards]) => (
-            <AgentRosterGroup key={title} title={title} agents={cards} />
-          ))
-        )}
-      </section>
-    </div>
+      {groups.length === 0 ? (
+        <EmptyState
+          title="No other agents yet."
+          description="Ask the assistant to define one, or install one with a Marketplace package."
+          action={null}
+        />
+      ) : (
+        groups.map(([title, cards]) => (
+          <AgentRosterGroup key={title} title={title} agents={cards} />
+        ))
+      )}
+    </CardCatalogList>
   );
 }
 
@@ -173,7 +173,8 @@ function rosterAgent(agent: PiAgentListing, personalScope: boolean, now: number)
     agentName: agent.agentName,
     displayName: piAgentDisplayName(agent.agentName, personalScope),
     description: agent.definition.description,
-    maintainer: describePiAgentSteward(agent.definition.steward),
+    packageName:
+      agent.definition.steward.kind === "package" ? agent.definition.steward.listingId : null,
     status: agent.answering ? "answering" : agent.paused ? "stopped" : "idle",
     queue: piAgentQueueStatus(agent)?.label ?? null,
     activity: describePiAgentActivity(agent, now),

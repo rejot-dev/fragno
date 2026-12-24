@@ -32,7 +32,7 @@ const rule = {
     },
     messages: {
       numeric:
-        "`{{className}}` uses the 3.2px spacing unit. Use the spacing scale (p-space-200, gap-space-300) or a layout token (px-page, pt-section, mt-heading, mt-stack, gap-cards, p-card); see AGENTS.md, Spacing.",
+        "`{{className}}` uses the 3.2px spacing unit. Use the spacing scale (p-space-200, gap-space-300) or a layout token (px-page, pt-section, mt-heading, mt-stack, gap-cards, p-card, p-pane); see AGENTS.md, Spacing.",
     },
   },
   create(context) {

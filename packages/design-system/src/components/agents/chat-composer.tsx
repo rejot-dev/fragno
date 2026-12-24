@@ -38,6 +38,14 @@ export function ChatComposer({
   );
 }
 
+/** Focuses the input of the composer inside `container`, where it has one, to write there. */
+export function focusChatComposer(container: HTMLElement) {
+  container
+    .querySelector<HTMLElement>("[data-chat-composer]")
+    ?.querySelector("textarea")
+    ?.focus({ preventScroll: true });
+}
+
 /**
  * Calls the reader to the composer inside `container`, such as after a button that says to write
  * there: focuses its input, where it has one, and highlights it briefly. Highlighting it again
@@ -48,7 +56,7 @@ export function highlightChatComposer(container: HTMLElement) {
   if (composer === null) {
     return;
   }
-  composer.querySelector("textarea")?.focus({ preventScroll: true });
+  focusChatComposer(container);
   composer.removeAttribute("data-highlighted");
   // Reading the layout between removing and setting the attribute restarts its animation.
   void composer.offsetWidth;

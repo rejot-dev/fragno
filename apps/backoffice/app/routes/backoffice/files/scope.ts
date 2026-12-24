@@ -1,5 +1,4 @@
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
-import type { SegmentedNavOption } from "@leyway/design-system/navigation/segmented-nav";
 
 import {
   backofficeRouteScopeFromResolvedScope,
@@ -47,23 +46,3 @@ export function largeFileDownloadPath(scope: BackofficeResolvedScope, key: strin
 
 export const largeFileUploadsPath = (scope: BackofficeContextScope): string =>
   `/api/files-scoped/${backofficeContextScopeRoutePath(scope)}/large-files/uploads`;
-
-/**
- * Files' views, which the page switches between under its one tab. Large files have a view of
- * their own because the explorer's search never reaches them; it shows where large files are
- * stored, or while open.
- */
-export function filesViews(
-  scope: BackofficeScopeSelection,
-  hasLargeFiles: boolean,
-  pathname: string,
-): SegmentedNavOption[] {
-  const largeFilesTo = largeFilesPath(scope);
-  const onLargeFiles = pathname === largeFilesTo;
-  return [
-    { id: "files", label: "Regular files", to: filesExplorerPath(scope), current: !onLargeFiles },
-    ...(hasLargeFiles || onLargeFiles
-      ? [{ id: "large-files", label: "Large files", to: largeFilesTo, current: onLargeFiles }]
-      : []),
-  ];
-}

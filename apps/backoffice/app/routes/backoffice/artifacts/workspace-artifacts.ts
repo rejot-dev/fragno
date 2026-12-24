@@ -14,13 +14,11 @@ type WorkspaceArtifact = { path: string; editedAt: number };
 export type WorkspaceArtifacts = {
   pages: WorkspaceArtifact[];
   sites: WorkspaceArtifact[];
-  workflows: WorkspaceArtifact[];
 };
 
-/** The pages, sites, and workflows among a workspace's files, sorted by path. */
+/** The pages and sites among a workspace's files, sorted by path. */
 export function workspaceArtifacts(files: readonly UploadFileTreeRecord[]): WorkspaceArtifacts {
   const pages: WorkspaceArtifact[] = [];
-  const workflows: WorkspaceArtifact[] = [];
   // A site changed when any of its files last did.
   const siteEditedAt = new Map<string, number>();
   for (const entry of createUploadFileTree(files).entries) {
@@ -32,21 +30,13 @@ export function workspaceArtifacts(files: readonly UploadFileTreeRecord[]): Work
     if (entry.kind === "directory") {
       continue;
     }
-    switch (artifactKind(path)) {
-      case "page":
-        pages.push({ path, editedAt: editedAt(entry) });
-        break;
-      case "workflow":
-        workflows.push({ path, editedAt: editedAt(entry) });
-        break;
-      case null:
-        break;
+    if (artifactKind(path) === "page") {
+      pages.push({ path, editedAt: editedAt(entry) });
     }
   }
   return {
     pages,
     sites: Array.from(siteEditedAt, ([path, editedAt]) => ({ path, editedAt })),
-    workflows,
   };
 }
 

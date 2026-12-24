@@ -6,12 +6,17 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 
 import { sandboxesPath } from "./computers/paths";
-import { filesScopeBasePath } from "./files/scope";
+import { filesScopeBasePath, largeFilesPath } from "./files/scope";
 
-/** Resources' tabs, which the sidebar's Resources link opens on Files. */
+/**
+ * Resources' tabs, which the sidebar's Resources link opens on Files. Large files have a tab of
+ * their own, because the explorer's search never reaches them; it shows where the deployment stores
+ * large files, or while open.
+ */
 export function resourcesTabs(
   scope: BackofficeResolvedScope,
-  current: "files" | "computers",
+  current: "files" | "large-files" | "computers",
+  hasLargeFiles: boolean,
 ): TabHeaderItem[] {
   return [
     {
@@ -21,6 +26,17 @@ export function resourcesTabs(
       to: filesScopeBasePath(scope),
       active: current === "files",
     },
+    ...(hasLargeFiles || current === "large-files"
+      ? [
+          {
+            id: "large-files",
+            label: "Large files",
+            icon: "archive" as const,
+            to: largeFilesPath(scope),
+            active: current === "large-files",
+          },
+        ]
+      : []),
     {
       id: "computers",
       label: "Computers",

@@ -1,6 +1,7 @@
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import type { Dispatch, SetStateAction } from "react";
 import { isRouteErrorResponse } from "react-router";
+
+import { RouteErrorPage } from "@/components/backoffice/route-error-page";
 
 import { AutomationSubpageTabs } from "../../automations/shared";
 import { getRouteErrorMessage, getBackofficeOrganizationNotFound } from "../../route-errors";
@@ -74,11 +75,9 @@ export function GitHubErrorBoundary({
 }) {
   let statusCode = 500;
   let message = "An unexpected error occurred.";
-  let statusText = "Error";
 
   if (isRouteErrorResponse(error)) {
     statusCode = error.status;
-    statusText = error.statusText || "Error";
   }
 
   message = getRouteErrorMessage(error, message);
@@ -88,23 +87,6 @@ export function GitHubErrorBoundary({
   }
 
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Integrations", to: "/backoffice/integrations" },
-          { label: "GitHub" },
-        ]}
-        eyebrow="Integrations"
-        title="GitHub integration unavailable"
-        description="The GitHub automation integration could not be loaded."
-      />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-xs text-[var(--bo-muted)]">
-          {statusCode} · {statusText}
-        </p>
-        <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>
-      </div>
-    </div>
+    <RouteErrorPage title="GitHub integration unavailable" description={message} error={error} />
   );
 }

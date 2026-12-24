@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { assistantTintInOrder } from "../brand/assistant-face";
+import { CardCatalogList } from "../layout/card-catalog";
 import { AgentRosterAssistant, AgentRosterGroup, type AgentRosterAgent } from "./agent-roster";
 
 export default { title: "Agents/Roster" };
@@ -18,7 +19,7 @@ function agent(
     displayName,
     description: "",
     to: `#${agentName}`,
-    maintainer: "Defined in this workspace",
+    packageName: null,
     status: "idle",
     queue: null,
     activity: "Not started",
@@ -29,7 +30,7 @@ function agent(
 
 const assistant = agent("assistant", "Assistant", {
   description: "General-purpose agent for everything you can use in Leyway.",
-  maintainer: "Built in",
+  packageName: null,
   status: "answering",
   activity: "Answering",
   turns: { perBucket: busyDay, total: 104 },
@@ -38,7 +39,7 @@ const assistant = agent("assistant", "Assistant", {
 const bookkeeper = agent("bookkeeper", "Bookkeeper", {
   description:
     "Reconciles the bank feed against open invoices every night, books what matches, and leaves the rest for a person with the reason it could not match.",
-  maintainer: "Installed by package bookkeeping",
+  packageName: "bookkeeping",
   queue: "2 queued",
   activity: "Answered 2 hours ago",
   turns: { perBucket: quietDay, total: 14 },
@@ -59,7 +60,7 @@ const triage = agent("triage", "Triage", {
 const leadScorer = agent("lead-scorer", "Lead Scorer", {
   description:
     "Scores each new lead from the website form against the ideal customer profile and writes the score and its reasons to the CRM.",
-  maintainer: "Installed by package hubspot-leads",
+  packageName: "hubspot-leads",
   activity: "Answered 4 minutes ago",
   turns: { perBucket: busyDay, total: 96 },
 });
@@ -73,7 +74,10 @@ const researcher = agent("researcher", "Researcher", {
 
 function Page({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-space-500 p-space-300">{children}</div>
+    // The roster scrolls inside a bounded page, as the Agents page fills the window.
+    <div className="mx-auto flex h-[40rem] max-w-6xl flex-col p-space-300">
+      <CardCatalogList ref={null}>{children}</CardCatalogList>
+    </div>
   );
 }
 

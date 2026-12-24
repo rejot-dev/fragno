@@ -1,7 +1,10 @@
 import "./app.css";
 
 import { brandFontLatinUrl } from "@leyway/design-system/brand-font";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { ErrorPage } from "@leyway/design-system/feedback/error-page";
 import { isLocale, type Locale } from "@leyway/design-system/i18n/locale";
+import { Icon } from "@leyway/design-system/icon";
 import { AppOriginsProvider } from "@leyway/design-system/layout/app-origins";
 import {
   isRouteErrorResponse,
@@ -98,34 +101,46 @@ export default function App() {
   return <Outlet />;
 }
 
+/** When even the shell could not load: the same error page, on the bare page. */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Unexpected error";
-  let details = "An unexpected error occurred while loading this page.";
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "Not Found" : "Request failed";
-    details = error.statusText || details;
-  } else if (error instanceof Error) {
-    details = error.message;
-  }
-
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const description = isRouteErrorResponse(error)
+    ? error.statusText ||
+      "The page could not be loaded. Try again, or start again from the dashboard."
+    : error instanceof Error
+      ? error.message
+      : "Something unexpected stopped the page from loading. Try again, or start again from the dashboard.";
   const debugDetails =
     import.meta.env.MODE === "development" ? getRouteErrorDebugDetails(error) : null;
 
   return (
-    <div className="min-h-screen bg-background p-space-400 text-sm">
-      <h1 className="text-2xl font-semibold">{message}</h1>
-      <p className="mt-space-100 text-zinc-600">{details}</p>
-      {debugDetails ? (
-        <details className="mt-space-200" open>
-          <summary className="cursor-pointer text-xs font-medium text-zinc-500">
-            Error details
-          </summary>
-          <pre className="mt-space-100 max-h-[70vh] overflow-auto border border-zinc-200 bg-zinc-50 p-space-150 text-xs whitespace-pre-wrap text-zinc-900">
-            {debugDetails}
-          </pre>
-        </details>
-      ) : null}
-    </div>
+    <main className="min-h-screen bg-[var(--bo-bg)] px-pane">
+      <ErrorPage
+        tone={notFound ? "missing" : "failed"}
+        code={isRouteErrorResponse(error) ? String(error.status) : null}
+        title={notFound ? "Page not found" : "Something went wrong"}
+        description={description}
+        actions={
+          <>
+            {notFound ? null : (
+              <Button
+                variant="accent"
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                <Icon name="refresh-cw" className="size-4" />
+                Try again
+              </Button>
+            )}
+            <ButtonLink to="/backoffice" variant="secondary">
+              <Icon name="grid" className="size-4" />
+              Go to the dashboard
+            </ButtonLink>
+          </>
+        }
+        details={debugDetails}
+      />
+    </main>
   );
 }
