@@ -63,8 +63,8 @@ them first. We will help them answer your request.
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Account data              | Name, email address, password (stored hashed), identifier and email from a sign-in provider you use, such as GitHub, organization memberships and roles, chosen storage region                                                                                                                                                      | You, or the administrator who invites you   |
 | Usage records             | Usage of AI models, computers and other metered features, usage limits, attribution of usage to a person or organization                                                                                                                                                                                                            | Generated when you use Leyway               |
-| Product analytics         | Pages and features used, clicks and actions in the app, browser errors, user ID, email, name and role, approximate location derived from IP address (only with your consent, see section 9)                                                                                                                                         | Your browser                                |
-| Website analytics         | Pages visited and links and buttons clicked on our website, how you arrived, device and browser type, approximate location derived from IP address, and, only with your consent, a random identifier stored in a cookie (see section 9)                                                                                             | Your browser                                |
+| Product analytics         | Pages and features used, clicks and actions in the app, browser errors, user ID, email, name and role, approximate location derived from IP address, and session recordings of how pages look and how you move through them, with all text, everything you type and images hidden (only with your consent, see section 9)           | Your browser                                |
+| Website analytics         | Pages visited and links and buttons clicked on our website, how you arrived, device and browser type, approximate location derived from IP address, and, only with your consent, a random identifier stored in a cookie and session recordings of how you move through our pages, with everything you type hidden (see section 9)   | Your browser                                |
 | Operational telemetry     | Errors, performance and usage events from our servers: user, organization and workspace IDs, the request and page route, workflow and file names, AI usage and cost, and error messages. AI usage events do not include conversation messages or model responses. Error reports can incidentally contain fragments of Customer Data | Our servers                                 |
 | Device and technical data | IP address, browser type, operating system, request time and path, error and performance traces                                                                                                                                                                                                                                     | Generated automatically when you use Leyway |
 | Communications            | Support requests, feedback, emails with us                                                                                                                                                                                                                                                                                          | You                                         |
@@ -204,6 +204,7 @@ measures where needed. You can ask us for a copy of the relevant safeguards.
 | Logs and run history                        | Code run history and webhook delivery records: 7 days. Site request logs: 1 day. Older records are removed when new ones of the same kind are recorded, so they can remain longer while there is no new activity           |
 | Technical logs and traces                   | Up to 30 days at our hosting provider                                                                                                                                                                                      |
 | Product analytics and operational telemetry | Up to 12 months                                                                                                                                                                                                            |
+| Session recordings                          | 30 days                                                                                                                                                                                                                    |
 | Website analytics                           | Up to 14 months at Google Analytics, up to 12 months at PostHog                                                                                                                                                            |
 | Copies held by providers                    | AI model providers (section 4) and our email provider keep copies for the periods in their terms                                                                                                                           |
 | Usage records                               | For the life of the account. Records needed for invoicing and accounting are kept for 7 years, as required by Dutch tax law                                                                                                |
@@ -269,11 +270,15 @@ We use **strictly necessary** cookies and browser storage to run Leyway: to keep
 protect your session, and remember choices such as your selected workspace and interface
 preferences. These do not need consent.
 
-We use **analytics** (PostHog, hosted in the EU) in your browser only if you consent through our
-cookie banner. Analytics records how Leyway is used, including your user ID, email, name and role
-once you are signed in. Session recording is off, text on the page is masked, and query strings are
-removed from page addresses before anything is sent. You can withdraw consent at any time through
-the cookie settings link in the app footer.
+We use **analytics** (PostHog, hosted in the EU) in your browser only if you consent through the
+banner the app shows until you choose. Analytics records how Leyway is used, including your user ID,
+email, name and role once you are signed in, and **session recordings**: how pages look and how you
+move through them. In recordings all text on the page and everything you type is replaced by
+asterisks, and images, video and files are left out. Console output and network requests are not
+recorded, and query strings are removed from page addresses before anything is sent. Until you
+choose, and if you decline, PostHog is not loaded in the app at all. You can change or withdraw your
+choice at any time in the app under Settings, Privacy; withdrawing stops recording and clears
+PostHog's identifier from your browser.
 
 On our website we count visits with **PostHog** (hosted in the EU) **without cookies**: it records
 the pages you visit, the links and buttons you click, how you arrived, your device and browser, and
@@ -285,9 +290,10 @@ people find and use our website.
 If you allow analytics cookies through the cookie banner, PostHog sets a cookie
 (`ph_<project>_posthog`) to recognize your browser on later visits, and we also use **Google
 Analytics**, which records the same kinds of information and sets cookies (`_ga` and `_ga_<ID>`).
-Google signals, advertising features and session recording are off. Until you choose, and if you
-decline, Google Analytics is not loaded at all. You can change your choice at any time through the
-cookie settings link in the site footer; withdrawing removes its cookies.
+PostHog then also records your session: how our pages look and how you move through them, with
+everything you type hidden. Google signals and advertising features are off. Until you choose, and
+if you decline, Google Analytics is not loaded at all. You can change your choice at any time
+through the cookie settings link in the site footer; withdrawing removes its cookies.
 
 Your analytics choices do not affect the operational telemetry our servers record (section 2.1).
 That telemetry uses no cookies and is not used for advertising.
@@ -334,20 +340,20 @@ requests about that data should go to the customer.
 
 ### Personal information we have collected in the last 12 months
 
-| Category (California law)                                  | Examples at Leyway                                                                         | Collected | Disclosed for a business purpose to               | Retention                                                               |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| A. Identifiers                                             | Name, email address, user ID, IP address, sign-in provider identifier                      | Yes       | Hosting, email, analytics and telemetry providers | Life of the account, then deleted (section 7)                           |
-| B. Personal information in California Customer Records law | Name, email address, employer and role                                                     | Yes       | Hosting, email, analytics and telemetry providers | Life of the account                                                     |
-| C. Protected classifications                               | Age, race, gender and similar                                                              | No        |                                                   |                                                                         |
-| D. Commercial information                                  | Usage of metered features, usage limits                                                    | Yes       | Hosting, analytics and telemetry providers        | Life of the account; accounting records 7 years                         |
-| E. Biometric information                                   | Fingerprints, faceprints, voiceprints                                                      | No        |                                                   |                                                                         |
-| F. Internet or other network activity                      | Pages and features used, actions in the app, technical logs, operational telemetry         | Yes       | Hosting, analytics and telemetry providers        | Logs up to 30 days; analytics and telemetry up to 12 months             |
-| G. Geolocation data                                        | Approximate location derived from IP address, used for analytics only. No precise location | Yes       | Analytics provider                                | Up to 12 months                                                         |
-| H. Audio, electronic, visual or similar information        | Voice recordings, photos, video                                                            | No        |                                                   |                                                                         |
-| I. Professional or employment information                  | Company and role, business contact details                                                 | Yes       | Hosting provider                                  | Life of the account; business contacts up to 2 years after last contact |
-| J. Education information                                   | Student records                                                                            | No        |                                                   |                                                                         |
-| K. Inferences                                              | Profiles about your preferences or characteristics                                         | No        |                                                   |                                                                         |
-| L. Sensitive personal information                          | Account login (email address with password)                                                | Yes       | Hosting provider                                  | Life of the account                                                     |
+| Category (California law)                                  | Examples at Leyway                                                                                     | Collected | Disclosed for a business purpose to               | Retention                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| A. Identifiers                                             | Name, email address, user ID, IP address, sign-in provider identifier                                  | Yes       | Hosting, email, analytics and telemetry providers | Life of the account, then deleted (section 7)                           |
+| B. Personal information in California Customer Records law | Name, email address, employer and role                                                                 | Yes       | Hosting, email, analytics and telemetry providers | Life of the account                                                     |
+| C. Protected classifications                               | Age, race, gender and similar                                                                          | No        |                                                   |                                                                         |
+| D. Commercial information                                  | Usage of metered features, usage limits                                                                | Yes       | Hosting, analytics and telemetry providers        | Life of the account; accounting records 7 years                         |
+| E. Biometric information                                   | Fingerprints, faceprints, voiceprints                                                                  | No        |                                                   |                                                                         |
+| F. Internet or other network activity                      | Pages and features used, actions in the app, session recordings, technical logs, operational telemetry | Yes       | Hosting, analytics and telemetry providers        | Logs up to 30 days; analytics and telemetry up to 12 months             |
+| G. Geolocation data                                        | Approximate location derived from IP address, used for analytics only. No precise location             | Yes       | Analytics provider                                | Up to 12 months                                                         |
+| H. Audio, electronic, visual or similar information        | Voice recordings, photos, video                                                                        | No        |                                                   |                                                                         |
+| I. Professional or employment information                  | Company and role, business contact details                                                             | Yes       | Hosting provider                                  | Life of the account; business contacts up to 2 years after last contact |
+| J. Education information                                   | Student records                                                                                        | No        |                                                   |                                                                         |
+| K. Inferences                                              | Profiles about your preferences or characteristics                                                     | No        |                                                   |                                                                         |
+| L. Sensitive personal information                          | Account login (email address with password)                                                            | Yes       | Hosting provider                                  | Life of the account                                                     |
 
 We collect this information from you, from your organization's administrators, from services you
 connect (such as GitHub), and automatically when you use Leyway (section 2). We use it for the

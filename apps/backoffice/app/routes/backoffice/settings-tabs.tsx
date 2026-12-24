@@ -5,7 +5,7 @@ import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header
 export function SettingsTabs({
   active,
 }: {
-  active: "permissions" | "organizations" | "usage" | "applications";
+  active: "permissions" | "organizations" | "usage" | "applications" | "privacy";
 }) {
   return (
     <BackofficeTabHeader
@@ -38,6 +38,13 @@ export function SettingsTabs({
           label: "Authorized applications",
           to: "/backoffice/settings/authorized-applications",
           active: active === "applications",
+        },
+        {
+          id: "privacy",
+          icon: null,
+          label: "Privacy",
+          to: "/backoffice/settings/privacy",
+          active: active === "privacy",
         },
       ]}
       ariaLabel="Settings sections"

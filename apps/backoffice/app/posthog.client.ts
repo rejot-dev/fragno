@@ -99,7 +99,19 @@ export async function loadPostHog(): Promise<PostHog | null> {
       disable_capture_url_hashes: true,
       mask_all_text: true,
       mask_all_element_attributes: true,
-      disable_session_recording: true,
+      // Pages show people's business data, so recordings keep the layout, clicks and navigation
+      // but replace every text and input with asterisks. Masking leaves images, video, canvases,
+      // frames and chosen files visible, so those are blocked outright. Recordings pass through
+      // `before_send` too, which strips their URLs' query strings.
+      session_recording: {
+        maskAllInputs: true,
+        maskTextSelector: "*",
+        blockSelector: "img, picture, video, canvas, iframe, object, embed, input[type=file]",
+        recordHeaders: false,
+        recordBody: false,
+      },
+      // The project turns console capture on for its other apps; logs here may print data.
+      enable_recording_console_log: false,
       capture_exceptions: {
         capture_unhandled_errors: true,
         capture_unhandled_rejections: true,
