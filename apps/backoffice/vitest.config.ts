@@ -19,8 +19,6 @@ export default mergeConfig(
         resolveConfig("./vitest.*.ts"),
         resolveConfig("./tests/wrangler.vitest.jsonc"),
         resolveConfig("./content/**"),
-        // Read by `app/fragno/runtime-tools/async-execute.test.ts`.
-        resolveConfig("./app/fragno/runtime-tools/families/!(*.test|*-runtime).ts"),
         // Run as a subprocess by `scripts/run-worker-release.test.ts`.
         resolveConfig("./scripts/run-worker-release.mjs"),
         // Read by `dev-vars.test.ts`.

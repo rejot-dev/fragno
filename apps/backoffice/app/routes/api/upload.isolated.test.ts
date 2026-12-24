@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi, assert } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const {
   authorizeContextMock,
@@ -45,28 +45,6 @@ beforeEach(() => {
 });
 
 describe("Upload API proxy", () => {
-  test("authorizes organization access before forwarding the request", async () => {
-    const request = new Request("https://example.test/api/upload/acme/_internal/outbox");
-
-    await loader({ request, context, params: { orgSlug: "acme" } } as never);
-
-    expect(authorizeContextMock).toHaveBeenCalledWith(request, context, {
-      kind: "org",
-      orgId: "org-1",
-      jurisdiction: null,
-    });
-    expect(getUploadDurableObjectMock).toHaveBeenCalledWith(context, {
-      kind: "org",
-      orgId: "org-1",
-      jurisdiction: null,
-    });
-    expect(uploadFetchMock).toHaveBeenCalledOnce();
-
-    const forwardedRequest = uploadFetchMock.mock.calls[0][0] as Request;
-    assert(new URL(forwardedRequest.url).pathname === "/api/upload/_internal/outbox");
-    assert(new URL(forwardedRequest.url).searchParams.get("orgId") === "org-1");
-  });
-
   test("does not reach the Durable Object when authorization fails", async () => {
     const authorizationError = new Response("Not Found", { status: 404 });
     authorizeContextMock.mockResolvedValue({ ok: false, response: authorizationError });

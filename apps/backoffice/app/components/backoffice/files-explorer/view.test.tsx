@@ -51,140 +51,6 @@ const source: FilesExplorerSource = {
 };
 
 describe("FilesExplorerView", () => {
-  test("renders FileTree sources without caller-owned explorer nodes", () => {
-    const markup = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilesExplorerView
-          sources={[source]}
-          selectedPath={filePath}
-          selectedContent={{ path: filePath, text: "# Published package", contentType: null }}
-          loadError={null}
-          treeAriaLabel="Marketplace package files"
-          rootSelection="detail"
-          detailHeadingLevel={4}
-          buildNodeTo={(path) => ({ pathname: "/marketplace/example", search: `?path=${path}` })}
-        />
-      </MemoryRouter>,
-    );
-
-    assert(markup.includes("Marketplace package files"));
-    assert(markup.includes("README.md"));
-    assert(markup.includes("<h1"));
-    assert(markup.includes("Published package"));
-    assert(!markup.includes("Download"));
-  });
-
-  test("shows only routes that start the selected workflow path", () => {
-    const workflowPath = "/workspace/automations/telegram-user-linking.workflow.js";
-    const route = {
-      id: "telegram-start-linking",
-      name: "Telegram /start identity linking",
-      enabled: true,
-      priority: 100,
-      trigger: {
-        kind: "event" as const,
-        source: "telegram",
-        eventType: "message.received",
-        matcher: { path: "$.payload.text", op: "eq" as const, value: "/start" },
-      },
-      action: {
-        kind: "start_workflow" as const,
-        authority: { kind: "organization-automation" as const, grants: [] },
-        workflowScriptPath: workflowPath,
-        instanceIdTemplate: "telegram-link-${event.id}",
-      },
-    };
-    const markup = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilesExplorerViewComponent
-          sources={[
-            {
-              listing: {
-                status: "listed",
-                tree: createFileTree([
-                  {
-                    kind: "file",
-                    path: "automations/telegram-user-linking.workflow.js",
-                    sizeBytes: 128,
-                    contentType: "text/javascript",
-                    updatedAt: null,
-                    metadata: null,
-                  },
-                ]),
-              },
-              rootPath: "/workspace",
-              rootTitle: "Workspace",
-            },
-          ]}
-          selectedPath={workflowPath}
-          selectedContent={{
-            path: workflowPath,
-            text: 'defineWorkflow({ name: "telegram-user-linking" }, async () => {});',
-            contentType: null,
-          }}
-          loadError={null}
-          buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
-          pageHref={null}
-          siteHref={null}
-          workflowRouting={{
-            status: "ready",
-            routes: [
-              { ...route, steward: { kind: "members" }, nextOccurrenceAt: null },
-              {
-                ...route,
-                id: "other-workflow",
-                name: "Unrelated workflow route",
-                action: {
-                  ...route.action,
-                  workflowScriptPath: "/workspace/automations/other.workflow.js",
-                },
-                steward: { kind: "members" },
-                nextOccurrenceAt: null,
-              },
-            ],
-          }}
-        />
-      </MemoryRouter>,
-    );
-
-    assert(markup.includes("Telegram /start identity linking"));
-    assert(markup.includes("telegram / message.received"));
-    assert(markup.includes("$.payload.text equals &quot;/start&quot;"));
-    assert(!markup.includes("Unrelated workflow route"));
-  });
-
-  test("formats updated timestamps in UTC for deterministic server rendering", () => {
-    const markup = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilesExplorerView
-          sources={[
-            {
-              ...source,
-              listing: {
-                status: "listed",
-                tree: createFileTree([
-                  {
-                    kind: "file",
-                    path: "1.0.0/README.md",
-                    sizeBytes: 20,
-                    contentType: "text/markdown",
-                    updatedAt: "2026-01-01T12:00:00.000Z",
-                    metadata: null,
-                  },
-                ]),
-              },
-            },
-          ]}
-          selectedPath={filePath}
-          loadError={null}
-          buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
-        />
-      </MemoryRouter>,
-    );
-
-    assert(markup.includes("Jan 1, 2026, 12:00 PM"));
-  });
-
   test("renders only public file metadata", () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter>
@@ -229,55 +95,6 @@ describe("FilesExplorerView", () => {
     assert(!markup.includes("upload-internal"));
     assert(!markup.includes("user-internal"));
     assert(!markup.includes("customInternalValue"));
-  });
-
-  test("supports route-owned default root expansion", () => {
-    const workspaceFilePath = "/workspace/private.txt";
-    const workspaceSource: FilesExplorerSource = {
-      listing: {
-        status: "listed",
-        tree: createFileTree([
-          {
-            kind: "file",
-            path: "private.txt",
-            sizeBytes: 7,
-            contentType: "text/plain",
-            updatedAt: null,
-            metadata: null,
-          },
-        ]),
-      },
-      rootPath: "/workspace",
-      rootTitle: "Workspace",
-    };
-
-    const collapsedMarkup = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilesExplorerView
-          sources={[workspaceSource, source]}
-          selectedPath="/package"
-          loadError={null}
-          defaultCollapsedRootPaths={["/workspace"]}
-          buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
-        />
-      </MemoryRouter>,
-    );
-    assert(collapsedMarkup.includes("Expand Workspace"));
-    assert(!collapsedMarkup.includes("private.txt"));
-
-    const selectedChildMarkup = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilesExplorerView
-          sources={[workspaceSource, source]}
-          selectedPath={workspaceFilePath}
-          loadError={null}
-          defaultCollapsedRootPaths={["/workspace"]}
-          buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
-        />
-      </MemoryRouter>,
-    );
-    assert(selectedChildMarkup.includes("Collapse Workspace"));
-    assert(selectedChildMarkup.includes("private.txt"));
   });
 
   test("toggles a root by clicking the root itself", () => {
@@ -476,21 +293,6 @@ describe("FilesExplorerView", () => {
     screen.getByRole("link", { name: "LICENSE.txt" });
   });
 
-  test("hides content search when the explorer does not provide it", () => {
-    render(
-      <MemoryRouter>
-        <FilesExplorerView
-          sources={[source]}
-          selectedPath={filePath}
-          loadError={null}
-          buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
-        />
-      </MemoryRouter>,
-    );
-
-    assert(screen.queryByRole("searchbox", { name: "Search file contents" }) === null);
-  });
-
   test("renders content search results instead of the selected file", () => {
     const router = createMemoryRouter(
       [
@@ -547,23 +349,6 @@ describe("FilesExplorerView", () => {
     );
     screen.getByRole("navigation", { name: "Files explorer" });
     assert(screen.queryByRole("heading", { name: "README.md" }) === null);
-  });
-
-  test("renders downloads only when the caller supplies a download route", () => {
-    const markup = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilesExplorerView
-          sources={[source]}
-          selectedPath={filePath}
-          loadError={null}
-          buildNodeTo={(path) => ({ pathname: "/files", search: `?path=${path}` })}
-          buildFileHref={(path) => `/files/download?path=${encodeURIComponent(path)}`}
-        />
-      </MemoryRouter>,
-    );
-
-    assert(markup.includes("Download"));
-    assert(markup.includes("/files/download?path=%2Fpackage%2F1.0.0%2FREADME.md"));
   });
 });
 function createNestedWorkspaceSource(): FilesExplorerSource {

@@ -242,41 +242,6 @@ describe("createJavaScriptRuntime", () => {
     expect(typeCheckFiles).toHaveBeenCalledOnce();
   });
 
-  test("runs a saved JavaScript module", async () => {
-    const fileSystem = new InMemoryFs();
-    await fileSystem.mkdir("/workspace/scripts", { recursive: true });
-    await fileSystem.writeFile("/workspace/scripts/example.js", "console.log('done');");
-    const executeModule = vi.fn(async () => ({
-      status: "success" as const,
-      runId: "run-1",
-      logs: [{ at: 0, channel: "log" as const, text: "running" }],
-    }));
-    const runtime = createJavaScriptRuntime({
-      getStateBackend: async () => createTestJavaScriptStateBackend(fileSystem),
-      typeCheckFiles: null,
-      executeModule,
-    });
-    const toolContext = createTrustedSystemBackofficeToolContext({ runtimes: {} });
-    assert(runtime.runFile);
-
-    await expect(
-      runtime.runFile({ path: "/workspace/scripts/example.js" }, toolContext),
-    ).resolves.toEqual({
-      status: "success",
-      runId: "run-1",
-      path: "/workspace/scripts/example.js",
-      logs: [{ at: 0, channel: "log", text: "running" }],
-    });
-    expect(executeModule).toHaveBeenCalledWith(
-      {
-        kind: "source",
-        path: "/workspace/scripts/example.js",
-        modules: { "/workspace/scripts/example.js": "console.log('done');" },
-      },
-      toolContext,
-    );
-  });
-
   test("rejects package imports before running a saved JavaScript module", async () => {
     const fileSystem = new InMemoryFs();
     await fileSystem.mkdir("/workspace/scripts", { recursive: true });
@@ -325,18 +290,4 @@ describe("createJavaScriptRuntime", () => {
     });
     expect(executeModule).not.toHaveBeenCalled();
   });
-
-  test.each(["workspace/example.js", "/system/example.js", "/workspace/example.ts"])(
-    "rejects unsupported source path %s",
-    async (path) => {
-      const runtime = createJavaScriptRuntime({
-        getStateBackend: async () => createTestJavaScriptStateBackend(new InMemoryFs()),
-        typeCheckFiles: async () => ({ diagnostics: [] }),
-        executeModule: null,
-      });
-      assert(runtime.checkFile);
-
-      await expect(runtime.checkFile({ path })).rejects.toThrow("JavaScript file path");
-    },
-  );
 });

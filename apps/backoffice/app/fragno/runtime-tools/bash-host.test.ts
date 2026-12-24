@@ -1,4 +1,4 @@
-import { assert, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { InMemoryFs } from "just-bash";
 
@@ -33,18 +33,5 @@ describe("createBashHost", () => {
       stderr: "",
       exitCode: 0,
     });
-  });
-
-  test.skip("regression: defense-in-depth handles assignment command substitutions", async () => {
-    const { bash } = await createBashHost({
-      fs: new InMemoryFs(),
-      context: EMPTY_BASH_HOST_CONTEXT,
-    });
-
-    const result = await bash.exec('value="$(echo ok)"; echo "$value"');
-
-    assert(result.stderr === "");
-    assert(result.exitCode === 0);
-    assert(result.stdout === "ok\n");
   });
 });

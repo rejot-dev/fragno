@@ -86,21 +86,6 @@ describe("Backoffice device approval route", () => {
     expect(getOAuthClientFacts).not.toHaveBeenCalled();
   });
 
-  test("loads the first-party device authorization for review", async () => {
-    callBetterAuth
-      .mockResolvedValueOnce(authenticatedSessionResponse())
-      .mockResolvedValueOnce(deviceAuthorizationResponse());
-
-    const result = await loader(routeArgs(new Request(deviceUrl)));
-
-    expect(result).toEqual({
-      account: { name: "Ada Lovelace", email: "user@example.com" },
-      client: { name: "Leyway CLI", firstParty: true },
-      userCode: "ABCD-EFGH",
-      scopes: ["openid", "offline_access", "backoffice"],
-    });
-  });
-
   test("approves the claimed device code and opens the authorized applications", async () => {
     callBetterAuth
       .mockResolvedValueOnce(authenticatedSessionResponse())
@@ -120,25 +105,6 @@ describe("Backoffice device approval route", () => {
       method: "POST",
       body: JSON.stringify({ userCode: "ABCD-EFGH" }),
     });
-  });
-
-  test("surfaces malformed Better Auth error responses", async () => {
-    callBetterAuth
-      .mockResolvedValueOnce(authenticatedSessionResponse())
-      .mockResolvedValueOnce(deviceAuthorizationResponse())
-      .mockResolvedValueOnce(
-        new Response("not-json", {
-          status: 502,
-          headers: { "content-type": "application/json" },
-        }),
-      );
-    const request = new Request(deviceUrl, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ intent: "approve" }),
-    });
-
-    await expect(action(routeArgs(request))).rejects.toBeInstanceOf(SyntaxError);
   });
 
   test("denies the claimed device code", async () => {

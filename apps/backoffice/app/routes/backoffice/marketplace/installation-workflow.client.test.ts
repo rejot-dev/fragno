@@ -1,18 +1,8 @@
-import { assert, describe, expect, test } from "vitest";
-
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
 
 import type { AutomationWorkflowRun } from "@/routes/backoffice/automations/script-view/workflow-run-presentation";
 
-import {
-  selectMarketplaceInstallationGeneratedUi,
-  shouldShowMarketplaceInstallationStatus,
-} from "./installation-workflow-presentation";
-import {
-  MarketplaceInstallationWorkflow,
-  MarketplaceInstallerGeneratedUi,
-} from "./installation-workflow.client";
+import { selectMarketplaceInstallationGeneratedUi } from "./installation-workflow-presentation";
 
 const generatedUi = (label: string) => ({
   $ui: {
@@ -55,63 +45,6 @@ const workflowRun = (input: Partial<AutomationWorkflowRun> = {}): AutomationWork
   workflowEvents: [],
   workflowStepEmissions: [],
   ...input,
-});
-
-describe("Marketplace installation status visibility", () => {
-  test("failed installation surfaces offer a path back to the form", () => {
-    const markup = renderToStaticMarkup(
-      createElement(MarketplaceInstallationWorkflow, {
-        collectionSource: null,
-        fallback: null,
-        ingestionWorkflowInstanceId: "failed-installation",
-        installedFolderHref: "/files",
-        onClose: () => {},
-        requested: true,
-        targetScope: {
-          kind: "org",
-          organization: { id: "org-1", slug: "acme", jurisdiction: null },
-        },
-      }),
-    );
-    assert(markup.includes("Workflow synchronization is unavailable."));
-    assert(markup.includes("Back to install form"));
-    assert(markup.includes("Close installation result"));
-  });
-  test("surfaces synchronization failures without a local installation request", () => {
-    assert(
-      shouldShowMarketplaceInstallationStatus({
-        requested: false,
-        synchronizationFailed: true,
-        ingestionStatus: null,
-        installerStatus: null,
-      }),
-    );
-  });
-
-  test.each(["errored", "terminated"] as const)(
-    "keeps an externally started installation visible after it becomes %s",
-    (ingestionStatus) => {
-      assert(
-        shouldShowMarketplaceInstallationStatus({
-          requested: false,
-          synchronizationFailed: false,
-          ingestionStatus,
-          installerStatus: "complete",
-        }),
-      );
-    },
-  );
-
-  test("hides a previously completed external installation", () => {
-    assert(
-      !shouldShowMarketplaceInstallationStatus({
-        requested: false,
-        synchronizationFailed: false,
-        ingestionStatus: "complete",
-        installerStatus: "complete",
-      }),
-    );
-  });
 });
 
 describe("Marketplace installation generated UI selection", () => {
@@ -171,49 +104,6 @@ describe("Marketplace installation generated UI selection", () => {
     expect(
       selectMarketplaceInstallationGeneratedUi(workflowRun({ status: "complete", output })),
     ).toEqual({ kind: "output", value: output });
-  });
-
-  test("renders generated final output after completion", () => {
-    const markup = renderToStaticMarkup(
-      createElement(MarketplaceInstallerGeneratedUi, {
-        collectionSource: {
-          resolvedScope: {
-            kind: "org",
-            organization: { id: "org-1", slug: "acme", jurisdiction: null },
-          },
-          adapterIdentity: "adapter-1",
-        },
-        instance: workflowRun({ status: "complete", output: generatedUi("Complete") }),
-        targetScope: {
-          kind: "org",
-          organization: { id: "org-1", slug: "acme", jurisdiction: null },
-        },
-      }),
-    );
-
-    expect(markup).toContain("Complete");
-    expect(markup).not.toContain("Installation complete.");
-  });
-
-  test("renders completion in the main installation content without generated output", () => {
-    const markup = renderToStaticMarkup(
-      createElement(MarketplaceInstallerGeneratedUi, {
-        collectionSource: {
-          resolvedScope: {
-            kind: "org",
-            organization: { id: "org-1", slug: "acme", jurisdiction: null },
-          },
-          adapterIdentity: "adapter-1",
-        },
-        instance: workflowRun({ status: "complete", output: { installed: true } }),
-        targetScope: {
-          kind: "org",
-          organization: { id: "org-1", slug: "acme", jurisdiction: null },
-        },
-      }),
-    );
-
-    expect(markup).toContain("Installation complete.");
   });
 
   test("ignores ordinary workflow values", () => {

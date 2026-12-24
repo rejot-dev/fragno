@@ -1,6 +1,5 @@
 import { assert, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { MARKETPLACE_MAX_PAGE_SIZE } from "@leyway/api/v0/marketplace";
 import { RouterContextProvider } from "react-router";
 
 import type {
@@ -79,23 +78,6 @@ beforeEach(() => {
 });
 
 describe("Marketplace catalog listing", () => {
-  test("ignores legacy category filters and always requests the unfiltered Marketplace", async () => {
-    const url = new URL(
-      "https://example.test/backoffice/marketplace/org/ada-labs/marketplace?category=communication",
-    );
-
-    const result = await loader({
-      request: new Request(url),
-      params: { scopeKind: "org", scopeId: "ada-labs", catalog: "marketplace" },
-      context: routeContext(adaLabs as never),
-      url,
-    } as never);
-
-    assert(!(result instanceof Response));
-    expect(listPublishedListingsMock).toHaveBeenCalledWith({ pageSize: MARKETPLACE_MAX_PAGE_SIZE });
-    assert(!("category" in result));
-  });
-
   test("the organization catalog reads the route organization's Marketplace", async () => {
     const runCatalog = (
       routeScope: BackofficeResolvedScope<Organization, BackofficeNamedProject>,

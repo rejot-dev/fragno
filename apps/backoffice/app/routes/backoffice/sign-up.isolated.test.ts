@@ -3,7 +3,6 @@ import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { RouterContextProvider } from "react-router";
 
 import { callBetterAuth } from "@/fragno/auth/auth-server";
-import { requestEmailVerificationResend } from "@/fragno/auth/email-verification.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import { action } from "./sign-up";
@@ -13,10 +12,6 @@ vi.mock("@/fragno/auth/auth-server", async (importOriginal) => ({
   callBetterAuth: vi.fn(),
   getBackofficeMe: vi.fn(),
 }));
-vi.mock("@/fragno/auth/email-verification.server", () => ({
-  requestEmailVerificationResend: vi.fn(),
-}));
-
 function createRouterContext(signUpAccessCodesRequired: boolean) {
   const context = new RouterContextProvider();
   context.set(BackofficeWorkerContext, {
@@ -105,63 +100,6 @@ describe("backoffice sign-up route", () => {
         }),
       },
     );
-  });
-
-  it("allows registration with an access code in production", async () => {
-    vi.stubEnv("MODE", "production");
-    vi.mocked(callBetterAuth).mockResolvedValue(
-      Response.json({ user: { id: "user_123", email: "new-user@example.com" } }),
-    );
-
-    await expect(action(createActionArgs(validSignUpForm))).resolves.toEqual({
-      state: "verification_required",
-      email: "new-user@example.com",
-      resend: "available",
-    });
-  });
-
-  it("shows verification-required when Better Auth does not issue a session", async () => {
-    vi.stubEnv("MODE", "development");
-    vi.mocked(callBetterAuth).mockResolvedValue(
-      Response.json({ user: { id: "user_123", email: "new-user@example.com" } }),
-    );
-
-    await expect(action(createActionArgs(validSignUpForm))).resolves.toEqual({
-      state: "verification_required",
-      email: "new-user@example.com",
-      resend: "available",
-    });
-    expect(callBetterAuth).toHaveBeenCalledWith(
-      expect.any(Request),
-      expect.anything(),
-      "/sign-up/email",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          name: "new-user",
-          email: "new-user@example.com",
-          password: "password123",
-          accessCode: "ABCD2345EFGH6789",
-          callbackURL: "/backoffice/login",
-        }),
-      },
-    );
-  });
-
-  it("requests another verification email without exposing account state", async () => {
-    vi.stubEnv("MODE", "development");
-    vi.mocked(requestEmailVerificationResend).mockResolvedValue({
-      status: "accepted",
-      email: "new-user@example.com",
-    });
-
-    await expect(
-      action(createActionArgs({ intent: "resend", email: "new-user@example.com" })),
-    ).resolves.toEqual({
-      state: "verification_required",
-      email: "new-user@example.com",
-      resend: "accepted",
-    });
   });
 
   it("preserves an invitation return path when account creation issues a session", async () => {

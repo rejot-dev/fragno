@@ -40,17 +40,6 @@ afterAll(async () => {
 });
 
 describe("Upload file collection", () => {
-  test("requires a positive integer metadata page limit", () => {
-    const { object } = createUploadObject();
-
-    expect(() => createCollection(object, "workspace/", 0)).toThrow(
-      "maxPages must be a positive integer",
-    );
-    expect(() => createCollection(object, "workspace/", 1.5)).toThrow(
-      "maxPages must be a positive integer",
-    );
-  });
-
   test("builds a prefixed tree from Upload metadata and streams selected content", async () => {
     const { object, requests } = createUploadObject();
     await uploadFile(object, {

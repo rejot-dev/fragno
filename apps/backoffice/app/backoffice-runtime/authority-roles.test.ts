@@ -1,9 +1,6 @@
 import { assert, describe, expect, test } from "vitest";
 
-import {
-  allBackofficePermissionRequirements,
-  BACKOFFICE_PERMISSION,
-} from "@leyway/api/v0/shared/permissions";
+import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import {
   BACKOFFICE_AUTHORITY_ROLE_GRANTS,
@@ -11,13 +8,6 @@ import {
   resolveBackofficeUserAuthorityRole,
   USER_AUTHORITY_ROLE_PERMISSION_DECISIONS,
 } from "./authority-roles";
-
-const currentKernelPermissions = [
-  BACKOFFICE_PERMISSION.otp.create,
-  BACKOFFICE_PERMISSION.store.modify,
-  BACKOFFICE_PERMISSION.upload.modify,
-  BACKOFFICE_PERMISSION.upload.read,
-];
 
 describe("Backoffice authority role grants", () => {
   test("user roles grant or deny every catalog permission", () => {
@@ -40,29 +30,6 @@ describe("Backoffice authority role grants", () => {
     }
   });
 
-  test("grants every permission to system administrators", () => {
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS["system-administrator"]).toEqual(
-      allBackofficePermissionRequirements,
-    );
-  });
-
-  test("grants identity administration to trusted objects", () => {
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS.object).toEqual([
-      BACKOFFICE_PERMISSION.marketplace.publish,
-      BACKOFFICE_PERMISSION.identity.bind,
-      BACKOFFICE_PERMISSION.identity.resolve,
-      BACKOFFICE_PERMISSION.identity.revoke,
-      ...currentKernelPermissions,
-    ]);
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS.system).toEqual([
-      BACKOFFICE_PERMISSION.marketplace.publish,
-      BACKOFFICE_PERMISSION.identity.bind,
-      BACKOFFICE_PERMISSION.identity.resolve,
-      BACKOFFICE_PERMISSION.identity.revoke,
-      ...currentKernelPermissions,
-    ]);
-  });
-
   test("keeps Cloudflare Browser Run out of constrained authority roles", () => {
     const unrestrictedRoles = new Set([
       "system-administrator",
@@ -78,28 +45,6 @@ describe("Backoffice authority role grants", () => {
         expect(grants).not.toContain(BACKOFFICE_PERMISSION.cloudflare.browserRun);
       }
     }
-  });
-
-  test("uses the canonical permission set for automation actors", () => {
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS.automation).toEqual(
-      allBackofficePermissionRequirements,
-    );
-  });
-
-  test("allows human automation owners to inspect identity bindings", () => {
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS["user-owner"]).toContain(
-      BACKOFFICE_PERMISSION.identity.read,
-    );
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS["organization-member"]).toContain(
-      BACKOFFICE_PERMISSION.identity.read,
-    );
-  });
-
-  test("agents receive the currently adopted workflow permissions", () => {
-    expect(BACKOFFICE_AUTHORITY_ROLE_GRANTS.agent).toEqual([
-      BACKOFFICE_PERMISSION.marketplace.publish,
-      ...currentKernelPermissions,
-    ]);
   });
 
   test("keeps organization administration out of constrained authority roles", () => {

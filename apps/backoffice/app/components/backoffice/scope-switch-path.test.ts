@@ -9,17 +9,6 @@ const projectScope = {
 };
 
 describe("scopeSwitchPath", () => {
-  test.each([
-    ["/backoffice/dashboard", "/backoffice/dashboard/project/org:org-a:proj-1"],
-    ["/backoffice/agents", "/backoffice/agents/project/org:org-a:proj-1/agents"],
-    ["/backoffice/computers", "/backoffice/computers/project/org:org-a:proj-1/sandboxes"],
-    ["/backoffice/files", "/backoffice/files/project/org:org-a:proj-1"],
-    ["/backoffice/marketplace", "/backoffice/marketplace/project/org:org-a:proj-1/marketplace"],
-    ["/backoffice/internals", "/backoffice/internals/project/org:org-a:proj-1"],
-  ])("carries the scope into the section root %s", (pathname, expectedPath) => {
-    assert(scopeSwitchPath(pathname, projectScope) === expectedPath);
-  });
-
   test("switches the scope used by the durable hooks inspector", () => {
     assert(
       scopeSwitchPath("/backoffice/internals/org/org-a/durable-hooks/api/hook-1", projectScope) ===

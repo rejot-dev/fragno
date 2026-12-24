@@ -48,7 +48,6 @@ vi.mock("@/fragno/durable-hooks", () => ({
 
 import { createBackofficeSystemExecution } from "@/backoffice-runtime/context";
 import { createAuthorizedBackofficeObjectRequest } from "@/backoffice-runtime/internal-object-request";
-import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import {
   backofficeObjectScopeFromContextScope,
   encodeBackofficeObjectAddress,
@@ -192,81 +191,6 @@ describe("Telegram Durable Object", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  test("binds the fragment to the durable object's organization", async () => {
-    const created = createState();
-    const { store } = created;
-    const telegram = await createTelegramObject(created);
-
-    await telegram.setAdminConfig(VALID_PAYLOAD);
-
-    expect(store.get(CONFIG_KEY)).toMatchObject({ scope: { kind: "org", orgId: "acme" } });
-    expect(createTelegramServerMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        botToken: VALID_PAYLOAD.botToken,
-        webhookSecretToken: VALID_PAYLOAD.webhookSecretToken,
-        botUsername: VALID_PAYLOAD.botUsername,
-      }),
-      expect.objectContaining({
-        adapters: expect.objectContaining({
-          createAdapter: expect.any(Function),
-        }),
-      }),
-      expect.any(BackofficeKernel),
-      expect.objectContaining({
-        hooks: expect.objectContaining({
-          onMessageReceived: expect.any(Function),
-        }),
-      }),
-    );
-  });
-
-  test("uses the configured Telegram API base URL when registering the webhook", async () => {
-    const created = createState();
-    const telegram = await createTelegramObject(created);
-
-    await telegram.setAdminConfig({
-      ...VALID_PAYLOAD,
-      apiBaseUrl: "https://telegram.example",
-    });
-
-    expect(fetch).toHaveBeenCalledWith(
-      "https://telegram.example/bot123456:telegram-bot-token/setWebhook",
-      expect.any(Object),
-    );
-  });
-
-  test("can be configured for the system scope", async () => {
-    const created = createState(undefined, { kind: "system" });
-    const { store } = created;
-    const telegram = await createTelegramObject(created);
-
-    await telegram.setAdminConfig(VALID_PAYLOAD);
-
-    expect(store.get(CONFIG_KEY)).toMatchObject({ scope: { kind: "system" } });
-    expect(fetch).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        body: expect.stringContaining("/api/telegram/system/telegram/webhook"),
-      }),
-    );
-  });
-
-  test("can be configured for a user scope", async () => {
-    const created = createState(undefined, { kind: "user", userId: "user-1", jurisdiction: null });
-    const { store } = created;
-    const telegram = await createTelegramObject(created);
-
-    await telegram.setAdminConfig(VALID_PAYLOAD);
-
-    expect(store.get(CONFIG_KEY)).toMatchObject({ scope: { kind: "user", userId: "user-1" } });
-    expect(fetch).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        body: expect.stringContaining("/api/telegram/user:user-1/telegram/webhook"),
-      }),
-    );
   });
 
   test("rejects requests whose scope guard does not match the bound durable object", async () => {

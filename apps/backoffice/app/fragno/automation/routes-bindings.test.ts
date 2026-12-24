@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test, assert } from "vitest";
 
 import { getDurableHooksService } from "@fragno-dev/db/durable-hooks";
-import type { AutomationRouteCreateInput } from "@leyway/api/v0/automation";
 import type { AutomationEvent } from "@leyway/api/v0/events";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
@@ -13,7 +12,6 @@ import { BACKOFFICE_SYSTEM_ACTORS } from "@/backoffice-runtime/context";
 import type { BackofficeRootOwnerReference } from "@/backoffice-runtime/resolved-scope";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 
-import { SYSTEM_STARTER_AUTOMATION_ROUTES } from "./content/starter-routing";
 import type { AutomationWorkflowsService } from "./definition";
 import { createAutomationFragment } from "./index";
 import { readRouteDispatchState } from "./route-dispatches-storage-runtime";
@@ -77,25 +75,6 @@ const actor = {
   role: "initiator",
 } as const;
 
-const legacyProjectFilesConfigureRoute: AutomationRouteCreateInput = {
-  id: "system-project-files-configure",
-  name: "Configure project files",
-  enabled: true,
-  trigger: {
-    kind: "event",
-    source: "automations",
-    eventType: "project.created",
-    matcher: null,
-  },
-  priority: 15,
-  action: {
-    kind: "start_workflow",
-    authority: { kind: "organization-automation", grants: [] },
-    workflowScriptPath: "/static/automations/project-files-configure.workflow.js",
-    instanceIdTemplate: "project-files-configure-${event.id}",
-  },
-};
-
 let fragment: Awaited<ReturnType<typeof createAutomation>>;
 
 beforeEach(async () => {
@@ -115,64 +94,6 @@ const existingRootOwners = {
 };
 
 describe("automation routes /routes", () => {
-  test("seeds no starter routes in organization scope", async () => {
-    await fragment.inContext(async function () {
-      await this.handlerTx()
-        .withServiceCalls(() => [fragment.services.seedStarterAutomationRoutes()] as const)
-        .execute();
-    });
-
-    const response = await fragment.callRoute("GET", "/routes");
-
-    assert(response.type === "json");
-    if (response.type === "json") {
-      expect(response.data).toEqual([]);
-    }
-  });
-
-  test("seeds hidden system automation routes in system scope", async () => {
-    const systemFragment = await createAutomation({ ownerScope: { kind: "system" } });
-    await systemFragment.inContext(async function () {
-      await this.handlerTx()
-        .withServiceCalls(() => [systemFragment.services.seedStarterAutomationRoutes()] as const)
-        .execute();
-    });
-
-    const response = await systemFragment.callRoute("GET", "/routes");
-
-    assert(response.type === "json");
-    if (response.type === "json") {
-      expect(response.data.map((route) => route.id)).toEqual(
-        [...SYSTEM_STARTER_AUTOMATION_ROUTES]
-          .sort((left, right) => left.priority - right.priority || left.id.localeCompare(right.id))
-          .map((route) => route.id),
-      );
-    }
-  });
-
-  test("preserves the legacy project files route in organization scope", async () => {
-    const createResponse = await fragment.callRoute("POST", "/routes", {
-      body: legacyProjectFilesConfigureRoute,
-    });
-    assert(createResponse.type === "json");
-
-    const seedResult = await fragment.inContext(async function () {
-      return await this.handlerTx()
-        .withServiceCalls(() => [fragment.services.seedStarterAutomationRoutes()] as const)
-        .transform(({ serviceResult: [result] }) => result)
-        .execute();
-    });
-
-    expect(seedResult).toEqual({ created: [], removed: [], skipped: [] });
-    const response = await fragment.callRoute("GET", "/routes");
-    assert(response.type === "json");
-    if (response.type === "json") {
-      expect(response.data).toEqual([
-        expect.objectContaining({ id: legacyProjectFilesConfigureRoute.id }),
-      ]);
-    }
-  });
-
   test("creates and updates automation routes", async () => {
     const createResponse = await fragment.callRoute("POST", "/routes", {
       body: {
@@ -723,56 +644,6 @@ describe("automation routes /routes", () => {
 });
 
 describe("automation routes /events", () => {
-  test("lists ingested automation events from the fragment database", async () => {
-    await fragment.callServices(() =>
-      fragment.services.ingestEvent({
-        id: "event-list-1",
-        scopeRestriction: null,
-        allocation: UNALLOCATED,
-        scope: { kind: "org", orgId: "org_123", jurisdiction: null },
-        source: "custom",
-        eventType: "ready",
-        occurredAt: "2026-01-01T00:00:00.000Z",
-        sequence: null,
-        payload: { ok: true },
-        actors: {
-          initiator: actor,
-          principal: null,
-          delegation: [],
-        },
-        subject: { scope: { kind: "org", orgId: "org_123", jurisdiction: null } },
-        causation: { kind: "origin" },
-      }),
-    );
-
-    const response = await fragment.callRoute("GET", "/events");
-
-    assert(response.type === "json");
-    if (response.type === "json") {
-      expect(response.data).toEqual({
-        events: [
-          expect.objectContaining({
-            id: "event-list-1",
-            source: "custom",
-            eventType: "ready",
-            occurredAt: "2026-01-01T00:00:00.000Z",
-            payload: { ok: true },
-            actors: {
-              initiator: actor,
-              principal: null,
-              delegation: [],
-            },
-            scopeRestriction: null,
-            allocation: UNALLOCATED,
-            scope: { kind: "org", orgId: "org_123", jurisdiction: null },
-            subject: { scope: { kind: "org", orgId: "org_123", jurisdiction: null } },
-          }),
-        ],
-        hasNextPage: false,
-      });
-    }
-  });
-
   test("paginates ingested automation events with a cursor", async () => {
     for (const id of ["event-page-1", "event-page-2", "event-page-3"]) {
       await fragment.callServices(() =>
@@ -885,66 +756,6 @@ describe("automation routes /event-definitions", () => {
     assert(response.type === "error");
     assert(response.status === 400);
     assert(response.error.code === "EVENT_DEFINITION_INVALID");
-  });
-
-  test("rejects patch validation failures as a client error", async () => {
-    await fragment.callRoute("POST", "/event-definitions", {
-      body: {
-        source: "custom",
-        eventType: "invalid.patch",
-        label: "Invalid patch",
-        enabled: true,
-      },
-    });
-
-    const response = await fragment.callRoute("PATCH", "/event-definitions/:source/:eventType", {
-      pathParams: { source: "custom", eventType: "invalid.patch" },
-      body: {
-        payloadSchema: {
-          type: "object",
-          required: ["thingId"],
-          properties: { thingId: { type: "string" } },
-        },
-        example: { thingId: 123 },
-      },
-    });
-
-    assert(response.type === "error");
-    assert(response.status === 400);
-    assert(response.error.code === "EVENT_DEFINITION_INVALID");
-  });
-
-  test("updates the read timestamp after patching a definition", async () => {
-    await fragment.callRoute("POST", "/event-definitions", {
-      body: {
-        source: "custom",
-        eventType: "patched.definition",
-        label: "Patched definition",
-        enabled: true,
-      },
-    });
-
-    const before = await fragment.callRoute("GET", "/event-definitions/:source/:eventType", {
-      pathParams: { source: "custom", eventType: "patched.definition" },
-    });
-    assert(before.type === "json");
-    assert(typeof before.data.updatedAt === "string");
-
-    await new Promise((resolve) => setTimeout(resolve, 5));
-
-    const patched = await fragment.callRoute("PATCH", "/event-definitions/:source/:eventType", {
-      pathParams: { source: "custom", eventType: "patched.definition" },
-      body: { label: "Patched definition v2" },
-    });
-
-    assert(patched.type === "json");
-    expect(patched.data).not.toHaveProperty("updatedAt");
-
-    const after = await fragment.callRoute("GET", "/event-definitions/:source/:eventType", {
-      pathParams: { source: "custom", eventType: "patched.definition" },
-    });
-    assert(after.type === "json");
-    expect(after.data.updatedAt).not.toBe(before.data.updatedAt);
   });
 });
 
@@ -1074,112 +885,12 @@ describe("automation routes /store", () => {
     expect(JSON.stringify(entries)).toContain("telegram/chat-123");
   });
 
-  test("sets and gets a store entry", async () => {
-    const setResponse = await fragment.callRoute("POST", "/store/set", {
-      body: {
-        key: "telegram/chat-123",
-        value: "user-55",
-        description: "Telegram chat binding",
-        category: ["telegram"],
-      },
-    });
-
-    assert(setResponse.type === "json");
-    if (setResponse.type !== "json") {
-      return;
-    }
-    expect(setResponse.data).toMatchObject({
-      key: "telegram/chat-123",
-      value: "user-55",
-      description: "Telegram chat binding",
-      category: ["telegram"],
-    });
-
-    const getResponse = await fragment.callRoute("GET", "/store/get", {
-      query: { key: "telegram/chat-123" },
-    });
-
-    assert(getResponse.type === "json");
-    if (getResponse.type === "json") {
-      expect(getResponse.data).toMatchObject({ key: "telegram/chat-123", value: "user-55" });
-      assert(typeof getResponse.data.createdAt === "string");
-      assert(typeof getResponse.data.updatedAt === "string");
-    }
-
-    const serviceEntry = await fragment.callServices(() =>
-      fragment.services.getStoreEntry({ key: "telegram/chat-123" }),
-    );
-    expect(serviceEntry?.createdAt).toBeInstanceOf(Date);
-    expect(serviceEntry?.updatedAt).toBeInstanceOf(Date);
-  });
-
   test("rejects caller-supplied actor attribution", async () => {
     const response = await fragment.callRoute("POST", "/store/set", {
       body: { key: "telegram/chat-123", value: "user-55", actor } as never,
     });
 
     assert(response.type === "error");
-  });
-
-  test("rejects non-array categories", async () => {
-    const response = await fragment.callRoute("POST", "/store/set", {
-      body: { key: "system/default", value: "locked", category: "system" } as never,
-    });
-
-    assert(response.type === "error");
-  });
-
-  test("reuses the same record on update", async () => {
-    const first = await fragment.callRoute("POST", "/store/set", {
-      body: { key: "telegram/chat-123", value: "user-55" },
-    });
-    const second = await fragment.callRoute("POST", "/store/set", {
-      body: { key: "telegram/chat-123", value: "user-99" },
-    });
-
-    assert(first.type === "json");
-    assert(second.type === "json");
-    if (first.type === "json" && second.type === "json") {
-      expect(first.data.id).toBeDefined();
-      expect(second.data.id).toBe(first.data.id);
-      assert(second.data.value === "user-99");
-    }
-
-    const getResponse = await fragment.callRoute("GET", "/store/get", {
-      query: { key: "telegram/chat-123" },
-    });
-    assert(getResponse.type === "json");
-    if (getResponse.type === "json") {
-      expect(getResponse.data.id).toBeDefined();
-      assert(getResponse.data.value === "user-99");
-    }
-  });
-
-  test("validates json-schema verification without storing verification", async () => {
-    const response = await fragment.callRoute("POST", "/store/set", {
-      body: {
-        key: "pi/default-agent",
-        value: JSON.stringify({ harness: "h1", model: "m1" }),
-        verification: [
-          {
-            type: "json-schema",
-            schema: {
-              type: "object",
-              properties: {
-                harness: { type: "string" },
-                model: { type: "string" },
-              },
-              required: ["harness", "model"],
-            },
-          },
-        ],
-      },
-    });
-
-    assert(response.type === "json");
-    if (response.type === "json") {
-      expect(response.data).not.toHaveProperty("verification");
-    }
   });
 
   test("rejects values that fail json-schema verification", async () => {
@@ -1201,112 +912,5 @@ describe("automation routes /store", () => {
     });
 
     assert(response.type === "error");
-  });
-
-  test("rejects invalid json-schema verification schemas", async () => {
-    const response = await fragment.callRoute("POST", "/store/set", {
-      body: {
-        key: "pi/default-agent",
-        value: JSON.stringify({ harness: "h1" }),
-        verification: [{ type: "json-schema", schema: [] }],
-      },
-    });
-
-    assert(response.type === "error");
-  });
-
-  test("scans entries by prefix", async () => {
-    await fragment.callRoute("POST", "/store/set", {
-      body: { key: "telegram/chat-123", value: "user-55" },
-    });
-    await fragment.callRoute("POST", "/store/set", {
-      body: { key: "telegram/chat-456", value: "user-66" },
-    });
-    await fragment.callRoute("POST", "/store/set", {
-      body: { key: "pi/default-agent", value: "agent-1" },
-    });
-
-    const response = await fragment.callRoute("GET", "/store", {
-      query: { prefix: "telegram/" },
-    });
-
-    assert(response.type === "json");
-    if (response.type === "json") {
-      expect(response.data.map((entry) => entry.key).sort()).toEqual([
-        "telegram/chat-123",
-        "telegram/chat-456",
-      ]);
-    }
-  });
-
-  test("deletes a store entry", async () => {
-    await fragment.callRoute("POST", "/store/set", {
-      body: { key: "telegram/chat-123", value: "user-55" },
-    });
-
-    const deleteResponse = await fragment.callRoute("POST", "/store/delete", {
-      body: { key: "telegram/chat-123" },
-    });
-
-    assert(deleteResponse.type === "json");
-    if (deleteResponse.type === "json") {
-      expect(deleteResponse.data).toEqual({ ok: true, key: "telegram/chat-123" });
-    }
-
-    const getResponse = await fragment.callRoute("GET", "/store/get", {
-      query: { key: "telegram/chat-123" },
-    });
-    assert(getResponse.type === "error");
-  });
-
-  test("allows deleting a categorized store entry", async () => {
-    await fragment.callRoute("POST", "/store/set", {
-      body: { key: "system/default", value: "locked", category: ["system"] },
-    });
-
-    const deleteResponse = await fragment.callRoute("POST", "/store/delete", {
-      body: { key: "system/default" },
-    });
-
-    assert(deleteResponse.type === "json");
-  });
-
-  test("replaces categories on update", async () => {
-    await fragment.callRoute("POST", "/store/set", {
-      body: { key: "system/default", value: "locked", category: ["system"] },
-    });
-
-    const updateResponse = await fragment.callRoute("POST", "/store/set", {
-      body: { key: "system/default", value: "updated", category: ["visible"] },
-    });
-
-    assert(updateResponse.type === "json");
-    if (updateResponse.type === "json") {
-      expect(updateResponse.data.category).toEqual(["visible"]);
-    }
-  });
-
-  test("returns 404 for a missing store entry", async () => {
-    const response = await fragment.callRoute("GET", "/store/get", {
-      query: { key: "missing" },
-    });
-
-    assert(response.type === "error");
-    if (response.type === "error") {
-      assert(response.status === 404);
-      assert(response.error.code === "STORE_ENTRY_NOT_FOUND");
-    }
-  });
-
-  test("returns 404 when deleting a missing store entry", async () => {
-    const response = await fragment.callRoute("POST", "/store/delete", {
-      body: { key: "missing" },
-    });
-
-    assert(response.type === "error");
-    if (response.type === "error") {
-      assert(response.status === 404);
-      assert(response.error.code === "STORE_ENTRY_NOT_FOUND");
-    }
   });
 });

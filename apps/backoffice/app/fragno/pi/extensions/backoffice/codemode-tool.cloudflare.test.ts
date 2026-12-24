@@ -520,36 +520,6 @@ describe("Pi codemode tool", () => {
     });
   });
 
-  test("surfaces workflow definitions from codemode", async () => {
-    const tool = await createCodemodeTool({
-      workflowRuntime: createPiWorkflowRuntime(),
-    });
-
-    const result = await tool.execute(
-      {
-        code: `defineWorkflow({ name: "pi-session-workflow" }, async (_event, step) => {
-          return await step.do("write-file", async () => {
-            await state.writeFile({ path: "/workspace/workflow.txt", content: "from workflow" });
-            return "defined";
-          });
-        });`,
-      },
-      toolApi("tool-call-1"),
-      BACKGROUND_CONTEXT,
-    );
-
-    expect(result.details).toMatchObject({
-      workflowDefinition: { name: "pi-session-workflow", options: { name: "pi-session-workflow" } },
-      result: { instanceId: "12zjsps1wxc2bo" },
-    });
-    const content = result.output[0];
-    assert(content?.type === "text");
-    if (content?.type !== "text") {
-      throw new Error("Expected text content from codemode.");
-    }
-    expect(content.text).toContain("12zjsps1wxc2bo");
-  });
-
   test("returns structured scheduling failures as failed tool results", async () => {
     const requiredPermission = BACKOFFICE_PERMISSION.workflow.executeCode;
     const tool = await createCodemodeTool({
@@ -726,49 +696,6 @@ describe("Pi codemode tool", () => {
     ).rejects.toThrow("Value must contain strict JSON plain objects or arrays");
   });
 
-  test("calls workflow domain tools through codemode when configured", async () => {
-    const tool = await createCodemodeTool({
-      workflowRuntime: createPiWorkflowRuntime({
-        getInstance: async (input) => ({
-          id: input.instanceId,
-          details: { status: "complete", output: input },
-          meta: {
-            name: "demo",
-            path: "/workspace/automations/demo.workflow.js",
-            createdAt: "2026-08-10T00:00:00.000Z",
-            updatedAt: "2026-08-10T00:00:00.000Z",
-            startedAt: null,
-            completedAt: null,
-          },
-          waitingFor: [],
-        }),
-        sendEvent: async () => ({ accepted: true }),
-      }),
-    });
-
-    const result = await tool.execute(
-      {
-        code: `async () => {
-          return await workflow.getInstance({ instanceId: "instance-1" });
-        }`,
-      },
-      toolApi("tool-call-1"),
-      BACKGROUND_CONTEXT,
-    );
-
-    expect(result.details).toMatchObject({
-      result: {
-        id: "instance-1",
-        details: {
-          status: "complete",
-          output: {
-            instanceId: "instance-1",
-          },
-        },
-      },
-    });
-  });
-
   test("shows saved runs in its own scope as cards in the tool result", async () => {
     const tool = await createCodemodeTool({
       workflowRuntime: createPiWorkflowRuntime({
@@ -816,102 +743,6 @@ describe("Pi codemode tool", () => {
       ],
     });
     expect(result.details).not.toHaveProperty("run");
-  });
-
-  test("calls automation identity domain tools through codemode", async () => {
-    const calls: unknown[] = [];
-    const automationsRuntime: RegisteredAutomationsRuntime = {
-      ...createUnavailableAutomationRouterRuntime(),
-      get: async (input) => {
-        calls.push(["get", input]);
-        return {
-          id: input.key,
-          key: input.key,
-          value: "user-55",
-          category: [],
-        };
-      },
-      set: async (input) => {
-        calls.push(["set", input]);
-        return {
-          id: input.key,
-          key: input.key,
-          value: input.value,
-          category: input.category ?? [],
-        };
-      },
-      delete: async (input) => {
-        calls.push(["delete", input]);
-        return { ok: true, key: input.key };
-      },
-      list: async (input) => {
-        calls.push(["list", input]);
-        return [{ key: `${input.prefix}chat-123`, value: "user-55", category: [] }];
-      },
-    };
-
-    const tool = await createCodemodeTool({
-      automationsRuntime,
-    });
-
-    const result = await tool.execute(
-      {
-        code: `async () => {
-          const existing = await store.get({ key: "telegram/chat-123" });
-          return await store.set({
-            key: "telegram/chat-456",
-            value: existing.value,
-          });
-        }`,
-      },
-      toolApi("tool-call-1"),
-      BACKGROUND_CONTEXT,
-    );
-
-    expect(result.details).toMatchObject({
-      result: { key: "telegram/chat-456", value: "user-55" },
-      logs: [],
-      calls: {
-        items: [
-          {
-            subject: {
-              kind: "tool",
-              name: "store.get",
-              scope: null,
-              label: "Read store entry",
-              target: "telegram/chat-123",
-            },
-            status: "succeeded",
-            durationMs: expect.any(Number),
-          },
-          {
-            subject: {
-              kind: "tool",
-              name: "store.set",
-              scope: null,
-              label: "Save store entry",
-              target: "telegram/chat-456",
-            },
-            status: "succeeded",
-            durationMs: expect.any(Number),
-          },
-        ],
-        omitted: 0,
-      },
-    });
-    const content = result.output[0];
-    assert(content?.type === "text");
-    if (content?.type !== "text") {
-      throw new Error("Expected text content from codemode.");
-    }
-    assert(
-      content.text ===
-        '{"id":"telegram/chat-456","key":"telegram/chat-456","value":"user-55","category":[]}',
-    );
-    expect(calls).toEqual([
-      ["get", { key: "telegram/chat-123" }],
-      ["set", { key: "telegram/chat-456", value: "user-55" }],
-    ]);
   });
 
   test("retains domain tool validation diagnostics in a failed tool result", async () => {

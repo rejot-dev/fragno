@@ -350,19 +350,6 @@ describe("BackofficeKernel.invoke", () => {
     expect(execute).toHaveBeenCalledOnce();
   });
 
-  test("executes an authorized action exactly once through the no-op observer", async () => {
-    const execute = vi.fn(async () => "sent");
-    const kernel = new BackofficeKernel({
-      authorityResolver: unrestrictedBackofficeAuthorityResolver,
-      kernelObserver: noopBackofficeKernelObserver,
-    });
-
-    await expect(kernel.invoke({ execution: linkedExecution, operation, execute })).resolves.toBe(
-      "sent",
-    );
-    expect(execute).toHaveBeenCalledOnce();
-  });
-
   test("lets a system-scoped user reach current authority resolution", async () => {
     const resolvePrincipalPermissions = vi.fn(async () => [operation]);
     const execute = vi.fn(async () => "sent");

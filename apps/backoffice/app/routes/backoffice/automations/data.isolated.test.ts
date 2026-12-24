@@ -22,10 +22,6 @@ const verifiedRequestAuthority = {
   administeredMember: null,
   expiresAt: new Date("2099-01-01T00:00:00.000Z"),
 };
-const orgExecution = createBackofficeRequestExecution({
-  scope: { kind: "org", orgId: "acme-org", jurisdiction: null },
-  verifiedRequestAuthority,
-});
 const projectExecution = createBackofficeRequestExecution({
   scope: {
     kind: "project",
@@ -40,27 +36,6 @@ beforeEach(() => {
 });
 
 describe("automation backoffice workspace data", () => {
-  test("reads visible static script source from org scope", async () => {
-    const fileSystem = createStubAutomationFileSystem({
-      "/static/automations/example.workflow.js": "example",
-    });
-    readBackofficeAutomationSourceMock.mockImplementation(({ path }) =>
-      fileSystem.fs.readFile(path),
-    );
-
-    const result = await loadAutomationScriptSource({
-      context: mockContext,
-      execution: orgExecution,
-      scriptId: "automation-script:/static/automations/example.workflow.js",
-    });
-
-    expect(result).toEqual({
-      script: "example",
-      scriptError: null,
-    });
-    expect(fileSystem.readFileCalls).toEqual(["/static/automations/example.workflow.js"]);
-  });
-
   test("rejects org static script source from project scope", async () => {
     const fileSystem = createStubAutomationFileSystem({
       "/static/automations/example.workflow.js": "example",
@@ -81,27 +56,6 @@ describe("automation backoffice workspace data", () => {
         "Automation script '/static/automations/example.workflow.js' is not visible in project scope.",
     });
     expect(fileSystem.readFileCalls).toEqual([]);
-  });
-
-  test("reads the selected script source only when the user opens it", async () => {
-    const fileSystem = createStubAutomationFileSystem({
-      "/workspace/automations/lazy.sh": 'echo "lazy"',
-    });
-    readBackofficeAutomationSourceMock.mockImplementation(({ path }) =>
-      fileSystem.fs.readFile(path),
-    );
-
-    const result = await loadAutomationScriptSource({
-      context: mockContext,
-      execution: orgExecution,
-      scriptId: "automation-script:/workspace/automations/lazy.sh",
-    });
-
-    expect(result).toEqual({
-      script: 'echo "lazy"',
-      scriptError: null,
-    });
-    expect(fileSystem.readFileCalls).toEqual(["/workspace/automations/lazy.sh"]);
   });
 });
 

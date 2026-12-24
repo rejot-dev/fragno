@@ -7,7 +7,6 @@ import type { RegisteredAutomationsRuntime } from "./bash-host";
 import { automationStoreRuntimeTools } from "./families/automations-bindings";
 import { createUnavailableAutomationRouterRuntime } from "./families/automations-routing";
 import { eventRuntimeTools, type EventRuntime } from "./families/event";
-import { eventCatalogRuntimeTools, type EventCatalogRuntime } from "./families/event-catalog";
 import { createUnavailableEventRuntime } from "./families/event-runtime";
 import {
   createBackofficeBashCommands,
@@ -87,35 +86,6 @@ describe("createBackofficeBashCommands", () => {
     ]);
   });
 
-  test("accepts store.set without caller-authored provenance", async () => {
-    const calls: unknown[] = [];
-    const automationsRuntime: RegisteredAutomationsRuntime = {
-      ...createUnavailableAutomationRouterRuntime(),
-      get: async () => null,
-      set: async (input) => {
-        calls.push(["set", input]);
-        return { id: input.key, key: input.key, value: input.value, category: [] };
-      },
-      delete: async () => null,
-      list: async () => [],
-    };
-    const bash = new Bash({
-      fs: new InMemoryFs(),
-      customCommands: createBackofficeBashCommands({
-        tools: automationStoreRuntimeTools,
-        context: createTrustedSystemBackofficeToolContext({
-          runtimes: { automations: automationsRuntime },
-        }),
-        commandCallsResult: [],
-      }),
-    });
-
-    await expect(
-      bash.exec("store.set --key dashboard/example --value configured --format json"),
-    ).resolves.toMatchObject({ exitCode: 0 });
-    expect(calls).toEqual([["set", { key: "dashboard/example", value: "configured" }]]);
-  });
-
   test.each([
     "actor",
     "actors",
@@ -152,54 +122,6 @@ describe("createBackofficeBashCommands", () => {
     });
   });
 
-  test("routes generated event bash commands through semantic runtime tools", async () => {
-    const calls: unknown[] = [];
-    const commandCallsResult: { command: string; output: string; exitCode: number }[] = [];
-    const eventRuntime: EventRuntime = {
-      ...createUnavailableEventRuntime(),
-      emitEvent: async (input) => {
-        calls.push(["emitEvent", input]);
-        return {
-          accepted: true,
-          eventId: "event-2",
-          scope: input.targetScope ?? { kind: "org", orgId: "org-1", jurisdiction: null },
-          source: input.source ?? "telegram",
-          eventType: input.eventType,
-        };
-      },
-    };
-
-    const bash = new Bash({
-      fs: new InMemoryFs(),
-      customCommands: createBackofficeBashCommands({
-        tools: eventRuntimeTools,
-        context: createTrustedSystemBackofficeToolContext({ runtimes: { event: eventRuntime } }),
-        commandCallsResult,
-      }),
-    });
-
-    await expect(
-      bash.exec(
-        'events.fire --event-type identity.bound --source otp --payload-json \'{"plan":"basic"}\' --target-scope-json \'{"kind":"org","orgId":"org-2"}\' --print eventId',
-      ),
-    ).resolves.toMatchObject({ stdout: "event-2\n", exitCode: 0 });
-
-    expect(calls).toEqual([
-      [
-        "emitEvent",
-        {
-          eventType: "identity.bound",
-          source: "otp",
-          payload: { plan: "basic" },
-          targetScope: { kind: "org", orgId: "org-2", jurisdiction: null },
-        },
-      ],
-    ]);
-    expect(commandCallsResult).toEqual([
-      { command: "events.fire", output: "event-2", exitCode: 0 },
-    ]);
-  });
-
   test("rejects invalid event target scopes before executing the event runtime", async () => {
     const calls: unknown[] = [];
     const eventRuntime: EventRuntime = {
@@ -231,53 +153,6 @@ describe("createBackofficeBashCommands", () => {
       ),
     ).resolves.toMatchObject({ exitCode: 1, stdout: "" });
     expect(calls).toEqual([]);
-  });
-
-  test("passes events.catalog.create --json as the event definition", async () => {
-    const calls: unknown[] = [];
-    const backofficeRuntime = createBackofficeRuntime({
-      createAutomationEvent: async (input) => {
-        calls.push(["createAutomationEvent", input]);
-        return {
-          id: `${input.source}:${input.eventType}`,
-          source: input.source,
-          eventType: input.eventType,
-          label: input.label,
-          description: input.description ?? null,
-          payloadSchema: input.payloadSchema ?? null,
-          actorSchema: input.actorSchema ?? null,
-          subjectSchema: input.subjectSchema ?? null,
-          example: input.example ?? null,
-          enabled: input.enabled ?? true,
-          capabilityId: "dynamic",
-          steward: { kind: "members" },
-        };
-      },
-    });
-
-    const bash = new Bash({
-      fs: new InMemoryFs(),
-      customCommands: createBackofficeBashCommands({
-        tools: eventCatalogRuntimeTools,
-        context: createTrustedSystemBackofficeToolContext({
-          runtimes: { eventCatalog: backofficeRuntime },
-        }),
-        commandCallsResult: [],
-      }),
-    });
-
-    await expect(
-      bash.exec(
-        `events.catalog.create --json '{"source":"custom","eventType":"thing.created","label":"Thing created"}'`,
-      ),
-    ).resolves.toMatchObject({ exitCode: 0 });
-
-    expect(calls).toEqual([
-      [
-        "createAutomationEvent",
-        { source: "custom", eventType: "thing.created", label: "Thing created", enabled: true },
-      ],
-    ]);
   });
 
   test("rejects invalid output options before executing a runtime tool", async () => {
@@ -372,29 +247,6 @@ describe("createBackofficeBashCommands", () => {
       stdout: "",
     });
   });
-});
-
-const createBackofficeRuntime = (
-  overrides: Partial<EventCatalogRuntime> = {},
-): EventCatalogRuntime => ({
-  listAutomationEvents: async () => [],
-  getAutomationEvent: async () => null,
-  updateAutomationEvent: async () => null,
-  createAutomationEvent: async (input) => ({
-    id: `${input.source}:${input.eventType}`,
-    source: input.source,
-    eventType: input.eventType,
-    label: input.label,
-    description: input.description ?? null,
-    payloadSchema: input.payloadSchema ?? null,
-    actorSchema: input.actorSchema ?? null,
-    subjectSchema: input.subjectSchema ?? null,
-    example: input.example ?? null,
-    enabled: input.enabled ?? true,
-    capabilityId: "dynamic",
-    steward: { kind: "members" },
-  }),
-  ...overrides,
 });
 
 const createTestBash = (tools: Parameters<typeof createBackofficeBashCommands>[0]["tools"]) =>

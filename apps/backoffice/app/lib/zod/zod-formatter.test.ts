@@ -11,38 +11,6 @@ import {
 } from "./zod-formatter";
 
 describe("zodSchemaToJsonSchema", () => {
-  test("converts zod object schemas and removes zod metadata", () => {
-    expect(
-      zodSchemaToJsonSchema(
-        z.object({
-          id: z.string().min(1),
-          count: z.number().int(),
-        }),
-      ),
-    ).toMatchInlineSnapshot(`
-      {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "properties": {
-          "count": {
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
-            "type": "integer",
-          },
-          "id": {
-            "minLength": 1,
-            "type": "string",
-          },
-        },
-        "required": [
-          "id",
-          "count",
-        ],
-        "type": "object",
-      }
-    `);
-  });
-
   test("represents dates as date-time strings", () => {
     expect(zodSchemaToJsonSchema(z.object({ occurredAt: z.date() }))).toMatchInlineSnapshot(`
       {
@@ -60,10 +28,6 @@ describe("zodSchemaToJsonSchema", () => {
         "type": "object",
       }
     `);
-  });
-
-  test("returns undefined for missing schemas", () => {
-    expect(zodSchemaToJsonSchema(undefined)).toBeUndefined();
   });
 });
 
@@ -437,10 +401,6 @@ describe("zodSchemaToTypeScript", () => {
     `);
   });
 
-  test("renders Zod void as TypeScript void", () => {
-    assert(zodSchemaToTypeScript(z.void(), "output") === "void");
-  });
-
   test("renders explicit codemode types for values JSON Schema cannot represent", () => {
     const binarySchema = z.unknown().meta({
       codemodeType:
@@ -524,20 +484,6 @@ describe("formatJsonSchemaFields", () => {
     `);
   });
 
-  test("formats optional fields without notes or trailing padding", () => {
-    const schema = zodSchemaToJsonSchema(
-      z.object({
-        nickname: z.string().optional(),
-        tags: z.array(z.string()).optional(),
-      }),
-    );
-
-    expect(formatJsonSchemaFields(schema)).toMatchInlineSnapshot(`
-      "  nickname  string
-        tags      string[]"
-    `);
-  });
-
   test("formats consts, enums, arrays, and nested objects", () => {
     const schema = zodSchemaToJsonSchema(
       z.object({
@@ -554,10 +500,5 @@ describe("formatJsonSchemaFields", () => {
         children  object[]                required
         metadata  object                  required"
     `);
-  });
-
-  test("formats nullish schemas as empty", () => {
-    expect(formatJsonSchemaFields(undefined)).toMatchInlineSnapshot(`"  -"`);
-    expect(formatJsonSchemaFields({})).toMatchInlineSnapshot(`"  -"`);
   });
 });

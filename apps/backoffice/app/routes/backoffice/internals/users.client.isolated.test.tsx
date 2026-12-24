@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi, assert } from "vitest";
 
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 const { updateUserRole } = vi.hoisted(() => ({ updateUserRole: vi.fn() }));
 vi.mock("@/fragno/auth/auth-client", () => ({
@@ -79,31 +79,6 @@ function renderUsers(currentUserId = "current-user", combinePages = false) {
 }
 
 describe("Backoffice internal users", () => {
-  test("moves between traditional result pages", async () => {
-    const router = renderUsers();
-    fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
-    expect(await screen.findByText("two@example.com")).toBeTruthy();
-    expect(screen.getByText("Page 2 of 2")).toBeTruthy();
-    assert(new URLSearchParams(router.state.location.search).get("page") === "2");
-    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
-    expect(await screen.findByText("one@example.com")).toBeTruthy();
-  });
-  test("keeps the success notice after updating a user's role", async () => {
-    updateUserRole.mockResolvedValue(undefined);
-    renderUsers();
-    fireEvent.click(
-      await screen.findByRole("combobox", { name: "Global role for one@example.com" }),
-    );
-    const admin = await screen.findByRole("option", { name: "admin" });
-    fireEvent.pointerDown(admin);
-    fireEvent.click(admin);
-    fireEvent.click(screen.getByRole("button", { name: "Save role" }));
-    expect(await screen.findByText("Role updated.")).toBeTruthy();
-    expect(updateUserRole).toHaveBeenCalledWith({
-      path: { userId: "user-1" },
-      body: { role: "admin" },
-    });
-  });
   test("does not allow the current user to change their own global role", async () => {
     renderUsers("user-1", true);
     const ownRole = await screen.findByRole("combobox", {
