@@ -35,26 +35,27 @@ const workerReplicas = new Map<string, WorkerReplica>();
 /** How many views show each scope, such as the page and the agent drawer. */
 const shownScopes = new Map<string, number>();
 
-/** Whether the tab watches for its page entering the back/forward cache. */
-let watchingPageCache = false;
+/** Whether the tab watches for its page going away. */
+let watchingPageHide = false;
 
 /**
- * Ends the tab's replica workers when the browser freezes the page into its back/forward cache, and
- * reloads the page if it comes back. A frozen worker keeps its replica's database, its OPFS access
- * handles and Web Locks, and never runs again to hand them over, so every other tab of the site
- * would wait for the database until the browser discards the page. WebKit keeps such pages, and a
- * full navigation, such as after the dev server restarts, leaves one behind. The page's replica
- * clients are bound to the ended workers, so it reloads rather than reopening them.
+ * Ends the tab's replica workers as the page goes away, unloaded or frozen into the back/forward
+ * cache, and reloads the page if it comes back from the cache. A frozen worker keeps its replica's
+ * database, its OPFS access handles and Web Locks, and never runs again to hand them over, so every
+ * other tab of the site would wait for the database until the browser discards it. WebKit leaves
+ * such workers behind: a page in its back/forward cache, such as after a full navigation when the
+ * dev server restarts, and a page unloaded in a WebKit view that is kept after its tab closes, as
+ * some browsers built on WebKit do. The page's replica clients are bound to the ended workers, so it
+ * reloads rather than reopening them.
  */
-function releaseReplicasWhenPageIsCached(): void {
-  if (watchingPageCache) {
+function releaseReplicasWhenPageHides(): void {
+  if (watchingPageHide) {
     return;
   }
-  watchingPageCache = true;
+  watchingPageHide = true;
   let ended = false;
   window.addEventListener("pagehide", (event) => {
-    // A page that unloads ends its workers itself.
-    if (!event.persisted || workerReplicas.size === 0) {
+    if (workerReplicas.size === 0) {
       return;
     }
     // Ended at once: the page freezes as soon as this returns, so a closing that waits for the
@@ -64,7 +65,7 @@ function releaseReplicasWhenPageIsCached(): void {
       opened.worker.terminate();
     }
     workerReplicas.clear();
-    ended = true;
+    ended = event.persisted;
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted && ended) {
@@ -92,7 +93,7 @@ function openWorkerReplica(options: WorkerReplicaOptions, polls: boolean): Worke
   if (existing) {
     return existing;
   }
-  releaseReplicasWhenPageIsCached();
+  releaseReplicasWhenPageHides();
   const worker = options.startWorker(
     workerReplicaName(options.target, { pollsOnceCaughtUp: polls && connectionsAreScarce() }),
   );
