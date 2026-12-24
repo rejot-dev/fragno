@@ -147,3 +147,6 @@ jobs:
       - name: Deploy Leyway's site
         if: steps.plan.outputs.site == 'true'
         run: pnpm --dir apps/leyway-site run deploy --tag "$GITHUB_SHA"
+        env:
+          # Embedded in the site at build time; it reports to Backoffice's project.
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ secrets.VITE_POSTHOG_PROJECT_TOKEN }}

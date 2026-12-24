@@ -14,6 +14,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { Analytics } from "./analytics";
 
 // Deployed, people open the app on its own host; Backoffice's dev server listens on a port of its
 // own.
@@ -70,8 +71,9 @@ function usePageLocale(): Locale {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const locale = usePageLocale();
   return (
-    <html lang={usePageLocale()} className="antialiased">
+    <html lang={locale} className="antialiased">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -85,7 +87,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Every page sets its headings in the body's Plus Jakarta Sans, as the landing page's hero
           does, not the theme's Outfit, which stays the app's. */}
       <body className="flex min-h-dvh flex-col [--font-heading:var(--font-sans)]">
-        <AppOriginsProvider origins={APP_ORIGINS}>{children}</AppOriginsProvider>
+        <AppOriginsProvider origins={APP_ORIGINS}>
+          <Analytics locale={locale}>{children}</Analytics>
+        </AppOriginsProvider>
         <ScrollRestoration />
         <Scripts />
       </body>

@@ -1,6 +1,6 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
-import { DOCS_PAGE_ROUTE_ID } from "./route-ids";
+import { DOCS_PAGE_ROUTE_ID, LEGAL_DOCUMENT_ROUTE_ID } from "./route-ids";
 
 // The localized pages' paths without a language, as older links name them.
 const LOCALIZED_PATHS = [
@@ -43,5 +43,5 @@ export default [
   // Internal concepts, English only and shared by link; the sitemap leaves them out.
   route("concepts/agentic-workspace", "routes/concepts/agentic-workspace.tsx"),
   // The legal pages are English only.
-  route("legal/:document", "routes/legal/legal-document.tsx"),
+  route("legal/:document", "routes/legal/legal-document.tsx", { id: LEGAL_DOCUMENT_ROUTE_ID }),
 ] satisfies RouteConfig;

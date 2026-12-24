@@ -1,7 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { LandingAgencyClients } from "./agency-clients";
 import { LandingAgentsWrite } from "./agents-write";
+import { LandingAnalyticsConsent } from "./analytics-consent";
 import { LandingAppsPlatform } from "./apps-platform";
 import { LandingAuditTrail } from "./audit-trail";
 import { LandingBookACall } from "./book-a-call";
@@ -209,4 +210,26 @@ export function Pricing() {
 /** The "Book a call" pill every public page but the docs shows in its bottom right corner. */
 export function BookACall() {
   return <LandingBookACall />;
+}
+
+/**
+ * The bar asking for analytics consent, with the Book a call pill at its right end. Answering
+ * closes it; reload the story to see it again.
+ */
+export function AnalyticsConsent() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <LandingAnalyticsConsent
+        open={open}
+        onAllow={() => {
+          setOpen(false);
+        }}
+        onDecline={() => {
+          setOpen(false);
+        }}
+      />
+      <LandingBookACall />
+    </>
+  );
 }

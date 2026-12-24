@@ -6,6 +6,7 @@ import xUrl from "../../connection-icons/x.svg?url";
 import { LeywayLockup } from "../brand/leyway-lockup";
 import { useLanguageOptions } from "../i18n/language-options";
 import { type Locale, useLocale, useLocalizedPath } from "../i18n/locale";
+import { useCookieSettings } from "../landing/analytics-consent";
 import { useAppOrigins } from "./app-origins";
 
 // The footer closes the site's pages and Backoffice's sign-in pages alike, and the two are separate
@@ -27,6 +28,7 @@ const COPY: Record<
     legal: string;
     privacy: string;
     subprocessors: string;
+    cookieSettings: string;
     language: string;
     madeIn: string;
   }
@@ -40,6 +42,7 @@ const COPY: Record<
     legal: "Legal",
     privacy: "Privacy policy",
     subprocessors: "Subprocessors",
+    cookieSettings: "Cookie settings",
     language: "Language",
     madeIn: "Made in Amsterdam, Netherlands",
   },
@@ -52,6 +55,7 @@ const COPY: Record<
     legal: "Juridisch",
     privacy: "Privacybeleid",
     subprocessors: "Subverwerkers",
+    cookieSettings: "Cookie-instellingen",
     language: "Taal",
     madeIn: "Gemaakt in Amsterdam",
   },
@@ -63,6 +67,7 @@ export function LandingFooter() {
   const copy = COPY[locale];
   const localized = useLocalizedPath();
   const origins = useAppOrigins();
+  const openCookieSettings = useCookieSettings();
   return (
     // A near-black closes the page, darker than the hero's gray so the page ends on its deepest
     // tone. It stays fixed in both themes, so the footer redefines the theme colors its content
@@ -179,6 +184,17 @@ export function LandingFooter() {
                   {copy.subprocessors}
                 </Link>
               </li>
+              {openCookieSettings ? (
+                <li>
+                  <button
+                    type="button"
+                    className={`${footerLinkClassName} cursor-pointer`}
+                    onClick={openCookieSettings}
+                  >
+                    {copy.cookieSettings}
+                  </button>
+                </li>
+              ) : null}
             </ul>
           </nav>
 

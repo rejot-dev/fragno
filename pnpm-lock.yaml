@@ -1252,6 +1252,9 @@ importers:
       isbot:
         specifier: ^5.1.32
         version: 5.2.1
+      posthog-js:
+        specifier: ^1.436.1
+        version: 1.436.1(@types/react@19.2.17)(react@19.2.7)
       react:
         specifier: 'catalog:'
         version: 19.2.7
