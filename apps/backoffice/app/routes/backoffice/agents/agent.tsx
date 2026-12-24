@@ -28,7 +28,7 @@ import {
 
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/agent";
-import { describePiAgentActivity } from "./agent-activity";
+import { describePiAgentActivity, type PiAgentListing } from "./agent-activity";
 import type { PiAgentActionData } from "./agent-conversation";
 import { usePiAgentDirectory } from "./agent-directory";
 import { describePiAgentSteward } from "./agent-labels";
@@ -151,7 +151,9 @@ function PiAgentPage({
         items={[
           {
             id: agentName,
-            icon: { face: <PiAgentFace tint={assistantTint} size="option" /> },
+            icon: {
+              face: <PiAgentFace tint={assistantTint} size="option" motion={faceMotion(listing)} />,
+            },
             label: displayName,
             // The menu switches between the agents the assistant hands work to; the assistant is
             // written to in the drawer, so its own page has none.
@@ -168,6 +170,7 @@ function PiAgentPage({
                           <PiAgentFace
                             tint={piAgentTint(agent.agentName, selectedScope, personalScope)}
                             size="option"
+                            motion={faceMotion(agent)}
                           />
                         ),
                       },
@@ -182,7 +185,7 @@ function PiAgentPage({
         options={null}
       />
       <AgentDetailHeader
-        mark={<PiAgentFace tint={assistantTint} size="peel" />}
+        mark={<PiAgentFace tint={assistantTint} size="peel" motion={faceMotion(listing)} />}
         displayName={displayName}
         listing={
           listing === null
@@ -221,7 +224,7 @@ function PiAgentPage({
         <aside
           id="agent-profile"
           aria-label={`${displayName}'s profile`}
-          className={`backoffice-scroll max-h-[50%] shrink-0 overflow-y-auto border-b border-[color:var(--bo-border)] px-space-150 py-space-200 sm:px-space-200 lg:order-last lg:block lg:max-h-none lg:w-96 lg:border-b-0 lg:border-l lg:px-space-200 ${profileOpen ? "block" : "hidden"}`}
+          className={`backoffice-scroll max-h-[50%] shrink-0 overflow-y-auto border-b border-[color:var(--bo-border)] px-pane py-space-200 lg:order-last lg:block lg:max-h-none lg:w-96 lg:border-b-0 lg:border-l ${profileOpen ? "block" : "hidden"}`}
         >
           {listing !== null ? (
             <AgentProfilePanel
@@ -257,17 +260,32 @@ function PiAgentPage({
   );
 }
 
+type FaceMotion = ComponentProps<typeof AgentFace>["motion"];
+
 /** An agent's face: round and in its person's tint when it is someone's assistant. */
 function PiAgentFace({
   tint,
   size,
+  motion,
 }: {
   tint: AssistantTint | null;
   size: ComponentProps<typeof AgentFace>["size"];
+  motion: FaceMotion;
 }) {
   return tint === null ? (
-    <AgentFace size={size} motion="lively" />
+    <AgentFace size={size} motion={motion} />
   ) : (
-    <AssistantFace tint={tint} size={size} motion="lively" />
+    <AssistantFace tint={tint} size={size} motion={motion} />
   );
+}
+
+/**
+ * How an agent's face moves as it is doing, as the Agents page shows it: thinking while it
+ * answers, resting once someone stopped it. Lively until the directory has read it.
+ */
+function faceMotion(listing: PiAgentListing | null): FaceMotion {
+  if (listing === null) {
+    return "lively";
+  }
+  return listing.answering ? "thinking" : listing.paused ? "resting" : "lively";
 }

@@ -12,6 +12,13 @@ import { Link } from "react-router";
 import { cn } from "../../cn";
 import { CornerMark } from "../feedback/corner-mark";
 import { Icon, type IconName } from "../icon";
+import {
+  CATALOG_CARD_FOCUS,
+  CATALOG_CARD_RESTING,
+  CATALOG_CARD_SELECTED,
+  CardCatalogGroup,
+  CardCatalogList,
+} from "../layout/card-catalog";
 import { Input } from "./input";
 
 /** A logo the integration publishes, or a symbol for an integration that has none. */
@@ -113,20 +120,10 @@ function IntegrationIcon({ icon, marked }: { icon: IntegrationCatalogIcon; marke
       ) : (
         <Icon name={icon.name} className="size-5 text-[var(--bo-muted)]" />
       )}
-      {marked ? <CornerMark kind="attention" /> : null}
+      {marked ? <CornerMark /> : null}
     </span>
   );
 }
-
-const CARD_LINK_FOCUS =
-  "focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none";
-
-// Cards and categories look like the sidebar's destinations: flat at rest, raised to its selected
-// surface on hover, and selected while open or chosen.
-const SELECTED_SURFACE =
-  "border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] shadow-[var(--bo-selected-shadow)]";
-const RESTING_SURFACE =
-  "border-transparent hover:border-[color:var(--bo-selected-border)] hover:bg-[var(--bo-selected-bg)]";
 
 function IntegrationSummary({ item }: { item: IntegrationCatalogItem }) {
   return (
@@ -157,7 +154,7 @@ function IntegrationCard({ item }: { item: IntegrationCatalogItem }) {
       preventScrollReset
       aria-expanded={false}
       title={item.attention ?? undefined}
-      className={`flex min-h-20 items-start gap-space-100 rounded-[4px] border px-space-150 py-space-150 transition-[border-color,background-color,box-shadow] duration-150 ease-out ${RESTING_SURFACE} ${CARD_LINK_FOCUS}`}
+      className={`flex min-h-20 items-start gap-space-150 rounded-[4px] border px-space-150 py-space-150 transition-[border-color,background-color,box-shadow] duration-150 ease-out ${CATALOG_CARD_RESTING} ${CATALOG_CARD_FOCUS}`}
     >
       <IntegrationSummary item={item} />
     </Link>
@@ -180,20 +177,20 @@ function ExpandedIntegrationCard({
     <div
       ref={ref}
       // Clear of the group heading that sticks to the top of the list.
-      className={`relative flex scroll-mt-space-600 scroll-mb-space-200 flex-col rounded-[4px] border ${SELECTED_SURFACE}`}
+      className={`relative flex scroll-mt-space-600 scroll-mb-space-200 flex-col rounded-[4px] border ${CATALOG_CARD_SELECTED}`}
     >
       <Link
         to={item.to}
         preventScrollReset
         aria-expanded
         title={item.attention ?? undefined}
-        className={`flex items-start gap-space-100 rounded-[4px] px-space-150 pt-space-150 pb-space-100 ${
+        className={`flex items-start gap-space-150 rounded-[4px] px-space-150 pt-space-150 pb-space-100 ${
           // Room for the action in the corner: its inset, an IconButton's size-9, and a gutter
           // between it and the text.
           action === null
             ? ""
             : "pr-[calc(var(--spacing-space-150)+var(--spacing)*9+var(--spacing-gutter))]"
-        } ${CARD_LINK_FOCUS}`}
+        } ${CATALOG_CARD_FOCUS}`}
       >
         <IntegrationSummary item={item} />
       </Link>
@@ -207,7 +204,7 @@ function ExpandedIntegrationCard({
       {/* Set in the summary's text column: past the link's inline padding, the icon (size-10,
           which is space-400), and its gap, so the content reads as part of the integration and
           lines up with its name. */}
-      <div className="pr-space-150 pb-space-150 pl-[calc(var(--spacing-space-150)+var(--spacing-space-400)+var(--spacing-space-100))]">
+      <div className="pr-space-150 pb-space-150 pl-[calc(var(--spacing-space-150)+var(--spacing-space-400)+var(--spacing-space-150))]">
         {content}
       </div>
     </div>
@@ -419,10 +416,10 @@ export function IntegrationCatalog({
               onClick={() => {
                 toggleGroup(chip.id);
               }}
-              className={`shrink-0 rounded-[4px] border px-space-100 py-space-050 text-xs font-semibold whitespace-nowrap transition-[border-color,background-color,box-shadow,color] duration-150 ease-out ${CARD_LINK_FOCUS} ${
+              className={`shrink-0 rounded-[4px] border px-space-100 py-space-050 text-xs font-semibold whitespace-nowrap transition-[border-color,background-color,box-shadow,color] duration-150 ease-out ${CATALOG_CARD_FOCUS} ${
                 chip.id === selectedChip?.id
-                  ? `${SELECTED_SURFACE} text-[var(--bo-fg)]`
-                  : `${RESTING_SURFACE} text-[var(--bo-muted)] hover:text-[var(--bo-fg)]`
+                  ? `${CATALOG_CARD_SELECTED} text-[var(--bo-fg)]`
+                  : `${CATALOG_CARD_RESTING} text-[var(--bo-muted)] hover:text-[var(--bo-fg)]`
               }`}
             >
               {chip.label}
@@ -434,11 +431,7 @@ export function IntegrationCatalog({
         </nav>
       </div>
 
-      {/* Always scrollable, so its scrollbar shows before the list outgrows it. */}
-      <div
-        ref={listRef}
-        className="backoffice-scroll min-h-0 flex-1 overflow-y-scroll pr-space-100"
-      >
+      <CardCatalogList ref={listRef}>
         {items.length === 0 && complete ? (
           empty
         ) : total === 0 && normalizedQuery !== "" && complete ? (
@@ -454,50 +447,33 @@ export function IntegrationCatalog({
             remaining -= shown.length;
             const setApart = group.id === setApartCategoryId;
             return (
-              <section
+              <CardCatalogGroup
                 key={group.id}
-                id={integrationGroupElementId(group.id)}
-                aria-labelledby={`${integrationGroupElementId(group.id)}-heading`}
-                // Closed by a divider only when other groups follow it, midway between its last
-                // cards and the next group's heading, whose own top padding adds to the margin.
-                className={
-                  setApart && shownGroups.length > 1
-                    ? "mb-space-150 border-b border-[color:var(--bo-border)] pb-space-300"
-                    : undefined
-                }
+                id={group.id}
+                label={group.label}
+                setApart={setApart}
+                divided={setApart && shownGroups.length > 1}
               >
-                <h3
-                  id={`${integrationGroupElementId(group.id)}-heading`}
-                  // Cards scrolling under the stuck heading fade out beneath it rather than being
-                  // cut off at its edge.
-                  className={`sticky top-0 z-10 bg-[var(--bo-bg)] px-space-150 pt-stack pb-space-150 text-xs font-semibold after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-[var(--bo-bg)] after:to-transparent ${
-                    setApart ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted-2)]"
-                  }`}
-                >
-                  {group.label}
-                </h3>
-                <IntegrationGrid>
-                  {shown.map((item) =>
-                    expanded !== null && item.id === expanded.id ? (
-                      <ExpandedIntegrationCard
-                        key={item.id}
-                        item={item}
-                        content={expanded.content}
-                        action={expanded.action}
-                        ref={expansionRef}
-                      />
-                    ) : (
-                      <IntegrationCard key={item.id} item={item} />
-                    ),
-                  )}
-                </IntegrationGrid>
-              </section>
+                {shown.map((item) =>
+                  expanded !== null && item.id === expanded.id ? (
+                    <ExpandedIntegrationCard
+                      key={item.id}
+                      item={item}
+                      content={expanded.content}
+                      action={expanded.action}
+                      ref={expansionRef}
+                    />
+                  ) : (
+                    <IntegrationCard key={item.id} item={item} />
+                  ),
+                )}
+              </CardCatalogGroup>
             );
           })
         )}
         {footer}
         <div ref={sentinelRef} aria-hidden="true" className="h-px" />
-      </div>
+      </CardCatalogList>
     </section>
   );
 }
@@ -525,104 +501,8 @@ function edgeFadeMask({ start, end }: HiddenEdges): string | undefined {
   })`;
 }
 
-// How a card glides to its place when the grid's column count changes.
-const GLIDE: KeyframeAnimationOptions = { duration: 280, easing: "cubic-bezier(0.2, 0, 0, 1)" };
-
-type CardPlace = { left: number; top: number };
-
-/**
- * A group's cards, in as many columns as the grid's own width fits, not the window's: an open agent
- * drawer narrows the page, and a preview draws it at a fixed size. A change in the column count would
- * make every card jump, so each glides from where it was instead.
- */
-function IntegrationGrid({ children }: { children: ReactNode }) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const placesRef = useRef(new Map<HTMLElement, CardPlace>());
-  const columnsRef = useRef(0);
-
-  // Where the cards are after every render, such as a card opening, so a later change in the column
-  // count knows where each one came from.
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    if (grid) {
-      columnsRef.current = columnCount(grid);
-      placesRef.current = cardPlaces(grid);
-    }
-  });
-
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) {
-      return undefined;
-    }
-    // A resize is observed after layout and before paint, so each card starts where it was.
-    const observer = new ResizeObserver(() => {
-      const previous = placesRef.current;
-      const places = cardPlaces(grid);
-      placesRef.current = places;
-      const columns = columnCount(grid);
-      if (columns === columnsRef.current) {
-        return;
-      }
-      columnsRef.current = columns;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        return;
-      }
-      for (const [card, place] of places) {
-        const from = previous.get(card);
-        if (from === undefined || (from.left === place.left && from.top === place.top)) {
-          continue;
-        }
-        card.animate(
-          [
-            { transform: `translate(${from.left - place.left}px, ${from.top - place.top}px)` },
-            { transform: "none" },
-          ],
-          GLIDE,
-        );
-      }
-    });
-    observer.observe(grid);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return (
-    <div
-      ref={gridRef}
-      className="relative grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-cards"
-    >
-      {children}
-    </div>
-  );
-}
-
-function columnCount(grid: HTMLElement): number {
-  return getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-}
-
-/**
- * Each card's place in the grid, in the grid's own pixels (the grid is the cards' offset parent).
- * Unlike the screen's, they ignore transforms: a preview scales the whole page, and a gliding card
- * is still moving.
- */
-function cardPlaces(grid: HTMLElement): Map<HTMLElement, CardPlace> {
-  const places = new Map<HTMLElement, CardPlace>();
-  for (const card of grid.children) {
-    if (card instanceof HTMLElement) {
-      places.set(card, { left: card.offsetLeft, top: card.offsetTop });
-    }
-  }
-  return places;
-}
-
 type CatalogNoun = { one: string; other: string };
 
 function itemCount(count: number, noun: CatalogNoun): string {
   return `${count} ${count === 1 ? noun.one : noun.other}`;
-}
-
-function integrationGroupElementId(groupId: string): string {
-  return `integration-group-${groupId}`;
 }

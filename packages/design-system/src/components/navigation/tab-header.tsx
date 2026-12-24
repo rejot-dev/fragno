@@ -149,16 +149,26 @@ export function BackofficeTabHeader({
       lastPlace = { shown, surface };
     }
   });
+  // Only the page right after this one moves from it: a page between, such as one without a place
+  // of its own, leaves the next to open without a move. React unmounts this header after the next
+  // page's has read the last place, and before that header records its own.
+  useEffect(
+    () => () => {
+      lastPlace = null;
+    },
+    [],
+  );
   const nested = trail.length > 0;
 
   return (
     <header className="flex-none border-b border-[color:var(--bo-border)] bg-[color:var(--bo-bg)]">
       {/* pt-space-150 and the tabs' height match the sidebar's py-space-150 and its items' height, so tabs line
-          up with the navigation; -mb-px drops them over the divider so the selected tab opens onto
+          up with the navigation; px-pane is the page body's padding, so the first and last tabs
+          line up with the content's edges; -mb-px drops them over the divider so the selected tab opens onto
           the page beneath. The row clips there, so no selected tab's shadow shows under the
           divider, including the one the trail's last place fades out of as a subpage opens. */}
       <div
-        className={`${backofficePageColumnClassName} flex items-end gap-space-100 px-space-100 pt-space-150 sm:px-space-150`}
+        className={`${backofficePageColumnClassName} flex items-end gap-space-100 px-pane pt-space-150`}
       >
         <nav
           ref={navRef}
@@ -679,7 +689,8 @@ type SurfaceRect = { left: number; width: number; height: number };
 
 /**
  * How the selected tab moves as this page opens from the last: into a subpage, back up from one,
- * or across to a page beside it. Pages elsewhere in the app open without a move.
+ * or across to a page beside it under the same place. Pages elsewhere in the app, such as another
+ * section, which has no place above it, open without a move.
  */
 type PlaceMove =
   | { kind: "enter"; from: SurfaceRect }
@@ -707,7 +718,11 @@ function placeMove(
   if (sameLabels(last.trail, [...shown.trail, shown.current])) {
     return { kind: "return", from, leaving: { label: last.current, menu: last.menu } };
   }
-  if (sameLabels(shown.trail, last.trail) && shown.current !== last.current) {
+  if (
+    shown.trail.length > 0 &&
+    sameLabels(shown.trail, last.trail) &&
+    shown.current !== last.current
+  ) {
     return { kind: "sibling", from };
   }
   return null;

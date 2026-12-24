@@ -4,11 +4,12 @@ import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-sco
 
 /**
  * A message waiting in the assistant's composer for the person to edit and send, or, with no
- * `text`, a call to write there: either way the drawer focuses and highlights the composer. Opening
- * the drawer again keeps it waiting. `id` tells one draft from the next, so asking the same thing
- * twice fills the composer again.
+ * `text`, a call to write there: either way the drawer focuses the composer, and with `highlight`
+ * highlights it, to call a reader who did not ask for it there. Opening the drawer again keeps it
+ * waiting. `id` tells one draft from the next, so asking the same thing twice fills the composer
+ * again.
  */
-export type AgentDraft = { id: number; text: string | null };
+export type AgentDraft = { id: number; text: string | null; highlight: boolean };
 
 /**
  * A draft for a composer to fill once; with no `text` it keeps what the composer holds. The

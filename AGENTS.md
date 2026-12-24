@@ -38,6 +38,7 @@ in `packages/design-system/src/theme.css` and shown in Storybook under Foundatio
   - `cards`: between a grid's cards or columns (`gap-cards`).
   - `card`: inside a card (`p-card`).
   - `gutter`: between adjacent controls (`gap-gutter`).
+  - `pane`: an app page's padding, which its tab header's row shares (`p-pane`).
 - **Otherwise the scale**, 8px based and named for its multiple of 8px: `space-025` (2px),
   `space-050` (4), `space-100` (8), `space-150` (12), `space-200` (16), `space-300` (24),
   `space-400` (32), `space-500` (40), `space-600` (48), `space-800` (64), `space-1200` (96),

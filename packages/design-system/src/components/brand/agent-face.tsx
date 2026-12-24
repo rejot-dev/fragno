@@ -12,13 +12,15 @@ const LOOK_REACH = 0.09;
 // The top bar's face matches the workspace tile; a message's sits beside its author's name; the
 // landing hero's peeled corner shows a larger one, and the LinkedIn banner's chat input a larger one
 // still. The docs introduce the assistant beside its text with the largest. A menu option's or a
-// tab's is as small as the workspace tile an option shows.
+// tab's is as small as the workspace tile an option shows. A catalog card's is as large as the tile
+// an integration's logo sits in: size-10, in the theme's spacing unit.
 // Each size's eyes, as a share of the size they are drawn at: at the smallest sizes eyes in
 // proportion read as too big for the face, so they are slightly smaller there.
 const SIZES = {
   option: { size: "16px", eyes: 0.85 },
   bar: { size: "28px", eyes: 0.85 },
   message: { size: "20px", eyes: 0.85 },
+  catalog: { size: "calc(var(--spacing) * 10)", eyes: 1 },
   peel: { size: "40px", eyes: 1 },
   banner: { size: "44px", eyes: 1 },
   docs: { size: "64px", eyes: 1 },
@@ -27,9 +29,10 @@ const SIZES = {
 /**
  * How the face moves (components.css). A lively face swirls, blinks, smiles in a hovered control
  * and follows the pointer; a thinking one swirls fast and glances from side to side instead, as a
- * message's face does while its turn loads.
+ * message's face does while its turn loads, or an agent's while it answers; a resting one, an
+ * agent someone stopped, holds still, greyed, with its eyes closed.
  */
-type AgentFaceMotion = "lively" | "thinking";
+type AgentFaceMotion = "lively" | "thinking" | "resting";
 
 // Every lively face shares one pointer listener and one frame, so a long chat of faces measures
 // them all before moving any eyes, instead of forcing a layout per face. Only the faces within

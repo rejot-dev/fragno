@@ -688,8 +688,8 @@
    turning, and clipped by it. The eyes carry a faint shadow, so they keep their shape over the
    swirl's lighter patches. They blink now and then, follow the pointer through
    --bo-agent-face-look-x/y, and smile while the link or button the face sits in is hovered or
-   focused. A thinking face (data-motion) swirls fast and glances from side to side instead of
-   following the pointer. With reduced motion, as the appearance menu chooses or else as the system
+   focused. A thinking face (data-motion) pulses, swirls fast and glances from side to side instead
+   of following the pointer, plain to see at a glance across a list of agents. With reduced motion, as the appearance menu chooses or else as the system
    prefers (appearance-preferences.ts), the face holds still and its eyes stay ahead. Everything is
    drawn for a 28px face, the workspace tile's size (selector-menu.tsx), and scales with
    --bo-agent-face-size. The swirl and highlight sit in the face's skin, which clips them, so a hat
@@ -829,14 +829,39 @@
   animation: none;
 }
 
+.bo-agent-face[data-motion="thinking"] {
+  /* Scale, apart from the rotate and translate a hovered link gives the face. */
+  animation: bo-agent-face-pulse 1.2s ease-in-out infinite;
+}
+
 .bo-agent-face[data-motion="thinking"] .bo-agent-face-skin::before {
-  animation-duration: 1.5s;
+  animation-duration: 1s;
 }
 
 .bo-agent-face[data-motion="thinking"] .bo-agent-face-eye {
   animation:
     bo-agent-face-blink 4.5s infinite,
-    bo-agent-face-glance 2.4s ease-in-out infinite;
+    bo-agent-face-glance 1.8s ease-in-out infinite;
+}
+
+/* After the thinking rule: the face in an open drawer's button holds still while it thinks too. */
+:is([aria-expanded="true"], [data-agent-drawer-open]) > .bo-agent-face {
+  animation: none;
+}
+
+/* A stopped agent rests: its swirl holds still and fades towards grey, and its eyes close to
+   lines, centered 15 units down, 1.5 units tall at full size. */
+.bo-agent-face[data-motion="resting"] .bo-agent-face-skin::before {
+  filter: blur(calc(4 * var(--bo-agent-face-unit))) saturate(0.25);
+  animation-play-state: paused;
+}
+
+.bo-agent-face[data-motion="resting"] .bo-agent-face-eye {
+  top: calc(15 * var(--bo-agent-face-unit) - 0.75 * var(--bo-agent-face-eye-unit));
+  height: calc(1.5 * var(--bo-agent-face-eye-unit));
+  border-radius: calc(1 * var(--bo-agent-face-eye-unit));
+  translate: none;
+  animation: none;
 }
 
 /* At Christmas the face wears a hat (FoldedHat in christmas.tsx), as wide as the face, its brim
@@ -883,11 +908,21 @@
   }
   30%,
   45% {
-    translate: calc(-1.5 * var(--bo-agent-face-unit)) calc(-0.5 * var(--bo-agent-face-unit));
+    translate: calc(-2.5 * var(--bo-agent-face-unit)) calc(-1.5 * var(--bo-agent-face-unit));
   }
   60%,
   75% {
-    translate: calc(1.5 * var(--bo-agent-face-unit)) calc(-0.5 * var(--bo-agent-face-unit));
+    translate: calc(2.5 * var(--bo-agent-face-unit)) calc(-1.5 * var(--bo-agent-face-unit));
+  }
+}
+
+@keyframes bo-agent-face-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.08;
   }
 }
 
@@ -895,6 +930,7 @@
 :root[data-reduced-motion="reduce"] .bo-agent-face {
   --bo-agent-face-moves: 0;
   transition: none;
+  animation: none;
 }
 
 :root[data-reduced-motion="reduce"] .bo-agent-face .bo-agent-face-skin::before,

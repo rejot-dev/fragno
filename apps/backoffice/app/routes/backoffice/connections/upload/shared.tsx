@@ -2,6 +2,8 @@ import { ButtonLink } from "@leyway/design-system/controls/button";
 import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import { isRouteErrorResponse } from "react-router";
 
+import { RouteErrorPage } from "@/components/backoffice/route-error-page";
+
 import { getRouteErrorMessage, getBackofficeOrganizationNotFound } from "../../route-errors";
 
 export function UploadHeader({ organizationLabel }: { organizationLabel: string }) {
@@ -34,11 +36,9 @@ export function UploadErrorBoundary({
 }) {
   let statusCode = 500;
   let message = "An unexpected error occurred.";
-  let statusText = "Error";
 
   if (isRouteErrorResponse(error)) {
     statusCode = error.status;
-    statusText = error.statusText || "Error";
   }
 
   message = getRouteErrorMessage(error, message);
@@ -47,15 +47,5 @@ export function UploadErrorBoundary({
     message = `Organization '${params.orgSlug}' could not be found.`;
   }
 
-  return (
-    <div className="space-y-space-150">
-      <UploadHeader organizationLabel="Error" />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-xs text-[var(--bo-muted)]">
-          {statusCode} · {statusText}
-        </p>
-        <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>
-      </div>
-    </div>
-  );
+  return <RouteErrorPage title="Upload unavailable" description={message} error={error} />;
 }

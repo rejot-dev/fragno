@@ -1,8 +1,8 @@
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import type { Dispatch, SetStateAction } from "react";
 import { isRouteErrorResponse } from "react-router";
 
+import { RouteErrorPage } from "@/components/backoffice/route-error-page";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 
 import { AutomationSubpageTabs } from "../../automations/shared";
@@ -83,11 +83,9 @@ export function TelegramErrorBoundary({
 }) {
   let statusCode = 500;
   let message = "An unexpected error occurred.";
-  let statusText = "Error";
 
   if (isRouteErrorResponse(error)) {
     statusCode = error.status;
-    statusText = error.statusText || "Error";
   }
 
   message = getRouteErrorMessage(error, message);
@@ -97,23 +95,6 @@ export function TelegramErrorBoundary({
   }
 
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Integrations", to: "/backoffice/integrations" },
-          { label: "Telegram" },
-        ]}
-        eyebrow="Integrations"
-        title="Telegram integration unavailable"
-        description="The Telegram automation integration could not be loaded."
-      />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-xs text-[var(--bo-muted)]">
-          {statusCode} · {statusText}
-        </p>
-        <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>
-      </div>
-    </div>
+    <RouteErrorPage title="Telegram integration unavailable" description={message} error={error} />
   );
 }

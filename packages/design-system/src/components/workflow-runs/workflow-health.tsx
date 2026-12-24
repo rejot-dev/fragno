@@ -2,13 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
-import { Metric } from "../data/metric";
 import { formatRelativeTime } from "../data/relative-time";
 import { BackofficeStatusLight } from "../feedback/status-light";
 import type { BackofficeStatusTone } from "../feedback/status-tone";
 import { Icon } from "../icon";
+import {
+  CATALOG_CARD_FOCUS,
+  CATALOG_CARD_RESTING,
+  CATALOG_CARD_SELECTED,
+} from "../layout/card-catalog";
 import { PanelTable, PanelTableRow, type PanelTableColumn } from "../layout/panel";
-import { BackofficeTabHeader } from "../navigation/tab-header";
 import { formatWorkflowDuration, type WorkflowRunStepStatus } from "./workflow-run-timeline-model";
 
 /** One step of a run, as far as the run got: a step it never reached is not listed. */
@@ -84,7 +87,8 @@ const LISTED_RUNS = 20;
  */
 export function WorkflowHealth({
   name,
-  description,
+  startedBy,
+  path,
   runs,
   filter,
   openedRun,
@@ -93,8 +97,10 @@ export function WorkflowHealth({
   stepCosts,
 }: {
   name: string;
-  /** A line under the name, such as the workflow's schedule and file. */
-  description: string;
+  /** What starts it, in words, such as "Every weekday at 09:00"; empty when only a request does. */
+  startedBy: readonly string[];
+  /** The workflow's file. */
+  path: string;
   runs: readonly WorkflowHealthRun[];
   filter: WorkflowHealthFilter;
   /** The opened run's view, such as its step timeline. */
@@ -120,18 +126,32 @@ export function WorkflowHealth({
   const listed = showAllRuns ? filtered : filtered.slice(0, LISTED_RUNS);
 
   return (
-    <div className="@container flex min-w-0 flex-col gap-space-300">
-      <header className="flex flex-wrap items-start justify-between gap-space-100">
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold text-[var(--bo-fg)]">{name}</h2>
-          <p className="truncate text-xs text-[var(--bo-muted-2)]">{description}</p>
+    <div className="@container flex min-w-0 flex-col gap-space-500">
+      {/* Headed as a Marketplace package's page is, with the workflow's symbol in its tile. */}
+      <header className="flex items-start gap-space-150">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)]">
+          <Icon name="git-branch" className="size-6 text-[var(--bo-muted)]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-space-150 gap-y-space-050">
+            <h2 className="text-xl font-semibold text-balance text-[var(--bo-fg)]">{name}</h2>
+            {latest === undefined ? null : <WorkflowRunStatusLight status={latest.status} />}
+          </div>
+          <p className="mt-space-050 max-w-2xl text-sm text-pretty text-[var(--bo-muted)]">
+            {startedBy.length === 0 ? "Runs on request" : startedBy.join(" · ")}
+          </p>
+          <p className="mt-space-100 flex flex-wrap items-center gap-x-space-100 gap-y-space-050 text-xs text-[var(--bo-muted-2)]">
+            <span className="min-w-0 truncate font-mono" title={path}>
+              {path}
+            </span>
+            {latest === undefined ? null : (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Last ran {formatRelativeTime(new Date(latest.startedAt), now)}</span>
+              </>
+            )}
+          </p>
         </div>
-        {latest === undefined ? null : (
-          <span className="flex items-center gap-space-100 text-xs text-[var(--bo-muted-2)]">
-            Latest run
-            <WorkflowRunStatusLight status={latest.status} />
-          </span>
-        )}
       </header>
 
       {latest === undefined ? (
@@ -144,7 +164,7 @@ export function WorkflowHealth({
           <RunStrip runs={runs.slice(0, STRIP_RUNS)} openedId={openedId} paths={paths} now={now} />
           <div
             className={cn(
-              "grid min-w-0 items-start gap-space-300",
+              "grid min-w-0 items-start gap-space-500",
               openedRun !== null && "@6xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
             )}
           >
@@ -163,42 +183,47 @@ export function WorkflowHealth({
                 />
               </div>
             )}
-            <div className="flex min-w-0 flex-col gap-space-300">
-              <StepTable runs={runs} paths={paths} stepCosts={stepCosts} />
-              <section aria-label="Runs" className="flex min-w-0 flex-col gap-space-100">
-                <BackofficeTabHeader
-                  trail={[]}
-                  items={[
-                    {
-                      id: "all",
-                      icon: null,
-                      label: `All runs ${runs.length}`,
-                      to: paths.filter({ kind: "all" }),
-                      active: filter.kind === "all",
-                    },
-                    {
-                      id: "failed",
-                      icon: null,
-                      label: `Failed ${failed.length}`,
-                      to: paths.filter({ kind: "failed" }),
-                      active: filter.kind === "failed",
-                    },
-                    ...(filter.kind === "step"
-                      ? [
-                          {
-                            id: "step",
-                            // Selected, it clears itself, back to all runs, as the × marks.
-                            icon: "x" as const,
-                            label: `Failed at ${filter.step ?? OUTSIDE_STEPS} ${filtered.length}`,
-                            to: paths.filter({ kind: "all" }),
-                            active: true,
-                          },
-                        ]
-                      : []),
-                  ]}
-                  ariaLabel="Which runs to show"
-                  trailing={null}
-                  options={null}
+            <div className="flex min-w-0 flex-col gap-space-500">
+              <section aria-label="Steps" className="flex min-w-0 flex-col gap-space-150">
+                <SectionHead
+                  title="Steps"
+                  description="How often runs reached each step, where they failed, and which steps a retry rescued."
+                  aside={null}
+                />
+                <StepTable runs={runs} paths={paths} stepCosts={stepCosts} />
+              </section>
+              <section aria-label="Runs" className="flex min-w-0 flex-col gap-space-150">
+                <SectionHead
+                  title="Runs"
+                  description="Each run, newest first, with why it failed or what a retry rescued. Open one to follow its steps."
+                  aside={
+                    <nav aria-label="Which runs to show" className="flex flex-wrap gap-space-100">
+                      <RunFilterChip
+                        label="All"
+                        count={runs.length}
+                        to={paths.filter({ kind: "all" })}
+                        active={filter.kind === "all"}
+                        clears={false}
+                      />
+                      <RunFilterChip
+                        label="Failed"
+                        count={failed.length}
+                        to={paths.filter({ kind: "failed" })}
+                        active={filter.kind === "failed"}
+                        clears={false}
+                      />
+                      {filter.kind === "step" ? (
+                        // Selected, it clears itself, back to all runs, as the × marks.
+                        <RunFilterChip
+                          label={`Failed at ${filter.step ?? OUTSIDE_STEPS}`}
+                          count={filtered.length}
+                          to={paths.filter({ kind: "all" })}
+                          active
+                          clears
+                        />
+                      ) : null}
+                    </nav>
+                  }
                 />
                 <RunTable
                   runs={listed}
@@ -216,6 +241,64 @@ export function WorkflowHealth({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A section's head, as the Marketplace's package page heads its sections: its title, a sentence on
+ * what it shows, and, at its end, what it needs beside the title, such as a legend.
+ */
+function SectionHead({
+  title,
+  description,
+  aside,
+}: {
+  title: string;
+  description: string;
+  aside: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-space-300 gap-y-space-100">
+      <div className="min-w-0">
+        <h3 className="text-base font-semibold text-[var(--bo-fg)]">{title}</h3>
+        <p className="mt-space-050 text-sm text-pretty text-[var(--bo-muted)]">{description}</p>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+/** One filter of the runs, as the catalogs' category chips look; `clears` marks one that clears itself. */
+function RunFilterChip({
+  label,
+  count,
+  to,
+  active,
+  clears,
+}: {
+  label: string;
+  count: number;
+  to: string;
+  active: boolean;
+  clears: boolean;
+}) {
+  return (
+    <Link
+      preventScrollReset
+      to={to}
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-space-050 rounded-[4px] border px-space-100 py-space-050 text-xs font-semibold whitespace-nowrap transition-[border-color,background-color,box-shadow,color] duration-150 ease-out",
+        CATALOG_CARD_FOCUS,
+        active
+          ? `${CATALOG_CARD_SELECTED} text-[var(--bo-fg)]`
+          : `${CATALOG_CARD_RESTING} text-[var(--bo-muted)] hover:text-[var(--bo-fg)]`,
+      )}
+    >
+      {label}
+      <span className="text-[var(--bo-muted-2)] tabular-nums">{count}</span>
+      {clears ? <Icon name="x" className="size-3 text-[var(--bo-muted-2)]" /> : null}
+    </Link>
   );
 }
 
@@ -303,8 +386,9 @@ function HealthFigures({ runs, now }: { runs: readonly WorkflowHealthRun[]; now:
   const oldest = runs.at(-1);
 
   return (
-    <div className="grid grid-cols-2 gap-space-200 @2xl:grid-cols-4">
-      <Metric
+    // Ruled above and below, as the Marketplace's install summary is.
+    <dl className="grid grid-cols-2 gap-space-150 border-y border-[color:var(--bo-border)] py-space-150 @2xl:grid-cols-4">
+      <Figure
         tone={null}
         label="Runs"
         value={String(runs.length)}
@@ -312,24 +396,55 @@ function HealthFigures({ runs, now }: { runs: readonly WorkflowHealthRun[]; now:
           oldest === undefined ? "" : `Since ${formatRelativeTime(new Date(oldest.startedAt), now)}`
         }
       />
-      <Metric
+      <Figure
         tone={failed === 0 ? null : "failed"}
         label="Failed"
         value={String(failed)}
         detail={`${percent(failed, finished.length)} of finished runs`}
       />
-      <Metric
+      <Figure
         tone={rescued === 0 ? null : "waiting"}
         label="Rescued by a retry"
         value={String(rescued)}
         detail="Completed after a step failed and was retried"
       />
-      <Metric
+      <Figure
         tone={null}
         label="Typical duration"
         value={typical === null ? "—" : formatWorkflowDuration(typical, "fine")}
         detail="Median of completed runs"
       />
+    </dl>
+  );
+}
+
+function Figure({
+  tone,
+  label,
+  value,
+  detail,
+}: {
+  tone: "failed" | "waiting" | null;
+  label: string;
+  value: string;
+  detail: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-[var(--bo-muted)]">{label}</dt>
+      <dd
+        className={cn(
+          "mt-space-050 text-lg font-semibold tabular-nums",
+          tone === "failed"
+            ? "text-[var(--bo-failed)]"
+            : tone === "waiting"
+              ? "text-[var(--bo-waiting)]"
+              : "text-[var(--bo-fg)]",
+        )}
+      >
+        {value}
+      </dd>
+      <dd className="mt-space-025 text-xs text-pretty text-[var(--bo-muted-2)]">{detail}</dd>
     </div>
   );
 }
@@ -381,7 +496,26 @@ function RunStrip({
   const shown = new Set(ordered.map(stripTone));
 
   return (
-    <section aria-label="Latest runs" className="flex min-w-0 flex-col gap-space-050">
+    <section aria-label="Latest runs" className="flex min-w-0 flex-col gap-space-150">
+      <SectionHead
+        title="Latest runs"
+        description={`The last ${runs.length === 1 ? "run" : `${runs.length} runs`}, oldest first. Open one to follow its steps.`}
+        aside={
+          <span className="flex flex-wrap items-center gap-x-space-150 gap-y-space-050 text-xs text-[var(--bo-muted-2)]">
+            {(Object.keys(STRIP_TONES) as RunStripTone[])
+              .filter((tone) => shown.has(tone))
+              .map((tone) => (
+                <span key={tone} className="inline-flex items-center gap-space-050">
+                  <span
+                    aria-hidden="true"
+                    className={cn("h-2.5 w-1.5 rounded-[1px]", STRIP_TONES[tone].className)}
+                  />
+                  {STRIP_TONES[tone].label}
+                </span>
+              ))}
+          </span>
+        }
+      />
       <div className="flex h-9 items-end gap-[2px]">
         {ordered.map((run) => {
           const tone = stripTone(run);
@@ -402,26 +536,11 @@ function RunStrip({
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-space-200 gap-y-space-050 text-[11px] text-[var(--bo-muted-2)]">
-        <span className="tabular-nums">
-          {oldest === undefined || newest === undefined
-            ? null
-            : `${formatRelativeTime(new Date(oldest.startedAt), now)} – ${formatRelativeTime(new Date(newest.startedAt), now)}`}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-space-100 gap-y-space-050">
-          {(Object.keys(STRIP_TONES) as RunStripTone[])
-            .filter((tone) => shown.has(tone))
-            .map((tone) => (
-              <span key={tone} className="inline-flex items-center gap-space-050">
-                <span
-                  aria-hidden="true"
-                  className={cn("h-2.5 w-1.5 rounded-[1px]", STRIP_TONES[tone].className)}
-                />
-                {STRIP_TONES[tone].label}
-              </span>
-            ))}
-        </span>
-      </div>
+      <p className="-mt-space-100 text-xs text-[var(--bo-muted-2)] tabular-nums">
+        {oldest === undefined || newest === undefined
+          ? null
+          : `${formatRelativeTime(new Date(oldest.startedAt), now)} – ${formatRelativeTime(new Date(newest.startedAt), now)}`}
+      </p>
     </section>
   );
 }
@@ -521,7 +640,7 @@ function StepTable({
         ];
   return (
     <PanelTable
-      title="Steps"
+      title="Step"
       columns={columns}
       empty={null}
       footer={

@@ -1,8 +1,8 @@
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import type { Dispatch, SetStateAction } from "react";
 import { isRouteErrorResponse } from "react-router";
 
+import { RouteErrorPage } from "@/components/backoffice/route-error-page";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 
 import { AutomationSubpageTabs } from "../../automations/shared";
@@ -104,13 +104,9 @@ export function ResendErrorBoundary({
 }) {
   let statusCode = 500;
   let message = "An unexpected error occurred.";
-  let statusText = "Error";
-  const isDev = import.meta.env.MODE === "development";
-  const stack = error instanceof Error ? error.stack : null;
 
   if (isRouteErrorResponse(error)) {
     statusCode = error.status;
-    statusText = error.statusText || "Error";
   }
 
   message = getRouteErrorMessage(error, message);
@@ -120,28 +116,6 @@ export function ResendErrorBoundary({
   }
 
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Integrations", to: "/backoffice/integrations" },
-          { label: "Resend" },
-        ]}
-        eyebrow="Integrations"
-        title="Resend integration unavailable"
-        description="The Resend automation integration could not be loaded."
-      />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-xs text-[var(--bo-muted)]">
-          {statusCode} · {statusText}
-        </p>
-        <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>
-        {isDev && stack ? (
-          <pre className="mt-space-100 text-xs break-words whitespace-pre-wrap text-[var(--bo-muted-2)]">
-            {stack}
-          </pre>
-        ) : null}
-      </div>
-    </div>
+    <RouteErrorPage title="Resend integration unavailable" description={message} error={error} />
   );
 }
