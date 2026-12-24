@@ -14,7 +14,6 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
-import { AnalyticsConsentBar } from "./components/backoffice/analytics-consent-bar";
 import { getRouteErrorDebugDetails } from "./routes/backoffice/route-errors";
 
 // Leyway's site (apps/leyway-site) serves leyway.com alone, while Backoffice also answers on other
@@ -78,9 +77,8 @@ function usePageLocale(): Locale {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const locale = usePageLocale();
   return (
-    <html lang={locale} className="antialiased" suppressHydrationWarning>
+    <html lang={usePageLocale()} className="antialiased" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -88,12 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <AppOriginsProvider origins={APP_ORIGINS}>
-          {/* First in the document, though it shows at the bottom of the screen, so screen reader
-              and keyboard users meet it before the page. */}
-          <AnalyticsConsentBar locale={locale} />
-          {children}
-        </AppOriginsProvider>
+        <AppOriginsProvider origins={APP_ORIGINS}>{children}</AppOriginsProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
