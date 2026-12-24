@@ -271,15 +271,15 @@ protect your session, and remember choices such as your selected workspace and i
 preferences. These do not need consent.
 
 We use **analytics** (PostHog, hosted in the EU) in your browser only if you consent: we ask when
-you set up your account, with a box that is not ticked, and you can choose at any time in the app
-under Settings, Privacy. We save your choice to your account, with when you made it, so it applies
-wherever you sign in. Analytics records how Leyway is used, including your user ID, email, name and
-role once you are signed in, and **session recordings**: how pages look and how you move through
-them. In recordings all text on the page and everything you type is replaced by asterisks, and
-images, video and files are left out. Console output and network requests are not recorded, and
-query strings are removed from page addresses before anything is sent. Unless you consent, PostHog
-is not loaded in the app at all. Withdrawing consent in Settings, Privacy stops recording and clears
-PostHog's identifier from your browser.
+you set up your account, with a box that is ticked unless you untick it, and you can choose at any
+time in the app under Settings, Privacy. We save your choice to your account, with when you made it,
+so it applies wherever you sign in. Analytics records how Leyway is used, including your user ID,
+email, name and role once you are signed in, and **session recordings**: how pages look and how you
+move through them. In recordings all text on the page and everything you type is replaced by
+asterisks, and images, video and files are left out. Console output and network requests are not
+recorded, and query strings are removed from page addresses before anything is sent. Unless you
+consent, PostHog is not loaded in the app at all. Withdrawing consent in Settings, Privacy stops
+recording and clears PostHog's identifier from your browser.
 
 On our website we count visits with **PostHog** (hosted in the EU) **without cookies**: it records
 the pages you visit, the links and buttons you click, how you arrived, your device and browser, and
