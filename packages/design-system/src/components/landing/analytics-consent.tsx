@@ -11,14 +11,14 @@ const COPY: Record<
 > = {
   en: {
     title: "Cookie settings",
-    body: "We use optional analytics cookies only with your consent. You can change or withdraw your choice at any time in Cookie settings, at the bottom of every page. Details are in our",
+    body: "We use optional analytics cookies and session recordings only with your consent. You can change or withdraw your choice at any time in Cookie settings, at the bottom of every page. Details are in our",
     privacy: "Privacy policy",
     allow: "Accept",
     decline: "Decline",
   },
   nl: {
     title: "Cookie-instellingen",
-    body: "We gebruiken optionele analytische cookies alleen met je toestemming. Je kunt je keuze altijd wijzigen of intrekken via Cookie-instellingen, onderaan elke pagina. Meer details staan in ons",
+    body: "We gebruiken optionele analytische cookies en sessie-opnames alleen met je toestemming. Je kunt je keuze altijd wijzigen of intrekken via Cookie-instellingen, onderaan elke pagina. Meer details staan in ons",
     privacy: "Privacybeleid",
     allow: "Accepteren",
     decline: "Weigeren",

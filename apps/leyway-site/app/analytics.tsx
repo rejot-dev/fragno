@@ -105,6 +105,7 @@ async function startPostHog() {
     // The proxy serves no PostHog UI; the toolbar needs the app's host.
     ui_host: "https://eu.posthog.com",
     defaults: "2026-05-30",
+    // Session recordings need consent; applyPostHogConsent starts them once it is given.
     disable_session_recording: true,
     // Opted out until the visitor accepts, and cookieless while opted out.
     opt_out_capturing_by_default: true,
@@ -115,15 +116,24 @@ async function startPostHog() {
   applyPostHogConsent(readConsent());
 }
 
-/** Moves PostHog to cookies when the visitor accepts, and back to cookieless otherwise. */
+/**
+ * Moves PostHog to cookies and records the session when the visitor accepts, and back to cookieless
+ * without recording otherwise.
+ */
 function applyPostHogConsent(consent: Consent | null) {
   if (posthog === null) {
     return;
   }
   const status = posthog.get_explicit_consent_status();
-  if (consent === "granted" && status !== "granted") {
-    posthog.opt_in_capturing();
-  } else if (consent !== "granted" && status === "granted") {
+  if (consent === "granted") {
+    if (status !== "granted") {
+      posthog.opt_in_capturing();
+    }
+    if (!posthog.sessionRecordingStarted()) {
+      posthog.startSessionRecording();
+    }
+  } else if (status === "granted") {
+    posthog.stopSessionRecording();
     // Clears the stored identity and consent alike, which returns PostHog to its default: opted
     // out, so cookieless.
     posthog.reset();
