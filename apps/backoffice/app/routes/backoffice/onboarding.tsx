@@ -421,8 +421,8 @@ function AnalyticsConsentCheckbox() {
         defaultChecked
         description={
           <>
-            Session recordings hide all text and everything you type, and leave images out. Saved to
-            your account; change it at any time in Settings, under Privacy. Details are in our{" "}
+            Session recordings hide everything you type, and leave images out. Saved to your
+            account; change it at any time in Settings, under Privacy. Details are in our{" "}
             <a
               href={`${origins.site}/legal/privacy`}
               className="underline underline-offset-2 hover:text-[var(--bo-fg)]"

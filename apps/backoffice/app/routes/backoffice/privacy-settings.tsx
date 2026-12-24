@@ -68,8 +68,8 @@ export default function BackofficePrivacySettings({
               <p>
                 With your consent, Leyway uses PostHog to see which pages and features you use and
                 to report errors in your browser. It also records sessions: how pages look and how
-                you move through them, with all text and everything you type hidden, and images left
-                out. Without your consent, no analytics runs.
+                you move through them, with everything you type hidden, and images left out. Without
+                your consent, no analytics runs.
               </p>
               <p>
                 Your choice is saved to your account, so it applies wherever you sign in. Details
