@@ -14,8 +14,12 @@ const LOCALIZED_PATHS = [
 ];
 
 export default [
-  // The pages, in every language, for search engines.
-  route("sitemap.xml", "routes/sitemap/sitemap.ts"),
+  // For search engines: the crawling rules, and the pages in every language. sitemap.xml indexes
+  // the other two, so the integrations' many pages are reported apart from the site's own.
+  route("robots.txt", "routes/robots/robots.ts"),
+  route("sitemap.xml", "routes/sitemap/sitemap-index.ts"),
+  route("sitemap-pages.xml", "routes/sitemap/sitemap-pages.ts"),
+  route("sitemap-integrations.xml", "routes/sitemap/sitemap-integrations.ts"),
   // The pages live under their language. Their paths without one, the home page's and older
   // links', send the visitor on to the page in their language.
   index("routes/locale/locale-redirect.tsx", { id: "locale-redirect" }),

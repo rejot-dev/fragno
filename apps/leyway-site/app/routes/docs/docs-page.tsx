@@ -110,7 +110,8 @@ export function loader({ params }: Route.LoaderArgs) {
     throw new Response("Not Found", { status: 404 });
   }
   if (params.page === undefined) {
-    throw redirect(localizedPath(params.lang, `/docs/${first.page.slug}`));
+    // Permanent, so search engines index the first page rather than the docs' address.
+    throw redirect(localizedPath(params.lang, `/docs/${first.page.slug}`), 301);
   }
   const index = DOCS_PAGES.findIndex((entry) => entry.page.slug === params.page);
   if (index === -1) {
