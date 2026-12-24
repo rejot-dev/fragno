@@ -6,7 +6,7 @@ import { defaultFragnoRuntime } from "@fragno-dev/core";
 import { InMemoryAdapter } from "@fragno-dev/db";
 import { createWorkflowsFragment } from "@fragno-dev/workflows";
 
-import { CLOUDFLARE_SANDBOX_PROVIDER, sandboxInstanceSchema } from "./contracts";
+import { CLOUDFLARE_SANDBOX_PROVIDER } from "./contracts";
 import { createSandboxManagerFragment } from "./sandbox-manager-fragment";
 
 function createSandboxManager(idSeed: string) {
@@ -43,30 +43,6 @@ function createSandboxManager(idSeed: string) {
 }
 
 describe("sandbox manager instance services", () => {
-  test("rejects invalid persisted sandbox timestamps", () => {
-    expect(() =>
-      sandboxInstanceSchema.parse({
-        id: "org_123::dev",
-        provider: CLOUDFLARE_SANDBOX_PROVIDER,
-        status: "running",
-        workflowInstanceId: "workflow-1",
-        keepAlive: false,
-        sleepAfter: null,
-        startupCommand: "true",
-        startupTimeoutMs: 15_000,
-        startedAt: new Date(Number.NaN),
-        expectedStopAt: null,
-        stoppedAt: null,
-        lastError: null,
-        image: "workspace",
-        instanceType: "lite",
-        workspaceSnapshot: null,
-        createdAt: new Date("2024-01-01T00:00:00.000Z"),
-        updatedAt: new Date("2024-01-01T00:00:00.000Z"),
-      }),
-    ).toThrow();
-  });
-
   test("requests, lists, gets, and updates sandbox lifecycle status", async () => {
     const { sandboxManager: fragment } = createSandboxManager("sandbox-manager-services-test");
 

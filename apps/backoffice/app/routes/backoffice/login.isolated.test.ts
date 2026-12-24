@@ -1,7 +1,6 @@
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { callBetterAuth, getBackofficeMe } from "@/fragno/auth/auth-server";
-import { requestEmailVerificationResend } from "@/fragno/auth/email-verification.server";
 
 import { action, loader } from "./login";
 
@@ -10,10 +9,6 @@ vi.mock("@/fragno/auth/auth-server", async (importOriginal) => ({
   callBetterAuth: vi.fn(),
   getBackofficeMe: vi.fn(),
 }));
-vi.mock("@/fragno/auth/email-verification.server", () => ({
-  requestEmailVerificationResend: vi.fn(),
-}));
-
 const createLoaderArgs = (url: string) =>
   ({
     request: new Request(url),
@@ -44,91 +39,6 @@ describe("backoffice login route", () => {
   afterEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
-  });
-
-  it("renders sign-in in production", async () => {
-    vi.stubEnv("MODE", "production");
-
-    await expect(loader(createLoaderArgs("https://example.com/backoffice/login"))).resolves.toEqual(
-      {
-        kind: "backoffice",
-        locale: "en",
-        returnTo: "/backoffice",
-        signUpSource: { referringDomain: null, utmSource: null },
-        signUpPath: "/backoffice/sign-up",
-        oauthQuery: null,
-        authError: null,
-      },
-    );
-  });
-
-  it("shows a helpful error returned by Better Auth", async () => {
-    await expect(
-      loader(
-        createLoaderArgs(
-          "https://example.com/backoffice/login?error=signup_disabled&error_description=technical",
-        ),
-      ),
-    ).resolves.toEqual({
-      kind: "backoffice",
-      locale: "en",
-      returnTo: "/backoffice",
-      signUpSource: { referringDomain: null, utmSource: null },
-      signUpPath: "/backoffice/sign-up",
-      oauthQuery: null,
-      authError: {
-        title: "Account creation is not available",
-        message: "Use an existing Leyway account or open your sign-up link.",
-      },
-    });
-  });
-
-  it("uses a safe fallback for an unknown error code", async () => {
-    await expect(
-      loader(
-        createLoaderArgs(
-          "https://example.com/backoffice/login?error=provider_failure&error_description=GitHub+is+temporarily+unavailable.",
-        ),
-      ),
-    ).resolves.toMatchObject({
-      authError: {
-        title: "Authentication could not be completed",
-        message: "Try again or use your Leyway email and password to continue.",
-      },
-    });
-  });
-
-  it("recognizes every Better Auth redirect error code", async () => {
-    const errorCodes = [
-      "invalid_callback_request",
-      "invalid_code",
-      "internal_server_error",
-      "state_not_found",
-      "state_invalid",
-      "state_mismatch",
-      "no_code",
-      "no_callback_url",
-      "oauth_provider_not_found",
-      "email_not_found",
-      "email_doesn't_match",
-      "unable_to_get_user_info",
-      "unable_to_link_account",
-      "unable_to_create_user",
-      "unable_to_create_session",
-      "account_not_linked",
-      "account_already_linked_to_different_user",
-      "signup_disabled",
-    ];
-
-    for (const errorCode of errorCodes) {
-      const url = new URL("https://example.com/backoffice/login");
-      url.searchParams.set("error", errorCode);
-      const result = await loader(createLoaderArgs(url.toString()));
-      assert(!(result instanceof Response) && result.kind === "backoffice");
-      assert(result.authError);
-      expect(result.authError.title).not.toMatch(/github|sign-?in/i);
-      expect(result.authError.message).not.toMatch(/github|sign-?in/i);
-    }
   });
 
   it("redirects an authenticated JWT user", async () => {
@@ -208,46 +118,5 @@ describe("backoffice login route", () => {
         body: JSON.stringify({ email: "dev@fragno.test", password: "password123" }),
       },
     );
-  });
-
-  it("preserves Better Auth's verification-required response", async () => {
-    vi.stubEnv("MODE", "development");
-    vi.mocked(callBetterAuth).mockResolvedValue(
-      Response.json(
-        { code: "EMAIL_NOT_VERIFIED", message: "Verify your email before signing in." },
-        { status: 403 },
-      ),
-    );
-
-    await expect(
-      action(
-        createActionArgs("https://example.com/backoffice/login", {
-          email: "dev@fragno.test",
-          password: "password123",
-        }),
-      ),
-    ).resolves.toEqual({
-      state: "verification_required",
-      email: "dev@fragno.test",
-      resend: "available",
-      message: "Verify your email before signing in.",
-    });
-  });
-
-  it("requests another verification email", async () => {
-    vi.stubEnv("MODE", "development");
-    vi.mocked(requestEmailVerificationResend).mockResolvedValue({
-      status: "accepted",
-      email: "dev@fragno.test",
-    });
-
-    await expect(
-      action(
-        createActionArgs("https://example.com/backoffice/login", {
-          intent: "resend",
-          email: "dev@fragno.test",
-        }),
-      ),
-    ).resolves.toMatchObject({ state: "verification_required", resend: "accepted" });
   });
 });

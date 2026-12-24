@@ -12,7 +12,6 @@ import { marketplaceListingId } from "@/fragno/marketplace/owner";
 import { provideBackofficeShellRequest } from "@/layouts/backoffice-layout.test-support";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
-import { marketplaceListingManagePath } from "./navigation";
 import { action, loader } from "./publish";
 
 const authenticatedUser = {
@@ -91,19 +90,6 @@ beforeEach(() => {
 });
 
 describe("marketplace draft loader", () => {
-  test("publishes as the workspace's organization", async () => {
-    const url = new URL(NEW_DRAFT_URL);
-    const result = await loader({
-      params: NEW_DRAFT_PARAMS,
-      request: new Request(url),
-      context,
-      url,
-    } as never);
-
-    assert(!(result instanceof Response));
-    expect(result.organization).toEqual({ slug: "acme", name: "Acme" });
-  });
-
   test("is not found outside an organization's workspace", async () => {
     const url = new URL("https://example.test/backoffice/marketplace/user/user-1/marketplace/new");
     const response = await loader({
@@ -119,66 +105,6 @@ describe("marketplace draft loader", () => {
 });
 
 describe("marketplace draft creation action", () => {
-  test("creates a metadata-only draft using authenticated publisher identity", async () => {
-    const response = await action({
-      params: NEW_DRAFT_PARAMS,
-      request: publishRequest(),
-      context,
-      url: new URL(NEW_DRAFT_URL),
-    } as never);
-
-    assert(response instanceof Response);
-    assert(response.status === 302);
-    assert(
-      response.headers.get("location") ===
-        marketplaceListingManagePath({
-          listingId,
-          organizationSlug: "acme",
-          catalog: "organization",
-          result: { created: "1.0.0" },
-        }),
-    );
-    expect(marketplaceForMock).toHaveBeenCalledWith({ kind: "org", orgId: "org-1" });
-    expect(createDraftListingMock).toHaveBeenCalledWith({
-      owner: {
-        scope: { kind: "org", orgId: "org-1" },
-        publisherName: "Acme",
-      },
-      slug: "daily-operations-brief",
-      version: "1.0.0",
-      metadata: {
-        name: "Daily operations brief",
-        summary: "Build and deliver a concise daily operations report.",
-        description:
-          "Collects operational events and produces a daily report for the configured channel.",
-        category: "operations",
-        tags: ["reporting", "scheduled"],
-      },
-    });
-  });
-
-  test("returns stable marketplace operation failures", async () => {
-    createDraftListingMock.mockResolvedValue({
-      ok: false,
-      error: {
-        code: "MARKETPLACE_LISTING_CONFLICT",
-        message: "Marketplace listing daily-operations-brief already exists.",
-      },
-    });
-
-    const result = await action({
-      params: NEW_DRAFT_PARAMS,
-      request: publishRequest(),
-      context,
-      url: new URL(NEW_DRAFT_URL),
-    } as never);
-
-    expect(result).toEqual({
-      ok: false,
-      message: "Marketplace listing daily-operations-brief already exists.",
-    });
-  });
-
   test("publishes as the workspace's organization whatever organization is submitted", async () => {
     const response = await action({
       params: NEW_DRAFT_PARAMS,

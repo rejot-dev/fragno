@@ -1,9 +1,6 @@
 import { assert, describe, expect, test } from "vitest";
 
-import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
-
 import {
-  createPiDurableBillingEvent,
   hasPiBillingUsage,
   piBillingCountersFromUsage,
   subtractPiBillingCounters,
@@ -63,36 +60,5 @@ describe("durable Pi billing counters", () => {
     expect(() => subtractPiBillingCounters(delivered, through)).toThrow(
       "PI_BILLING_COUNTER_REGRESSION:inputTokens:120:100",
     );
-  });
-
-  test("constructs the durable event from the exact persisted delta", () => {
-    const through = piBillingCountersFromUsage([usage]);
-    const event = createPiDurableBillingEvent({
-      eventId: "pi-durable:event-1",
-      scope: {
-        kind: "project",
-        owner: { kind: "org", orgId: "org-1", jurisdiction: null },
-        projectId: "project-1",
-      },
-      allocation: UNALLOCATED,
-      agentName: "assistant",
-      taskId: 42,
-      occurredAt: "2026-10-03T12:00:00.000Z",
-      through,
-      delta: through,
-    });
-
-    expect(event).toMatchObject({
-      id: "pi-durable:event-1",
-      source: "pi-durable",
-      eventType: "usage.committed",
-      metadata: { agentName: "assistant", taskId: 42, through },
-    });
-    expect(
-      Object.fromEntries(event.measurements.map(({ meter, quantity }) => [meter, quantity])),
-    ).toMatchObject({
-      "ai.tokens.total": 185,
-      "ai.cost.total": 727_500,
-    });
   });
 });

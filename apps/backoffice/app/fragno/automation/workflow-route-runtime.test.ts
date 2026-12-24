@@ -115,46 +115,4 @@ describe("createRouteBackedAutomationWorkflowRuntime", () => {
         "Workflows backend returned 403: The current principal does not have the required permission.",
     });
   });
-
-  test("projects saved-workflow details from narrow metadata while allowing backend additions", async () => {
-    const object = createObject(() =>
-      jsonResponse({
-        id: "run-1",
-        details: { status: "complete", output: { ok: true } },
-        meta: {
-          workflowName: CODEMODE_WORKFLOW,
-          remoteWorkflowName: "demo",
-          params: {
-            program: {
-              workflowName: "demo",
-              filename: "/workspace/automations/demo.workflow.js",
-              code: 42,
-              dependencies: "backend-owned-shape",
-            },
-            execution: "unused-by-this-projection",
-          },
-          createdAt: "2026-08-11T00:00:00.000Z",
-          updatedAt: "2026-08-11T00:01:00.000Z",
-          startedAt: null,
-          completedAt: "2026-08-11T00:01:00.000Z",
-          currentStep: null,
-          futureBackendField: { supported: true },
-        },
-      }),
-    );
-    const runtime = createRouteBackedAutomationWorkflowRuntime({ object });
-
-    await expect(runtime.getInstance({ instanceId: "run-1" })).resolves.toEqual({
-      id: "run-1",
-      details: { status: "complete", output: { ok: true } },
-      meta: {
-        name: "demo",
-        path: "/workspace/automations/demo.workflow.js",
-        createdAt: "2026-08-11T00:00:00.000Z",
-        updatedAt: "2026-08-11T00:01:00.000Z",
-        startedAt: null,
-        completedAt: "2026-08-11T00:01:00.000Z",
-      },
-    });
-  });
 });

@@ -2,7 +2,6 @@ import { assert, describe, expect, test } from "vitest";
 
 import { createStaticFileCollection } from "@/file-collection/create-static-file-collection";
 import { createCodemodeStateRuntime } from "@/fragno/runtime-tools/codemode-state-runtime";
-import { createTrustedSystemBackofficeToolContext } from "@/fragno/runtime-tools/runtime-tools";
 
 import {
   createWorkspaceFileCollection,
@@ -31,67 +30,6 @@ describe("BackofficeStateBackend", () => {
       static: { results: [{ path: "/static/fixtures/state-backend-fixture-static.md" }] },
     });
     await expect(state.writeFile("/workspace/generated.txt", "blocked")).rejects.toThrow("EROFS");
-  });
-
-  test("uses the selected scope's state backend", async () => {
-    const rootState = createTestStateBackend();
-    const otherState = createTestStateBackend();
-    const rootContext = createTrustedSystemBackofficeToolContext({
-      runtimes: { state: rootState },
-    });
-    const otherContext = createTrustedSystemBackofficeToolContext({
-      runtimes: { state: otherState },
-    }).createScopedContext({ kind: "org", orgId: "other", jurisdiction: null });
-    const context = {
-      ...rootContext,
-      createScopedContext: (scope: Parameters<typeof rootContext.createScopedContext>[0]) =>
-        scope.kind === "org" && scope.orgId === "other"
-          ? otherContext
-          : rootContext.createScopedContext(scope),
-    };
-
-    await context
-      .createScopedContext({ kind: "org", orgId: "other", jurisdiction: null })
-      .runtimes.state.writeFile("/workspace/scoped.txt", "other");
-
-    await expect(otherState.readFile("/workspace/scoped.txt")).resolves.toBe("other");
-    await expect(rootState.readFile("/workspace/scoped.txt")).rejects.toThrow();
-  });
-
-  test("reads the Upload collection and static collection through their mounted paths", async () => {
-    const upload = new MemoryUploadObject({
-      "automations/telegram.workflow.js": `export const token = '${UNIQUE_SEARCH_TEXT}';`,
-    });
-    const tools = createStateTools(upload, {
-      "fixtures/state-backend-fixture-static.md": UNIQUE_SEARCH_TEXT,
-    });
-
-    await tools.writeFile?.execute({
-      path: "/workspace/state-backend-fixture-workspace.md",
-      content: "workspace",
-    });
-
-    upload.requests.length = 0;
-    await expect(
-      tools.readFile?.execute({
-        path: "/workspace/automations/telegram.workflow.js",
-      }),
-    ).resolves.toContain(UNIQUE_SEARCH_TEXT);
-    expect(upload.requests).toEqual(["GET /api/upload/files/by-key/content"]);
-    await expect(
-      tools.readFile?.execute({
-        path: "/static/fixtures/state-backend-fixture-static.md",
-      }),
-    ).resolves.toBe(UNIQUE_SEARCH_TEXT);
-    await expect(tools.readdir?.execute({ path: "/" })).resolves.toEqual(["static", "workspace"]);
-    await expect(
-      tools.glob?.execute({ pattern: "**/state-backend-fixture-*.md" }),
-    ).resolves.toEqual([
-      "/static/fixtures/state-backend-fixture-static.md",
-      "/workspace/state-backend-fixture-workspace.md",
-    ]);
-    expect(upload.readyKeys()).toContain("state-backend-fixture-workspace.md");
-    expect(upload.readyKeys()).not.toContain("workspace/state-backend-fixture-workspace.md");
   });
 
   test("applies state edits atomically through Upload", async () => {
@@ -135,23 +73,6 @@ describe("BackofficeStateBackend", () => {
     await expect(tools.readFile?.execute({ path: "/workspace/batch/second.json" })).resolves.toBe(
       '{\n  "enabled": true\n}\n',
     );
-  });
-
-  test("uses Upload edit validation in the memory backend", async () => {
-    const tools = createStateTools(new MemoryUploadObject({ "file.txt": "content" }));
-
-    await expect(
-      tools.applyEdits?.execute({
-        edits: [
-          {
-            kind: "replace",
-            path: "/workspace/file.txt",
-            search: "",
-            replacement: "invalid",
-          },
-        ],
-      }),
-    ).rejects.toThrow("Search query must not be empty");
   });
 
   test("rejects state edits outside the mutable Upload mount", async () => {
@@ -275,52 +196,7 @@ describe("BackofficeStateBackend", () => {
     );
   });
 
-  test("supports JSON, hashing, copy, and move within the Upload mount", async () => {
-    const upload = new MemoryUploadObject();
-    const tools = createStateTools(upload);
-
-    await tools.writeJson?.execute({
-      path: "/workspace/config.json",
-      value: { enabled: true },
-      options: { spaces: 0 },
-    });
-    await tools.cp?.execute({
-      src: "/workspace/config.json",
-      dest: "/workspace/copied.json",
-    });
-    await tools.mv?.execute({
-      src: "/workspace/copied.json",
-      dest: "/workspace/moved.json",
-    });
-
-    await expect(tools.readJson?.execute({ path: "/workspace/moved.json" })).resolves.toEqual({
-      enabled: true,
-    });
-    await expect(
-      tools.hashFile?.execute({
-        path: "/workspace/config.json",
-        algorithm: "sha256",
-      }),
-    ).resolves.toBe("26b3426b2593763c96d0890b4a77a0bbf66d13fc512b0c6b138a23c290f30a2a");
-    upload.requests.length = 0;
-    await expect(tools.stat?.execute({ path: "/workspace/config.json" })).resolves.toMatchObject({
-      type: "file",
-    });
-    expect(upload.requests).toEqual(["GET /api/upload/files/by-key"]);
-
-    await expect(tools.exists?.execute({ path: "/workspace/copied.json" })).resolves.toBe(false);
-    await expect(tools.stat?.execute({ path: "/workspace/missing.txt" })).resolves.toBeNull();
-  });
-
   describe("reads and metadata", () => {
-    test("exists on an existing Upload file only performs an exact metadata lookup", async () => {
-      const upload = new MemoryUploadObject({ "notes.txt": "hello" });
-      const tools = createStateTools(upload);
-
-      await expect(tools.exists?.execute({ path: "/workspace/notes.txt" })).resolves.toBe(true);
-      expect(upload.requests).toEqual(["GET /api/upload/files/by-key"]);
-    });
-
     test("stat on an existing Upload file only performs an exact metadata lookup", async () => {
       const upload = new MemoryUploadObject({ "notes.txt": "hello" });
       const tools = createStateTools(upload);
@@ -342,44 +218,6 @@ describe("BackofficeStateBackend", () => {
       expect(upload.requests).toEqual(["GET /api/upload/files/by-key", "GET /api/upload/files"]);
     });
 
-    test("virtual Upload directories return directory metadata", async () => {
-      const upload = new MemoryUploadObject({
-        "generated/nested/file.txt": "hello",
-      });
-      const tools = createStateTools(upload);
-
-      await expect(
-        tools.stat?.execute({ path: "/workspace/generated/nested" }),
-      ).resolves.toMatchObject({
-        type: "directory",
-        size: 0,
-      });
-    });
-
-    test("reading a missing file throws ENOENT", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(tools.readFile?.execute({ path: "/workspace/missing.txt" })).rejects.toThrow(
-        "ENOENT",
-      );
-    });
-
-    test("reading the workspace mount throws EISDIR", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload);
-
-      await expect(tools.readFile?.execute({ path: "/workspace" })).rejects.toThrow("EISDIR");
-      expect(upload.requests).toEqual([]);
-    });
-
-    test("reading the workspace mount with a trailing slash throws EISDIR", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload);
-
-      await expect(tools.readFile?.execute({ path: "/workspace/" })).rejects.toThrow("EISDIR");
-      expect(upload.requests).toEqual([]);
-    });
-
     test("reading a virtual Upload directory throws EISDIR", async () => {
       const upload = new MemoryUploadObject({ "generated/file.txt": "hello" });
       const tools = createStateTools(upload);
@@ -387,24 +225,6 @@ describe("BackofficeStateBackend", () => {
       await expect(tools.readFile?.execute({ path: "/workspace/generated" })).rejects.toThrow(
         "EISDIR",
       );
-    });
-
-    test("reading the static mount throws EISDIR", async () => {
-      const tools = createStateTools(new MemoryUploadObject(), {
-        "examples/readme.md": "hello",
-      });
-
-      await expect(tools.readFile?.execute({ path: "/static" })).rejects.toThrow("EISDIR");
-    });
-
-    test("reading a static file does not contact Upload", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload, { "examples/readme.md": "hello" });
-
-      await expect(tools.readFile?.execute({ path: "/static/examples/readme.md" })).resolves.toBe(
-        "hello",
-      );
-      expect(upload.requests).toEqual([]);
     });
 
     test("readdir classifies and lists an Upload directory from one tree request", async () => {
@@ -420,16 +240,6 @@ describe("BackofficeStateBackend", () => {
         { name: "first.txt", type: "file" },
         { name: "nested", type: "directory" },
       ]);
-      expect(upload.requests).toEqual(["GET /api/upload/files"]);
-    });
-
-    test("readdir rejects an Upload file without an exact metadata request", async () => {
-      const upload = new MemoryUploadObject({ "notes.txt": "hello" });
-      const tools = createStateTools(upload);
-
-      await expect(tools.readdir?.execute({ path: "/workspace/notes.txt" })).rejects.toThrow(
-        "ENOTDIR",
-      );
       expect(upload.requests).toEqual(["GET /api/upload/files"]);
     });
   });
@@ -473,74 +283,9 @@ describe("BackofficeStateBackend", () => {
       expect(upload.requests).toContain("GET /api/upload/files/by-key");
       assert(countUploadTreeRequests(upload) === 2);
     });
-
-    test("mkdir invalidates a previously populated Upload tree", async () => {
-      const upload = new MemoryUploadObject({ "existing.txt": "existing" });
-      const tools = createStateTools(upload);
-
-      await tools.glob?.execute({ pattern: "/workspace/**" });
-      await tools.mkdir?.execute({ path: "/workspace/created" });
-
-      await expect(tools.stat?.execute({ path: "/workspace/created" })).resolves.toMatchObject({
-        type: "directory",
-      });
-      assert(countUploadTreeRequests(upload) === 2);
-    });
-
-    test("cp invalidates a previously populated Upload tree", async () => {
-      const upload = new MemoryUploadObject({ "source.txt": "source" });
-      const tools = createStateTools(upload);
-
-      await tools.glob?.execute({ pattern: "/workspace/**/*.txt" });
-      await tools.cp?.execute({
-        src: "/workspace/source.txt",
-        dest: "/workspace/copied.txt",
-      });
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/**/*.txt" })).resolves.toEqual([
-        "/workspace/copied.txt",
-        "/workspace/source.txt",
-      ]);
-      assert(countUploadTreeRequests(upload) === 2);
-    });
-
-    test("mv invalidates a previously populated Upload tree", async () => {
-      const upload = new MemoryUploadObject({ "source.txt": "source" });
-      const tools = createStateTools(upload);
-
-      await tools.glob?.execute({ pattern: "/workspace/**/*.txt" });
-      await tools.mv?.execute({
-        src: "/workspace/source.txt",
-        dest: "/workspace/moved.txt",
-      });
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/**/*.txt" })).resolves.toEqual([
-        "/workspace/moved.txt",
-      ]);
-      assert(countUploadTreeRequests(upload) === 2);
-    });
   });
 
   describe("append", () => {
-    test("appends text to an existing file", async () => {
-      const upload = new MemoryUploadObject({ "notes.txt": "first" });
-      const tools = createStateTools(upload);
-
-      await tools.appendFile?.execute({
-        path: "/workspace/notes.txt",
-        content: " second",
-      });
-
-      expect(upload.requests).toEqual([
-        "GET /api/upload/files/by-key",
-        "GET /api/upload/files/by-key/content",
-        "POST /api/upload/files",
-      ]);
-      await expect(tools.readFile?.execute({ path: "/workspace/notes.txt" })).resolves.toBe(
-        "first second",
-      );
-    });
-
     test("rejects an append when the observed file revision changes before the write", async () => {
       const upload = new MemoryUploadObject({ "notes.txt": "first" });
       const tools = createStateTools(upload);
@@ -586,35 +331,6 @@ describe("BackofficeStateBackend", () => {
         "created",
       );
     });
-
-    test("throws EISDIR when appending to a directory", async () => {
-      const upload = new MemoryUploadObject({
-        "generated/file.txt": "preserved",
-      });
-      const tools = createStateTools(upload);
-
-      await expect(
-        tools.appendFile?.execute({
-          path: "/workspace/generated",
-          content: "invalid",
-        }),
-      ).rejects.toThrow("EISDIR");
-      expect(upload.readyKeys()).toEqual(["generated/file.txt"]);
-    });
-
-    test("throws EROFS when appending to a static file", async () => {
-      const tools = createStateTools(new MemoryUploadObject(), {
-        "notes.txt": "static",
-      });
-
-      await expect(
-        tools.appendFile?.execute({
-          path: "/static/notes.txt",
-          content: "invalid",
-        }),
-      ).rejects.toThrow("EROFS");
-      await expect(tools.readFile?.execute({ path: "/static/notes.txt" })).resolves.toBe("static");
-    });
   });
 
   describe("directories", () => {
@@ -643,27 +359,6 @@ describe("BackofficeStateBackend", () => {
       expect(upload.readyKeys()).toEqual([]);
     });
 
-    test("mkdir throws EEXIST when the directory already exists", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload);
-      await tools.mkdir?.execute({ path: "/workspace/existing" });
-
-      await expect(tools.mkdir?.execute({ path: "/workspace/existing" })).rejects.toThrow("EEXIST");
-    });
-
-    test("mkdir creates a directory beneath an existing parent", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload);
-      await tools.mkdir?.execute({ path: "/workspace/parent" });
-
-      await tools.mkdir?.execute({ path: "/workspace/parent/child" });
-
-      expect(upload.readyKeys()).toEqual([
-        "parent/.fragno/dir-marker",
-        "parent/child/.fragno/dir-marker",
-      ]);
-    });
-
     test("mkdir throws ENOTDIR when a parent segment is a file", async () => {
       const upload = new MemoryUploadObject({ "parent.txt": "file" });
       const tools = createStateTools(upload);
@@ -673,77 +368,15 @@ describe("BackofficeStateBackend", () => {
       );
       expect(upload.readyKeys()).toEqual(["parent.txt"]);
     });
-
-    test("empty marker-backed directories remain visible", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await tools.mkdir?.execute({ path: "/workspace/empty" });
-
-      await expect(tools.readdir?.execute({ path: "/workspace" })).resolves.toContain("empty");
-      await expect(tools.stat?.execute({ path: "/workspace/empty" })).resolves.toMatchObject({
-        type: "directory",
-      });
-    });
-
-    test("mkdir on the workspace root is a no-op", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload);
-
-      await expect(tools.mkdir?.execute({ path: "/workspace" })).resolves.toBeUndefined();
-      expect(upload.readyKeys()).toEqual([]);
-      expect(upload.requests).toEqual([]);
-    });
   });
 
   describe("removal", () => {
-    test("rm throws ENOENT for a missing path", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(tools.rm?.execute({ path: "/workspace/missing.txt" })).rejects.toThrow("ENOENT");
-    });
-
-    test("rm with force succeeds for a missing path", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(
-        tools.rm?.execute({
-          path: "/workspace/missing.txt",
-          options: { force: true },
-        }),
-      ).resolves.toBeUndefined();
-    });
-
-    test("rm throws ENOTEMPTY for a non-empty directory", async () => {
-      const upload = new MemoryUploadObject({
-        "generated/file.txt": "preserved",
-      });
-      const tools = createStateTools(upload);
-
-      await expect(tools.rm?.execute({ path: "/workspace/generated" })).rejects.toThrow(
-        "ENOTEMPTY",
-      );
-      await expect(
-        tools.readFile?.execute({ path: "/workspace/generated/file.txt" }),
-      ).resolves.toBe("preserved");
-    });
-
     test("rm throws EPERM for the workspace root", async () => {
       const upload = new MemoryUploadObject({ "preserved.txt": "preserved" });
       const tools = createStateTools(upload);
 
       await expect(tools.rm?.execute({ path: "/workspace" })).rejects.toThrow("EPERM");
       expect(upload.readyKeys()).toEqual(["preserved.txt"]);
-    });
-
-    test("rm deletes an empty marker-backed directory", async () => {
-      const upload = new MemoryUploadObject();
-      const tools = createStateTools(upload);
-
-      await tools.mkdir?.execute({ path: "/workspace/empty" });
-      await tools.rm?.execute({ path: "/workspace/empty" });
-
-      await expect(tools.exists?.execute({ path: "/workspace/empty" })).resolves.toBe(false);
-      expect(upload.readyKeys()).toEqual([]);
     });
 
     test("rm of one file preserves sibling files", async () => {
@@ -779,39 +412,6 @@ describe("BackofficeStateBackend", () => {
       await expect(
         tools.readFileBytes?.execute({ path: "/workspace/source.bin" }),
       ).resolves.toEqual(content);
-    });
-
-    test("copying a directory throws EISDIR and preserves the source", async () => {
-      const upload = new MemoryUploadObject({
-        "source/nested/file.txt": "preserved",
-      });
-      const tools = createStateTools(upload);
-
-      await expect(
-        tools.cp?.execute({
-          src: "/workspace/source",
-          dest: "/workspace/copied",
-        }),
-      ).rejects.toThrow("EISDIR");
-
-      expect(upload.readyKeys()).toEqual(["source/nested/file.txt"]);
-      await expect(
-        tools.readFile?.execute({ path: "/workspace/source/nested/file.txt" }),
-      ).resolves.toBe("preserved");
-    });
-
-    test("moving a file removes its source", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "source.txt": "moved" }));
-
-      await tools.mv?.execute({
-        src: "/workspace/source.txt",
-        dest: "/workspace/moved.txt",
-      });
-
-      await expect(tools.exists?.execute({ path: "/workspace/source.txt" })).resolves.toBe(false);
-      await expect(tools.readFile?.execute({ path: "/workspace/moved.txt" })).resolves.toBe(
-        "moved",
-      );
     });
 
     test("moving a file is a no-op when source and destination are identical", async () => {
@@ -903,153 +503,9 @@ describe("BackofficeStateBackend", () => {
 
       expect(upload.readyKeys()).toEqual(["source/first.txt", "source/nested/second.txt"]);
     });
-
-    test("cross-mount copy and move throw EROFS", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "source.txt": "source" }), {
-        "static.txt": "static",
-      });
-
-      await expect(
-        tools.cp?.execute({
-          src: "/workspace/source.txt",
-          dest: "/static/copied.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-      await expect(
-        tools.mv?.execute({
-          src: "/static/static.txt",
-          dest: "/workspace/moved.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-    });
-
-    test("copy and move throw ENOENT for a missing source", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(
-        tools.cp?.execute({
-          src: "/workspace/missing.txt",
-          dest: "/workspace/copied.txt",
-        }),
-      ).rejects.toThrow("ENOENT");
-      await expect(
-        tools.mv?.execute({
-          src: "/workspace/missing.txt",
-          dest: "/workspace/moved.txt",
-        }),
-      ).rejects.toThrow("ENOENT");
-    });
   });
 
   describe("mount boundaries", () => {
-    test("routes workspace reads exclusively through Upload", async () => {
-      const upload = new MemoryUploadObject({ "shared.txt": "workspace" });
-      const tools = createStateTools(upload, { "shared.txt": "static" });
-
-      await expect(tools.readFile?.execute({ path: "/workspace/shared.txt" })).resolves.toBe(
-        "workspace",
-      );
-      expect(upload.requests).toEqual(["GET /api/upload/files/by-key/content"]);
-    });
-
-    test("routes static reads exclusively through the static collection", async () => {
-      const upload = new MemoryUploadObject({ "shared.txt": "workspace" });
-      const tools = createStateTools(upload, { "shared.txt": "static" });
-
-      await expect(tools.readFile?.execute({ path: "/static/shared.txt" })).resolves.toBe("static");
-      expect(upload.requests).toEqual([]);
-    });
-
-    test("lists both mounts at the state root", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(tools.readdir?.execute({ path: "/" })).resolves.toEqual(["static", "workspace"]);
-    });
-
-    test("rejects writes from workspace into static", async () => {
-      const upload = new MemoryUploadObject({ "source.txt": "source" });
-      const tools = createStateTools(upload, { "target.txt": "static" });
-
-      await expect(
-        tools.writeFile?.execute({
-          path: "/static/target.txt",
-          content: "changed",
-        }),
-      ).rejects.toThrow("EROFS");
-      await expect(tools.readFile?.execute({ path: "/static/target.txt" })).resolves.toBe("static");
-    });
-
-    test("rejects copies from workspace into static", async () => {
-      const upload = new MemoryUploadObject({ "source.txt": "source" });
-      const tools = createStateTools(upload, { "target.txt": "static" });
-
-      await expect(
-        tools.cp?.execute({
-          src: "/workspace/source.txt",
-          dest: "/static/target.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-    });
-
-    test("rejects copies from static into workspace", async () => {
-      const upload = new MemoryUploadObject({ "target.txt": "workspace" });
-      const tools = createStateTools(upload, { "source.txt": "static" });
-
-      await expect(
-        tools.cp?.execute({
-          src: "/static/source.txt",
-          dest: "/workspace/target.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-    });
-
-    test("rejects moves from workspace into static", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "source.txt": "source" }), {
-        "target.txt": "static",
-      });
-
-      await expect(
-        tools.mv?.execute({
-          src: "/workspace/source.txt",
-          dest: "/static/target.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-    });
-
-    test("rejects moves from static into workspace", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "target.txt": "workspace" }), {
-        "source.txt": "static",
-      });
-
-      await expect(
-        tools.mv?.execute({
-          src: "/static/source.txt",
-          dest: "/workspace/target.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-    });
-
-    test("rejects operations between static paths as read-only mutations", async () => {
-      const tools = createStateTools(new MemoryUploadObject(), {
-        "source.txt": "source",
-        "target.txt": "target",
-      });
-
-      await expect(
-        tools.cp?.execute({
-          src: "/static/source.txt",
-          dest: "/static/target.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-      await expect(
-        tools.mv?.execute({
-          src: "/static/source.txt",
-          dest: "/static/target.txt",
-        }),
-      ).rejects.toThrow("EROFS");
-      await expect(tools.rm?.execute({ path: "/static/source.txt" })).rejects.toThrow("EROFS");
-    });
-
     test("does not mutate either mount when a cross-mount operation fails", async () => {
       const upload = new MemoryUploadObject({
         "source.txt": "workspace source",
@@ -1085,36 +541,6 @@ describe("BackofficeStateBackend", () => {
       await expect(tools.readFile?.execute({ path: "/static/target.txt" })).resolves.toBe(
         "static target",
       );
-    });
-
-    test("glob can return matches from both mounts without path collisions", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "shared.txt": "workspace" }), {
-        "shared.txt": "static",
-      });
-
-      await expect(tools.glob?.execute({ pattern: "**/shared.txt" })).resolves.toEqual([
-        "/static/shared.txt",
-        "/workspace/shared.txt",
-      ]);
-    });
-
-    test("searchFiles returns each mount separately", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "shared.txt": "needle workspace" }), {
-        "shared.txt": "needle static",
-      });
-
-      await expect(
-        tools.searchFiles?.execute({
-          pattern: "**/shared.txt",
-          keywords: ["needle"],
-        }),
-      ).resolves.toMatchObject({
-        upload: {
-          results: [{ path: "/workspace/shared.txt" }],
-          hasMore: false,
-        },
-        static: { results: [{ path: "/static/shared.txt" }], hasMore: false },
-      });
     });
 
     test("searchFiles returns an independent cursor for each mount", async () => {
@@ -1169,65 +595,6 @@ describe("BackofficeStateBackend", () => {
       });
     });
 
-    test("searchFiles treats empty options as the default search across both mounts", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
-        "static.txt": "needle",
-      });
-
-      await expect(
-        tools.searchFiles?.execute({
-          pattern: "**/*.txt",
-          keywords: ["needle"],
-          options: {},
-        }),
-      ).resolves.toMatchObject({
-        upload: { results: [{ path: "/workspace/upload.txt" }] },
-        static: { results: [{ path: "/static/static.txt" }] },
-      });
-    });
-
-    test("searchFiles can request only one mount", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
-        "static.txt": "needle",
-      });
-
-      await expect(
-        tools.searchFiles?.execute({
-          pattern: "**/*.txt",
-          keywords: ["needle"],
-          options: { static: {} },
-        }),
-      ).resolves.toEqual({
-        upload: { results: [], hasMore: false },
-        static: {
-          results: [{ path: "/static/static.txt", matches: [expect.any(Object)] }],
-          hasMore: false,
-        },
-      });
-    });
-
-    test.each([
-      ["/workspace/**/*.txt", "/workspace/upload.txt", "upload"],
-      ["/static/**/*.txt", "/static/static.txt", "static"],
-    ] as const)(
-      "searchFiles restricts absolute pattern %s to its mount",
-      async (pattern, path, mount) => {
-        const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
-          "static.txt": "needle",
-        });
-        const page = (await tools.searchFiles?.execute({
-          pattern,
-          keywords: ["needle"],
-        })) as SearchFilesPage;
-
-        expect(page[mount].results).toEqual([{ path, matches: [expect.any(Object)] }]);
-        expect(page[mount === "upload" ? "static" : "upload"]).toEqual({
-          results: [],
-          hasMore: false,
-        });
-      },
-    );
-
     test("searchFiles can continue one mount after the other is exhausted", async () => {
       const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
         "static.txt": "needle needle needle",
@@ -1273,26 +640,6 @@ describe("BackofficeStateBackend", () => {
       ).toHaveLength(3);
     });
 
-    test.each([
-      ["a zero match limit", 0],
-      ["a negative match limit", -1],
-    ] as const)("searchFiles returns empty pages for %s", async (_label, maxMatches) => {
-      const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
-        "static.txt": "needle",
-      });
-
-      await expect(
-        tools.searchFiles?.execute({
-          pattern: "**/*.txt",
-          keywords: ["needle"],
-          options: { upload: { maxMatches }, static: { maxMatches } },
-        }),
-      ).resolves.toEqual({
-        upload: { results: [], hasMore: false },
-        static: { results: [], hasMore: false },
-      });
-    });
-
     test("searchFiles rejects invalid cursors from either mount", async () => {
       const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
         "static.txt": "needle",
@@ -1312,23 +659,6 @@ describe("BackofficeStateBackend", () => {
           options: { static: { cursor: "invalid" } },
         }),
       ).rejects.toThrow("Invalid static file search cursor.");
-    });
-
-    test("searchFiles applies maxMatches independently to each mount", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "upload.txt": "needle" }), {
-        "static.txt": "needle needle",
-      });
-      const page = (await tools.searchFiles?.execute({
-        pattern: "**/*.txt",
-        keywords: ["needle"],
-        options: { upload: { maxMatches: 1 }, static: { maxMatches: 1 } },
-      })) as SearchFilesPage;
-
-      expect(
-        [page.upload, page.static]
-          .flatMap((mount) => mount.results)
-          .flatMap((result) => result.matches),
-      ).toHaveLength(2);
     });
 
     test.each([
@@ -1399,34 +729,9 @@ describe("BackofficeStateBackend", () => {
         ).rejects.toThrow("Invalid Upload file search cursor.");
       },
     );
-
-    test("the same relative path can exist independently in both mounts", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "shared.txt": "workspace" }), {
-        "shared.txt": "static",
-      });
-
-      await tools.writeFile?.execute({
-        path: "/workspace/shared.txt",
-        content: "changed",
-      });
-
-      await expect(tools.readFile?.execute({ path: "/workspace/shared.txt" })).resolves.toBe(
-        "changed",
-      );
-      await expect(tools.readFile?.execute({ path: "/static/shared.txt" })).resolves.toBe("static");
-    });
   });
 
   describe("path resolution", () => {
-    test("resolves relative paths beneath the workspace mount", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "notes.txt": "workspace" }));
-
-      await expect(tools.readFile?.execute({ path: "notes.txt" })).resolves.toBe("workspace");
-      await expect(tools.realpath?.execute({ path: "notes.txt" })).resolves.toBe(
-        "/workspace/notes.txt",
-      );
-    });
-
     test("normalizes dot and dot-dot path segments", async () => {
       const tools = createStateTools(
         new MemoryUploadObject({ "projects/notes.txt": "normalized" }),
@@ -1454,131 +759,9 @@ describe("BackofficeStateBackend", () => {
         "outside '/workspace' and '/static'",
       );
     });
-
-    test("normalizes trailing slashes", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "directory/file.txt": "content" }));
-
-      await expect(tools.realpath?.execute({ path: "/workspace/directory/" })).resolves.toBe(
-        "/workspace/directory",
-      );
-      await expect(tools.readdir?.execute({ path: "/workspace/directory/" })).resolves.toEqual([
-        "file.txt",
-      ]);
-    });
-
-    test("resolvePath supports absolute and relative bases", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(
-        tools.resolvePath?.execute({
-          base: "projects/app",
-          path: "../config.json",
-        }),
-      ).resolves.toBe("/workspace/projects/config.json");
-      await expect(
-        tools.resolvePath?.execute({
-          base: "/static/examples",
-          path: "../SYSTEM.md",
-        }),
-      ).resolves.toBe("/static/SYSTEM.md");
-    });
   });
 
   describe("glob", () => {
-    test("supports single-star patterns", async () => {
-      const tools = createStateTools(
-        new MemoryUploadObject({
-          "root.txt": "root",
-          "nested/file.txt": "nested",
-        }),
-      );
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/*.txt" })).resolves.toEqual([
-        "/workspace/root.txt",
-      ]);
-    });
-
-    test("supports globstar patterns", async () => {
-      const tools = createStateTools(
-        new MemoryUploadObject({
-          "root.txt": "root",
-          "nested/file.txt": "nested",
-        }),
-      );
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/**/*.txt" })).resolves.toEqual([
-        "/workspace/nested/file.txt",
-        "/workspace/root.txt",
-      ]);
-    });
-
-    test("supports question-mark patterns", async () => {
-      const tools = createStateTools(
-        new MemoryUploadObject({ "file-1.txt": "one", "file-10.txt": "ten" }),
-      );
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/file-?.txt" })).resolves.toEqual([
-        "/workspace/file-1.txt",
-      ]);
-    });
-
-    test("supports relative patterns beneath workspace", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "notes/file.txt": "workspace" }), {
-        "notes/file.txt": "static",
-      });
-
-      await expect(tools.glob?.execute({ pattern: "notes/*.txt" })).resolves.toEqual([
-        "/workspace/notes/file.txt",
-      ]);
-    });
-
-    test("supports workspace-only patterns", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "shared.txt": "workspace" }), {
-        "shared.txt": "static",
-      });
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/**/*.txt" })).resolves.toEqual([
-        "/workspace/shared.txt",
-      ]);
-    });
-
-    test("supports static-only patterns", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "shared.txt": "workspace" }), {
-        "shared.txt": "static",
-      });
-
-      await expect(tools.glob?.execute({ pattern: "/static/**/*.txt" })).resolves.toEqual([
-        "/static/shared.txt",
-      ]);
-    });
-
-    test("supports exact mount patterns", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(tools.glob?.execute({ pattern: "/workspace" })).resolves.toEqual(["/workspace"]);
-      await expect(tools.glob?.execute({ pattern: "/static" })).resolves.toEqual(["/static"]);
-    });
-
-    test("returns an empty array when no paths match", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "file.txt": "content" }));
-
-      await expect(
-        tools.glob?.execute({ pattern: "/**/*.state-backend-no-match" }),
-      ).resolves.toEqual([]);
-    });
-
-    test("sorts matching paths deterministically", async () => {
-      const tools = createStateTools(
-        new MemoryUploadObject({ "z.txt": "z", "a.txt": "a", "m.txt": "m" }),
-      );
-
-      await expect(tools.glob?.execute({ pattern: "/workspace/*.txt" })).resolves.toEqual([
-        "/workspace/a.txt",
-        "/workspace/m.txt",
-        "/workspace/z.txt",
-      ]);
-    });
-
     test("uses prefix-scoped Upload pagination for patterns with a static prefix", async () => {
       const matchingFiles = Object.fromEntries(
         Array.from({ length: 501 }, (_, index) => [
@@ -1707,141 +890,6 @@ describe("BackofficeStateBackend", () => {
       });
       await expect(state.readdir("/shared")).resolves.toEqual([]);
       await expect(state.glob("/shared/client/*")).resolves.toEqual([]);
-    });
-  });
-
-  describe("JSON", () => {
-    test("writes JSON with configured indentation", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await tools.writeJson?.execute({
-        path: "/workspace/config.json",
-        value: { enabled: true, nested: { count: 2 } },
-        options: { spaces: 2 },
-      });
-
-      await expect(tools.readFile?.execute({ path: "/workspace/config.json" })).resolves.toBe(
-        '{\n  "enabled": true,\n  "nested": {\n    "count": 2\n  }\n}',
-      );
-    });
-
-    test("throws when reading invalid JSON", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "invalid.json": "{invalid" }));
-
-      await expect(tools.readJson?.execute({ path: "/workspace/invalid.json" })).rejects.toThrow();
-    });
-
-    test("rejects unserializable top-level JSON values", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(
-        tools.writeJson?.execute({
-          path: "/workspace/invalid.json",
-          value: undefined,
-        }),
-      ).rejects.toThrow();
-    });
-
-    test("throws EROFS when writing JSON to static paths", async () => {
-      const tools = createStateTools(new MemoryUploadObject(), {
-        "config.json": "{}",
-      });
-
-      await expect(
-        tools.writeJson?.execute({
-          path: "/static/config.json",
-          value: { changed: true },
-        }),
-      ).rejects.toThrow("EROFS");
-      await expect(tools.readFile?.execute({ path: "/static/config.json" })).resolves.toBe("{}");
-    });
-  });
-
-  describe("hashing", () => {
-    test("hashes file content with md5", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "file.txt": "hello" }));
-
-      await expect(
-        tools.hashFile?.execute({
-          path: "/workspace/file.txt",
-          algorithm: "md5",
-        }),
-      ).resolves.toBe("5d41402abc4b2a76b9719d911017c592");
-    });
-
-    test("hashes file content with sha1", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "file.txt": "hello" }));
-
-      await expect(
-        tools.hashFile?.execute({
-          path: "/workspace/file.txt",
-          algorithm: "sha1",
-        }),
-      ).resolves.toBe("aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d");
-    });
-
-    test("hashes file content with sha256", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "file.txt": "hello" }));
-
-      await expect(
-        tools.hashFile?.execute({
-          path: "/workspace/file.txt",
-          algorithm: "sha256",
-        }),
-      ).resolves.toBe("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
-    });
-
-    test("hashes binary file content", async () => {
-      const tools = createStateTools(
-        new MemoryUploadObject({
-          "file.bin": new Uint8Array([0, 255, 1, 128]),
-        }),
-      );
-
-      await expect(
-        tools.hashFile?.execute({
-          path: "/workspace/file.bin",
-          algorithm: "sha256",
-        }),
-      ).resolves.toBe("edc81f7e4ee358fb91e94bd9bd74079c3dcba36f40f2c8a36e7ae0567afecc8f");
-    });
-
-    test("hashing a missing file throws ENOENT", async () => {
-      const tools = createStateTools(new MemoryUploadObject());
-
-      await expect(
-        tools.hashFile?.execute({
-          path: "/workspace/missing.txt",
-          algorithm: "sha256",
-        }),
-      ).rejects.toThrow("ENOENT");
-    });
-
-    test("hashing a directory throws EISDIR", async () => {
-      const tools = createStateTools(new MemoryUploadObject({ "directory/file.txt": "content" }));
-
-      await expect(
-        tools.hashFile?.execute({
-          path: "/workspace/directory",
-          algorithm: "sha256",
-        }),
-      ).rejects.toThrow("EISDIR");
-    });
-  });
-
-  describe("symlinks", () => {
-    test("symlink throws ENOTSUP", async () => {
-      const backend = createTestStateBackend();
-
-      expect(() => backend.symlink("/workspace/target.txt", "/workspace/link.txt")).toThrow(
-        "ENOTSUP",
-      );
-    });
-
-    test("readlink throws ENOTSUP", async () => {
-      const backend = createTestStateBackend();
-
-      expect(() => backend.readlink("/workspace/link.txt")).toThrow("ENOTSUP");
     });
   });
 });

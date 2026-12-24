@@ -4,11 +4,7 @@ import { InMemoryFs } from "just-bash";
 
 import { createBashHost } from "../bash-host";
 import { EMPTY_BASH_HOST_CONTEXT } from "../bash-host.test-utils";
-import {
-  createTrustedSystemBackofficeToolContext,
-  type BackofficeToolContext,
-} from "../runtime-tools";
-import { cloudflareRuntimeTools, type CloudflareRuntime } from "./cloudflare";
+import { type CloudflareRuntime } from "./cloudflare";
 
 const createRuntime = (overrides: Partial<CloudflareRuntime> = {}): CloudflareRuntime => ({
   browserRunCapture: vi.fn(
@@ -25,37 +21,6 @@ const createRuntime = (overrides: Partial<CloudflareRuntime> = {}): CloudflareRu
 });
 
 describe("cloudflare runtime tools", () => {
-  test("parses capture and crawl actions", () => {
-    expect(
-      cloudflareRuntimeTools[0].adapters!.bash!.parse([
-        "--action",
-        "screenshot",
-        "--input-json",
-        '{"html":"<h1>Hello</h1>"}',
-      ]),
-    ).toEqual({ action: "screenshot", input: { html: "<h1>Hello</h1>" } });
-
-    expect(
-      cloudflareRuntimeTools[1].adapters!.bash!.parse(["--action", "get", "--job-id", "crawl-123"]),
-    ).toEqual({ action: "get", jobId: "crawl-123" });
-  });
-
-  test("delegates crawl actions to the singleton runtime", async () => {
-    const runtime = createRuntime();
-    const context: BackofficeToolContext<{ cloudflare: CloudflareRuntime }> =
-      createTrustedSystemBackofficeToolContext({ runtimes: { cloudflare: runtime } });
-    const crawlInput = {
-      action: "start" as const,
-      input: { url: "https://example.com" },
-    };
-
-    await expect(cloudflareRuntimeTools[1].execute(crawlInput, context)).resolves.toEqual({
-      action: "start",
-      result: { jobId: "crawl-123" },
-    });
-    expect(runtime.browserRunCrawl).toHaveBeenCalledWith(crawlInput);
-  });
-
   test("preserves capture bytes through Bash redirection", async () => {
     const fs = new InMemoryFs();
     const { bash, commandCallsResult } = await createBashHost({

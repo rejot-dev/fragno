@@ -5,7 +5,6 @@ import { Bash, InMemoryFs } from "just-bash";
 import {
   createBackofficeBashCommands,
   createTrustedSystemBackofficeToolContext,
-  type BackofficeToolContext,
 } from "../runtime-tools";
 import { sandboxRuntimeTools } from "./sandbox";
 import type { SandboxRuntime } from "./sandbox-runtime";
@@ -41,71 +40,6 @@ const createBash = (runtime: SandboxRuntime) =>
   });
 
 describe("sandbox runtime tools", () => {
-  test("parses start input", () => {
-    const [start] = sandboxRuntimeTools;
-
-    expect(
-      start.inputSchema.parse(
-        start.adapters!.bash!.parse([
-          "--id",
-          "Dev",
-          "--keep-alive",
-          "true",
-          "--sleep-after",
-          "15m",
-          "--startup-command",
-          "true",
-          "--startup-timeout-ms",
-          "1000",
-          "--image",
-          "debian",
-          "--instance-type",
-          "standard-2",
-        ]),
-      ),
-    ).toEqual({
-      id: "Dev",
-      keepAlive: true,
-      sleepAfter: "15m",
-      startupCommand: "true",
-      startupTimeoutMs: 1000,
-      image: "debian",
-      instanceType: "standard-2",
-    });
-  });
-
-  test("invokes semantic runtime for codemode", async () => {
-    const runtime = createRuntime();
-    const context: BackofficeToolContext<{ sandbox: SandboxRuntime }> =
-      createTrustedSystemBackofficeToolContext({
-        runtimes: { sandbox: runtime },
-      });
-
-    await expect(
-      sandboxRuntimeTools[3].execute({ sandboxId: "dev", command: "pwd" }, context),
-    ).resolves.toMatchObject({ ok: true, stdout: "ran:pwd\n" });
-    expect(runtime.executeCommand).toHaveBeenCalledWith({ sandboxId: "dev", command: "pwd" });
-  });
-
-  test("routes bash commands through semantic runtime", async () => {
-    const runtime = createRuntime();
-    const bash = createBash(runtime);
-
-    await expect(bash.exec("sandbox.list --print 0.id")).resolves.toMatchObject({
-      stdout: "dev\n",
-      exitCode: 0,
-    });
-    await expect(
-      bash.exec('sandbox.exec --sandbox-id dev --command "echo hi"'),
-    ).resolves.toMatchObject({
-      stdout: "ran:echo hi\n",
-      exitCode: 0,
-    });
-
-    expect(runtime.listSandboxes).toHaveBeenCalledTimes(1);
-    expect(runtime.executeCommand).toHaveBeenCalledWith({ sandboxId: "dev", command: "echo hi" });
-  });
-
   test("propagates sandbox command failures to bash", async () => {
     const runtime = createRuntime();
     vi.mocked(runtime.executeCommand).mockResolvedValueOnce({

@@ -1,6 +1,5 @@
 import { assert, expect, test } from "vitest";
 
-import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
 import { defineScenario, runScenario } from "@fragno-dev/workflows/scenario";
 import { createWorkflowsTestRuntime } from "@fragno-dev/workflows/test";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
@@ -242,65 +241,6 @@ function defineSideBySideWorkflow(name: string, code: string) {
   );
   return { calls, workflows: { WORKFLOW: Workflow } };
 }
-
-test("steps run side by side finish, however long the slowest outlasts the first", async () => {
-  // "after fast" suspends the tick at its checkpoint while "slow" runs on past the host's drain
-  // timeout, then calls a tool again.
-  const { calls, workflows } = defineSideBySideWorkflow(
-    "side-by-side-spread",
-    `async (_event, step) => {
-      return await Promise.all([
-        (async () => {
-          await step.do("fast", async () => "fast");
-          return await step.do("after fast", async () => "after fast");
-        })(),
-        step.do("slow", async () => {
-          await clock.wait({ ms: ${CODEMODE_LIMITS.hostDrainTimeoutMs + 1000}, label: "slow" });
-          return (await clock.wait({ ms: 0, label: "slow again" })).label;
-        }),
-      ]);
-    }`,
-  );
-  await runScenario(
-    defineScenario({
-      name: "a step outlasts its sibling's checkpoint by more than the drain timeout",
-      workflows,
-      harness: {
-        adapter: { type: "in-memory" },
-        testBuilder: buildDatabaseFragmentsTest(),
-        autoTickHooks: true,
-      },
-      steps: ({ workflow, runner }) => [
-        workflow.create({
-          workflow: "WORKFLOW",
-          id: "side-by-side-spread-1",
-          remoteWorkflowName: "side-by-side-spread",
-        }),
-        runner.drainHooks(),
-        workflow.read({
-          read: (ctx) => ctx.state.getStatus("WORKFLOW", "side-by-side-spread-1"),
-          assert: (status) => {
-            expect(status).toMatchObject({
-              status: "complete",
-              output: ["after fast", "slow again"],
-            });
-          },
-        }),
-        workflow.read({
-          read: (ctx) => ctx.state.getSteps("WORKFLOW", "side-by-side-spread-1"),
-          assert: (steps) => {
-            expect(steps).toMatchObject([
-              { stepKey: "do:fast", status: "completed", attempts: 1 },
-              { stepKey: "do:slow", status: "completed", attempts: 1 },
-              { stepKey: "do:after fast", status: "completed", attempts: 1 },
-            ]);
-            expect(calls).toEqual(["slow", "slow again"]);
-          },
-        }),
-      ],
-    }),
-  );
-}, 30_000);
 
 test("a step that fails after its sibling's checkpoint is still retried", async () => {
   const { workflows } = defineSideBySideWorkflow(

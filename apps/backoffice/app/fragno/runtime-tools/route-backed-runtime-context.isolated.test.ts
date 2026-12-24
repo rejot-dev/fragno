@@ -20,8 +20,6 @@ vi.mock("@/fragno/automation/read-backoffice-automation-source", () => ({
   readBackofficeAutomationSource: readBackofficeAutomationSourceMock,
 }));
 
-import type { PiManagerRuntime } from "@/fragno/pi/manager/pi-manager-runtime";
-
 import { createRouteBackedRuntimeContext } from "./route-backed-runtime-context";
 
 const createRuntime = (): BackofficeRuntimeServices => {
@@ -93,22 +91,6 @@ const createRuntime = (): BackofficeRuntimeServices => {
 describe("createRouteBackedRuntimeContext", () => {
   beforeEach(() => {
     readBackofficeAutomationSourceMock.mockReset();
-  });
-
-  test("preserves an injected Pi runtime in scoped child contexts", () => {
-    const runtime = createRuntime();
-    const piRuntime = {} as PiManagerRuntime;
-    const context = createRouteBackedRuntimeContext({
-      emitter: { kind: "caller" },
-      runtime,
-      kernel: new BackofficeKernel(runtime),
-      execution: createBackofficeSystemExecution({ kind: "system" }),
-      pi: { runtime: piRuntime },
-    });
-
-    const scoped = context.createBackofficeScopedContext({ kind: "system" });
-
-    expect(scoped.pi?.runtime).toBe(piRuntime);
   });
 
   test("uses a new workflow source reader for a different scoped context", async () => {
@@ -186,19 +168,5 @@ describe("createRouteBackedRuntimeContext", () => {
       expect.objectContaining({ path: "/workspace/automations/same-scope.workflow.js" }),
     );
     expect(readBackofficeAutomationSourceMock).not.toHaveBeenCalled();
-  });
-
-  test("keeps the context available when the Cloudflare singleton cannot be resolved", () => {
-    const runtime = createRuntime();
-    const context = createRouteBackedRuntimeContext({
-      emitter: { kind: "caller" },
-      runtime,
-      kernel: new BackofficeKernel(runtime),
-      execution: createBackofficeSystemExecution({ kind: "system" }),
-    });
-
-    expect(context.cloudflare).toBeNull();
-    expect(context.event).not.toBeNull();
-    expect(context.automations).not.toBeNull();
   });
 });

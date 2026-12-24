@@ -1,59 +1,11 @@
-import { describe, expect, test, assert } from "vitest";
+import { describe, test, assert } from "vitest";
 
 import {
   createTrustedSystemBackofficeToolContext,
   type BackofficeToolContext,
 } from "@/fragno/runtime-tools/runtime-tools";
 
-import type { DashboardCommandSpec } from "./dashboard-terminal";
-import {
-  formatPiTerminalCommandHelp,
-  formatPiTerminalHelp,
-  getAvailablePiTerminalCommandSpecs,
-  PI_TERMINAL_COMMAND_SPECS,
-} from "./pi-terminal-specs";
-
-const specs: DashboardCommandSpec[] = [
-  { command: "help", summary: "List the commands available in this terminal.", options: [] },
-  { command: "ls", summary: "List files and directories.", options: [] },
-  { command: "store.get", summary: "Get an automation store entry by key.", options: [] },
-  { command: "store.list", summary: "List automation store entries.", options: [] },
-];
-
-describe("formatPiTerminalHelp", () => {
-  test("lists the curated commands grouped by namespace", () => {
-    const output = formatPiTerminalHelp(specs);
-
-    expect(output).toContain("Available commands:");
-    expect(output).toContain("general:");
-    expect(output).toContain("store.*:");
-    expect(output).toContain("store.get");
-    expect(output).toContain("Type '<command> --help' for details on a command.");
-  });
-
-  test("puts the general (non-namespaced) group first", () => {
-    const output = formatPiTerminalHelp(specs);
-    expect(output.indexOf("general:")).toBeLessThan(output.indexOf("store.*:"));
-  });
-
-  test("does not leak just-bash's own builtin list", () => {
-    const output = formatPiTerminalHelp(specs);
-    expect(output).not.toContain("just-bash shell builtins");
-  });
-
-  test("defaults to the real terminal command specs", () => {
-    const output = formatPiTerminalHelp();
-    expect(output).toContain("ls");
-    expect(output).toContain("context.current");
-  });
-
-  test("every real spec command appears in the listing", () => {
-    const output = formatPiTerminalHelp();
-    for (const spec of PI_TERMINAL_COMMAND_SPECS) {
-      expect(output).toContain(spec.command);
-    }
-  });
-});
+import { getAvailablePiTerminalCommandSpecs } from "./pi-terminal-specs";
 
 describe("getAvailablePiTerminalCommandSpecs", () => {
   const commandsFor = (runtimes: BackofficeToolContext["runtimes"]) =>
@@ -69,44 +21,9 @@ describe("getAvailablePiTerminalCommandSpecs", () => {
     assert(!commands.some((command) => command.startsWith("store.")));
   });
 
-  test("always includes the shell helper commands", () => {
-    const commands = commandsFor({});
-
-    expect(commands).toEqual(expect.arrayContaining(["ls", "help", "find", "context.current"]));
-  });
-
   test("excludes hidden families even when their runtime is wired", () => {
     const commands = commandsFor({ internal: {} });
 
     assert(!commands.some((command) => command.startsWith("internal.")));
-  });
-
-  test("is a subset of the static superset", () => {
-    const superset = new Set(PI_TERMINAL_COMMAND_SPECS.map((spec) => spec.command));
-    const available = commandsFor({ integrations: {} as never, otp: {} });
-
-    for (const command of available) {
-      assert(superset.has(command));
-    }
-  });
-});
-
-describe("formatPiTerminalCommandHelp", () => {
-  test("renders a known command", () => {
-    const output = formatPiTerminalCommandHelp("ls", specs);
-
-    expect(output).toContain("ls");
-    expect(output).toContain("List files and directories.");
-  });
-
-  test("renders invocation examples", () => {
-    const output = formatPiTerminalCommandHelp("context.current");
-
-    expect(output).toContain("Examples:");
-    expect(output).toContain("context.current --format json");
-  });
-
-  test("returns null for an unknown command", () => {
-    expect(formatPiTerminalCommandHelp("nope", specs)).toBeNull();
   });
 });

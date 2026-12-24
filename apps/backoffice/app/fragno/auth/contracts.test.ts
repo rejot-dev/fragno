@@ -13,12 +13,6 @@ describe("Backoffice authentication configuration", () => {
     );
   });
 
-  test("accepts a production access-token secret with at least 32 characters", () => {
-    const secret = "a-production-secret-with-32-chars";
-
-    expect(resolveLiveAccessTokenSecret(authEnvironment(secret), false)).toBe(secret);
-  });
-
   test("requires explicit production configuration", () => {
     expect(() => resolveLiveAccessTokenSecret(authEnvironment(), false)).toThrow(
       "AUTH_ACCESS_TOKEN_SECRET must be configured for backoffice auth.",

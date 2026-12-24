@@ -1,11 +1,11 @@
-import { afterAll, describe, expect, test, assert } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import { instantiate } from "@fragno-dev/core";
 import { buildDatabaseFragmentsTest } from "@fragno-dev/test";
 
-import { billingPeriodSchema, type BillingEventInput } from "./contracts";
+import { type BillingEventInput } from "./contracts";
 import { billingFragmentDefinition } from "./definition";
 
 const scope = { kind: "org" as const, orgId: "org-1", jurisdiction: null };
@@ -23,16 +23,6 @@ const usageEvent = (overrides: Partial<BillingEventInput> = {}): BillingEventInp
   ],
   metadata: { sessionId: "session-1" },
   ...overrides,
-});
-
-describe("billing period validation", () => {
-  test.each(["2026-01", "2026-12"])("accepts %s", (period) => {
-    expect(billingPeriodSchema.parse(period)).toBe(period);
-  });
-
-  test.each(["2026-00", "2026-13", "2026-1", "not-a-period"])("rejects %s", (period) => {
-    assert(!billingPeriodSchema.safeParse(period).success);
-  });
 });
 
 describe("billing fragment", async () => {

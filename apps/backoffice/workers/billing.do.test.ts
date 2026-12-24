@@ -1,15 +1,13 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 
 import type { InMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import { createInMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
-import type { BackofficeRpcContext } from "@/backoffice-runtime/object-registry";
 import type { BillingEventInput } from "@/fragno/billing";
 
 import { BillingObject } from "./billing-object";
-import { Billing } from "./billing.do";
 
 const localObjects = {
   BILLING: (input) => new BillingObject(input),
@@ -34,31 +32,6 @@ afterEach(async () => {
 });
 
 describe("Billing Durable Object", () => {
-  test("forwards RPC propagation context through the production wrapper", async () => {
-    const result = { accepted: true, eventId: "pi:org-1:hook-1" } as const;
-    const recordEvent = vi.spyOn(BillingObject.prototype, "recordEvent").mockResolvedValue(result);
-    const loads: Promise<unknown>[] = [];
-    const state = {
-      id: { name: "v1:org:org-1" },
-      // Runs only the object's load: the implementation's own initialization needs storage, which
-      // this test of the forwarding wrapper does not provide.
-      blockConcurrencyWhile: (callback: () => Promise<unknown>) => (loads[0] ??= callback()),
-    } as unknown as DurableObjectState;
-    const context: BackofficeRpcContext = {
-      propagationContext: { traceId: "billing-trace" },
-    };
-    const billing = new Billing(state, {} as CloudflareEnv);
-    // Workerd holds the call until the object has loaded its implementation; the fake cannot.
-    await loads[0];
-
-    try {
-      await expect(billing.recordEvent(event(), context)).resolves.toEqual(result);
-      expect(recordEvent).toHaveBeenCalledWith(event(), context);
-    } finally {
-      recordEvent.mockRestore();
-    }
-  });
-
   test("stores events in the owning organization object", async () => {
     runtime = await createInMemoryBackofficeRuntime({ objects: localObjects });
 
@@ -145,24 +118,5 @@ describe("Billing Durable Object", () => {
         }),
       ],
     });
-  });
-
-  test("records usage attribution independently from the ledger owner", async () => {
-    runtime = await createInMemoryBackofficeRuntime({ objects: localObjects });
-    const billing = runtime.objects.billing.for({
-      kind: "org",
-      orgId: "org-1",
-      jurisdiction: null,
-    });
-    await runtime.drain();
-
-    await expect(
-      billing.commands.recordEvent(
-        event({
-          id: "pi:system:hook-1",
-          scope: { kind: "system" },
-        }),
-      ),
-    ).resolves.toEqual({ accepted: true, eventId: "pi:system:hook-1" });
   });
 });

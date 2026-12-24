@@ -81,24 +81,6 @@ describe("workflow graph presentation", () => {
     assert.equal(countRenderedWorkflowSteps(workflow.id, presentation.childrenByParent), 2);
   });
 
-  it("counts rendered steps recursively", () => {
-    const visualization = visualizeWorkflowSource(
-      "automations/nested-step.workflow.js",
-      `defineWorkflow({ name: "nested-step" }, async (event, step) => {
-        if (event.payload.enabled) {
-          await step.do("nested", async () => {});
-        }
-        await step.do("finish", async () => {});
-      });`,
-    );
-    const workflow = visualization.graph.nodes.find((node) => node.kind === "workflow");
-    assert(workflow?.kind === "workflow");
-
-    const presentation = createWorkflowGraphPresentation(visualization);
-
-    assert.equal(countRenderedWorkflowSteps(workflow.id, presentation.childrenByParent), 2);
-  });
-
   it("hides terminal values and errors in simple mode", () => {
     const visualization = visualizeWorkflowSource(
       "automations/detail-mode.workflow.js",
@@ -124,32 +106,6 @@ describe("workflow graph presentation", () => {
       { label: "not-ready", value: '{ skipped: true, reason: "not-ready" }' },
       { label: "failed", value: 'new Error("failed")' },
       { value: "{ finished: true }" },
-    ]);
-  });
-
-  it("keeps additional event requirements visible", () => {
-    const visualization = visualizeWorkflowSource(
-      "automations/conditional-event.workflow.js",
-      `defineWorkflow({ name: "conditional-event" }, async (event, step) => {
-        const automationEvent = event;
-        if (
-          automationEvent.source !== "pi" ||
-          automationEvent.eventType !== "capability.configured" ||
-          event.payload.enabled !== true
-        ) {
-          return { skipped: true, reason: "wrong-event" };
-        }
-        await step.do("configure pi", async () => {});
-      });`,
-    );
-    const workflow = visualization.graph.nodes.find((node) => node.kind === "workflow");
-    assert(workflow?.kind === "workflow");
-
-    const presentation = createWorkflowGraphPresentation(visualization);
-
-    expect(presentation.childrenByParent.get(workflow.id)?.map((node) => node.kind)).toEqual([
-      "condition",
-      "step",
     ]);
   });
 

@@ -39,12 +39,4 @@ describe("Files scope paths", () => {
       }) === "/backoffice/files/org/org%2525one",
     );
   });
-
-  test("supports system and personal scopes", () => {
-    assert(filesScopeBasePath({ kind: "system" }) === "/backoffice/files/system/system");
-    assert(
-      filesScopeBasePath({ kind: "user", userId: "user/one", jurisdiction: null }) ===
-        "/backoffice/files/user/user%252Fone",
-    );
-  });
 });

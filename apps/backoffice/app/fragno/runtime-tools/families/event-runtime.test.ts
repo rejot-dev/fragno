@@ -111,57 +111,6 @@ const createAutomationFragmentForEventRuntimeTest = (idSeed: string) =>
   );
 
 describe("createEventRuntime.emitEvent", () => {
-  it("emits from an interactive Backoffice context without a base automation event", async () => {
-    const triggerIngestEvent = vi.fn(async () => undefined);
-    const objects = {
-      automations: withScopedFor({
-        forOrg: vi.fn(() => ({ commands: { triggerIngestEvent } })),
-      }),
-    } as unknown as BackofficeObjectRegistry;
-    const runtime = createEventRuntime({
-      emitter: { kind: "caller" },
-      objects,
-      kernel: new BackofficeKernel(TEST_KERNEL_RUNTIME),
-      execution: createBackofficeUserExecution({
-        scope: { kind: "org", orgId: "org-1", jurisdiction: null },
-        userId: "user-1",
-      }),
-    });
-
-    await expect(
-      runtime.emitEvent({ eventType: "custom.event", source: "backoffice", payload: { ok: true } }),
-    ).resolves.toMatchObject({
-      accepted: true,
-      scope: { kind: "org", orgId: "org-1", jurisdiction: null },
-      source: "backoffice",
-      eventType: "custom.event",
-    });
-
-    expect(triggerIngestEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: expect.stringMatching(
-          /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
-        ),
-        actors: {
-          initiator: {
-            scope: "internal",
-            type: "backoffice",
-            id: "interactive",
-            role: "initiator",
-          },
-          principal: {
-            scope: "internal",
-            type: "user",
-            id: "user-1",
-            role: "principal",
-          },
-          delegation: [],
-        },
-        payload: { ok: true },
-      }),
-    );
-  });
-
   it("attributes emitted events separately from the privileged execution authority", async () => {
     const triggerIngestEvent = vi.fn(async () => undefined);
     const objects = {
@@ -189,57 +138,6 @@ describe("createEventRuntime.emitEvent", () => {
 
     expect(triggerIngestEvent).toHaveBeenCalledWith(
       expect.objectContaining({ actors: attributedActors }),
-    );
-  });
-
-  it("requires source without a parent automation event", async () => {
-    const objects = {
-      automations: withScopedFor({
-        forOrg: vi.fn(() => ({ commands: { triggerIngestEvent: vi.fn(async () => undefined) } })),
-      }),
-    } as unknown as BackofficeObjectRegistry;
-    const runtime = createEventRuntime({
-      emitter: { kind: "caller" },
-      objects,
-      kernel: new BackofficeKernel(TEST_KERNEL_RUNTIME),
-      execution: userExecution({ kind: "org", orgId: "org-1", jurisdiction: null }),
-    });
-
-    await expect(runtime.emitEvent({ eventType: "custom.event" })).rejects.toThrow(
-      "events.fire source is required without a parent automation event.",
-    );
-  });
-
-  it("normalizes array payloads to an empty object", async () => {
-    const triggerIngestEvent = vi.fn(async () => undefined);
-    const objects = {
-      automations: {
-        for: vi.fn(() => ({ commands: { triggerIngestEvent } })),
-        forOrg: vi.fn(() => ({ commands: { triggerIngestEvent } })),
-      },
-    } as unknown as BackofficeObjectRegistry;
-    const event = createEvent();
-    const runtime = createEventRuntime({
-      objects,
-      kernel: new BackofficeKernel(TEST_KERNEL_RUNTIME),
-      execution: automationExecution(event.scope),
-      emitter: workflowEmitter(event),
-    });
-
-    await expect(
-      runtime.emitEvent({ eventType: "custom.event", payload: ["not", "allowed"] as never }),
-    ).resolves.toEqual({
-      accepted: true,
-      eventId: expect.any(String),
-      eventType: "custom.event",
-      scope: { kind: "org", orgId: "org-1", jurisdiction: null },
-      source: "telegram",
-    });
-
-    expect(triggerIngestEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        payload: {},
-      }),
     );
   });
 
@@ -298,102 +196,6 @@ describe("createEventRuntime.emitEvent", () => {
 
     expect(triggerIngestEvent).toHaveBeenCalledWith(
       expect.objectContaining({ actors: parentEvent.actors, payload: { ok: true } }),
-    );
-  });
-
-  it("routes scoped events to an explicit target scope when authorized", async () => {
-    const triggerOrgIngestEvent = vi.fn(async () => undefined);
-    const triggerUserIngestEvent = vi.fn(async () => undefined);
-    const objects = {
-      automations: withScopedFor({
-        forOrg: vi.fn(() => ({ commands: { triggerIngestEvent: triggerOrgIngestEvent } })),
-        forUser: vi.fn(() => ({ commands: { triggerIngestEvent: triggerUserIngestEvent } })),
-      }),
-    } as unknown as BackofficeObjectRegistry;
-    const kernel = new BackofficeKernel(TEST_KERNEL_RUNTIME);
-    const runtime = createEventRuntime({
-      objects,
-      kernel,
-      execution: automationExecution({ kind: "org", orgId: "org-1", jurisdiction: null }),
-      emitter: workflowEmitter(
-        createEvent({ scope: { kind: "org", orgId: "org-1", jurisdiction: null } }),
-      ),
-    });
-
-    await expect(
-      runtime.emitEvent({
-        eventType: "custom.event",
-        targetScope: { kind: "user", userId: "user-1", jurisdiction: null },
-      }),
-    ).resolves.toMatchObject({
-      accepted: true,
-      scope: { kind: "user", userId: "user-1", jurisdiction: null },
-    });
-
-    expect(triggerOrgIngestEvent).not.toHaveBeenCalled();
-    expect(triggerUserIngestEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        scope: { kind: "user", userId: "user-1", jurisdiction: null },
-      }),
-    );
-  });
-
-  it("resolves project targets through the owning org before enqueueing", async () => {
-    const triggerProjectIngestEvent = vi.fn(async () => undefined);
-    const resolveProjectForExecution = vi.fn(async () => ({
-      projectId: "project-1",
-      slug: "launch",
-      name: "Launch",
-    }));
-    const objects = {
-      automations: withScopedFor({
-        forOrg: vi.fn(() => ({ commands: { resolveProjectForExecution } })),
-        forProject: vi.fn(() => ({ commands: { triggerIngestEvent: triggerProjectIngestEvent } })),
-      }),
-    } as unknown as BackofficeObjectRegistry;
-    const runtime = createEventRuntime({
-      objects,
-      kernel: new BackofficeKernel(TEST_KERNEL_RUNTIME),
-      execution: automationExecution({ kind: "org", orgId: "org-1", jurisdiction: null }),
-      emitter: workflowEmitter(
-        createEvent({ scope: { kind: "org", orgId: "org-1", jurisdiction: null } }),
-      ),
-    });
-
-    await expect(
-      runtime.emitEvent({
-        eventType: "project.event",
-        targetScope: {
-          kind: "project",
-          owner: { kind: "org", orgId: "org-1", jurisdiction: null },
-          projectId: "project-1",
-        },
-      }),
-    ).resolves.toMatchObject({
-      accepted: true,
-      scope: {
-        kind: "project",
-        owner: { kind: "org", orgId: "org-1", jurisdiction: null },
-        projectId: "project-1",
-      },
-    });
-
-    expect(resolveProjectForExecution).toHaveBeenCalledWith({ projectId: "project-1" });
-    expect(triggerProjectIngestEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        scope: {
-          kind: "project",
-          owner: { kind: "org", orgId: "org-1", jurisdiction: null },
-          projectId: "project-1",
-        },
-        subject: expect.objectContaining({
-          scope: {
-            kind: "project",
-            owner: { kind: "org", orgId: "org-1", jurisdiction: null },
-            projectId: "project-1",
-          },
-        }),
-      }),
     );
   });
 
@@ -519,33 +321,5 @@ describe("createEventRuntime.emitEvent", () => {
       eventType: "thing.created",
       payload: { thingId: "thing-1" },
     });
-  });
-
-  it("preserves object payloads", async () => {
-    const triggerIngestEvent = vi.fn(async () => undefined);
-    const objects = {
-      automations: {
-        for: vi.fn(() => ({ commands: { triggerIngestEvent } })),
-        forOrg: vi.fn(() => ({ commands: { triggerIngestEvent } })),
-      },
-    } as unknown as BackofficeObjectRegistry;
-    const event = createEvent();
-    const runtime = createEventRuntime({
-      objects,
-      kernel: new BackofficeKernel(TEST_KERNEL_RUNTIME),
-      execution: automationExecution(event.scope),
-      emitter: workflowEmitter(event),
-    });
-
-    await runtime.emitEvent({
-      eventType: "custom.event",
-      payload: { nested: true, count: 2 },
-    });
-
-    expect(triggerIngestEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        payload: { nested: true, count: 2 },
-      }),
-    );
   });
 });

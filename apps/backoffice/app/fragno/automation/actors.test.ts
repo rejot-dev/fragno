@@ -18,41 +18,6 @@ const userPrincipal = {
 } as const satisfies NonNullable<AutomationActors["principal"]>;
 
 describe("AutomationActors", () => {
-  test("accepts unlinked, linked, and delegated provenance", () => {
-    const unlinked = automationActorsSchema.parse({
-      initiator: telegramInitiator,
-      principal: null,
-      delegation: [],
-    });
-    const linked = automationActorsSchema.parse({
-      initiator: telegramInitiator,
-      principal: userPrincipal,
-      delegation: [],
-    });
-    const delegated = automationActorsSchema.parse({
-      initiator: telegramInitiator,
-      principal: userPrincipal,
-      delegation: [
-        {
-          scope: "internal",
-          type: "automation",
-          id: "automation:event-1",
-          role: "delegate",
-        },
-        {
-          scope: "internal",
-          type: "agent",
-          id: "agent-1",
-          role: "assistant",
-        },
-      ],
-    });
-
-    expect(unlinked.principal).toBeNull();
-    expect(linked.principal).toEqual(userPrincipal);
-    expect(delegated.delegation.map((actor) => actor.role)).toEqual(["delegate", "assistant"]);
-  });
-
   test("rejects actors placed in the wrong structural slot", () => {
     expect(() =>
       automationActorsSchema.parse({

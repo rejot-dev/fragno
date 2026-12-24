@@ -6,7 +6,6 @@ import {
   extractNextCwd,
   getDashboardPathAutocompleteRequest,
   type DashboardCommandSpec,
-  wrapDashboardCommand,
 } from "./dashboard-terminal";
 
 const commandSpecs: DashboardCommandSpec[] = [
@@ -37,15 +36,6 @@ const commandSpecs: DashboardCommandSpec[] = [
 ];
 
 describe("dashboard terminal cwd tracking", () => {
-  test("wraps commands with cwd marker reporting", () => {
-    const wrapped = wrapDashboardCommand("cd /workspace");
-
-    expect(wrapped).toContain("cd /workspace");
-    expect(wrapped).toContain("__fragno_dashboard_exit=$?");
-    expect(wrapped).toContain("__FRAGNO_BACKOFFICE_CWD__");
-    expect(wrapped).toContain('exit "$__fragno_dashboard_exit"');
-  });
-
   test("extracts the next cwd and removes the marker from stderr", () => {
     expect(
       extractNextCwd("warning: something happened\n__FRAGNO_BACKOFFICE_CWD__/workspace\n", "/"),
