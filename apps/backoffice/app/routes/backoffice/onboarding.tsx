@@ -2,11 +2,13 @@ import "@leyway/design-system/components.css";
 
 import { AppSetupPage } from "@leyway/design-system/app-preview/app-setup-page";
 import { Button } from "@leyway/design-system/controls/button";
+import { Checkbox } from "@leyway/design-system/controls/checkbox";
 import { Field } from "@leyway/design-system/controls/field";
 import { Input } from "@leyway/design-system/controls/input";
 import { RadioCards } from "@leyway/design-system/controls/radio-cards";
 import { Callout } from "@leyway/design-system/feedback/callout";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
+import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { StandalonePageAccount } from "@leyway/design-system/layout/standalone-page";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -18,6 +20,7 @@ import {
   useRevalidator,
 } from "react-router";
 
+import { answerAnalyticsConsent, useAnalyticsConsent } from "@/analytics-consent";
 import type { PersonalWorkspaceAdministration } from "@/backoffice-runtime/object-registry";
 import { getBackofficeMe } from "@/fragno/auth/auth-server";
 import { reopenWithBackofficeCredential } from "@/fragno/auth/browser-credential.server";
@@ -371,8 +374,20 @@ function QuestionForm({
   actions: ReactNode;
   children: ReactNode;
 }) {
+  // Asked once, on whichever question comes first; Settings, Privacy changes it later.
+  const askAnalytics = useAnalyticsConsent() === "unanswered";
+  const [allowAnalytics, setAllowAnalytics] = useState(false);
   return (
-    <Form method="post" className="flex flex-col">
+    <Form
+      method="post"
+      className="flex flex-col"
+      onSubmit={() => {
+        if (askAnalytics) {
+          // Consent has to be given, so leaving the box unticked declines.
+          answerAnalyticsConsent(allowAnalytics ? "granted" : "denied");
+        }
+      }}
+    >
       <input type="hidden" name="question" value={question} />
       <QuestionHeading title={title} description={description} />
       {/* A question that only offers its actions, such as whether to add another client, has no
@@ -387,8 +402,42 @@ function QuestionForm({
           ) : null}
         </div>
       ) : null}
+      {askAnalytics ? (
+        <AnalyticsConsentCheckbox checked={allowAnalytics} onChange={setAllowAnalytics} />
+      ) : null}
       <div className="mt-space-400 flex flex-wrap justify-end gap-space-100">{actions}</div>
     </Form>
+  );
+}
+
+function AnalyticsConsentCheckbox({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const origins = useAppOrigins();
+  return (
+    <div className="mt-space-300 flex flex-col gap-space-100 border-t border-[var(--bo-border)] pt-space-300">
+      <Checkbox
+        checked={checked}
+        onCheckedChange={onChange}
+        description="Session recordings hide all text and everything you type, and leave images out. You can change this at any time in Settings, under Privacy."
+      >
+        Help improve Leyway with analytics and session recordings
+      </Checkbox>
+      <p className="text-xs text-[var(--bo-muted)]">
+        Details are in our{" "}
+        <a
+          href={`${origins.site}/legal/privacy`}
+          className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
+        >
+          Privacy policy
+        </a>
+        .
+      </p>
+    </div>
   );
 }
 
