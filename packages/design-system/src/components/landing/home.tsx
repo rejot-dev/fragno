@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { LandingCustomerLogos, type LandingCustomerId } from "./customers";
 import { LandingClosing } from "./hero";
 import { LandingHowItWorks } from "./how-it-works";
 import { type LandingIntegration, LandingIntegrations } from "./integrations";
@@ -9,14 +8,12 @@ import { LandingPricing } from "./pricing";
 import { LandingWorkflows } from "./workflows";
 
 /**
- * The homepage after its hero, in reading order: the customers' logos, the integrations, how it
- * works, building workflows, the plans with the agency partner under them, and the point of view it
- * closes on.
+ * The homepage after its hero, in reading order: the integrations, how it works, building
+ * workflows, the plans with the agency partner under them, and the point of view it closes on.
  * The cases, agents-write, partners, audit trail, and tools sections are off the page for now.
  */
 export function LandingHomeSections({
   preview,
-  customerLogos,
   integrations,
   velocityMark,
 }: {
@@ -25,8 +22,6 @@ export function LandingHomeSections({
    * the white band below starts.
    */
   preview: ReactNode;
-  /** The logos of the businesses running on Leyway, by URL, for the row under the preview. */
-  customerLogos: Record<LandingCustomerId, string>;
   /** Every integration Leyway supports, best-known first, for the integrations band. */
   integrations: readonly LandingIntegration[];
   /** The agency partner's wordmark, for the agency partner's block under the plans. */
@@ -35,7 +30,7 @@ export function LandingHomeSections({
   return (
     <>
       {/* One white band under a faint dot grid from the hero's lower edge to below the integrations:
-          the preview, the businesses already running on Leyway, and the integrations it supports.
+          the preview and the integrations Leyway supports.
           The preview's negative margin carries the band up into the hero, but the band is not
           positioned, so the hero, which is, paints over it and the white starts at the hero's edge.
           Keep it unpositioned. */}
@@ -44,11 +39,6 @@ export function LandingHomeSections({
           than a masked overlay, which would need the band positioned. */}
       <div className="bg-(--bo-panel) [background-image:radial-gradient(ellipse_closest-side_at_50%_50%,transparent_55%,var(--bo-panel)_100%),radial-gradient(color-mix(in_srgb,var(--bo-fg)_9%,transparent)_1px,transparent_1px)] [background-size:100%_100%,16px_16px]">
         {preview}
-        {/* With room above and below, so the row reads apart from the preview and the
-            integrations. */}
-        <div className="pt-space-800">
-          <LandingCustomerLogos customerLogos={customerLogos} />
-        </div>
         <LandingIntegrations integrations={integrations} />
       </div>
       {/* Then what Leyway offers, as cards, a section below the integrations. */}

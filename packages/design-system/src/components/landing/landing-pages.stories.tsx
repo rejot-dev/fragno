@@ -12,8 +12,7 @@ import { LandingTools } from "./tools";
 
 export default { title: "Landing/Pages", parameters: { frame: "page" } };
 
-// The real logos belong to their businesses and live with the app, so stories show a neutral
-// wordmark in their place; the section turns it white like a real logo.
+// The real certification marks live with the app, so stories show a neutral wordmark in their place.
 function placeholderLogo(name: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40"><text x="0" y="28" font-family="sans-serif" font-size="24" font-weight="700">${name}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -29,14 +28,6 @@ const VELOCITY_MARK = (
   </span>
 );
 
-const CUSTOMER_LOGOS = {
-  "dpc-bouw": placeholderLogo("Customer"),
-  "x-road": placeholderLogo("Customer"),
-  "momentum-club": placeholderLogo("Customer"),
-  moyai: placeholderLogo("Customer"),
-  smaac: placeholderLogo("Customer"),
-};
-
 /** The homepage as Backoffice renders it, between its header and footer. */
 export function Home() {
   return (
@@ -44,7 +35,6 @@ export function Home() {
       <LandingHero />
       <LandingHomeSections
         preview={null}
-        customerLogos={CUSTOMER_LOGOS}
         integrations={STORY_INTEGRATIONS}
         velocityMark={VELOCITY_MARK}
       />

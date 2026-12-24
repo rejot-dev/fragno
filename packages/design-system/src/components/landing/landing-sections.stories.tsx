@@ -7,7 +7,6 @@ import { LandingAuditTrail } from "./audit-trail";
 import { LandingBookACall } from "./book-a-call";
 import { LandingCase, LandingCases } from "./cases";
 import { LandingComputers } from "./computers";
-import { LandingCustomerLogos } from "./customers";
 import { LandingGenerativeUi } from "./generative-ui";
 import { LandingClosing, LandingHero } from "./hero";
 import { LandingHeroPhoto } from "./hero-photo";
@@ -23,13 +22,6 @@ import { LandingWorkspaces } from "./workspaces";
 
 export default { title: "Landing/Sections" };
 
-// The real logos belong to their businesses and live with the app, so stories show a neutral
-// wordmark in their place; the section turns it white like a real logo.
-function placeholderLogo(name: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40"><text x="0" y="28" font-family="sans-serif" font-size="24" font-weight="700">${name}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-
 // Velocity's wordmark is theirs and lives with the app; stories show a neutral one in its place.
 const VELOCITY_MARK = (
   <span
@@ -39,14 +31,6 @@ const VELOCITY_MARK = (
     Partner
   </span>
 );
-
-const CUSTOMER_LOGOS = {
-  "dpc-bouw": placeholderLogo("Customer"),
-  "x-road": placeholderLogo("Customer"),
-  "momentum-club": placeholderLogo("Customer"),
-  moyai: placeholderLogo("Customer"),
-  smaac: placeholderLogo("Customer"),
-};
 
 function Column({ children }: { children: ReactNode }) {
   return <LandingPageColumn>{children}</LandingPageColumn>;
@@ -216,10 +200,6 @@ export function GenerativeUi() {
 
 export function Integrations() {
   return <LandingIntegrations integrations={STORY_INTEGRATIONS} />;
-}
-
-export function CustomerLogos() {
-  return <LandingCustomerLogos customerLogos={CUSTOMER_LOGOS} />;
 }
 
 export function Pricing() {

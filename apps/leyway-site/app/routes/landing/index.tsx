@@ -27,22 +27,7 @@ import { HeroPeel } from "./hero-peel";
 import { LANDING_INTEGRATIONS } from "./integrations";
 import { LandingFontPicker } from "./landing-font-picker";
 import { LandingGridOverlay } from "./landing-grid-overlay";
-import dpcBouwUrl from "./logos/customers/dpc-bouw.webp?url";
-import momentumClubUrl from "./logos/customers/momentum-club.webp?url";
-import moyaiUrl from "./logos/customers/moyai.svg?url";
-import smaacUrl from "./logos/customers/smaac.svg?url";
-import xRoadUrl from "./logos/customers/x-road.webp?url";
 import { VelocityLogo } from "./velocity-logo";
-
-// The logos of the businesses running on Leyway are theirs, so they live with the app rather than in
-// the published design system.
-const CUSTOMER_LOGOS = {
-  "dpc-bouw": dpcBouwUrl,
-  "x-road": xRoadUrl,
-  "momentum-club": momentumClubUrl,
-  moyai: moyaiUrl,
-  smaac: smaacUrl,
-};
 
 // Preloaded like the brand font in root.tsx, so the headings paint in Outfit from the start.
 export function links() {
@@ -309,7 +294,6 @@ export default function LandingPage({ loaderData }: Route.ComponentProps) {
               </div>
             </>
           }
-          customerLogos={CUSTOMER_LOGOS}
           integrations={LANDING_INTEGRATIONS}
           velocityMark={<VelocityLogo />}
         />
