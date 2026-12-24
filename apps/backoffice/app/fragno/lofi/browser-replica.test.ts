@@ -45,6 +45,8 @@ function newBackend() {
 }
 
 beforeEach(() => {
+  // The tab's replicas watch the page's window for the back/forward cache; Node has no window.
+  vi.stubGlobal("window", new EventTarget());
   started = [];
   vi.useFakeTimers();
 });
