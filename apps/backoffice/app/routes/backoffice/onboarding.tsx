@@ -180,8 +180,7 @@ export async function action(args: Route.ActionArgs) {
     return data({ error: read.error }, { status: 400 });
   }
   if (me.user.analyticsConsent === null) {
-    // Every question asks while the person has not chosen. Consent has to be given, so a box left
-    // unticked declines.
+    // Every question asks while the person has not chosen; the box sends nothing once unticked.
     await args.context
       .get(BackofficeWorkerContext)
       .runtime.objects.auth.singleton()
@@ -414,25 +413,27 @@ function QuestionForm({
 function AnalyticsConsentCheckbox() {
   const origins = useAppOrigins();
   return (
-    <div className="mt-space-300 flex flex-col gap-space-100 border-t border-[var(--bo-border)] pt-space-300">
+    <div className="mt-space-300 border-t border-[var(--bo-border)] pt-space-300">
       <Checkbox
         name="analyticsConsent"
         value="granted"
-        defaultChecked={false}
-        description="Session recordings hide all text and everything you type, and leave images out. Saved to your account; change it at any time in Settings, under Privacy."
+        defaultChecked
+        description={
+          <>
+            Session recordings hide all text and everything you type, and leave images out. Saved to
+            your account; change it at any time in Settings, under Privacy. Details are in our{" "}
+            <a
+              href={`${origins.site}/legal/privacy`}
+              className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
+            >
+              Privacy policy
+            </a>
+            .
+          </>
+        }
       >
         Help improve Leyway with analytics and session recordings
       </Checkbox>
-      <p className="text-xs text-[var(--bo-muted)]">
-        Details are in our{" "}
-        <a
-          href={`${origins.site}/legal/privacy`}
-          className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
-        >
-          Privacy policy
-        </a>
-        .
-      </p>
     </div>
   );
 }

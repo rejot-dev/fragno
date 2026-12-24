@@ -29,7 +29,7 @@ export function Checkbox({
   className?: string;
   defaultChecked?: boolean;
   density?: FieldDensity;
-  description?: string;
+  description?: ReactNode;
   disabled?: boolean;
   name?: string;
   required?: boolean;
