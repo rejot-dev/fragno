@@ -354,7 +354,7 @@ function BackofficeShellFrame({
         },
         write: () => {
           showAgent();
-          setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text: null }));
+          setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text: null, highlight: true }));
         },
       },
     [assistant, showAgent],
@@ -371,7 +371,7 @@ function BackofficeShellFrame({
         pageLabel: scope.label,
         request,
       });
-      setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text }));
+      setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text, highlight: true }));
     },
     [assistant, showAgent],
   );
@@ -502,6 +502,11 @@ function BackofficeShellFrame({
     key: "i",
     modifiers: { primary: true },
     handler() {
+      // Opened from the keyboard to write: the composer takes focus, without the highlight that
+      // calls a reader who clicked elsewhere.
+      if (!agentDrawerOpen) {
+        setAgentDraft((current) => ({ id: (current?.id ?? 0) + 1, text: null, highlight: false }));
+      }
       changeAgentDrawerOpen(!agentDrawerOpen);
     },
   });

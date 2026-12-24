@@ -30,7 +30,7 @@ export function AgentDetailHeader({
     // The divider spans the page; the content keeps to the page's column, padded as a page's body.
     <header className="flex-none border-b border-[color:var(--bo-border)]">
       <div
-        className={`${backofficePageColumnClassName} flex items-center gap-space-150 px-space-150 py-space-200 sm:px-space-200`}
+        className={`${backofficePageColumnClassName} flex items-center gap-space-150 px-pane py-space-200`}
       >
         {mark}
         <div className="min-w-0 flex-1">

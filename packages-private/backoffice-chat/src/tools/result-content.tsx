@@ -30,7 +30,7 @@ export function ResultContent({
           />
         }
       >
-        <div className="space-y-space-100">
+        <div className="space-y-space-150">
           <BackofficeUiRenderer ui={parsedValue.value.$ui} />
           <RawValueDisclosure value={value} />
         </div>

@@ -70,10 +70,7 @@ export function LargeFilesView({
     <div className="space-y-space-200">
       <header className="flex flex-wrap items-end justify-between gap-space-150">
         <div className="min-w-0 flex-1 basis-80">
-          <p className="text-xs font-medium text-[var(--bo-muted)]">Object storage</p>
-          <h2 className="mt-space-050 text-xl font-semibold tracking-tight text-[var(--bo-fg)]">
-            Large files
-          </h2>
+          <h2 className="text-xl font-semibold tracking-tight text-[var(--bo-fg)]">Large files</h2>
           <p className="mt-space-050 max-w-2xl text-sm text-pretty text-[var(--bo-muted)]">
             Recordings, archives, and datasets of up to {formatBytes(maxFileBytes)} each. Uploads
             and downloads go straight between your browser and storage.

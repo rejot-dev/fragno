@@ -1,5 +1,8 @@
 import type { BackofficeUserContextScope } from "@leyway/api/v0/shared/scope";
-import { highlightChatComposer } from "@leyway/design-system/agents/chat-composer";
+import {
+  focusChatComposer,
+  highlightChatComposer,
+} from "@leyway/design-system/agents/chat-composer";
 import { ClientOnly } from "@leyway/design-system/client-only";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { SideDrawer } from "@leyway/design-system/overlays/side-drawer";
@@ -175,8 +178,13 @@ export function AgentDrawer({
                           // The composer that filled it is on screen, and holds the text from the
                           // next frame on.
                           requestAnimationFrame(() => {
-                            if (conversationRef.current !== null) {
+                            if (conversationRef.current === null) {
+                              return;
+                            }
+                            if (draft.highlight) {
                               highlightChatComposer(conversationRef.current);
+                            } else {
+                              focusChatComposer(conversationRef.current);
                             }
                           });
                         },

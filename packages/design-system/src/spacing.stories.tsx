@@ -26,6 +26,7 @@ const LAYOUT = [
   { name: "stack", use: "Between a heading and the text under it." },
   { name: "cards", use: "Between the cards or columns of a section's grid." },
   { name: "card", use: "Inside a card, from its edge to its content." },
+  { name: "pane", use: "An app page's padding, which its tab header's row shares." },
 ] as const;
 
 export function Scale() {

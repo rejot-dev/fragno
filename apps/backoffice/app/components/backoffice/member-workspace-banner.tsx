@@ -46,7 +46,7 @@ export function MemberWorkspaceBanner({
     <aside role="status" data-tone="waiting" className="bo-status-tone bo-status-surface border-b">
       {/* Shares the page column, so the note starts where the page's tabs do. */}
       <div
-        className={`${backofficePageColumnClassName} flex flex-wrap items-center gap-x-space-150 gap-y-space-050 px-space-150 py-space-100 text-xs leading-5 sm:px-space-200`}
+        className={`${backofficePageColumnClassName} flex flex-wrap items-center gap-x-space-150 gap-y-space-050 px-pane py-space-100 text-xs leading-5`}
       >
         <p className="min-w-0 flex-1 text-[var(--bo-fg)]">
           <span className="font-semibold">

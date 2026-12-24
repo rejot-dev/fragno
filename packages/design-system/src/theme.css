@@ -153,6 +153,8 @@
      stack: between a heading and the text under it.
      cards: between the cards or columns of a section's grid.
      card: inside a card, from its edge to its content.
+     pane: an app page's padding around its content, which its tab header's row shares, so the
+       tabs line up with the content on both sides.
    No token may be named for a display value, such as block, grid, or flex: Tailwind's inline-size
    utility would then turn inline-block, inline-grid, or inline-flex into a width as well. */
   --spacing-page: var(--spacing-space-300);
@@ -161,6 +163,7 @@
   --spacing-stack: var(--spacing-space-300);
   --spacing-cards: var(--spacing-space-200);
   --spacing-card: var(--spacing-space-300);
+  --spacing-pane: var(--spacing-space-200);
 }
 
 /* The layout tokens grow with the screen at Tailwind's sm and lg breakpoints. Unlayered, so they
@@ -172,6 +175,7 @@
     --spacing-heading: var(--spacing-space-600);
     --spacing-cards: var(--spacing-space-300);
     --spacing-card: var(--spacing-space-400);
+    --spacing-pane: var(--spacing-space-300);
   }
 }
 @media (min-width: 64rem) {

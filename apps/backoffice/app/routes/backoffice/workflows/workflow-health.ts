@@ -9,12 +9,17 @@ import { AUTOMATION_SCHEDULE_SOURCE } from "@/fragno/automation/route-triggers";
 import { describeScheduleCadence } from "../dashboard/overview";
 import type { readWorkflowList, readWorkflowScriptRuns } from "./workflows-replica";
 
+/** How a saved workflow starts: on a schedule, on events, or only when someone runs it. */
+export type WorkflowStart = "schedule" | "event" | "request";
+
 /** A saved workflow, by its script, with how its runs have been doing. */
 export type WorkflowListEntry = {
   scriptPath: string;
   name: string;
   /** What starts it, in words, one for each route that does. */
   startedBy: string[];
+  /** How it starts, to group it by: a schedule wins over events, as what runs it most plainly. */
+  starts: WorkflowStart;
   runCount: number;
   erroredCount: number;
   latestRun: { status: WorkflowInstanceStatus; at: Date } | null;
@@ -29,6 +34,7 @@ export function projectWorkflowList({
   routes,
 }: ReturnType<typeof readWorkflowList>): WorkflowListEntry[] {
   const startedBy = new Map<string, string[]>();
+  const scheduled = new Set<string>();
   for (const route of routes) {
     if (!route.enabled || route.action.kind !== "start_workflow") {
       continue;
@@ -38,6 +44,9 @@ export function projectWorkflowList({
         ? describeScheduleCadence(route.trigger.cadence)
         : `${route.trigger.source} · ${route.trigger.eventType}`;
     const path = route.action.workflowScriptPath;
+    if (route.trigger.kind === "schedule") {
+      scheduled.add(path);
+    }
     startedBy.set(path, [...(startedBy.get(path) ?? []), words]);
   }
 
@@ -48,6 +57,7 @@ export function projectWorkflowList({
         scriptPath: script.scriptPath,
         name: script.remoteWorkflowName ?? scriptName(script.scriptPath),
         startedBy: startedBy.get(script.scriptPath) ?? [],
+        starts: workflowStart(script.scriptPath, startedBy, scheduled),
         runCount: script.runCount,
         erroredCount: script.erroredCount,
         // The workflow schema stores status as a string; the runner persists only its own states.
@@ -61,6 +71,7 @@ export function projectWorkflowList({
         scriptPath,
         name: scriptName(scriptPath),
         startedBy: words,
+        starts: workflowStart(scriptPath, startedBy, scheduled),
         runCount: 0,
         erroredCount: 0,
         latestRun: null,
@@ -73,8 +84,19 @@ export function projectWorkflowList({
   );
 }
 
-/** A script's file name without its folders and `.workflow.js`, for a script that never ran. */
-function scriptName(scriptPath: string): string {
+function workflowStart(
+  scriptPath: string,
+  startedBy: ReadonlyMap<string, readonly string[]>,
+  scheduled: ReadonlySet<string>,
+): WorkflowStart {
+  return scheduled.has(scriptPath) ? "schedule" : startedBy.has(scriptPath) ? "event" : "request";
+}
+
+/**
+ * A script's file name without its folders and `.workflow.js`: the name of a script that never ran,
+ * and of any before its runs are read.
+ */
+export function scriptName(scriptPath: string): string {
   return scriptPath.slice(scriptPath.lastIndexOf("/") + 1).replace(/\.workflow\.js$/, "");
 }
 

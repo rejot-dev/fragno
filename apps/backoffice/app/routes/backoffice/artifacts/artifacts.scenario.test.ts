@@ -91,7 +91,7 @@ function writeFiles(files: Record<string, string>): string {
 }`;
 }
 
-test("Artifacts lists the workspace's pages, workflows, and sites as they are served", async () => {
+test("Artifacts lists the workspace's pages and sites as they are served", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario<Vars>({
       objects: allLocalObjects,
@@ -133,19 +133,16 @@ test("Artifacts lists the workspace's pages, workflows, and sites as they are se
         then.assert(
           "the browser's replica lists them, and the server says what sites serve",
           async (ctx) => {
-            const { pages, sites, workflows } = await listArtifacts(ctx);
+            const { pages, sites } = await listArtifacts(ctx);
             const paths = (artifacts: readonly { path: string }[]) =>
               artifacts.map(({ path }) => path);
             assert.deepEqual(paths(pages), ["/workspace/reports/operations.page.js"]);
-            assert.deepEqual(paths(workflows), [
-              "/workspace/automations/file-invoices.workflow.js",
-            ]);
             assert.deepEqual(paths(sites), [
               "/workspace/drafts/idea.site",
               "/workspace/notes.site",
               "/workspace/tools/form.site",
             ]);
-            for (const { editedAt } of [...pages, ...workflows, ...sites]) {
+            for (const { editedAt } of [...pages, ...sites]) {
               assert.isAbove(editedAt, 0);
             }
 

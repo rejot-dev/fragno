@@ -1,10 +1,11 @@
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
-import { isRouteErrorResponse, Outlet } from "react-router";
+import { Outlet } from "react-router";
 
 import { backofficeRouteScopeFromResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { RouteErrorPage } from "@/components/backoffice/route-error-page";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
+import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import { resourcesTabs } from "../resources-tabs";
 import { getRouteErrorMessage } from "../route-errors";
@@ -12,7 +13,11 @@ import type { Route } from "./+types/scope-layout";
 import type { ComputersLayoutContext } from "./layout-context";
 
 export async function loader({ context }: Route.LoaderArgs) {
-  return { selectedScope: requireScopeSelection(context) };
+  return {
+    selectedScope: requireScopeSelection(context),
+    // Resources' tabs include Large files where the deployment stores them.
+    hasLargeFiles: context.get(BackofficeWorkerContext).runtime.config.bindings.blobs,
+  };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -20,30 +25,12 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const statusCode = isRouteErrorResponse(error) ? error.status : 500;
-  const statusText = isRouteErrorResponse(error) ? error.statusText || "Error" : "Error";
-
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Computers", to: "/backoffice/computers" },
-          { label: "Error" },
-        ]}
-        eyebrow="Computers"
-        title="Computers unavailable"
-        description="The requested scope could not be opened."
-      />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-xs text-[var(--bo-muted)]">
-          {statusCode} · {statusText}
-        </p>
-        <p className="mt-space-100 text-[var(--bo-fg)]">
-          {getRouteErrorMessage(error, "An unexpected error occurred.")}
-        </p>
-      </div>
-    </div>
+    <RouteErrorPage
+      title="Computers unavailable"
+      description={getRouteErrorMessage(error, "This scope's computers could not be opened.")}
+      error={error}
+    />
   );
 }
 
@@ -56,7 +43,7 @@ export default function BackofficeComputersScopeLayout({ loaderData }: Route.Com
       <h1 className="sr-only">Computers for {selectedScope.label}</h1>
       <BackofficeTabHeader
         trail={[]}
-        items={resourcesTabs(selectedScope, "computers")}
+        items={resourcesTabs(selectedScope, "computers", loaderData.hasLargeFiles)}
         ariaLabel="Resources"
         trailing={null}
         options={null}

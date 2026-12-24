@@ -1,18 +1,35 @@
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
+import { ButtonLink } from "@leyway/design-system/controls/button";
+import { ErrorPage } from "@leyway/design-system/feedback/error-page";
+import { Icon } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
+
+import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 
 export default function BackofficeNotFound() {
   return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[{ label: "Leyway", to: "/backoffice" }, { label: "Not found" }]}
-        eyebrow="Leyway"
-        title="Page not found"
-        description="This backoffice route does not exist."
+    <>
+      <BackofficeTabHeader
+        trail={[]}
+        items={[{ id: "not-found", label: "Not found", icon: null, siblings: null }]}
+        ariaLabel="Breadcrumb"
+        trailing={null}
+        options={null}
       />
-
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        Double-check the URL or use the backoffice navigation to find the page you need.
+      <div className={backofficePageBodyClassName}>
+        <ErrorPage
+          tone="missing"
+          code="404"
+          title="Page not found"
+          description="This page does not exist, or it moved. Check the address, or start again from the dashboard."
+          actions={
+            <ButtonLink to="/backoffice" variant="secondary">
+              <Icon name="grid" className="size-4" />
+              Go to the dashboard
+            </ButtonLink>
+          }
+          details={null}
+        />
       </div>
-    </div>
+    </>
   );
 }
