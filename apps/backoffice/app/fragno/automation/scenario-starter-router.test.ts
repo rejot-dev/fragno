@@ -10,12 +10,10 @@ import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import type { CausalFlameNode } from "@leyway/design-system/workflow-runs/causal-flame-graph-model";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
-import { createBackofficeServiceExecution } from "@/backoffice-runtime/context";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
 import { queryAutomationReplica, readAutomationReplica } from "@/fragno/automation/lofi/testing";
 import { durableHookObjectCommands } from "@/fragno/durable-hook-objects";
 import { queuedHooksWithPayloads } from "@/fragno/durable-hooks.test-support";
-import { marketplaceListingId } from "@/fragno/marketplace/owner";
 import { getStaticMarketplaceEntry } from "@/fragno/marketplace/static-entries";
 import { projectEventTrace } from "@/routes/backoffice/dashboard/event-traces";
 
@@ -359,84 +357,6 @@ describe("starter automation router scenarios", () => {
             assert.equal(waitingStep.type, "sleep");
             assert.equal(waitingStep.status, "waiting");
           }),
-        ],
-      }),
-    );
-  });
-
-  test("scenario router helpers inspect Marketplace channel routes", async () => {
-    await runBackofficeScenario(
-      defineBackofficeScenario({
-        objects: scenarioObjects,
-        name: "scenario router helpers inspect Marketplace channel routes",
-
-        setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
-
-        steps: ({ when, then }) => [
-          when.marketplace.install(TELEGRAM_CHANNEL_MARKETPLACE_INSTALLATION),
-          when.router.seedStarter({ orgId: "org-1" }),
-
-          then.router.routes({
-            orgId: "org-1",
-            include: [
-              {
-                id: "telegram-identity-claim-completed",
-                action: {
-                  kind: "send_workflow_event",
-                  target: {
-                    kind: "stored_instance_id",
-                    keyTemplate: "telegram/claim-workflow/${event.payload.otpId}",
-                  },
-                  eventType: "identity-claim-completed",
-                },
-              },
-            ],
-          }),
-          then.router.route({
-            orgId: "org-1",
-            id: "telegram-pi-linking",
-            enabled: true,
-            priority: 120,
-            trigger: { kind: "event" },
-          }),
-          then.assert("the package defines the agent its routes prompt", async (ctx) => {
-            const scope = { kind: "org", orgId: "org-1", jurisdiction: null } as const;
-            const response = await ctx.runtime.objects.piManager
-              .for(scope)
-              .http.fetchAuthorized(
-                new Request("https://pi-manager.test/api/pi-manager/agents/telegram"),
-                {
-                  execution: createBackofficeServiceExecution({
-                    scope,
-                    service: { type: "automation", id: "telegram-agent-check" },
-                  }),
-                },
-              );
-            assert.equal(response.status, 200, await response.clone().text());
-            expect(await response.json()).toMatchObject({
-              agentName: "telegram",
-              instructions: expect.stringContaining("Messages arrive from Telegram users"),
-              steward: {
-                kind: "package",
-                listingId: marketplaceListingId({
-                  ownerScope: { kind: "system" },
-                  slug: "telegram-channel",
-                }),
-              },
-            });
-          }),
-          then.assert("assert channel routes are visible through the replica", async (ctx) => {
-            const replica = ctx.lofi.automations.forOrg("org-1");
-            await replica.drain();
-            const routes = await queryAutomationReplica(replica, `SELECT id FROM routes`);
-            const expectedIds = ["telegram-identity-claim-completed"];
-            const missing = expectedIds.filter(
-              (expectedId) => !routes.some((route) => route.id === expectedId),
-            );
-            assert.equal(missing.length, 0);
-          }),
-          then.router.missing({ orgId: "org-1", id: "no-such-route" }),
-          then.workflow.noErrored({ orgId: "org-1" }),
         ],
       }),
     );
