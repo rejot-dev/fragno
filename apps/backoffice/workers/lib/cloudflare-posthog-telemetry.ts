@@ -103,16 +103,19 @@ function sendSignal(
       if (outcome.status !== "failed") {
         return;
       }
-      client.captureException(outcome.error, distinctId, {
-        ...envelope,
-        hook_namespace: attempt.namespace,
-        hook_name: attempt.hookName,
-        hook_id: attempt.hookId.toString(),
-        hook_correlation_id: attempt.idempotencyKey,
-        attempt: attempt.attempt,
-        max_attempts: attempt.maxAttempts,
-        // Without source maps, PostHog groups by message, which carries per-hook ids.
-        $exception_fingerprint: `durable-hook:${attempt.namespace}:${attempt.hookName}:${errorName(outcome.error)}`,
+      client.captureException(outcome.error, {
+        distinctId,
+        properties: {
+          ...envelope,
+          hook_namespace: attempt.namespace,
+          hook_name: attempt.hookName,
+          hook_id: attempt.hookId.toString(),
+          hook_correlation_id: attempt.idempotencyKey,
+          attempt: attempt.attempt,
+          max_attempts: attempt.maxAttempts,
+          // Without source maps, PostHog groups by message, which carries per-hook ids.
+          $exception_fingerprint: `durable-hook:${attempt.namespace}:${attempt.hookName}:${errorName(outcome.error)}`,
+        },
       });
       return;
     }
@@ -143,10 +146,13 @@ function sendSignal(
       client.metrics.count("object.host_errors", 1, {
         attributes: { ...series, stage: signal.stage },
       });
-      client.captureException(signal.error, distinctId, {
-        ...envelope,
-        host_error_stage: signal.stage,
-        $exception_fingerprint: `host-error:${object.object}:${signal.stage}:${errorName(signal.error)}`,
+      client.captureException(signal.error, {
+        distinctId,
+        properties: {
+          ...envelope,
+          host_error_stage: signal.stage,
+          $exception_fingerprint: `host-error:${object.object}:${signal.stage}:${errorName(signal.error)}`,
+        },
       });
       return;
     case "workflow-finished": {
