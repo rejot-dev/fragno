@@ -84,6 +84,7 @@ import {
   createScenarioReplicaDatabase,
   type ScenarioReplicaDatabase,
 } from "@/fragno/lofi/scenario-replica-database";
+import { captureBundledMarketplaceRelease } from "@/fragno/marketplace/bundled-release";
 import type { MarketplaceStaticEntry } from "@/fragno/marketplace/contracts";
 import { marketplaceListingId } from "@/fragno/marketplace/owner";
 import {
@@ -1092,6 +1093,31 @@ const createPreset = (
     ]),
   ),
 });
+
+/**
+ * Publishes only the bundled releases a scenario installs, in the order given. Publishing them all
+ * takes seconds. Drain afterwards.
+ */
+export async function publishBundledMarketplaceReleases(
+  ctx: Pick<BackofficeScenarioContext, "runtime">,
+  releases: readonly { slug: string; version: string }[],
+) {
+  for (const { slug, version } of releases) {
+    const entry = getStaticMarketplaceEntry({ slug, version });
+    if (!entry) {
+      throw new Error(`Scenario could not find bundled Marketplace entry '${slug}@${version}'.`);
+    }
+    await ctx.runtime.objects.marketplace.singleton().commands.publishRelease(
+      {
+        release: await captureBundledMarketplaceRelease(entry),
+        dryRun: false,
+        skipAuthorCheck: false,
+        skipVersionCheck: true,
+      },
+      { execution: createBackofficeSystemExecution({ kind: "system" }), propagationContext: null },
+    );
+  }
+}
 
 /** The permissions a bundled release declares, which installing it must approve. */
 export function bundledMarketplacePermissions({
@@ -3200,9 +3226,7 @@ const buildStepBuilders = <
               jurisdiction: null,
             });
 
-            await ctx.runtime.objects.automations
-              .singleton()
-              .commands.requestStaticMarketplacePublications();
+            await publishBundledMarketplaceReleases(ctx, [entry]);
             await ctx.drain();
 
             const requested = await automations.commands.requestMarketplaceIngestion(

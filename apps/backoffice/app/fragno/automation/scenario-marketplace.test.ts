@@ -60,6 +60,7 @@ import { createAutomationsRouteCaller, createWorkflowsRouteCaller } from "./rout
 import {
   bundledMarketplacePermissions,
   defineBackofficeScenario,
+  publishBundledMarketplaceReleases,
   runBackofficeScenario,
   type BackofficeScenarioContext,
 } from "./scenario";
@@ -484,9 +485,10 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ when, then, runner }) => [
           then.assert("publish the built-in Marketplace channels", async (ctx) => {
-            await ctx.runtime.objects.automations
-              .singleton()
-              .commands.requestStaticMarketplacePublications();
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-channel", version: "3.1.0" },
+              { slug: "github-channel", version: "1.2.0" },
+            ]);
           }),
           runner.drain(),
           then.assert("request both channel installations", async (ctx) => {
@@ -668,9 +670,9 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
           }),
           runner.drain(),
           then.assert("publish the built-in Marketplace channels", async (ctx) => {
-            await ctx.runtime.objects.automations
-              .singleton()
-              .commands.requestStaticMarketplacePublications();
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-channel", version: "3.1.0" },
+            ]);
           }),
           runner.drain(),
           then.assert("request project and personal installations", async (ctx) => {
@@ -767,13 +769,13 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
 
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
 
-        steps: ({ when, then, runner }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish the bundled marketplace package",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+        steps: ({ then, runner }) => [
+          then.assert("publish the bundled marketplace package", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "2.1.0" },
+            ]);
           }),
+          runner.drain(),
 
           then.assert("organization and project ingestions are requested", async (ctx) => {
             const automations = ctx.runtime.objects.automations.for({
@@ -959,9 +961,9 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         ],
         steps: ({ then, runner }) => [
           then.assert("publish the Marketplace package", async (ctx) => {
-            await ctx.runtime.objects.automations
-              .singleton()
-              .commands.requestStaticMarketplacePublications();
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-channel", version: "3.1.0" },
+            ]);
           }),
           runner.drain(),
           then.assert("the agent may not install it; the owner may", async (ctx) => {
@@ -1008,9 +1010,9 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
             setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
             steps: ({ then, runner }) => [
               then.assert("publish the Marketplace package", async (ctx) => {
-                await ctx.runtime.objects.automations
-                  .singleton()
-                  .commands.requestStaticMarketplacePublications();
+                await publishBundledMarketplaceReleases(ctx, [
+                  { slug: "telegram-test-command", version: "2.1.0" },
+                ]);
               }),
               runner.drain(),
               then.assert("request Marketplace ingestion", async (ctx) => {
@@ -1134,9 +1136,9 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
           ],
           steps: ({ then, runner }) => [
             then.assert("publish the Marketplace package", async (ctx) => {
-              await ctx.runtime.objects.automations
-                .singleton()
-                .commands.requestStaticMarketplacePublications();
+              await publishBundledMarketplaceReleases(ctx, [
+                { slug: "telegram-test-command", version: "2.1.0" },
+              ]);
             }),
             runner.drain(),
             then.assert("request Marketplace ingestion", async (ctx) => {
@@ -1216,9 +1218,9 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         ],
         steps: ({ then, runner }) => [
           then.assert("the Marketplace package is published", async (ctx) => {
-            await ctx.runtime.objects.automations
-              .singleton()
-              .commands.requestStaticMarketplacePublications();
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "2.1.0" },
+            ]);
           }),
           runner.drain(),
           then.assert("a member requests the installation twice", async (ctx) => {
@@ -1420,12 +1422,12 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         name: "reject an unrelated Marketplace route collision",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ when, then, runner }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish the bundled marketplace package",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+          then.assert("publish the bundled marketplace package", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "2.1.0" },
+            ]);
           }),
+          runner.drain(),
           runner.drain(),
           when.router.createRoute({
             orgId: "org-1",
@@ -1885,13 +1887,13 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         objects: scenarioObjects,
         name: "preserve an existing Marketplace ingestion target file",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
-        steps: ({ when, then, runner }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish the bundled marketplace package",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+        steps: ({ then, runner }) => [
+          then.assert("publish the bundled marketplace package", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "1.2.1" },
+            ]);
           }),
+          runner.drain(),
           then.assert("a file already exists at the Marketplace target path", async (ctx) => {
             const upload = ctx.runtime.objects.upload.for({
               kind: "org",
@@ -2001,13 +2003,13 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         objects: scenarioObjects,
         name: "reject Marketplace ingestion over a legacy starter-seeded version",
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
-        steps: ({ when, then, runner }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish both bundled Marketplace versions",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+        steps: ({ then, runner }) => [
+          then.assert("publish both bundled Marketplace versions", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "1.2.1" },
+            ]);
           }),
+          runner.drain(),
           then.assert(
             "the legacy starter seeded the version 1.0.0 file without a lock entry",
             async (ctx) => {
@@ -2664,12 +2666,12 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
         },
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
         steps: ({ when, then, runner }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish the bundled marketplace package",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+          then.assert("publish the bundled marketplace package", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "1.0.0" },
+            ]);
           }),
+          runner.drain(),
           then.assert("ingestion is requested without draining", async (ctx) => {
             await expect(
               ctx.runtime.objects.automations
@@ -2887,13 +2889,13 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
           },
         },
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
-        steps: ({ when, then, runner }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish the bundled marketplace package",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+        steps: ({ then, runner }) => [
+          then.assert("publish the bundled marketplace package", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "1.0.0" },
+            ]);
           }),
+          runner.drain(),
           then.assert("ingestion is requested", async (ctx) => {
             await ctx.runtime.objects.automations
               .for({ kind: "org", orgId: "org-1", jurisdiction: null })
@@ -3006,13 +3008,13 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
 
         setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
 
-        steps: ({ when, then }) => [
-          when.codemode.run({
-            scope: { kind: "system" },
-            label: "publish the bundled marketplace package",
-            code: "async () => await admin.marketplacePushStatic({})",
-            assertToolCalls: ["admin.marketplace.push-static"],
+        steps: ({ when, then, runner }) => [
+          then.assert("publish the bundled marketplace package", async (ctx) => {
+            await publishBundledMarketplaceReleases(ctx, [
+              { slug: "telegram-test-command", version: "1.0.0" },
+            ]);
           }),
+          runner.drain(),
 
           when.codemode.run({
             scope: { kind: "system" },
@@ -3041,7 +3043,7 @@ describe("marketplace scenarios", { concurrent: false, timeout: 30_000 }, () => 
               marketplace.commands.getListingStorage({ listingId }),
             ).resolves.toMatchObject({
               listingStatus: "archived",
-              versions: ["2.1.1", "2.1.0", "2.0.0", "1.4.0", "1.3.0", "1.2.1", "1.1.0", "1.0.0"],
+              versions: ["1.0.0"],
             });
           }),
         ],
