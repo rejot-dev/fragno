@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated: 14 December 2026**
+**Last updated: 24 December 2026**
 
 This policy explains how Leyway handles personal data when you visit our website, create an account,
 use the Leyway platform, or do business with us.
@@ -64,6 +64,7 @@ them first. We will help them answer your request.
 | Account data              | Name, email address, password (stored hashed), identifier and email from a sign-in provider you use, such as GitHub, organization memberships and roles, chosen storage region                                                                                                                                                      | You, or the administrator who invites you   |
 | Usage records             | Usage of AI models, computers and other metered features, usage limits, attribution of usage to a person or organization                                                                                                                                                                                                            | Generated when you use Leyway               |
 | Product analytics         | Pages and features used, clicks and actions in the app, browser errors, user ID, email, name and role, approximate location derived from IP address (only with your consent, see section 9)                                                                                                                                         | Your browser                                |
+| Website analytics         | Pages visited and links and buttons clicked on our website, how you arrived, device and browser type, approximate location derived from IP address, and, only with your consent, a random identifier stored in a cookie (see section 9)                                                                                             | Your browser                                |
 | Operational telemetry     | Errors, performance and usage events from our servers: user, organization and workspace IDs, the request and page route, workflow and file names, AI usage and cost, and error messages. AI usage events do not include conversation messages or model responses. Error reports can incidentally contain fragments of Customer Data | Our servers                                 |
 | Device and technical data | IP address, browser type, operating system, request time and path, error and performance traces                                                                                                                                                                                                                                     | Generated automatically when you use Leyway |
 | Communications            | Support requests, feedback, emails with us                                                                                                                                                                                                                                                                                          | You                                         |
@@ -106,6 +107,8 @@ purposes and legal basis.
 | Understand how features are used and what they cost to run                    | Operational telemetry                   | Legitimate interest in running and improving a sustainable service (6(1)(f))                                                                                  |
 | Support and service messages (such as verification and password reset emails) | Account, communications                 | Performance of a contract (6(1)(b))                                                                                                                           |
 | Product analytics to understand and improve Leyway                            | Product analytics                       | Consent (6(1)(a))                                                                                                                                             |
+| Understand how people find and use our website, with cookies                  | Website analytics                       | Consent (6(1)(a))                                                                                                                                             |
+| Count visits to our website without cookies                                   | Website analytics                       | Legitimate interest in knowing how people find and use our website (6(1)(f))                                                                                  |
 | Invoicing and accounting                                                      | Usage records, account                  | Legal obligation (6(1)(c))                                                                                                                                    |
 | Sales and B2B communication                                                   | Business contact data                   | Legitimate interest in growing our business (6(1)(f)); consent where the law requires it                                                                      |
 | Comply with law and enforce our agreements                                    | Any relevant data                       | Legal obligation (6(1)(c)); legitimate interest (6(1)(f))                                                                                                     |
@@ -201,6 +204,7 @@ measures where needed. You can ask us for a copy of the relevant safeguards.
 | Logs and run history                        | Code run history and webhook delivery records: 7 days. Site request logs: 1 day. Older records are removed when new ones of the same kind are recorded, so they can remain longer while there is no new activity           |
 | Technical logs and traces                   | Up to 30 days at our hosting provider                                                                                                                                                                                      |
 | Product analytics and operational telemetry | Up to 12 months                                                                                                                                                                                                            |
+| Website analytics                           | Up to 14 months at Google Analytics, up to 12 months at PostHog                                                                                                                                                            |
 | Copies held by providers                    | AI model providers (section 4) and our email provider keep copies for the periods in their terms                                                                                                                           |
 | Usage records                               | For the life of the account. Records needed for invoicing and accounting are kept for 7 years, as required by Dutch tax law                                                                                                |
 | Support communications                      | 2 years after the request is closed                                                                                                                                                                                        |
@@ -271,7 +275,21 @@ once you are signed in. Session recording is off, text on the page is masked, an
 removed from page addresses before anything is sent. You can withdraw consent at any time through
 the cookie settings link in the app footer.
 
-Your analytics choice does not affect the operational telemetry our servers record (section 2.1).
+On our website we count visits with **PostHog** (hosted in the EU) **without cookies**: it records
+the pages you visit, the links and buttons you click, how you arrived, your device and browser, and
+your approximate location, but stores nothing on your device. PostHog tells visitors apart by a hash
+of your IP address and browser that changes every day, so it cannot recognize you on another day or
+link your visits to your account. We do this on the basis of our legitimate interest in knowing how
+people find and use our website.
+
+If you allow analytics cookies through the cookie banner, PostHog sets a cookie
+(`ph_<project>_posthog`) to recognize your browser on later visits, and we also use **Google
+Analytics**, which records the same kinds of information and sets cookies (`_ga` and `_ga_<ID>`).
+Google signals, advertising features and session recording are off. Until you choose, and if you
+decline, Google Analytics is not loaded at all. You can change your choice at any time through the
+cookie settings link in the site footer; withdrawing removes its cookies.
+
+Your analytics choices do not affect the operational telemetry our servers record (section 2.1).
 That telemetry uses no cookies and is not used for advertising.
 
 We do not use advertising cookies, and we do not allow third parties to track you across other

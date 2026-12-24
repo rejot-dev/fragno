@@ -1,0 +1,202 @@
+import { type Locale, LocaleProvider } from "@leyway/design-system/i18n/locale";
+import {
+  CookieSettingsProvider,
+  LandingAnalyticsConsent,
+} from "@leyway/design-system/landing/analytics-consent";
+import type { PostHog } from "posthog-js";
+import { type ReactNode, useEffect, useState } from "react";
+import { useMatches } from "react-router";
+
+import { LEGAL_DOCUMENT_ROUTE_ID } from "./route-ids";
+
+// The "Website" data stream of the Leyway property in Google Analytics.
+const MEASUREMENT_ID = "G-7PY23XGDVH";
+// Backoffice's project too, reached through our reverse proxy, as Backoffice reaches it: Backoffice
+// serves leyway.com/backoffice on the same host, so a visitor's way from the site into the app
+// stays one journey.
+const POSTHOG_HOST = "https://e.leyway.com";
+// Both report from leyway.com only; local and preview builds ask, but report nothing.
+const PRODUCTION_ORIGIN = "https://leyway.com";
+const CONSENT_KEY = "leyway-analytics-consent";
+
+type Consent = "granted" | "denied";
+
+// Why the banner shows: the visitor has not answered yet, or opened the footer's cookie settings.
+type Asking = "no" | "unanswered" | "settings";
+
+declare global {
+  interface Window {
+    dataLayer: unknown[];
+    gtag: (...args: unknown[]) => void;
+  }
+  // Global Privacy Control, not in TypeScript's DOM types yet: https://privacycg.github.io/gpc-spec/
+  interface Navigator {
+    globalPrivacyControl?: boolean;
+  }
+}
+
+/** The visitor's own answer, or null while they have given none. */
+function readConsent(): Consent | null {
+  const value = window.localStorage.getItem(CONSENT_KEY);
+  return value === "granted" || value === "denied" ? value : null;
+}
+
+/**
+ * Loads Google Analytics, or turns it back on after the visitor withdrew and allowed again. Only
+ * after consent: before it, Google receives nothing, not even Consent Mode's cookieless pings.
+ * Page views on client-side navigation come from the stream's enhanced measurement, which follows
+ * the history API.
+ */
+function enableGoogleAnalytics() {
+  // The banner asks on every origin; only leyway.com reports what it records.
+  if (window.location.origin !== PRODUCTION_ORIGIN) {
+    return;
+  }
+  if (typeof window.gtag === "function") {
+    window.gtag("consent", "update", { analytics_storage: "granted" });
+    return;
+  }
+  window.dataLayer = window.dataLayer ?? [];
+  window.gtag = function gtag() {
+    // gtag.js reads the arguments object itself; an array of the same values is ignored.
+    // oxlint-disable-next-line prefer-rest-params
+    window.dataLayer.push(arguments);
+  };
+  // The privacy policy promises no advertising use.
+  window.gtag("consent", "default", {
+    analytics_storage: "granted",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  window.gtag("js", new Date());
+  window.gtag("config", MEASUREMENT_ID, {
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
+  document.head.appendChild(script);
+}
+
+// Null until the SDK has loaded.
+let posthog: PostHog | null = null;
+
+/**
+ * Loads PostHog for every visitor. Until they accept, and once they decline, it runs cookieless: it
+ * stores nothing in the browser, and PostHog's servers count visitors by a hash of IP address and
+ * browser with a salt that changes daily, so it recognizes no one across days. That needs the
+ * project's "cookieless server hash mode" setting, or PostHog drops these events.
+ */
+async function startPostHog() {
+  if (window.location.origin !== PRODUCTION_ORIGIN) {
+    return;
+  }
+  const projectToken = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
+  if (projectToken === undefined) {
+    console.error("PostHog is disabled: configure VITE_POSTHOG_PROJECT_TOKEN.");
+    return;
+  }
+  // Imported here, so hydration never waits for the SDK.
+  const { default: client } = await import("posthog-js");
+  client.init(projectToken, {
+    api_host: POSTHOG_HOST,
+    // The proxy serves no PostHog UI; the toolbar needs the app's host.
+    ui_host: "https://eu.posthog.com",
+    defaults: "2026-05-30",
+    disable_session_recording: true,
+    // Opted out until the visitor accepts, and cookieless while opted out.
+    opt_out_capturing_by_default: true,
+    cookieless_mode: "on_reject",
+  });
+  posthog = client;
+  // The visitor may have answered while the SDK downloaded.
+  applyPostHogConsent(readConsent());
+}
+
+/** Moves PostHog to cookies when the visitor accepts, and back to cookieless otherwise. */
+function applyPostHogConsent(consent: Consent | null) {
+  if (posthog === null) {
+    return;
+  }
+  const status = posthog.get_explicit_consent_status();
+  if (consent === "granted" && status !== "granted") {
+    posthog.opt_in_capturing();
+  } else if (consent !== "granted" && status === "granted") {
+    // Clears the stored identity and consent alike, which returns PostHog to its default: opted
+    // out, so cookieless.
+    posthog.reset();
+  }
+}
+
+/** Stops Google Analytics for the rest of the visit and removes the cookies it set. */
+function disableGoogleAnalytics() {
+  if (typeof window.gtag !== "function") {
+    return;
+  }
+  window.gtag("consent", "update", { analytics_storage: "denied" });
+  // gtag.js sets its cookies on the widest domain it may, leyway.com's for the site.
+  for (const name of document.cookie.split(";").map((cookie) => cookie.split("=")[0].trim())) {
+    if (name === "_ga" || name.startsWith("_ga_")) {
+      document.cookie = `${name}=; Max-Age=0; Path=/; Domain=.leyway.com`;
+      document.cookie = `${name}=; Max-Age=0; Path=/`;
+    }
+  }
+}
+
+/**
+ * Counts visits with cookieless PostHog, asks for analytics consent, and once the visitor gives it
+ * runs Google Analytics and lets PostHog use cookies. A Global Privacy Control signal counts as
+ * declining, as the privacy policy says, so those visitors are not asked; they can still allow it
+ * from the footer's cookie settings.
+ */
+export function Analytics({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const [asking, setAsking] = useState<Asking>("no");
+  // The legal pages are read to decide, so the banner leaves them alone until asked from the footer.
+  const legalPage = useMatches().some((match) => match.id === LEGAL_DOCUMENT_ROUTE_ID);
+
+  useEffect(() => {
+    void startPostHog();
+    const consent = readConsent();
+    if (consent === "granted") {
+      enableGoogleAnalytics();
+    } else if (consent === null && navigator.globalPrivacyControl !== true) {
+      setAsking("unanswered");
+    }
+  }, []);
+
+  function answer(consent: Consent) {
+    window.localStorage.setItem(CONSENT_KEY, consent);
+    setAsking("no");
+    applyPostHogConsent(consent);
+    if (consent === "granted") {
+      enableGoogleAnalytics();
+    } else {
+      disableGoogleAnalytics();
+    }
+  }
+
+  return (
+    <CookieSettingsProvider
+      openSettings={() => {
+        setAsking("settings");
+      }}
+    >
+      {/* First in the document, though it shows at the bottom of the screen, so screen reader and
+          keyboard users meet it before the page rather than after the footer. */}
+      <LocaleProvider locale={locale}>
+        <LandingAnalyticsConsent
+          open={asking === "settings" || (asking === "unanswered" && !legalPage)}
+          onAllow={() => {
+            answer("granted");
+          }}
+          onDecline={() => {
+            answer("denied");
+          }}
+        />
+      </LocaleProvider>
+      {children}
+    </CookieSettingsProvider>
+  );
+}

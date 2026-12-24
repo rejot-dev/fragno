@@ -1,6 +1,9 @@
 {
   "extends": ["//"],
   "tasks": {
+    "build": {
+      "env": ["VITE_POSTHOG_PROJECT_TOKEN"]
+    },
     "types:generate": {
       "outputs": ["worker-configuration.d.ts", ".react-router/types/**"]
     },

@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { cn } from "../../cn";
 import niklasKorsUrl from "../../team-portraits/niklas-kors.webp?url";
@@ -71,6 +71,26 @@ export function LandingBookACall() {
   // its free times at once.
   const [opened, setOpened] = useState(false);
   const fullScreen = useFullScreenPanel();
+  const pill = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = pill.current;
+    if (element === null) {
+      return undefined;
+    }
+    // The analytics consent bar (analytics-consent.tsx) makes room for the pill at its right end,
+    // and is at least as tall as it.
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--landing-book-a-call-width", `${element.offsetWidth}px`);
+      root.style.setProperty("--landing-book-a-call-height", `${element.offsetHeight}px`);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--landing-book-a-call-width");
+      root.style.removeProperty("--landing-book-a-call-height");
+    };
+  }, []);
   return (
     <Dialog.Root
       // Where the panel fills the screen it holds focus as a modal; beside the page, the page stays
@@ -90,15 +110,20 @@ export function LandingBookACall() {
           stepping away while the panel is open. The pill's ring CSS positions it relative, over
           any utility, so this wrapper pins it. */}
       <div
+        ref={pill}
         data-backoffice-root
         // Faded out, it leaves the tab order too; the dialog returns focus to it on closing.
         inert={open}
-        className="fixed right-space-200 bottom-space-200 z-40 font-sans transition-[opacity,translate] duration-150 ease-out has-[[data-popup-open]]:pointer-events-none has-[[data-popup-open]]:translate-y-space-100 has-[[data-popup-open]]:opacity-0 sm:right-space-300 sm:bottom-space-300"
+        // While the analytics consent bar is open, the pill rises to just above it on a phone, and
+        // from sm up centers itself in the room the bar keeps for it at its right end.
+        className="fixed right-space-200 bottom-space-200 z-40 font-sans transition-[opacity,translate,bottom] duration-200 ease-out has-[[data-popup-open]]:pointer-events-none has-[[data-popup-open]]:translate-y-space-100 has-[[data-popup-open]]:opacity-0 sm:right-space-300 sm:bottom-space-300 max-sm:[:root:has([data-landing-consent-open])_&]:bottom-[calc(var(--landing-consent-bar-height)+var(--spacing-space-200))] sm:[:root:has([data-landing-consent-open])_&]:bottom-[calc((var(--landing-consent-bar-height)-var(--landing-book-a-call-height))/2)]"
       >
         {/* Its ink swapped, the filled pill draws white with the ink as its label, as the About
-            closing's does, in the portraits' lavender ring; the shadow lifts it off the page. The
+            closing's does, in the portraits' lavender ring; the shadow lifts it off the page, except
+            while the analytics consent bar is open and the pill sits in or on it, lifting with the
+            bar when it is pulled. The
             swap sits inside the root, whose own palette would otherwise win. */}
-        <div className="flex rounded-full bg-[linear-gradient(135deg,#ece4ff,color-mix(in_srgb,var(--bo-brand-purple)_50%,#ffffff))] p-space-050 shadow-[0_0.75rem_2rem_rgb(17_24_39/0.18)] [--bo-bg:#111827] [--bo-fg:#ffffff]">
+        <div className="flex rounded-full bg-[linear-gradient(135deg,#ece4ff,color-mix(in_srgb,var(--bo-brand-purple)_50%,#ffffff))] p-space-050 shadow-[0_0.75rem_2rem_rgb(17_24_39/0.18)] transition-shadow duration-200 [--bo-bg:#111827] [--bo-fg:#ffffff] [:root:has([data-landing-consent-open])_&]:translate-y-[calc(var(--landing-consent-lift,0px)*-1)] [:root:has([data-landing-consent-open])_&]:shadow-none">
           <Dialog.Trigger
             className={cn(
               pillClassName({ variant: "filled", size: "default", ring: true }),
