@@ -68,14 +68,6 @@ export function scopedPublicFragmentPathSuffix({
   return separator === -1 ? "" : scopedPath.slice(separator);
 }
 
-export const scopedPublicMountPath = ({
-  publicPrefix,
-  scope,
-}: {
-  publicPrefix: string;
-  scope: BackofficeContextScope;
-}) => `${publicPrefix}/${encodeURIComponent(backofficeScopePathSegment(scope))}`;
-
 export const scopedPublicBaseUrlForPathSegment = ({
   baseUrl,
   publicPrefix,

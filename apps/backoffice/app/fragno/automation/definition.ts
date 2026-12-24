@@ -305,11 +305,6 @@ const ingestAutomationEvent = (
   );
 };
 
-const toWorkflowIdentifier = (value: string) => value.replaceAll(":", "--");
-
-export const buildAutomationWorkflowInstanceId = (eventId: string, bindingId: string) =>
-  `${toWorkflowIdentifier(eventId)}--${toWorkflowIdentifier(bindingId)}`;
-
 /**
  * Commits what a route did together with the service calls that did it, so a dispatch is only
  * recorded when its effect is.
