@@ -16,11 +16,11 @@ import {
   Form,
   redirect,
   type RouterContextProvider,
+  useLoaderData,
   useNavigation,
   useRevalidator,
 } from "react-router";
 
-import { answerAnalyticsConsent, useAnalyticsConsent } from "@/analytics-consent";
 import type { PersonalWorkspaceAdministration } from "@/backoffice-runtime/object-registry";
 import { getBackofficeMe } from "@/fragno/auth/auth-server";
 import { reopenWithBackofficeCredential } from "@/fragno/auth/browser-credential.server";
@@ -82,6 +82,8 @@ export async function loader(args: Route.LoaderArgs) {
   return {
     state,
     email: me.user.email,
+    // Asked once, alongside whichever question comes first; Settings, Privacy changes it later.
+    askAnalytics: me.user.analyticsConsent === null,
     memberOf: me.organizations.map(({ organization }) => organization.name),
     // Before onboarding fixes it, a fixed jurisdiction means an organization created the account
     // and its workspace.
@@ -172,9 +174,21 @@ export async function action(args: Route.ActionArgs) {
   if (me.user.onboardedAt !== null) {
     throw redirect(onboardedLandingPath(me, args.url));
   }
-  const read = readOnboardingAnswer(await args.request.formData());
+  const form = await args.request.formData();
+  const read = readOnboardingAnswer(form);
   if (!read.answer) {
     return data({ error: read.error }, { status: 400 });
+  }
+  if (me.user.analyticsConsent === null) {
+    // Every question asks while the person has not chosen. Consent has to be given, so a box left
+    // unticked declines.
+    await args.context
+      .get(BackofficeWorkerContext)
+      .runtime.objects.auth.singleton()
+      .commands.answerAnalyticsConsent({
+        userId: me.user.id,
+        consent: form.get("analyticsConsent") === "granted" ? "granted" : "denied",
+      });
   }
   await systemAutomations(args.context).answerUserOnboarding({
     userId: me.user.id,
@@ -374,20 +388,9 @@ function QuestionForm({
   actions: ReactNode;
   children: ReactNode;
 }) {
-  // Asked once, on whichever question comes first; Settings, Privacy changes it later.
-  const askAnalytics = useAnalyticsConsent() === "unanswered";
-  const [allowAnalytics, setAllowAnalytics] = useState(false);
+  const { askAnalytics } = useLoaderData<typeof loader>();
   return (
-    <Form
-      method="post"
-      className="flex flex-col"
-      onSubmit={() => {
-        if (askAnalytics) {
-          // Consent has to be given, so leaving the box unticked declines.
-          answerAnalyticsConsent(allowAnalytics ? "granted" : "denied");
-        }
-      }}
-    >
+    <Form method="post" className="flex flex-col">
       <input type="hidden" name="question" value={question} />
       <QuestionHeading title={title} description={description} />
       {/* A question that only offers its actions, such as whether to add another client, has no
@@ -402,28 +405,21 @@ function QuestionForm({
           ) : null}
         </div>
       ) : null}
-      {askAnalytics ? (
-        <AnalyticsConsentCheckbox checked={allowAnalytics} onChange={setAllowAnalytics} />
-      ) : null}
+      {askAnalytics ? <AnalyticsConsentCheckbox /> : null}
       <div className="mt-space-400 flex flex-wrap justify-end gap-space-100">{actions}</div>
     </Form>
   );
 }
 
-function AnalyticsConsentCheckbox({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
+function AnalyticsConsentCheckbox() {
   const origins = useAppOrigins();
   return (
     <div className="mt-space-300 flex flex-col gap-space-100 border-t border-[var(--bo-border)] pt-space-300">
       <Checkbox
-        checked={checked}
-        onCheckedChange={onChange}
-        description="Session recordings hide all text and everything you type, and leave images out. You can change this at any time in Settings, under Privacy."
+        name="analyticsConsent"
+        value="granted"
+        defaultChecked={false}
+        description="Session recordings hide all text and everything you type, and leave images out. Saved to your account; change it at any time in Settings, under Privacy."
       >
         Help improve Leyway with analytics and session recordings
       </Checkbox>

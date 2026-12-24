@@ -1,37 +1,58 @@
-import { PillButton, PillLabel } from "@leyway/design-system/controls/pill-button";
+import { Button } from "@leyway/design-system/controls/button";
+import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { SurfacePanel, SurfacePanelBody } from "@leyway/design-system/layout/surface-panel";
+import { data, Form, useNavigation, useOutletContext } from "react-router";
 
-import {
-  type AnalyticsConsentState,
-  answerAnalyticsConsent,
-  useAnalyticsConsent,
-} from "@/analytics-consent";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
+import { requireOwnBrowserSession } from "@/fragno/auth/browser-session.server";
+import type { AnalyticsConsent, BackofficeMeData } from "@/fragno/auth/contracts";
+import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
+import type { Route } from "./+types/privacy-settings";
 import { SettingsTabs } from "./settings-tabs";
 
 export function meta() {
   return [
     { title: "Leyway Privacy" },
-    { name: "description", content: "Choose whether Leyway may use analytics in this browser." },
+    { name: "description", content: "Choose whether Leyway may use analytics." },
   ];
 }
 
-const CONSENT_STATUS: Record<AnalyticsConsentState, { tone: BackofficeStatusTone; label: string }> =
-  {
-    granted: { tone: "live", label: "Allowed" },
-    denied: { tone: "muted", label: "Declined" },
-    unanswered: { tone: "waiting", label: "Not chosen" },
-    unknown: { tone: "muted", label: "Checking" },
-  };
+export async function action({ request, context, url }: Route.ActionArgs) {
+  // Consent is the person's own; an administrator impersonating them may not give it.
+  const user = await requireOwnBrowserSession({ request, context, url });
+  const consent = (await request.formData()).get("consent");
+  if (consent !== "granted" && consent !== "denied") {
+    return data({ message: "Allow or decline analytics." }, { status: 400 });
+  }
+  await context
+    .get(BackofficeWorkerContext)
+    .runtime.objects.auth.singleton()
+    .commands.answerAnalyticsConsent({ userId: user.id, consent });
+  // The layout reloads the person's record, which starts or stops analytics in this tab.
+  return null;
+}
 
-export default function BackofficePrivacySettings() {
-  const consent = useAnalyticsConsent();
+const CONSENT_STATUS: Record<
+  AnalyticsConsent | "unanswered",
+  { tone: BackofficeStatusTone; label: string }
+> = {
+  granted: { tone: "live", label: "Allowed" },
+  denied: { tone: "muted", label: "Declined" },
+  unanswered: { tone: "waiting", label: "Not chosen" },
+};
+
+export default function BackofficePrivacySettings({
+  actionData,
+}: Pick<Route.ComponentProps, "actionData">) {
+  const { me } = useOutletContext<{ me: BackofficeMeData }>();
+  const consent = me.user.analyticsConsent;
+  const pending = useNavigation().state !== "idle";
   const origins = useAppOrigins();
-  const status = CONSENT_STATUS[consent];
+  const status = CONSENT_STATUS[consent ?? "unanswered"];
 
   return (
     <div className="flex flex-1 flex-col">
@@ -48,10 +69,11 @@ export default function BackofficePrivacySettings() {
                 With your consent, Leyway uses PostHog to see which pages and features you use and
                 to report errors in your browser. It also records sessions: how pages look and how
                 you move through them, with all text and everything you type hidden, and images left
-                out. Without your consent, no analytics runs in your browser.
+                out. Without your consent, no analytics runs.
               </p>
               <p>
-                Your choice is stored in this browser and applies to it alone. Details are in our{" "}
+                Your choice is saved to your account, so it applies wherever you sign in. Details
+                are in our{" "}
                 <a
                   href={`${origins.site}/legal/privacy`}
                   className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
@@ -60,30 +82,27 @@ export default function BackofficePrivacySettings() {
                 </a>
                 .
               </p>
-              <div className="flex flex-wrap items-center gap-space-150">
-                <PillButton
-                  variant={consent === "granted" ? "outlined" : "filled"}
-                  size="default"
-                  ring={false}
-                  disabled={consent === "granted" || consent === "unknown"}
-                  onClick={() => {
-                    answerAnalyticsConsent("granted");
-                  }}
+              {actionData ? <InlineAlert>{actionData.message}</InlineAlert> : null}
+              <Form method="post" className="flex flex-wrap items-center gap-gutter">
+                <Button
+                  type="submit"
+                  name="consent"
+                  value="granted"
+                  variant="accent"
+                  disabled={consent === "granted" || pending}
                 >
-                  <PillLabel>Allow analytics</PillLabel>
-                </PillButton>
-                <PillButton
-                  variant="outlined"
-                  size="default"
-                  ring={false}
-                  disabled={consent === "denied" || consent === "unknown"}
-                  onClick={() => {
-                    answerAnalyticsConsent("denied");
-                  }}
+                  Allow analytics
+                </Button>
+                <Button
+                  type="submit"
+                  name="consent"
+                  value="denied"
+                  variant="secondary"
+                  disabled={consent === "denied" || pending}
                 >
-                  <PillLabel>Decline analytics</PillLabel>
-                </PillButton>
-              </div>
+                  Decline analytics
+                </Button>
+              </Form>
             </div>
           </SurfacePanelBody>
         </SurfacePanel>

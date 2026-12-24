@@ -115,6 +115,7 @@ import type {
 } from "@/fragno/auth/app-provisioning";
 import type {
   AdministeredMember,
+  AnalyticsConsent,
   BackofficeFirstPartyOAuthClient,
   BackofficeFirstPartyOAuthConfig,
   BackofficeMeData,
@@ -570,6 +571,8 @@ export type AuthCommands = DurableHookCommands &
     }): Promise<void>;
     /** Ends a user's onboarding, which opens Backoffice to them; again, it changes nothing. */
     finishUserOnboarding(input: { userId: string }): Promise<void>;
+    /** Records whether the user allows analytics in Backoffice; a later choice replaces it. */
+    answerAnalyticsConsent(input: { userId: string; consent: AnalyticsConsent }): Promise<void>;
     /** The organizations through which someone else may act in the user's personal workspace. */
     listPersonalWorkspaceAdministrations(input: {
       userId: string;

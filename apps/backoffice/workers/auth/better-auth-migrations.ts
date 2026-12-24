@@ -3,7 +3,7 @@ import { sql, type Kysely } from "kysely";
 import betterAuthSchemaSql from "./migrations/better-auth.sql?raw";
 
 /** Current application-owned Better Auth schema version stored by the Auth Durable Object. */
-export const BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION = "better-auth-v6";
+export const BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION = "better-auth-v7";
 
 function readBetterAuthGeneratedMigrationStatements(migrationSql: string): string[] {
   const trimmedMigration = migrationSql.trim();
@@ -63,6 +63,17 @@ async function addJurisdictionFixedAt<Database>(database: Kysely<Database>): Pro
   await sql`UPDATE "user" SET "jurisdictionFixedAt" = "onboardedAt"`.execute(database);
 }
 
+/**
+ * v7 records whether a user allows analytics in Backoffice, and when they chose. Users who existed
+ * before count as allowing it without having chosen, so their time stays null; Settings, Privacy
+ * changes it.
+ */
+async function addAnalyticsConsent<Database>(database: Kysely<Database>): Promise<void> {
+  await sql`ALTER TABLE "user" ADD COLUMN "analyticsConsent" text`.execute(database);
+  await sql`ALTER TABLE "user" ADD COLUMN "analyticsConsentAt" date`.execute(database);
+  await sql`UPDATE "user" SET "analyticsConsent" = 'granted'`.execute(database);
+}
+
 /** Applies the committed Better Auth SQL schema to a fresh database, or upgrades an older one. */
 export async function applyBackofficeBetterAuthSchemaMigrations<Database>(
   database: Kysely<Database>,
@@ -79,18 +90,25 @@ export async function applyBackofficeBetterAuthSchemaMigrations<Database>(
       await addJurisdictionsAndOnboarding(database);
       await dropAccountIssuer(database);
       await addJurisdictionFixedAt(database);
+      await addAnalyticsConsent(database);
       return;
     case "better-auth-v3":
       await addJurisdictionsAndOnboarding(database);
       await dropAccountIssuer(database);
       await addJurisdictionFixedAt(database);
+      await addAnalyticsConsent(database);
       return;
     case "better-auth-v4":
       await dropAccountIssuer(database);
       await addJurisdictionFixedAt(database);
+      await addAnalyticsConsent(database);
       return;
     case "better-auth-v5":
       await addJurisdictionFixedAt(database);
+      await addAnalyticsConsent(database);
+      return;
+    case "better-auth-v6":
+      await addAnalyticsConsent(database);
       return;
     case null:
       for (const statement of readBetterAuthGeneratedMigrationStatements(betterAuthSchemaSql)) {
