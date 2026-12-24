@@ -885,13 +885,6 @@ type FeatureFlagInput = {
   enabled: boolean;
 };
 
-type RouterRoutesAssertionInput = {
-  orgId: string;
-  include?: readonly (string | ({ id: string } & DeepPartial<AutomationRouteDefinition>))[];
-  exclude?: readonly string[];
-  count?: number;
-};
-
 export type BackofficeScenarioStepBuilders<TVars extends ScenarioVars = ScenarioVars> = {
   given: {
     auth: {
@@ -1031,7 +1024,6 @@ export type BackofficeScenarioStepBuilders<TVars extends ScenarioVars = Scenario
     router: {
       route(input: RouterRouteAssertionInput): BackofficeScenarioStep;
       missing(input: { orgId: string; id: string }): BackofficeScenarioStep;
-      routes(input: RouterRoutesAssertionInput): BackofficeScenarioStep;
     };
     workflow: {
       instance(input: WorkflowInstanceInput): BackofficeScenarioStep;
@@ -4176,48 +4168,6 @@ const buildStepBuilders = <
             }
           },
         ),
-      routes: (input) =>
-        createStep("then", "router.routes", `assert routes for ${input.orgId}`, async (ctx) => {
-          ctx.rememberOrg(input.orgId);
-          const routes = await getRouter(ctx, input.orgId).listRoutes();
-          if (typeof input.count === "number" && routes.length !== input.count) {
-            throw new Error(
-              `Expected ${input.count} automation routes, got ${routes.length}: ${JSON.stringify(
-                routes.map((route) => route.id),
-              )}`,
-            );
-          }
-
-          for (const expected of input.include ?? []) {
-            if (typeof expected === "string") {
-              if (!routes.some((route) => route.id === expected)) {
-                throw new Error(
-                  `Expected automation route ${expected} to exist. Routes: ${JSON.stringify(
-                    routes.map((route) => route.id),
-                  )}`,
-                );
-              }
-              continue;
-            }
-
-            const route = routes.find((candidate) => candidate.id === expected.id);
-            if (!route) {
-              throw new Error(
-                `Expected automation route ${expected.id} to exist. Routes: ${JSON.stringify(
-                  routes.map((candidate) => candidate.id),
-                )}`,
-              );
-            }
-            assertPartialMatch(route, expected, `route.${expected.id}`);
-          }
-
-          const unexpected = (input.exclude ?? []).filter((id) =>
-            routes.some((route) => route.id === id),
-          );
-          if (unexpected.length > 0) {
-            throw new Error(`Expected routes to be missing: ${JSON.stringify(unexpected)}.`);
-          }
-        }),
     },
     workflow: {
       instance: (input) =>
