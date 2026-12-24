@@ -413,7 +413,8 @@ function QuestionForm({
 function AnalyticsConsentCheckbox() {
   const origins = useAppOrigins();
   return (
-    <div className="mt-space-300 border-t border-[var(--bo-border)] pt-space-300">
+    // Inset like the radio cards above, by their padding and 1px border, so it lines up with them.
+    <div className="mt-space-300 border-t border-[var(--bo-border)] px-[calc(var(--spacing-space-150)+1px)] pt-space-300">
       <Checkbox
         name="analyticsConsent"
         value="granted"
