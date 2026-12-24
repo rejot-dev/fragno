@@ -32,6 +32,9 @@ export type OrganizationAccess = {
   through: { kind: "membership" } | { kind: "managing-organization"; organizationId: string };
 };
 
+/** Whether a person allows analytics in Backoffice; Backoffice runs none until they allow it. */
+export type AnalyticsConsent = "granted" | "denied";
+
 export type AuthUser = {
   id: string;
   name: string;
@@ -41,6 +44,8 @@ export type AuthUser = {
   banned: boolean;
   /** When the user finished onboarding; Backoffice opens only onboarding until then. */
   onboardedAt: Date | null;
+  /** Null until the person chooses, which keeps analytics off. */
+  analyticsConsent: AnalyticsConsent | null;
   /**
    * The user's own workspace, which carries where its objects are kept. Null until that is fixed,
    * which creates it, so nothing can open it before then: build no personal scope by hand.
@@ -140,6 +145,7 @@ const authUserSchema = z.object({
   role: z.enum(["user", "admin"]),
   banned: z.boolean(),
   onboardedAt: z.coerce.date().nullable(),
+  analyticsConsent: z.enum(["granted", "denied"]).nullable(),
   personalScope: backofficeUserScopeSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

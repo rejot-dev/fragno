@@ -12,7 +12,9 @@ CREATE TABLE "user" (
   "banExpires" date,
   "jurisdiction" text,
   "onboardedAt" date,
-  "jurisdictionFixedAt" date
+  "jurisdictionFixedAt" date,
+  "analyticsConsent" text,
+  "analyticsConsentAt" date
 );
 
 CREATE TABLE "session" (

@@ -97,6 +97,7 @@ import {
   type UserOrganizationAuthorityFacts,
   type UserOrganizationAuthorityInput,
   type UserSummary,
+  type AnalyticsConsent,
   type VerifyUserEmailInput,
   type VerifyUserEmailResult,
   CLIENT_IP_HEADER,
@@ -266,6 +267,8 @@ export type AuthDatabase = BetterAuthDurableHooksDatabase & {
     jurisdiction: BackofficeJurisdiction | null;
     onboardedAt: StoredDate | null;
     jurisdictionFixedAt: StoredDate | null;
+    analyticsConsent: AnalyticsConsent | null;
+    analyticsConsentAt: StoredDate | null;
   };
   session: {
     id: string;
@@ -405,6 +408,7 @@ const toAuthUser = (user: StoreUser): AuthUser => ({
   role: normalizeRole(user.role),
   banned: normalizeBoolean(user.banned),
   onboardedAt: user.onboardedAt === null ? null : toDate(user.onboardedAt),
+  analyticsConsent: user.analyticsConsent,
   personalScope: backofficePersonalScope(user),
   createdAt: toDate(user.createdAt),
   updatedAt: toDate(user.updatedAt),
@@ -2236,6 +2240,20 @@ export class AuthObject implements AuthCommands {
     });
   }
 
+  /** Records the user's analytics choice and when they made it; a later choice replaces it. */
+  async answerAnalyticsConsent(input: {
+    userId: string;
+    consent: AnalyticsConsent;
+  }): Promise<void> {
+    const { adapter } = await this.#authContext();
+    const now = new Date();
+    await adapter.update<StoreUser>({
+      model: "user",
+      where: [{ field: "id", value: input.userId }],
+      update: { analyticsConsent: input.consent, analyticsConsentAt: now, updatedAt: now },
+    });
+  }
+
   async listPersonalWorkspaceAdministrations(input: {
     userId: string;
   }): Promise<PersonalWorkspaceAdministration[]> {
@@ -3110,6 +3128,8 @@ export class AuthObject implements AuthCommands {
             // Fixed as the account is created, which marks it as one an organization created.
             jurisdictionFixedAt: now,
             onboardedAt: null,
+            analyticsConsent: null,
+            analyticsConsentAt: null,
             createdAt: now,
             updatedAt: now,
           },

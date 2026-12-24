@@ -29,6 +29,7 @@ import type {
   AppInvitation,
 } from "@/fragno/auth/app-provisioning";
 import type {
+  AnalyticsConsent,
   OrganizationAccess,
   OrganizationHookPayload,
   VerifyUserEmailInput,
@@ -249,6 +250,10 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
 
   async finishUserOnboarding(input: { userId: string }) {
     await this.#object.finishUserOnboarding(input);
+  }
+
+  async answerAnalyticsConsent(input: { userId: string; consent: AnalyticsConsent }) {
+    await this.#object.answerAnalyticsConsent(input);
   }
 
   async provisionAppOrganization(

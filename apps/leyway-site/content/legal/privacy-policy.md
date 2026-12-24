@@ -61,7 +61,7 @@ them first. We will help them answer your request.
 
 | Category                  | Examples                                                                                                                                                                                                                                                                                                                            | Source                                      |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Account data              | Name, email address, password (stored hashed), identifier and email from a sign-in provider you use, such as GitHub, organization memberships and roles, chosen storage region                                                                                                                                                      | You, or the administrator who invites you   |
+| Account data              | Name, email address, password (stored hashed), identifier and email from a sign-in provider you use, such as GitHub, organization memberships and roles, chosen storage region, whether you allow analytics and when you chose                                                                                                      | You, or the administrator who invites you   |
 | Usage records             | Usage of AI models, computers and other metered features, usage limits, attribution of usage to a person or organization                                                                                                                                                                                                            | Generated when you use Leyway               |
 | Product analytics         | Pages and features used, clicks and actions in the app, browser errors, user ID, email, name and role, approximate location derived from IP address, and session recordings of how pages look and how you move through them, with all text, everything you type and images hidden (only with your consent, see section 9)           | Your browser                                |
 | Website analytics         | Pages visited and links and buttons clicked on our website, how you arrived, device and browser type, approximate location derived from IP address, and, only with your consent, a random identifier stored in a cookie and session recordings of how you move through our pages, with everything you type hidden (see section 9)   | Your browser                                |
@@ -272,8 +272,9 @@ preferences. These do not need consent.
 
 We use **analytics** (PostHog, hosted in the EU) in your browser only if you consent: we ask when
 you set up your account, with a box that is not ticked, and you can choose at any time in the app
-under Settings, Privacy. Analytics records how Leyway is used, including your user ID, email, name
-and role once you are signed in, and **session recordings**: how pages look and how you move through
+under Settings, Privacy. We save your choice to your account, with when you made it, so it applies
+wherever you sign in. Analytics records how Leyway is used, including your user ID, email, name and
+role once you are signed in, and **session recordings**: how pages look and how you move through
 them. In recordings all text on the page and everything you type is replaced by asterisks, and
 images, video and files are left out. Console output and network requests are not recorded, and
 query strings are removed from page addresses before anything is sent. Unless you consent, PostHog

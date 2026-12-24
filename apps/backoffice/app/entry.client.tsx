@@ -16,7 +16,8 @@ import { HydratedRouter } from "react-router/dom";
 import { readAnalyticsConsent, useAnalyticsConsent } from "@/analytics-consent";
 import { loadPostHog } from "@/posthog.client";
 
-// Analytics runs only with the person's consent, so the SDK is downloaded once they give it.
+// Analytics runs only with the signed-in person's consent, so the SDK is downloaded once they have
+// given it.
 let posthogLoad: Promise<PostHog | null> | null = null;
 const capturedRouteErrors = new WeakSet<Error>();
 
@@ -87,9 +88,8 @@ function DeferredPostHogProvider({ children }: { children: ReactNode }) {
         current = false;
       };
     }
-    if (consent === "denied") {
-      stopPostHog();
-    }
+    // Also when someone who has not chosen signs in after someone who allowed it, in this tab.
+    stopPostHog();
     return undefined;
   }, [consent]);
   const value = useMemo(

@@ -27,6 +27,7 @@ import { loader as installLoader } from "./app-install";
 import { action as onboardingAction, loader as onboardingLoader } from "./onboarding";
 import { buildBackofficeOnboardingPath } from "./onboarding-path";
 import { action as clientsAction } from "./organization-clients";
+import { action as privacyAction } from "./privacy-settings";
 
 const ORIGIN = "https://backoffice.example";
 const ONBOARDING = "/backoffice/onboarding";
@@ -215,20 +216,28 @@ test("someone using Backoffice on their own chooses where their workspace is kep
           expect(await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING)).toEqual({
             state: { status: "asking", prompt: { question: "usage" } },
             email: "ada@example.test",
+            askAnalytics: true,
             memberOf: [],
             workspaceSetUp: false,
             administrations: [],
           });
         }),
-        then.assert("they use it on their own, so nothing else is set up", async (ctx) => {
-          await answerOnboarding(ctx, ctx.vars.cookie, ONBOARDING, {
-            question: "usage",
-            usage: "personal",
-          });
-          expect(await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING)).toMatchObject({
-            state: { status: "asking", prompt: { question: "jurisdiction" } },
-          });
-        }),
+        then.assert(
+          "they use it on their own, so nothing else is set up, and allow analytics",
+          async (ctx) => {
+            await answerOnboarding(ctx, ctx.vars.cookie, ONBOARDING, {
+              question: "usage",
+              usage: "personal",
+              analyticsConsent: "granted",
+            });
+            assert((await authUser(ctx, ctx.vars.cookie)).user.analyticsConsent === "granted");
+            // Asked once: the next question does not ask again.
+            expect(await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING)).toMatchObject({
+              state: { status: "asking", prompt: { question: "jurisdiction" } },
+              askAnalytics: false,
+            });
+          },
+        ),
         then.assert("they keep their data in the EU", async (ctx) => {
           await answerOnboarding(ctx, ctx.vars.cookie, ONBOARDING, {
             question: "jurisdiction",
@@ -253,6 +262,19 @@ test("someone using Backoffice on their own chooses where their workspace is kep
             },
           );
         }),
+        then.assert("she withdraws analytics consent in her settings", async (ctx) => {
+          const withdrawn = await privacyAction(
+            routeRequest(
+              ctx,
+              ctx.vars.cookie,
+              "/backoffice/settings/privacy",
+              {},
+              new URLSearchParams({ consent: "denied" }),
+            ) as never,
+          );
+          assert(withdrawn === null);
+          assert((await authUser(ctx, ctx.vars.cookie)).user.analyticsConsent === "denied");
+        }),
         then.assert("their workspace is the one kept in the EU", async (ctx) => {
           const dashboard = await openDashboard(ctx, ctx.vars.cookie, {
             scopeKind: "user",
@@ -276,10 +298,12 @@ test("someone using Backoffice on their own chooses where their workspace is kep
             const cookie = await backofficeCookie(ctx, ctx.vars.otherSession);
             await openOnboarding(ctx, cookie, ONBOARDING);
             await ctx.drain();
+            // Left unticked, the analytics box declines.
             await answerOnboarding(ctx, cookie, ONBOARDING, {
               question: "usage",
               usage: "organization",
             });
+            assert((await authUser(ctx, cookie)).user.analyticsConsent === "denied");
             await answerOnboarding(ctx, cookie, ONBOARDING, {
               question: "jurisdiction",
               jurisdiction: "us",
@@ -545,6 +569,7 @@ test("someone invited to an organization learns who acts in their workspace, the
           expect(await openOnboarding(ctx, cookie, ONBOARDING)).toEqual({
             state: { status: "asking", prompt: { question: "administration" } },
             email: "bea@acme.test",
+            askAnalytics: true,
             memberOf: ["Acme"],
             workspaceSetUp: false,
             administrations: [

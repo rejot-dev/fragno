@@ -5,6 +5,7 @@ import { usePostHog } from "@posthog/react/slim";
 import { type ReactNode, useEffect } from "react";
 import { Outlet, isRouteErrorResponse, useRouteError, useRouteLoaderData } from "react-router";
 
+import { useSignedInAnalyticsConsent } from "@/analytics-consent";
 import { BackofficeShell } from "@/components/backoffice/shell";
 import { dashboardPath } from "@/routes/backoffice/dashboard/path";
 import {
@@ -35,6 +36,7 @@ export default function BackofficeLayout({
     sitesDomain,
   } = loaderData;
 
+  useSignedInAnalyticsConsent(me.user.analyticsConsent);
   useEffect(
     function identifyAuthenticatedUser() {
       if (!posthog) {

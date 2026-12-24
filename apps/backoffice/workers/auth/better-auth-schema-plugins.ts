@@ -77,6 +77,11 @@ export function createBackofficeBetterAuthSchemaPlugins(input: {
             // When the jurisdiction was fixed, which creates the personal scope: onboarding fixes
             // it, or an organization that creates the account fixes it as its own.
             jurisdictionFixedAt: { type: "date", required: false, input: false },
+            // Whether the user allows analytics in Backoffice, "granted" or "denied", and when they
+            // chose; both null until they do, which keeps analytics off. Users from before it was
+            // asked allow it without a time.
+            analyticsConsent: { type: "string", required: false, input: false },
+            analyticsConsentAt: { type: "date", required: false, input: false },
           },
         },
       },
