@@ -54,27 +54,30 @@ export function Checkbox({
         className,
       )}
     >
-      <BaseCheckbox.Root
-        checked={checked}
-        defaultChecked={defaultChecked}
-        disabled={disabled}
-        name={name}
-        required={required}
-        value={value}
-        onCheckedChange={(nextChecked) => onCheckedChange?.(nextChecked)}
-        className={cn(
-          "group mt-space-025 inline-flex shrink-0 items-center justify-center rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] text-[var(--bo-btn-fg)] transition-[border-color,background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96] data-[checked]:border-[color:var(--bo-accent)] data-[checked]:bg-[var(--bo-btn-bg)] data-[disabled]:cursor-not-allowed",
-          density === "comfortable" ? "size-5" : "size-4",
-        )}
-      >
-        <BaseCheckbox.Indicator>
-          <Icon
-            name="check"
-            className={density === "comfortable" ? "size-3.5" : "size-3"}
-            strokeWidth={2}
-          />
-        </BaseCheckbox.Indicator>
-      </BaseCheckbox.Root>
+      {/* As tall as the label's first line, so the box sits centred on it at any text size. */}
+      <span className="flex h-[1lh] shrink-0 items-center">
+        <BaseCheckbox.Root
+          checked={checked}
+          defaultChecked={defaultChecked}
+          disabled={disabled}
+          name={name}
+          required={required}
+          value={value}
+          onCheckedChange={(nextChecked) => onCheckedChange?.(nextChecked)}
+          className={cn(
+            "group inline-flex shrink-0 items-center justify-center rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] text-[var(--bo-btn-fg)] transition-[border-color,background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 active:scale-[0.96] data-[checked]:border-[color:var(--bo-accent)] data-[checked]:bg-[var(--bo-btn-bg)] data-[disabled]:cursor-not-allowed",
+            density === "comfortable" ? "size-5" : "size-4",
+          )}
+        >
+          <BaseCheckbox.Indicator>
+            <Icon
+              name="check"
+              className={density === "comfortable" ? "size-3.5" : "size-3"}
+              strokeWidth={2}
+            />
+          </BaseCheckbox.Indicator>
+        </BaseCheckbox.Root>
+      </span>
       <span className="min-w-0 flex-1">
         <span className={cn("block", card && "font-semibold text-[var(--bo-fg)]")}>{children}</span>
         {description ? (
