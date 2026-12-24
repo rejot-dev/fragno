@@ -1,9 +1,4 @@
 import {
-  createDurableHooksProcessor,
-  type DurableHooksDispatcherDurableObjectHandler,
-} from "@fragno-dev/db/dispatchers/cloudflare-do";
-import type { DurableHooksInstrumentation } from "@fragno-dev/db/hooks";
-import {
   WorkflowParamsInvalidError,
   type WorkflowTerminalHookPayload,
 } from "@fragno-dev/workflows/workflow";
@@ -109,7 +104,6 @@ const AUTOMATIONS_AUTHORIZATION_STATUS_BY_REASON = {
 export type AutomationsRuntime = {
   workflowsFragment: ReturnType<typeof createWorkflowsFragment<BackofficeExecutionContext>>;
   automationFragment: AutomationFragmentWithExecutionContext;
-  dispatcher: DurableHooksDispatcherDurableObjectHandler | null;
   /** Reports a connection someone set up in this scope, under whoever its actors name. */
   reportIntegrationSetUp(setUp: IntegrationSetUp): Promise<void>;
 };
@@ -1022,7 +1016,6 @@ export const createAutomationsRuntime = (
   return {
     workflowsFragment,
     automationFragment,
-    dispatcher: null,
     async reportIntegrationSetUp({ connectionId, actors, status }) {
       config.telemetry.record({
         kind: "integration-set-up",
@@ -1032,21 +1025,4 @@ export const createAutomationsRuntime = (
       });
     },
   } satisfies AutomationsRuntime;
-};
-
-export const createAutomationsDispatcher = (
-  workflowsFragment: ReturnType<typeof createWorkflowsFragment>,
-  automationFragment: AutomationFragmentWithExecutionContext,
-  state: DurableObjectState,
-  env: CloudflareEnv,
-  instrumentation: DurableHooksInstrumentation,
-): DurableHooksDispatcherDurableObjectHandler => {
-  const dispatcherFactory = createDurableHooksProcessor([workflowsFragment, automationFragment], {
-    instrumentation,
-    onProcessError: (error) => {
-      console.error("Automations durable hook processor error", error);
-    },
-  });
-
-  return dispatcherFactory(state, env);
 };
