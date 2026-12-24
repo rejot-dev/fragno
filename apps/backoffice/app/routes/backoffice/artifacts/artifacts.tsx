@@ -8,11 +8,9 @@ import { BackofficeSystemState } from "@leyway/design-system/feedback/system-sta
 import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { Suspense, use, useEffect, useMemo, useState } from "react";
 
-import { artifactName } from "@/artifacts/kinds";
 import { openPageUpload } from "@/artifacts/pages/page-upload";
 import {
   backofficeResolvedScopeId,
-  backofficeRouteScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
@@ -27,7 +25,6 @@ import { filesExplorerPath } from "../files/scope";
 import { FilesErrorBoundary } from "../files/shared";
 import { loadPageUploadSource, type PageUploadSource } from "../pages/load.server";
 import { pageName, pagePath } from "../pages/path";
-import { workflowsPath } from "../workflows/path";
 import type { Route } from "./+types/artifacts";
 import {
   requestSiteServings,
@@ -150,17 +147,6 @@ function WorkspaceArtifactsView({
           edited: formatRelativeTime(new Date(editedAt), now),
         };
       })}
-      workflows={artifacts.workflows.map(({ path, editedAt }) => ({
-        path: workspaceFileKey(path),
-        name: artifactName(workspaceFileKey(path), "workflow"),
-        to: workflowsPath(backofficeRouteScopeFromResolvedScope(selectedScope), {
-          scriptPath: path,
-          filter: { kind: "all" },
-          run: null,
-        }),
-        filesTo: filesExplorerPath(selectedScope, path),
-        edited: formatRelativeTime(new Date(editedAt), now),
-      }))}
       sites={
         servingsPath === null
           ? null

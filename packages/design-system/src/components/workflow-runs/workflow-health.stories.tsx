@@ -275,14 +275,16 @@ function OpenedRunView({ run, name }: { run: WorkflowHealthRun; name: string }) 
  */
 function Story({
   name,
-  description,
+  startedBy,
+  path,
   runs,
   initialSearch,
   className,
   stepCosts,
 }: {
   name: string;
-  description: string;
+  startedBy: readonly string[];
+  path: string;
   runs: WorkflowHealthRun[];
   initialSearch: string | null;
   className: string;
@@ -308,7 +310,8 @@ function Story({
     <div className={className}>
       <WorkflowHealth
         name={name}
-        description={description}
+        startedBy={startedBy}
+        path={path}
         runs={runs}
         filter={filterFromSearch(search)}
         openedRun={
@@ -351,7 +354,8 @@ export function RetriedStep() {
   return (
     <Story
       name="invoice-sync"
-      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      startedBy={["Every 5 minutes"]}
+      path="/workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={null}
       stepCosts={null}
@@ -372,7 +376,8 @@ export function StepCosts() {
   return (
     <Story
       name="invoice-sync"
-      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      startedBy={["Every 5 minutes"]}
+      path="/workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={null}
       className={WIDE}
@@ -390,7 +395,8 @@ export function StepCostsUnread() {
   return (
     <Story
       name="invoice-sync"
-      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      startedBy={["Every 5 minutes"]}
+      path="/workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={null}
       className={WIDE}
@@ -411,7 +417,8 @@ export function OpenedFailure() {
   return (
     <Story
       name="invoice-sync"
-      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      startedBy={["Every 5 minutes"]}
+      path="/workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={openedFailureSearch()}
       stepCosts={null}
@@ -425,7 +432,8 @@ export function OpenedFailureStacked() {
   return (
     <Story
       name="invoice-sync"
-      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      startedBy={["Every 5 minutes"]}
+      path="/workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={openedFailureSearch()}
       stepCosts={null}
@@ -439,7 +447,8 @@ export function FailuresAcrossSteps() {
   return (
     <Story
       name="inventory-reconcile"
-      description="Every 15 minutes · /workspace/automations/inventory-reconcile.workflow.js"
+      startedBy={["Every 15 minutes"]}
+      path="/workspace/automations/inventory-reconcile.workflow.js"
       runs={fixtureRuns({
         workflow: "inventory-reconcile",
         count: 32,
@@ -459,7 +468,8 @@ export function Branches() {
   return (
     <Story
       name="refund-review"
-      description="Every 7 minutes · /workspace/automations/refund-review.workflow.js"
+      startedBy={["Every 7 minutes"]}
+      path="/workspace/automations/refund-review.workflow.js"
       runs={fixtureRuns({
         workflow: "refund-review",
         count: 40,
@@ -479,7 +489,8 @@ export function NoRetries() {
   return (
     <Story
       name="daily-report"
-      description="Every 10 minutes · /workspace/automations/daily-report.workflow.js"
+      startedBy={["Every 10 minutes"]}
+      path="/workspace/automations/daily-report.workflow.js"
       runs={fixtureRuns({
         workflow: "daily-report",
         count: 36,
@@ -498,7 +509,8 @@ export function Healthy() {
   return (
     <Story
       name="daily-report"
-      description="Every 10 minutes · /workspace/automations/daily-report.workflow.js"
+      startedBy={["Every 10 minutes"]}
+      path="/workspace/automations/daily-report.workflow.js"
       runs={fixtureRuns({
         workflow: "daily-report",
         count: 24,
@@ -558,7 +570,8 @@ export function InProgress() {
   return (
     <Story
       name="refund-review"
-      description="Every 7 minutes · /workspace/automations/refund-review.workflow.js"
+      startedBy={["Every 7 minutes"]}
+      path="/workspace/automations/refund-review.workflow.js"
       runs={[...runs, ...rest]}
       initialSearch={null}
       stepCosts={null}
@@ -571,7 +584,8 @@ export function NoRuns() {
   return (
     <Story
       name="weekly-digest"
-      description="Mondays at 09:00 · /workspace/automations/weekly-digest.workflow.js"
+      startedBy={["Mondays at 09:00"]}
+      path="/workspace/automations/weekly-digest.workflow.js"
       runs={[]}
       initialSearch={null}
       stepCosts={null}
@@ -585,7 +599,8 @@ export function Narrow() {
   return (
     <Story
       name="invoice-sync"
-      description="Every 5 minutes · /workspace/automations/invoice-sync.workflow.js"
+      startedBy={["Every 5 minutes"]}
+      path="/workspace/automations/invoice-sync.workflow.js"
       runs={invoiceSyncRuns}
       initialSearch={null}
       stepCosts={null}

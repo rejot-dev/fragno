@@ -70,23 +70,6 @@ const SITES: readonly ArtifactSite[] = [
   },
 ];
 
-const WORKFLOWS: readonly ArtifactFile[] = [
-  {
-    path: "automations/file-invoices.workflow.js",
-    name: "automations/file-invoices",
-    to: "#",
-    filesTo: "#",
-    edited: "40m ago",
-  },
-  {
-    path: "automations/weekly-summary.workflow.js",
-    name: "automations/weekly-summary",
-    to: "#",
-    filesTo: "#",
-    edited: "5d ago",
-  },
-];
-
 function Page({ children }: { children: ReactNode }) {
   return <div className="mx-auto w-full max-w-[96rem]">{children}</div>;
 }
@@ -94,7 +77,7 @@ function Page({ children }: { children: ReactNode }) {
 export function Overview() {
   return (
     <Page>
-      <ArtifactsView pages={PAGES} sites={SITES} workflows={WORKFLOWS} />
+      <ArtifactsView pages={PAGES} sites={SITES} />
     </Page>
   );
 }
@@ -102,7 +85,7 @@ export function Overview() {
 export function Empty() {
   return (
     <Page>
-      <ArtifactsView pages={[]} sites={[]} workflows={[]} />
+      <ArtifactsView pages={[]} sites={[]} />
     </Page>
   );
 }
@@ -114,17 +97,16 @@ export function LoadingSites() {
       <ArtifactsView
         pages={PAGES}
         sites={SITES.map((site) => ({ ...site, serving: { kind: "loading" } }))}
-        workflows={WORKFLOWS}
       />
     </Page>
   );
 }
 
-/** Deployments without a sites domain serve no sites, so only pages and workflows are listed. */
+/** Deployments without a sites domain serve no sites, so only pages are listed. */
 export function WithoutSites() {
   return (
     <Page>
-      <ArtifactsView pages={PAGES} sites={null} workflows={WORKFLOWS} />
+      <ArtifactsView pages={PAGES} sites={null} />
     </Page>
   );
 }

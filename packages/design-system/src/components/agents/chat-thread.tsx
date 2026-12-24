@@ -18,11 +18,14 @@ export function ChatThread(props: ElementProps) {
   );
 }
 
+/**
+ * On a page its padding is the page's, as its tab header's; a side drawer, narrower, keeps less.
+ */
 export function ChatViewport(props: ElementProps) {
   return (
     <div
       {...props}
-      className="backoffice-scroll-invisible flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-smooth px-space-100 sm:px-space-200"
+      className="backoffice-scroll-invisible flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scroll-smooth px-pane group-data-side-drawer/drawer:px-space-100 sm:group-data-side-drawer/drawer:px-space-200"
     />
   );
 }

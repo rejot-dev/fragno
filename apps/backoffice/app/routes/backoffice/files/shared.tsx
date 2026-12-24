@@ -1,5 +1,6 @@
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
 import { isRouteErrorResponse } from "react-router";
+
+import { RouteErrorPage } from "@/components/backoffice/route-error-page";
 
 export function FilesErrorBoundary({
   error,
@@ -10,11 +11,9 @@ export function FilesErrorBoundary({
 }) {
   let statusCode = 500;
   let message = "An unexpected error occurred.";
-  let statusText = "Error";
 
   if (isRouteErrorResponse(error)) {
     statusCode = error.status;
-    statusText = error.statusText || "Error";
     message = typeof error.data === "string" ? error.data : message;
   } else if (error instanceof Error) {
     message = error.message;
@@ -24,24 +23,5 @@ export function FilesErrorBoundary({
     message = `File scope '${params.scopeKind}:${params.scopeId}' could not be found.`;
   }
 
-  return (
-    <div className="space-y-space-150">
-      <BackofficePageHeader
-        breadcrumbs={[
-          { label: "Leyway", to: "/backoffice" },
-          { label: "Files", to: "/backoffice/files" },
-          { label: "Error" },
-        ]}
-        eyebrow="Workspace"
-        title="File workspace unavailable"
-        description="The requested scoped filesystem could not be opened."
-      />
-      <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-        <p className="text-xs text-[var(--bo-muted)]">
-          {statusCode} · {statusText}
-        </p>
-        <p className="mt-space-100 text-[var(--bo-fg)]">{message}</p>
-      </div>
-    </div>
-  );
+  return <RouteErrorPage title="File workspace unavailable" description={message} error={error} />;
 }

@@ -16,7 +16,12 @@ export function InButton() {
   );
 }
 
-// As a message's face while its turn loads.
+// As a message's face while its turn loads, and an agent's while it answers.
 export function Thinking() {
   return <AgentFace size="message" motion="thinking" />;
+}
+
+// As an agent's face once someone stopped it.
+export function Resting() {
+  return <AgentFace size="peel" motion="resting" />;
 }

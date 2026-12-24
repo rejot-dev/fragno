@@ -46,6 +46,12 @@ function marketplaceCatalogLeft(left: string): string {
   return pathname.split("/").slice(0, 6).join("/");
 }
 
+// A workflow, and a run, open as search parameters on the overview's own path, so the path alone
+// is the overview of the scope it was left in.
+function workflowsOverviewLeft(left: string): string {
+  return new URL(left, "https://leyway.invalid").pathname;
+}
+
 const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
   {
     label: "Dashboard",
@@ -87,7 +93,8 @@ const PRIMARY_NAVIGATION: PrimaryNavigationItem[] = [
     icon: SECTION_ICONS.workflows,
     isActive: (pathname) => pathname.startsWith("/backoffice/workflows"),
     phoneTab: "every-phone",
-    resumesAt: whereLeft,
+    // A workflow's page is a look at one, as an agent's is: Workflows returns to the overview.
+    resumesAt: workflowsOverviewLeft,
   },
   {
     label: "Marketplace",

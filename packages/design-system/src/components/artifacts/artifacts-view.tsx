@@ -11,7 +11,7 @@ import {
   type PanelTableColumn,
 } from "../layout/panel";
 
-/** A page or workflow in the workspace: one file, which opens in Backoffice. */
+/** A page in the workspace: one file, which opens in Backoffice. */
 export type ArtifactFile = {
   /** Its source, such as `reports/operations.page.js`. */
   path: string;
@@ -59,18 +59,16 @@ const SITE_COLUMNS: readonly PanelTableColumn[] = [
 ];
 
 /**
- * What agents built in the workspace: pages, which open in Backoffice; sites, which open at their
- * own address; and workflows, whose runs the dashboard shows. `sites` is null where the
- * deployment serves no sites.
+ * What agents built in the workspace: pages, which open in Backoffice, and sites, which open at
+ * their own address. Workflows have a page of their own. `sites` is null where the deployment
+ * serves no sites.
  */
 export function ArtifactsView({
   pages,
   sites,
-  workflows,
 }: {
   pages: readonly ArtifactFile[];
   sites: readonly ArtifactSite[] | null;
-  workflows: readonly ArtifactFile[];
 }) {
   return (
     <div className="space-y-space-300">
@@ -120,12 +118,6 @@ export function ArtifactsView({
           ))}
         </PanelTable>
       )}
-      <FilePanel
-        title="Workflows"
-        icon="share-2"
-        empty="No workflows yet. Ask an agent to automate something, such as filing incoming invoices."
-        files={workflows}
-      />
     </div>
   );
 }

@@ -1,14 +1,8 @@
 import type { IntegrationOverview } from "@leyway/api/v0/integrations";
 import { ActionItem } from "@leyway/design-system/controls/action-item";
+import { Icon, type IconName } from "@leyway/design-system/icon";
 import { useEffect } from "react";
-import {
-  Form,
-  Link,
-  useFetcher,
-  useNavigation,
-  useOutletContext,
-  useSearchParams,
-} from "react-router";
+import { Form, useFetcher, useNavigation, useOutletContext, useSearchParams } from "react-router";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
@@ -18,7 +12,6 @@ import {
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
 import type { action as connectAction } from "./connect";
-import { integrationConnectionPath } from "./connection-paths";
 import { ConnectorActionForm } from "./connector-action-form";
 
 /** What the Connect page hands the source it opened. */
@@ -49,6 +42,18 @@ export const connectionMethodLabels = {
   webhook: "Webhook",
   native: "Built in",
 } as const satisfies Record<IntegrationConnectionKind, string>;
+
+/**
+ * Each way's symbol: an API and an MCP server as the catalog shows its built-in ones, a webhook as
+ * its zap, and OAuth as the sign-in it is.
+ */
+const CONNECTION_METHOD_ICONS = {
+  connector: "log-in",
+  api: "globe",
+  mcp: "cpu",
+  webhook: "zap",
+  native: "box",
+} as const satisfies Record<IntegrationConnectionKind, IconName>;
 
 const METHOD_ORDER: readonly IntegrationConnectionKind[] = [
   "connector",
@@ -107,7 +112,7 @@ function connectMethod(service: ConnectSource, linkedTarget: string | null): Con
 
 /** The source the Connect page opened, which needs nothing the page does not already hold. */
 export default function BackofficeIntegrationsConnectSource() {
-  const { service, connectPath, selectedScope } = useOutletContext<ConnectSourceContext>();
+  const { service, connectPath } = useOutletContext<ConnectSourceContext>();
   const openAgentDrawer = useOpenAgentDrawer();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -126,54 +131,32 @@ export default function BackofficeIntegrationsConnectSource() {
   return (
     <div className="flex flex-col gap-space-200">
       {service.connections.length > 0 ? (
-        <SourceConnections connections={service.connections} selectedScope={selectedScope} />
+        <SourceConnections connections={service.connections} />
       ) : null}
       <ConnectStep service={service} method={method} connectPath={connectPath} />
     </div>
   );
 }
 
-/** The ways the source is connected, each with its connections, which open their own pages. */
-function SourceConnections({
-  connections,
-  selectedScope,
-}: {
-  connections: readonly SourceConnection[];
-  selectedScope: BackofficeScopeSelection;
-}) {
+/** The ways the source is connected, each by its symbol and name. */
+function SourceConnections({ connections }: { connections: readonly SourceConnection[] }) {
   const methods = METHOD_ORDER.filter((kind) =>
     connections.some((connection) => connection.kind === kind),
   );
   return (
-    <section aria-label="Connected through" className="flex flex-col gap-space-100">
+    <section aria-label="Connected through" className="flex flex-col gap-space-050">
       <h3 className="text-xs font-semibold text-[var(--bo-fg)]">Connected through</h3>
-      {methods.map((kind) => (
-        <div key={kind} className="flex flex-col gap-space-050">
-          <h4 className="text-xs text-[var(--bo-muted)]">{connectionMethodLabels[kind]}</h4>
-          <ul aria-label={connectionMethodLabels[kind]} className="flex flex-col gap-space-050">
-            {connections
-              .filter((connection) => connection.kind === kind)
-              .map((connection) => (
-                <li key={connection.connectionId}>
-                  <Link
-                    to={integrationConnectionPath(selectedScope, connection.connectionId)}
-                    className="group flex min-w-0 items-baseline gap-space-100 text-xs leading-5"
-                  >
-                    <span className="truncate font-semibold text-[var(--bo-fg)] group-hover:underline">
-                      {connection.name}
-                    </span>
-                    <span className="truncate font-mono text-[11px] text-[var(--bo-muted)]">
-                      {connection.connectionId}
-                    </span>
-                    {connection.ready ? null : (
-                      <span className="shrink-0 text-[var(--bo-waiting)]">Not ready</span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </div>
-      ))}
+      <ul className="flex flex-wrap gap-x-space-200 gap-y-space-050">
+        {methods.map((kind) => (
+          <li key={kind} className="flex items-center gap-space-050 text-xs text-[var(--bo-muted)]">
+            <Icon
+              name={CONNECTION_METHOD_ICONS[kind]}
+              className="size-3.5 shrink-0 text-[var(--bo-muted-2)]"
+            />
+            {connectionMethodLabels[kind]}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

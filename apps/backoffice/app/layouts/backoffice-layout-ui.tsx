@@ -1,11 +1,14 @@
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
-import { ButtonLink } from "@leyway/design-system/controls/button";
-import { BackofficePageHeader } from "@leyway/design-system/layout/page-header";
+import { Button, ButtonLink } from "@leyway/design-system/controls/button";
+import { ErrorPage } from "@leyway/design-system/feedback/error-page";
+import { Icon } from "@leyway/design-system/icon";
+import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header";
 import { usePostHog } from "@posthog/react/slim";
 import { type ReactNode, useEffect } from "react";
 import { Outlet, isRouteErrorResponse, useRouteError, useRouteLoaderData } from "react-router";
 
 import { useSignedInAnalyticsConsent } from "@/analytics-consent";
+import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { BackofficeShell } from "@/components/backoffice/shell";
 import { dashboardPath } from "@/routes/backoffice/dashboard/path";
 import {
@@ -87,8 +90,8 @@ export function ErrorBoundary() {
   const description = getRouteErrorMessage(
     error,
     isResponse
-      ? "The requested backoffice page could not be loaded."
-      : "An unexpected error occurred while loading the backoffice.",
+      ? "The page could not be loaded. Try again, or start again from the dashboard."
+      : "Something unexpected stopped the page from loading. Try again, or start again from the dashboard.",
   );
   const debugDetails =
     import.meta.env.MODE === "development" ? getRouteErrorDebugDetails(error) : null;
@@ -112,50 +115,69 @@ export function ErrorBoundary() {
       sitesDomain={layoutData?.sitesDomain ?? null}
       isLoading={false}
     >
-      <div className="space-y-space-150">
-        <BackofficePageHeader
-          breadcrumbs={[{ label: "Leyway", to: "/backoffice" }, { label: "Error" }]}
-          eyebrow="Leyway"
+      <BackofficeTabHeader
+        trail={[]}
+        items={[
+          {
+            id: "error",
+            label: status === 404 || organizationNotFound ? "Not found" : "Error",
+            icon: null,
+            siblings: null,
+          },
+        ]}
+        ariaLabel="Breadcrumb"
+        trailing={null}
+        options={null}
+      />
+      <div className={backofficePageBodyClassName}>
+        <ErrorPage
+          tone={status === 404 || organizationNotFound ? "missing" : "failed"}
+          code={status === null ? null : String(status)}
           title={title}
           description={
             organizationNotFound
               ? organizationNotFound.organizationSlug
-                ? `The organization slug '${organizationNotFound.organizationSlug}' does not match an organization you can access.`
-                : "The requested organization does not match an organization you can access."
+                ? `No organization you can open is called '${organizationNotFound.organizationSlug}'.`
+                : "This organization is not one you can open."
               : description
           }
           actions={
             organizationNotFound ? (
-              <div className="flex flex-wrap gap-space-100">
+              <>
                 {currentOrganizationPath ? (
                   <ButtonLink to={currentOrganizationPath} variant="accent">
+                    <Icon name="arrow-right" className="size-4" />
                     Open current organization
                   </ButtonLink>
                 ) : null}
                 <ButtonLink to="/backoffice/organizations" variant="secondary">
+                  <Icon name="users" className="size-4" />
                   Choose organization
                 </ButtonLink>
-              </div>
+              </>
             ) : (
-              <ButtonLink to="/backoffice" variant="secondary">
-                Back to terminal
-              </ButtonLink>
+              <>
+                {status === 404 ? null : (
+                  <Button
+                    variant="accent"
+                    onClick={() => {
+                      window.location.reload();
+                    }}
+                  >
+                    <Icon name="refresh-cw" className="size-4" />
+                    Try again
+                  </Button>
+                )}
+                <ButtonLink to="/backoffice" variant="secondary">
+                  <Icon name="grid" className="size-4" />
+                  Go to the dashboard
+                </ButtonLink>
+              </>
             )
           }
+          // A missing page's details only repeat its status.
+          details={status === 404 || organizationNotFound ? null : debugDetails}
         />
-        <div className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] p-space-150 text-sm text-[var(--bo-muted)]">
-          {status ? <p>Error code: {status}</p> : null}
-          {debugDetails ? (
-            <details className="mt-space-100" open>
-              <summary className="cursor-pointer text-xs font-medium text-[var(--bo-muted)]">
-                Error details
-              </summary>
-              <pre className="mt-space-100 max-h-[60vh] overflow-auto border border-[color:var(--bo-border)] bg-[var(--bo-panel-2)] p-space-100 text-xs whitespace-pre-wrap text-[var(--bo-fg)]">
-                {debugDetails}
-              </pre>
-            </details>
-          ) : null}
-        </div>
       </div>
     </BackofficeShell>
   );
