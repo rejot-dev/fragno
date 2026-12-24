@@ -60,7 +60,15 @@ export class UploadObject implements UploadCommands {
       },
     });
     this.#initialization = state.blockConcurrencyWhile(async () => {
-      this.#fragment = await this.#host.initialize(undefined);
+      const fragment = await this.#host.initialize(undefined);
+      this.#fragment = fragment;
+      // Starts rebuilding text filters from before an upgrade, in durable hooks, without waiting
+      // for a write; search scans those files meanwhile. Failing it must not keep Upload down.
+      try {
+        await fragment.callServices(() => fragment.services.requestStaleTextFilters());
+      } catch (error) {
+        console.error("Upload could not request stale text filters", error);
+      }
     });
   }
 

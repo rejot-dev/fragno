@@ -33,35 +33,26 @@ export type CreateUploadAndTransferOptions = {
   onProgress?: (progress: UploadProgress) => void;
 };
 
-/** Candidates come from one index pass per keyword; `indexCursor` resumes within `pass`. */
-export type SearchCandidateCursor = {
-  pass: number;
-  indexCursor?: string;
-};
+/** Search resumes after the last key it read. */
+export type SearchCandidateCursor = { afterKey: string };
 
-export type SearchFileCandidatesOptions = {
-  maxCandidateFiles?: number;
+export type SearchFileCandidatesOptions = StateSearchOptions & {
   cursor?: SearchCandidateCursor;
 };
 
 export type HydrateSearchMatchesOptions = StateSearchOptions & {
-  /** The candidate page's `excludedTerms`, so files from earlier passes are not matched twice. */
-  excludedTerms: readonly string[];
   searchOffset?: number;
   maxBytes: number;
 };
 
 export type SearchFileCandidate = {
   key: string;
-  count: number;
   /** The indexed content's size, so callers can hydrate as many candidates as their budget scans. */
   byteLength: number;
 };
 
 export type SearchFileCandidatesResult = {
   candidates: SearchFileCandidate[];
-  candidateFiles: number;
-  excludedTerms: string[];
   cursor?: SearchCandidateCursor;
   hasMoreCandidates: boolean;
 };
@@ -456,15 +447,11 @@ export const createUploadHelpers = (input: {
       throw new Error("Search keywords are required");
     }
 
+    const { cursor, ...searchOptions } = options;
     return await fetchJson<SearchFileCandidatesResult>("/files/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        glob,
-        keywords,
-        maxCandidateFiles: options.maxCandidateFiles,
-        cursor: options.cursor,
-      }),
+      body: JSON.stringify({ glob, keywords, options: searchOptions, cursor }),
     });
   };
 
@@ -483,14 +470,13 @@ export const createUploadHelpers = (input: {
       throw new Error("Search byte budget must be a positive number");
     }
 
-    const { excludedTerms, searchOffset, maxBytes, ...searchOptions } = options;
+    const { searchOffset, maxBytes, ...searchOptions } = options;
     return await fetchJson<HydrateSearchMatchesResult>("/files/search/hydrate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         candidateKeys,
         keywords,
-        excludedTerms,
         options: searchOptions,
         searchOffset,
         maxBytes,

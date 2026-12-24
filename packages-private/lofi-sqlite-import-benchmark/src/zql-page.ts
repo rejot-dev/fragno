@@ -34,13 +34,11 @@ const stores = {
   latestDocumentsWithFile: upload.store(
     upload.query.file_text_document.related("file").orderBy("indexedAt", "desc").limit(5),
   ),
-  termsInDocumentsOfJavaScriptFiles: upload.store(
-    upload.query.file_text_term
-      .where("term", "function")
-      .whereExists("document", (document) =>
-        document.whereExists("file", (file) => file.where("contentType", "text/javascript")),
-      )
-      .related("document", (document) => document.related("file"))
+  largeDocumentsOfJavaScriptFiles: upload.store(
+    upload.query.file_text_document
+      .where("sizeClass", "large")
+      .whereExists("file", (file) => file.where("contentType", "text/javascript"))
+      .related("file")
       .limit(5),
   ),
 };

@@ -140,7 +140,10 @@ export function publishFileContent(
   uow.triggerHook("onFileReady", readyHookPayload);
   // Only when indexing is on: the index hook reads the file's content back.
   if (config.textIndex?.enabled) {
-    uow.triggerHook("onFileTextIndexRequested", readyHookPayload);
+    uow.triggerHook("onFileTextIndexRequested", {
+      fileKey: fileRecord.key,
+      objectKey: fileRecord.objectKey,
+    });
   }
 
   if (existing) {

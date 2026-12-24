@@ -267,6 +267,27 @@ for a token this instance did not sign, `FILE_LINK_EXPIRED` (410), and `FILE_LIN
 for the wrong access or an archive entry outside the glob. A body that is not a readable tar archive
 is `INVALID_REQUEST` (400).
 
+## Text Search
+
+With `textIndex: { enabled: true }`, every text file gets a document holding a filter of its
+content, built by a durable hook after each write. A keyword matches wherever the text contains it,
+case insensitively unless `caseSensitive` is set, including inside words: `Conn` finds
+`createConnection`. Search takes two routes:
+
+- `POST /files/search` returns candidate files: those whose filters may contain a keyword, and those
+  without a current filter yet, such as files written before an upgrade, in key order. Each page
+  reads up to 500 small and 64 large filters; pass its `cursor` back for the next page.
+- `POST /files/search/hydrate` scans the candidates' content for matches, within a byte budget, and
+  returns a `nextSearchOffset` to resume a file it stopped in.
+
+A filter is a Bloom filter of the content's trigrams and of sampled 5-grams, at most 192 KB per
+file. Keywords shorter than 3 characters make every file a candidate.
+
+After an upgrade that changes how filters are built, search scans files until their filters are
+rebuilt, one per durable hook run. Any write starts the rebuild; to start it without one, call the
+`requestStaleTextFilters()` service when the fragment starts, which reads one row when every filter
+is current.
+
 ## Storage and Atomicity
 
 The fragment keeps file content in its `storage_object` table. Every write stores new content under
@@ -280,12 +301,11 @@ Durable hooks are persisted with the database transaction and run out of band:
 
 - `onUploadTimeout`: expires unfinished and prepared uploads, deleting prepared content;
 - `onFileReady`: notification after immediate or batch publication;
-- `onFileTextIndexRequested`: brings the file's text index in line with its current content. A file
-  with more distinct terms than `textIndex.maxTerms` (2,000 by default) is not indexed, and search
-  scans it instead. One run deletes at most `maxTerms` + 1 term rows and writes at most `maxTerms`;
-  with indexing disabled, it still removes the index of a file that is gone;
+- `onFileTextIndexRequested`: builds the file's text filter from its current content, in one row
+  write, and requests the next document whose filter is missing or out of date; with indexing
+  disabled, it still removes the document of a file that is gone;
 - `onUploadFailed`: notification after expiry, replacement, or abort;
-- `onFileDeleted`: requests the index hook to clear the file's text index and invokes the configured
+- `onFileDeleted`: requests the index hook to remove the file's document and invokes the configured
   deletion callback.
 
 ## CLI
