@@ -3822,6 +3822,7 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
     event: string;
     distinct_id: string;
     uuid: string;
+    options: Record<string, unknown>;
     properties: Record<string, unknown>;
   };
   const received: IngestedEvent[] = [];
@@ -3839,7 +3840,8 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
         received.push(...batch.batch);
       }
       response.writeHead(receiverStatus, { "content-type": "application/json" });
-      response.end(JSON.stringify({ status: receiverStatus === 200 ? 1 : 0 }));
+      // Capture reports each event's result; an event it leaves out counts as delivered.
+      response.end(JSON.stringify({ results: {} }));
     });
   });
   await new Promise<void>((resolve) => receiver.listen(0, "127.0.0.1", resolve));
@@ -3996,8 +3998,9 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
                 $ai_provider: "faux",
                 $ai_model: "faux-1",
                 $ai_is_error: false,
-                $process_person_profile: false,
               });
+              // The SDK moves the legacy property into the event's capture options.
+              expect(generation[0].options).toMatchObject({ process_person_profile: false });
               for (const marker of [
                 "PRIVATE_USER_PROMPT",
                 "PRIVATE_ASSISTANT_OUTPUT",

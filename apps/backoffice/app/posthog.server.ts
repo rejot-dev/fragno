@@ -109,10 +109,13 @@ export function captureBackofficeServerException(
     // Rendering can fail after headers were returned and the request's event batch was shut down.
     analytics.waitUntil(
       analytics.client
-        .captureExceptionImmediate(error, analytics.userId ?? analytics.requestId, {
-          request_id: analytics.requestId,
-          source: "cloudflare-worker",
-          $process_person_profile: false,
+        .captureExceptionImmediate(error, {
+          distinctId: analytics.userId ?? analytics.requestId,
+          properties: {
+            request_id: analytics.requestId,
+            source: "cloudflare-worker",
+            $process_person_profile: false,
+          },
         })
         .catch(() => {
           console.warn("PostHog backend exception delivery failed.");
