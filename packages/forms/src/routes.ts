@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";
-import { decodeCursor, isUniqueConstraintError, type Cursor } from "@fragno-dev/db";
+import {
+  decodeCursor,
+  ExponentialBackoffRetryPolicy,
+  isUniqueConstraintError,
+  type Cursor,
+} from "@fragno-dev/db";
 
 import type { StaticForm } from ".";
 import { formsFragmentDef } from "./definition";
@@ -40,6 +45,16 @@ function isFormSlugUniqueConstraintError(error: unknown): boolean {
     (error.constraint === "idx_form_slug" || error.columns?.includes("slug") === true)
   );
 }
+
+/**
+ * Submitting advances the form's version, so simultaneous submissions to one form conflict and only
+ * one commits per round. The default of five retries fails some of a burst of ten on Postgres.
+ */
+const submitRetryPolicy = new ExponentialBackoffRetryPolicy({
+  maxRetries: 60,
+  initialDelayMs: 5,
+  maxDelayMs: 20,
+});
 
 const DEFAULT_SUBMISSION_PAGE_SIZE = 25;
 const MAX_SUBMISSION_PAGE_SIZE = 100;
@@ -127,64 +142,48 @@ export const publicRoutes = defineRoutes(formsFragmentDef).create(
         handler: async function ({ input, pathParams, headers }, { json, error }) {
           const { data } = await input.valid();
 
+          const metadata = extractRequestMetadata(headers);
+
           // Check static forms first
-          const staticFormConfig = config.staticForms?.find((f) => f.slug === pathParams.slug);
-          const form = staticFormConfig
-            ? staticAsRegularForm(staticFormConfig)
-            : await this.handlerTx()
-                .withServiceCalls(() => [services.getFormBySlug(pathParams.slug)] as const)
+          const staticForm = config.staticForms?.find((f) => f.slug === pathParams.slug);
+          const result = staticForm
+            ? await this.handlerTx()
+                .withServiceCalls(
+                  () => [services.submitStaticForm(staticForm, data, metadata)] as const,
+                )
+                .transform(({ serviceResult: [result] }) => result)
+                .execute()
+            : await this.handlerTx({ retryPolicy: submitRetryPolicy })
+                .withServiceCalls(
+                  () => [services.submitForm(pathParams.slug, data, metadata)] as const,
+                )
                 .transform(({ serviceResult: [result] }) => result)
                 .execute();
 
-          if (!form) {
-            return error({ message: "Form not found", code: "NOT_FOUND" }, 404);
-          }
-
-          // Static forms and open forms accept submissions
-          if (form.status !== "open" && form.status !== "static") {
-            return error(
-              { message: "Form is not open, has status " + form.status, code: "FORM_NOT_OPEN" },
-              400,
-            );
-          }
-
-          // Form validation
-          const result = services.validateData(form.dataSchema, data);
-
           if (!result.success) {
-            const message = result.error.errors.map((e) => e.message).join(" ");
-            return error({ message, code: "VALIDATION_ERROR" }, 400);
-          }
-
-          // Extract and validate request metadata from headers
-          const metadata = extractRequestMetadata(headers);
-
-          const createResult = await this.handlerTx()
-            .withServiceCalls(
-              () =>
-                [
-                  services.createResponse(form.id, form.version, result.data, metadata, {
-                    isStatic: Boolean(staticFormConfig),
-                  }),
-                ] as const,
-            )
-            .transform(({ serviceResult: [res] }) => res)
-            .execute();
-
-          if (!createResult.ok) {
-            if (createResult.reason === "NOT_FOUND") {
-              return error({ message: "Form not found", code: "NOT_FOUND" }, 404);
+            switch (result.reason) {
+              case "NOT_FOUND":
+                return error({ message: "Form not found", code: "NOT_FOUND" }, 404);
+              case "FORM_NOT_OPEN":
+                return error(
+                  {
+                    message: "Form is not open, has status " + result.status,
+                    code: "FORM_NOT_OPEN",
+                  },
+                  400,
+                );
+              case "VALIDATION_ERROR":
+                return error(
+                  {
+                    message: result.errors.map((e) => e.message).join(" "),
+                    code: "VALIDATION_ERROR",
+                  },
+                  400,
+                );
             }
-            return error(
-              {
-                message: "Form is not open, has status " + createResult.status,
-                code: "FORM_NOT_OPEN",
-              },
-              400,
-            );
           }
 
-          return json(createResult.id);
+          return json(result.id);
         },
       }),
     ];

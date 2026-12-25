@@ -1,9 +1,10 @@
+import type { TypedUnitOfWork } from "@fragno-dev/db/unit-of-work";
 import { z } from "zod";
 
 import { defineFragment } from "@fragno-dev/core";
 import { withDatabase, type Cursor, type HookFn } from "@fragno-dev/db";
 
-import type { FormsConfig } from ".";
+import type { FormsConfig, StaticForm } from ".";
 import type {
   Form,
   FormCreatedHookPayload,
@@ -69,12 +70,56 @@ type FormsHooksMap = {
   onResponseSubmitted: HookFn<FormResponseSubmittedHookPayload>;
 };
 
+type FormsUow = TypedUnitOfWork<typeof formsSchema, unknown[], unknown, FormsHooksMap>;
+
+export interface ResponseMetadata {
+  ip: string | null;
+  userAgent: string | null;
+}
+
 function serializeStoredFormHookPayload(form: Form): StoredFormHookPayload {
   return {
     ...form,
     createdAt: form.createdAt.toISOString(),
     updatedAt: form.updatedAt.toISOString(),
   };
+}
+
+function validateData(schema: JSONSchema, data: Record<string, unknown>): ValidationResult {
+  const zodSchema = z.fromJSONSchema(schema);
+  const result = zodSchema.safeParse(data);
+
+  if (result.success) {
+    return { success: true, data: result.data as ValidatedData };
+  }
+  return {
+    success: false,
+
+    error: {
+      message: "Validation failed",
+      errors: result.error.issues.map((e) => ({
+        instancePath: "/" + e.path.join("/"),
+        message: e.message,
+      })),
+    },
+  };
+}
+
+function recordResponse(
+  uow: FormsUow,
+  form: { id: string; version: number },
+  data: ValidatedData,
+  metadata: ResponseMetadata,
+): string {
+  const submittedAt = new Date();
+  const response = { formId: form.id, formVersion: form.version, data, ...metadata };
+  const responseId = uow.create("response", { ...response, submittedAt });
+  uow.triggerHook("onResponseSubmitted", {
+    ...response,
+    id: responseId.externalId,
+    submittedAt: submittedAt.toISOString(),
+  });
+  return responseId.externalId;
 }
 
 export const formsFragmentDef = defineFragment<FormsConfig>("forms")
@@ -178,6 +223,8 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
       deleteForm: function (id: string) {
         return this.serviceTx(formsSchema)
           .retrieve((uow) =>
+            // The form is read first, so a submission that commits between the two reads is either
+            // seen by the second one or fails the version check on the delete.
             uow
               .findFirst("form", (b) => b.whereIndex("primary", (eb) => eb("id", "=", id)))
               .findFirst("response", (b) =>
@@ -193,7 +240,7 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
             }
 
             const deletedAt = new Date();
-            uow.delete("form", currentForm.id);
+            uow.delete("form", currentForm.id, (b) => b.check());
             uow.triggerHook("onFormDeleted", {
               ...serializeStoredFormHookPayload(asExternalForm(currentForm)),
               deletedAt: deletedAt.toISOString(),
@@ -203,73 +250,74 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
           .build();
       },
 
-      validateData: (schema: JSONSchema, data: Record<string, unknown>): ValidationResult => {
-        const zodSchema = z.fromJSONSchema(schema);
-        const result = zodSchema.safeParse(data);
+      validateData,
 
-        if (result.success) {
-          return { success: true, data: result.data as ValidatedData };
-        }
-        return {
-          success: false,
-
-          error: {
-            message: "Validation failed",
-            errors: result.error.issues.map((e) => ({
-              instancePath: "/" + e.path.join("/"),
-              message: e.message,
-            })),
-          },
-        };
-      },
-
-      createResponse: function (
-        formId: string,
-        formVersion: number,
-        data: ValidatedData,
-        metadata?: { ip?: string | null; userAgent?: string | null },
-        options?: { isStatic?: boolean },
+      submitForm: function (
+        slug: string,
+        data: Record<string, unknown>,
+        metadata: ResponseMetadata,
       ) {
-        const isStatic = Boolean(options?.isStatic);
         return this.serviceTx(formsSchema)
           .retrieve((uow) =>
-            uow.findFirst("form", (b) => b.whereIndex("primary", (eb) => eb("id", "=", formId))),
+            uow.findFirst("form", (b) =>
+              b.whereIndex("idx_form_slug", (eb) => eb("slug", "=", slug)),
+            ),
           )
-          .mutate(({ uow, retrieveResult: [currentForm] }) => {
-            if (!isStatic) {
-              if (!currentForm) {
-                return { ok: false as const, reason: "NOT_FOUND" as const };
-              }
-              if (currentForm.status !== "open") {
-                return {
-                  ok: false as const,
-                  reason: "FORM_NOT_OPEN" as const,
-                  status: currentForm.status,
-                };
-              }
+          .mutate(({ uow, retrieveResult: [form] }) => {
+            if (!form) {
+              return { success: false as const, reason: "NOT_FOUND" as const };
+            }
+            if (form.status !== "open") {
+              return {
+                success: false as const,
+                reason: "FORM_NOT_OPEN" as const,
+                status: form.status,
+              };
+            }
+            const validation = validateData(form.dataSchema as JSONSchema, data);
+            if (!validation.success) {
+              return {
+                success: false as const,
+                reason: "VALIDATION_ERROR" as const,
+                errors: validation.error.errors,
+              };
             }
 
-            const submittedAt = new Date();
-            const responseId = uow.create("response", {
-              formId,
-              formVersion,
-              data,
-              submittedAt,
-              ip: metadata?.ip ?? null,
-              userAgent: metadata?.userAgent ?? null,
-            });
-            uow.triggerHook("onResponseSubmitted", {
-              id: responseId.externalId,
-              formId,
-              formVersion,
-              data,
-              submittedAt: submittedAt.toISOString(),
-              ip: metadata?.ip ?? null,
-              userAgent: metadata?.userAgent ?? null,
-            });
-            return { ok: true as const, id: responseId.externalId };
+            // Changes no columns, but advances the row version: nothing references the form from its
+            // responses, so this is what makes a concurrent delete, close or edit conflict.
+            uow.update("form", form.id, (b) => b.set({}).check());
+            const id = recordResponse(
+              uow,
+              { id: form.id.externalId, version: form.version },
+              validation.data,
+              metadata,
+            );
+            return { success: true as const, id };
           })
-          .transform(({ mutateResult }) => mutateResult)
+          .build();
+      },
+
+      /** Static forms live in code, so there is no form row to guard against. */
+      submitStaticForm: function (
+        form: StaticForm,
+        data: Record<string, unknown>,
+        metadata: ResponseMetadata,
+      ) {
+        return this.serviceTx(formsSchema)
+          .mutate(({ uow }) => {
+            const validation = validateData(form.dataSchema, data);
+            if (!validation.success) {
+              return {
+                success: false as const,
+                reason: "VALIDATION_ERROR" as const,
+                errors: validation.error.errors,
+              };
+            }
+            return {
+              success: true as const,
+              id: recordResponse(uow, form, validation.data, metadata),
+            };
+          })
           .build();
       },
 

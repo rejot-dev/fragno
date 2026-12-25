@@ -923,6 +923,7 @@ describe("Forms durable hooks", async () => {
     .build();
   const fragment = fragments["forms-hooks"];
   let hookFormId: string;
+  let hookResponseId: string;
 
   afterAll(async () => {
     await testCtx.cleanup();
@@ -983,6 +984,7 @@ describe("Forms durable hooks", async () => {
       body: { data: { answer: "yes" } },
     });
     assert(response.type === "json");
+    hookResponseId = response.data;
     expect(onResponseSubmitted).not.toHaveBeenCalled();
 
     await drainDurableHooks(fragment.fragment);
@@ -999,6 +1001,9 @@ describe("Forms durable hooks", async () => {
   });
 
   test("delivers form deletion after commit through a durable hook", async () => {
+    await fragment.callRoute("DELETE", "/admin/submissions/:id", {
+      pathParams: { id: hookResponseId },
+    });
     const response = await fragment.callRoute("DELETE", "/admin/forms/:id", {
       pathParams: { id: hookFormId },
     });
@@ -1019,61 +1024,146 @@ describe("Forms durable hooks", async () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     );
   });
+});
 
+const raceDrivers = ["kysely-sqlite", "kysely-pglite"] as const;
 
-  describe("concurrent delete and submission safety", () => {
-    test("refuses deleting a form that already has responses with 409", async () => {
-      const createRes = await formsFragment.callRoute("POST", "/admin/forms", {
-        body: {
-          title: "With Response",
-          slug: "with-response",
-          description: null,
-          status: "open",
-          dataSchema: {
-            type: "object",
-            properties: { name: { type: "string" } },
-            required: ["name"],
+describe.each(raceDrivers)("Form and submission races (%s)", async (type) => {
+  /** Runs once, between the reads and writes of the next request that reads forms. */
+  let beforeNextWrite: (() => Promise<void>) | null = null;
+  const { fragments, test: testCtx } = await buildDatabaseFragmentsTest()
+    .withTestAdapter({
+      type,
+      uowConfig: {
+        instrumentation: {
+          async afterRetrieve() {
+            const interleave = beforeNextWrite;
+            beforeNextWrite = null;
+            await interleave?.();
           },
-          uiSchema: { type: "VerticalLayout", elements: [] },
         },
-      });
-      assert(createRes.type === "json");
-      const formId = createRes.data;
+      },
+    })
+    .withFragment(
+      "forms",
+      instantiate(formsFragmentDef)
+        .withConfig({
+          staticForms: [
+            {
+              id: "static-feedback",
+              slug: "static-feedback",
+              title: "Feedback",
+              version: 3,
+              dataSchema: { type: "object", properties: { answer: { type: "string" } } },
+            },
+          ],
+        })
+        .withRoutes(routes),
+    )
+    .build();
+  const { forms } = fragments;
 
-      const submitRes = await formsFragment.callRoute("POST", "/:slug/submit", {
-        pathParams: { slug: "with-response" },
-        body: { data: { name: "Ada" } },
-      });
-      assert(submitRes.type === "json");
+  afterAll(async () => {
+    await testCtx.cleanup();
+  });
 
-      const deleteRes = await formsFragment.callRoute("DELETE", "/admin/forms/:id", {
+  async function createOpenForm(slug: string) {
+    const created = await forms.callRoute("POST", "/admin/forms", {
+      body: {
+        title: slug,
+        slug,
+        description: null,
+        status: "open",
+        dataSchema: {
+          type: "object",
+          properties: { answer: { type: "string" } },
+          required: ["answer"],
+        },
+      },
+    });
+    assert(created.type === "json");
+    return created.data;
+  }
+
+  const submit = (slug: string) =>
+    forms.callRoute("POST", "/:slug/submit", {
+      pathParams: { slug },
+      body: { data: { answer: "yes" } },
+    });
+  const deleteForm = (id: string) =>
+    forms.callRoute("DELETE", "/admin/forms/:id", { pathParams: { id } });
+
+  async function listSubmissions(id: string) {
+    const listed = await forms.callRoute("GET", "/admin/forms/:id/submissions", {
+      pathParams: { id },
+    });
+    assert(listed.type === "json");
+    return listed.data.submissions;
+  }
+
+  test("keeps a form whose submission commits while it is being deleted", async () => {
+    const formId = await createOpenForm("submit-wins");
+    beforeNextWrite = async () => {
+      assert((await submit("submit-wins")).type === "json");
+    };
+
+    const deleted = await deleteForm(formId);
+
+    assert(deleted.type === "error");
+    assert(deleted.status === 409);
+    assert(deleted.error.code === "FORM_HAS_RESPONSES");
+    const form = await forms.callRoute("GET", "/admin/forms/:id", { pathParams: { id: formId } });
+    assert(form.type === "json");
+    expect(await listSubmissions(formId)).toHaveLength(1);
+  });
+
+  test("refuses a submission whose form is deleted while it is being saved", async () => {
+    const formId = await createOpenForm("delete-wins");
+    beforeNextWrite = async () => {
+      assert((await deleteForm(formId)).type === "json");
+    };
+
+    const submitted = await submit("delete-wins");
+
+    assert(submitted.type === "error");
+    assert(submitted.error.code === "NOT_FOUND");
+    expect(await listSubmissions(formId)).toHaveLength(0);
+  });
+
+  test("refuses a submission whose form is closed while it is being saved", async () => {
+    const formId = await createOpenForm("close-wins");
+    beforeNextWrite = async () => {
+      const closed = await forms.callRoute("PUT", "/admin/forms/:id", {
         pathParams: { id: formId },
+        body: { status: "closed" },
       });
-      assert(deleteRes.type === "error");
-      expect(deleteRes.status).toBe(409);
-      expect(deleteRes.error.code).toBe("FORM_HAS_RESPONSES");
+      assert(closed.type === "json");
+    };
+
+    const submitted = await submit("close-wins");
+
+    assert(submitted.type === "error");
+    assert(submitted.error.code === "FORM_NOT_OPEN");
+    expect(await listSubmissions(formId)).toHaveLength(0);
+  });
+
+  test("deletes a form once its submissions are gone", async () => {
+    const formId = await createOpenForm("emptied");
+    const submitted = await submit("emptied");
+    assert(submitted.type === "json");
+    assert((await deleteForm(formId)).type === "error");
+
+    await forms.callRoute("DELETE", "/admin/submissions/:id", {
+      pathParams: { id: submitted.data },
     });
 
-    test("refuses createResponse when form is deleted or closed before write", async () => {
-      const createRes = await formsFragment.callRoute("POST", "/admin/forms", {
-        body: {
-          title: "Race Form",
-          slug: "race-form",
-          description: null,
-          status: "open",
-          dataSchema: { type: "object" },
-          uiSchema: { type: "VerticalLayout", elements: [] },
-        },
-      });
-      assert(createRes.type === "json");
-      const formId = createRes.data;
+    assert((await deleteForm(formId)).type === "json");
+  });
 
-      await formsFragment.fragment.callServices(() => formsFragment.services.deleteForm(formId));
-
-      const lateWrite = await formsFragment.fragment.callServices(() =>
-        formsFragment.services.createResponse(formId, 1, { name: "Ada" }),
-      );
-      expect(lateWrite).toEqual({ ok: false, reason: "NOT_FOUND" });
-    });
+  test("accepts submissions to static forms", async () => {
+    assert((await submit("static-feedback")).type === "json");
+    expect(await listSubmissions("static-feedback")).toEqual([
+      expect.objectContaining({ formVersion: 3, data: { answer: "yes" } }),
+    ]);
   });
 });

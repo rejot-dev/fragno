@@ -166,11 +166,10 @@ await submit({
   method: "POST",
   path: "/:slug/submit",
   handler: async ({ input, pathParams }, { json }) => {
-    const form = await services.getFormBySlug(pathParams.slug);
-    const responseId = await services.createResponse(
-      form.id, form.version, input.data
+    const { id } = await services.submitForm(
+      pathParams.slug, input.data
     );
-    return json(responseId);
+    return json(id);
   },
 });`,
     },
