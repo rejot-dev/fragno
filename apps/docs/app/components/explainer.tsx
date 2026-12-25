@@ -165,11 +165,20 @@ await submit({
       code: `defineRoute({
   method: "POST",
   path: "/:slug/submit",
-  handler: async ({ input, pathParams }, { json }) => {
-    const { id } = await services.submitForm(
-      pathParams.slug, input.data
-    );
-    return json(id);
+  handler: async function ({ input, pathParams }, { json, error }) {
+    const { data } = await input.valid();
+    const result = await this.handlerTx()
+      .withServiceCalls(() => [
+        services.submitForm(pathParams.slug, data, {
+          ip: null, userAgent: null,
+        }),
+      ])
+      .transform(({ serviceResult: [result] }) => result)
+      .execute();
+    if (!result.success) {
+      return error({ message: "Not saved", code: result.reason });
+    }
+    return json(result.id);
   },
 });`,
     },

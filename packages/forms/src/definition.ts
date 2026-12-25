@@ -112,7 +112,13 @@ function recordResponse(
   metadata: ResponseMetadata,
 ): string {
   const submittedAt = new Date();
-  const response = { formId: form.id, formVersion: form.version, data, ...metadata };
+  const response = {
+    formId: form.id,
+    formVersion: form.version,
+    data,
+    ip: metadata.ip,
+    userAgent: metadata.userAgent,
+  };
   const responseId = uow.create("response", { ...response, submittedAt });
   uow.triggerHook("onResponseSubmitted", {
     ...response,
@@ -263,10 +269,12 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
               b.whereIndex("idx_form_slug", (eb) => eb("slug", "=", slug)),
             ),
           )
-          .mutate(({ uow, retrieveResult: [form] }) => {
-            if (!form) {
+          .transformRetrieve(([row]) => (row ? { rowId: row.id, form: asExternalForm(row) } : null))
+          .mutate(({ uow, retrieveResult: stored }) => {
+            if (!stored) {
               return { success: false as const, reason: "NOT_FOUND" as const };
             }
+            const { rowId, form } = stored;
             if (form.status !== "open") {
               return {
                 success: false as const,
@@ -274,7 +282,7 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
                 status: form.status,
               };
             }
-            const validation = validateData(form.dataSchema as JSONSchema, data);
+            const validation = validateData(form.dataSchema, data);
             if (!validation.success) {
               return {
                 success: false as const,
@@ -285,14 +293,11 @@ export const formsFragmentDef = defineFragment<FormsConfig>("forms")
 
             // Changes no columns, but advances the row version: nothing references the form from its
             // responses, so this is what makes a concurrent delete, close or edit conflict.
-            uow.update("form", form.id, (b) => b.set({}).check());
-            const id = recordResponse(
-              uow,
-              { id: form.id.externalId, version: form.version },
-              validation.data,
-              metadata,
-            );
-            return { success: true as const, id };
+            uow.update("form", rowId, (b) => b.set({}).check());
+            return {
+              success: true as const,
+              id: recordResponse(uow, form, validation.data, metadata),
+            };
           })
           .build();
       },
