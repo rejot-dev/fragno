@@ -21,9 +21,12 @@ import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
 import { LandingFooter } from "@leyway/design-system/layout/landing-footer";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { lazy, Suspense } from "react";
+import { Link } from "react-router";
 
+import { BLOG_POSTS } from "../blog/blog-posts";
 import type { Route } from "./+types/index";
 import { HeroPeel } from "./hero-peel";
+import { HeroPillSwap } from "./hero-pill-swap";
 import { LANDING_INTEGRATIONS } from "./integrations";
 import { LandingFontPicker } from "./landing-font-picker";
 import { LandingGridOverlay } from "./landing-grid-overlay";
@@ -52,6 +55,7 @@ const COPY: Record<
     openApp: string;
     connectAi: string;
     backedByYc: string;
+    latestPost: string;
     demoLabel: string;
     demoLoading: string;
   }
@@ -65,6 +69,7 @@ const COPY: Record<
     openApp: "Open app",
     connectAi: "Connect your AI",
     backedByYc: "Backed by Y Combinator",
+    latestPost: "New:",
     demoLabel: "The Leyway dashboard demo",
     demoLoading: "Loading the Leyway dashboard demo",
   },
@@ -77,6 +82,7 @@ const COPY: Record<
     openApp: "Open de app",
     connectAi: "Koppel je AI",
     backedByYc: "Gesteund door Y Combinator",
+    latestPost: "Nieuw:",
     demoLabel: "De demo van het Leyway-dashboard",
     demoLoading: "De demo van het Leyway-dashboard wordt geladen",
   },
@@ -104,9 +110,20 @@ export function meta({ params }: Route.MetaArgs) {
   ];
 }
 
-// Decided on the server, so the page hydrates with the snow it was rendered with.
-export function loader() {
-  return { christmas: isChristmas(Date.now()) };
+/**
+ * The snow is decided on the server, so the page hydrates with the snow it was rendered with. The
+ * newest post is read here too, so the posts' text stays out of the landing page's bundle.
+ */
+export function loader({ params }: Route.LoaderArgs) {
+  const [latestPost] = BLOG_POSTS;
+  return {
+    christmas: isChristmas(Date.now()),
+    latestPost: {
+      slug: latestPost.slug,
+      // The language layout turns any other language away with a 404; loaders run side by side.
+      title: latestPost.text[isLocale(params.lang) ? params.lang : "en"].title,
+    },
+  };
 }
 
 // The loading bar shows at least this long, even when the demo's chunk is already cached, so it
@@ -234,48 +251,96 @@ export default function LandingPage({ loaderData }: Route.ComponentProps) {
             middle column is not: its links are wider on the right). Anchored to the preview rather
             than the copy, so it sits space-300 above it however tall the hero grows. */}
                 <div className="absolute inset-x-0 bottom-full mb-space-300 flex justify-center">
-                  {/* Leaves the site for Y Combinator's, so it opens in a new tab. */}
-                  <a
-                    href="https://www.ycombinator.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group/yc inline-flex h-space-300 items-center gap-space-050 rounded-full border border-white/25 bg-white/20 pr-space-150 pl-space-100 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  >
-                    {/* A white disc with the Y cut out of it, so the pill shows through the letter. The
+                  <HeroPillSwap
+                    firstLabel={copy.backedByYc}
+                    secondLabel={`${copy.latestPost} ${loaderData.latestPost.title}`}
+                    first={
+                      // Leaves the site for Y Combinator's, so it opens in a new tab.
+                      <a
+                        href="https://www.ycombinator.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group/yc inline-flex h-space-300 items-center gap-space-050 rounded-full border border-white/25 bg-white/20 pr-space-150 pl-space-100 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {/* A white disc with the Y cut out of it, so the pill shows through the letter. The
                     baseline sits half the font's cap height below the center, centering the Y. On
                     hover, Y Combinator's own orange with a white Y grows out of its center over it,
                     overshooting a little before it settles; with reduced motion it only fades in. */}
-                    <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5">
-                      <mask id="landing-yc-cutout">
-                        <rect width="14" height="14" fill="#ffffff" />
-                        <text
-                          x="7"
-                          y="10.2"
-                          textAnchor="middle"
-                          fontSize="9"
-                          fontWeight="700"
-                          fill="#000000"
-                        >
-                          Y
-                        </text>
-                      </mask>
-                      <circle cx="7" cy="7" r="7" fill="#ffffff" mask="url(#landing-yc-cutout)" />
-                      <g className="origin-center scale-0 opacity-0 transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] [transform-box:fill-box] group-hover/yc:scale-100 group-hover/yc:opacity-100 motion-reduce:scale-100">
-                        <circle cx="7" cy="7" r="7" fill="#ff6600" />
-                        <text
-                          x="7"
-                          y="10.2"
-                          textAnchor="middle"
-                          fontSize="9"
-                          fontWeight="700"
-                          fill="#ffffff"
-                        >
-                          Y
-                        </text>
-                      </g>
-                    </svg>
-                    {copy.backedByYc}
-                  </a>
+                        <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5">
+                          <mask id="landing-yc-cutout">
+                            <rect width="14" height="14" fill="#ffffff" />
+                            <text
+                              x="7"
+                              y="10.2"
+                              textAnchor="middle"
+                              fontSize="9"
+                              fontWeight="700"
+                              fill="#000000"
+                            >
+                              Y
+                            </text>
+                          </mask>
+                          <circle
+                            cx="7"
+                            cy="7"
+                            r="7"
+                            fill="#ffffff"
+                            mask="url(#landing-yc-cutout)"
+                          />
+                          <g className="origin-center scale-0 opacity-0 transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] [transform-box:fill-box] group-hover/yc:scale-100 group-hover/yc:opacity-100 motion-reduce:scale-100">
+                            <circle cx="7" cy="7" r="7" fill="#ff6600" />
+                            <text
+                              x="7"
+                              y="10.2"
+                              textAnchor="middle"
+                              fontSize="9"
+                              fontWeight="700"
+                              fill="#ffffff"
+                            >
+                              Y
+                            </text>
+                          </g>
+                        </svg>
+                        {copy.backedByYc}
+                      </a>
+                    }
+                    second={
+                      // The newest post, in the same pill, behind an article's mark where Y
+                      // Combinator's has its own. Its title is cut off rather than wrapped where the
+                      // screen is too narrow for it.
+                      <Link
+                        to={localized(`/blog/${loaderData.latestPost.slug}`)}
+                        className="inline-flex h-space-300 max-w-full min-w-0 items-center gap-space-050 rounded-full border border-white/25 bg-white/20 pr-space-150 pl-space-100 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {/* A white disc with an article's lines cut out of it, drawn like Y Combinator's
+                            disc with its Y, so the two pills match. */}
+                        <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0">
+                          <mask id="landing-post-cutout">
+                            <rect width="14" height="14" fill="#ffffff" />
+                            <path
+                              d="M4.25 4.75h5.5M4.25 7h5.5M4.25 9.25h3.25"
+                              fill="none"
+                              stroke="#000000"
+                              strokeWidth="1.25"
+                              strokeLinecap="round"
+                            />
+                          </mask>
+                          <circle
+                            cx="7"
+                            cy="7"
+                            r="7"
+                            fill="#ffffff"
+                            mask="url(#landing-post-cutout)"
+                          />
+                        </svg>
+                        <span className="shrink-0 text-white/70">{copy.latestPost}</span>
+                        <span className="ml-space-050 truncate">{loaderData.latestPost.title}</span>
+                        <span aria-hidden="true" className="ml-space-050 shrink-0">
+                          →
+                        </span>
+                      </Link>
+                    }
+                  />
                 </div>
                 <div className="relative mx-auto hidden w-full max-w-landing px-page sm:block">
                   <div className={LANDING_GRID_CLASS_NAME}>

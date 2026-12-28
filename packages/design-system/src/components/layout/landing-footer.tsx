@@ -24,6 +24,7 @@ const COPY: Record<
     tagline: string;
     company: string;
     about: string;
+    blog: string;
     connect: string;
     legal: string;
     privacy: string;
@@ -38,6 +39,7 @@ const COPY: Record<
     tagline: "Accelerated automation, without the risk.",
     company: "Company",
     about: "About us",
+    blog: "Blog",
     connect: "Connect",
     legal: "Legal",
     privacy: "Privacy policy",
@@ -51,6 +53,7 @@ const COPY: Record<
     tagline: "Sneller automatiseren, zonder risico.",
     company: "Bedrijf",
     about: "Over ons",
+    blog: "Blog",
     connect: "Volg ons",
     legal: "Juridisch",
     privacy: "Privacybeleid",
@@ -107,6 +110,15 @@ export function LandingFooter() {
                   reloadDocument
                 >
                   {copy.about}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className={footerLinkClassName}
+                  to={`${origins.site}${localized("/blog")}`}
+                  reloadDocument
+                >
+                  {copy.blog}
                 </Link>
               </li>
             </ul>

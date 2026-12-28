@@ -1,4 +1,3 @@
-import "./legal-document.css";
 import "@leyway/design-system/components.css";
 
 import { LocaleProvider } from "@leyway/design-system/i18n/locale";
@@ -6,12 +5,10 @@ import { requestLocale } from "@leyway/design-system/i18n/request-locale";
 import { LandingBookACall } from "@leyway/design-system/landing/book-a-call";
 import { LandingFooter } from "@leyway/design-system/layout/landing-footer";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
-import { Link } from "react-router";
-import rehypeSlug from "rehype-slug";
-import { type Components, defaultRehypePlugins, Streamdown } from "streamdown";
 
 import privacyPolicy from "../../../content/legal/privacy-policy.md?raw";
 import subprocessors from "../../../content/legal/subprocessors.md?raw";
+import { SiteDocumentMarkdown } from "../../site-document";
 import type { Route } from "./+types/legal-document";
 
 const LEGAL_DOCUMENTS = {
@@ -28,16 +25,6 @@ const LEGAL_DOCUMENTS = {
 };
 
 type LegalDocumentName = keyof typeof LEGAL_DOCUMENTS;
-
-// Slugs come last, after Streamdown's sanitizer, which would otherwise prefix every heading id.
-const rehypePlugins = [...Object.values(defaultRehypePlugins), rehypeSlug];
-
-const components: Components = {
-  // Streamdown opens every link in a new tab behind a confirmation dialog, which suits model output
-  // but not our own pages linking to each other.
-  a: ({ href, children }) =>
-    href?.startsWith("/") ? <Link to={href}>{children}</Link> : <a href={href}>{children}</a>,
-};
 
 /**
  * The documents are English only, but the header and footer around them follow the visitor's
@@ -75,15 +62,12 @@ export default function LegalDocument({ loaderData }: Route.ComponentProps) {
           lang="en"
           className="mx-auto w-full max-w-landing flex-1 px-page pt-space-600 pb-section lg:pt-space-800"
         >
-          <Streamdown
-            mode="static"
-            className="legal-document"
-            controls={false}
-            rehypePlugins={rehypePlugins}
-            components={components}
-          >
-            {LEGAL_DOCUMENTS[loaderData.document].markdown}
-          </Streamdown>
+          <div className="site-document">
+            <SiteDocumentMarkdown
+              markdown={LEGAL_DOCUMENTS[loaderData.document].markdown}
+              renderers={[]}
+            />
+          </div>
         </main>
         <LandingFooter />
       </div>

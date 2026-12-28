@@ -11,11 +11,13 @@ const LOCALIZED_PATHS = [
   "docs/:page?",
   "integrations/:integration",
   "for/healthcare-administration",
+  "blog",
+  "blog/:post",
 ];
 
 export default [
   // For search engines: the crawling rules, and the pages in every language. sitemap.xml indexes
-  // the other two, so the integrations' many pages are reported apart from the site's own.
+  // the others, so the integrations' many pages are reported apart from the site's own.
   route("robots.txt", "routes/robots/robots.ts"),
   route("sitemap.xml", "routes/sitemap/sitemap-index.ts"),
   route("sitemap-pages.xml", "routes/sitemap/sitemap-pages.ts"),
@@ -39,6 +41,8 @@ export default [
     // Sales pages, one per kind of organization; they are shared directly rather than linked from
     // the site.
     route("for/healthcare-administration", "routes/for/healthcare-administration.tsx"),
+    route("blog", "routes/blog/blog-index.tsx"),
+    route("blog/:post", "routes/blog/blog-post.tsx"),
   ]),
   // Internal concepts, English only and shared by link; the sitemap leaves them out.
   route("concepts/agentic-workspace", "routes/concepts/agentic-workspace.tsx"),
