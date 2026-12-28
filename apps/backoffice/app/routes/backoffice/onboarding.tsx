@@ -24,7 +24,7 @@ import {
 import type { PersonalWorkspaceAdministration } from "@/backoffice-runtime/object-registry";
 import { getBackofficeMe } from "@/fragno/auth/auth-server";
 import { reopenWithBackofficeCredential } from "@/fragno/auth/browser-credential.server";
-import type { BackofficeMeData } from "@/fragno/auth/contracts";
+import type { AnalyticsConsent, BackofficeMeData } from "@/fragno/auth/contracts";
 import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
 import {
   ONBOARDING_QUESTIONS,
@@ -189,15 +189,18 @@ export async function action(args: Route.ActionArgs) {
   if (!read.answer) {
     return data({ error: read.error }, { status: 400 });
   }
-  if (me.user.analyticsConsent === null) {
-    // Every question asks while the person has not chosen; the box sends nothing once unticked.
+  // Every question asks while the person has not chosen; the box sends nothing once unticked.
+  const consent: AnalyticsConsent | null =
+    me.user.analyticsConsent === null
+      ? form.get("analyticsConsent") === "granted"
+        ? "granted"
+        : "denied"
+      : null;
+  if (consent !== null) {
     await args.context
       .get(BackofficeWorkerContext)
       .runtime.objects.auth.singleton()
-      .commands.answerAnalyticsConsent({
-        userId: me.user.id,
-        consent: form.get("analyticsConsent") === "granted" ? "granted" : "denied",
-      });
+      .commands.answerAnalyticsConsent({ userId: me.user.id, consent });
   }
   await systemAutomations(args.context).answerUserOnboarding({
     userId: me.user.id,
@@ -209,8 +212,15 @@ export async function action(args: Route.ActionArgs) {
     scope: null,
     properties: {
       question: read.answer.question,
-      // The one answer that is a choice between fixed options; names people type are not sent.
+      // Only choices between fixed options are sent, each on its own question and null on the
+      // others; the names people type are not.
       usage: read.answer.question === "usage" ? read.answer.answer.usage : null,
+      jurisdiction:
+        read.answer.question === "jurisdiction"
+          ? (read.answer.answer.jurisdiction ?? NO_JURISDICTION)
+          : null,
+      // The choice the page's checkbox made, on the one answer that carried it.
+      session_recordings_consent: consent,
     },
   });
   // Onboarding continues on this page, which keeps where it returns to.
