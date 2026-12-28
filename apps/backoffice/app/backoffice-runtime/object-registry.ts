@@ -290,6 +290,7 @@ import type {
 } from "@/presence/contracts";
 import type { SandboxCommandResult, SandboxInstanceStatus } from "@/sandbox/contracts";
 
+import type { AutomationRouteProvenance } from "./backoffice-attribution";
 import type {
   BackofficeExecutionContext,
   BackofficeRequestExecution,
@@ -909,8 +910,8 @@ export type AutomationsCommands = {
   ): Promise<AutomationIngestResult>;
   /** Trusted authority lookup; it must not require the permission it is being used to resolve. */
   getRouteForAuthority(input: { id: string }): ReturnType<AutomationRouteAuthorityLookup>;
-  /** Who created a route, for attributing its work; null for a route that is gone. */
-  getRouteCreator(input: { id: string }): Promise<AutomationActors | null>;
+  /** Who maintains a route and who created it, for attributing its work. */
+  getRouteProvenance(input: { id: string }): Promise<AutomationRouteProvenance | null>;
   /** Trusted authority lookup: what a codemode run here was started allowing `actor` to do. */
   getWorkflowCapabilityGrants(
     input: Omit<Parameters<CodemodeCapabilityGrantsLookup>[0], "ownerScope">,

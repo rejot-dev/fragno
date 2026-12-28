@@ -27,7 +27,7 @@ import { createWorkflowsFragment } from "@fragno-dev/workflows";
 
 import {
   createBackofficeAttributor,
-  UNOWNED_AUTOMATION,
+  PRODUCT_AUTOMATION,
 } from "@/backoffice-runtime/backoffice-attribution";
 import {
   reportFinishedWorkflows,
@@ -189,18 +189,20 @@ export const createAutomationsRuntime = (
       return (
         (await config.runtime?.objects.automations
           .for(scope)
-          .commands.getRouteCreator({ id: routeId })) ?? null
+          .commands.getRouteProvenance({ id: routeId })) ?? null
       );
     }
     const fragment = requireAutomationFragment();
     const route = await fragment.callServices(() => fragment.services.getRoute({ id: routeId }));
-    return route?.metadata?.createdByActors ?? null;
+    return route
+      ? { steward: route.steward, createdByActors: route.metadata?.createdByActors ?? null }
+      : null;
   });
 
   async function describeFinishedWorkflow(payload: WorkflowTerminalHookPayload) {
     // The workflows we ship are the product's own work, whoever's action started them.
     if (payload.workflowName !== CODEMODE_WORKFLOW) {
-      return { program: null, attribution: UNOWNED_AUTOMATION };
+      return { program: null, attribution: PRODUCT_AUTOMATION };
     }
     // Every params shape this workflow has persisted names its program and its actors.
     const params = payload.params as CodemodeWorkflowParams;

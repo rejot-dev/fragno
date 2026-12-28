@@ -74,7 +74,7 @@ function analyticsAgents(captured: CapturedEvent[]): LocalBackofficeObjects {
                 async ({ scope, routeId }) =>
                   await runtime.objects.automations
                     .for(scope)
-                    .commands.getRouteCreator({ id: routeId }),
+                    .commands.getRouteProvenance({ id: routeId }),
               ),
               capture: async (event) => {
                 captured.push(event);
@@ -95,7 +95,7 @@ function byWork(
   left: { distinctId: unknown; scope: unknown; owner: unknown },
   right: { distinctId: unknown; scope: unknown; owner: unknown },
 ) {
-  const key = (work: typeof left) => `${work.distinctId}/${work.scope}/${work.owner}`;
+  const key = (work: typeof left) => JSON.stringify([work.distinctId, work.scope, work.owner]);
   return key(left).localeCompare(key(right));
 }
 
@@ -236,6 +236,7 @@ test("generations are attributed to the scope that owned them and reconcile with
                   : event.distinctId,
                 user: event.properties?.user_id,
                 owner: event.properties?.owner_user_id,
+                source: event.properties?.automation_source,
                 project: event.properties?.project_id,
                 scope: event.properties?.scope_kind,
                 organization: event.properties?.organization_id,
@@ -250,14 +251,23 @@ test("generations are attributed to the scope that owned them and reconcile with
                 distinctId: "alice",
                 user: "alice",
                 owner: null,
+                source: null,
                 scope: "user",
                 organization: null,
               },
-              { distinctId: "bob", user: "bob", owner: null, scope: "org", organization: "north" },
               {
                 distinctId: "bob",
                 user: "bob",
                 owner: null,
+                source: null,
+                scope: "org",
+                organization: "north",
+              },
+              {
+                distinctId: "bob",
+                user: "bob",
+                owner: null,
+                source: null,
                 scope: "project",
                 organization: "south",
               },
@@ -265,6 +275,7 @@ test("generations are attributed to the scope that owned them and reconcile with
                 distinctId: "pi-agent",
                 user: null,
                 owner: "alice",
+                source: "route",
                 scope: "org",
                 organization: "north",
               },
@@ -272,6 +283,7 @@ test("generations are attributed to the scope that owned them and reconcile with
                 distinctId: "pi-agent",
                 user: null,
                 owner: null,
+                source: "product",
                 scope: "system",
                 organization: null,
               },
@@ -361,7 +373,7 @@ test("a generation replayed after a restart keeps its ingestion identity and is 
                 async ({ scope, routeId }) =>
                   await runtime.objects.automations
                     .for(scope)
-                    .commands.getRouteCreator({ id: routeId }),
+                    .commands.getRouteProvenance({ id: routeId }),
               ),
               capture: async (event) => {
                 captured.push(event);

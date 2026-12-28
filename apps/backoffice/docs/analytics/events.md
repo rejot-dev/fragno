@@ -26,6 +26,17 @@ Every event that can says who did the work and where:
   work up: a workflow we ship, a route a package or an app wrote, or a route that was deleted.
 - **`triggered_by`** is `person` or `automation`, on Durable Object and Pi events, to tell the two
   apart. `user_id` and `owner_user_id` are never both set.
+- **`automation_source`** says what set automated work off; it is null for a person's work.
+
+  | Value           | What set the work off                                              |
+  | --------------- | ------------------------------------------------------------------ |
+  | `route`         | A route the scope's members maintain, such as a schedule           |
+  | `package`       | A route an installed Marketplace package maintains                 |
+  | `app`           | A route an installed app wrote                                     |
+  | `product`       | Leyway itself, such as a workflow we ship or the system's own work |
+  | `deleted_route` | A route that is gone, so nothing more is known about it            |
+  | `unknown`       | Anything else, such as a service that names no route               |
+
 - **`scope`, `scope_kind`, `organization_id`, `project_id`, `app_id`** say where: the scope's path
   and kind, the organization it belongs to, the project it is, and the app it is or belongs to. Each
   is null when the scope has none.
@@ -122,8 +133,8 @@ count.
 
 Sent from `workers/lib/cloudflare-posthog-telemetry.ts`, which turns the signals in
 `app/backoffice-runtime/backoffice-telemetry.ts` into events. Each carries `object`, the scope
-properties, and `release`. Workflow and Codemode events also carry `triggered_by`, `user_id`, and
-`owner_user_id`.
+properties, and `release`. Workflow and Codemode events also carry `triggered_by`, `user_id`,
+`owner_user_id`, and `automation_source`.
 
 `sign_up_completed` comes from Auth's account hook, so it counts every way of signing up once. It
 leaves out accounts an organization made for someone, who did not sign up. `sign_up_method` is
@@ -144,9 +155,9 @@ no `user_id` and an ID of its own, so where someone came from is never kept on t
 
 ### AI generations
 
-| Event            | When                                             | Properties                                                                                                                                                                       | Source                                                  |
-| ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `$ai_generation` | A model provider returned a final response to Pi | `agent_name`, `conversation_id`, `task_id`, `triggered_by`, `user_id`, `owner_user_id`, the scope properties, `stop_reason`, and PostHog's `$ai_*` model, token, and cost fields | `app/fragno/pi/extensions/posthog/posthog-extension.ts` |
+| Event            | When                                             | Properties                                                                                                                                                                                            | Source                                                  |
+| ---------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `$ai_generation` | A model provider returned a final response to Pi | `agent_name`, `conversation_id`, `task_id`, `triggered_by`, `user_id`, `owner_user_id`, `automation_source`, the scope properties, `stop_reason`, and PostHog's `$ai_*` model, token, and cost fields | `app/fragno/pi/extensions/posthog/posthog-extension.ts` |
 
 No prompts, outputs, or tool arguments are sent.
 
