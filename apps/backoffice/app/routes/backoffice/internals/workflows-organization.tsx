@@ -140,6 +140,7 @@ export default function BackofficeWorkflowsOrganization() {
                         </BackofficeStatusLight>
                       }
                       actions={null}
+                      tag={null}
                       expansion={null}
                     />
                   );

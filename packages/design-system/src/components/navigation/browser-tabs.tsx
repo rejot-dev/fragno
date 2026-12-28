@@ -25,7 +25,7 @@ const SELECTED_SURFACE =
 const STATES: Record<BrowserTabState, string> = {
   selected: SELECTED_SURFACE,
   // Hovering an inactive tab only lights its text; a surface is what the selected tab alone has.
-  idle: "cursor-pointer border-transparent text-[var(--bo-muted)] hover:text-[var(--bo-fg)]",
+  idle: "cursor-pointer border-transparent text-[var(--bo-chrome-muted)] hover:text-[var(--bo-fg)]",
   disabled: "cursor-not-allowed border-transparent text-[var(--bo-muted-2)] opacity-50",
 };
 

@@ -69,7 +69,7 @@ export const backofficePageColumnClassName = "mx-auto w-full max-w-[96rem]";
 // surface. Each keeps a tab's box, its padding, corners, and a border without colour, so the
 // selected tab's surface can move off the place the page opened from and leave a link in place.
 const TRAIL_LINK_CLASS_NAME =
-  "inline-flex min-h-[round(up,calc(var(--spacing)*11),1px)] max-w-full items-center gap-space-100 rounded-t-[6px] border border-transparent px-space-150 text-sm font-semibold whitespace-nowrap text-[var(--bo-muted)] outline-none transition-[color] duration-150 ease-out hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
+  "inline-flex min-h-[round(up,calc(var(--spacing)*11),1px)] max-w-full items-center gap-space-100 rounded-t-[6px] border border-transparent px-space-150 text-sm font-semibold whitespace-nowrap text-[var(--bo-chrome-muted)] outline-none transition-[color] duration-150 ease-out hover:text-[var(--bo-fg)] focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30";
 
 function isActive(tab: TabHeaderItem) {
   return "siblings" in tab || Boolean(tab.active);
@@ -241,7 +241,11 @@ export function BackofficeTabHeader({
 function NestedMark() {
   return (
     <span className="flex size-5 shrink-0 items-center justify-center">
-      <Icon name="arrow-right" className="size-3.5 text-[var(--bo-muted-2)]" strokeWidth={2.25} />
+      <Icon
+        name="arrow-right"
+        className="size-3.5 text-[var(--bo-chrome-muted-2)]"
+        strokeWidth={2.25}
+      />
     </span>
   );
 }
@@ -264,7 +268,7 @@ function TabGlyph({ icon }: { icon: NavigationIconName }) {
   return (
     <NavigationGlyph
       icon={icon}
-      className="size-4 shrink-0 text-[var(--bo-muted-2)]"
+      className="size-4 shrink-0 text-[var(--bo-chrome-muted-2)]"
       strokeWidth={2}
     />
   );
@@ -394,6 +398,7 @@ function SiblingMenu({
         {children}
       </Menu.Trigger>
       <SelectorMenuPopup
+        anchor="scrolls"
         side="bottom"
         align="start"
         height="capped"
@@ -632,15 +637,16 @@ function TabRow({
               className={moreTriggerClassName(activeTabIsOverflowing)}
             >
               More
-              <span className="text-xs text-[var(--bo-muted-2)] tabular-nums">
+              <span className="text-xs text-[var(--bo-chrome-muted-2)] tabular-nums">
                 {overflowTabs.length}
               </span>
               <Icon
                 name="chevron-down"
-                className="size-3.5 shrink-0 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-data-[popup-open]:rotate-180"
+                className="size-3.5 shrink-0 text-[var(--bo-chrome-muted-2)] transition-transform duration-150 ease-out group-data-[popup-open]:rotate-180"
               />
             </Menu.Trigger>
             <SelectorMenuPopup
+              anchor="scrolls"
               side="bottom"
               align="end"
               height="capped"

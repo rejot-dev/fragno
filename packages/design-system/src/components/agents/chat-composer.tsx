@@ -178,7 +178,7 @@ export function ChatComposerModelMenu<TModel extends string, TEffort extends str
         />
       </Menu.Trigger>
       {/* The scope selector's menu, unfolding upward from the trigger. */}
-      <SelectorMenuPopup side="top" align="start" height="content" width="content">
+      <SelectorMenuPopup anchor="pinned" side="top" align="start" height="content" width="content">
         <ChatComposerModelMenuGroup
           heading="Model"
           value={model}
@@ -294,7 +294,7 @@ export function ChatComposerActionMenu<TMode extends string>({
         <Icon name="chevron-down" className="size-3.5" />
       </Menu.Trigger>
       {/* Trigger width holds the popup to a readable minimum and wraps its text. */}
-      <SelectorMenuPopup side="top" align="end" height="content" width="trigger">
+      <SelectorMenuPopup anchor="pinned" side="top" align="end" height="content" width="trigger">
         <SelectorMenuGroup label={null}>
           <SelectorMenuRadioGroup value={mode} onValueChange={onModeChange}>
             {modes.map((option) => (

@@ -171,10 +171,8 @@ export function ChatWorkflow({
       {...props}
       // Scrolled into view clear of the composer that floats over the thread's bottom.
       className={cn(
-        "bo-chat-enter min-w-0 scroll-mt-6 scroll-mb-56 overflow-hidden rounded-[4px] border bg-[var(--bo-panel)] transition-[border-color,box-shadow] duration-200 outline-none",
-        needsInput
-          ? "border-[color:var(--bo-waiting)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--bo-waiting)_14%,transparent)]"
-          : "border-[color:var(--bo-border-strong)]",
+        // A run that needs input says so in its status light, so its card keeps the plain border.
+        "bo-chat-enter min-w-0 scroll-mt-6 scroll-mb-56 overflow-hidden rounded-[4px] border border-[color:var(--bo-border-strong)] bg-[var(--bo-panel)] outline-none",
       )}
     >
       <header className="flex min-h-11 min-w-0 items-center gap-space-100 py-space-050 pr-space-050 pl-space-100">

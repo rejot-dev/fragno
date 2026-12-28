@@ -63,6 +63,7 @@ export function TabPinMenu({
         {label}
       </Menu.Trigger>
       <SelectorMenuPopup
+        anchor="scrolls"
         side="bottom"
         align="end"
         height="capped"

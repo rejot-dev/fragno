@@ -92,6 +92,7 @@ export function WorkflowHealth({
   runs,
   filter,
   openedRun,
+  activity,
   paths,
   now,
   stepCosts,
@@ -105,6 +106,8 @@ export function WorkflowHealth({
   filter: WorkflowHealthFilter;
   /** The opened run's view, such as its step timeline. */
   openedRun: { id: string; view: ReactNode } | null;
+  /** What started or reached its runs, such as the events that did and all each set in motion. */
+  activity: ReactNode;
   paths: WorkflowHealthPaths;
   now: number;
   /** What each step cost, as a column of the steps; null for none, such as while it is read. */
@@ -238,6 +241,16 @@ export function WorkflowHealth({
               </section>
             </div>
           </div>
+          {/* Below the runs and across the page, as it lays out its own list beside the open
+              trace. */}
+          <section aria-label="Activity" className="flex min-w-0 flex-col gap-space-150">
+            <SectionHead
+              title="Activity"
+              description="The events that started or reached its runs, and everything each set in motion. Open one to follow it."
+              aside={null}
+            />
+            {activity}
+          </section>
         </>
       )}
     </div>

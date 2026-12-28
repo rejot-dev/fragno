@@ -298,35 +298,43 @@ export function LandingAnalyticsConsent({
         // home indicator. From sm up the right padding reserves the pill's width, its offset from
         // the screen's edge and a gap, or the page's padding where there is no pill; the bar is at
         // least as tall as the pill with room above and below. The ::after continues the bar below
-        // the screen's edge, for the nudge to lift it without a gap.
-        "fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-x-space-400 gap-y-space-200 border-t border-[var(--bo-border)] bg-[var(--bo-panel)] px-page pt-space-300 pb-[calc(var(--spacing-space-300)+env(safe-area-inset-bottom))] font-sans text-[var(--bo-fg)] shadow-[0_-0.25rem_1rem_rgb(17_24_39/0.08),0_-1.25rem_3.5rem_rgb(17_24_39/0.16),0_-4rem_8rem_rgb(17_24_39/0.12),0_-8rem_16rem_rgb(17_24_39/0.1)] transition-[opacity,visibility] duration-200 ease-out sm:min-h-[calc(var(--landing-book-a-call-height,0px)+var(--spacing-space-300)*2)] translate-y-[calc(var(--landing-consent-lift,0px)*-1)] after:absolute after:inset-x-0 after:top-full after:h-space-400 after:bg-[var(--bo-panel)] sm:pr-[max(var(--spacing-page),calc(var(--landing-book-a-call-width,0px)+var(--spacing-space-300)*2))]",
+        // the screen's edge, for the nudge to lift it without a gap. From sm up the left padding
+        // grows to the page column's edge, but no wider than the pill's reserve, so the content
+        // starts where the page's does and is centred on it once the screen is wide enough.
+        // --consent-width is the content's column, padding included: the page's, and wider than it
+        // from 2xl up, where the page's would leave the bar mostly empty.
+        "fixed inset-x-0 bottom-0 z-30 [--consent-width:var(--container-landing)] 2xl:[--consent-width:1760px] border-t border-[var(--bo-border)] bg-[var(--bo-panel)] px-page pt-space-300 pb-[calc(var(--spacing-space-300)+env(safe-area-inset-bottom))] font-sans text-[var(--bo-fg)] shadow-[0_-0.25rem_1rem_rgb(17_24_39/0.14),0_-2rem_5rem_rgb(17_24_39/0.28),0_-6rem_12rem_rgb(17_24_39/0.26),0_-14rem_26rem_rgb(17_24_39/0.24),0_-26rem_44rem_rgb(17_24_39/0.2),0_-40rem_64rem_rgb(17_24_39/0.16)] transition-[opacity,visibility] duration-200 ease-out sm:min-h-[calc(var(--landing-book-a-call-height,0px)+var(--spacing-space-300)*2)] translate-y-[calc(var(--landing-consent-lift,0px)*-1)] after:absolute after:inset-x-0 after:top-full after:h-space-400 after:bg-[var(--bo-panel)] sm:pr-[max(var(--spacing-page),calc(var(--landing-book-a-call-width,0px)+var(--spacing-space-300)*2))] sm:pl-[max(var(--spacing-page),min(calc(var(--landing-book-a-call-width,0px)+var(--spacing-space-300)*2),calc((100%-var(--consent-width))/2+var(--spacing-page))))]",
         open ? "visible opacity-100" : "invisible opacity-0",
       )}
     >
-      <div className="min-w-48 flex-1 text-pretty">
-        <p id="analytics-consent-title" className="text-sm leading-5 font-medium">
-          {copy.title}
-        </p>
-        <p className="mt-space-050 max-w-[52rem] text-[13px] leading-5 text-[var(--bo-muted)]">
-          {copy.body}{" "}
-          {/* The legal pages are English only, so the link says what language it opens. */}
-          <a
-            href={`${origins.site}/legal/privacy`}
-            hrefLang="en"
-            className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
-          >
-            {copy.privacy}
-          </a>
-          .
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-space-150">
-        <PillButton variant="filled" size="default" ring={false} onClick={onAllow}>
-          <PillLabel>{copy.allow}</PillLabel>
-        </PillButton>
-        <PillButton variant="outlined" size="default" ring={false} onClick={onDecline}>
-          <PillLabel>{copy.decline}</PillLabel>
-        </PillButton>
+      {/* No wider than its column inside the padding, so the text and buttons stay together on a
+          wide screen. */}
+      <div className="mx-auto flex w-full max-w-[calc(var(--consent-width)-var(--spacing-page)*2)] flex-wrap items-center gap-x-space-400 gap-y-space-200">
+        <div className="min-w-48 flex-1 text-pretty">
+          <p id="analytics-consent-title" className="text-sm leading-5 font-medium">
+            {copy.title}
+          </p>
+          <p className="mt-space-050 max-w-[52rem] text-[13px] leading-5 text-[var(--bo-muted)]">
+            {copy.body}{" "}
+            {/* The legal pages are English only, so the link says what language it opens. */}
+            <a
+              href={`${origins.site}/legal/privacy`}
+              hrefLang="en"
+              className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
+            >
+              {copy.privacy}
+            </a>
+            .
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-space-150">
+          <PillButton variant="filled" size="default" ring={false} onClick={onAllow}>
+            <PillLabel>{copy.allow}</PillLabel>
+          </PillButton>
+          <PillButton variant="outlined" size="default" ring={false} onClick={onDecline}>
+            <PillLabel>{copy.decline}</PillLabel>
+          </PillButton>
+        </div>
       </div>
     </section>
   );

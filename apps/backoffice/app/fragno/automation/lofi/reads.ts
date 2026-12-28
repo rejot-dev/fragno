@@ -666,6 +666,18 @@ export function readIntegrationConnectionHistory(
   return changes.reverse();
 }
 
+/** Every connection's state changes, oldest first. */
+export function readIntegrationConnectionChanges(
+  reader: LofiSqliteReader,
+): IntegrationConnectionStateChange[] {
+  return readEventsOfTypes(reader, {
+    source: INTEGRATIONS_EVENT_SOURCE,
+    eventTypes: integrationConnectionEvents.map(({ eventType }) => eventType),
+    since: 0,
+    subject: null,
+  }).flatMap((event) => readIntegrationConnectionStateChange(event) ?? []);
+}
+
 /** The connections that are not disconnected, by service and then connection ID. */
 export function readCurrentIntegrationConnections(
   reader: LofiSqliteReader,

@@ -1,12 +1,5 @@
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
-import { Icon } from "@leyway/design-system/icon";
-import {
-  SurfaceFacts,
-  SurfacePanel,
-  SurfacePanelBody,
-} from "@leyway/design-system/layout/surface-panel";
 import { useOutletContext } from "react-router";
 
 import {
@@ -138,88 +131,102 @@ function PermissionsSettings({
 }) {
   return (
     <>
-      <SurfacePanel caption="Authority inspection" actions={null}>
-        <SurfaceFacts
-          items={[
-            { key: "role", label: "Auth role", value: authority.authRole },
-            { key: "scopes", label: "Scopes", value: authority.scopes.length },
-          ]}
+      <header className="max-w-3xl">
+        <h2 className="text-xl font-semibold text-balance text-[var(--bo-fg)]">My permissions</h2>
+        <p className="mt-space-050 text-sm text-pretty text-[var(--bo-muted)]">
+          What your role grants you in each place you work, as the server resolves it. An action can
+          still be refused by delegation, resource, availability, or cross-scope policy.
+        </p>
+        <p className="mt-space-100 text-xs text-pretty text-[var(--bo-muted-2)]">
+          Account role <span className="font-mono text-[var(--bo-fg)]">{authority.authRole}</span>
+          {" · "}
+          Projects inherit their organization&apos;s grants; project access is checked when an
+          action runs.
+        </p>
+      </header>
+
+      {authority.scopes.map((entry) => (
+        <ScopePermissions
+          key={entry.key}
+          presentation={scopePresentation(entry.scope, me)}
+          role={entry.role}
+          grants={entry.grants}
         />
-        <SurfacePanelBody>
-          <div className="max-w-3xl space-y-space-100 text-sm text-pretty text-[var(--bo-muted)]">
-            <p>
-              These base role grants were resolved on the server by the production authority
-              resolver. An individual action may still be denied by delegation, resource,
-              object-availability, or cross-scope policy.
-            </p>
-            <p className="text-xs text-[var(--bo-muted-2)]">
-              Project scopes currently inherit the same user role grants as their parent
-              organization, with project-specific access enforced when the action executes.
-            </p>
-          </div>
-        </SurfacePanelBody>
-      </SurfacePanel>
-
-      {authority.scopes.map((entry) => {
-        const presentation = scopePresentation(entry.scope, me);
-        const permissionsByNamespace = new Map<string, (typeof entry.grants)[number][]>();
-        for (const grant of entry.grants) {
-          const namespacePermissions = permissionsByNamespace.get(grant.namespace) ?? [];
-          namespacePermissions.push(grant);
-          permissionsByNamespace.set(grant.namespace, namespacePermissions);
-        }
-
-        return (
-          <SurfacePanel
-            key={entry.key}
-            caption={presentation.label}
-            actions={
-              <BackofficeStatusLight tone={entry.role ? "live" : "muted"}>
-                {entry.role ?? "no access"}
-              </BackofficeStatusLight>
-            }
-          >
-            <p className="border-t border-[color:var(--bo-border)] px-space-150 py-space-100 text-sm text-[var(--bo-muted)]">
-              {presentation.detail}
-            </p>
-            {entry.grants.length > 0 ? (
-              <div className="grid gap-x-space-200 gap-y-space-150 border-t border-[color:var(--bo-border)] p-space-150 sm:grid-cols-2 xl:grid-cols-3">
-                {[...permissionsByNamespace.entries()]
-                  .sort(([leftNamespace], [rightNamespace]) =>
-                    leftNamespace.localeCompare(rightNamespace),
-                  )
-                  .map(([namespace, permissions]) => (
-                    <section key={namespace} aria-label={namespace}>
-                      <p className="text-xs text-[var(--bo-muted)]">{namespace}</p>
-                      <ul className="mt-space-100 space-y-space-050">
-                        {permissions.map((permission) => (
-                          <li
-                            key={permission.permission}
-                            className="flex items-center gap-space-100 text-xs text-[var(--bo-fg)]"
-                          >
-                            <Icon
-                              name="check"
-                              className="size-3.5 shrink-0 text-[var(--bo-live)]"
-                            />
-                            <code>{permission.permission}</code>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ))}
-              </div>
-            ) : (
-              <BackofficeSystemState
-                tone="empty"
-                label="No grants"
-                title="The authority resolver returned no grants for this scope."
-                flush
-              />
-            )}
-          </SurfacePanel>
-        );
-      })}
+      ))}
     </>
+  );
+}
+
+type ScopeEntry = Route.ComponentProps["loaderData"]["scopes"][number];
+
+/** One scope's grants, a ruled row per namespace so dozens of namespaces stay scannable. */
+function ScopePermissions({
+  presentation,
+  role,
+  grants,
+}: {
+  presentation: { label: string; detail: string };
+  role: ScopeEntry["role"];
+  grants: ScopeEntry["grants"];
+}) {
+  const permissionsByNamespace = new Map<string, string[]>();
+  for (const grant of grants) {
+    const namespacePermissions = permissionsByNamespace.get(grant.namespace) ?? [];
+    namespacePermissions.push(grant.permission);
+    permissionsByNamespace.set(grant.namespace, namespacePermissions);
+  }
+  const namespaces = [...permissionsByNamespace.entries()].sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+
+  return (
+    <section aria-label={presentation.label} className="@container flex flex-col gap-space-200">
+      <div className="flex flex-wrap items-end justify-between gap-x-space-300 gap-y-space-100">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-[var(--bo-fg)]">{presentation.label}</h3>
+          <p className="mt-space-050 text-sm text-pretty text-[var(--bo-muted)]">
+            {presentation.detail}
+          </p>
+        </div>
+        <div className="flex items-center gap-space-150">
+          <span className="text-xs text-[var(--bo-muted-2)]">
+            {grants.length === 1 ? "1 permission" : `${grants.length} permissions`}
+          </span>
+          <BackofficeStatusLight tone={role ? "live" : "muted"}>
+            {role ?? "no access"}
+          </BackofficeStatusLight>
+        </div>
+      </div>
+
+      {namespaces.length > 0 ? (
+        // Each row's rule hangs 1px below it and the list clips the last one of each column, so
+        // rules only separate rows, as in KeyValueList.
+        <dl className="grid min-w-0 gap-x-space-400 overflow-hidden border-t border-[color:var(--bo-border)] @3xl:grid-cols-2">
+          {namespaces.map(([namespace, permissions]) => (
+            <div
+              key={namespace}
+              className="-mb-px grid min-w-0 grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-space-200 border-b border-[color:var(--bo-border)] py-space-100"
+            >
+              <dt className="text-xs leading-5 text-[var(--bo-muted)]">{namespace}</dt>
+              <dd className="flex min-w-0 flex-wrap content-start gap-space-050">
+                {permissions.map((permission) => (
+                  <code
+                    key={permission}
+                    className="border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-050 font-mono text-xs leading-5 whitespace-nowrap text-[var(--bo-fg)]"
+                  >
+                    {permission}
+                  </code>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="border-t border-[color:var(--bo-border)] pt-space-150 text-sm text-[var(--bo-muted)]">
+          No permissions are granted here.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -230,7 +237,7 @@ export default function BackofficeSettings({ loaderData }: Route.ComponentProps)
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Leyway settings</h1>
       <SettingsTabs active="permissions" />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-500`}>
         <PermissionsSettings me={backofficeContext.me} authority={loaderData} />
       </div>
     </div>

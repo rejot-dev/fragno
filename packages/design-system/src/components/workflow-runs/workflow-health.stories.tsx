@@ -319,6 +319,11 @@ function Story({
             ? null
             : { id: opened.id, view: <OpenedRunView run={opened} name={name} /> }
         }
+        activity={
+          <p className="text-sm text-[var(--bo-muted)]">
+            In the app, the events that started these runs list here beside the one open.
+          </p>
+        }
         paths={paths}
         now={NOW}
         stepCosts={stepCosts}

@@ -188,6 +188,7 @@ function TopBar({
           />
           {/* As the app's scope menu opens beside a collapsed sidebar (scope-menu.tsx). */}
           <SelectorMenuPopup
+            anchor="pinned"
             side="bottom"
             align="start"
             height="capped"
@@ -214,6 +215,7 @@ function TopBar({
           />
           {/* As the app's project menu opens (project-menu.tsx). */}
           <SelectorMenuPopup
+            anchor="pinned"
             side="bottom"
             align="start"
             height="capped"

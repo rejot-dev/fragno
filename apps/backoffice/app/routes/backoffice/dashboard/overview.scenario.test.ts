@@ -76,7 +76,11 @@ import type { AutomationWorkflowRun } from "../automations/script-view/workflow-
 import { projectEventTraceList, type EventTraceSummary } from "./event-traces";
 import { orchestrationInletDetail, projectOrchestrationGraph } from "./orchestration-graph";
 import { projectOrchestrationUniverse } from "./orchestration-universe";
-import { dashboardBucketStarts, projectBackofficeDashboard } from "./overview";
+import {
+  agentInteractionsSince,
+  dashboardBucketStarts,
+  projectBackofficeDashboard,
+} from "./overview";
 
 const scenarioObjects = {
   API: (input) => new ApiObject(input),
@@ -436,8 +440,8 @@ async function readHomePage(ctx: BackofficeScenarioContext, definition: PageDefi
 
 /**
  * The example home page shows what the overview shows, except what automations did lately, which
- * the Activity tab projects from traces. Its response forms are the dashboard's own, so the page
- * only has to place them. Building the page records Codemode events, so both read the scope after
+ * the Activity tab projects from traces, and the runs per day and hour and the integrations, which
+ * only the dashboard counts. Its response forms are the dashboard's own, so the page only has to place them. Building the page records Codemode events, so both read the scope after
  * the build.
  */
 async function assertHomePageMatchesDashboard(ctx: BackofficeScenarioContext) {
@@ -445,7 +449,11 @@ async function assertHomePageMatchesDashboard(ctx: BackofficeScenarioContext) {
   const {
     conversations: _conversations,
     activity: _activity,
-    recentActivity: _recentActivity,
+    interactions: _interactions,
+    integrations: _integrations,
+    finishedRuns: _finishedRuns,
+    runHours: _runHours,
+    runDays: _runDays,
     schedules,
     ...dashboard
   } = await readDashboard(ctx);
@@ -453,6 +461,13 @@ async function assertHomePageMatchesDashboard(ctx: BackofficeScenarioContext) {
     ...dashboard,
     schedules: schedules.map((schedule) => schedule.replace(/^(.*): .* at /, "$1 at ")),
   });
+}
+
+function sum(
+  buckets: readonly { succeeded: number; failed: number }[],
+  outcome: "succeeded" | "failed",
+): number {
+  return buckets.reduce((total, bucket) => total + bucket[outcome], 0);
 }
 
 /**
@@ -464,13 +479,15 @@ async function readDashboard(ctx: BackofficeScenarioContext) {
   await replica.drain();
   const now = ctx.runtime.now();
   const since = dashboardBucketStarts(now)[0] ?? now;
-  const [overview, traces, recentTraces] = await Promise.all([
-    readAutomationReplica(replica.replica, "dashboardOverview", { since }),
-    readAutomationReplica(replica.replica, "eventTraceSummaries", { limit: 100, origins: "all" }),
-    // Fewer than the events nothing acted on after the last run, as a burst of them can be.
+  const [overview, traces] = await Promise.all([
+    readAutomationReplica(replica.replica, "dashboardOverview", {
+      since,
+      interactionsSince: agentInteractionsSince(now),
+    }),
     readAutomationReplica(replica.replica, "eventTraceSummaries", {
-      limit: 2,
-      origins: "acted-on",
+      limit: 100,
+      origins: "all",
+      workflowScript: null,
     }),
   ]);
   const { agents, agentTurns } = overview;
@@ -503,6 +520,25 @@ async function readDashboard(ctx: BackofficeScenarioContext) {
       const queue = piAgentQueueStatus(agent);
       return `${agent.agentName} (${agent.definition.description.slice(0, 20)}): ${recorded}${queue ? `; ${queue.label}` : ""}`;
     }),
+    // Only the days runs finished on, by how many days ago, so a run reads the same whatever the
+    // test's time zone.
+    // Runs a minute apart on the real clock may straddle midnight or an hour, so scenarios that
+    // run on it read the total over the days rather than which bucket each landed in.
+    interactions: `${dashboard.interactions.thisWeek} this week, ${dashboard.interactions.lastWeek} the week before`,
+    integrations: `${dashboard.integrations.total} connected, ${dashboard.integrations.ready} ready, ${dashboard.integrations.connectedThisWeek} new this week`,
+    finishedRuns: `${sum(dashboard.runDays, "succeeded")} succeeded, ${sum(dashboard.runDays, "failed")} failed`,
+    // Today's hours that runs finished in, by how many hours before the current one.
+    runHours: dashboard.runHours.flatMap(({ succeeded, failed }, index, hours) => {
+      const current = hours.findLastIndex((hour) => hour.start <= now);
+      return succeeded + failed === 0
+        ? []
+        : [`${current - index} hours ago: ${succeeded} succeeded, ${failed} failed`];
+    }),
+    runDays: dashboard.runDays.flatMap(({ succeeded, failed }, index, days) =>
+      succeeded + failed === 0
+        ? []
+        : [`${days.length - 1 - index} days ago: ${succeeded} succeeded, ${failed} failed`],
+    ),
     schedules: dashboard.schedules.map(
       ({ name, cadence, at }) => `${name}: ${cadence} at ${at.toISOString()}`,
     ),
@@ -514,7 +550,6 @@ async function readDashboard(ctx: BackofficeScenarioContext) {
       ...describeActivity(traces.filter((trace) => trace.outcome.kind !== "unhandled")),
       `${traces.filter((trace) => trace.outcome.kind === "unhandled").length} nothing acted on`,
     ],
-    recentActivity: describeActivity(recentTraces),
   };
 }
 
@@ -898,6 +933,16 @@ describe("dashboard", () => {
           when.automation.ingestEvent(
             connectionEvent("agensi-unavailable", "unavailable", "mcp#agensi", twoDaysLater),
           ),
+          // Connected long ago, then out and back: a change while connected is no new connection.
+          when.automation.ingestEvent(
+            connectionEvent("crm-ready", "ready", "api#crm", start - 10 * DAY_MS),
+          ),
+          when.automation.ingestEvent(
+            connectionEvent("crm-unavailable", "unavailable", "api#crm", start - 9 * DAY_MS),
+          ),
+          when.automation.ingestEvent(
+            connectionEvent("crm-back", "ready", "api#crm", start - 8 * DAY_MS),
+          ),
           then.assert(
             "the last day surfaces today's failure but not the older one, the open form, and the outage",
             async (ctx) => {
@@ -914,17 +959,18 @@ describe("dashboard", () => {
                   `New year digest: Once at ${SCHEDULED_AT}`,
                 ],
                 waiting: ["await-shipment: 1 for shipped"],
+                // The chart keeps the older failure the attention list has let go.
+                interactions: "0 this week, 0 the week before",
+                integrations: "3 connected, 2 ready, 2 new this week",
+                finishedRuns: "2 succeeded, 2 failed",
+                runHours: ["0 hours ago: 2 succeeded, 1 failed"],
+                runDays: ["2 days ago: 0 succeeded, 1 failed", "0 days ago: 2 succeeded, 1 failed"],
                 // What set something in motion leads; events nothing acted on gather apart. The
                 // clock jumps two days at once, so the morning schedule fires once to catch up.
                 activity: [
                   "workflow ship-order ← shop order.placed: settled",
                   "workflow ship-order ← scheduler Morning digest: settled",
-                  "6 nothing acted on",
-                ],
-                // Overview's recent activity reaches past the events nothing acted on since.
-                recentActivity: [
-                  "workflow ship-order ← shop order.placed: settled",
-                  "workflow ship-order ← scheduler Morning digest: settled",
+                  "9 nothing acted on",
                 ],
               });
             },
@@ -1961,8 +2007,8 @@ describe("dashboard", () => {
         }),
       }) as const;
     const attentionOf = async (ctx: BackofficeScenarioContext) => {
-      const { attention, conversations } = await readDashboard(ctx);
-      return { attention, conversations };
+      const { attention, conversations, finishedRuns } = await readDashboard(ctx);
+      return { attention, conversations, finishedRuns };
     };
 
     await runBackofficeScenario(
@@ -1979,6 +2025,7 @@ describe("dashboard", () => {
             assert.deepEqual(await attentionOf(ctx), {
               attention: ["failing: sync-ledger ×1 (Error: ledger offline)"],
               conversations: [],
+              finishedRuns: "0 succeeded, 1 failed",
             });
           }),
           when.time.advance("1 minute"),
@@ -2001,6 +2048,8 @@ describe("dashboard", () => {
               assert.deepEqual(await attentionOf(ctx), {
                 attention: ["input: approve-refund (ask for approval)"],
                 conversations: ["approve-refund: assistant"],
+                // The refund waits for a person, so it has not finished.
+                finishedRuns: "1 succeeded, 1 failed",
               });
               await assertHomePageMatchesDashboard(ctx);
             },
@@ -2014,6 +2063,7 @@ describe("dashboard", () => {
                 "failing: sync-ledger ×1 (Error: ledger offline)",
               ],
               conversations: ["approve-refund: assistant"],
+              finishedRuns: "1 succeeded, 2 failed",
             });
             await assertHomePageMatchesDashboard(ctx);
           }),
@@ -2086,7 +2136,14 @@ describe("dashboard", () => {
         name: "agents are defined, answer, get cut off, stop, change, and go over two days",
         setup: ({ given }) => [given.organization.exists({ id: orgId, name: "Ada Labs" })],
         steps: ({ when, then }) => [
+          when.automation.ingestEvent(
+            piEvent("last-week", "turn.completed", "assistant", start - 8 * DAY_MS),
+          ),
           when.automation.ingestEvent(piEvent("old", "turn.completed", "assistant", start)),
+          // Another agent's turn answers a workflow, not the person, so it is no interaction.
+          when.automation.ingestEvent(
+            piEvent("reviewed", "turn.completed", "reviewer", start - 3 * DAY_MS),
+          ),
           when.automation.ingestEvent(piEvent("reviewer", "agent.created", "reviewer", start)),
           when.automation.ingestEvent(piEvent("drafter", "agent.created", "drafter", start)),
           when.time.advance("2 days"),
@@ -2138,6 +2195,15 @@ describe("dashboard", () => {
                 "assistant (General-purpose agen): queued, 2 turns in 1 hours; 1 queued · paused",
                 "reviewer (Approves changes.): updated, 0 turns in 0 hours",
               ]);
+            },
+          ),
+          then.assert(
+            "interactions count the assistant's turns of the last seven days against the seven before",
+            async (ctx) => {
+              assert.equal(
+                (await readDashboard(ctx)).interactions,
+                "3 this week, 1 the week before",
+              );
             },
           ),
           then.assert(

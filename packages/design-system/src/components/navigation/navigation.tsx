@@ -98,7 +98,10 @@ export function SidebarNavigation({
                 onClick={() => {
                   onCollapsedChange(!collapsed);
                 }}
-                className={collapsed ? "self-center" : "ml-auto shrink-0"}
+                className={cn(
+                  "text-[var(--bo-chrome-muted)]",
+                  collapsed ? "self-center" : "ml-auto shrink-0",
+                )}
               >
                 {collapsed ? (
                   <Icon name="chevrons-right" className="size-4" strokeWidth={1.75} />

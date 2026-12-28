@@ -7,7 +7,14 @@ import { TextArea } from "@leyway/design-system/controls/text-area";
 import { PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { BackofficeSystemState } from "@leyway/design-system/feedback/system-state";
 import { useMemo } from "react";
-import { Form, redirect, useActionData, useNavigation, useSearchParams } from "react-router";
+import {
+  Form,
+  redirect,
+  useActionData,
+  useNavigation,
+  useOutletContext,
+  useSearchParams,
+} from "react-router";
 
 import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
 import {
@@ -16,6 +23,7 @@ import {
 } from "@/backoffice-runtime/resolved-scope";
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { useClock } from "@/components/backoffice/use-clock";
+import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import { useAutomationRead } from "@/fragno/automation/lofi/replica";
 import {
   getBackofficeShellRequest,
@@ -23,27 +31,27 @@ import {
   requireScopeSelection,
 } from "@/layouts/backoffice-shell-request.server";
 
-import { piAgentListings } from "../agents/agent-activity";
 import { createAutomationProject } from "../automations/data.server";
-import { loadPageSources, type PageSources } from "../pages/load.server";
+import { loadPageSources, loadPageUploadSource, type PageSources } from "../pages/load.server";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/dashboard";
 import { DashboardReplica } from "./dashboard-replica";
 import { DashboardSections, type DashboardLoaderData } from "./dashboard-sections";
 import { DashboardTabs } from "./dashboard-tabs";
-import { projectEventTraceList } from "./event-traces";
-import { dashboardBucketStarts, projectBackofficeDashboard } from "./overview";
+import {
+  agentInteractionsSince,
+  dashboardBucketStarts,
+  projectBackofficeDashboard,
+} from "./overview";
 import { dashboardPath } from "./path";
 
 const CLOCK_TICK_MS = 60_000;
-// Enough traces that, with repeats folded into one row, recent activity still fills its rows.
-const RECENT_TRACE_LIMIT = 50;
 const CREATE_PROJECT_PARAM = "createProject";
 const pageClassName = `${backofficePageBodyClassName} flex flex-col gap-space-150`;
 
 type ProjectActionData = { ok: false; message: string };
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const selectedScope = requireScopeSelection(context);
   return {
     selectedScope,
@@ -52,6 +60,8 @@ export async function loader({ context }: Route.LoaderArgs) {
       "PI_MANAGER",
       backofficeRuntimeScopeFromResolvedScope(selectedScope),
     ),
+    // Streams, so the page does not wait for the Upload object to answer.
+    upload: loadPageUploadSource({ request, context }),
     pageSources: loadPageSources(context),
   } satisfies DashboardLoaderData & { pageSources: Promise<PageSources> };
 }
@@ -110,6 +120,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export default function BackofficeDashboard({ loaderData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams();
+  const { me } = useOutletContext<{ me: BackofficeMeData }>();
   const overviewPath = dashboardPath(
     backofficeRouteScopeFromResolvedScope(loaderData.selectedScope),
   );
@@ -139,9 +150,14 @@ export default function BackofficeDashboard({ loaderData }: Route.ComponentProps
     <>
       {header}
       <div className={pageClassName}>
-        <h1 className="sr-only">Dashboard for {loaderData.selectedScope.label}</h1>
         <DashboardReplica>
-          {(replica) => <DashboardWorkspace loaderData={loaderData} replica={replica} />}
+          {(replica) => (
+            <DashboardWorkspace
+              loaderData={loaderData}
+              personName={me.user.name}
+              replica={replica}
+            />
+          )}
         </DashboardReplica>
       </div>
     </>
@@ -207,21 +223,21 @@ function CreateProjectPanel({ cancelPath }: { cancelPath: string }) {
 
 function DashboardWorkspace({
   loaderData,
+  personName,
   replica,
 }: {
   loaderData: DashboardLoaderData;
+  personName: string;
   replica: LofiSqliteClient;
 }) {
   const now = useClock(CLOCK_TICK_MS);
   // The window start only moves when a new bucket begins, so the view opens again rarely.
   const windowStart = dashboardBucketStarts(now)[0] ?? now;
-  const reading = useAutomationRead(replica, "dashboardOverview", { since: windowStart });
-  const tracesRead = useAutomationRead(replica, "eventTraceSummaries", {
-    limit: RECENT_TRACE_LIMIT,
-    origins: "acted-on",
+  const reading = useAutomationRead(replica, "dashboardOverview", {
+    since: windowStart,
+    interactionsSince: agentInteractionsSince(now),
   });
   const overview = reading.status === "ready" ? reading.data : null;
-  const traces = tracesRead.status === "ready" ? tracesRead.data : null;
   const dashboard = useMemo(
     () =>
       overview &&
@@ -231,35 +247,23 @@ function DashboardWorkspace({
         waitingRuns: overview.waitingRuns,
         waits: overview.waits,
         connections: overview.connections,
+        connectionChanges: overview.connectionChanges,
         routes: overview.routes,
+        interactionTurns: overview.interactionTurns,
       }),
     [now, overview],
   );
-  const agents = useMemo(
-    () =>
-      overview && dashboard
-        ? piAgentListings(overview.agents, overview.agentTurns, dashboard.bucketStarts)
-        : [],
-    [overview, dashboard],
-  );
-  const recentActivity = useMemo(() => (traces ? projectEventTraceList(traces) : null), [traces]);
 
-  const readError =
-    reading.status === "error"
-      ? reading.message
-      : tracesRead.status === "error"
-        ? tracesRead.message
-        : null;
-  if (readError !== null) {
+  if (reading.status === "error") {
     return (
       <BackofficeSystemState
         tone="error"
         title="Automation activity could not be read."
-        description={readError}
+        description={reading.message}
       />
     );
   }
-  if (!overview || !dashboard || !recentActivity) {
+  if (!overview || !dashboard) {
     return <PaneSpinner label="Reading automation activity" />;
   }
 
@@ -268,8 +272,7 @@ function DashboardWorkspace({
       dashboard={dashboard}
       now={now}
       loaderData={loaderData}
-      recentActivity={recentActivity}
-      agents={agents}
+      personName={personName}
     />
   );
 }

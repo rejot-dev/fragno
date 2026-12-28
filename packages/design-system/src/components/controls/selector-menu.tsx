@@ -37,6 +37,22 @@ type Still = { open: boolean; pointer: { label: string; pressed: boolean } | nul
 const StillContext = createContext<Still | null>(null);
 
 /**
+ * Whether a popup's trigger stays put while the page scrolls, as in the sticky top bar, or scrolls
+ * with it.
+ */
+type Anchor = "pinned" | "scrolls";
+
+// A popup laid out in the page is scrolled along with it, then moved back to its trigger a frame
+// later; under a pinned trigger that shows as flicker, so there the popup is fixed to the window
+// as its trigger is. A fixed popup under a scrolling trigger would trail it the same way.
+function positionMethod(anchor: Anchor): "fixed" | "absolute" {
+  return anchor === "pinned" ? "fixed" : "absolute";
+}
+
+// A submenu's trigger sits in its parent popup, so it moves as that popup's trigger does.
+const AnchorContext = createContext<Anchor>("scrolls");
+
+/**
  * A selector menu as a picture of the app draws it, such as a preview: open while `open`, as if
  * someone had just opened it, with the pointer on an option when `pointer` names one. It is only a
  * picture: its parts render as plain elements, with nothing that listens for the keyboard, takes
@@ -173,7 +189,7 @@ export function SelectorMenuTrigger({
         />
       ) : null}
       {layout.kind === "icon" ? (
-        <span className="flex size-8 shrink-0 items-center justify-center text-[var(--bo-muted)] transition-colors duration-150 ease-out group-hover:text-[var(--bo-fg)] group-data-[popup-open]:text-[var(--bo-fg)]">
+        <span className="flex size-8 shrink-0 items-center justify-center text-[var(--bo-chrome-muted)] transition-colors duration-150 ease-out group-hover:text-[var(--bo-fg)] group-data-[popup-open]:text-[var(--bo-fg)]">
           <Icon name={layout.icon} className="size-4" strokeWidth={1.75} />
         </span>
       ) : null}
@@ -206,7 +222,7 @@ export function SelectorMenuTrigger({
       <Icon
         name="chevron-down"
         className={cn(
-          "size-3.5 shrink-0 text-[var(--bo-muted-2)] transition-[transform,color] duration-150 ease-out group-data-[popup-open]:rotate-180 group-data-[popup-open]:text-[var(--bo-accent-fg)]",
+          "size-3.5 shrink-0 text-[var(--bo-chrome-muted-2)] transition-[transform,color] duration-150 ease-out group-data-[popup-open]:rotate-180 group-data-[popup-open]:text-[var(--bo-accent-fg)]",
           layout.kind === "hug" && "hidden sm:block",
           layout.kind === "icon" && "hidden",
           layout.kind === "workspace" && layout.collapsed && "hidden",
@@ -287,13 +303,20 @@ const POPUP_TEXT_CLASS_NAME =
 const POPUP_SURFACE_CLASS_NAME =
   "[--selector-menu-inset:var(--spacing-space-200)] [--selector-menu-leading:1rem] [--selector-menu-tile-gap:var(--spacing-space-050)] [--selector-menu-label-weight:var(--font-weight-bold)] [--selector-menu-row-padding:var(--spacing-space-150)] [--selector-menu-row-height:auto] overflow-y-auto overscroll-contain border border-[color:var(--bo-border)] bg-[var(--bo-panel)] text-left text-[var(--bo-fg)] transition-[opacity,scale] duration-150 ease-out outline-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0";
 
+// A popup opening from its trigger: the edge touching the trigger stays square, and the menu
+// unfolds from that edge without shrinking sideways, so it never looks narrower than its trigger.
+// Select's popup is drawn the same, so a form's dropdown opens as the top bar's menus do.
+export const SELECTOR_MENU_UNFOLDING_SURFACE_CLASS_NAME = `${POPUP_SURFACE_CLASS_NAME} rounded-[6px] data-[ending-style]:scale-y-[0.98] data-[side=bottom]:origin-top data-[side=bottom]:rounded-t-none data-[side=top]:origin-bottom data-[side=top]:rounded-b-none data-[starting-style]:scale-y-[0.98]`;
+
 // height "capped" keeps long option lists compact and scrollable; "content" shows everything and
 // only scrolls when the viewport is too short to fit it.
 // width "trigger" keeps the popup as wide as its trigger, but no narrower than a readable minimum,
 // and wraps text that does not fit;
 // "content" starts at the trigger's width and grows when the options need more room.
 // side "top" unfolds upward, for a trigger near the bottom of the screen such as a composer's.
+// anchor says whether the trigger is pinned to the window or scrolls with the page.
 export function SelectorMenuPopup({
+  anchor,
   side,
   align,
   height,
@@ -301,6 +324,7 @@ export function SelectorMenuPopup({
   className,
   children,
 }: {
+  anchor: Anchor;
   align: "start" | "end";
   height: "capped" | "content";
   width: "trigger" | "content";
@@ -310,15 +334,12 @@ export function SelectorMenuPopup({
 }) {
   const still = use(StillContext);
   const surfaceClassName = cn(
-    POPUP_SURFACE_CLASS_NAME,
+    SELECTOR_MENU_UNFOLDING_SURFACE_CLASS_NAME,
     "group/selector-popup",
     // A trigger squeezed by the toolbar still opens a menu wide enough to read.
     width === "trigger"
       ? "w-[max(var(--anchor-width),min(14rem,calc(100vw-2rem)))]"
       : "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[var(--anchor-width)]",
-    // The edge touching the trigger stays square, and the menu unfolds from that edge
-    // without shrinking sideways, so it never looks narrower than its trigger.
-    "rounded-[6px] data-[ending-style]:scale-y-[0.98] data-[side=bottom]:origin-top data-[side=bottom]:rounded-t-none data-[side=top]:origin-bottom data-[side=top]:rounded-b-none data-[starting-style]:scale-y-[0.98]",
     // A still's picture clips its popup, so the window's room does not cap it.
     still
       ? "max-h-none"
@@ -353,12 +374,13 @@ export function SelectorMenuPopup({
         side={side}
         align={align}
         sideOffset={0}
+        positionMethod={positionMethod(anchor)}
         // No horizontal padding, so a trigger at the screen's edge opens a menu that reaches it.
         collisionPadding={{ top: 8, bottom: 8, left: 0, right: 0 }}
         style={{ zIndex: POPUP_Z_INDEX }}
       >
         <Menu.Popup data-backoffice-root data-width={width} className={surfaceClassName}>
-          {children}
+          <AnchorContext value={anchor}>{children}</AnchorContext>
         </Menu.Popup>
       </Menu.Positioner>
     </Menu.Portal>
@@ -855,6 +877,7 @@ export function SelectorSubmenu({
   label: string;
   children: ReactNode;
 }) {
+  const anchor = use(AnchorContext);
   return (
     <Menu.SubmenuRoot>
       <Menu.SubmenuTrigger
@@ -870,6 +893,7 @@ export function SelectorSubmenu({
         <Menu.Positioner
           sideOffset={6}
           alignOffset={-1}
+          positionMethod={positionMethod(anchor)}
           collisionPadding={8}
           style={{ zIndex: POPUP_Z_INDEX }}
         >

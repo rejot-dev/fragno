@@ -304,7 +304,9 @@ export default [
         ]),
       ]),
       route("users", "routes/backoffice/users.tsx"),
-      route("settings", "routes/backoffice/settings.tsx"),
+      // Settings opens on its first tab, Appearance.
+      route("settings", "routes/backoffice/appearance-settings.tsx"),
+      route("settings/permissions", "routes/backoffice/settings.tsx"),
       route("settings/authorized-applications", "routes/backoffice/authorized-applications.tsx"),
       route("settings/privacy", "routes/backoffice/privacy-settings.tsx"),
       route("*", "routes/backoffice/not-found.tsx"),
