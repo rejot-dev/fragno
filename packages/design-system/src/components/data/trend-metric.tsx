@@ -59,7 +59,7 @@ export function TrendMetric({
       variant="panel"
       element="section"
       aria-label={title}
-      className="flex min-w-0 flex-wrap items-center justify-between gap-space-200 p-card"
+      className="flex min-w-0 flex-wrap content-center items-center justify-between gap-space-200 p-card"
     >
       <div className="min-w-0">
         <div className="flex items-center gap-space-100">
