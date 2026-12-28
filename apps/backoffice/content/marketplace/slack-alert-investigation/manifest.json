@@ -1,0 +1,23 @@
+{
+  "owner": {
+    "scope": {
+      "kind": "system"
+    },
+    "publisherName": "Fragno"
+  },
+  "slug": "slack-alert-investigation",
+  "metadata": {
+    "name": "Slack alert investigation",
+    "summary": "Investigate every new alert in a Slack channel and post a read-only report in its thread.",
+    "description": "Watches one Slack channel and posts a read-only report in each new alert's thread, plus a message when the investigation starts and when it fails. GitHub (required): connect a repository, and it traces each error through the main branch in a sandbox and links the code it finds. Cloudflare (optional): link an account, and it also checks the alerting Worker's telemetry for the alert's time window.",
+    "category": "operations",
+    "tags": ["slack", "alerts", "incidents", "github", "cloudflare"]
+  },
+  "versions": ["1.0.0"],
+  "media": {
+    "1.0.0": {
+      "icon": ".marketplace/icon.png",
+      "screenshots": []
+    }
+  }
+}
