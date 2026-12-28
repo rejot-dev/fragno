@@ -415,12 +415,11 @@ export async function action({ request, params, context, url }: Route.ActionArgs
     captureBackofficeServerEvent(context, {
       event: "marketplace_ingestion_admitted",
       userId: execution.userAuthority.userId,
+      scope: installationTarget.targetScope,
       properties: {
         listing_id: listingId,
         version: result.version,
-        scope_kind: installationTarget.targetScope.kind,
         marketplace_kind: marketplaceScope.kind,
-        organization_id: installationTarget.organization.orgId,
       },
     });
     return redirect(

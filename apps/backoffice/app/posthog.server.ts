@@ -1,4 +1,7 @@
-import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
+import {
+  backofficeScopeOrganization,
+  type BackofficeContextScope,
+} from "@leyway/api/v0/shared/scope";
 import type { PostHog } from "posthog-node";
 import {
   createContext,
@@ -80,13 +83,15 @@ export function backofficeRequestScopeProperties(scope: BackofficePostHogRequest
 
 /**
  * Call after successful server operations, with identity from established request authority. The
- * event names the person who acted and the scope they acted in.
+ * event names the person who acted and the scope the work happens in, which is not always the one
+ * the page is in: someone can prompt their personal assistant from a project's page.
  */
 export function captureBackofficeServerEvent(
   context: Readonly<RouterContextProvider>,
   input: {
     event: string;
     userId: string;
+    scope: BackofficeContextScope;
     properties: Record<string, string | number | boolean | null>;
   },
 ): void {
@@ -95,12 +100,17 @@ export function captureBackofficeServerEvent(
     return;
   }
 
+  const scope = backofficeScopeFields(input.scope);
   try {
     analytics.client.capture({
       distinctId: input.userId,
       event: input.event,
       properties: {
-        ...backofficeRequestScopeProperties(analytics.scope),
+        ...backofficeRequestScopeProperties({
+          ...scope,
+          // Only the request's own scope was loaded with its organization's slug.
+          orgSlug: analytics.scope?.orgId === scope.orgId ? analytics.scope.orgSlug : null,
+        }),
         ...input.properties,
         user_id: input.userId,
         request_id: analytics.requestId,

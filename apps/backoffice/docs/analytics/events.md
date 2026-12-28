@@ -22,8 +22,9 @@ Every event that can says who did the work and where:
   started a workflow or a script. The event is sent under their ID and counts as their activity.
 - **`owner_user_id`** is set instead when the work ran on its own, such as a scheduled automation.
   It is the person who created the automation's route. The event is sent under the object's or the
-  agent's ID, so a schedule does not make its creator look active. It is null when nobody set the
-  work up: a workflow we ship, a route a package or an app wrote, or a route that was deleted.
+  agent's ID, so a schedule does not make its creator look active. For a package's route that is
+  whoever installed the package. It is null when no person set the work up, such as a workflow we
+  ship, or when the route was deleted; `automation_source` says which.
 - **`triggered_by`** is `person` or `automation`, on Durable Object and Pi events, to tell the two
   apart. `user_id` and `owner_user_id` are never both set.
 - **`automation_source`** says what set automated work off; it is null for a person's work.
@@ -112,16 +113,17 @@ credential.
 
 Sent by `captureBackofficeServerEvent` (`app/posthog.server.ts`) after the operation succeeded, with
 the user ID from the request's verified authority. Each carries `request_id`, `user_id`, and the
-scope properties of the scope the request's URL names. Admission means the work was accepted, not
-that it finished.
+scope properties of the scope the work happens in. That is not always the scope of the page: a
+prompt to a personal assistant from a project's page happens in the personal scope. Admission means
+the work was accepted, not that it finished.
 
-| Event                            | When                                              | Properties                                                                   | Source                                         |
-| -------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
-| `agent_prompt_admitted`          | An agent accepted a prompt                        | `agent_name`, `prompt_request_id`, `when_busy`, `scope_kind`                 | `app/routes/backoffice/agents/data.ts`         |
-| `agent_compaction_admitted`      | An agent accepted a compaction                    | `agent_name`, `task_id`, `has_instructions`, `scope_kind`                    | `app/routes/backoffice/agents/data.ts`         |
-| `agent_context_reset`            | An agent's context was cleared                    | `agent_name`, `scope_kind`                                                   | `app/routes/backoffice/agents/data.ts`         |
-| `agent_abort_completed`          | A running agent was stopped                       | `agent_name`, `scope_kind`                                                   | `app/routes/backoffice/agents/data.ts`         |
-| `marketplace_ingestion_admitted` | A marketplace listing's installation was accepted | `listing_id`, `version`, `scope_kind`, `marketplace_kind`, `organization_id` | `app/routes/backoffice/marketplace/detail.tsx` |
+| Event                            | When                                              | Properties                                     | Source                                         |
+| -------------------------------- | ------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| `agent_prompt_admitted`          | An agent accepted a prompt                        | `agent_name`, `prompt_request_id`, `when_busy` | `app/routes/backoffice/agents/data.ts`         |
+| `agent_compaction_admitted`      | An agent accepted a compaction                    | `agent_name`, `task_id`, `has_instructions`    | `app/routes/backoffice/agents/data.ts`         |
+| `agent_context_reset`            | An agent's context was cleared                    | `agent_name`                                   | `app/routes/backoffice/agents/data.ts`         |
+| `agent_abort_completed`          | A running agent was stopped                       | `agent_name`                                   | `app/routes/backoffice/agents/data.ts`         |
+| `marketplace_ingestion_admitted` | A marketplace listing's installation was accepted | `listing_id`, `version`, `marketplace_kind`    | `app/routes/backoffice/marketplace/detail.tsx` |
 
 Each pairs with a browser event: `agent_message_sent` with `agent_prompt_admitted`,
 `agent_compaction_requested` with `agent_compaction_admitted`, `agent_context_reset_requested` with

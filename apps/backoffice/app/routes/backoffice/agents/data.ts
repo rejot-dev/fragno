@@ -188,11 +188,11 @@ export async function submitPiManagerPrompt(
     captureBackofficeServerEvent(context, {
       event: "agent_prompt_admitted",
       userId: execution.userAuthority.userId,
+      scope,
       properties: {
         agent_name: agentName,
         prompt_request_id: response.data.requestId,
         when_busy: input.whenBusy,
-        scope_kind: scope.kind,
       },
     });
     return { receipt: response.data, error: null };
@@ -302,11 +302,11 @@ export async function compactPiManagerAgent(
     captureBackofficeServerEvent(context, {
       event: "agent_compaction_admitted",
       userId: execution.userAuthority.userId,
+      scope,
       properties: {
         agent_name: agentName,
         task_id: response.data.taskId,
         has_instructions: instructions !== null,
-        scope_kind: scope.kind,
       },
     });
     return { taskId: response.data.taskId, error: null };
@@ -379,7 +379,8 @@ export async function resetPiManagerAgent(
     captureBackofficeServerEvent(context, {
       event: "agent_context_reset",
       userId: execution.userAuthority.userId,
-      properties: { agent_name: agentName, scope_kind: scope.kind },
+      scope,
+      properties: { agent_name: agentName },
     });
     return null;
   }
@@ -406,7 +407,8 @@ export async function stopPiManagerAgent(
     captureBackofficeServerEvent(context, {
       event: "agent_abort_completed",
       userId: execution.userAuthority.userId,
-      properties: { agent_name: agentName, scope_kind: scope.kind },
+      scope,
+      properties: { agent_name: agentName },
     });
     return null;
   }
