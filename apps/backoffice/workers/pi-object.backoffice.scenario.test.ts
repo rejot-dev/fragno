@@ -43,6 +43,7 @@ import {
 } from "@earendil-works/pi-durable";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
+import { createBackofficeAttributor } from "@/backoffice-runtime/backoffice-attribution";
 import {
   createBackofficeServiceExecution,
   createBackofficeUserExecution,
@@ -3877,6 +3878,13 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
               config: agentConfig,
               agent,
               auth: runtime.objects.auth.singleton().commands,
+              attribute: createBackofficeAttributor(
+                agentConfig.scope,
+                async ({ scope: routeScope, routeId }) =>
+                  await runtime.objects.automations
+                    .for(routeScope)
+                    .commands.getRouteCreator({ id: routeId }),
+              ),
               capture: async (event) => {
                 client.capture(event);
               },

@@ -12,6 +12,7 @@ import type {
 } from "./internal-hooks";
 import { normalizeAutomationRoute } from "./route-records";
 import {
+  AUTOMATION_SCHEDULE_ACTOR_TYPE,
   AUTOMATION_SCHEDULE_EVENT_TYPE,
   AUTOMATION_SCHEDULE_SOURCE,
   nextAutomationScheduleOccurrence,
@@ -48,7 +49,7 @@ const buildScheduledRouteEvent = ({
 
   const actor = {
     scope: "internal" as const,
-    type: "schedule",
+    type: AUTOMATION_SCHEDULE_ACTOR_TYPE,
     id: route.id,
     role: "initiator" as const,
   };

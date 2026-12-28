@@ -9,7 +9,6 @@ import type { WorkflowTerminalHookPayload } from "@fragno-dev/workflows/workflow
 import {
   backofficeScopeOrganization,
   backofficeScopePathSegment,
-  backofficeScopeRootOwner,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
 
@@ -21,6 +20,7 @@ import type {
   CodemodeRunOrigin,
 } from "@/fragno/codemode/codemode-fragment";
 
+import type { BackofficeAttribution, BackofficeAttributor } from "./backoffice-attribution";
 import type { BackofficeObjectScope } from "./object-registry";
 
 /** The object whose runtime reported a signal. */
@@ -37,20 +37,29 @@ export type BackofficeScopeFields = {
   scope: string | null;
   scopeKind: string;
   orgId: string | null;
+  /** The project the scope is, and the app it is or belongs to; null for any other scope. */
+  projectId: string | null;
+  appId: string | null;
 };
 
 export function backofficeScopeFields(
   scope: BackofficeObjectScope | BackofficeContextScope | null,
 ): BackofficeScopeFields {
   if (scope === null) {
-    return { scope: null, scopeKind: "unaddressed", orgId: null };
+    return { scope: null, scopeKind: "unaddressed", orgId: null, projectId: null, appId: null };
   }
   switch (scope.kind) {
     case "singleton":
     case "system":
-      return { scope: "system", scopeKind: "system", orgId: null };
+      return { scope: "system", scopeKind: "system", orgId: null, projectId: null, appId: null };
     case "named":
-      return { scope: `named:${scope.name}`, scopeKind: "named", orgId: null };
+      return {
+        scope: `named:${scope.name}`,
+        scopeKind: "named",
+        orgId: null,
+        projectId: null,
+        appId: null,
+      };
     case "org":
     case "user":
     case "app":
@@ -59,36 +68,14 @@ export function backofficeScopeFields(
         scope: backofficeScopePathSegment(scope),
         scopeKind: scope.kind,
         orgId: backofficeScopeOrganization(scope)?.orgId ?? null,
+        projectId: scope.kind === "project" ? scope.projectId : null,
+        appId:
+          scope.kind === "app"
+            ? scope.appId
+            : scope.kind === "project" && scope.owner.kind === "app"
+              ? scope.owner.appId
+              : null,
       };
-    default:
-      throw new Error("Unsupported Backoffice object scope kind.", {
-        cause: scope satisfies never,
-      });
-  }
-}
-
-/**
- * The person who answers for a scope: its root owner, when that is a user. Analytics attributes an
- * object's work to them; an organization's or the system's work has no one person behind it.
- */
-export function backofficeScopeOwnerUserId(
-  scope: BackofficeObjectScope | BackofficeContextScope | null,
-): string | null {
-  if (scope === null) {
-    return null;
-  }
-  switch (scope.kind) {
-    case "singleton":
-    case "system":
-    case "named":
-      return null;
-    case "org":
-    case "user":
-    case "app":
-    case "project": {
-      const owner = backofficeScopeRootOwner(scope);
-      return owner.kind === "user" ? owner.userId : null;
-    }
     default:
       throw new Error("Unsupported Backoffice object scope kind.", {
         cause: scope satisfies never,
@@ -133,6 +120,7 @@ export type BackofficeHostSignal =
     }
   | {
       kind: "workflow-finished";
+      attribution: BackofficeAttribution;
       workflowName: string;
       /** The script a workflow host runs for this instance, such as a Codemode workflow's name. */
       program: string | null;
@@ -145,6 +133,7 @@ export type BackofficeHostSignal =
     }
   | {
       kind: "codemode-run-finished";
+      attribution: BackofficeAttribution;
       runId: string;
       origin: CodemodeRunOrigin;
       activationKind: CodemodeRunFinishedHookPayload["activationKind"];
@@ -215,15 +204,19 @@ export const discardBackofficeTelemetry: BackofficeTelemetry = {
  */
 export function reportFinishedWorkflows(
   telemetry: BackofficeHostTelemetry,
-  workflowProgram: (payload: WorkflowTerminalHookPayload) => string | null,
+  describe: (payload: WorkflowTerminalHookPayload) => Promise<{
+    /** The script a workflow host runs for the instance; null for a workflow we ship. */
+    program: string | null;
+    attribution: BackofficeAttribution;
+  }>,
   onWorkflowTerminal: (payload: WorkflowTerminalHookPayload, context: HookContext) => Promise<void>,
 ) {
   return async function (payload: WorkflowTerminalHookPayload, context: HookContext) {
     if (context.attempts === 0) {
       telemetry.record({
         kind: "workflow-finished",
+        ...(await describe(payload)),
         workflowName: payload.workflowName,
-        program: workflowProgram(payload),
         instanceId: payload.instanceId,
         runGeneration: payload.runGeneration,
         outcome:
@@ -240,12 +233,14 @@ export function reportFinishedWorkflows(
 /** Reports each finished Codemode run once, by the same first-attempt rule as workflows. */
 export function reportFinishedCodemodeRuns(
   telemetry: BackofficeHostTelemetry,
+  attribute: BackofficeAttributor,
   onRunFinished: (run: CodemodeRunFinishedHookPayload, context: HookContext) => Promise<void>,
 ) {
   return async function (run: CodemodeRunFinishedHookPayload, context: HookContext) {
     if (context.attempts === 0) {
       telemetry.record({
         kind: "codemode-run-finished",
+        attribution: await attribute(run.actors),
         runId: run.runId,
         origin: run.origin,
         activationKind: run.activationKind,

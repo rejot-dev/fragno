@@ -1234,6 +1234,8 @@ test("an errored workflow and its failed tick each report their outcome once", a
             {
               kind: "codemode-run-finished",
               object: { host: "Codemode", scope },
+              // An automation nobody set up: no person acted, and no route names a creator.
+              attribution: { kind: "automation", ownerUserId: null },
               runId: expect.any(String),
               origin: { kind: "file", path },
               activationKind: "workflow",
@@ -1248,6 +1250,8 @@ test("an errored workflow and its failed tick each report their outcome once", a
             {
               kind: "workflow-finished",
               object: { host: "Automations", scope },
+              // An automation nobody set up: no person acted, and no route names a creator.
+              attribution: { kind: "automation", ownerUserId: null },
               workflowName: "codemode-script",
               program: "broken",
               instanceId: "broken-1",

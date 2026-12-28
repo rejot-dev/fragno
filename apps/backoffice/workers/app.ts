@@ -5,7 +5,11 @@ import { siteHostOf } from "../app/artifacts/sites/site-host-names";
 import { isBackofficeApiPath } from "../app/backoffice-api/api-path";
 import { BackofficeKernel } from "../app/backoffice-runtime/kernel";
 import { createCloudflareBackofficeRuntimeServices } from "../app/backoffice-runtime/runtime-services";
-import { BackofficePostHogContext, captureBackofficeServerException } from "../app/posthog.server";
+import {
+  backofficeRequestScopeProperties,
+  BackofficePostHogContext,
+  captureBackofficeServerException,
+} from "../app/posthog.server";
 import { createBackofficeRouterContextProvider } from "../app/worker-runtime/router-context-provider.server";
 import { createLazyRequestHandler } from "./lazy-request-handler";
 import { createCloudflarePostHog, shutdownCloudflarePostHog } from "./lib/cloudflare-posthog";
@@ -118,13 +122,7 @@ export default {
                 source: "cloudflare-worker",
                 release: env.CF_VERSION_METADATA.id,
                 route: analytics.route,
-                scope: analytics.scope?.scope ?? null,
-                scope_kind: analytics.scope?.scopeKind ?? null,
-                organization_id: analytics.scope?.orgId ?? null,
-                organization_slug: analytics.scope?.orgSlug ?? null,
-                ...(analytics.scope?.orgId
-                  ? { $groups: { organization: analytics.scope.orgId } }
-                  : {}),
+                ...backofficeRequestScopeProperties(analytics.scope),
                 http_method: request.method,
                 status_code: statusCode,
                 handler_duration_ms: performance.now() - startedAt,

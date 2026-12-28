@@ -65,7 +65,23 @@ export const backofficePostHogServerInstrumentation: ServerInstrumentation = {
   },
 };
 
-/** Call after successful server operations, with identity from established request authority. */
+/** How a request's events name the scope its URL names; all null for a request that names none. */
+export function backofficeRequestScopeProperties(scope: BackofficePostHogRequest["scope"]) {
+  return {
+    scope: scope?.scope ?? null,
+    scope_kind: scope?.scopeKind ?? null,
+    organization_id: scope?.orgId ?? null,
+    organization_slug: scope?.orgSlug ?? null,
+    project_id: scope?.projectId ?? null,
+    app_id: scope?.appId ?? null,
+    ...(scope?.orgId ? { $groups: { organization: scope.orgId } } : {}),
+  };
+}
+
+/**
+ * Call after successful server operations, with identity from established request authority. The
+ * event names the person who acted and the scope they acted in.
+ */
 export function captureBackofficeServerEvent(
   context: Readonly<RouterContextProvider>,
   input: {
@@ -84,7 +100,9 @@ export function captureBackofficeServerEvent(
       distinctId: input.userId,
       event: input.event,
       properties: {
+        ...backofficeRequestScopeProperties(analytics.scope),
         ...input.properties,
+        user_id: input.userId,
         request_id: analytics.requestId,
         source: "cloudflare-worker",
       },

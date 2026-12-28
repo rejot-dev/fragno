@@ -9,15 +9,29 @@ allowed analytics; the server sends them whenever the deployment has a project t
 
 ## Who an event belongs to
 
-| Sender                 | `source` property   | Distinct ID                                                                   |
-| ---------------------- | ------------------- | ----------------------------------------------------------------------------- |
-| Browser                | none                | The user ID, set by `identify` after sign-in                                  |
-| Worker, per request    | `cloudflare-worker` | The user ID, or the request ID without a credential                           |
-| Durable Objects        | `cloudflare-object` | The user who owns the scope, or `object:<scope>` when no person owns it       |
-| Pi agent, per response | `cloudflare-pi`     | The prompting user, else the user who owns the scope, else `pi-agent:<agent>` |
+| Sender                 | `source` property   | Distinct ID                                                               |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------- |
+| Browser                | none                | The user ID, set by `identify` after sign-in                              |
+| Worker, per request    | `cloudflare-worker` | The user ID, or the request ID without a credential                       |
+| Durable Objects        | `cloudflare-object` | The person who acted, or `object:<scope>` for work nobody did themselves  |
+| Pi agent, per response | `cloudflare-pi`     | The person who prompted, or `pi-agent:<agent>` for a turn nobody prompted |
 
-A scope's owner is the user at the end of its owner chain: a personal workspace, or a project or app
-inside one. An organization's scopes and the system's have no one person behind them.
+Every event that can says who did the work and where:
+
+- **`user_id`** is the person who did it themselves: sent a prompt, changed something in the app, or
+  started a workflow or a script. The event is sent under their ID and counts as their activity.
+- **`owner_user_id`** is set instead when the work ran on its own, such as a scheduled automation.
+  It is the person who created the automation's route. The event is sent under the object's or the
+  agent's ID, so a schedule does not make its creator look active. It is null when nobody set the
+  work up: a workflow we ship, a route a package or an app wrote, or a route that was deleted.
+- **`triggered_by`** is `person` or `automation`, on Durable Object and Pi events, to tell the two
+  apart. `user_id` and `owner_user_id` are never both set.
+- **`scope`, `scope_kind`, `organization_id`, `project_id`, `app_id`** say where: the scope's path
+  and kind, the organization it belongs to, the project it is, and the app it is or belongs to. Each
+  is null when the scope has none.
+
+Work is a person's when it runs for them, with their authority. Work that runs as a route's own
+identity is the automation's, whoever's event set it off.
 
 A server event whose distinct ID is a user is processed for that person's profile, so it carries
 their person properties and shares a person with their browser events. Events sent under a request
@@ -76,9 +90,9 @@ that start with `/backoffice`.
 
 ### Requests
 
-| Event                          | When                                   | Properties                                                                                                                                                                 | Source           |
-| ------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `backoffice_request_completed` | Every request the public Worker serves | `request_id`, `user_id`, `route`, `scope`, `scope_kind`, `organization_id`, `organization_slug`, `http_method`, `status_code`, `handler_duration_ms`, `aborted`, `release` | `workers/app.ts` |
+| Event                          | When                                   | Properties                                                                                                                                                                                         | Source           |
+| ------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `backoffice_request_completed` | Every request the public Worker serves | `request_id`, `user_id`, `route`, `scope`, `scope_kind`, `organization_id`, `organization_slug`, `project_id`, `app_id`, `http_method`, `status_code`, `handler_duration_ms`, `aborted`, `release` | `workers/app.ts` |
 
 This is nearly all of the project's volume. `user_id` is null when the request carried no verified
 credential.
@@ -86,8 +100,9 @@ credential.
 ### Product events
 
 Sent by `captureBackofficeServerEvent` (`app/posthog.server.ts`) after the operation succeeded, with
-the user ID from the request's verified authority. Each carries `request_id`. Admission means the
-work was accepted, not that it finished.
+the user ID from the request's verified authority. Each carries `request_id`, `user_id`, and the
+scope properties of the scope the request's URL names. Admission means the work was accepted, not
+that it finished.
 
 | Event                            | When                                              | Properties                                                                   | Source                                         |
 | -------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -106,8 +121,9 @@ count.
 ### Durable Object events
 
 Sent from `workers/lib/cloudflare-posthog-telemetry.ts`, which turns the signals in
-`app/backoffice-runtime/backoffice-telemetry.ts` into events. Each carries `object`, `scope`,
-`scope_kind`, `organization_id`, and `release`.
+`app/backoffice-runtime/backoffice-telemetry.ts` into events. Each carries `object`, the scope
+properties, and `release`. Workflow and Codemode events also carry `triggered_by`, `user_id`, and
+`owner_user_id`.
 
 `sign_up_completed` comes from Auth's account hook, so it counts every way of signing up once. It
 leaves out accounts an organization made for someone, who did not sign up. `sign_up_method` is
@@ -128,9 +144,9 @@ no `user_id` and an ID of its own, so where someone came from is never kept on t
 
 ### AI generations
 
-| Event            | When                                             | Properties                                                                                                                                               | Source                                                  |
-| ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `$ai_generation` | A model provider returned a final response to Pi | `agent_name`, `conversation_id`, `task_id`, `user_id`, scope and organization fields, `stop_reason`, and PostHog's `$ai_*` model, token, and cost fields | `app/fragno/pi/extensions/posthog/posthog-extension.ts` |
+| Event            | When                                             | Properties                                                                                                                                                                       | Source                                                  |
+| ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `$ai_generation` | A model provider returned a final response to Pi | `agent_name`, `conversation_id`, `task_id`, `triggered_by`, `user_id`, `owner_user_id`, the scope properties, `stop_reason`, and PostHog's `$ai_*` model, token, and cost fields | `app/fragno/pi/extensions/posthog/posthog-extension.ts` |
 
 No prompts, outputs, or tool arguments are sent.
 

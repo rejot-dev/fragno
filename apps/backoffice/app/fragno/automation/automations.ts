@@ -17,11 +17,18 @@ import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
 } from "@leyway/api/v0/shared/permissions";
-import { backofficeScopePathSegment } from "@leyway/api/v0/shared/scope";
+import {
+  backofficeContextScopesEqual,
+  backofficeScopePathSegment,
+} from "@leyway/api/v0/shared/scope";
 
 import { defaultFragnoRuntime } from "@fragno-dev/core";
 import { createWorkflowsFragment } from "@fragno-dev/workflows";
 
+import {
+  createBackofficeAttributor,
+  UNOWNED_AUTOMATION,
+} from "@/backoffice-runtime/backoffice-attribution";
 import {
   reportFinishedWorkflows,
   type BackofficeHostTelemetry,
@@ -160,12 +167,6 @@ const withTrustedWorkflowContext = ({
 };
 
 /** Codemode workflows share one workflow; each instance runs the program it was created with. */
-function codemodeWorkflowProgram(payload: WorkflowTerminalHookPayload) {
-  return payload.workflowName === CODEMODE_WORKFLOW
-    ? // Every params shape this workflow has persisted names its program.
-      (payload.params as CodemodeWorkflowParams).program.workflowName
-    : null;
-}
 
 export const createAutomationsRuntime = (
   runtime: BackofficeFragmentRuntimeOptions,
@@ -182,6 +183,32 @@ export const createAutomationsRuntime = (
   });
   let automationFragment: AutomationFragmentWithExecutionContext | undefined;
   const fragnoRuntime = config.runtime?.fragnoRuntime ?? defaultFragnoRuntime;
+
+  const attribute = createBackofficeAttributor(config.ownerScope, async ({ scope, routeId }) => {
+    if (!backofficeContextScopesEqual(scope, config.ownerScope)) {
+      return (
+        (await config.runtime?.objects.automations
+          .for(scope)
+          .commands.getRouteCreator({ id: routeId })) ?? null
+      );
+    }
+    const fragment = requireAutomationFragment();
+    const route = await fragment.callServices(() => fragment.services.getRoute({ id: routeId }));
+    return route?.metadata?.createdByActors ?? null;
+  });
+
+  async function describeFinishedWorkflow(payload: WorkflowTerminalHookPayload) {
+    // The workflows we ship are the product's own work, whoever's action started them.
+    if (payload.workflowName !== CODEMODE_WORKFLOW) {
+      return { program: null, attribution: UNOWNED_AUTOMATION };
+    }
+    // Every params shape this workflow has persisted names its program and its actors.
+    const params = payload.params as CodemodeWorkflowParams;
+    return {
+      program: params.program.workflowName,
+      attribution: await attribute(params.execution.actors),
+    };
+  }
 
   function requireAutomationFragment() {
     if (!automationFragment) {
@@ -309,7 +336,7 @@ export const createAutomationsRuntime = (
       },
       onWorkflowTerminal: reportFinishedWorkflows(
         config.telemetry,
-        codemodeWorkflowProgram,
+        describeFinishedWorkflow,
         async function notifyWorkflowOwnerOfTerminalInstance(payload) {
           if (
             config.ownerScope.kind === "system" &&

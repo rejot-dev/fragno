@@ -49,6 +49,8 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
       const { PiObject, openPiAgentStorage } = await import("./pi-object");
       const { createCloudflarePostHog, shutdownCloudflarePostHog } =
         await import("./lib/cloudflare-posthog");
+      const { createBackofficeAttributor } =
+        await import("@/backoffice-runtime/backoffice-attribution");
       const { createPiPostHogExtension } =
         await import("@/fragno/pi/extensions/posthog/posthog-extension");
       const { createCloudflareDurableObjectRuntimeServices } =
@@ -91,6 +93,13 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
                     config,
                     agent,
                     auth: runtime.objects.auth.singleton().commands,
+                    attribute: createBackofficeAttributor(
+                      config.scope,
+                      async ({ scope, routeId }) =>
+                        await runtime.objects.automations
+                          .for(scope)
+                          .commands.getRouteCreator({ id: routeId }),
+                    ),
                     capture: queuePiGenerationEvent,
                   }),
                 ]

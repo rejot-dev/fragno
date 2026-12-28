@@ -23,6 +23,7 @@ import { decodeCursor, type HookContext } from "@fragno-dev/db";
 
 import type { SiteBuildResult } from "@/artifacts/sites/build.server";
 import type { SiteBuilderAuthority } from "@/artifacts/sites/site-builder-authority.server";
+import { createBackofficeAttributor } from "@/backoffice-runtime/backoffice-attribution";
 import { reportFinishedCodemodeRuns } from "@/backoffice-runtime/backoffice-telemetry";
 import {
   backofficeExecutionContextSchema,
@@ -304,6 +305,13 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
             onRunStarted: billRunStarted,
             onRunFinished: reportFinishedCodemodeRuns(
               implementation.hostTelemetry("Codemode"),
+              createBackofficeAttributor(
+                scope,
+                async ({ scope: routeScope, routeId }) =>
+                  await runtime.objects.automations
+                    .for(routeScope)
+                    .commands.getRouteCreator({ id: routeId }),
+              ),
               ingestRunFailed,
             ),
           },

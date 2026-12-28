@@ -12,6 +12,8 @@ const instrumentation = nodeBackofficeRuntimeInstrumentation({
   scope: "org/org-1",
   scopeKind: "org",
   orgId: "org-1",
+  projectId: null,
+  appId: null,
 });
 
 describe("Node Backoffice durable hook trace propagation", () => {

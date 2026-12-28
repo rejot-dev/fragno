@@ -18,6 +18,7 @@ import type { PostHog } from "posthog-node";
 import { defineExtension, GenerationTask, hook } from "@earendil-works/pi-durable";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
+import { createBackofficeAttributor } from "@/backoffice-runtime/backoffice-attribution";
 import {
   createBackofficeServiceExecution,
   createBackofficeSystemExecution,
@@ -26,6 +27,7 @@ import {
 } from "@/backoffice-runtime/context";
 import type { InMemoryBackofficeRuntime } from "@/backoffice-runtime/in-memory-runtime";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
+import { createRouteBackedAutomationRouterRuntime } from "@/fragno/automation/routing-route-runtime";
 import { defineBackofficeScenario, runBackofficeScenario } from "@/fragno/automation/scenario";
 import type { BackofficeAgentContext } from "@/fragno/pi/agent/backoffice-agent-context";
 
@@ -67,6 +69,13 @@ function analyticsAgents(captured: CapturedEvent[]): LocalBackofficeObjects {
               config,
               agent,
               auth: runtime.objects.auth.singleton().commands,
+              attribute: createBackofficeAttributor(
+                config.scope,
+                async ({ scope, routeId }) =>
+                  await runtime.objects.automations
+                    .for(scope)
+                    .commands.getRouteCreator({ id: routeId }),
+              ),
               capture: async (event) => {
                 captured.push(event);
               },
@@ -79,6 +88,15 @@ function analyticsAgents(captured: CapturedEvent[]): LocalBackofficeObjects {
       });
     },
   };
+}
+
+/** Orders reported work by who did it and where; each kind of work differs in one of them. */
+function byWork(
+  left: { distinctId: unknown; scope: unknown; owner: unknown },
+  right: { distinctId: unknown; scope: unknown; owner: unknown },
+) {
+  const key = (work: typeof left) => `${work.distinctId}/${work.scope}/${work.owner}`;
+  return key(left).localeCompare(key(right));
 }
 
 async function prompt(
@@ -164,12 +182,47 @@ test("generations are attributed to the scope that owned them and reconcile with
             createBackofficeUserExecution({ scope: project, userId: "bob" }),
             "project",
           );
+          // Alice sets up an automation in north; what it prompts is its doing, not hers.
+          await createRouteBackedAutomationRouterRuntime({
+            object: runtime.objects.automations.for(north),
+            execution: createBackofficeUserExecution({ scope: north, userId: "alice" }),
+          }).createRoute({
+            id: "nightly-digest",
+            name: "Nightly digest",
+            enabled: true,
+            priority: 1,
+            trigger: {
+              kind: "event",
+              source: "github",
+              eventType: "webhook.received",
+              matcher: null,
+            },
+            action: {
+              kind: "reclassify_event",
+              source: "custom",
+              eventType: "push.received",
+              payload: { kind: "projection", fields: {} },
+            },
+          });
+          const digest = createBackofficeServiceExecution({
+            scope: north,
+            service: { type: "automation", id: "nightly-digest" },
+          });
           await prompt(
             runtime,
-            createBackofficeServiceExecution({
-              scope: north,
-              service: { type: "automation", id: "nightly-digest" },
-            }),
+            {
+              ...digest,
+              actors: {
+                ...digest.actors,
+                // As the route's schedule starts its work.
+                initiator: {
+                  scope: "internal",
+                  type: "schedule",
+                  id: "nightly-digest",
+                  role: "initiator",
+                },
+              },
+            },
             "automation",
           );
           await prompt(runtime, createBackofficeSystemExecution({ kind: "system" }), "system");
@@ -182,29 +235,56 @@ test("generations are attributed to the scope that owned them and reconcile with
                   ? "pi-agent"
                   : event.distinctId,
                 user: event.properties?.user_id,
+                owner: event.properties?.owner_user_id,
+                project: event.properties?.project_id,
                 scope: event.properties?.scope_kind,
                 organization: event.properties?.organization_id,
                 slug: event.properties?.organization_slug,
                 groups: event.properties?.$groups ?? null,
                 cacheExclusive: event.properties?.$ai_cache_reporting_exclusive,
               }))
-              .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+              .sort(byWork),
           ).toEqual(
             [
-              { distinctId: "alice", user: "alice", scope: "user", organization: null },
-              { distinctId: "bob", user: "bob", scope: "org", organization: "north" },
-              { distinctId: "bob", user: "bob", scope: "project", organization: "south" },
-              { distinctId: "pi-agent", user: null, scope: "org", organization: "north" },
-              { distinctId: "pi-agent", user: null, scope: "system", organization: null },
+              {
+                distinctId: "alice",
+                user: "alice",
+                owner: null,
+                scope: "user",
+                organization: null,
+              },
+              { distinctId: "bob", user: "bob", owner: null, scope: "org", organization: "north" },
+              {
+                distinctId: "bob",
+                user: "bob",
+                owner: null,
+                scope: "project",
+                organization: "south",
+              },
+              {
+                distinctId: "pi-agent",
+                user: null,
+                owner: "alice",
+                scope: "org",
+                organization: "north",
+              },
+              {
+                distinctId: "pi-agent",
+                user: null,
+                owner: null,
+                scope: "system",
+                organization: null,
+              },
             ]
               .map((expected) => ({
                 ...expected,
+                project: expected.scope === "project" ? vars.projectId : null,
                 slug: expected.organization === null ? null : `${expected.organization}-co`,
                 groups:
                   expected.organization === null ? null : { organization: expected.organization },
                 cacheExclusive: true,
               }))
-              .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+              .sort(byWork),
           );
           // The faux provider counts every prompt token as read from or written to its cache.
           assert(
@@ -276,6 +356,13 @@ test("a generation replayed after a restart keeps its ingestion identity and is 
               config,
               agent,
               auth: runtime.objects.auth.singleton().commands,
+              attribute: createBackofficeAttributor(
+                config.scope,
+                async ({ scope, routeId }) =>
+                  await runtime.objects.automations
+                    .for(scope)
+                    .commands.getRouteCreator({ id: routeId }),
+              ),
               capture: async (event) => {
                 captured.push(event);
               },
