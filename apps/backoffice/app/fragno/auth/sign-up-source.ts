@@ -34,6 +34,15 @@ export function readSignUpSourceParameters(parameters: URLSearchParams): SignUpS
 }
 
 /**
+ * Reads the source from the page someone was sent to sign in from. The landing site's links into
+ * the app carry it, and a visitor without an account who follows one arrives at the login page
+ * with that link as where to return.
+ */
+export function readReturnToSignUpSource(returnTo: string): SignUpSource {
+  return readSignUpSourceParameters(new URL(returnTo, "http://localhost").searchParams);
+}
+
+/**
  * Adds the source to a path of the sign-up page, as the landing site's link does. The page's form
  * posts there, so the source is still in the URL when the page comes back with an error.
  */

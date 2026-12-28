@@ -23,6 +23,11 @@ import {
   getBackofficeMe,
 } from "@/fragno/auth/auth-server";
 import { requestEmailVerificationResend } from "@/fragno/auth/email-verification.server";
+import {
+  readReturnToSignUpSource,
+  withSignUpSource,
+  type SignUpSource,
+} from "@/fragno/auth/sign-up-source";
 
 import type { Route } from "./+types/login";
 import { ACCESS_CODE_ERROR_CONTENT } from "./access-code-errors";
@@ -46,6 +51,8 @@ type BackofficeLoginLoaderData = {
   kind: "backoffice";
   locale: Locale;
   returnTo: string;
+  /** Where the visitor came from, for the account they may make from this page. */
+  signUpSource: SignUpSource;
   authError: BackofficeLoginAuthError | null;
   oauthQuery: string | null;
 };
@@ -399,6 +406,7 @@ export async function loader({
     kind: "backoffice",
     locale,
     returnTo,
+    signUpSource: readReturnToSignUpSource(returnTo),
     authError: readBackofficeLoginAuthError(url, locale),
     oauthQuery,
   } satisfies BackofficeLoginLoaderData;
@@ -517,7 +525,7 @@ function BackofficeLogin({
   page: BackofficeLoginLoaderData;
   actionData: BackofficeLoginActionData | undefined;
 }) {
-  const { returnTo, authError, oauthQuery } = page;
+  const { returnTo, signUpSource, authError, oauthQuery } = page;
   const copy = COPY[useLocale()];
   const [authErrorNotice, setAuthErrorNotice] = useState<BackofficeLoginAuthError | null>(
     authError,
@@ -536,7 +544,8 @@ function BackofficeLogin({
     setAuthErrorNotice(null);
 
     try {
-      await startGitHubSignIn({ returnTo, oauthQuery, accessCode: null, signUpSource: null });
+      // GitHub makes an account for someone who has none, so the source goes along.
+      await startGitHubSignIn({ returnTo, oauthQuery, accessCode: null, signUpSource });
     } catch (error) {
       setAuthErrorNotice({
         title: copy.gitHubStartFailed,
@@ -554,7 +563,7 @@ function BackofficeLogin({
         title: copy.newTitle,
         description: copy.newDescription,
         label: copy.newLabel,
-        to: buildBackofficeSignUpPath(returnTo),
+        to: withSignUpSource(buildBackofficeSignUpPath(returnTo), signUpSource),
       }}
     >
       {searchParams.get("passwordReset") === "success" ? (
