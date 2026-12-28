@@ -113,9 +113,9 @@ function Page({ workspace }: { workspace: Workspace }) {
               hours={fresh ? emptyHours(now) : sampleHours(now)}
               days={fresh ? emptyDays(now) : sampleDays(now)}
             />
-            {/* The column keeps its cards at their own heights while the runs chart, which sizes its
-                bars from its card, fills the row. */}
-            <div className="flex flex-col gap-cards">
+            {/* Beside the chart, which sizes its bars from its card, the cards share the row\'s height;
+                stacked below it, they keep their own. */}
+            <div className="flex flex-col gap-cards xl:*:flex-1">
               <TrendMetric
                 icon="agents"
                 title="Assistant interactions"

@@ -52,9 +52,9 @@ export function DashboardSections({
       <DashboardGreeting now={now} personName={personName} />
       <div className="grid gap-cards xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <RunOutcomesCard now={now} hours={dashboard.runHours} days={dashboard.runDays} />
-        {/* The column keeps its cards at their own heights while the runs chart, which sizes its
-            bars from its card, fills the row. */}
-        <div className="flex flex-col gap-cards">
+        {/* Beside the chart, which sizes its bars from its card, the cards share the row\'s height;
+            stacked below it, they keep their own. */}
+        <div className="flex flex-col gap-cards xl:*:flex-1">
           {loaderData.hasAgents ? (
             <TrendMetric
               icon="agents"
