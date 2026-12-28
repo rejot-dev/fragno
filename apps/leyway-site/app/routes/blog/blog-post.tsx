@@ -29,7 +29,7 @@ function splitIntroduction(markdown: string): { introduction: string; sections: 
 }
 
 /** A post in the path's language. */
-export function loader({ params }: Route.LoaderArgs) {
+export function loader({ params, url }: Route.LoaderArgs) {
   const post = BLOG_POSTS.find((post) => post.slug === params.post);
   // The language layout turns any other language away too; loaders run side by side.
   if (!post || !isLocale(params.lang)) {
@@ -37,6 +37,7 @@ export function loader({ params }: Route.LoaderArgs) {
   }
   const { title, description, markdown } = post.text[params.lang];
   return {
+    origin: url.origin,
     publishedOn: post.publishedOn,
     author: post.author,
     title,
@@ -45,19 +46,20 @@ export function loader({ params }: Route.LoaderArgs) {
   };
 }
 
-export function meta({ loaderData, params }: Route.MetaArgs) {
+export function meta({ loaderData, params, location }: Route.MetaArgs) {
   if (!loaderData) {
     return [];
   }
-  const { title, description, publishedOn, author } = loaderData;
+  const { origin, title, description, publishedOn, author } = loaderData;
   // Exported per language from the design system's "Brand/Blog post image" story. Link previews
-  // need an absolute URL.
-  const image = `https://leyway.com/og/blog/${params.post}.${params.lang}.jpg`;
+  // need absolute URLs; the page's own is the canonical one the language layout names.
+  const image = `${origin}/og/blog/${params.post}.${params.lang}.jpg`;
   return [
     { title: `${title} · Leyway` },
     { name: "description", content: description },
     { name: "author", content: author },
     { property: "og:type", content: "article" },
+    { property: "og:url", content: `${origin}${location.pathname}` },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:image", content: image },

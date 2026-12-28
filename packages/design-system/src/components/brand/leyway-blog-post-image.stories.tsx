@@ -2,7 +2,7 @@ import { LeywayBlogPostImage, type LeywayBlogPostImageText } from "./leyway-blog
 
 // Framed as a page, unpadded, so the image starts at the frame's corner and screenshots as is, at
 // a device scale factor of 2. The title and date are text controls; the stories hold the newest
-// post's, one per language, each exported into the site's public/og/blog as <slug>.<language>.png.
+// post's, one per language, each exported into the site's public/og/blog as <slug>.<language>.jpg.
 export default {
   title: "Brand/Blog post image",
   tags: ["stable"],
