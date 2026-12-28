@@ -84,8 +84,15 @@ The obvious candidates are OpenAI and Anthropic. Their models are excellent, and
 use them, so a ChatGPT or Claude business plan feels like the natural next step. Business plans fix
 part of the problem above: one provider, an agreement, no training on your data.
 
-But the focus of OpenAI and Anthropic is mostly on individual use. A chat assistant for every
-employee therefore leaves three problems unsolved.
+But an organization likely wants more than just a model. A model is designed to give a probable
+answer, not a guaranteed one: ask it the same thing twice and you can get two different results. For
+one person drafting an email, that is fine. An organization needs its processes to end the same way
+every time, whoever starts them and however often they run.
+
+That is an engineering problem at the level of the organization: how work is defined, which systems
+it touches, who is allowed to do what, and how you check afterwards what happened. A better model
+does not solve it, and neither does a seat for every employee. OpenAI and Anthropic also focus
+mostly on individual use, so a chat assistant for every employee leaves three problems unsolved.
 
 ```figure
 three-problems

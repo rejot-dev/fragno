@@ -88,8 +88,17 @@ mensen gebruiken ze al, dus een zakelijk abonnement op ChatGPT of Claude voelt a
 volgende stap. Zakelijke abonnementen lossen een deel van het probleem hierboven op: één aanbieder,
 een overeenkomst, geen training op je gegevens.
 
-Maar de focus van OpenAI en Anthropic ligt vooral op individueel gebruik. Een chatassistent voor
-elke medewerker laat daardoor drie problemen liggen.
+Maar een organisatie wil waarschijnlijk meer dan alleen een model. Een model is ontworpen om een
+waarschijnlijk antwoord te geven, geen gegarandeerd antwoord: stel twee keer dezelfde vraag en je
+kunt twee verschillende uitkomsten krijgen. Voor één persoon die een e-mail opstelt is dat prima.
+Een organisatie heeft processen nodig die elke keer op dezelfde manier eindigen, wie ze ook start en
+hoe vaak ze ook lopen.
+
+Dat is een engineeringprobleem op het niveau van de organisatie: hoe werk is vastgelegd, welke
+systemen het raakt, wie wat mag, en hoe je achteraf nagaat wat er is gebeurd. Een beter model lost
+dat niet op, en een account voor elke medewerker ook niet. OpenAI en Anthropic richten zich
+bovendien vooral op individueel gebruik, waardoor een chatassistent voor elke medewerker drie
+problemen laat liggen.
 
 ```figure
 three-problems
