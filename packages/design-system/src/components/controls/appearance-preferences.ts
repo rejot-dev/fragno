@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import type { IconName } from "../icon";
 
@@ -54,96 +54,150 @@ function applyTheme(choice: ThemeChoice) {
   themeColor.setAttribute("content", getComputedStyle(root).backgroundColor);
 }
 
+/** Whether motion is reduced: as the system prefers, or as the person chose over it. */
+export type MotionChoice = "system" | StoredReducedMotionChoice;
+
+export function isMotionChoice(value: unknown): value is MotionChoice {
+  return value === "system" || isStoredReducedMotionChoice(value);
+}
+
 export type AppearancePreferences = {
   theme: ThemeChoice;
+  motion: MotionChoice;
+  /** Whether motion is reduced now, the system's preference applied when motion follows it. */
   reducedMotion: boolean;
   setTheme: (theme: ThemeChoice) => void;
+  setMotion: (motion: MotionChoice) => void;
   setReducedMotion: (enabled: boolean) => void;
 };
 
-// Owns applying the stored appearance to the document, so it must stay mounted for the whole page
-// rather than living inside a popup that unmounts when closed.
-export function useAppearancePreferences(): AppearancePreferences {
-  const [theme, setThemeState] = useState<ThemeChoice>("light");
-  const [reducedMotion, setReducedMotionState] = useState(false);
-  const [followsSystemMotion, setFollowsSystemMotion] = useState(true);
+type AppearanceState = Readonly<{
+  theme: ThemeChoice;
+  motion: MotionChoice;
+  reducedMotion: boolean;
+}>;
 
-  const setTheme = useCallback((nextTheme: ThemeChoice) => {
-    setThemeState(nextTheme);
-    applyTheme(nextTheme);
-    try {
-      window.localStorage.setItem("theme", nextTheme);
-    } catch {
-      // Theme persistence is optional when storage is unavailable.
+// Leyway is light until the person picks otherwise; the system's dark preference alone doesn't
+// switch it. The server renders this too, as it can't read the stored choice.
+const DEFAULT_APPEARANCE: AppearanceState = {
+  theme: "light",
+  motion: "system",
+  reducedMotion: false,
+};
+
+// One appearance for the whole page, so the top bar's menu and the settings page change the same
+// choice and each shows what the other picked.
+let appearance = DEFAULT_APPEARANCE;
+const listeners = new Set<() => void>();
+let stopWatchingSystem: (() => void) | null = null;
+
+function systemReducesMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function readStoredAppearance(): AppearanceState {
+  let storedTheme: string | null = null;
+  let storedMotion: string | null = null;
+  try {
+    storedTheme = window.localStorage.getItem("theme");
+    storedMotion = window.localStorage.getItem(REDUCED_MOTION_STORAGE_KEY);
+  } catch {
+    // Fall back to the defaults when storage is unavailable.
+  }
+  const motion = isStoredReducedMotionChoice(storedMotion) ? storedMotion : "system";
+  return {
+    theme: isThemeChoice(storedTheme) ? storedTheme : DEFAULT_APPEARANCE.theme,
+    motion,
+    reducedMotion: motion === "system" ? systemReducesMotion() : motion === "reduce",
+  };
+}
+
+function setAppearance(next: AppearanceState) {
+  appearance = next;
+  applyTheme(next.theme);
+  applyReducedMotion(next.reducedMotion);
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function watchSystemAppearance(): () => void {
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const handleMotionChange = (event: MediaQueryListEvent) => {
+    if (appearance.motion === "system") {
+      setAppearance({ ...appearance, reducedMotion: event.matches });
     }
-  }, []);
-
-  const setReducedMotion = useCallback((enabled: boolean) => {
-    setReducedMotionState(enabled);
-    setFollowsSystemMotion(false);
-    applyReducedMotion(enabled);
-    try {
-      window.localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, enabled ? "reduce" : "no-preference");
-    } catch {
-      // Motion persistence is optional when storage is unavailable.
-    }
-  }, []);
-
-  useEffect(() => {
-    let storedTheme: string | null = null;
-    let storedReducedMotion: string | null = null;
-    try {
-      storedTheme = window.localStorage.getItem("theme");
-      storedReducedMotion = window.localStorage.getItem(REDUCED_MOTION_STORAGE_KEY);
-    } catch {
-      // Fall back to the defaults when storage is unavailable.
-    }
-
-    // Leyway is light until the person picks otherwise; the system's dark preference alone doesn't
-    // switch it.
-    const initialTheme = isThemeChoice(storedTheme) ? storedTheme : "light";
-    const systemReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const initialReducedMotion = isStoredReducedMotionChoice(storedReducedMotion)
-      ? storedReducedMotion === "reduce"
-      : systemReducedMotion;
-
-    setThemeState(initialTheme);
-    setReducedMotionState(initialReducedMotion);
-    setFollowsSystemMotion(!isStoredReducedMotionChoice(storedReducedMotion));
-    applyTheme(initialTheme);
-    applyReducedMotion(initialReducedMotion);
-  }, []);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handleSystemMotionChange = (event: MediaQueryListEvent) => {
-      setReducedMotionState(event.matches);
-      applyReducedMotion(event.matches);
-    };
-
-    if (followsSystemMotion) {
-      mediaQuery.addEventListener("change", handleSystemMotionChange);
-    }
-    return () => {
-      mediaQuery.removeEventListener("change", handleSystemMotionChange);
-    };
-  }, [followsSystemMotion]);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleSystemThemeChange = () => {
+  };
+  const handleThemeChange = () => {
+    if (appearance.theme === "system") {
       applyTheme("system");
-    };
-
-    if (theme === "system") {
-      mediaQuery.addEventListener("change", handleSystemThemeChange);
     }
-    return () => {
-      mediaQuery.removeEventListener("change", handleSystemThemeChange);
-    };
-  }, [theme]);
+  };
+  motionQuery.addEventListener("change", handleMotionChange);
+  themeQuery.addEventListener("change", handleThemeChange);
+  return () => {
+    motionQuery.removeEventListener("change", handleMotionChange);
+    themeQuery.removeEventListener("change", handleThemeChange);
+  };
+}
 
-  return { theme, reducedMotion, setTheme, setReducedMotion };
+// The first subscriber reads and applies the stored appearance; with none left the page stops
+// watching the system, and the next one reads storage afresh.
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    setAppearance(readStoredAppearance());
+    stopWatchingSystem = watchSystemAppearance();
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      stopWatchingSystem?.();
+      stopWatchingSystem = null;
+    }
+  };
+}
+
+function setTheme(theme: ThemeChoice) {
+  setAppearance({ ...appearance, theme });
+  try {
+    window.localStorage.setItem("theme", theme);
+  } catch {
+    // Theme persistence is optional when storage is unavailable.
+  }
+}
+
+function setMotion(motion: MotionChoice) {
+  setAppearance({
+    ...appearance,
+    motion,
+    reducedMotion: motion === "system" ? systemReducesMotion() : motion === "reduce",
+  });
+  try {
+    if (motion === "system") {
+      window.localStorage.removeItem(REDUCED_MOTION_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, motion);
+    }
+  } catch {
+    // Motion persistence is optional when storage is unavailable.
+  }
+}
+
+function setReducedMotion(enabled: boolean) {
+  setMotion(enabled ? "reduce" : "no-preference");
+}
+
+// Applies the stored appearance to the document while any caller is mounted, so the top bar's
+// menu, which stays mounted for the whole page, keeps it applied.
+export function useAppearancePreferences(): AppearancePreferences {
+  const state = useSyncExternalStore(
+    subscribe,
+    () => appearance,
+    () => DEFAULT_APPEARANCE,
+  );
+  return { ...state, setTheme, setMotion, setReducedMotion };
 }
 
 /** The icon of the chosen theme, for a control that opens these options. */

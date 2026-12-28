@@ -5,46 +5,53 @@ import { BackofficeTabHeader } from "@leyway/design-system/navigation/tab-header
 export function SettingsTabs({
   active,
 }: {
-  active: "permissions" | "organizations" | "usage" | "applications" | "privacy";
+  active: "permissions" | "organizations" | "usage" | "applications" | "privacy" | "appearance";
 }) {
   return (
     <BackofficeTabHeader
       trail={[]}
       items={[
         {
-          id: "permissions",
-          icon: null,
-          label: "My permissions",
+          id: "appearance",
+          icon: "sun",
+          label: "Appearance",
           to: "/backoffice/settings",
-          active: active === "permissions",
+          active: active === "appearance",
+        },
+        {
+          id: "privacy",
+          icon: "eye-off",
+          label: "Privacy",
+          to: "/backoffice/settings/privacy",
+          active: active === "privacy",
         },
         {
           id: "organizations",
-          icon: null,
+          icon: "users",
           label: "Organizations",
           to: "/backoffice/organizations",
           active: active === "organizations",
         },
         {
           id: "usage",
-          icon: null,
+          icon: "bar-chart-2",
           label: "Usage",
           to: "/backoffice/usage",
           active: active === "usage",
         },
         {
           id: "applications",
-          icon: null,
+          icon: "key",
           label: "Authorized applications",
           to: "/backoffice/settings/authorized-applications",
           active: active === "applications",
         },
         {
-          id: "privacy",
-          icon: null,
-          label: "Privacy",
-          to: "/backoffice/settings/privacy",
-          active: active === "privacy",
+          id: "permissions",
+          icon: "shield",
+          label: "My permissions",
+          to: "/backoffice/settings/permissions",
+          active: active === "permissions",
         },
       ]}
       ariaLabel="Settings sections"

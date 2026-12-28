@@ -134,6 +134,7 @@ export function Rows() {
               detail="schedule · Oct 22, 2026, 9:00 AM"
               trailing={<BackofficeStatusLight tone="live">completed</BackofficeStatusLight>}
               actions={null}
+              tag={null}
               expansion={null}
             />
             <ListRow
@@ -143,6 +144,7 @@ export function Rows() {
               detail="agent · Oct 22, 2026, 9:04 AM"
               trailing={<BackofficeStatusLight tone="failed">failed</BackofficeStatusLight>}
               actions={null}
+              tag={null}
               expansion={null}
             />
           </RowList>

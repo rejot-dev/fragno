@@ -356,6 +356,11 @@
   --bo-fg: #111827;
   --bo-muted: #56647a;
   --bo-muted-2: #7a889d;
+  /* The app's frame, its tabs and navigation, sits on warm surfaces beside near-black labels, so
+     its resting text and icons take warm greys from the brand's charcoal rather than the cooler
+     --bo-muted and --bo-muted-2. */
+  --bo-chrome-muted: #646362;
+  --bo-chrome-muted-2: #8a8886;
   --bo-border: #ece9e6;
   --bo-border-strong: #ece9e6;
   --bo-accent: var(--primary);
@@ -410,6 +415,11 @@
   --bo-series-6: #008a17;
   --bo-series-7: #6a4ce2;
   --bo-series-8: #ec4647;
+  /* How runs ended, in the outcome chart: the landing page's purple and pink rather than the
+     status green and red, so a page of them stays calm. Checked with validate_palette.js on the
+     panel: the pink is below 3:1 here, so the chart names both in its legend and hover label. */
+  --bo-chart-succeeded: #9a7ce6;
+  --bo-chart-failed: #e889ad;
   --bo-grid: 180, 190, 210;
   --bo-overlay: 251, 249, 248;
   --bo-control-shadow:
@@ -438,6 +448,8 @@
   --bo-fg: #f8fbff;
   --bo-muted: #c1ccdc;
   --bo-muted-2: #8f9bb2;
+  --bo-chrome-muted: var(--bo-muted);
+  --bo-chrome-muted-2: var(--bo-muted-2);
   --bo-border: #273145;
   --bo-border-strong: #4a5a78;
   --bo-accent-strong: #ffffff;
@@ -468,6 +480,9 @@
   --bo-series-6: #0aac23;
   --bo-series-7: #9887ef;
   --bo-series-8: #eb6263;
+  /* The light pink is too light on the dark panel; this step keeps it apart from the purple. */
+  --bo-chart-succeeded: #9a7ce6;
+  --bo-chart-failed: #e07295;
   --bo-pill-info-bg: #1a2540;
   --bo-pill-info-fg: #a9c1ff;
   --bo-pill-live-bg: #13291f;

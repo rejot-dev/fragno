@@ -177,7 +177,13 @@ export function TerminalScopeMenu({
           className="size-3 shrink-0 text-[var(--bo-muted-2)] transition-transform duration-150 ease-out group-data-[popup-open]:rotate-180"
         />
       </Menu.Trigger>
-      <SelectorMenuPopup side="bottom" align="start" height="capped" width="content">
+      <SelectorMenuPopup
+        anchor="pinned"
+        side="bottom"
+        align="start"
+        height="capped"
+        width="content"
+      >
         {groups.map((group) =>
           group.choices.length === 0 ? null : (
             <SelectorMenuGroup key={group.label} label={group.label}>

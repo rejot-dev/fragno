@@ -1,10 +1,8 @@
-import { Button } from "@leyway/design-system/controls/button";
+import { Select } from "@leyway/design-system/controls/select";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
-import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
 import { useAppOrigins } from "@leyway/design-system/layout/app-origins";
-import { SurfacePanel, SurfacePanelBody } from "@leyway/design-system/layout/surface-panel";
-import { data, Form, useNavigation, useOutletContext } from "react-router";
+import { SettingRow, SettingRows } from "@leyway/design-system/layout/setting-rows";
+import { data, useNavigation, useOutletContext, useSubmit } from "react-router";
 
 import { backofficePageBodyClassName } from "@/components/backoffice/page-body";
 import { requireOwnBrowserSession } from "@/fragno/auth/browser-session.server";
@@ -32,81 +30,73 @@ export async function action({ request, context, url }: Route.ActionArgs) {
     .get(BackofficeWorkerContext)
     .runtime.objects.auth.singleton()
     .commands.answerAnalyticsConsent({ userId: user.id, consent });
-  // The layout reloads the person's record, which starts or stops analytics in this tab.
+  // The layout reloads the person's record, which starts or stops session recording in this tab.
   return null;
 }
 
-const CONSENT_STATUS: Record<
-  AnalyticsConsent | "unanswered",
-  { tone: BackofficeStatusTone; label: string }
-> = {
-  granted: { tone: "live", label: "Allowed" },
-  denied: { tone: "muted", label: "Declined" },
-  unanswered: { tone: "waiting", label: "Not chosen" },
-};
+// Someone who hasn't answered sees the placeholder, so neither choice is made for them.
+const CONSENT_OPTIONS = [
+  { value: "granted", label: "Allowed", icon: "activity" },
+  { value: "denied", label: "Declined", icon: "slash" },
+] as const;
+
+function isAnalyticsConsent(value: unknown): value is AnalyticsConsent {
+  return value === "granted" || value === "denied";
+}
 
 export default function BackofficePrivacySettings({
   actionData,
 }: Pick<Route.ComponentProps, "actionData">) {
   const { me } = useOutletContext<{ me: BackofficeMeData }>();
-  const consent = me.user.analyticsConsent;
   const pending = useNavigation().state !== "idle";
+  const submit = useSubmit();
   const origins = useAppOrigins();
-  const status = CONSENT_STATUS[consent ?? "unanswered"];
 
   return (
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Privacy settings</h1>
       <SettingsTabs active="privacy" />
-      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
-        <SurfacePanel
-          caption="Session recordings"
-          actions={<BackofficeStatusLight tone={status.tone}>{status.label}</BackofficeStatusLight>}
-        >
-          <SurfacePanelBody>
-            <div className="max-w-3xl space-y-space-150 text-sm text-pretty text-[var(--bo-muted)]">
-              <p>
-                Leyway uses PostHog to see which pages and features people use and to report errors
-                in the browser. With your consent it also records sessions: how pages look and how
-                you move through them, with all text and everything you type hidden, and images left
-                out. Without your consent, no session is recorded and PostHog stores nothing on your
-                device.
-              </p>
-              <p>
-                Your choice is saved to your account, so it applies wherever you sign in. Details
-                are in our{" "}
-                <a
-                  href={`${origins.site}/legal/privacy`}
-                  className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
-                >
-                  Privacy policy
-                </a>
-                .
-              </p>
-              {actionData ? <InlineAlert>{actionData.message}</InlineAlert> : null}
-              <Form method="post" className="flex flex-wrap items-center gap-gutter">
-                <Button
-                  type="submit"
-                  name="consent"
-                  value="granted"
-                  variant="accent"
-                  disabled={consent === "granted" || pending}
-                >
-                  Allow recordings
-                </Button>
-                <Button
-                  type="submit"
-                  name="consent"
-                  value="denied"
-                  variant="secondary"
-                  disabled={consent === "denied" || pending}
-                >
-                  Decline recordings
-                </Button>
-              </Form>
-            </div>
-          </SurfacePanelBody>
-        </SurfacePanel>
+      <div className={`${backofficePageBodyClassName} flex flex-col gap-space-300`}>
+        <SettingRows>
+          <SettingRow
+            id="privacy-analytics"
+            title="Session recordings"
+            description={
+              <>
+                <p>
+                  Leyway uses PostHog to see which pages and features people use and to report
+                  errors in the browser. With your consent it also records sessions, with all text
+                  and everything you type hidden and images left out. Without it, no session is
+                  recorded and PostHog stores nothing on your device.
+                </p>
+                <p className="text-xs text-[var(--bo-muted-2)]">
+                  Saved to your account, so it applies wherever you sign in. See the{" "}
+                  <a
+                    href={`${origins.site}/legal/privacy`}
+                    className="underline underline-offset-2 hover:text-[var(--bo-fg)]"
+                  >
+                    Privacy policy
+                  </a>
+                  .
+                </p>
+              </>
+            }
+          >
+            <Select
+              aria-label="Session recordings"
+              options={CONSENT_OPTIONS}
+              value={me.user.analyticsConsent}
+              placeholder="Not chosen"
+              disabled={pending}
+              onValueChange={(consent) => {
+                if (isAnalyticsConsent(consent)) {
+                  void submit({ consent }, { method: "post" });
+                }
+              }}
+            />
+          </SettingRow>
+        </SettingRows>
+        {actionData ? <InlineAlert>{actionData.message}</InlineAlert> : null}
       </div>
     </div>
   );

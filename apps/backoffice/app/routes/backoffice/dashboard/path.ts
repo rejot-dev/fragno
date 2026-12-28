@@ -83,6 +83,21 @@ export function dashboardActivityFilter(searchParams: URLSearchParams): Activity
   );
 }
 
+/**
+ * `path` with `trace` open, for a page other than Activity that shows traces, such as a workflow's.
+ * Null opens none, so the page shows its newest.
+ */
+export function withOpenedTrace(path: string, trace: string | null): string {
+  const url = new URL(path, "https://leyway.invalid");
+  url.searchParams.delete(TRACE_NODE_PARAM);
+  if (trace === null) {
+    url.searchParams.delete(TRACE_PARAM);
+  } else {
+    url.searchParams.set(TRACE_PARAM, trace);
+  }
+  return `${url.pathname}${url.search}`;
+}
+
 export function dashboardOpenedTrace(searchParams: URLSearchParams): string | null {
   return searchParams.get(TRACE_PARAM);
 }

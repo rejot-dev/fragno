@@ -25,7 +25,22 @@
   box-shadow: var(--bo-selected-shadow);
   color: var(--bo-fg);
   outline: none;
-  transition: border-color 150ms ease-out;
+  transition:
+    border-color 150ms ease-out,
+    border-radius 150ms ease-out;
+}
+
+/* A select's list unfolds from the trigger's edge with square corners there, so the trigger
+   squares the corners it touches too and the two read as one piece. The corners round again as
+   the list starts closing, over the same time as it fades out. */
+.bo-input[data-popup-open][data-popup-side="bottom"] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.bo-input[data-popup-open][data-popup-side="top"] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 /* Lighter than any text, so example values recede behind labels and what people type. */

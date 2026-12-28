@@ -126,6 +126,7 @@ function AttentionRow({
           detail="Waiting for your input"
           trailing={<RowTime time={formatRelativeTime(item.updatedAt, now)} />}
           actions={null}
+          tag={null}
           expansion={null}
         />
       );
@@ -151,6 +152,7 @@ function AttentionRow({
               <InvestigateButton pressed={false} />
             )
           }
+          tag={null}
           expansion={null}
         />
       );
@@ -163,6 +165,7 @@ function AttentionRow({
           detail={`${item.kindLabel} connection is unavailable`}
           trailing={<RowTime time={formatRelativeTime(item.changedAt, now)} />}
           actions={<InvestigateButton pressed={false} />}
+          tag={null}
           expansion={null}
         />
       );
@@ -220,6 +223,7 @@ export function AppPreviewComingUpPanel({
               detail={entry.cadence}
               trailing={<RowTime time={formatRelativeTime(entry.at, now)} />}
               actions={null}
+              tag={null}
               expansion={null}
             />
           ) : (
@@ -231,6 +235,7 @@ export function AppPreviewComingUpPanel({
               detail={entry.detail}
               trailing={<RowTime time={formatRelativeTime(entry.updatedAt, now)} />}
               actions={null}
+              tag={null}
               expansion={null}
             />
           ),
@@ -265,6 +270,7 @@ export function AppPreviewRecentActivityPanel({
               </>
             }
             actions={null}
+            tag={null}
             expansion={null}
           />
         ))}

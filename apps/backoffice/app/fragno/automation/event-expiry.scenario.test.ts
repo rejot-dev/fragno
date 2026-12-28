@@ -87,6 +87,7 @@ async function stored(ctx: BackofficeScenarioContext) {
   const activity = await readAutomationReplica(browser.replica, "eventTraceSummaries", {
     limit: 10,
     origins: "all",
+    workflowScript: null,
   });
   return { events, dispatches, activity: activity.map(({ rootEventId }) => rootEventId).sort() };
 }

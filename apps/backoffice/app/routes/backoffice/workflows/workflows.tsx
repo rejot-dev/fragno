@@ -34,6 +34,9 @@ import { formatNanoUsd } from "@/fragno/billing/nano-usd";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
 import { DashboardReplica } from "../dashboard/dashboard-replica";
+import { EventActivity } from "../dashboard/event-activity";
+import { withOpenedTrace } from "../dashboard/path";
+import { retryRouteAction } from "../dashboard/route-retry.server";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/workflows";
 import {
@@ -78,6 +81,11 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 /** Picking a workflow, filtering its runs, or opening one only changes the URL. */
+/** A trace in the workflow's activity can retry a route that failed for good. */
+export async function action({ request, context }: Route.ActionArgs) {
+  return await retryRouteAction({ request, context });
+}
+
 export const shouldRevalidate = shouldRevalidateWithinScope;
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -229,6 +237,7 @@ function WorkflowsWorkspace({
         <WorkflowView
           // Another workflow starts the view over, with its runs folded again.
           key={shown.scriptPath}
+          selectedScope={selectedScope}
           workflow={shown}
           view={view}
           scope={scope}
@@ -396,12 +405,14 @@ function useWorkflowCosts(costs: Promise<WorkflowCosts>): WorkflowCosts | null {
 
 /** One workflow's runs, with the opened run beside or above them. */
 function WorkflowView({
+  selectedScope,
   workflow,
   view,
   scope,
   replica,
   now,
 }: {
+  selectedScope: BackofficeScopeSelection;
   workflow: ShownWorkflow;
   view: WorkflowsView;
   scope: BackofficeRouteScope;
@@ -451,6 +462,21 @@ function WorkflowView({
   const opened = view.run;
   return (
     <WorkflowHealth
+      activity={
+        <EventActivity
+          selectedScope={selectedScope}
+          replica={replica}
+          workflowScript={workflow.scriptPath}
+          filters={null}
+          // A trace opens with the workflow's runs as they were, so the page stays in place.
+          tracePath={(trace) => withOpenedTrace(at({ filter: view.filter, run: view.run }), trace)}
+          empty={{
+            title: "No event has reached it yet",
+            description:
+              "Events from schedules and integrations that start or reach its runs appear here. Runs started by hand or by an agent do not.",
+          }}
+        />
+      }
       name={workflow.name}
       startedBy={workflow.startedBy}
       path={workflow.scriptPath}

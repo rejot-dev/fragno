@@ -2,6 +2,7 @@ import { column } from "@fragno-dev/db/schema";
 import { lofiSqliteTableName, type LofiSqliteReader } from "@fragno-dev/lofi/sqlite";
 import { workflowsSchema } from "@fragno-dev/workflows/schema";
 
+import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { automationFragmentSchema } from "@/fragno/automation/schema";
 
 import {
@@ -149,15 +150,33 @@ const ACTED_ON_ORIGIN = `("routesMatched" = 0
   OR EXISTS (SELECT 1 FROM ${EVENT_TABLE} AS "derived"
     WHERE "derived"."rootEventId" = ${ROOT_ID} AND "derived"."id" <> "derived"."rootEventId"))`;
 
+// A route reached a saved workflow when it started one of its runs or sent one an event; either
+// way its stored outcome names the run, whose program is the workflow's script.
+const REACHED_WORKFLOW_SCRIPT = `EXISTS (SELECT 1
+  FROM ${automationTable("automation_route_dispatch")} AS "dispatch"
+  JOIN ${workflowTable("workflow_instance")} AS "run"
+    ON "run"."workflowName" = "dispatch"."outcome" ->> '$.workflowName'
+      AND "run"."instanceId" = "dispatch"."outcome" ->> '$.instanceId'
+  WHERE "dispatch"."rootEventId" = ${ROOT_ID}
+    AND "dispatch"."outcome" ->> '$.kind' IN ('workflow_started', 'workflow_event_sent')
+    AND "run"."workflowName" = ? AND "run"."params" ->> '$.program.filename' = ?)`;
+
 /**
  * The newest `limit` origins' summaries, as the Activity list shows them. They are projected where
  * they are read, so the origins' payloads, which can be whole webhook bodies, stay in the worker.
  */
 export function readEventTraceSummaries(
   reader: LofiSqliteReader,
-  { limit, origins }: { limit: number; origins: EventTraceOrigins },
+  {
+    limit,
+    origins,
+    workflowScript,
+  }: { limit: number; origins: EventTraceOrigins; workflowScript: string | null },
 ) {
-  return projectEventTraceSummaries({ ...readEventTraceList(reader, { limit, origins }), limit });
+  return projectEventTraceSummaries({
+    ...readEventTraceList(reader, { limit, origins, workflowScript }),
+    limit,
+  });
 }
 
 /**
@@ -168,16 +187,21 @@ export function readEventTraceSummaries(
  */
 function readEventTraceList(
   reader: LofiSqliteReader,
-  { limit, origins: which }: { limit: number; origins: EventTraceOrigins },
+  {
+    limit,
+    origins: which,
+    workflowScript,
+  }: { limit: number; origins: EventTraceOrigins; workflowScript: string | null },
 ) {
   const origins = reader.query({
     sql: `SELECT ${EVENT_SELECT}, "payload"
           FROM ${EVENT_TABLE}
           WHERE ${LISTED_EVENT}
             ${which === "acted-on" ? `AND ${ACTED_ON_ORIGIN}` : ""}
+            ${workflowScript === null ? "" : `AND ${REACHED_WORKFLOW_SCRIPT}`}
           ORDER BY "occurredAt" DESC, "id" DESC
           LIMIT ?`,
-    params: [limit],
+    params: workflowScript === null ? [limit] : [CODEMODE_WORKFLOW, workflowScript, limit],
     columns: { ...EVENT_COLUMNS, payload: event.payload },
   });
   const rootIds = origins.map(({ id, rootEventId }) => rootEventId ?? id);

@@ -48,7 +48,7 @@ describe("Backoffice settings authority inspection", () => {
     };
 
     const result = await loader({
-      request: new Request("https://backoffice.example/backoffice/settings"),
+      request: new Request("https://backoffice.example/backoffice/settings/permissions"),
       context,
     } as never);
 
@@ -110,7 +110,7 @@ describe("Backoffice settings authority inspection", () => {
     const resolvePrincipalPermissions = vi.fn(async () => [BACKOFFICE_PERMISSION.internal.manage]);
 
     const result = await loader({
-      request: new Request("https://backoffice.example/backoffice/settings"),
+      request: new Request("https://backoffice.example/backoffice/settings/permissions"),
       context: {
         get: () => ({ runtime: { authorityResolver: { resolvePrincipalPermissions } } }),
       },

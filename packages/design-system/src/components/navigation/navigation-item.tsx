@@ -52,7 +52,11 @@ function SidebarNavigationItemContent({
     <>
       {/* Matches the selector's workspace tile so icons and labels share its columns. */}
       <span className="flex size-8 shrink-0 items-center justify-center">
-        <NavigationGlyph icon={icon} className="size-4 text-[var(--bo-muted)]" strokeWidth={1.75} />
+        <NavigationGlyph
+          icon={icon}
+          className="size-4 text-[var(--bo-chrome-muted)]"
+          strokeWidth={1.75}
+        />
       </span>
       {collapsed ? null : (
         // The margins and the 1px line sum to the selector's mr-space-050 + gap-space-100 after its
@@ -124,7 +128,7 @@ export function MobileNavigationItem({ item }: { item: NavigationItem }) {
         "relative flex min-h-11 min-w-0 items-center justify-center border-b-2 px-space-050 text-[9px] font-semibold tracking-[0.1em] uppercase transition-[scale,background-color,border-color,color] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:outline-none focus-visible:ring-inset active:scale-[0.96]",
         item.active
           ? "border-[color:var(--bo-accent)] bg-[var(--bo-selected-bg)] text-[var(--bo-fg)]"
-          : "border-transparent text-[var(--bo-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]",
+          : "border-transparent text-[var(--bo-chrome-muted)] hover:bg-[var(--bo-panel-2)] hover:text-[var(--bo-fg)]",
       )}
     >
       {item.label}
@@ -136,7 +140,7 @@ export function MobileNavigationItem({ item }: { item: NavigationItem }) {
 function bottomNavigationClassName(active: boolean) {
   return cn(
     "flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-space-050 text-[10px] font-semibold transition-[scale,color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset active:scale-[0.96]",
-    active ? "text-[var(--bo-fg)]" : "text-[var(--bo-muted-2)] hover:text-[var(--bo-fg)]",
+    active ? "text-[var(--bo-fg)]" : "text-[var(--bo-chrome-muted-2)] hover:text-[var(--bo-fg)]",
   );
 }
 

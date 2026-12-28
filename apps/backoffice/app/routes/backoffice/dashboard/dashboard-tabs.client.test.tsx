@@ -42,7 +42,7 @@ function openDashboard(pageSources: Promise<PageSources>) {
   );
 }
 
-const DASHBOARD_TABS = new Set(["Overview", "Activity", "Workflows", "Map"]);
+const DASHBOARD_TABS = new Set(["Dashboard"]);
 
 function pageTabs(): string[] {
   const links = screen.getByRole("navigation", { name: "Dashboard" }).querySelectorAll("a");

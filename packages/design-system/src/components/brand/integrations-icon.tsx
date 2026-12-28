@@ -24,9 +24,10 @@ export function IntegrationsIcon({
       className={className}
       aria-hidden="true"
     >
-      <path d="M9 2v5M15 2v5" />
-      <path d="M6 7h12v3a6 6 0 0 1-12 0z" />
-      <path d="M12 16v6" />
+      {/* As wide as Feather's own icons, so it lines up with them before a label. */}
+      <path d="M8 2v5M16 2v5" />
+      <path d="M4 7h16v3a8 8 0 0 1-16 0z" />
+      <path d="M12 18v4" />
     </svg>
   );
 }

@@ -129,6 +129,7 @@ async function replicaTrace(
     summaries: await readAutomationReplica(replica.replica, "eventTraceSummaries", {
       limit: 10,
       origins: "all",
+      workflowScript: null,
     }),
   };
 }

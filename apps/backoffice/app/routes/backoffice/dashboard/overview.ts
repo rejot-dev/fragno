@@ -5,7 +5,11 @@ import type {
 } from "@leyway/api/v0/automation";
 
 import type { WorkflowWaitRecord } from "@/fragno/automation/workflow-waits";
-import type { IntegrationConnectionRecord } from "@/fragno/runtime-tools/families/integrations/integration-connections";
+import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import type {
+  IntegrationConnectionRecord,
+  IntegrationConnectionStateChange,
+} from "@/fragno/runtime-tools/families/integrations/integration-connections";
 import { groupBy } from "@/lib/group-by";
 import type {
   AutomationWorkflowRun,
@@ -30,6 +34,45 @@ export function dashboardBucketStarts(now: number): number[] {
     { length: (lastStart - firstStart) / BUCKET_MS + 1 },
     (_, index) => firstStart + index * BUCKET_MS,
   );
+}
+
+// How many days, today included, the chart of finished runs shows by day.
+const RUN_DAYS = 14;
+
+/**
+ * The starts of the last `RUN_DAYS` local days, today last. Days start at local midnight, so the
+ * chart's bars follow the person's calendar, also across a daylight saving change.
+ */
+function runDayStarts(now: number): number[] {
+  const today = new Date(now);
+  return Array.from({ length: RUN_DAYS }, (_, index) =>
+    new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - (RUN_DAYS - 1 - index),
+    ).getTime(),
+  );
+}
+
+/**
+ * The starts of today's local hours, from midnight on, hours still to come included. On a
+ * daylight saving day an hour the clock skips or repeats starts where its neighbour does.
+ */
+function runHourStarts(now: number): number[] {
+  const today = new Date(now);
+  return Array.from({ length: 24 }, (_, hour) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate(), hour).getTime(),
+  );
+}
+
+const WEEK_MS = 7 * 24 * HOUR_MS;
+
+/**
+ * Where the turns that count agent interactions start: two weeks back, on the hour, so the read
+ * opens again only when an hour begins.
+ */
+export function agentInteractionsSince(now: number): number {
+  return Math.floor((now - 2 * WEEK_MS) / HOUR_MS) * HOUR_MS;
 }
 
 /** Records stamped by a server clock ahead of this one land in the current bucket. */
@@ -86,8 +129,23 @@ export type DashboardWaitingWorkflow = {
   latestRun: DashboardRunReference;
 };
 
+/** The turns agents ended in the last seven days, and in the seven days before. */
+export type DashboardInteractions = { thisWeek: number; lastWeek: number };
+
+/** The scope's connections, how many are ready, and how many were connected this week. */
+export type DashboardIntegrations = { total: number; ready: number; connectedThisWeek: number };
+
+/** The runs that finished in one local hour or day, by how they ended. */
+export type DashboardRunBucket = { start: number; succeeded: number; failed: number };
+
 export type BackofficeDashboard = {
   attention: DashboardAttention[];
+  interactions: DashboardInteractions;
+  integrations: DashboardIntegrations;
+  /** Today's hours from midnight, hours still to come included. */
+  runHours: DashboardRunBucket[];
+  /** Oldest first, ending with today. */
+  runDays: DashboardRunBucket[];
   /** Soonest first. */
   schedules: DashboardSchedule[];
   /** The workflow that waited last first. */
@@ -203,7 +261,9 @@ export function projectBackofficeDashboard({
   waitingRuns,
   waits,
   connections,
+  connectionChanges,
   routes,
+  interactionTurns,
 }: {
   now: number;
   runs: readonly DashboardRunRecord[];
@@ -212,7 +272,11 @@ export function projectBackofficeDashboard({
   waits: readonly WorkflowWaitRecord[];
   /** The scope's connections that are not disconnected. */
   connections: readonly IntegrationConnectionRecord[];
+  /** Every connection's state changes, oldest first. */
+  connectionChanges: readonly IntegrationConnectionStateChange[];
   routes: readonly AutomationRouteDefinition[];
+  /** The turns agents ended since `agentInteractionsSince`, the assistant's and every other's. */
+  interactionTurns: readonly { agentName: string; endedAt: Date }[];
 }): BackofficeDashboard {
   const bucketStarts = dashboardBucketStarts(now);
   const windowStart = bucketStarts[0] ?? now;
@@ -308,8 +372,89 @@ export function projectBackofficeDashboard({
         .filter((connection) => connection.state === "unavailable")
         .map((connection): DashboardAttention => ({ kind: "connection-unavailable", connection })),
     ],
+    // People write only to the assistant, so its turns are the interactions; other agents' turns
+    // answer workflows and agents.
+    interactions: countInteractions(now, interactionTurns.filter(isPiAssistant)),
+    integrations: {
+      total: connections.length,
+      ready: connections.filter((connection) => connection.state === "ready").length,
+      connectedThisWeek: countConnectedSince(now - WEEK_MS, connections, connectionChanges),
+    },
+    runHours: countFinishedRuns(runHourStarts(now), runs),
+    runDays: countFinishedRuns(runDayStarts(now), runs),
     schedules,
     waiting,
     bucketStarts,
   };
+}
+
+/**
+ * The runs that finished in each bucket, by when they finished; a bucket lasts until the next
+ * one starts, and the last one has no end. A terminated run was stopped by someone rather than
+ * failing, so it counts as neither.
+ */
+function countFinishedRuns(
+  starts: readonly number[],
+  runs: readonly DashboardRunRecord[],
+): DashboardRunBucket[] {
+  const buckets = starts.map((start) => ({ start, succeeded: 0, failed: 0 }));
+  for (const run of runs) {
+    if (run.completedAt === null || (run.status !== "complete" && run.status !== "errored")) {
+      continue;
+    }
+    const finished = run.completedAt.getTime();
+    // Runs stamped by a server clock ahead of this one count for the last bucket.
+    const bucket = buckets.findLast(({ start }) => start <= finished);
+    if (!bucket) {
+      continue;
+    }
+    if (run.status === "complete") {
+      bucket.succeeded += 1;
+    } else {
+      bucket.failed += 1;
+    }
+  }
+  return buckets;
+}
+
+/** The assistant's turns ended in the seven days up to now, and in the seven days before those. */
+/**
+ * How many of the connections were connected since `since`: first connected then, or connected
+ * again after they were last disconnected. A change of state while connected is no new connection.
+ */
+function countConnectedSince(
+  since: number,
+  connections: readonly IntegrationConnectionRecord[],
+  changes: readonly IntegrationConnectionStateChange[],
+): number {
+  const connectedAt = new Map<string, number>();
+  const states = new Map<string, IntegrationConnectionStateChange["state"]>();
+  for (const change of changes) {
+    const previous = states.get(change.connectionId);
+    if (previous === undefined || previous === "disconnected") {
+      connectedAt.set(change.connectionId, change.occurredAt.getTime());
+    }
+    states.set(change.connectionId, change.state);
+  }
+  return connections.filter(
+    (connection) => (connectedAt.get(connection.connectionId) ?? 0) >= since,
+  ).length;
+}
+
+function countInteractions(
+  now: number,
+  turns: readonly { endedAt: Date }[],
+): DashboardInteractions {
+  let thisWeek = 0;
+  let lastWeek = 0;
+  for (const { endedAt } of turns) {
+    const age = now - endedAt.getTime();
+    // A turn stamped by a server clock ahead of this one counts for this week.
+    if (age < WEEK_MS) {
+      thisWeek += 1;
+    } else if (age < 2 * WEEK_MS) {
+      lastWeek += 1;
+    }
+  }
+  return { thisWeek, lastWeek };
 }

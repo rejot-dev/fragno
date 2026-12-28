@@ -9,10 +9,31 @@ import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 export type RouteRetryActionData = { ok: true } | { ok: false; message: string };
 
 /**
+ * Handles a trace's "Retry route" form, for each page that shows traces. Its new state arrives
+ * through the synchronized rows.
+ */
+export async function retryRouteAction({
+  request,
+  context,
+}: {
+  request: Request;
+  context: Readonly<RouterContextProvider>;
+}): Promise<RouteRetryActionData> {
+  const formData = await request.formData();
+  if (formData.get("intent") !== "retry-route") {
+    return { ok: false, message: "Unknown activity action." };
+  }
+  return await retryEventRoute(context, {
+    eventId: String(formData.get("eventId") ?? ""),
+    routeId: String(formData.get("routeId") ?? ""),
+  });
+}
+
+/**
  * Runs a route that failed for good on an event again, as the signed-in user. Retrying runs the
  * route's action, so it needs the same permission as changing the route.
  */
-export async function retryEventRoute(
+async function retryEventRoute(
   context: Readonly<RouterContextProvider>,
   { eventId, routeId }: { eventId: string; routeId: string },
 ): Promise<RouteRetryActionData> {

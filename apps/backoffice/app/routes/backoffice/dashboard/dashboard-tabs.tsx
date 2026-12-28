@@ -11,15 +11,18 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { backofficeRouteScopePath } from "@/backoffice-runtime/route-scope";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 
 import type { PageSources } from "../pages/load.server";
 import { pageName, pagePath } from "../pages/path";
-import { dashboardActivityPath, dashboardMapPath, dashboardPath } from "./path";
+import { dashboardPath } from "./path";
 import { usePinnedPages } from "./pinned-pages";
 
 /** Pages go by their file's name, as in Files; a page's title heads the page itself. */
 export type DashboardTab =
   | { kind: "overview" }
+  // Activity and the Map have no tab of their own: a workflow's page shows its activity, and links
+  // still open them, such as the dashboard's recent activity and its schedules' routes.
   | { kind: "activity" }
   | { kind: "map" }
   | { kind: "page"; name: string };
@@ -87,27 +90,11 @@ export function DashboardTabs({
       items={[
         {
           id: "overview",
-          icon: null,
-          label: "Overview",
+          icon: SECTION_ICONS.dashboard,
+          label: "Dashboard",
           to: dashboardPath(scope),
           groupId: "dashboard",
           active: active.kind === "overview",
-        },
-        {
-          id: "activity",
-          icon: null,
-          label: "Activity",
-          to: dashboardActivityPath(scope, { trace: null, filter: "all" }),
-          groupId: "dashboard",
-          active: active.kind === "activity",
-        },
-        {
-          id: "map",
-          icon: null,
-          label: "Map",
-          to: dashboardMapPath(scope),
-          groupId: "dashboard",
-          active: active.kind === "map",
         },
         ...pageTabs.map((name) => ({
           id: `page:${name}`,

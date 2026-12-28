@@ -265,6 +265,7 @@ test("events record the routes and workflows that caused them back to their orig
           const [summary] = await readAutomationReplica(replica.replica, "eventTraceSummaries", {
             limit: 10,
             origins: "all",
+            workflowScript: null,
           });
           expect(summary).toMatchObject({
             rootEventId: webhookEventId,
@@ -275,6 +276,23 @@ test("events record the routes and workflows that caused them back to their orig
             ]),
             outcome: { kind: "settled", failedCount: 0 },
           });
+
+          // A workflow's page lists the traces that started or reached its runs, and no others.
+          const workflowActivity = async (workflowScript: string) =>
+            (
+              await readAutomationReplica(replica.replica, "eventTraceSummaries", {
+                limit: 10,
+                origins: "all",
+                workflowScript,
+              })
+            ).map(({ rootEventId }) => rootEventId);
+          expect(await workflowActivity("/workspace/automations/triage-issue.workflow.js")).toEqual(
+            [webhookEventId],
+          );
+          expect(await workflowActivity("/workspace/automations/issue-log.workflow.js")).toEqual([
+            webhookEventId,
+          ]);
+          expect(await workflowActivity("/workspace/automations/unrouted.workflow.js")).toEqual([]);
         }),
         then.hooks.noFailed({ orgId: scope.orgId, objects: ["automations"] }),
       ],

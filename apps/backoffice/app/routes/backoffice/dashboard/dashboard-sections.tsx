@@ -1,93 +1,100 @@
-import { Button, ButtonLink, IconButton } from "@leyway/design-system/controls/button";
+import { Button } from "@leyway/design-system/controls/button";
 import { ListRow, ListRowIcon, RowList } from "@leyway/design-system/data/list-row";
 import { formatRelativeTime } from "@leyway/design-system/data/relative-time";
-import { SparkBars } from "@leyway/design-system/data/spark-bars";
+import { RunOutcomesCard } from "@leyway/design-system/data/run-outcomes-card";
+import { TrendMetric } from "@leyway/design-system/data/trend-metric";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
-import type { BackofficeStatusTone } from "@leyway/design-system/feedback/status-tone";
 import { Icon } from "@leyway/design-system/icon";
-import { Panel, PanelFooter } from "@leyway/design-system/layout/panel";
-import { Link } from "react-router";
+import { DashboardCard } from "@leyway/design-system/layout/dashboard-card";
+import { DashboardGreeting } from "@leyway/design-system/layout/dashboard-greeting";
 
 import {
   backofficeRouteScopeFromResolvedScope,
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { useAskAgent } from "@/components/backoffice/ask-agent";
-import {
-  useIsPersonalScope,
-  useOpenScopeAssistant,
-} from "@/components/backoffice/open-agent-drawer";
-import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
-import { piAgentDisplayName } from "@/fragno/pi/agent/pi-agent-name";
+import { useCurrentBackofficeContext } from "@/components/backoffice/current-context";
+import { SECTION_ICONS } from "@/components/backoffice/section-icons";
+import { WorkflowRunGeneratedInterface } from "@/components/backoffice/workflow-run-generated-interface";
 
-import {
-  describePiAgentActivity,
-  piAgentQueueStatus,
-  type PiAgentListing,
-} from "../agents/agent-activity";
-import { piAgentPath } from "../agents/path";
-import { WorkflowRunCard } from "../agents/session-detail/session-workflow";
-import type { AutomationWorkflowRun } from "../automations/script-view/workflow-run-presentation";
 import { integrationConnectionPath } from "../integrations/connection-paths";
+import type { PageUploadSource } from "../pages/load.server";
 import { workflowRunPath, workflowsPath } from "../workflows/path";
-import {
-  RepeatsOutcome,
-  TraceOutcome,
-  describeTraceEffects,
-  describeTraceTrigger,
-  traceEffectsIcon,
-} from "./activity-parts";
-import type { EventTraceListEntry, EventTraceSummary } from "./event-traces";
-import type { BackofficeDashboard, DashboardAttention } from "./overview";
-import { dashboardActivityPath, dashboardSelectionPath } from "./path";
+import { DashboardArtifacts } from "./dashboard-artifacts";
+import type { BackofficeDashboard, DashboardAttention, DashboardIntegrations } from "./overview";
 
-const WINDOW_LABEL = "24 hours";
-
-export type DashboardLoaderData = { selectedScope: BackofficeScopeSelection; hasAgents: boolean };
+export type DashboardLoaderData = {
+  selectedScope: BackofficeScopeSelection;
+  hasAgents: boolean;
+  upload: Promise<PageUploadSource>;
+};
 
 /**
- * The scope's overview: what needs a person, what is coming up, what agents are doing, and what
- * automations did lately. How it is wired lives on the Map, and everything it did on Activity.
+ * The scope's overview: a greeting, how runs ended, the figures that need a look, then what needs
+ * a person.
  */
 export function DashboardSections({
   dashboard,
   now,
   loaderData,
-  recentActivity,
-  agents,
+  personName,
 }: {
   dashboard: BackofficeDashboard;
   now: number;
   loaderData: DashboardLoaderData;
-  /** The latest traces that set something in motion, in list order. */
-  recentActivity: readonly EventTraceListEntry[];
-  agents: readonly PiAgentListing[];
+  /** The name of the person looking, which the greeting calls them by. */
+  personName: string;
 }) {
   const { selectedScope } = loaderData;
 
   return (
-    <>
-      <AttentionPanel attention={dashboard.attention} now={now} selectedScope={selectedScope} />
-      <div className="grid items-start gap-x-space-500 gap-y-space-400 lg:grid-cols-2">
-        <ComingUpPanel dashboard={dashboard} now={now} selectedScope={selectedScope} />
-        {loaderData.hasAgents ? (
-          <AgentsPanel agents={agents} now={now} selectedScope={selectedScope} />
-        ) : null}
+    <div className="flex flex-col gap-cards">
+      <DashboardGreeting now={now} personName={personName} />
+      <div className="grid gap-cards xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <RunOutcomesCard now={now} hours={dashboard.runHours} days={dashboard.runDays} />
+        {/* The column keeps its cards at their own heights while the runs chart, which sizes its
+            bars from its card, fills the row. */}
+        <div className="flex flex-col gap-cards">
+          {loaderData.hasAgents ? (
+            <TrendMetric
+              icon="agents"
+              title="Assistant interactions"
+              description="Chats with your assistant this week"
+              help="Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count."
+              value={dashboard.interactions.thisWeek}
+              growth={{
+                kind: "relative",
+                previous: dashboard.interactions.lastWeek,
+                period: "the 7 days before",
+              }}
+            />
+          ) : null}
+          <TrendMetric
+            icon={SECTION_ICONS.integrations}
+            title="Integrations"
+            description={describeIntegrations(dashboard.integrations)}
+            help="Connections this workspace's workflows and agents can use. New counts those connected in the last 7 days."
+            value={dashboard.integrations.total}
+            growth={{
+              kind: "added",
+              added: dashboard.integrations.connectedThisWeek,
+              period: "in the last 7 days",
+            }}
+          />
+          <DashboardArtifacts upload={loaderData.upload} now={now} />
+        </div>
       </div>
-      <RecentActivityPanel entries={recentActivity} now={now} selectedScope={selectedScope} />
-    </>
+      <AttentionPanel attention={dashboard.attention} now={now} selectedScope={selectedScope} />
+    </div>
   );
 }
 
-/** The panel's last row, which leads to the page that shows everything the panel summarizes. */
-function ShowMoreFooter({ to, page }: { to: string; page: string }) {
-  return (
-    <PanelFooter>
-      <Link to={to} className="font-semibold text-[var(--bo-accent-fg)] hover:underline">
-        Show more on the {page} page
-      </Link>
-    </PanelFooter>
-  );
+/** How many connections are ready, and how many are not, such as "5 ready, 1 unavailable". */
+function describeIntegrations({ total, ready }: DashboardIntegrations): string {
+  if (total === 0) {
+    return "Nothing connected yet";
+  }
+  return ready === total ? `${ready} ready` : `${ready} ready, ${total - ready} unavailable`;
 }
 
 function AttentionPanel({
@@ -100,25 +107,34 @@ function AttentionPanel({
   selectedScope: BackofficeScopeSelection;
 }) {
   return (
-    <Panel title="Needs attention" leading={null} footer={null}>
-      <RowList
-        empty={
-          <span className="flex items-center gap-space-100">
-            <Icon name="check" className="size-4 text-[var(--bo-live)]" />
-            Nothing needs attention. Runs are healthy and every connection is ready.
-          </span>
-        }
-      >
-        {attention.map((item) => (
-          <AttentionRow
-            key={attentionKey(item)}
-            item={item}
-            now={now}
-            selectedScope={selectedScope}
-          />
-        ))}
-      </RowList>
-    </Panel>
+    <DashboardCard
+      label="Needs attention"
+      icon="alert-triangle"
+      actions={null}
+      meta={attention.length === 0 ? null : String(attention.length)}
+      footer={null}
+    >
+      {/* The rows stand a little apart from the panel's title. */}
+      <div className="mt-space-150">
+        <RowList
+          empty={
+            <span className="flex items-center justify-center gap-space-100 text-xs">
+              <Icon name="check" className="size-4 text-[var(--bo-live)]" />
+              Nothing needs attention. Runs are healthy and every connection is ready.
+            </span>
+          }
+        >
+          {attention.map((item) => (
+            <AttentionRow
+              key={attentionKey(item)}
+              item={item}
+              now={now}
+              selectedScope={selectedScope}
+            />
+          ))}
+        </RowList>
+      </div>
+    </DashboardCard>
   );
 }
 
@@ -143,17 +159,37 @@ function AttentionRow({
   now: number;
   selectedScope: BackofficeScopeSelection;
 }) {
+  const { resolvedScope } = useCurrentBackofficeContext();
   switch (item.kind) {
-    // The run shows what it asks right here, as its card in a conversation does.
+    // The run's form shows open right here, so the person answers without leaving the page.
     case "awaiting-input":
       return (
-        <li className="py-space-100">
-          <WorkflowRunCard
-            run={item.run}
-            nameTo={workflowRunPath(selectedScope, item.run)}
-            actions={<ConversationButton run={item.run} selectedScope={selectedScope} />}
-          />
-        </li>
+        <ListRow
+          to={workflowRunPath(selectedScope, item.run)}
+          leading={<ListRowIcon name={SECTION_ICONS.agents} tone="waiting" />}
+          title={item.workflow}
+          detail={item.generatedUi.step.name}
+          trailing={<RowTime time={formatRelativeTime(item.run.updatedAt, now)} />}
+          actions={null}
+          tag={
+            <BackofficeStatusLight tone="waiting" icon={false}>
+              Needs your input
+            </BackofficeStatusLight>
+          }
+          expansion={{
+            label: "Answer",
+            icon: "clipboard",
+            initiallyOpen: true,
+            content: (
+              <WorkflowRunGeneratedInterface
+                run={{ ...item.run, steps: item.run.workflowSteps }}
+                generatedUi={item.generatedUi}
+                resolvedScope={resolvedScope}
+                standalone={false}
+              />
+            ),
+          }}
+        />
       );
     case "failing-workflow":
       return (
@@ -167,22 +203,20 @@ function AttentionRow({
               stepRecordId: null,
             },
           })}
-          leading={<ListRowIcon name="alert-triangle" tone="failed" />}
+          leading={<ListRowIcon name={SECTION_ICONS.workflows} tone="failed" />}
           title={item.workflow}
           detail={item.error ?? "Errored"}
-          trailing={
-            <>
-              <BackofficeStatusLight tone="failed" icon={false}>
-                {item.erroredRuns} errored {item.erroredRuns === 1 ? "run" : "runs"}
-              </BackofficeStatusLight>
-              <RowTime time={formatRelativeTime(item.latestRun.updatedAt, now)} />
-            </>
-          }
+          trailing={<RowTime time={formatRelativeTime(item.latestRun.updatedAt, now)} />}
           actions={
             <InvestigateButton
               request={failingWorkflowInvestigation(item)}
               selectedScope={selectedScope}
             />
+          }
+          tag={
+            <BackofficeStatusLight tone="failed" icon={false}>
+              {item.erroredRuns} errored {item.erroredRuns === 1 ? "run" : "runs"}
+            </BackofficeStatusLight>
           }
           expansion={null}
         />
@@ -191,7 +225,7 @@ function AttentionRow({
       return (
         <ListRow
           to={integrationConnectionPath(selectedScope, item.connection.connectionId)}
-          leading={<ListRowIcon name="link" tone="waiting" />}
+          leading={<ListRowIcon name={SECTION_ICONS.integrations} tone="waiting" />}
           title={item.connection.displayName}
           detail={`${item.connection.kindLabel} connection is unavailable`}
           trailing={<RowTime time={formatRelativeTime(item.connection.changedAt, now)} />}
@@ -201,50 +235,12 @@ function AttentionRow({
               selectedScope={selectedScope}
             />
           }
+          tag={null}
           expansion={null}
         />
       );
   }
   throw new Error("Unsupported dashboard attention item.");
-}
-
-/**
- * Opens the conversation whose agent started a run waiting for input, when an agent did: the
- * assistant's in the drawer, another agent's on its page.
- */
-function ConversationButton({
-  run,
-  selectedScope,
-}: {
-  run: AutomationWorkflowRun;
-  selectedScope: BackofficeScopeSelection;
-}) {
-  const openAssistant = useOpenScopeAssistant(selectedScope);
-  const agentName = run.codemode?.agentName ?? null;
-  if (agentName === null) {
-    return null;
-  }
-  const className = "min-h-8 px-space-100 text-xs text-[var(--bo-muted)]";
-  const label = (
-    <>
-      <Icon name="message-square" className="size-3.5" />
-      Conversation
-    </>
-  );
-  // The drawer holds only the person's own assistant; another scope's is on its page.
-  return isPiAssistant({ agentName }) && openAssistant !== null ? (
-    <Button variant="ghost" onClick={openAssistant} className={className}>
-      {label}
-    </Button>
-  ) : (
-    <ButtonLink
-      variant="ghost"
-      to={piAgentPath(backofficeRouteScopeFromResolvedScope(selectedScope), agentName)}
-      className={className}
-    >
-      {label}
-    </ButtonLink>
-  );
 }
 
 function failingWorkflowInvestigation(
@@ -296,199 +292,6 @@ function InvestigateButton({
   );
 }
 
-/** Schedules that fire next, then runs that wait for an event without asking anyone. */
-function ComingUpPanel({
-  dashboard,
-  now,
-  selectedScope,
-}: {
-  dashboard: BackofficeDashboard;
-  now: number;
-  selectedScope: BackofficeScopeSelection;
-}) {
-  return (
-    <Panel title="Coming up" leading={null} footer={null}>
-      <RowList empty="Nothing is scheduled. Ask an agent to run something on a schedule, such as a summary every morning.">
-        {dashboard.schedules.map((schedule) => (
-          <ListRow
-            key={`schedule:${schedule.routeId}`}
-            to={dashboardSelectionPath(selectedScope, { kind: "route", id: schedule.routeId })}
-            leading={<ListRowIcon name="calendar" tone={null} />}
-            title={schedule.name}
-            detail={schedule.cadence}
-            trailing={<RowTime time={formatRelativeTime(schedule.at, now)} />}
-            actions={null}
-            expansion={null}
-          />
-        ))}
-        {dashboard.waiting.map((entry) => (
-          <ListRow
-            key={`waiting:${entry.workflow}`}
-            to={workflowRunPath(selectedScope, entry.latestRun)}
-            leading={<ListRowIcon name="pause-circle" tone={null} />}
-            title={entry.workflow}
-            detail={describeWaiting(entry.runCount, entry.waitingFor)}
-            trailing={<RowTime time={formatRelativeTime(entry.latestRun.updatedAt, now)} />}
-            actions={null}
-            expansion={null}
-          />
-        ))}
-      </RowList>
-    </Panel>
-  );
-}
-
-function describeWaiting(runCount: number, waitingFor: readonly string[]): string {
-  const runs = runCount === 1 ? "Waiting" : `${runCount} runs waiting`;
-  return waitingFor.length === 0 ? runs : `${runs} for ${waitingFor.join(", ")}`;
-}
-
-const RECENT_ACTIVITY_ROWS = 6;
-
-/** Every row's icon sits in a toned box, so titles line up whether or not the row needs a look. */
-function outcomeTone(summaries: readonly EventTraceSummary[]): BackofficeStatusTone {
-  const outcomes = summaries.map((summary) => summary.outcome);
-  if (outcomes.some((outcome) => outcome.kind !== "unhandled" && outcome.failedCount > 0)) {
-    return "failed";
-  }
-  if (outcomes.some((outcome) => outcome.kind === "in_progress")) {
-    return outcomes.some((outcome) => outcome.kind === "in_progress" && outcome.state === "running")
-      ? "live"
-      : "waiting";
-  }
-  return "muted";
-}
-
-/** What automations did lately, each led by what it did and followed by what set it off. */
-function RecentActivityPanel({
-  entries,
-  now,
-  selectedScope,
-}: {
-  entries: readonly EventTraceListEntry[];
-  now: number;
-  selectedScope: BackofficeScopeSelection;
-}) {
-  const scope = backofficeRouteScopeFromResolvedScope(selectedScope);
-  return (
-    <Panel
-      title="Recent activity"
-      leading={null}
-      footer={
-        <ShowMoreFooter
-          to={dashboardActivityPath(scope, { trace: null, filter: "all" })}
-          page="Activity"
-        />
-      }
-    >
-      <RowList empty="Nothing has happened yet. When a schedule fires, or an event starts a workflow or reaches an agent, it shows here.">
-        {entries.slice(0, RECENT_ACTIVITY_ROWS).map((entry) => {
-          const traces = entry.kind === "trace" ? [entry.trace] : entry.traces;
-          const newest = traces[0];
-          if (newest === undefined) {
-            return null;
-          }
-          const effects = traces.flatMap((trace) => trace.effects);
-          const repeated = traces.length > 1 ? ` ×${traces.length}` : "";
-          return (
-            <ListRow
-              key={newest.rootEventId}
-              to={dashboardActivityPath(scope, { trace: newest.rootEventId, filter: "all" })}
-              leading={<ListRowIcon name={traceEffectsIcon(effects)} tone={outcomeTone(traces)} />}
-              title={`${describeTraceEffects(newest.effects)}${repeated}`}
-              detail={describeTraceTrigger(newest)}
-              trailing={
-                <>
-                  {traces.length > 1 ? (
-                    <RepeatsOutcome traces={traces} />
-                  ) : (
-                    <TraceOutcome summary={newest} />
-                  )}
-                  <RowTime time={formatRelativeTime(newest.occurredAt, now)} />
-                </>
-              }
-              actions={null}
-              expansion={null}
-            />
-          );
-        })}
-      </RowList>
-    </Panel>
-  );
-}
-
 function RowTime({ time }: { time: string }) {
   return <span className="text-[var(--bo-muted-2)] tabular-nums">{time}</span>;
-}
-
-/** The assistant opens in the drawer; every other agent on its page. */
-function AgentsPanel({
-  agents,
-  now,
-  selectedScope,
-}: {
-  agents: readonly PiAgentListing[];
-  now: number;
-  selectedScope: BackofficeScopeSelection;
-}) {
-  const openAssistant = useOpenScopeAssistant(selectedScope);
-  const personalScope = useIsPersonalScope(selectedScope);
-  const routeScope = backofficeRouteScopeFromResolvedScope(selectedScope);
-  return (
-    <Panel title="Agents" leading={null} footer={null}>
-      <RowList empty={null}>
-        {agents.map((agent) => {
-          const queue = piAgentQueueStatus(agent);
-          const turns = agent.turnsPerBucket.reduce((total, count) => total + count, 0);
-          const displayName = piAgentDisplayName(agent.agentName, personalScope);
-          return (
-            <ListRow
-              key={agent.agentName}
-              // The drawer holds only the person's own assistant; another scope's is on its page.
-              to={
-                isPiAssistant(agent) && openAssistant !== null
-                  ? null
-                  : piAgentPath(routeScope, agent.agentName)
-              }
-              leading={<ListRowIcon name="message-square" tone={null} />}
-              title={displayName}
-              detail={
-                <span className={agent.answering ? "text-[var(--bo-live)]" : undefined}>
-                  {describePiAgentActivity(agent, now)}
-                </span>
-              }
-              trailing={
-                <>
-                  {queue ? (
-                    <BackofficeStatusLight tone={queue.tone} icon={false} role="status">
-                      {queue.label}
-                    </BackofficeStatusLight>
-                  ) : null}
-                  {agent.latestAt !== null ? (
-                    <span className="flex shrink-0 items-center gap-space-100">
-                      <SparkBars
-                        values={agent.turnsPerBucket}
-                        ariaLabel={`${displayName} turns over the last ${WINDOW_LABEL}`}
-                      />
-                      <span className="w-6 text-right text-xs text-[var(--bo-muted)] tabular-nums">
-                        {turns}
-                      </span>
-                    </span>
-                  ) : null}
-                </>
-              }
-              actions={
-                isPiAssistant(agent) && openAssistant !== null ? (
-                  <IconButton label={`Open ${displayName}`} onClick={openAssistant}>
-                    <Icon name="message-square" className="size-4" />
-                  </IconButton>
-                ) : null
-              }
-              expansion={null}
-            />
-          );
-        })}
-      </RowList>
-    </Panel>
-  );
 }

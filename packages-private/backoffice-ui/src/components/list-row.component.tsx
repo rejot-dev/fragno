@@ -19,10 +19,16 @@ export const ListRow: ComponentFn<typeof backofficeUiCatalog, "ListRow"> = ({
       trailing={children}
       actions={null}
       to={props.to && links ? links(props.to) : null}
+      tag={null}
       expansion={
         slots?.expanded === undefined
           ? null
-          : { label: props.expandLabel ?? "Details", content: slots.expanded }
+          : {
+              label: props.expandLabel ?? "Details",
+              icon: null,
+              content: slots.expanded,
+              initiallyOpen: false,
+            }
       }
     />
   );

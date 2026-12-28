@@ -77,6 +77,24 @@ export function Densities() {
   );
 }
 
+const THEMES = [
+  { label: "Light", value: "light", icon: "sun" },
+  { label: "Dark", value: "dark", icon: "moon" },
+  { label: "System", value: "system", icon: "monitor" },
+] as const;
+
+export function SelectWithIcons() {
+  const [theme, setTheme] = useState<string | null>("light");
+
+  return (
+    <div className="w-80">
+      <Field density="default" label="Theme">
+        <Select options={THEMES} value={theme} onValueChange={setTheme} />
+      </Field>
+    </div>
+  );
+}
+
 export function Choices() {
   return (
     <form className="w-80">
