@@ -171,7 +171,7 @@ function applyChoice(choice: Choice) {
     pin.id = "landing-font-picker-weight";
     document.head.appendChild(pin);
   }
-  pin.textContent = `.font-heading, .legal-document :where(h1, h2, h3) { font-weight: ${choice.weight} !important; }`;
+  pin.textContent = `.font-heading, .site-document :where(h1, h2, h3) { font-weight: ${choice.weight} !important; }`;
 }
 
 function loadFont(font: Font) {

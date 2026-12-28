@@ -1,0 +1,164 @@
+/* The site's long-form pages: the legal documents and the blog's posts. Unlayered, so these win
+   over the Tailwind classes Streamdown puts on each element. Every space comes from the design
+   system's spacing scale or layout tokens (theme.css). */
+.site-document {
+  color: var(--bo-muted);
+  font-size: 0.95rem;
+  line-height: 1.75;
+}
+
+.site-document :where(h1, h2, h3, strong, th) {
+  color: var(--bo-fg);
+}
+
+.site-document :where(h1, h2, h3) {
+  margin-bottom: 0;
+  font-family: var(--font-heading);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  /* Clears the sticky landing header when a heading is the target of a link. */
+  scroll-margin-top: var(--spacing-space-1200);
+}
+
+/* Set like the landing hero's headline: semibold, tracked in by 0.02em. */
+.site-document h1 {
+  margin-top: 0;
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.site-document h2 {
+  margin-top: var(--spacing-space-600);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.site-document h3 {
+  margin-top: var(--spacing-space-400);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.site-document :where(p, ul, ol) {
+  margin-top: var(--spacing-space-200);
+  margin-bottom: 0;
+}
+
+/* The line under the title: a legal document's "last updated", a post's date and author. */
+.site-document h1 + p {
+  margin-top: var(--spacing-stack);
+  font-size: 0.875rem;
+}
+
+.site-document strong {
+  font-weight: 600;
+}
+
+.site-document a {
+  color: var(--bo-accent-text);
+  font-weight: inherit;
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+}
+
+/* A heading that links to itself reads as a heading, not a link: no underline, and on hover and
+   keyboard focus a small link icon before it, hung in the margin so the text does not move. The
+   selector is specific enough to stay ahead of a page's own link styles, such as the blog's. */
+.site-document :is(h2, h3) > a.site-document-heading-link {
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A mask over the text color, as tall as the heading's first line and centered on it. */
+.site-document :is(h2, h3) > a.site-document-heading-link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: 0.6em;
+  height: 1lh;
+  margin-right: var(--spacing-space-100);
+  /* A neutral gray from the ink, where the muted text colors lean blue. */
+  background-color: color-mix(in srgb, var(--bo-ink) 35%, transparent);
+  opacity: 0;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: opacity 300ms ease-in-out;
+}
+
+.site-document :is(h2, h3) > a.site-document-heading-link:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+.site-document ul {
+  padding-left: var(--spacing-space-300);
+  list-style-type: disc;
+}
+
+.site-document ol {
+  padding-left: var(--spacing-space-300);
+  list-style-type: decimal;
+}
+
+.site-document blockquote {
+  margin-top: var(--spacing-space-300);
+  margin-bottom: 0;
+  padding-left: var(--spacing-space-200);
+  border-left: 2px solid var(--bo-brand-pink);
+  color: var(--bo-fg);
+  font-style: normal;
+}
+
+.site-document li + li {
+  margin-top: var(--spacing-space-100);
+}
+
+.site-document code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* Streamdown frames tables as cards with a tinted header; a document reads better with plain rules. */
+.site-document [data-streamdown="table-wrapper"],
+.site-document [data-streamdown="table-wrapper"] > div {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.site-document [data-streamdown="table-wrapper"] {
+  margin-top: var(--spacing-space-300);
+  margin-bottom: 0;
+}
+
+.site-document thead {
+  background: none;
+}
+
+.site-document table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.site-document :where(th, td) {
+  /* Narrow tables fit a phone; wide ones overflow and scroll sideways. */
+  min-width: 9rem;
+  padding: var(--spacing-space-150) var(--spacing-space-300) var(--spacing-space-150) 0;
+  border: 0;
+  border-bottom: 1px solid var(--bo-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.site-document th {
+  font-weight: 600;
+  border-bottom-color: var(--bo-border-strong);
+}
