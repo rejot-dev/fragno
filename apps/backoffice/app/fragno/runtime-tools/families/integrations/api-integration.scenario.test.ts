@@ -27,6 +27,8 @@ import {
   type BackofficeScenarioContext,
   type BackofficeScenarioDefinitionInput,
 } from "@/fragno/automation/scenario";
+import { blobsR2BucketsFromEnv } from "@/fragno/blobs-r2-buckets";
+import { createFakeR2 } from "@/fragno/blobs-r2.test-utils";
 import { forwardPublicFragmentRequest } from "@/fragno/public-fragment-route.server";
 import { createInteractiveBashHost } from "@/fragno/runtime-tools/automation-host";
 import { createRouteBackedRuntimeContext } from "@/fragno/runtime-tools/route-backed-runtime-context";
@@ -39,6 +41,7 @@ import { AppsObject } from "../../../../../workers/apps-object";
 import { AuthObject } from "../../../../../workers/auth-object";
 import { AutomationsObject } from "../../../../../workers/automations-object";
 import { BillingObject } from "../../../../../workers/billing-object";
+import { BlobsObject } from "../../../../../workers/blobs-object";
 import { CodemodeObject } from "../../../../../workers/codemode-object";
 import { GitHubObject } from "../../../../../workers/github-object";
 import { GitHubWebhookRouterObject } from "../../../../../workers/github-webhook-router-object";
@@ -49,11 +52,26 @@ import { ResendObject } from "../../../../../workers/resend-object";
 import { TelegramObject } from "../../../../../workers/telegram-object";
 import { UploadObject } from "../../../../../workers/upload-object";
 import { createApiIntegration } from "./api-integration";
+const blobBuckets = blobsR2BucketsFromEnv(
+  {
+    BLOBS_R2_BUCKET: "backoffice-blobs",
+    BLOBS_R2_ACCESS_KEY_ID: "access-key-1",
+    BLOBS_R2_SECRET_ACCESS_KEY: "secret-key-1",
+    BLOBS_R2_ENDPOINT: "https://account-1.r2.cloudflarestorage.com",
+    DOCS_PUBLIC_BASE_URL: "https://backoffice.example/",
+  },
+  "enforced",
+);
+assert(blobBuckets);
+const blobStorage = createFakeR2(blobBuckets);
+
 const scenarioObjects = {
   APPS: (input) => new AppsObject(input),
   APP_INSTALLATIONS: (input) => new AppInstallationsObject(input),
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
   AUTOMATIONS: (input) => new AutomationsObject(input),
+  BLOBS: (input) =>
+    new BlobsObject({ ...input, storage: { buckets: blobBuckets, fetch: blobStorage.fetch } }),
   BILLING: (input) => new BillingObject(input),
   CODEMODE: (input) => new CodemodeObject(input),
   MCP: (input) => new McpObject(input),
@@ -86,6 +104,8 @@ const delegatedActor = {
 
 type ApiProvider = {
   requests: { method: string; path: string; authorization: string | null }[];
+  /** What arrived at the provider's upload endpoint, as it arrived. */
+  uploads: { contentType: string | null; contentLength: string | null; body: string }[];
   codeExchanges: string[];
   control: { expiresIn: number; refreshToken: boolean };
   /** Grants the delegated actor holds at both the caller and the receiving API object. */
@@ -101,6 +121,7 @@ async function runApiIntegrationScenario<TVars extends Record<string, unknown>>(
 ) {
   const provider: ApiProvider = {
     requests: [],
+    uploads: [],
     codeExchanges: [],
     control: { expiresIn: 3600, refreshToken: true },
     delegatedGrants: [],
@@ -121,12 +142,25 @@ async function runApiIntegrationScenario<TVars extends Record<string, unknown>>(
         ...(provider.control.refreshToken ? { refresh_token: `refresh-${code}` } : {}),
       });
     }
+    // A blob body is read through its presigned storage URL, which the API object fetches.
+    if (url.hostname.endsWith(".r2.cloudflarestorage.com")) {
+      const storageFetch = blobStorage.fetch;
+      return await storageFetch(request);
+    }
     assert(url.origin === providerOrigin, `Unexpected provider request to ${url.origin}`);
     provider.requests.push({
       method: request.method,
       path: `${url.pathname}${url.search}`,
       authorization: request.headers.get("authorization"),
     });
+    if (url.pathname.startsWith("/upload/")) {
+      provider.uploads.push({
+        contentType: request.headers.get("content-type"),
+        contentLength: request.headers.get("content-length"),
+        body: await request.text(),
+      });
+      return Response.json({ id: "file_1" }, { status: 201 });
+    }
     return url.pathname === "/missing"
       ? Response.json({ message: "No such invoice" }, { status: 404 })
       : Response.json({ invoices: [{ id: "inv_1" }] });
@@ -964,6 +998,71 @@ test("OAuth setup resumes source-owned consent across restarts, native restarts,
           expect(provider.codeExchanges).toHaveLength(4);
         },
       ),
+    ],
+  }));
+});
+
+test("a request sends a blob as its body, byte for byte, read by the API object from a presigned URL", async () => {
+  const scope = { kind: "user", userId: "api-files-user", jurisdiction: null } as const;
+  const invoice = "%PDF-1.7 the invoice %%EOF";
+  await runApiIntegrationScenario("memory", (provider) => ({
+    name: "API request with a blob body",
+    setup: ({ given }) => [given.auth.user({ id: scope.userId, email: "files@example.test" })],
+    steps: ({ then }) => [
+      then.assert("a stored PDF uploads with its content type and length", async (ctx) => {
+        const run = await ctx.runCodemode({
+          scope,
+          code: `async () => {
+            const target = { connectionId: "api#files" };
+            await integrations.setup({ ...target, kind: "input", input: {
+              type: "bearer", baseUrl: ${JSON.stringify(providerOrigin)}, token: "files-token",
+            } });
+            await blobs.write({ key: "mail/invoice.pdf", contentType: "application/pdf",
+              content: new TextEncoder().encode(${JSON.stringify(invoice)}) });
+            const upload = (body, method = "PUT") => integrations.execute({ ...target, actionId: "request", input: {
+              method, path: "/upload/invoice.pdf", query: { conflict: "fail" }, body,
+            } }).catch((error) => error.message);
+            return {
+              sent: await upload({ type: "blob", key: "mail/invoice.pdf" }),
+              missing: await upload({ type: "blob", key: "mail/none.pdf" }),
+              get: await upload({ type: "blob", key: "mail/invoice.pdf" }, "GET"),
+            };
+          }`,
+        });
+        expect(run.result).toEqual({
+          sent: {
+            ok: true,
+            response: expect.objectContaining({
+              status: 201,
+              body: { type: "json", value: { id: "file_1" } },
+            }),
+            error: null,
+          },
+          missing: expect.stringContaining("blob mail/none.pdf does not exist"),
+          get: {
+            ok: false,
+            response: null,
+            error: {
+              code: "REQUEST_ERROR",
+              message: "A body read from a URL goes in a POST, PUT, or PATCH request",
+            },
+          },
+        });
+        expect(provider.uploads).toEqual([
+          {
+            contentType: "application/pdf",
+            contentLength: String(new TextEncoder().encode(invoice).byteLength),
+            body: invoice,
+          },
+        ]);
+        expect(provider.requests).toEqual([
+          {
+            method: "PUT",
+            path: "/upload/invoice.pdf?conflict=fail",
+            authorization: "Bearer files-token",
+          },
+        ]);
+      }),
     ],
   }));
 });

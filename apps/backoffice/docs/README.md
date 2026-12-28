@@ -5,6 +5,9 @@ end, with diagrams, and links to the code and the READMEs that hold the details.
 
 - [Integrations](integrations.md): how agents and workflows reach outside services through one set
   of `integrations.*` tools, and how Connector reaches OAuth providers through OOMOL's gateway.
+- [Files through integrations](files-through-integrations.md): how a file moves between services
+  without passing through a run: downloads into blobs, and blobs uploaded through the API Fragment,
+  which reads them from presigned URLs.
 - [Realtime workflow updates](realtime-workflow-updates.md): how a workflow run's progress reaches
   the dashboard and the agent's conversation while it runs, through the scope's outbox and the
   browser's SQLite replica.

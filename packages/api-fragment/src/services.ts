@@ -416,6 +416,34 @@ function boundedErrorMessage(message: string) {
   return normalized.length > 500 ? `${normalized.slice(0, 500)}…` : normalized;
 }
 
+/**
+ * Opens the body a request uploads from its URL. The URL carries its own authorization, so the
+ * read sends none of the connection's credentials and follows no redirect.
+ */
+async function readBodyFromUrl(
+  config: ApiFragmentConfig,
+  method: ApiRequestInput["method"],
+  body: Extract<ApiRequestInput["body"], { type: "url" }>,
+  signal: AbortSignal | undefined,
+) {
+  if (method === "GET" || method === "DELETE") {
+    throw new Error("A body read from a URL goes in a POST, PUT, or PATCH request");
+  }
+  // "manual" rather than "error", which Workers refuse without the fetch_redirect_error flag: a
+  // redirect then answers 3xx, which is not ok and so fails the read.
+  const source = await (config.fetch ?? fetch)(body.url, { redirect: "manual", signal });
+  const contentLength = source.headers.get("content-length");
+  if (!source.ok || source.body === null || contentLength === null) {
+    await source.body?.cancel();
+    throw new Error(
+      source.ok
+        ? "The body's URL did not state its length"
+        : `The body's URL could not be read (HTTP ${source.status})`,
+    );
+  }
+  return { body: source.body, contentLength };
+}
+
 export async function performApiRequest(args: {
   config: ApiFragmentConfig;
   baseUrl: string;
@@ -451,12 +479,26 @@ export async function performApiRequest(args: {
       body = JSON.stringify(args.request.body.value);
     } else if (args.request.body.type === "text") {
       body = args.request.body.value;
+    } else if (args.request.body.type === "url") {
+      const source = await readBodyFromUrl(
+        args.config,
+        args.request.method,
+        args.request.body,
+        controller?.signal,
+      );
+      // Providers such as Microsoft Graph refuse uploads without a length, so the bytes go out
+      // with the length their source states rather than chunked.
+      headers.set("content-type", args.request.body.contentType);
+      headers.set("content-length", source.contentLength);
+      body = source.body;
     }
 
     const response = await (args.config.fetch ?? fetch)(url, {
       method: args.request.method,
       headers,
       body,
+      // Node's fetch sends a stream only when told the response may start before it ends.
+      ...(body instanceof ReadableStream ? { duplex: "half" } : {}),
       signal: controller?.signal,
       // A 307 or 308 replays headers and body at the new location, which may be another origin, so
       // a request carrying stored credentials reports the redirect instead of following it.

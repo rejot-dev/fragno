@@ -4,6 +4,7 @@ import {
   apiAuthStatusSchema,
   apiConnectionOutputSchema,
   apiConnectionSlugSchema,
+  apiRequestBodySchema,
   apiRequestInputSchema,
   apiRequestOutputSchema,
   authConfigSchema,
@@ -12,6 +13,7 @@ import {
   type ApiAuthStatus,
 } from "@fragno-dev/api-fragment/types";
 import { createRouteCaller } from "@fragno-dev/core/api";
+import { blobKeySchema } from "@leyway/api/v0/blobs";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
@@ -24,12 +26,14 @@ import { z } from "zod";
 import { authorizedBackofficeObjectHttp } from "@/backoffice-runtime/authorized-object-http";
 import { BackofficeUnavailableError } from "@/backoffice-runtime/kernel";
 import { isBackofficeObjectAvailableInContext } from "@/backoffice-runtime/object-registry";
+import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { ApiFragment } from "@/fragno/api";
 import { apiPublicAddress } from "@/fragno/scoped-public-fragment-routes";
 
 import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors";
 import { resolveRuntimePublicScopePathSegment } from "../../runtime-public-scope";
+import { createBlobsRuntime } from "../blobs-runtime";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import { connectionStateOfInspection } from "./integration-events";
 import {
@@ -95,13 +99,25 @@ const apiDescribeActionDefinition = checkedIntegrationActionDefinition({
   input: z.strictObject({}),
   output: apiConnectionDescriptionSchema,
 });
+// A blob goes as a presigned URL the API object reads, so its bytes never pass through the run or
+// Backoffice.
+const apiBlobBodySchema = z.strictObject({
+  type: z.literal("blob"),
+  key: blobKeySchema.describe(
+    "The key of this scope's blob to send as the body, such as mail/invoice.pdf. It goes with the blob's content type, in a POST, PUT, or PATCH.",
+  ),
+});
 // The slug comes from the resolved address; requests cannot name another connection.
-const apiIntegrationRequestInputSchema = z.strictObject(apiRequestInputSchema.shape);
+const apiIntegrationRequestInputSchema = z.strictObject({
+  ...apiRequestInputSchema.shape,
+  body: z.discriminatedUnion("type", [...apiRequestBodySchema.options, apiBlobBodySchema]),
+});
+type ApiIntegrationRequestInput = z.output<typeof apiIntegrationRequestInputSchema>;
 const apiRequestActionDefinition = checkedIntegrationActionDefinition({
   id: "request",
   label: "Send HTTP request",
   description:
-    "Send one HTTP request relative to the connection's base URL, which connection.describe returns, with its stored authentication. Upstream errors are returned in the result envelope.",
+    "Send one HTTP request relative to the connection's base URL, which connection.describe returns, with its stored authentication. The body is JSON, text, or a blob of this scope, such as a file to upload. Upstream errors are returned in the result envelope.",
   input: apiIntegrationRequestInputSchema,
   output: apiRequestOutputSchema,
 });
@@ -333,17 +349,47 @@ export function createApiIntegration({
         fail(response);
       }
     }
-    async function request(slug: string, input: z.output<typeof apiIntegrationRequestInputSchema>) {
+    async function request(slug: string, { body, ...input }: ApiIntegrationRequestInput) {
+      const sent = body.type === "blob" ? await blobAsUrlBody(body.key) : body;
       const response = await invoke(
         BACKOFFICE_PERMISSION.integrations.execute,
         { slug, path: input.path },
         () =>
-          callRoute("POST", "/connections/:slug/request", { pathParams: { slug }, body: input }),
+          callRoute("POST", "/connections/:slug/request", {
+            pathParams: { slug },
+            body: { ...input, body: sent },
+          }),
       );
       if (response.type === "json" && isSuccessStatus(response.status)) {
         return response.data;
       }
       return fail(response);
+    }
+    /** This scope's blob as the Fragment's URL body: a presigned URL the API object reads it from. */
+    async function blobAsUrlBody(key: string) {
+      if (!runtime.config.bindings.blobs) {
+        throw new BackofficeUnavailableError(
+          "API integration cannot send blobs: blobs are unavailable.",
+        );
+      }
+      const blobs = createBlobsRuntime({
+        object: () =>
+          context.kernel.scoped("BLOBS", context.execution.scope, runtime.objects.blobs).http,
+        // A request sends only this scope's own blobs.
+        shares: null,
+        sharingObject: (scope) => context.kernel.scoped("BLOBS", scope, runtime.objects.blobs).http,
+      });
+      return await invoke(BACKOFFICE_PERMISSION.upload.read, { blobKey: key }, async () => {
+        const blob = await blobs.get({ key });
+        if (blob === null) {
+          throw new BackofficeOperationError(
+            "not_found",
+            `BLOB_NOT_FOUND: blob ${key} does not exist.`,
+          );
+        }
+        const { url } = await blobs.createDownloadUrl({ key });
+        return { type: "url" as const, url, contentType: blob.contentType };
+      });
     }
     return {
       callRoute,

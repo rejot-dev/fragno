@@ -503,10 +503,15 @@ failed check would come only after the action had run.
 API publishes a read-only `connection.describe` action returning the stored slug, name, base URL,
 auth mode, connection status, and sanitized auth status, so callers can build request paths relative
 to the base URL. API also publishes a `request` action whose contracts are the Fragment's own
-request and result schemas. The slug comes from resolution; input naming another connection is
-rejected. The full native envelope is returned, including `ok: false` upstream HTTP errors and
-`CONNECTION_NOT_FOUND` after a deletion race. Validation failure of the output happens after the
-request has run, and requests are never retried automatically.
+request and result schemas, plus one body the Fragment does not know: `{ type: "blob", key }`, the
+key of the scope's own blob, for uploading a file. Under `upload.read` on the key, Backoffice turns
+it into the Fragment's `{ type: "url", url, contentType }` body: a presigned download URL for the
+blob, with its content type. The API object reads that URL and streams it to the provider with its
+length, so the bytes pass through neither the run nor Backoffice. Callers may also give a `url` body
+themselves. Either goes only in a POST, PUT, or PATCH. The slug comes from resolution; input naming
+another connection is rejected. The full native envelope is returned, including `ok: false` upstream
+HTTP errors and `CONNECTION_NOT_FOUND` after a deletion race. Validation failure of the output
+happens after the request has run, and requests are never retried automatically.
 
 MCP publishes one action per tool in the Fragment's tool cache, with the tool name as its ID and its
 own input schema. Its output schema is the Fragment's result envelope,

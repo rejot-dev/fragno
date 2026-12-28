@@ -200,6 +200,14 @@ export const apiRequestBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("empty") }),
   z.object({ type: z.literal("json"), value: z.unknown() }),
   z.object({ type: z.literal("text"), value: z.string() }),
+  // A file the request uploads, read from a URL that needs no credentials, such as a presigned
+  // storage URL; its bytes stream from there to the provider. HTTP is allowed as for base URLs:
+  // local storage serves its presigned URLs over it.
+  z.object({
+    type: z.literal("url"),
+    url: z.url({ protocol: /^https?$/ }),
+    contentType: z.string().min(1),
+  }),
 ]);
 
 export const apiRequestInputSchema = z.object({
