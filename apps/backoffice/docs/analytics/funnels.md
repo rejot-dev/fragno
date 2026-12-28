@@ -18,7 +18,9 @@ people came from.
 
 Step 2 counts every link on the site that leads to `https://app.leyway.com/backoffice/sign-up`, such
 as the hero's and the pricing table's. Links that open the app without signing up, such as the
-header's, lead to `/backoffice` and are not counted: existing customers use them too.
+header's, lead to `/backoffice` and are not counted: existing customers use them too. A visitor
+without an account who follows one is sent to sign in and can make an account from there, so step 2
+undercounts interest; their source still reaches step 3.
 
 Step 3 counts every account someone made for themselves, by password, GitHub, or an app's sign-in.
 It is sent when the account is created, before its email address is verified.
@@ -63,8 +65,11 @@ sign-up link someone sent. Count `sign_up_completed` broken down by either, besi
 down by the session property of the same meaning, to see which sources turn visits into accounts.
 
 The landing site reads the source when a page loads and keeps it for as long as the visitor moves
-around the site, then adds it to the sign-up link as `ref` and `utm_source` when they click. The
-sign-up page passes it on with the account, by password or GitHub alike.
+around the site, then adds it as `ref` and `utm_source` to any link into the app when they click:
+the sign-up links, and the ones that open the app. The sign-up page passes it on with the account,
+by password or GitHub alike. A visitor who opened the app without an account is sent to the login
+page, which reads the source from the link they followed and passes it to its own sign-up link and
+to GitHub sign-in.
 
 ### Limits
 

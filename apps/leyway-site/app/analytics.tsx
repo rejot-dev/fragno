@@ -140,8 +140,10 @@ function applyPostHogConsent(consent: Consent | null) {
   }
 }
 
+// The app, which every link from the site into it leads to or below.
+const APP_PATH = "/backoffice";
 // The page in the app where an account is made; every "get started" link on the site leads there.
-const SIGN_UP_PATH = "/backoffice/sign-up";
+const SIGN_UP_PATH = `${APP_PATH}/sign-up`;
 
 /**
  * Where this visit came from: the site that linked here and the link's `utm_source`. The app is on
@@ -162,11 +164,13 @@ function readVisitSource(): VisitSource {
 }
 
 /**
- * Handles a click on a link to the app's sign-up page: reports it, as how many visitors set out to
- * make an account, and adds the visit's source to the link. Links are found by where they lead, so
- * one added anywhere on the site counts too.
+ * Handles a click on a link into the app: adds the visit's source to the link, and reports a link
+ * to the sign-up page, as how many visitors set out to make an account. Other links into the app
+ * carry the source too, because a visitor without an account who follows one is sent to sign in
+ * and makes their account from there; they are not reported, since customers follow them as well.
+ * Links are found by where they lead, so one added anywhere on the site is handled too.
  */
-function followSignUpLink(event: MouseEvent) {
+function followAppLink(event: MouseEvent) {
   // `auxclick` also reports the right button, which opens a menu and follows nothing.
   if (event.type === "auxclick" && event.button !== 1) {
     return;
@@ -179,10 +183,10 @@ function followSignUpLink(event: MouseEvent) {
     return;
   }
   const destination = new URL(link.href, window.location.origin);
-  if (destination.pathname !== SIGN_UP_PATH) {
+  if (destination.pathname !== APP_PATH && !destination.pathname.startsWith(`${APP_PATH}/`)) {
     return;
   }
-  // The names Backoffice's sign-up page reads, in `app/fragno/auth/sign-up-source.ts`.
+  // The names Backoffice reads, in `app/fragno/auth/sign-up-source.ts`.
   if (visitSource?.referringDomain) {
     destination.searchParams.set("ref", visitSource.referringDomain);
   }
@@ -191,8 +195,10 @@ function followSignUpLink(event: MouseEvent) {
   }
   // The browser follows the link after this handler, so it goes where the link now leads.
   link.href = destination.toString();
-  // The click leaves the site, so the event is sent at once, in a way that outlives the page.
-  posthog?.capture("sign_up_link_clicked", {}, { transport: "sendBeacon", send_instantly: true });
+  if (destination.pathname === SIGN_UP_PATH) {
+    // The click leaves the site, so the event is sent at once, in a way that outlives the page.
+    posthog?.capture("sign_up_link_clicked", {}, { transport: "sendBeacon", send_instantly: true });
+  }
 }
 
 /** Stops Google Analytics for the rest of the visit and removes the cookies it set. */
@@ -230,12 +236,12 @@ export function Analytics({ locale, children }: { locale: Locale; children: Reac
       setAsking("unanswered");
     }
     visitSource ??= readVisitSource();
-    document.addEventListener("click", followSignUpLink);
+    document.addEventListener("click", followAppLink);
     // A middle click opens the link in a new tab and is not a `click`.
-    document.addEventListener("auxclick", followSignUpLink);
+    document.addEventListener("auxclick", followAppLink);
     return () => {
-      document.removeEventListener("click", followSignUpLink);
-      document.removeEventListener("auxclick", followSignUpLink);
+      document.removeEventListener("click", followAppLink);
+      document.removeEventListener("auxclick", followAppLink);
     };
   }, []);
 
