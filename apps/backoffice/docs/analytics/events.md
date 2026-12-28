@@ -114,16 +114,17 @@ leaves out accounts an organization made for someone, who did not sign up. `sign
 Better Auth's name for the way in, such as `email-password` or `oauth`. `referring_domain` and
 `utm_source` say where the person came from, as the landing site's sign-up link carried it; both are
 null for someone who reached the sign-up page another way. All three are null when Auth restarted
-between creating the account and reporting it.
+between creating the account and reporting it. The event counts a sign-up and names nobody: it has
+no `user_id` and an ID of its own, so where someone came from is never kept on their account.
 
-| Event                          | When                                                                                                                         | Properties                                                                                                     |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `workflow_instance_finished`   | A workflow run reached a final status                                                                                        | `workflow_name`, `workflow_program`, `workflow_instance_id`, `workflow_run_generation`, `status`               |
-| `sign_up_completed`            | Someone made an account, by password, GitHub, or an app's sign-in. Sent under the new user's ID, with their person processed | `user_id`, `sign_up_method`, `referring_domain`, `utm_source`                                                  |
-| `access_code_redeemed`         | Someone redeemed an access code                                                                                              | `access_code_id`, `access_code_label`                                                                          |
-| `usage_limit_reached`          | A scope used up a usage limit                                                                                                | `period`, `meter`, `unit`, `limit_setting`, `limit_quantity`, `used_quantity`, `limit_display`, `used_display` |
-| `durable_hooks_lost_alarm`     | An object replaced a durable-hook alarm that never fired                                                                     | `lost_alarm_scheduled_at`                                                                                      |
-| `durable_hooks_stuck_requeued` | Durable hooks stuck past their timeout were queued again                                                                     | `hook_namespace`, `hook_names`, `hook_count`, `stuck_timeout_minutes`                                          |
+| Event                          | When                                                                                                             | Properties                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `workflow_instance_finished`   | A workflow run reached a final status                                                                            | `workflow_name`, `workflow_program`, `workflow_instance_id`, `workflow_run_generation`, `status`               |
+| `sign_up_completed`            | Someone made an account, by password, GitHub, or an app's sign-in. Sent under an ID of its own, without a person | `sign_up_method`, `referring_domain`, `utm_source`                                                             |
+| `access_code_redeemed`         | Someone redeemed an access code                                                                                  | `access_code_id`, `access_code_label`                                                                          |
+| `usage_limit_reached`          | A scope used up a usage limit                                                                                    | `period`, `meter`, `unit`, `limit_setting`, `limit_quantity`, `used_quantity`, `limit_display`, `used_display` |
+| `durable_hooks_lost_alarm`     | An object replaced a durable-hook alarm that never fired                                                         | `lost_alarm_scheduled_at`                                                                                      |
+| `durable_hooks_stuck_requeued` | Durable hooks stuck past their timeout were queued again                                                         | `hook_namespace`, `hook_names`, `hook_count`, `stuck_timeout_minutes`                                          |
 
 ### AI generations
 

@@ -219,16 +219,17 @@ function sendSignal(
     }
     case "account-created":
       client.capture({
-        // The account's own person, under the ID their browser analytics will use.
-        distinctId: signal.userId,
+        // Where a visitor came from is counted, never kept on their account: the website's
+        // privacy policy says visits are not linked to accounts. PostHog links an event to a
+        // person by its ID even when it does not process one, so the ID is one nobody has.
+        distinctId: crypto.randomUUID(),
         event: "sign_up_completed",
         properties: {
           ...envelope,
-          user_id: signal.userId,
           sign_up_method: signal.signUp?.method ?? null,
           referring_domain: signal.signUp?.referringDomain ?? null,
           utm_source: signal.signUp?.utmSource ?? null,
-          $process_person_profile: true,
+          $process_person_profile: false,
         },
       });
       return;

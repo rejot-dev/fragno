@@ -160,7 +160,6 @@ export type BackofficeHostSignal =
        * reported: its owner did not sign up.
        */
       kind: "account-created";
-      userId: string;
       /** Null when the account's creation was not seen, as after the object restarted. */
       signUp: {
         /** Better Auth's name for the way in, such as `email-password` or `oauth`. */

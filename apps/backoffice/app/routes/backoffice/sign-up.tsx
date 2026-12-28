@@ -27,9 +27,9 @@ import {
   BACKOFFICE_PASSWORD_MAX_LENGTH,
 } from "@/fragno/auth/password-policy";
 import {
-  readSignUpSourceFields,
   readSignUpSourceParameters,
   signUpSourceFields,
+  withSignUpSource,
   type SignUpSource,
 } from "@/fragno/auth/sign-up-source";
 import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
@@ -309,7 +309,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
         email: input.data.email,
         password: input.data.password,
         ...("accessCode" in input.data ? { accessCode: input.data.accessCode } : {}),
-        ...signUpSourceFields(readSignUpSourceFields(fields)),
+        ...signUpSourceFields(readSignUpSourceParameters(url.searchParams)),
         callbackURL: buildBackofficeLoginPath(returnTo),
       }),
     });
@@ -373,10 +373,12 @@ function BackofficeSignUp() {
     access.kind === "access_code" && access.rejection !== null
       ? ACCESS_CODE_ERROR_CONTENT[locale][`access_code_${access.rejection}`]
       : null;
-  const signUpPath =
+  const signUpPath = withSignUpSource(
     access.kind === "access_code" && access.code !== ""
       ? buildBackofficeAccessCodeSignUpPath(returnTo, access.code)
-      : buildBackofficeSignUpPath(returnTo);
+      : buildBackofficeSignUpPath(returnTo),
+    source,
+  );
   const showsAccessCodeField = access.kind === "access_code" && !(invited && !changingCode);
 
   const signUpWithGitHub = async () => {
@@ -456,9 +458,6 @@ function BackofficeSignUp() {
       ) : (
         <>
           <Form method="post" action={signUpPath} className="space-y-space-150">
-            {Object.entries(signUpSourceFields(source)).map(([name, value]) => (
-              <input key={name} type="hidden" name={name} value={value} />
-            ))}
             {linkRejection ? (
               <AuthAlert title={linkRejection.title} message={linkRejection.message} />
             ) : null}

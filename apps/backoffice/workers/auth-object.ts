@@ -1482,7 +1482,6 @@ export class AuthObject implements AuthCommands {
         this.#signUps.delete(record.payload.user.email);
         this.#telemetry.record({
           kind: "account-created",
-          userId: record.payload.user.id,
           signUp,
         });
       }
