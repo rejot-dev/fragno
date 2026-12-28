@@ -4000,7 +4000,7 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
                 $ai_is_error: false,
               });
               // The SDK moves the legacy property into the event's capture options.
-              expect(generation[0].options).toMatchObject({ process_person_profile: false });
+              expect(generation[0].options).toMatchObject({ process_person_profile: true });
               for (const marker of [
                 "PRIVATE_USER_PROMPT",
                 "PRIVATE_ASSISTANT_OUTPUT",

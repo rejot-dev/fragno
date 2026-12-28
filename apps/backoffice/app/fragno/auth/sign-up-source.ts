@@ -1,0 +1,54 @@
+/**
+ * Where someone came from before they signed up, as the landing site read it and the sign-up link
+ * carried it. The browser supplies it, so it is only ever a label for analytics: nothing is decided
+ * by it.
+ */
+export type SignUpSource = {
+  /** The site they arrived at the landing site from, such as `www.linkedin.com`. */
+  referringDomain: string | null;
+  /** The `utm_source` of the link they arrived by. */
+  utmSource: string | null;
+};
+
+// The landing site writes these on its sign-up links; `apps/leyway-site/app/analytics.tsx` names
+// them too.
+const REFERRING_DOMAIN_PARAMETER = "ref";
+const UTM_SOURCE_PARAMETER = "utm_source";
+
+// Sign-up sends the source beside its own fields, in the request body or the OAuth state.
+const REFERRING_DOMAIN_FIELD = "signUpReferringDomain";
+const UTM_SOURCE_FIELD = "signUpUtmSource";
+
+/** A label short enough to report, or null for anything else a browser may send. */
+function readLabel(value: unknown): string | null {
+  const label = typeof value === "string" ? value.trim().slice(0, 200) : "";
+  return label === "" ? null : label;
+}
+
+/** Reads the source from the sign-up page's URL. */
+export function readSignUpSourceParameters(parameters: URLSearchParams): SignUpSource {
+  return {
+    referringDomain: readLabel(parameters.get(REFERRING_DOMAIN_PARAMETER)),
+    utmSource: readLabel(parameters.get(UTM_SOURCE_PARAMETER)),
+  };
+}
+
+/** The fields that carry a source through a sign-up request; an unknown part is left out. */
+export function signUpSourceFields(source: SignUpSource): Record<string, string> {
+  return {
+    ...(source.referringDomain === null
+      ? {}
+      : { [REFERRING_DOMAIN_FIELD]: source.referringDomain }),
+    ...(source.utmSource === null ? {} : { [UTM_SOURCE_FIELD]: source.utmSource }),
+  };
+}
+
+/** Reads the source back from whatever carried a sign-up's fields. */
+export function readSignUpSourceFields(carrier: unknown): SignUpSource {
+  const fields: Record<string, unknown> =
+    carrier !== null && typeof carrier === "object" ? { ...carrier } : {};
+  return {
+    referringDomain: readLabel(fields[REFERRING_DOMAIN_FIELD]),
+    utmSource: readLabel(fields[UTM_SOURCE_FIELD]),
+  };
+}

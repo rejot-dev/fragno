@@ -26,6 +26,12 @@ import {
   BACKOFFICE_PASSWORD_MIN_LENGTH,
   BACKOFFICE_PASSWORD_MAX_LENGTH,
 } from "@/fragno/auth/password-policy";
+import {
+  readSignUpSourceFields,
+  readSignUpSourceParameters,
+  signUpSourceFields,
+  type SignUpSource,
+} from "@/fragno/auth/sign-up-source";
 import { getBackofficeObjects } from "@/worker-runtime/durable-objects";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
@@ -48,6 +54,8 @@ type BackofficeSignUpLoaderData = {
   locale: Locale;
   returnTo: string;
   access: BackofficeSignUpAccess;
+  /** Where the sign-up link said this person came from, reported with the account they make. */
+  source: SignUpSource;
 };
 
 type BackofficeSignUpActionData =
@@ -230,10 +238,16 @@ export async function loader({ request, context, url }: Route.LoaderArgs) {
     return redirect(returnTo);
   }
   const locale = requestLocale(request);
+  const source = readSignUpSourceParameters(url.searchParams);
 
   const { signUpAccessCodesRequired } = context.get(BackofficeWorkerContext).runtime.config;
   if (!signUpAccessCodesRequired) {
-    return { locale, returnTo, access: { kind: "open" } } satisfies BackofficeSignUpLoaderData;
+    return {
+      locale,
+      returnTo,
+      access: { kind: "open" },
+      source,
+    } satisfies BackofficeSignUpLoaderData;
   }
   const code = url.searchParams.get(ACCESS_CODE_QUERY_PARAMETER)?.trim() ?? "";
   // Checking the link's code first tells people it will not work before they fill in the form.
@@ -245,17 +259,19 @@ export async function loader({ request, context, url }: Route.LoaderArgs) {
     locale,
     returnTo,
     access: { kind: "access_code", code, rejection: check?.ok === false ? check.reason : null },
+    source,
   } satisfies BackofficeSignUpLoaderData;
 }
 
 export async function action({ request, context, url }: Route.ActionArgs) {
   const formData = await request.formData();
+  const fields = Object.fromEntries(formData);
   const returnTo = readBackofficeReturnTo(url);
   const { signUpAccessCodesRequired } = context.get(BackofficeWorkerContext).runtime.config;
   const copy = COPY[requestLocale(request)];
   const input = (
     signUpAccessCodesRequired ? accessCodeSignUpActionInputSchema : openSignUpActionInputSchema
-  ).safeParse(Object.fromEntries(formData));
+  ).safeParse(fields);
   if (!input.success) {
     return {
       state: "error",
@@ -293,6 +309,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
         email: input.data.email,
         password: input.data.password,
         ...("accessCode" in input.data ? { accessCode: input.data.accessCode } : {}),
+        ...signUpSourceFields(readSignUpSourceFields(fields)),
         callbackURL: buildBackofficeLoginPath(returnTo),
       }),
     });
@@ -338,7 +355,7 @@ export default function BackofficeSignUpPage() {
 function BackofficeSignUp() {
   const locale = useLocale();
   const copy = COPY[locale];
-  const { returnTo, access } = useLoaderData<BackofficeSignUpLoaderData>();
+  const { returnTo, access, source } = useLoaderData<BackofficeSignUpLoaderData>();
   const actionData = useActionData<BackofficeSignUpActionData>();
   const navigation = useNavigation();
   const [accessCode, setAccessCode] = useState(access.kind === "access_code" ? access.code : "");
@@ -370,6 +387,7 @@ function BackofficeSignUp() {
         returnTo,
         oauthQuery: null,
         accessCode: access.kind === "access_code" ? accessCode.trim() : null,
+        signUpSource: source,
       });
     } catch (error) {
       setGithubError(error instanceof Error ? error.message : copy.gitHubRetry);
@@ -438,6 +456,9 @@ function BackofficeSignUp() {
       ) : (
         <>
           <Form method="post" action={signUpPath} className="space-y-space-150">
+            {Object.entries(signUpSourceFields(source)).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
             {linkRejection ? (
               <AuthAlert title={linkRejection.title} message={linkRejection.message} />
             ) : null}

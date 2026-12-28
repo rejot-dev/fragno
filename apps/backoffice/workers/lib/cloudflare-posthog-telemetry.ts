@@ -2,6 +2,7 @@ import type { PostHog } from "posthog-node";
 
 import {
   backofficeScopeFields,
+  backofficeScopeOwnerUserId,
   type BackofficeTelemetry,
   type BackofficeTelemetryObject,
   type BackofficeTelemetrySignal,
@@ -78,7 +79,9 @@ function sendSignal(
   const object = objectProperties(signal.object);
   // Metric attributes stay low-cardinality: each combination is its own series.
   const series = { object: object.object, scope_kind: object.scope_kind };
-  const distinctId = `object:${object.scope ?? object.object}`;
+  // A personal scope's work belongs to its owner, under the same ID as their browser analytics.
+  const ownerUserId = backofficeScopeOwnerUserId(signal.object.scope);
+  const distinctId = ownerUserId ?? `object:${object.scope ?? object.object}`;
   const envelope = {
     ...object,
     ...(object.organization_id === null
@@ -86,7 +89,8 @@ function sendSignal(
       : { $groups: { organization: object.organization_id } }),
     source: "cloudflare-object",
     release: env.CF_VERSION_METADATA.id,
-    $process_person_profile: false,
+    // An object is nobody: processing its ID would create a person profile per scope.
+    $process_person_profile: ownerUserId !== null,
   };
 
   switch (signal.kind) {
@@ -213,6 +217,21 @@ function sendSignal(
       });
       return;
     }
+    case "account-created":
+      client.capture({
+        // The account's own person, under the ID their browser analytics will use.
+        distinctId: signal.userId,
+        event: "sign_up_completed",
+        properties: {
+          ...envelope,
+          user_id: signal.userId,
+          sign_up_method: signal.signUp?.method ?? null,
+          referring_domain: signal.signUp?.referringDomain ?? null,
+          utm_source: signal.signUp?.utmSource ?? null,
+          $process_person_profile: true,
+        },
+      });
+      return;
     case "access-code-redeemed":
       client.capture({
         distinctId,

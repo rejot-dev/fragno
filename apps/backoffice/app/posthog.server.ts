@@ -87,7 +87,6 @@ export function captureBackofficeServerEvent(
         ...input.properties,
         request_id: analytics.requestId,
         source: "cloudflare-worker",
-        $process_person_profile: false,
       },
     });
   } catch {
@@ -114,7 +113,8 @@ export function captureBackofficeServerException(
           properties: {
             request_id: analytics.requestId,
             source: "cloudflare-worker",
-            $process_person_profile: false,
+            // A request ID is nobody: processing it would create a profile per request.
+            $process_person_profile: analytics.userId !== null,
           },
         })
         .catch(() => {

@@ -1825,7 +1825,7 @@ describe("Marketplace package publication scenarios", () => {
           vars: () => ({ publication: null }),
           objects: {
             ...scenarioObjects,
-            AUTH: ({ state, env, runtime, getAuthDatabase }) =>
+            AUTH: ({ state, env, runtime, implementation, getAuthDatabase }) =>
               new (class extends AuthObject {
                 override async getUserAuthorityFacts(
                   input: Parameters<AuthObject["getUserAuthorityFacts"]>[0],
@@ -1835,7 +1835,13 @@ describe("Marketplace package publication scenarios", () => {
                   }
                   return super.getUserAuthorityFacts(input);
                 }
-              })({ state, env: env as never, runtime, database: getAuthDatabase() }),
+              })({
+                state,
+                env: env as never,
+                runtime,
+                implementation,
+                database: getAuthDatabase(),
+              }),
           },
           setup: ({ given }) => [
             given.organization.exists({ id: "org-1", slug: "ada-labs", name: "Ada Labs" }),

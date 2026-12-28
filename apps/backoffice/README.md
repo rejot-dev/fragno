@@ -145,18 +145,29 @@ the application; frontend `VITE_*` values do not enable backend capture.
 The public Worker records `backoffice_request_completed` with method, status, handler duration,
 request ID, the verified `user_id` (null without a credential), and the scope a page names, without
 URLs, headers, query strings, or bodies. Server product events record successful session creation,
-prompt/compaction admission, completed aborts, and marketplace ingestion admission. These are
-separate from browser submission events; admission does not mean an agent or ingestion workflow has
-finished. Product identity comes from verified request authority, never a client-supplied analytics
-ID. Request IDs match the existing `backoffice-request-id` response header.
+prompt/compaction admission, completed aborts, and marketplace ingestion admission. Auth reports
+`sign_up_completed` for every account someone makes for themselves, with the method and the source
+the landing site's sign-up link carried (`docs/analytics/funnels.md`). These are separate from
+browser submission events; admission does not mean an agent or ingestion workflow has finished.
+Product identity comes from verified request authority, never a client-supplied analytics ID.
+Request IDs match the existing `backoffice-request-id` response header.
+
+Every server event whose distinct ID is a user is processed for that person's profile, so it carries
+their person properties like their browser events do. Durable Object events, such as a finished
+workflow, belong to the user who owns the object's scope, directly or through a project or an app.
+Events sent under a request ID, an agent ID, or an object ID set `$process_person_profile: false`:
+nobody is behind those IDs, and processing them would create a profile for each. That is every
+object and unprompted agent event in an organization's or the system's scope.
 
 The Pi Durable Object emits `$ai_generation` for terminal provider responses, with model/provider,
 token/cache usage, cost, stop reason, and agent/conversation/task identifiers. No prompts,
 instructions, model outputs, or tool arguments are included.
 
 - **Person:** `user_id` and the distinct ID are the prompting user, the same ID as browser
-  analytics. Turns no person prompted (automations, apps, system work) have a null `user_id` and the
-  agent-scoped distinct ID `pi-agent:<agent>`, without creating person profiles.
+  analytics, and the event is processed for that person's profile. Turns no person prompted
+  (automations, apps, system work) have a null `user_id`. In a personal scope their distinct ID is
+  the scope's owner; in an organization's or the system's scope it is the agent-scoped
+  `pi-agent:<agent>`, without creating person profiles.
 - **Owner:** `scope`, `scope_kind`, and `organization_id` describe the agent's scope, which is fixed
   when the agent is created, so they name the owner at execution time rather than anyone's current
   membership. `organization_id` is the scope's root organization; it is null for personal scopes (a

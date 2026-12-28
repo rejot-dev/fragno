@@ -129,7 +129,8 @@ export default {
                 status_code: statusCode,
                 handler_duration_ms: performance.now() - startedAt,
                 aborted: request.signal.aborted,
-                $process_person_profile: false,
+                // A request ID is nobody: processing it would create a profile per request.
+                $process_person_profile: analytics.userId !== null,
               },
             });
           } catch {

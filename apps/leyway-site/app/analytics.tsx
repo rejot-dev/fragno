@@ -140,6 +140,57 @@ function applyPostHogConsent(consent: Consent | null) {
   }
 }
 
+// The page in the app where an account is made; every "get started" link on the site leads there.
+const SIGN_UP_PATH = "/backoffice/sign-up";
+
+/**
+ * Where this visit came from: the site that linked here and the link's `utm_source`. The app is on
+ * another host with its own analytics identity, so a sign-up link carries these to it, and the
+ * account made there is reported with them. Read once per page load and kept in memory only, as
+ * moving around the site changes the address and nothing may be stored before consent.
+ */
+type VisitSource = { referringDomain: string | null; utmSource: string | null };
+let visitSource: VisitSource | null = null;
+
+function readVisitSource(): VisitSource {
+  const referrer = document.referrer === "" ? null : new URL(document.referrer).hostname;
+  return {
+    // A page of the site reloaded from another names the site itself, which says nothing.
+    referringDomain: referrer === window.location.hostname ? null : referrer,
+    utmSource: new URLSearchParams(window.location.search).get("utm_source"),
+  };
+}
+
+/**
+ * Handles a click on a link to the app's sign-up page: reports it, as how many visitors set out to
+ * make an account, and adds the visit's source to the link. Links are found by where they lead, so
+ * one added anywhere on the site counts too.
+ */
+function followSignUpLink(event: MouseEvent) {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+  const link = event.target.closest("a");
+  if (link === null) {
+    return;
+  }
+  const destination = new URL(link.href, window.location.origin);
+  if (destination.pathname !== SIGN_UP_PATH) {
+    return;
+  }
+  // The names Backoffice's sign-up page reads, in `app/fragno/auth/sign-up-source.ts`.
+  if (visitSource?.referringDomain) {
+    destination.searchParams.set("ref", visitSource.referringDomain);
+  }
+  if (visitSource?.utmSource) {
+    destination.searchParams.set("utm_source", visitSource.utmSource);
+  }
+  // The browser follows the link after this handler, so it goes where the link now leads.
+  link.href = destination.toString();
+  // The click leaves the site, so the event is sent at once, in a way that outlives the page.
+  posthog?.capture("sign_up_link_clicked", {}, { transport: "sendBeacon", send_instantly: true });
+}
+
 /** Stops Google Analytics for the rest of the visit and removes the cookies it set. */
 function disableGoogleAnalytics() {
   if (typeof window.gtag !== "function") {
@@ -174,6 +225,11 @@ export function Analytics({ locale, children }: { locale: Locale; children: Reac
     } else if (consent === null && navigator.globalPrivacyControl !== true) {
       setAsking("unanswered");
     }
+    visitSource ??= readVisitSource();
+    document.addEventListener("click", followSignUpLink);
+    return () => {
+      document.removeEventListener("click", followSignUpLink);
+    };
   }, []);
 
   function answer(consent: Consent) {

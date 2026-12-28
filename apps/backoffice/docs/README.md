@@ -3,6 +3,10 @@
 How Backoffice works inside, for the people who change it. Each page explains one mechanism end to
 end, with diagrams, and links to the code and the READMEs that hold the details.
 
+- [Analytics](analytics/): what Leyway reports to PostHog and how to read it.
+  - [Events](analytics/events.md): every event sent, what it means, and where it is sent from.
+  - [Funnels](analytics/funnels.md): the journeys people take, step by step, and the events that
+    mark each step.
 - [Integrations](integrations.md): how agents and workflows reach outside services through one set
   of `integrations.*` tools, and how Connector reaches OAuth providers through OOMOL's gateway.
 - [Realtime workflow updates](realtime-workflow-updates.md): how a workflow run's progress reaches
