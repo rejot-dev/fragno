@@ -45,11 +45,14 @@ export function loader({ params }: Route.LoaderArgs) {
   };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
+export function meta({ loaderData, params }: Route.MetaArgs) {
   if (!loaderData) {
     return [];
   }
   const { title, description, publishedOn, author } = loaderData;
+  // Exported per language from the design system's "Brand/Blog post image" story. Link previews
+  // need an absolute URL.
+  const image = `https://leyway.com/og/blog/${params.post}.${params.lang}.jpg`;
   return [
     { title: `${title} · Leyway` },
     { name: "description", content: description },
@@ -57,7 +60,15 @@ export function meta({ loaderData }: Route.MetaArgs) {
     { property: "og:type", content: "article" },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
+    { property: "og:image", content: image },
+    { property: "og:image:width", content: "2400" },
+    { property: "og:image:height", content: "1260" },
+    { property: "og:image:alt", content: title },
     { property: "article:published_time", content: publishedOn },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: image },
   ];
 }
 
