@@ -529,7 +529,7 @@ async function readDashboard(ctx: BackofficeScenarioContext) {
     finishedRuns: `${sum(dashboard.runDays, "succeeded")} succeeded, ${sum(dashboard.runDays, "failed")} failed`,
     // Today's hours that runs finished in, by how many hours before the current one.
     runHours: dashboard.runHours.flatMap(({ succeeded, failed }, index, hours) => {
-      const current = hours.findLastIndex((hour) => hour.start <= now);
+      const current = hours.map((hour) => hour.start <= now).lastIndexOf(true);
       return succeeded + failed === 0
         ? []
         : [`${current - index} hours ago: ${succeeded} succeeded, ${failed} failed`];

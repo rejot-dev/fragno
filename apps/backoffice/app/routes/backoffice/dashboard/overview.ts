@@ -404,7 +404,7 @@ function countFinishedRuns(
     }
     const finished = run.completedAt.getTime();
     // Runs stamped by a server clock ahead of this one count for the last bucket.
-    const bucket = buckets.findLast(({ start }) => start <= finished);
+    const bucket = buckets.filter(({ start }) => start <= finished).at(-1);
     if (!bucket) {
       continue;
     }
