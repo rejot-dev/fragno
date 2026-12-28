@@ -1,8 +1,11 @@
 import type { PostHog } from "posthog-node";
 
 import {
+  backofficeAttributionProperties,
+  type BackofficeAttribution,
+} from "@/backoffice-runtime/backoffice-attribution";
+import {
   backofficeScopeFields,
-  backofficeScopeOwnerUserId,
   type BackofficeTelemetry,
   type BackofficeTelemetryObject,
   type BackofficeTelemetrySignal,
@@ -79,9 +82,7 @@ function sendSignal(
   const object = objectProperties(signal.object);
   // Metric attributes stay low-cardinality: each combination is its own series.
   const series = { object: object.object, scope_kind: object.scope_kind };
-  // A personal scope's work belongs to its owner, under the same ID as their browser analytics.
-  const ownerUserId = backofficeScopeOwnerUserId(signal.object.scope);
-  const distinctId = ownerUserId ?? `object:${object.scope ?? object.object}`;
+  const distinctId = `object:${object.scope ?? object.object}`;
   const envelope = {
     ...object,
     ...(object.organization_id === null
@@ -90,7 +91,7 @@ function sendSignal(
     source: "cloudflare-object",
     release: env.CF_VERSION_METADATA.id,
     // An object is nobody: processing its ID would create a person profile per scope.
-    $process_person_profile: ownerUserId !== null,
+    $process_person_profile: false,
   };
 
   switch (signal.kind) {
@@ -164,17 +165,23 @@ function sendSignal(
       client.metrics.count("workflow.instances.finished", 1, {
         attributes: { ...series, workflow_name: signal.workflowName, status: outcome.status },
       });
+      const actor = attributedActor(signal.attribution, distinctId);
       const workflow = {
         ...envelope,
+        ...actor.properties,
         workflow_name: signal.workflowName,
         workflow_program: signal.program,
         workflow_instance_id: signal.instanceId,
         workflow_run_generation: signal.runGeneration,
         status: outcome.status,
       };
-      client.capture({ distinctId, event: "workflow_instance_finished", properties: workflow });
+      client.capture({
+        distinctId: actor.distinctId,
+        event: "workflow_instance_finished",
+        properties: workflow,
+      });
       if (outcome.status === "errored") {
-        captureRecordedException(client, distinctId, outcome.error, {
+        captureRecordedException(client, actor.distinctId, outcome.error, {
           ...workflow,
           // A workflow we ship is one failure everywhere; a script is its scope's own code.
           $exception_fingerprint:
@@ -201,8 +208,10 @@ function sendSignal(
       if (outcome.status !== "failed" || signal.activationKind === "workflow") {
         return;
       }
-      captureRecordedException(client, distinctId, outcome.error, {
+      const actor = attributedActor(signal.attribution, distinctId);
+      captureRecordedException(client, actor.distinctId, outcome.error, {
         ...envelope,
+        ...actor.properties,
         codemode_run_id: signal.runId,
         codemode_origin: signal.origin.kind === "file" ? signal.origin.path : "inline",
         codemode_activation: signal.activationKind,
@@ -303,6 +312,21 @@ function captureRecordedException(
   });
 }
 
+/**
+ * The identity and properties of work that names who did it. A person's work is theirs, under the
+ * ID their browser analytics use. An automation's stays the object's, so that running on a schedule
+ * does not make the person who set it up look active; they are named in `owner_user_id`.
+ */
+function attributedActor(attribution: BackofficeAttribution, objectDistinctId: string) {
+  return {
+    distinctId: attribution.kind === "person" ? attribution.userId : objectDistinctId,
+    properties: {
+      ...backofficeAttributionProperties(attribution),
+      $process_person_profile: attribution.kind === "person",
+    },
+  };
+}
+
 function objectProperties({ host, scope }: BackofficeTelemetryObject) {
   const fields = backofficeScopeFields(scope);
   return {
@@ -310,5 +334,7 @@ function objectProperties({ host, scope }: BackofficeTelemetryObject) {
     scope: fields.scope,
     scope_kind: fields.scopeKind,
     organization_id: fields.orgId,
+    project_id: fields.projectId,
+    app_id: fields.appId,
   };
 }

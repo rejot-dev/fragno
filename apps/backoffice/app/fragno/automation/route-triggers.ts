@@ -3,6 +3,8 @@ import { Cron } from "croner";
 
 export const AUTOMATION_SCHEDULE_SOURCE = "scheduler" as const;
 export const AUTOMATION_SCHEDULE_EVENT_TYPE = "schedule.triggered" as const;
+/** The type of the actor that initiates a scheduled event; its ID is the route's. */
+export const AUTOMATION_SCHEDULE_ACTOR_TYPE = "schedule" as const;
 
 type AutomationScheduleErrorCode = "SCHEDULE_CADENCE_INVALID";
 

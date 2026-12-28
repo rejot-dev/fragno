@@ -12,7 +12,13 @@ vi.mock("cloudflare:workers", () => ({ tracing: { enterSpan } }));
 
 import { createCloudflareFragmentInitializationInstrumentation } from "./cloudflare-fragment-initialization-instrumentation";
 
-const orgScope = { scope: "org/org-1", scopeKind: "org", orgId: "org-1" };
+const orgScope = {
+  scope: "org/org-1",
+  scopeKind: "org",
+  orgId: "org-1",
+  projectId: null,
+  appId: null,
+};
 const cloudflareFragmentInitializationInstrumentation =
   createCloudflareFragmentInitializationInstrumentation(orgScope);
 

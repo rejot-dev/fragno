@@ -152,12 +152,13 @@ browser submission events; admission does not mean an agent or ingestion workflo
 Product identity comes from verified request authority, never a client-supplied analytics ID.
 Request IDs match the existing `backoffice-request-id` response header.
 
-Every server event whose distinct ID is a user is processed for that person's profile, so it carries
-their person properties like their browser events do. Durable Object events, such as a finished
-workflow, belong to the user who owns the object's scope, directly or through a project or an app.
-Events sent under a request ID, an agent ID, or an object ID set `$process_person_profile: false`:
-nobody is behind those IDs, and processing them would create a profile for each. That is every
-object and unprompted agent event in an organization's or the system's scope.
+Every event that can names who did the work and where (`docs/analytics/events.md`). Work a person
+did themselves carries their `user_id` and is sent under their ID, processed for their profile like
+their browser events. Work that ran on its own, such as a scheduled automation, carries
+`owner_user_id`, the person who created its route, and is sent under the object's or the agent's ID
+with `$process_person_profile: false`: a schedule must not make its creator look active, and
+processing those IDs would create a profile for each. Request IDs are personless for the same
+reason.
 
 The Pi Durable Object emits `$ai_generation` for terminal provider responses, with model/provider,
 token/cache usage, cost, stop reason, and agent/conversation/task identifiers. No prompts,
@@ -165,9 +166,9 @@ instructions, model outputs, or tool arguments are included.
 
 - **Person:** `user_id` and the distinct ID are the prompting user, the same ID as browser
   analytics, and the event is processed for that person's profile. Turns no person prompted
-  (automations, apps, system work) have a null `user_id`. In a personal scope their distinct ID is
-  the scope's owner; in an organization's or the system's scope it is the agent-scoped
-  `pi-agent:<agent>`, without creating person profiles.
+  (automations, apps, system work) have a null `user_id`, the agent-scoped distinct ID
+  `pi-agent:<agent>`, and `owner_user_id`: the creator of the route that prompted, when there is
+  one.
 - **Owner:** `scope`, `scope_kind`, and `organization_id` describe the agent's scope, which is fixed
   when the agent is created, so they name the owner at execution time rather than anyone's current
   membership. `organization_id` is the scope's root organization; it is null for personal scopes (a

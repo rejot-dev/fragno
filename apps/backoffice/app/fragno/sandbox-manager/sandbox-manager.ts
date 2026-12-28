@@ -1,6 +1,7 @@
 import { defaultFragnoRuntime } from "@fragno-dev/core";
 import { createWorkflowsFragment } from "@fragno-dev/workflows";
 
+import { UNOWNED_AUTOMATION } from "@/backoffice-runtime/backoffice-attribution";
 import {
   reportFinishedWorkflows,
   type BackofficeHostTelemetry,
@@ -31,8 +32,8 @@ export function createSandboxManagerRuntime(
       runtime: defaultFragnoRuntime,
       onWorkflowTerminal: reportFinishedWorkflows(
         telemetry,
-        // Sandbox lifecycle workflows run no script of their own.
-        () => null,
+        // Sandbox lifecycle workflows run no script of their own, and nobody sets them up.
+        async () => ({ program: null, attribution: UNOWNED_AUTOMATION }),
         async function reconcileTerminalSandboxLifecycle(payload) {
           if (payload.workflowName !== SANDBOX_LIFECYCLE_WORKFLOW_NAME || !sandboxManagerFragment) {
             return;

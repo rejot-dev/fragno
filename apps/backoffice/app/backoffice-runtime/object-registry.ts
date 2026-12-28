@@ -909,6 +909,8 @@ export type AutomationsCommands = {
   ): Promise<AutomationIngestResult>;
   /** Trusted authority lookup; it must not require the permission it is being used to resolve. */
   getRouteForAuthority(input: { id: string }): ReturnType<AutomationRouteAuthorityLookup>;
+  /** Who created a route, for attributing its work; null for a route that is gone. */
+  getRouteCreator(input: { id: string }): Promise<AutomationActors | null>;
   /** Trusted authority lookup: what a codemode run here was started allowing `actor` to do. */
   getWorkflowCapabilityGrants(
     input: Omit<Parameters<CodemodeCapabilityGrantsLookup>[0], "ownerScope">,

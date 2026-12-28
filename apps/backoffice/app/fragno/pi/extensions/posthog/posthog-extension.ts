@@ -5,9 +5,10 @@ import type { PostHog } from "posthog-node";
 import { defineExtension, GenerationTask, hook } from "@earendil-works/pi-durable";
 
 import {
-  backofficeScopeFields,
-  backofficeScopeOwnerUserId,
-} from "@/backoffice-runtime/backoffice-telemetry";
+  backofficeAttributionProperties,
+  type BackofficeAttributor,
+} from "@/backoffice-runtime/backoffice-attribution";
+import { backofficeScopeFields } from "@/backoffice-runtime/backoffice-telemetry";
 import type { AuthCommands } from "@/backoffice-runtime/object-registry";
 import type { BackofficeAgentContext } from "@/fragno/pi/agent/backoffice-agent-context";
 import { piAgentObjectName } from "@/fragno/pi/agent/pi-agent-contract";
@@ -26,6 +27,7 @@ export function createPiPostHogExtension(input: {
   config: PiAgentConfig;
   agent: BackofficeAgentContext;
   auth: Pick<AuthCommands, "getOrganization">;
+  attribute: BackofficeAttributor;
   capture(event: Parameters<PostHog["capture"]>[0]): Promise<void>;
 }) {
   const { config, agent } = input;
@@ -33,7 +35,6 @@ export function createPiPostHogExtension(input: {
   // The agent's scope is fixed when it is created, so it names the owner at execution time.
   const scope = backofficeScopeFields(config.scope);
   const { orgId } = scope;
-  const ownerUserId = backofficeScopeOwnerUserId(config.scope);
   // Renaming an organization keeps its slug, so one lookup serves the agent's lifetime. A failed
   // lookup is retried by the next generation, which meanwhile reports the ID alone.
   let organizationSlug: Promise<string | null> | null = null;
@@ -57,16 +58,18 @@ export function createPiPostHogExtension(input: {
             const uuid = await generationEventUuid(
               `${agentId}:${api.conversationId}:${api.taskId}:${message.timestamp}`,
             );
-            // Generations are attributed to the person whose turn they serve.
-            const principal = (await agent.activeTurn(api.conversationId, BACKGROUND_CONTEXT))
-              .execution.actors.principal;
-            const userId =
-              principal?.scope === "internal" && principal.type === "user" ? principal.id : null;
+            // A generation is the doing of whoever its turn serves: the person who prompted, or
+            // the automation that did.
+            const attribution = await input.attribute(
+              (await agent.activeTurn(api.conversationId, BACKGROUND_CONTEXT)).execution.actors,
+            );
 
             await input.capture({
               event: "$ai_generation",
-              // A turn nobody prompted in a personal scope still belongs to the scope's owner.
-              distinctId: userId ?? ownerUserId ?? `pi-agent:${agentId}`,
+              // An automation's turn stays the agent's, so that it does not count as the activity
+              // of the person who set the automation up.
+              distinctId:
+                attribution.kind === "person" ? attribution.userId : `pi-agent:${agentId}`,
               uuid,
               timestamp: new Date(message.timestamp),
               properties: {
@@ -74,11 +77,12 @@ export function createPiPostHogExtension(input: {
                 agent_name: config.agentName,
                 conversation_id: api.conversationId,
                 task_id: api.taskId,
-                // Null for generations no person prompted, such as automation and app turns.
-                user_id: userId,
+                ...backofficeAttributionProperties(attribution),
                 scope: scope.scope,
                 scope_kind: scope.scopeKind,
                 organization_id: orgId,
+                project_id: scope.projectId,
+                app_id: scope.appId,
                 organization_slug: orgId === null ? null : await readOrganizationSlug(orgId),
                 ...(orgId === null ? {} : { $groups: { organization: orgId } }),
                 stop_reason: message.stopReason,
@@ -98,7 +102,7 @@ export function createPiPostHogExtension(input: {
                 $ai_cost_passthrough: true,
                 $ai_is_error: message.stopReason === "error" || message.stopReason === "aborted",
                 // An agent is nobody: only a person has a profile to process.
-                $process_person_profile: userId !== null || ownerUserId !== null,
+                $process_person_profile: attribution.kind === "person",
               },
             });
           } catch {

@@ -12,7 +12,13 @@ vi.mock("cloudflare:workers", () => ({ tracing: { enterSpan } }));
 
 import { createCloudflareDatabaseTransactionInstrumentation } from "./cloudflare-database-transaction-instrumentation";
 
-const orgScope = { scope: "org/org-1", scopeKind: "org", orgId: "org-1" };
+const orgScope = {
+  scope: "org/org-1",
+  scopeKind: "org",
+  orgId: "org-1",
+  projectId: null,
+  appId: null,
+};
 const cloudflareDatabaseTransactionInstrumentation =
   createCloudflareDatabaseTransactionInstrumentation(orgScope);
 

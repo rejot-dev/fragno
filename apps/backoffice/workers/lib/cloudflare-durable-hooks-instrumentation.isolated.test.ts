@@ -23,6 +23,8 @@ const cloudflareDurableHooksInstrumentation = createCloudflareDurableHooksInstru
   scope: "org/org-1",
   scopeKind: "org",
   orgId: "org-1",
+  projectId: null,
+  appId: null,
 });
 
 const attempt: DurableHookAttempt = {
@@ -118,6 +120,8 @@ describe("Cloudflare durable hooks instrumentation", () => {
         scope: "org/org-1",
         scopeKind: "org",
         orgId: "org-1",
+        projectId: null,
+        appId: null,
       }),
     );
     expect(console.info).toHaveBeenNthCalledWith(
