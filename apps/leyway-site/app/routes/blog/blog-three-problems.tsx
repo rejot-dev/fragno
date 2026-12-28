@@ -173,13 +173,13 @@ export function BlogThreeProblems() {
           >
             {problem.drawing}
           </div>
-          <div className="flex items-start gap-space-150 p-space-200">
-            <span className="flex size-[1.5rem] shrink-0 items-center justify-center rounded-full bg-[var(--bo-fg)] text-xs font-semibold text-[var(--bo-panel)]">
+          {/* The number runs in the line with the name, so the two are centered together, also
+              when the name takes two lines. */}
+          <div className="p-space-200 text-center font-heading text-base leading-6 font-semibold tracking-[-0.01em] text-balance text-[var(--bo-fg)]">
+            <span className="mr-space-100 inline-flex size-[1.5rem] items-center justify-center rounded-full bg-[var(--bo-fg)] align-top font-sans text-xs tracking-normal text-[var(--bo-panel)]">
               {index + 1}
             </span>
-            <span className="font-heading text-base leading-6 font-semibold tracking-[-0.01em] text-balance text-[var(--bo-fg)]">
-              {problem.title[locale]}
-            </span>
+            {problem.title[locale]}
           </div>
         </Surface>
       ))}
