@@ -1,4 +1,4 @@
-import { assert, expect, test } from "vitest";
+import { assert, expect, test, vi } from "vitest";
 
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import type { LocalBackofficeObjects } from "@/backoffice-runtime/local-object-factory";
@@ -20,7 +20,9 @@ import { AutomationsObject } from "../../../workers/automations-object";
 import { OtpObject } from "../../../workers/otp-object";
 import { UploadObject } from "../../../workers/upload-object";
 import { buildBackofficeLoginPath } from "./auth-navigation";
+import { gitHubSignInRequest } from "./github-sign-in";
 import { action, loader } from "./login";
+import { action as signUpAction } from "./sign-up";
 
 const scenarioObjects = {
   AUTH: (input) => new AuthObject({ ...input, database: input.getAuthDatabase() }),
@@ -164,3 +166,150 @@ test.each([
     );
   },
 );
+
+/** Opens the login page as a browser with no session would, at the path a redirect named. */
+async function openLogin(ctx: BackofficeScenarioContext, path: string) {
+  const url = new URL(path, origin);
+  const request = new Request(url);
+  const page = await loader({
+    request,
+    context: loginScenarioRouterContext(ctx, request),
+    params: {},
+    pattern: "/backoffice/login",
+    url,
+  });
+  assert(!(page instanceof Response) && page.kind === "backoffice");
+  return page;
+}
+
+/** Follows the login page's GitHub button as someone GitHub knows and Backoffice does not. */
+async function continueWithGitHub(
+  ctx: BackofficeScenarioContext,
+  page: Awaited<ReturnType<typeof openLogin>>,
+): Promise<Response> {
+  const auth = ctx.runtime.objects.auth.singleton();
+  const email = "octo@example.test";
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url === "https://github.com/login/oauth/access_token") {
+      return Response.json({ access_token: "github-access-token", token_type: "bearer" });
+    }
+    if (url === "https://api.github.com/user") {
+      return Response.json({ id: 4242, login: "octo", name: "Octo", email });
+    }
+    if (url === "https://api.github.com/user/emails") {
+      return Response.json([{ email, primary: true, verified: true }]);
+    }
+    throw new Error(`Unexpected GitHub request '${url}'.`);
+  });
+  try {
+    const start = await auth.http.fetch(
+      new Request(`${origin}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin },
+        body: JSON.stringify(
+          gitHubSignInRequest(
+            {
+              returnTo: page.returnTo,
+              oauthQuery: page.oauthQuery,
+              accessCode: null,
+              signUpSource: page.signUpSource,
+            },
+            origin,
+          ),
+        ),
+      }),
+    );
+    assert(start.ok, await start.clone().text());
+    const state = new URL(((await start.json()) as { url: string }).url).searchParams.get("state");
+    assert(state);
+    return await auth.http.fetch(
+      new Request(
+        `${origin}/api/auth/callback/github?code=github-code&state=${encodeURIComponent(state)}`,
+        { headers: { cookie: setCookies(start) }, redirect: "manual" },
+      ),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
+test("someone who opens the app from a tagged link signs up under its source, also after GitHub turns them away", async () => {
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "a visit's source survives the login page and GitHub's rejection",
+      env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false", SIGN_UP_ACCESS_CODES_REQUIRED: "true" },
+      steps: ({ then }) => [
+        then.assert("the account made after the detour carries the link's source", async (ctx) => {
+          // The landing site's link into the app, opened by a visitor without an account.
+          const link = new URL("/backoffice?ref=www.linkedin.com&utm_source=newsletter", origin);
+          const opened = new Request(link);
+          const args = {
+            request: opened,
+            context: loginScenarioRouterContext(ctx, opened),
+            url: link,
+            params: {},
+          };
+          const sentToLogin = await establishBackofficeAuthenticatedRequest(
+            args,
+            async () => new Response(),
+          ).catch((error: unknown) => error);
+          assert(sentToLogin instanceof Response, String(sentToLogin));
+          const loginPath = sentToLogin.headers.get("location");
+          assert(loginPath);
+
+          const login = await openLogin(ctx, loginPath);
+          const source = { referringDomain: "www.linkedin.com", utmSource: "newsletter" };
+          expect(login.signUpSource).toEqual(source);
+
+          // GitHub has no account to sign in and no access code to make one with.
+          const rejected = await continueWithGitHub(ctx, login);
+          assert.equal(rejected.status, 302);
+          const returned = new URL(rejected.headers.get("location") ?? "");
+          assert.equal(returned.pathname, "/backoffice/login");
+          const loginAgain = await openLogin(ctx, `${returned.pathname}${returned.search}`);
+          expect(loginAgain.authError).not.toBeNull();
+          expect(loginAgain.returnTo).toBe(login.returnTo);
+
+          // They follow "Create an account" and sign up with a code.
+          const created = await ctx.runtime.objects.otp.singleton().commands.createAccessCode({
+            label: "Friends",
+            codeSource: "random",
+            expiresInDays: null,
+          });
+          assert(created.ok);
+          const signUpUrl = new URL(loginAgain.signUpPath, origin);
+          const signUp = new Request(signUpUrl, {
+            method: "POST",
+            headers: { origin },
+            body: new URLSearchParams({
+              intent: "sign_up",
+              email: "visitor@example.test",
+              password: "password123",
+              confirmPassword: "password123",
+              accessCode: created.accessCode.code,
+            }),
+          });
+          const signedUp = await signUpAction({
+            request: signUp,
+            context: loginScenarioRouterContext(ctx, signUp),
+            params: {},
+            pattern: "/backoffice/sign-up",
+            url: signUpUrl,
+          });
+          assert(signedUp instanceof Response, JSON.stringify(signedUp));
+          assert.equal(signedUp.headers.get("location"), login.returnTo);
+
+          // Auth's account hook reports the sign-up after the request.
+          await ctx.runtime.drain();
+          expect(
+            ctx.telemetry
+              .filter((signal) => signal.kind === "account-created")
+              .map((signal) => signal.signUp),
+          ).toEqual([{ method: "email-password", ...source }]);
+        }),
+      ],
+    }),
+  );
+});

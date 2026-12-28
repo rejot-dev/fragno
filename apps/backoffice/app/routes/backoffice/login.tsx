@@ -53,6 +53,8 @@ type BackofficeLoginLoaderData = {
   returnTo: string;
   /** Where the visitor came from, for the account they may make from this page. */
   signUpSource: SignUpSource;
+  /** The sign-up page, carrying that source and where to go afterwards. */
+  signUpPath: string;
   authError: BackofficeLoginAuthError | null;
   oauthQuery: string | null;
 };
@@ -402,11 +404,13 @@ export async function loader({
   }
 
   const locale = requestLocale(request);
+  const signUpSource = readReturnToSignUpSource(returnTo);
   return {
     kind: "backoffice",
     locale,
     returnTo,
-    signUpSource: readReturnToSignUpSource(returnTo),
+    signUpSource,
+    signUpPath: withSignUpSource(buildBackofficeSignUpPath(returnTo), signUpSource),
     authError: readBackofficeLoginAuthError(url, locale),
     oauthQuery,
   } satisfies BackofficeLoginLoaderData;
@@ -525,7 +529,7 @@ function BackofficeLogin({
   page: BackofficeLoginLoaderData;
   actionData: BackofficeLoginActionData | undefined;
 }) {
-  const { returnTo, signUpSource, authError, oauthQuery } = page;
+  const { returnTo, signUpSource, signUpPath, authError, oauthQuery } = page;
   const copy = COPY[useLocale()];
   const [authErrorNotice, setAuthErrorNotice] = useState<BackofficeLoginAuthError | null>(
     authError,
@@ -563,7 +567,7 @@ function BackofficeLogin({
         title: copy.newTitle,
         description: copy.newDescription,
         label: copy.newLabel,
-        to: withSignUpSource(buildBackofficeSignUpPath(returnTo), signUpSource),
+        to: signUpPath,
       }}
     >
       {searchParams.get("passwordReset") === "success" ? (

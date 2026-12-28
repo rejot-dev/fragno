@@ -69,7 +69,9 @@ around the site, then adds it as `ref` and `utm_source` to any link into the app
 the sign-up links, and the ones that open the app. The sign-up page passes it on with the account,
 by password or GitHub alike. A visitor who opened the app without an account is sent to the login
 page, which reads the source from the link they followed and passes it to its own sign-up link and
-to GitHub sign-in.
+to GitHub sign-in. When GitHub turns them away, as it does for a new person without an access code,
+they return to a login page that still holds that link, so the account they then make keeps its
+source.
 
 ### Limits
 
