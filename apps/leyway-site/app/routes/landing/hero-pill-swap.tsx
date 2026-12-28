@@ -25,12 +25,13 @@ export function HeroPillSwap({
   const [shown, setShown] = useState<"first" | "second">("first");
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    // No timer runs while the turn is held; clearing none is harmless.
-    const timer = held
-      ? undefined
-      : setInterval(() => {
-          setShown((current) => (current === "first" ? "second" : "first"));
-        }, SWAP_MS);
+    if (held) {
+      // Nothing to clean up: no timer runs while the turn is held.
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      setShown((current) => (current === "first" ? "second" : "first"));
+    }, SWAP_MS);
     return () => {
       clearInterval(timer);
     };

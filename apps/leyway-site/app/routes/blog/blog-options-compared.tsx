@@ -54,7 +54,7 @@ const ROWS: readonly {
         cells: [
           "Under the terms each employee accepted",
           "One agreement, no training on your data",
-          "One agreement, stored in the EU",
+          "One agreement, stored in the EU (or US)",
         ],
       },
       nl: {
@@ -62,7 +62,7 @@ const ROWS: readonly {
         cells: [
           "Onder de voorwaarden van elke medewerker",
           "Eén overeenkomst, geen training op je gegevens",
-          "Eén overeenkomst, opgeslagen in de EU",
+          "Eén overeenkomst, opgeslagen in de EU (of VS)",
         ],
       },
     },
@@ -161,13 +161,15 @@ const CELL_PADDING = "px-space-200 py-space-200";
 const LEYWAY = 2;
 
 /**
- * The post's three options compared row by row, as a table. Built from divs with table roles
- * rather than a table element, because the post's styles restyle every table inside it.
+ * The post's three options compared row by row, as a table.
  *
- * From `sm` up it is one grid of four columns: what is compared, then the three options. Every
- * cell names its own row and column, because the violet card behind Leyway's column takes those
- * cells first and the grid would otherwise place Leyway's cells elsewhere. Below `sm` there is no
- * room for four columns, so each row stacks, and every cell names its own option.
+ * From `sm` up the table is laid out as one: four columns, what is compared and then the three
+ * options, with the violet card lying behind Leyway's column. Below `sm` there is no room for four
+ * columns, so the rows and cells are set as blocks: each row stacks, and every cell names its own
+ * option.
+ *
+ * A cell's color and layout sit on a box inside it, not on the cell: the post's document styles
+ * color every `th`, and a cell has to stay a table cell from `sm` up.
  */
 export function BlogOptionsCompared() {
   const locale = useLocale();
@@ -180,102 +182,123 @@ export function BlogOptionsCompared() {
         element="div"
         className="overflow-visible px-space-100 py-space-100 sm:px-space-300 sm:py-space-200"
       >
-        <div
-          role="table"
-          aria-label={copy.name}
-          className="sm:grid sm:grid-cols-[minmax(0,0.85fr)_repeat(3,minmax(0,1fr))]"
-        >
+        <div className="relative">
+          {/* As wide as an option's column, which the table's columns set below. */}
           <div
             aria-hidden="true"
-            className={`-my-space-400 hidden rounded-xl sm:block ${VIOLET}`}
-            style={{ gridColumn: LEYWAY + 2, gridRow: `1 / span ${ROWS.length + 1}` }}
+            className={`absolute -inset-y-space-400 right-0 hidden w-[26%] rounded-xl sm:block ${VIOLET}`}
           />
-          <div role="row" className="hidden sm:contents">
-            <span role="columnheader" style={{ gridColumn: 1, gridRow: 1 }} />
-            {copy.options.map((option, index) => (
-              <span
-                key={option}
-                role="columnheader"
-                style={{ gridColumn: index + 2, gridRow: 1 }}
-                // Centered in its column, the icon over the name, like the cells under it. Both
-                // start from the top, so the icons share one line and the names another, however
-                // many lines a name takes. Leyway's is its logo, centered in the header's height.
-                className={`flex flex-col items-center gap-space-100 text-center font-heading text-base leading-tight font-semibold tracking-[-0.01em] text-balance ${CELL_PADDING} ${index === LEYWAY ? "justify-center text-white" : "justify-start text-[var(--bo-fg)]"}`}
-              >
-                {index === LEYWAY ? (
-                  <>
-                    <LeywayLockup className="text-[1.75rem]" />
-                    {/* The logo is decorative, so the column is named in text. */}
-                    <span className="sr-only">{option}</span>
-                  </>
-                ) : (
-                  <>
-                    <Icon
-                      name={index === 0 ? "user" : "briefcase"}
-                      className={`size-[1.25rem] shrink-0 ${ICON_GRAY}`}
-                    />
-                    {option}
-                  </>
-                )}
-              </span>
-            ))}
-          </div>
-          {ROWS.map((row, rowIndex) => {
-            const text = row.text[locale];
-            return (
-              <div
-                key={text.label}
-                role="row"
-                className={`border-[var(--bo-border)] max-sm:py-space-150 sm:contents ${rowIndex === 0 ? "" : "max-sm:border-t"}`}
-              >
-                <span
-                  role="rowheader"
-                  style={{ gridColumn: 1, gridRow: rowIndex + 2 }}
-                  className={`flex items-center gap-space-150 border-[var(--bo-border)] font-semibold text-[var(--bo-fg)] sm:border-t sm:pl-0 ${CELL_PADDING}`}
-                >
-                  {/* Set like the icons under the landing page's plans. */}
-                  <span className="flex size-[1.5rem] shrink-0 items-center justify-center rounded-full border border-[var(--bo-border)] bg-[var(--bo-panel)]">
-                    <Icon name={row.icon} className={`size-[0.8125rem] ${ICON_GRAY}`} />
-                  </span>
-                  {text.label}
-                </span>
-                {text.cells.map((cell, index) => {
-                  const verdict = VERDICTS[row.verdicts[index]];
-                  const leyway = index === LEYWAY;
-                  return (
-                    <span
-                      key={copy.options[index]}
-                      role="cell"
-                      style={{ gridColumn: index + 2, gridRow: rowIndex + 2 }}
-                      className={`flex items-start gap-space-100 text-pretty sm:flex-col sm:items-center sm:justify-center sm:border-t sm:text-center ${CELL_PADDING} ${
-                        leyway
-                          ? "font-medium text-white max-sm:rounded-lg max-sm:bg-[linear-gradient(160deg,#231a5c_0%,#3d2f99_55%,#5a3fc0_100%)] sm:border-white/15"
-                          : // The post's own text color: the muted gray is too faint at this size.
-                            "border-[var(--bo-border)] text-[color-mix(in_srgb,var(--bo-fg)_82%,transparent)]"
-                      }`}
+          <table className="relative w-full table-fixed border-collapse max-sm:block">
+            <caption className="sr-only">{copy.name}</caption>
+            <colgroup className="max-sm:hidden">
+              <col className="w-[22%]" />
+              <col className="w-[26%]" />
+              <col className="w-[26%]" />
+              <col className="w-[26%]" />
+            </colgroup>
+            <thead className="max-sm:hidden">
+              <tr>
+                <td />
+                {copy.options.map((option, index) => (
+                  <th
+                    key={option}
+                    scope="col"
+                    // The icons share one line and the names another, however many lines a name
+                    // takes. Leyway's is its logo, centered in the header's height.
+                    className={`${CELL_PADDING} ${index === LEYWAY ? "align-middle" : "align-top"}`}
+                  >
+                    <div
+                      className={`flex flex-col items-center gap-space-100 text-center font-heading text-base leading-tight font-semibold tracking-[-0.01em] text-balance ${index === LEYWAY ? "text-white" : "text-[var(--bo-fg)]"}`}
                     >
-                      <span
-                        // Stacked on phones, it is centered on the first line: a 1.25rem mark in
-                        // a 1.5rem line. In the table it sits over the text.
-                        className={`flex size-[1.25rem] shrink-0 items-center justify-center rounded-full max-sm:mt-space-025 ${leyway ? VERDICT_ON_VIOLET : verdict.className}`}
-                      >
-                        <Icon name={verdict.icon} className="size-[0.75rem]" strokeWidth={3} />
-                        <span className="sr-only">{copy.verdicts[row.verdicts[index]]}:</span>
-                      </span>
-                      <span>
-                        <span
-                          className={`block text-[0.8125rem] font-semibold sm:hidden ${leyway ? "text-white" : "text-[var(--bo-fg)]"}`}
-                        >
-                          {copy.options[index]}
+                      {index === LEYWAY ? (
+                        <>
+                          <LeywayLockup className="text-[1.75rem]" />
+                          {/* The logo is decorative, so the column is named in text. */}
+                          <span className="sr-only">{option}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Icon
+                            name={index === 0 ? "user" : "briefcase"}
+                            className={`size-[1.25rem] shrink-0 ${ICON_GRAY}`}
+                          />
+                          {option}
+                        </>
+                      )}
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="max-sm:block">
+              {ROWS.map((row, rowIndex) => {
+                const text = row.text[locale];
+                return (
+                  <tr
+                    key={text.label}
+                    className={`border-[var(--bo-border)] max-sm:block max-sm:py-space-150 ${rowIndex === 0 ? "" : "max-sm:border-t"}`}
+                  >
+                    <th
+                      scope="row"
+                      className={`border-[var(--bo-border)] align-middle max-sm:block sm:border-t sm:pl-0 ${CELL_PADDING}`}
+                    >
+                      <div className="flex items-center gap-space-150 text-left font-semibold text-[var(--bo-fg)]">
+                        {/* Set like the icons under the landing page's plans. */}
+                        <span className="flex size-[1.5rem] shrink-0 items-center justify-center rounded-full border border-[var(--bo-border)] bg-[var(--bo-panel)]">
+                          <Icon name={row.icon} className={`size-[0.8125rem] ${ICON_GRAY}`} />
                         </span>
-                        {cell}
-                      </span>
-                    </span>
-                  );
-                })}
-              </div>
-            );
-          })}
+                        {text.label}
+                      </div>
+                    </th>
+                    {text.cells.map((cell, index) => {
+                      const verdict = VERDICTS[row.verdicts[index]];
+                      const leyway = index === LEYWAY;
+                      return (
+                        <td
+                          key={copy.options[index]}
+                          className={`align-middle max-sm:block sm:border-t ${CELL_PADDING} ${
+                            leyway
+                              ? "max-sm:rounded-lg max-sm:bg-[linear-gradient(160deg,#231a5c_0%,#3d2f99_55%,#5a3fc0_100%)] sm:border-white/15"
+                              : "border-[var(--bo-border)]"
+                          }`}
+                        >
+                          <div
+                            className={`flex items-start gap-space-100 text-pretty sm:flex-col sm:items-center sm:text-center ${
+                              leyway
+                                ? "font-medium text-white"
+                                : // The post's own text color: the muted gray is too faint at this size.
+                                  "text-[color-mix(in_srgb,var(--bo-fg)_82%,transparent)]"
+                            }`}
+                          >
+                            <span
+                              // Stacked on phones, it is centered on the first line: a 1.25rem
+                              // mark in a 1.5rem line. In the table it sits over the text.
+                              className={`flex size-[1.25rem] shrink-0 items-center justify-center rounded-full max-sm:mt-space-025 ${leyway ? VERDICT_ON_VIOLET : verdict.className}`}
+                            >
+                              <Icon
+                                name={verdict.icon}
+                                className="size-[0.75rem]"
+                                strokeWidth={3}
+                              />
+                              <span className="sr-only">{copy.verdicts[row.verdicts[index]]}:</span>
+                            </span>
+                            <span>
+                              <span
+                                className={`block text-[0.8125rem] font-semibold sm:hidden ${leyway ? "text-white" : "text-[var(--bo-fg)]"}`}
+                              >
+                                {copy.options[index]}
+                              </span>
+                              {cell}
+                            </span>
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </Surface>
     </figure>
