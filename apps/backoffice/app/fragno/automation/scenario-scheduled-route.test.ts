@@ -521,6 +521,13 @@ describe("scheduled automation route scenario", () => {
             id: "daily-digest",
             nextOccurrenceAt: null,
           }),
+          then.assert("creating the route was reported once", async (ctx) => {
+            expect(
+              ctx.telemetry
+                .filter((signal) => signal.kind === "route-created")
+                .map(({ steward, trigger }) => ({ steward, trigger })),
+            ).toEqual([{ steward: "members", trigger: "schedule" }]);
+          }),
           then.hooks.noPending({ orgId: "org-1", objects: ["automations"] }),
           then.hooks.noFailed({ orgId: "org-1", objects: ["automations"] }),
         ],

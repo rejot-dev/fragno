@@ -578,6 +578,15 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     return route ? { enabled: route.enabled, action: route.action, steward: route.steward } : null;
   }
 
+  async reportIntegrationSetUp(
+    input: Parameters<AutomationsCommands["reportIntegrationSetUp"]>[0],
+  ): Promise<void> {
+    const scope = this.#requireScope();
+    await this.#ensureConfigured({ scope });
+    const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
+    await runtime.reportIntegrationSetUp(input);
+  }
+
   async getRouteProvenance(input: {
     id: string;
   }): ReturnType<AutomationsCommands["getRouteProvenance"]> {

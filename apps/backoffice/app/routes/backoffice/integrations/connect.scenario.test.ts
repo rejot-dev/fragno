@@ -360,6 +360,16 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           assert(requestId);
           ctx.vars.gmailTarget = target.connectionId;
           ctx.vars.gmailRequest = requestId;
+          // Setting Gmail up is reported as Ada's, though it is not usable until she consents.
+          expect(
+            ctx.telemetry
+              .filter((signal) => signal.kind === "integration-set-up")
+              .map(({ service, status, attribution }) => ({ service, status, attribution })),
+          ).toContainEqual({
+            service: "connector",
+            status: "needs-authorization",
+            attribution: { kind: "person", userId: ctx.vars.userId },
+          });
         },
       ),
       then.assert("the provider's return opens Gmail again in the catalog", async (ctx) => {

@@ -111,12 +111,29 @@ depend on their browser or their consent. Step 4 has no event of its own: a funn
 person at the first `agent_prompt_admitted` after they finished onboarding, which is their first
 message.
 
+Two steps follow the first message, and are not in the saved funnel yet:
+
+| Step | What happened                       | Event                      | Sent by | Filter                       |
+| ---- | ----------------------------------- | -------------------------- | ------- | ---------------------------- |
+| 5    | They set up their first integration | `integration_set_up`       | Server  | none                         |
+| 6    | They set up their first workflow    | `automation_route_created` | Server  | `route_steward` is `members` |
+
+Step 6's filter leaves out the routes a Marketplace installation brings, which nobody wrote.
+
 To see which question people stop at, compare `onboarding_question_shown` with
 `onboarding_question_answered`, both broken down by `question`. Which questions someone is asked
 depends on their answers: only an agency is asked for clients.
 
 ### Limits
 
+- **Setting up is not connecting.** Step 5 counts the setup a person, or an agent acting for them,
+  asked for, including one still waiting on their consent at the provider. Compare it with
+  `integration_connected` to see how many setups end in a working connection.
+- **Three integrations have pages of their own.** GitHub, Telegram and Resend can be configured on
+  their own pages, which are not counted in step 5; the same integrations set up through Connect or
+  by an agent are.
+- **The steps are in order.** Someone who sets up a workflow before an integration does not reach
+  step 6.
 - **It starts after sign-up.** `sign_up_completed` is counted without a person, so the funnel cannot
   begin there. Someone who makes an account and never opens onboarding is missing from step 1;
   compare the two counts to see them.

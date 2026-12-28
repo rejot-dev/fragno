@@ -1,4 +1,8 @@
-import type { AutomationRouteDefinition } from "@leyway/api/v0/automation";
+import type {
+  AutomationActors,
+  AutomationRouteDefinition,
+  AutomationRouteSteward,
+} from "@leyway/api/v0/automation";
 import type { AutomationEvent } from "@leyway/api/v0/events";
 
 import type { HookFn, TypedUnitOfWork } from "@fragno-dev/db";
@@ -52,6 +56,13 @@ export type EventStateEntry = {
   keyPath: string;
 };
 
+/** A route as it was created, for whoever reports that it was. */
+export type AutomationRouteCreation = {
+  actors: AutomationActors;
+  steward: AutomationRouteSteward["kind"];
+  trigger: AutomationRouteDefinition["trigger"]["kind"];
+};
+
 /**
  * Shared by storage runtimes that emit fragment hooks. Keeping the complete hook contract here
  * prevents unrelated feature runtimes from importing one another when a new hook is added.
@@ -64,6 +75,7 @@ export type AutomationInternalHooks = {
   internalExpireEvents: HookFn<EventExpiryPass>;
   internalExpireRunSteps: HookFn<RunStepExpiryPass>;
   internalKeepEventState: HookFn<EventStateEntry>;
+  internalReportRouteCreated: HookFn<AutomationRouteCreation>;
   internalPublishProjectWiring: HookFn<Record<string, never>>;
   internalAskProjectWiring: HookFn<{ projectId: string }>;
 };

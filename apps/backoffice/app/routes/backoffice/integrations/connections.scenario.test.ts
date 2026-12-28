@@ -103,6 +103,18 @@ test("the integrations section shows each connection's reported state and source
           assertToolCalls: ["events.fire"],
         }),
         runner.drain(),
+        then.assert(
+          "each connection is reported once, when it first becomes usable",
+          async (ctx) => {
+            // The API reported ready a second time, and Workers AI is nobody's to set up.
+            expect(
+              ctx.telemetry
+                .filter((signal) => signal.kind === "integration-connected")
+                .map(({ service, connectionKind }) => `${connectionKind}:${service}`)
+                .toSorted(),
+            ).toEqual(["api:api", "api:api", "native:telegram", "webhook:webhook"]);
+          },
+        ),
         then.assert("the overview lists each connection's latest state and label", async (ctx) => {
           const replica = ctx.lofi.automations.forOrg(orgId);
           await replica.drain();

@@ -16,6 +16,12 @@ import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 
 export const INTEGRATIONS_EVENT_SOURCE = "integrations";
 
+/** Starts the ID of an event a backfill records: a state that was already so, not a change. */
+export const INTEGRATION_BACKFILL_EVENT_PREFIX = "integrations-backfill:";
+
+/** Workers AI's connection, which every scope has without anyone connecting it. */
+export const WORKERS_AI_CONNECTION_ID = "backoffice#workers-ai";
+
 /** An existing connection is ready or unavailable; only removal reports disconnected. */
 export type IntegrationConnectionState = "ready" | "unavailable";
 

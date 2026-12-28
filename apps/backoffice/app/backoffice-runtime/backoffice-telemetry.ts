@@ -6,6 +6,7 @@ import type {
   StuckHookProcessingInfo,
 } from "@fragno-dev/db/hooks";
 import type { WorkflowTerminalHookPayload } from "@fragno-dev/workflows/workflow";
+import type { AutomationActors } from "@leyway/api/v0/automation";
 import {
   backofficeScopeOrganization,
   backofficeScopePathSegment,
@@ -14,11 +15,13 @@ import {
 
 import type { HookContext } from "@fragno-dev/db";
 
+import type { AutomationRouteCreation } from "@/fragno/automation/internal-hooks";
 import type { ExhaustedUsageLimit } from "@/fragno/billing/usage-limits";
 import type {
   CodemodeRunFinishedHookPayload,
   CodemodeRunOrigin,
 } from "@/fragno/codemode/codemode-fragment";
+import type { IntegrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
 import type { BackofficeAttribution, BackofficeAttributor } from "./backoffice-attribution";
 import type { BackofficeObjectScope } from "./object-registry";
@@ -92,6 +95,13 @@ export function backofficeScopeSpanAttributes(fields: BackofficeScopeFields) {
   };
 }
 
+/** A connection as someone set it up, for the scope's Automations object to report. */
+export type IntegrationSetUp = {
+  connectionId: string;
+  actors: AutomationActors;
+  status: "needs-authorization" | "pending" | "ready";
+};
+
 /** An operational fact a host reports for monitoring, alongside its traces and logs. */
 export type BackofficeHostSignal =
   | {
@@ -157,6 +167,34 @@ export type BackofficeHostSignal =
         referringDomain: string | null;
         utmSource: string | null;
       } | null;
+    }
+  | {
+      /** An automation route was created, by whoever `attribution` names. Seeded routes are not. */
+      kind: "route-created";
+      attribution: BackofficeAttribution;
+      /** Who keeps the route: a package's and an app's routes arrive with an installation. */
+      steward: AutomationRouteCreation["steward"];
+      trigger: AutomationRouteCreation["trigger"];
+    }
+  | {
+      /**
+       * A connection someone set up became usable in this scope for the first time. Connecting it
+       * again after a disconnection is not reported.
+       */
+      kind: "integration-connected";
+      service: string;
+      connectionKind: IntegrationConnectionKind | null;
+    }
+  | {
+      /**
+       * Someone, or an agent acting for them, set a connection up. `status` is how far that got it:
+       * a connection that still needs authorizing is not usable yet.
+       */
+      kind: "integration-set-up";
+      attribution: BackofficeAttribution;
+      service: string;
+      connectionKind: IntegrationConnectionKind | null;
+      status: IntegrationSetUp["status"];
     }
   | {
       /** A person finished onboarding, which opens Backoffice to them. Reported once. */

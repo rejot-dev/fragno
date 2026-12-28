@@ -32,6 +32,7 @@ import {
 import {
   reportFinishedWorkflows,
   type BackofficeHostTelemetry,
+  type IntegrationSetUp,
 } from "@/backoffice-runtime/backoffice-telemetry";
 import {
   backofficeExecutionScopeRestriction,
@@ -68,6 +69,7 @@ import { defineOnboardingWorkflow } from "@/fragno/onboarding/onboarding-workflo
 import { piAgentActor } from "@/fragno/pi/agent/pi-agent-actor";
 import type { PiAgentAddress } from "@/fragno/pi/agent/pi-agent-contract";
 import { createPiManagerRuntime } from "@/fragno/pi/manager/pi-manager-runtime";
+import { integrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
 import { isMarketplaceInstallationWorkflowInstanceId } from "./marketplace-package-install-identity";
 import { defineMarketplacePackageInstallWorkflow } from "./marketplace-package-install-workflow.server";
@@ -105,6 +107,8 @@ export type AutomationsRuntime = {
   workflowsFragment: ReturnType<typeof createWorkflowsFragment<BackofficeExecutionContext>>;
   automationFragment: AutomationFragmentWithExecutionContext;
   dispatcher: DurableHooksDispatcherDurableObjectHandler | null;
+  /** Reports a connection someone set up in this scope, under whoever its actors name. */
+  reportIntegrationSetUp(setUp: IntegrationSetUp): Promise<void>;
 };
 
 /** Replaces caller-provided security context with the trusted route execution context. */
@@ -165,6 +169,20 @@ const withTrustedWorkflowContext = ({
     },
   };
 };
+
+/**
+ * What analytics may know of a connection. An address is `namespace#name`: Backoffice's own
+ * namespace names the service, such as Telegram; elsewhere the name is the person's own, so the
+ * namespace is reported in its place.
+ */
+function reportedIntegrationConnection(connectionId: string) {
+  const separator = connectionId.indexOf("#");
+  const namespace = connectionId.slice(0, separator);
+  return {
+    service: namespace === "backoffice" ? connectionId.slice(separator + 1) : namespace,
+    connectionKind: integrationConnectionKind(connectionId),
+  };
+}
 
 /** Codemode workflows share one workflow; each instance runs the program it was created with. */
 
@@ -761,6 +779,20 @@ export const createAutomationsRuntime = (
       runtime: config.runtime,
       readAutomationSource: config.readAutomationSource,
       ownerScope: config.ownerScope,
+      onRouteCreated: async ({ actors, steward, trigger }) => {
+        config.telemetry.record({
+          kind: "route-created",
+          attribution: await attribute(actors),
+          steward,
+          trigger,
+        });
+      },
+      onIntegrationConnected: async (connectionId) => {
+        config.telemetry.record({
+          kind: "integration-connected",
+          ...reportedIntegrationConnection(connectionId),
+        });
+      },
     },
     {
       databaseAdapter,
@@ -979,6 +1011,14 @@ export const createAutomationsRuntime = (
     workflowsFragment,
     automationFragment,
     dispatcher: null,
+    async reportIntegrationSetUp({ connectionId, actors, status }) {
+      config.telemetry.record({
+        kind: "integration-set-up",
+        attribution: await attribute(actors),
+        ...reportedIntegrationConnection(connectionId),
+        status,
+      });
+    },
   } satisfies AutomationsRuntime;
 };
 
