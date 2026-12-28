@@ -4,9 +4,9 @@ matters with it. Using it at work as well is a no-brainer: who doesn't want to b
 their job?
 
 At the same time, many concerns linger. Where does company data end up? Who pays for it? Who knows
-what AI can reach? None of them is a reason to keep AI out: people want these tools for their work.
-The question for an organization is no longer _whether_ to adopt AI, but _how_, and above all, _who
-should provide it_.
+what AI can reach? In practice, none of them is a reason for people themselves to keep AI out: they
+want these tools for their work. The question for an organization is no longer _whether_ to adopt
+AI, but _how_, and above all, _who should provide it_.
 
 ## The AI push is real
 
@@ -32,7 +32,7 @@ People learn these tools in their personal lives and carry them into their jobs.
 
 We predict that the adoption of AI at work is still ramping up. Use at work has dipped recently, but
 use outside work keeps rising, and what people learn at home they bring to their jobs. Eventually,
-every company will want this.
+this will be something every company wants to use in one way or another.
 
 ## Bring your own AI means bring your own providers
 
@@ -87,7 +87,11 @@ part of the problem above: one provider, an agreement, no training on your data.
 But the focus of OpenAI and Anthropic is mostly on individual use. A chat assistant for every
 employee therefore leaves three problems unsolved.
 
-### 1. They earn more when you use more
+```figure
+three-problems
+```
+
+### 1. No incentive to optimize
 
 The model providers sell model usage. Whatever the plan is called, more use means a bigger plan,
 more seats or more credits. That is a fair business, but it means your provider has no reason to

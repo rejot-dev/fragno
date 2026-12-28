@@ -23,6 +23,7 @@ import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router";
 
+import { BlogArticleMark } from "../blog/blog-article-mark";
 import { BLOG_POSTS } from "../blog/blog-posts";
 import type { Route } from "./+types/index";
 import { HeroPeel } from "./hero-peel";
@@ -312,27 +313,7 @@ export default function LandingPage({ loaderData }: Route.ComponentProps) {
                         to={localized(`/blog/${loaderData.latestPost.slug}`)}
                         className="inline-flex h-space-300 max-w-full min-w-0 items-center gap-space-050 rounded-full border border-white/25 bg-white/20 pr-space-150 pl-space-100 text-xs font-medium text-white no-underline backdrop-blur-sm transition-colors duration-150 outline-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                       >
-                        {/* A white disc with an article's lines cut out of it, drawn like Y Combinator's
-                            disc with its Y, so the two pills match. */}
-                        <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0">
-                          <mask id="landing-post-cutout">
-                            <rect width="14" height="14" fill="#ffffff" />
-                            <path
-                              d="M4.25 4.75h5.5M4.25 7h5.5M4.25 9.25h3.25"
-                              fill="none"
-                              stroke="#000000"
-                              strokeWidth="1.25"
-                              strokeLinecap="round"
-                            />
-                          </mask>
-                          <circle
-                            cx="7"
-                            cy="7"
-                            r="7"
-                            fill="#ffffff"
-                            mask="url(#landing-post-cutout)"
-                          />
-                        </svg>
+                        <BlogArticleMark className="size-3.5 shrink-0" />
                         <span className="shrink-0 text-white/70">{copy.latestPost}</span>
                         <span className="ml-space-050 truncate">{loaderData.latestPost.title}</span>
                         <span aria-hidden="true" className="ml-space-050 shrink-0">
