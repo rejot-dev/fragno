@@ -137,18 +137,20 @@
   margin-bottom: 0;
 }
 
-.site-document thead {
+/* These reach only the tables written in markdown, which Streamdown marks, so a figure may lay
+   out a table of its own. */
+.site-document [data-streamdown="table-header"] {
   background: none;
 }
 
-.site-document table {
+.site-document [data-streamdown="table"] {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.85rem;
   line-height: 1.55;
 }
 
-.site-document :where(th, td) {
+.site-document [data-streamdown="table"] :where(th, td) {
   /* Narrow tables fit a phone; wide ones overflow and scroll sideways. */
   min-width: 9rem;
   padding: var(--spacing-space-150) var(--spacing-space-300) var(--spacing-space-150) 0;
@@ -158,7 +160,7 @@
   vertical-align: top;
 }
 
-.site-document th {
+.site-document [data-streamdown="table"] th {
   font-weight: 600;
   border-bottom-color: var(--bo-border-strong);
 }
