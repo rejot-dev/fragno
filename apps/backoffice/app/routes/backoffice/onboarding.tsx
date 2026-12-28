@@ -433,7 +433,7 @@ function AnalyticsConsentCheckbox() {
           </>
         }
       >
-        Help improve Leyway with analytics and session recordings
+        Help improve Leyway with session recordings
       </Checkbox>
     </div>
   );

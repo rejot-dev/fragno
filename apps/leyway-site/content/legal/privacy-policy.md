@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated: 24 December 2026**
+**Last updated: 28 December 2026**
 
 This policy explains how Leyway handles personal data when you visit our website, create an account,
 use the Leyway platform, or do business with us.
@@ -14,7 +14,7 @@ people and organizations.
 - **Your content is yours:** we process what you put into Leyway to provide the service to you. We
   do not use it to train or fine-tune AI models, and we do not sell it (sections 1 and 4).
 - **What we collect about you:** account details, usage records, technical data and operational
-  telemetry, and analytics if you consent (section 2).
+  telemetry, analytics of how you use Leyway, and session recordings if you consent (section 2).
 - **Who we share it with:** the service providers that run Leyway, such as hosting, AI model,
   transcription and email providers, and services you choose to connect (section 5).
 - **Where it goes:** your workspace's content is stored in the region you choose. Your account
@@ -59,16 +59,16 @@ them first. We will help them answer your request.
 
 ### 2.1 Data we collect as controller
 
-| Category                  | Examples                                                                                                                                                                                                                                                                                                                            | Source                                      |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Account data              | Name, email address, password (stored hashed), identifier and email from a sign-in provider you use, such as GitHub, organization memberships and roles, chosen storage region, whether you allow analytics and when you chose                                                                                                      | You, or the administrator who invites you   |
-| Usage records             | Usage of AI models, computers and other metered features, usage limits, attribution of usage to a person or organization                                                                                                                                                                                                            | Generated when you use Leyway               |
-| Product analytics         | Pages and features used, clicks and actions in the app, browser errors, user ID, email, name and role, approximate location derived from IP address, and session recordings of how pages look and how you move through them, with all text, everything you type and images hidden (only with your consent, see section 9)           | Your browser                                |
-| Website analytics         | Pages visited and links and buttons clicked on our website, how you arrived, device and browser type, approximate location derived from IP address, and, only with your consent, a random identifier stored in a cookie and session recordings of how you move through our pages, with everything you type hidden (see section 9)   | Your browser                                |
-| Operational telemetry     | Errors, performance and usage events from our servers: user, organization and workspace IDs, the request and page route, workflow and file names, AI usage and cost, and error messages. AI usage events do not include conversation messages or model responses. Error reports can incidentally contain fragments of Customer Data | Our servers                                 |
-| Device and technical data | IP address, browser type, operating system, request time and path, error and performance traces                                                                                                                                                                                                                                     | Generated automatically when you use Leyway |
-| Communications            | Support requests, feedback, emails with us                                                                                                                                                                                                                                                                                          | You                                         |
-| Business contact data     | Name, work email, company, role, notes from conversations                                                                                                                                                                                                                                                                           | You, events, public professional sources    |
+| Category                  | Examples                                                                                                                                                                                                                                                                                                                                                            | Source                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Account data              | Name, email address, password (stored hashed), identifier and email from a sign-in provider you use, such as GitHub, organization memberships and roles, chosen storage region, whether you allow analytics and when you chose                                                                                                                                      | You, or the administrator who invites you   |
+| Usage records             | Usage of AI models, computers and other metered features, usage limits, attribution of usage to a person or organization                                                                                                                                                                                                                                            | Generated when you use Leyway               |
+| Product analytics         | Pages and features used, clicks and actions in the app, browser errors, user ID, email, name and role, and approximate location derived from IP address. Only with your consent (see section 9): session recordings of how pages look and how you move through them, with all text, everything you type and images hidden, and an identifier stored in your browser | Your browser                                |
+| Website analytics         | Pages visited and links and buttons clicked on our website, how you arrived, device and browser type, approximate location derived from IP address, and, only with your consent, a random identifier stored in a cookie and session recordings of how you move through our pages, with everything you type hidden (see section 9)                                   | Your browser                                |
+| Operational telemetry     | Errors, performance and usage events from our servers: user, organization and workspace IDs, the request and page route, workflow and file names, AI usage and cost, and error messages. AI usage events do not include conversation messages or model responses. Error reports can incidentally contain fragments of Customer Data                                 | Our servers                                 |
+| Device and technical data | IP address, browser type, operating system, request time and path, error and performance traces                                                                                                                                                                                                                                                                     | Generated automatically when you use Leyway |
+| Communications            | Support requests, feedback, emails with us                                                                                                                                                                                                                                                                                                                          | You                                         |
+| Business contact data     | Name, work email, company, role, notes from conversations                                                                                                                                                                                                                                                                                                           | You, events, public professional sources    |
 
 We do not intend to collect special categories of personal data (such as health data or political
 opinions) as controller.
@@ -106,7 +106,8 @@ purposes and legal basis.
 | Security, abuse and fraud prevention, debugging, keeping the service running  | Technical, operational telemetry, usage | Legitimate interest in a secure and reliable service (6(1)(f))                                                                                                |
 | Understand how features are used and what they cost to run                    | Operational telemetry                   | Legitimate interest in running and improving a sustainable service (6(1)(f))                                                                                  |
 | Support and service messages (such as verification and password reset emails) | Account, communications                 | Performance of a contract (6(1)(b))                                                                                                                           |
-| Product analytics to understand and improve Leyway                            | Product analytics                       | Consent (6(1)(a))                                                                                                                                             |
+| Product analytics to understand and improve Leyway                            | Product analytics                       | Legitimate interest in understanding how Leyway is used and improving it (6(1)(f))                                                                            |
+| Record sessions in the app and recognize your browser between visits          | Product analytics                       | Consent (6(1)(a))                                                                                                                                             |
 | Understand how people find and use our website, with cookies                  | Website analytics                       | Consent (6(1)(a))                                                                                                                                             |
 | Count visits to our website without cookies                                   | Website analytics                       | Legitimate interest in knowing how people find and use our website (6(1)(f))                                                                                  |
 | Invoicing and accounting                                                      | Usage records, account                  | Legal obligation (6(1)(c))                                                                                                                                    |
@@ -119,7 +120,8 @@ object at any time (section 8).
 **Do you have to give us your data?** You need to give us your name, email address and a password
 (or use a sign-in provider such as GitHub) to create an account. Without them we cannot provide
 Leyway to you. Usage records, technical data and operational telemetry are generated when you use
-the service and are needed to run it securely. Product analytics is optional.
+the service and are needed to run it securely. Product analytics is collected when you use the app;
+you can object to it (section 8). Session recordings are optional.
 
 We do not make decisions about you based solely on automated processing that have legal or similarly
 significant effects. Agents in Leyway act on instructions from our customers, not on decisions made
@@ -228,7 +230,8 @@ Under the GDPR, you have the right to:
 - **Object** to processing based on legitimate interest, and to direct marketing at any time (see
   below).
 - **Withdraw consent** at any time, without affecting processing before the withdrawal. You can
-  change your analytics choice through the cookie settings link in the app footer.
+  change your choice about session recordings in the app under Settings, Privacy, and your choice
+  about website analytics cookies through the cookie settings link in the site footer.
 
 > **Your right to object.** Where we process your data based on legitimate interest, you can object
 > at any time for reasons relating to your situation. We will then stop, unless we have compelling
@@ -270,16 +273,22 @@ We use **strictly necessary** cookies and browser storage to run Leyway: to keep
 protect your session, and remember choices such as your selected workspace and interface
 preferences. These do not need consent.
 
-We use **analytics** (PostHog, hosted in the EU) in your browser only if you consent: we ask when
-you set up your account, with a box that is ticked unless you untick it, and you can choose at any
-time in the app under Settings, Privacy. We save your choice to your account, with when you made it,
-so it applies wherever you sign in. Analytics records how Leyway is used, including your user ID,
-email, name and role once you are signed in, and **session recordings**: how pages look and how you
-move through them. In recordings all text on the page and everything you type is replaced by
-asterisks, and images, video and files are left out. Console output and network requests are not
-recorded, and query strings are removed from page addresses before anything is sent. Unless you
-consent, PostHog is not loaded in the app at all. Withdrawing consent in Settings, Privacy stops
-recording and clears PostHog's identifier from your browser.
+In the app we use **analytics** (PostHog, hosted in the EU) for everyone who uses Leyway, on the
+basis of our legitimate interest in understanding how Leyway is used and improving it. It records
+which pages and features you use, the actions you take, and errors in your browser, with your user
+ID, email, name and role once you are signed in. Our servers record the same kinds of events for the
+work you do and the automations you set up. Text on the page is masked, and query strings are
+removed from page addresses before anything is sent. Without your consent PostHog keeps its
+identifier in memory only: it stores nothing on your device.
+
+**Session recordings** in the app need your consent: we ask when you set up your account, with a box
+that is ticked unless you untick it, and you can choose at any time in the app under Settings,
+Privacy. We save your choice to your account, with when you made it, so it applies wherever you sign
+in. A recording shows how pages look and how you move through them. All text on the page and
+everything you type is replaced by asterisks, and images, video and files are left out. Console
+output and network requests are not recorded. With your consent PostHog also stores its identifier
+in your browser, to recognize it on later visits. Withdrawing consent in Settings, Privacy stops
+recording and clears that identifier from your browser; analytics events are still sent.
 
 On our website we count visits with **PostHog** (hosted in the EU) **without cookies**: it records
 the pages you visit, the links and buttons you click, how you arrived, your device and browser, and
