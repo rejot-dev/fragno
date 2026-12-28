@@ -6,6 +6,7 @@ import type {
 
 import type { WorkflowWaitRecord } from "@/fragno/automation/workflow-waits";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import type { PiAgentTurnRecord } from "@/fragno/pi/agent/pi-agent-records";
 import type {
   IntegrationConnectionRecord,
   IntegrationConnectionStateChange,
@@ -55,13 +56,21 @@ function runDayStarts(now: number): number[] {
 }
 
 /**
- * The starts of today's local hours, from midnight on, hours still to come included. On a
- * daylight saving day an hour the clock skips or repeats starts where its neighbour does.
+ * The starts of today's hours, from local midnight to the next, hours still to come included.
+ * Counted in elapsed hours rather than clock hours, so a daylight saving day has 23 or 25: the hour
+ * the clock skips gets no bar, and the hour it repeats gets two.
  */
 function runHourStarts(now: number): number[] {
   const today = new Date(now);
-  return Array.from({ length: 24 }, (_, hour) =>
-    new Date(today.getFullYear(), today.getMonth(), today.getDate(), hour).getTime(),
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const nextMidnight = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + 1,
+  ).getTime();
+  return Array.from(
+    { length: Math.round((nextMidnight - midnight) / HOUR_MS) },
+    (_, hour) => midnight + hour * HOUR_MS,
   );
 }
 
@@ -276,7 +285,7 @@ export function projectBackofficeDashboard({
   connectionChanges: readonly IntegrationConnectionStateChange[];
   routes: readonly AutomationRouteDefinition[];
   /** The turns agents ended since `agentInteractionsSince`, the assistant's and every other's. */
-  interactionTurns: readonly { agentName: string; endedAt: Date }[];
+  interactionTurns: readonly Pick<PiAgentTurnRecord, "agentName" | "outcome" | "endedAt">[];
 }): BackofficeDashboard {
   const bucketStarts = dashboardBucketStarts(now);
   const windowStart = bucketStarts[0] ?? now;
@@ -372,9 +381,12 @@ export function projectBackofficeDashboard({
         .filter((connection) => connection.state === "unavailable")
         .map((connection): DashboardAttention => ({ kind: "connection-unavailable", connection })),
     ],
-    // People write only to the assistant, so its turns are the interactions; other agents' turns
-    // answer workflows and agents.
-    interactions: countInteractions(now, interactionTurns.filter(isPiAssistant)),
+    // People write only to the assistant, so its answered turns are the interactions; other agents'
+    // turns answer workflows and agents, and a cut-off or failed turn answered nobody.
+    interactions: countInteractions(
+      now,
+      interactionTurns.filter((turn) => isPiAssistant(turn) && turn.outcome === "answered"),
+    ),
     integrations: {
       total: connections.length,
       ready: connections.filter((connection) => connection.state === "ready").length,

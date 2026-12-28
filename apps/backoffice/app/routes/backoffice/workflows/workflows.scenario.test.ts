@@ -167,7 +167,7 @@ async function readWorkflows(ctx: BackofficeScenarioContext, limit: number) {
     }),
   ]);
   return {
-    workflows: projectWorkflowList(list).map(
+    workflows: projectWorkflowList(list, []).map(
       ({ name, startedBy, runCount, erroredCount, latestRun }) =>
         `${name} (${startedBy.join(", ")}): ${runCount} runs, ${erroredCount} failed, latest ${latestRun?.status ?? "none"}`,
     ),

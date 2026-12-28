@@ -78,6 +78,28 @@ export function OutcomeBarChart({
           />
         ))}
       </div>
+      {/* The bars' counts show on hover alone, so screen readers get them as a table. */}
+      <table className="sr-only">
+        <caption>{ariaLabel}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">Succeeded</th>
+            <th scope="col">Failed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {buckets
+            .filter((bucket) => bucket.time !== "future")
+            .map((bucket) => (
+              <tr key={bucket.id}>
+                <th scope="row">{bucket.label}</th>
+                <td>{COUNT.format(bucket.succeeded)}</td>
+                <td>{COUNT.format(bucket.failed)}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
       <div
         aria-hidden="true"
         className="mt-space-150 flex gap-space-050 font-mono text-[10px] leading-none text-[var(--bo-chrome-muted-2)] tabular-nums"

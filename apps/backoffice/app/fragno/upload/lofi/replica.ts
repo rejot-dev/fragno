@@ -13,7 +13,7 @@ import { backofficeContextScopeRoutePath } from "@/backoffice-runtime/scope-code
 import { getWorkerReplica } from "@/fragno/lofi/browser-replica";
 import { useLofiView } from "@/fragno/lofi/use-lofi-view";
 
-import type { UploadFileRecord } from "../file-record";
+import type { ReadyUploadFile } from "../file-record";
 import type { uploadReads } from "./replica-host";
 import { UPLOAD_READ_VIEWS, UPLOAD_REPLICA_SCHEMAS } from "./replica-schemas";
 
@@ -53,6 +53,6 @@ export function readyUploadFilesView(replica: LofiSqliteClient) {
 /** The ready files, as the replica changes. */
 export function useReadyUploadFiles(
   replica: LofiSqliteClient,
-): LofiSqliteViewResult<UploadFileRecord[]> {
+): LofiSqliteViewResult<ReadyUploadFile[]> {
   return useLofiView(useMemo(() => readyUploadFilesView(replica), [replica]));
 }

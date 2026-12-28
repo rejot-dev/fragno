@@ -17,3 +17,6 @@ export type UploadFileRecord = {
   updatedAt?: string | Date;
   deletedAt?: string | Date | null;
 };
+
+/** A file the Upload replica holds as ready, whose row always records when it was created. */
+export type ReadyUploadFile = UploadFileRecord & { createdAt: Date };

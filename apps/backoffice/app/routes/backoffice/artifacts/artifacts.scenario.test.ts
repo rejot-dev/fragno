@@ -5,6 +5,7 @@ import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 import { runtimeSiteHosts } from "@/artifacts/sites/site-hosts.server";
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
+import { readAutomationReplica } from "@/fragno/automation/lofi/testing";
 import {
   defineBackofficeScenario,
   runBackofficeScenario,
@@ -21,6 +22,7 @@ import {
 } from "@/layouts/backoffice-layout.test-support";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
+import { projectWorkflowList, savedWorkflowScripts } from "../workflows/workflow-health";
 import { action } from "./site-servings";
 import { workspaceArtifacts } from "./workspace-artifacts";
 
@@ -52,6 +54,21 @@ async function listArtifacts(ctx: Ctx) {
   const upload = ctx.lofi.upload.forScope(await ownScope(ctx));
   await upload.drain();
   return workspaceArtifacts(await readScenarioReplicaView(readyUploadFilesView(upload.replica)));
+}
+
+/** What Workflows lists: the workflows that ran or a route starts, and those saved as files. */
+async function listWorkflows(ctx: Ctx) {
+  const scope = await ownScope(ctx);
+  const automations = ctx.lofi.automations.forScope(scope);
+  const upload = ctx.lofi.upload.forScope(scope);
+  await Promise.all([automations.drain(), upload.drain()]);
+  const [list, files] = await Promise.all([
+    readAutomationReplica(automations.replica, "workflowList", undefined),
+    readScenarioReplicaView(readyUploadFilesView(upload.replica)),
+  ]);
+  return projectWorkflowList(list, savedWorkflowScripts(files)).map(
+    ({ name, starts, runCount }) => `${name} (${starts}): ${runCount} runs`,
+  );
 }
 
 /** Asks what the sites serve, as the page does once it listed them. */
@@ -130,6 +147,12 @@ test("Artifacts lists the workspace's pages and sites as they are served", async
             assert.equal((built.result as { status: string }).status, "built");
           }
         }),
+        then.assert(
+          "the saved workflow, no artifact, lists on Workflows before its first run",
+          async (ctx) => {
+            assert.deepEqual(await listWorkflows(ctx), ["file-invoices (request): 0 runs"]);
+          },
+        ),
         then.assert(
           "the browser's replica lists them, and the server says what sites serve",
           async (ctx) => {

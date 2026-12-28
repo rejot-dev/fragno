@@ -2,12 +2,15 @@ import {
   createContext,
   use,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
   type Ref,
 } from "react";
+
+import { prefersReducedMotion } from "../controls/appearance-preferences";
 
 /** A catalog card's focus ring, for the link the card is or holds. */
 export const CATALOG_CARD_FOCUS =
@@ -67,12 +70,13 @@ export function CardCatalogGroup({
   children: ReactNode;
 }) {
   const stuck = use(StuckGroupContext) === id;
-  const elementId = `card-catalog-group-${id}`;
+  // Generated rather than built from the group's id, which may hold spaces, as "Built in" does, and
+  // `aria-labelledby` reads a space as a list of ids.
+  const headingId = useId();
   return (
     <section
-      id={elementId}
       data-group-id={id}
-      aria-labelledby={`${elementId}-heading`}
+      aria-labelledby={headingId}
       // Midway between its last cards and the next group's heading, whose own top padding adds to
       // the margin.
       className={
@@ -80,7 +84,7 @@ export function CardCatalogGroup({
       }
     >
       <h3
-        id={`${elementId}-heading`}
+        id={headingId}
         // Cards scrolling under the stuck heading fade out beneath it rather than being cut off at
         // its edge. A heading with nothing under it has no fade, which would only wash out the top
         // of its own cards.
@@ -148,7 +152,7 @@ function CardCatalogGrid({ children }: { children: ReactNode }) {
         return;
       }
       columnsRef.current = columns;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (prefersReducedMotion()) {
         return;
       }
       for (const [card, place] of places) {

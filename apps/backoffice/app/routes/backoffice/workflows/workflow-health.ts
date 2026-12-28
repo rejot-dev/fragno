@@ -1,9 +1,11 @@
 import type { WorkflowInstanceStatus } from "@fragno-dev/workflows/workflow";
+import { workspacePath } from "@leyway/api/v0/shared/file-system";
 import type {
   WorkflowHealthRun,
   WorkflowHealthRunStep,
 } from "@leyway/design-system/workflow-runs/workflow-health";
 
+import { artifactKind } from "@/artifacts/kinds";
 import { AUTOMATION_SCHEDULE_SOURCE } from "@/fragno/automation/route-triggers";
 
 import { describeScheduleCadence } from "../dashboard/overview";
@@ -25,14 +27,21 @@ export type WorkflowListEntry = {
   latestRun: { status: WorkflowInstanceStatus; at: Date } | null;
 };
 
+/** The workflow scripts among a workspace's files, by their workspace path. */
+export function savedWorkflowScripts(files: readonly { fileKey: string }[]): string[] {
+  return files
+    .map((file) => workspacePath(file.fileKey))
+    .filter((path) => artifactKind(path) === "workflow");
+}
+
 /**
- * The scope's saved workflows by name: every script that ran, and every script a route starts,
- * which may not have run yet.
+ * The scope's saved workflows by name: every script that ran, every script a route starts, and
+ * every script saved in the workspace, which may not have run yet.
  */
-export function projectWorkflowList({
-  scripts,
-  routes,
-}: ReturnType<typeof readWorkflowList>): WorkflowListEntry[] {
+export function projectWorkflowList(
+  { scripts, routes }: ReturnType<typeof readWorkflowList>,
+  savedScripts: readonly string[],
+): WorkflowListEntry[] {
   const startedBy = new Map<string, string[]>();
   const scheduled = new Set<string>();
   for (const route of routes) {
@@ -65,12 +74,12 @@ export function projectWorkflowList({
       },
     ]),
   );
-  for (const [scriptPath, words] of startedBy) {
+  for (const scriptPath of [...startedBy.keys(), ...savedScripts]) {
     if (!entries.has(scriptPath)) {
       entries.set(scriptPath, {
         scriptPath,
         name: scriptName(scriptPath),
-        startedBy: words,
+        startedBy: startedBy.get(scriptPath) ?? [],
         starts: workflowStart(scriptPath, startedBy, scheduled),
         runCount: 0,
         erroredCount: 0,

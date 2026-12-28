@@ -5,12 +5,14 @@ import { Icon, type IconName } from "../icon";
 import { fieldDensityClassNames, type FieldDensity } from "./field-density";
 import { SELECTOR_MENU_UNFOLDING_SURFACE_CLASS_NAME } from "./selector-menu";
 
-type SelectOption<TValue> = {
-  label: string;
-  value: TValue;
-  /** Drawn before the label, in the list and on the closed select. */
-  icon?: IconName;
-};
+/** An option, plain or with an icon drawn before its label, in the list and on the closed select. */
+type SelectOption<TValue> =
+  | { label: string; value: TValue }
+  | { label: string; value: TValue; icon: IconName };
+
+function optionIcon(option: SelectOption<unknown>): IconName | null {
+  return "icon" in option ? option.icon : null;
+}
 
 const OPTION_ICON_CLASS_NAME = "size-4 shrink-0 text-[var(--bo-muted)]";
 
@@ -44,7 +46,7 @@ export function Select<TValue>({
 }) {
   const matchOption = (candidate: TValue | null | undefined) =>
     options.some((option) => Object.is(option.value, candidate)) ? candidate : null;
-  const hasIcons = options.some((option) => option.icon !== undefined);
+  const hasIcons = options.some((option) => optionIcon(option) !== null);
 
   return (
     <BaseSelect.Root
@@ -73,14 +75,11 @@ export function Select<TValue>({
           <BaseSelect.Value className="flex min-w-0 flex-1 items-center gap-space-100">
             {(selected: TValue | null) => {
               const option = options.find((candidate) => Object.is(candidate.value, selected));
+              const icon = option ? optionIcon(option) : null;
               return option ? (
                 <>
-                  {option.icon ? (
-                    <Icon
-                      name={option.icon}
-                      className={OPTION_ICON_CLASS_NAME}
-                      strokeWidth={1.75}
-                    />
+                  {icon ? (
+                    <Icon name={icon} className={OPTION_ICON_CLASS_NAME} strokeWidth={1.75} />
                   ) : null}
                   <span className="min-w-0 truncate">{option.label}</span>
                 </>
@@ -123,9 +122,7 @@ export function Select<TValue>({
                   density === "comfortable" ? "px-space-150" : "px-space-100",
                 )}
               >
-                {option.icon ? (
-                  <Icon name={option.icon} className={OPTION_ICON_CLASS_NAME} strokeWidth={1.75} />
-                ) : null}
+                <OptionIcon icon={optionIcon(option)} />
                 <BaseSelect.ItemText className="min-w-0 flex-1">{option.label}</BaseSelect.ItemText>
                 <BaseSelect.ItemIndicator>
                   <Icon name="check" className="size-4 text-[var(--bo-accent-text)]" />
@@ -137,4 +134,8 @@ export function Select<TValue>({
       </BaseSelect.Portal>
     </BaseSelect.Root>
   );
+}
+
+function OptionIcon({ icon }: { icon: IconName | null }) {
+  return icon ? <Icon name={icon} className={OPTION_ICON_CLASS_NAME} strokeWidth={1.75} /> : null;
 }

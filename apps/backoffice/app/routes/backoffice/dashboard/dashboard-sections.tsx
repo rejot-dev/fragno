@@ -48,13 +48,14 @@ export function DashboardSections({
   const { selectedScope } = loaderData;
 
   return (
-    <div className="flex flex-col gap-cards">
+    // Laid out by the page's own width, which the agent drawer narrows, rather than the window's.
+    <div className="@container flex flex-col gap-cards">
       <DashboardGreeting now={now} personName={personName} />
-      <div className="grid gap-cards xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-cards @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <RunOutcomesCard now={now} hours={dashboard.runHours} days={dashboard.runDays} />
-        {/* Beside the chart, which sizes its bars from its card, the cards share the row\'s height;
+        {/* Beside the chart, which sizes its bars from its card, the cards share the row's height;
             stacked below it, they keep their own. */}
-        <div className="flex flex-col gap-cards xl:*:flex-1">
+        <div className="flex flex-col gap-cards @4xl:*:flex-1">
           {loaderData.hasAgents ? (
             <TrendMetric
               icon="agents"

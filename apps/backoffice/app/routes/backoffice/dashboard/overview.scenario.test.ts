@@ -2198,11 +2198,12 @@ describe("dashboard", () => {
             },
           ),
           then.assert(
-            "interactions count the assistant's turns of the last seven days against the seven before",
+            "interactions count the assistant's answered turns of the last seven days against the seven before",
             async (ctx) => {
+              // The cut-off turn answered nobody.
               assert.equal(
                 (await readDashboard(ctx)).interactions,
-                "3 this week, 1 the week before",
+                "2 this week, 1 the week before",
               );
             },
           ),
