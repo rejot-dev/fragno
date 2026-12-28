@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Button } from "../controls/button";
 import { Field } from "../controls/field";
+import { SelectorMenu, SelectorMenuTrigger } from "../controls/selector-menu";
 import { TextArea } from "../controls/text-area";
 import { KeyValueList } from "../data/key-value-list";
 import { ListRow, ListRowIcon, RowList } from "../data/list-row";
@@ -18,7 +19,7 @@ import { DashboardGreeting } from "./dashboard-greeting";
 
 export default { title: "Pages/Dashboard", parameters: { frame: "page" } };
 
-// The personal dashboard as Backoffice composes it, on sample data: the app builds the same page
+// The dashboard as Backoffice composes it, personal or an organization's, on sample data: the app builds the same page
 // from its automation replica in `routes/backoffice/dashboard/dashboard-sections.tsx`.
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -45,14 +46,6 @@ function sampleDays(now: number): RunOutcomeBucket[] {
   });
 }
 
-function emptyDays(now: number): RunOutcomeBucket[] {
-  return sampleDays(now).map(({ start }) => ({ start, succeeded: 0, failed: 0 }));
-}
-
-function emptyHours(now: number): RunOutcomeBucket[] {
-  return sampleHours(now).map(({ start }) => ({ start, succeeded: 0, failed: 0 }));
-}
-
 // Hours after the current one have nothing yet, as on the real page.
 function sampleHours(now: number): RunOutcomeBucket[] {
   const today = new Date(now);
@@ -74,100 +67,216 @@ const sidebarItems: NavigationItem[] = [
   { label: "Marketplace", to: "/marketplace", icon: "shopping-bag", active: false },
 ];
 
-/**
- * What the workspace holds: busy with work that needs a look, busy and all clear, or fresh, as a
- * person finds it straight after onboarding, with nothing run, connected, or made yet.
- */
-type Workspace = "needs-attention" | "all-clear" | "fresh";
+/** Whose workspace the dashboard shows: the person's own, or an organization's. */
+type Scope = { kind: "personal" } | { kind: "organization"; name: string };
+
+/** A figure the side cards show, with how it grew. */
+type Metric = { value: number; description: string; growth: number };
+
+/** What a workspace holds, for the dashboard to show. */
+type Workspace = {
+  scope: Scope;
+  days: (now: number) => RunOutcomeBucket[];
+  hours: (now: number) => RunOutcomeBucket[];
+  interactions: Metric;
+  integrations: Metric;
+  artifacts: Metric;
+  attention: boolean;
+};
+
+const PERSONAL: Scope = { kind: "personal" };
+
+/** Busy, with work that needs a look. */
+const NEEDS_ATTENTION: Workspace = {
+  scope: PERSONAL,
+  days: sampleDays,
+  hours: sampleHours,
+  interactions: { value: 43, description: "Chats with your assistant this week", growth: 29 },
+  integrations: { value: 6, description: "5 ready, 1 unavailable", growth: 1 },
+  artifacts: { value: 7, description: "5 pages, 2 sites", growth: 2 },
+  attention: true,
+};
+
+/** As a person finds it straight after onboarding: nothing run, connected, or made yet. */
+const FRESH: Workspace = {
+  scope: PERSONAL,
+  days: (now) => sampleDays(now).map(({ start }) => ({ start, succeeded: 0, failed: 0 })),
+  hours: (now) => sampleHours(now).map(({ start }) => ({ start, succeeded: 0, failed: 0 })),
+  interactions: { value: 0, description: "Chats with your assistant this week", growth: 0 },
+  integrations: { value: 0, description: "Nothing connected yet", growth: 0 },
+  artifacts: { value: 0, description: "0 pages, 0 sites", growth: 0 },
+  attention: false,
+};
+
+/** A team's organization: its whole team's runs, connections, and artifacts, several times one person's. */
+const ORGANIZATION: Workspace = {
+  scope: { kind: "organization", name: "Acme" },
+  days: (now) => scaled(sampleDays(now), 6),
+  hours: (now) => scaled(sampleHours(now), 6),
+  interactions: { value: 43, description: "Chats with your assistant this week", growth: 29 },
+  integrations: { value: 18, description: "17 ready, 1 unavailable", growth: 3 },
+  artifacts: { value: 31, description: "24 pages, 7 sites", growth: 5 },
+  attention: true,
+};
+
+function scaled(buckets: RunOutcomeBucket[], factor: number): RunOutcomeBucket[] {
+  return buckets.map(({ start, succeeded, failed }) => ({
+    start,
+    succeeded: succeeded * factor,
+    failed: failed * factor,
+  }));
+}
 
 function Page({ workspace }: { workspace: Workspace }) {
   const [now] = useState(() => Date.now());
-  const attention = workspace === "needs-attention";
-  const fresh = workspace === "fresh";
   const [collapsed, setCollapsed] = useState(false);
+  const { interactions, integrations, artifacts, attention } = workspace;
   return (
-    <div className="flex min-h-screen">
-      <SidebarNavigation
-        sections={[{ label: null, items: sidebarItems }]}
-        footerActions={[{ label: "Feedback", icon: "message-circle", onClick: () => undefined }]}
-        secondaryItems={[{ label: "Settings", to: "/settings", icon: "settings", active: false }]}
-        ariaLabel="Leyway"
-        collapsed={collapsed}
-        onCollapsedChange={setCollapsed}
-      />
-      <main className="min-w-0 flex-1">
-        <BackofficeTabHeader
-          trail={[]}
-          items={[
-            { id: "overview", icon: "grid", label: "Dashboard", to: "/dashboard", active: true },
+    <div className="min-h-screen">
+      <TopBar scope={workspace.scope} collapsed={collapsed} />
+      <div className="flex">
+        <SidebarNavigation
+          sections={[{ label: null, items: sidebarItems }]}
+          footerActions={[{ label: "Feedback", icon: "message-circle", onClick: () => undefined }]}
+          secondaryItems={[
+            { label: "Resources", to: "/files", icon: "server", active: false },
+            { label: "Settings", to: "/settings", icon: "settings", active: false },
           ]}
-          ariaLabel="Dashboard"
-          trailing={null}
-          options={null}
+          ariaLabel="Leyway"
+          collapsed={collapsed}
+          onCollapsedChange={setCollapsed}
         />
-        <div className={`${backofficePageColumnClassName} flex flex-col gap-cards p-pane`}>
-          <DashboardGreeting now={now} personName="Ada Lovelace" />
-          <div className="grid gap-cards xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <RunOutcomesCard
-              now={now}
-              hours={fresh ? emptyHours(now) : sampleHours(now)}
-              days={fresh ? emptyDays(now) : sampleDays(now)}
-            />
-            {/* Beside the chart, which sizes its bars from its card, the cards share the row\'s height;
-                stacked below it, they keep their own. */}
-            <div className="flex flex-col gap-cards xl:*:flex-1">
-              <TrendMetric
-                icon="agents"
-                title="Assistant interactions"
-                description="Chats with your assistant this week"
-                help="Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count."
-                value={fresh ? 0 : 43}
-                growth={{ kind: "relative", previous: fresh ? 0 : 29, period: "the 7 days before" }}
-              />
-              <TrendMetric
-                icon="integrations"
-                title="Integrations"
-                description={
-                  fresh ? "Nothing connected yet" : attention ? "5 ready, 1 unavailable" : "6 ready"
-                }
-                help="Connections this workspace's workflows and agents can use. New counts those connected in the last 7 days."
-                value={fresh ? 0 : 6}
-                growth={{ kind: "added", added: fresh ? 0 : 1, period: "in the last 7 days" }}
-              />
-              <TrendMetric
-                icon="layers"
-                title="Artifacts"
-                description={fresh ? "0 pages, 0 sites" : "5 pages, 2 sites"}
-                help="Pages and sites in this workspace, as the Artifacts page lists them."
-                value={fresh ? 0 : 7}
-                growth={{ kind: "added", added: fresh ? 0 : 2, period: "in the last 7 days" }}
-              />
-            </div>
-          </div>
-          <DashboardCard
-            label="Needs attention"
-            icon="alert-triangle"
-            actions={null}
-            meta={attention ? "3" : null}
-            footer={null}
+        <main className="min-w-0 flex-1">
+          <BackofficeTabHeader
+            trail={[]}
+            items={[
+              { id: "overview", icon: "grid", label: "Dashboard", to: "/dashboard", active: true },
+            ]}
+            ariaLabel="Dashboard"
+            trailing={null}
+            options={null}
+          />
+          <div
+            className={`${backofficePageColumnClassName} @container flex flex-col gap-cards p-pane`}
           >
-            {/* The rows stand a little apart from the panel's title. */}
-            <div className="mt-space-150">
-              <RowList
-                empty={
-                  <span className="flex items-center justify-center gap-space-100 text-xs">
-                    <Icon name="check" className="size-4 text-[var(--bo-live)]" />
-                    Nothing needs attention. Runs are healthy and every connection is ready.
-                  </span>
-                }
-              >
-                {attention ? <AttentionRows now={now} /> : null}
-              </RowList>
+            <DashboardGreeting now={now} personName="Ada Lovelace" />
+            <div className="grid gap-cards @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <RunOutcomesCard now={now} hours={workspace.hours(now)} days={workspace.days(now)} />
+              {/* Beside the chart, which sizes its bars from its card, the cards share the row's height;
+                  stacked below it, they keep their own. */}
+              <div className="flex flex-col gap-cards @4xl:*:flex-1">
+                <TrendMetric
+                  icon="agents"
+                  title="Assistant interactions"
+                  description={interactions.description}
+                  help="Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count."
+                  value={interactions.value}
+                  growth={{
+                    kind: "relative",
+                    previous: interactions.growth,
+                    period: "the 7 days before",
+                  }}
+                />
+                <TrendMetric
+                  icon="integrations"
+                  title="Integrations"
+                  description={integrations.description}
+                  help="Connections this workspace's workflows and agents can use. New counts those connected in the last 7 days."
+                  value={integrations.value}
+                  growth={{
+                    kind: "added",
+                    added: integrations.growth,
+                    period: "in the last 7 days",
+                  }}
+                />
+                <TrendMetric
+                  icon="layers"
+                  title="Artifacts"
+                  description={artifacts.description}
+                  help="Pages and sites in this workspace, as the Artifacts page lists them."
+                  value={artifacts.value}
+                  growth={{ kind: "added", added: artifacts.growth, period: "in the last 7 days" }}
+                />
+              </div>
             </div>
-          </DashboardCard>
-        </div>
-      </main>
+            <DashboardCard
+              label="Needs attention"
+              icon="alert-triangle"
+              actions={null}
+              meta={attention ? "3" : null}
+              footer={null}
+            >
+              {/* The rows stand a little apart from the panel's title. */}
+              <div className="mt-space-150">
+                <RowList
+                  empty={
+                    <span className="flex items-center justify-center gap-space-100 text-xs">
+                      <Icon name="check" className="size-4 text-[var(--bo-live)]" />
+                      Nothing needs attention. Runs are healthy and every connection is ready.
+                    </span>
+                  }
+                >
+                  {attention ? <AttentionRows now={now} /> : null}
+                </RowList>
+              </div>
+            </DashboardCard>
+          </div>
+        </main>
+      </div>
     </div>
+  );
+}
+
+/**
+ * The app's top bar, as `components/backoffice/top-bar.tsx` draws it: the scope menu over the
+ * sidebar, and in an organization the project menu beside it; a personal workspace owns no projects.
+ */
+function TopBar({ scope, collapsed }: { scope: Scope; collapsed: boolean }) {
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-stretch border-b border-[color:var(--bo-border)] bg-[color:var(--bo-top-bar-bg)]">
+      <div
+        className={`flex min-w-0 flex-none items-stretch border-r border-[color:var(--bo-border)] ${collapsed ? "w-16" : "w-72"}`}
+      >
+        <SelectorMenu onOpenChange={null}>
+          <SelectorMenuTrigger
+            label={scope.kind === "organization" ? "Organization" : "Personal"}
+            value={scope.kind === "organization" ? scope.name : "Ada Lovelace"}
+            ariaLabel="Scope"
+            layout={{
+              kind: "workspace",
+              mark:
+                scope.kind === "organization"
+                  ? { kind: "letter", letter: scope.name.charAt(0) }
+                  : { kind: "icon", icon: "user" },
+              color: { kind: "primary" },
+              collapsed,
+            }}
+          />
+        </SelectorMenu>
+      </div>
+      {scope.kind === "organization" ? (
+        <div className="flex max-w-72 min-w-0 flex-1 items-stretch border-r border-[color:var(--bo-border)]">
+          <SelectorMenu onOpenChange={null}>
+            <SelectorMenuTrigger
+              label="Project"
+              value={null}
+              ariaLabel="Project"
+              layout={{ kind: "fill" }}
+            />
+          </SelectorMenu>
+        </div>
+      ) : null}
+      <div className="ml-auto flex shrink-0 items-center border-l border-[color:var(--bo-border)]">
+        <SelectorMenu onOpenChange={null}>
+          <SelectorMenuTrigger
+            label="Appearance"
+            value={null}
+            ariaLabel="Appearance"
+            layout={{ kind: "icon", icon: "sun" }}
+          />
+        </SelectorMenu>
+      </div>
+    </header>
   );
 }
 
@@ -269,14 +378,25 @@ function RowTime({ at, now }: { at: number; now: number }) {
 }
 
 export function NeedsAttention() {
-  return <Page workspace="needs-attention" />;
+  return <Page workspace={NEEDS_ATTENTION} />;
 }
 
 export function AllClear() {
-  return <Page workspace="all-clear" />;
+  return (
+    <Page
+      workspace={{
+        ...NEEDS_ATTENTION,
+        integrations: { value: 6, description: "6 ready", growth: 1 },
+        attention: false,
+      }}
+    />
+  );
 }
 
-// Straight after onboarding: nothing has run, nothing is connected, and nothing is made yet.
 export function Fresh() {
-  return <Page workspace="fresh" />;
+  return <Page workspace={FRESH} />;
+}
+
+export function Organization() {
+  return <Page workspace={ORGANIZATION} />;
 }

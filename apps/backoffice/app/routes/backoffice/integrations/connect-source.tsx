@@ -2,7 +2,14 @@ import type { IntegrationOverview } from "@leyway/api/v0/integrations";
 import { ActionItem } from "@leyway/design-system/controls/action-item";
 import { Icon, type IconName } from "@leyway/design-system/icon";
 import { useEffect } from "react";
-import { Form, useFetcher, useNavigation, useOutletContext, useSearchParams } from "react-router";
+import {
+  Form,
+  Link,
+  useFetcher,
+  useNavigation,
+  useOutletContext,
+  useSearchParams,
+} from "react-router";
 
 import type { BackofficeScopeSelection } from "@/backoffice-runtime/resolved-scope";
 import { useOpenAgentDrawer } from "@/components/backoffice/open-agent-drawer";
@@ -12,6 +19,7 @@ import {
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 
 import type { action as connectAction } from "./connect";
+import { integrationConnectionPath } from "./connection-paths";
 import { ConnectorActionForm } from "./connector-action-form";
 
 /** What the Connect page hands the source it opened. */
@@ -112,7 +120,7 @@ function connectMethod(service: ConnectSource, linkedTarget: string | null): Con
 
 /** The source the Connect page opened, which needs nothing the page does not already hold. */
 export default function BackofficeIntegrationsConnectSource() {
-  const { service, connectPath } = useOutletContext<ConnectSourceContext>();
+  const { service, connectPath, selectedScope } = useOutletContext<ConnectSourceContext>();
   const openAgentDrawer = useOpenAgentDrawer();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -131,29 +139,46 @@ export default function BackofficeIntegrationsConnectSource() {
   return (
     <div className="flex flex-col gap-space-200">
       {service.connections.length > 0 ? (
-        <SourceConnections connections={service.connections} />
+        <SourceConnections connections={service.connections} selectedScope={selectedScope} />
       ) : null}
       <ConnectStep service={service} method={method} connectPath={connectPath} />
     </div>
   );
 }
 
-/** The ways the source is connected, each by its symbol and name. */
-function SourceConnections({ connections }: { connections: readonly SourceConnection[] }) {
-  const methods = METHOD_ORDER.filter((kind) =>
-    connections.some((connection) => connection.kind === kind),
+/**
+ * The source's connections, by way of connecting, each named and linked to its own page, which
+ * shows its configuration and history; several may share a way.
+ */
+function SourceConnections({
+  connections,
+  selectedScope,
+}: {
+  connections: readonly SourceConnection[];
+  selectedScope: BackofficeScopeSelection;
+}) {
+  const ordered = METHOD_ORDER.flatMap((kind) =>
+    connections.filter((connection) => connection.kind === kind),
   );
   return (
     <section aria-label="Connected through" className="flex flex-col gap-space-050">
       <h3 className="text-xs font-semibold text-[var(--bo-fg)]">Connected through</h3>
       <ul className="flex flex-wrap gap-x-space-200 gap-y-space-050">
-        {methods.map((kind) => (
-          <li key={kind} className="flex items-center gap-space-050 text-xs text-[var(--bo-muted)]">
-            <Icon
-              name={CONNECTION_METHOD_ICONS[kind]}
-              className="size-3.5 shrink-0 text-[var(--bo-muted-2)]"
-            />
-            {connectionMethodLabels[kind]}
+        {ordered.map((connection) => (
+          <li key={connection.connectionId}>
+            <Link
+              to={integrationConnectionPath(selectedScope, connection.connectionId)}
+              className="flex items-center gap-space-050 text-xs text-[var(--bo-muted)] underline-offset-2 hover:text-[var(--bo-fg)] hover:underline"
+            >
+              <Icon
+                name={CONNECTION_METHOD_ICONS[connection.kind]}
+                className="size-3.5 shrink-0 text-[var(--bo-muted-2)]"
+              />
+              {connection.name}
+              <span className="text-[var(--bo-muted-2)]">
+                · {connectionMethodLabels[connection.kind]}
+              </span>
+            </Link>
           </li>
         ))}
       </ul>

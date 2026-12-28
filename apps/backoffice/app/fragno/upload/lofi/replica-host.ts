@@ -6,7 +6,7 @@ import {
 import { readViewEngine } from "@fragno-dev/lofi/sqlite/worker";
 import { uploadSchema } from "@fragno-dev/upload/schema";
 
-import type { UploadFileRecord } from "../file-record";
+import type { ReadyUploadFile } from "../file-record";
 import { UPLOAD_READ_VIEWS, UPLOAD_REPLICA_SCHEMAS } from "./replica-schemas";
 
 const { columns } = uploadSchema.tables.file;
@@ -29,7 +29,7 @@ const READY_FILE_COLUMNS = {
 const READY_FILES_SQL = `SELECT ${Object.keys(READY_FILE_COLUMNS).map(quoteSqliteIdentifier).join(", ")} FROM ${quoteSqliteIdentifier(lofiSqliteTableName({ schema: uploadSchema }, "file"))} WHERE "status" = 'ready'`;
 
 /** The files that finished uploading and were not deleted. */
-function readReadyUploadFiles(reader: LofiSqliteReader): UploadFileRecord[] {
+function readReadyUploadFiles(reader: LofiSqliteReader): ReadyUploadFile[] {
   return reader
     .query({ sql: READY_FILES_SQL, params: [], columns: READY_FILE_COLUMNS })
     .map(({ key, tags, ...row }) => ({ ...row, fileKey: key, tags: tags ?? undefined }));

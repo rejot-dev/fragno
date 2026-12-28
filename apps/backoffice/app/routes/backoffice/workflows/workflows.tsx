@@ -1,4 +1,5 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
+import { ClientOnly } from "@leyway/design-system/client-only";
 import {
   IntegrationCatalog,
   type IntegrationCatalogItem,
@@ -13,9 +14,10 @@ import {
   type WorkflowHealthFilter,
   type WorkflowHealthPaths,
 } from "@leyway/design-system/workflow-runs/workflow-health";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, use, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { openPageUpload } from "@/artifacts/pages/page-upload";
 import {
   backofficeRouteScopeFromResolvedScope,
   backofficeRuntimeScopeFromResolvedScope,
@@ -31,12 +33,14 @@ import { useClock } from "@/components/backoffice/use-clock";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { useAutomationRead } from "@/fragno/automation/lofi/replica";
 import { formatNanoUsd } from "@/fragno/billing/nano-usd";
+import { useReadyUploadFiles } from "@/fragno/upload/lofi/replica";
 import { requireScopeSelection } from "@/layouts/backoffice-shell-request.server";
 
 import { DashboardReplica } from "../dashboard/dashboard-replica";
 import { EventActivity } from "../dashboard/event-activity";
 import { withOpenedTrace } from "../dashboard/path";
 import { retryRouteAction } from "../dashboard/route-retry.server";
+import { loadPageUploadSource, type PageUploadSource } from "../pages/load.server";
 import { shouldRevalidateWithinScope } from "../scope-revalidation";
 import type { Route } from "./+types/workflows";
 import {
@@ -50,6 +54,7 @@ import { readWorkflowCosts, type WorkflowCosts } from "./workflow-costs.server";
 import {
   projectWorkflowHealthRuns,
   projectWorkflowList,
+  savedWorkflowScripts,
   scriptName,
   type WorkflowListEntry,
   type WorkflowStart,
@@ -72,11 +77,13 @@ const START_GROUP_ORDER: WorkflowStart[] = ["schedule", "event", "request"];
  * Workflows come from the scope's Automations replica; the loader selects scope, and streams what
  * each workflow cost this month, so the list does not wait for the ledger.
  */
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ request, context }: Route.LoaderArgs) {
   const selectedScope = requireScopeSelection(context);
   return {
     selectedScope,
     costs: readWorkflowCosts(context, backofficeRuntimeScopeFromResolvedScope(selectedScope)),
+    // Streams, so the page does not wait for the Upload object to answer.
+    upload: loadPageUploadSource({ request, context }),
   };
 }
 
@@ -93,7 +100,10 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function BackofficeWorkflows({ loaderData }: Route.ComponentProps) {
-  const { selectedScope, costs } = loaderData;
+  const { selectedScope, costs, upload } = loaderData;
+  // Saved scripts that have not run yet live only among the workspace's files, in a replica of
+  // their own, so the list shows what ran first and adds them once the files are read.
+  const [savedScripts, setSavedScripts] = useState<readonly string[]>([]);
   const [searchParams] = useSearchParams();
   const view = workflowsView(searchParams);
   // The overview fills the window and its catalog scrolls inside it, as Integrations does; a
@@ -149,6 +159,11 @@ export default function BackofficeWorkflows({ loaderData }: Route.ComponentProps
         }`}
       >
         <h1 className="sr-only">Workflows in {selectedScope.label}</h1>
+        <ClientOnly fallback={null}>
+          <Suspense fallback={null}>
+            <SavedWorkflowScripts upload={upload} onRead={setSavedScripts} />
+          </Suspense>
+        </ClientOnly>
         <DashboardReplica>
           {(replica) => (
             <WorkflowsWorkspace
@@ -156,6 +171,7 @@ export default function BackofficeWorkflows({ loaderData }: Route.ComponentProps
               view={view}
               replica={replica}
               costs={costs}
+              savedScripts={savedScripts}
             />
           )}
         </DashboardReplica>
@@ -164,23 +180,55 @@ export default function BackofficeWorkflows({ loaderData }: Route.ComponentProps
   );
 }
 
+/** Reads the workflow scripts saved in the workspace, and passes them on as they change. */
+function SavedWorkflowScripts({
+  upload,
+  onRead,
+}: {
+  upload: Promise<PageUploadSource>;
+  onRead: (scripts: readonly string[]) => void;
+}) {
+  const opened = use(openPageUpload(upload));
+  return opened.kind === "unavailable" ? null : (
+    <ReadSavedWorkflowScripts replica={opened.replica} onRead={onRead} />
+  );
+}
+
+function ReadSavedWorkflowScripts({
+  replica,
+  onRead,
+}: {
+  replica: LofiSqliteClient;
+  onRead: (scripts: readonly string[]) => void;
+}) {
+  const files = useReadyUploadFiles(replica);
+  useEffect(() => {
+    if (files.status === "ready") {
+      onRead(savedWorkflowScripts(files.data));
+    }
+  }, [files, onRead]);
+  return null;
+}
+
 function WorkflowsWorkspace({
   selectedScope,
   view,
   replica,
   costs,
+  savedScripts,
 }: {
   selectedScope: BackofficeScopeSelection;
   view: WorkflowsView;
   replica: LofiSqliteClient;
   costs: Promise<WorkflowCosts>;
+  savedScripts: readonly string[];
 }) {
   const scope = backofficeRouteScopeFromResolvedScope(selectedScope);
   const now = useClock(CLOCK_TICK_MS);
   const listRead = useAutomationRead(replica, "workflowList", undefined);
   const workflows = useMemo(
-    () => (listRead.status === "ready" ? projectWorkflowList(listRead.data) : null),
-    [listRead],
+    () => (listRead.status === "ready" ? projectWorkflowList(listRead.data, savedScripts) : null),
+    [listRead, savedScripts],
   );
   // Links from elsewhere, such as the overview, name only the run. A Codemode run may have run a
   // saved workflow, which the page shows it among.

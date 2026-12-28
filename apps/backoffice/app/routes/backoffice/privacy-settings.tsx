@@ -70,7 +70,8 @@ export default function BackofficePrivacySettings({
                   recorded and PostHog stores nothing on your device.
                 </p>
                 <p className="text-xs text-[var(--bo-muted-2)]">
-                  Saved to your account, so it applies wherever you sign in. See the{" "}
+                  Saved to your account, so it applies wherever you sign in: in this tab at once,
+                  and in other tabs and browsers when they next load a page. See the{" "}
                   <a
                     href={`${origins.site}/legal/privacy`}
                     className="underline underline-offset-2 hover:text-[var(--bo-fg)]"

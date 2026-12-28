@@ -21,12 +21,10 @@ export type WorkspaceArtifacts = {
 
 /** The pages and sites among a workspace's files, sorted by path. */
 export function workspaceArtifacts(
-  files: readonly (UploadFileTreeRecord & { createdAt?: string | Date })[],
+  files: readonly (UploadFileTreeRecord & { createdAt: Date })[],
 ): WorkspaceArtifacts {
   // The file tree keeps only when entries changed, so creation times come from the records.
-  const createdAtByPath = new Map(
-    files.map((file) => [file.fileKey, file.createdAt === undefined ? 0 : timeOf(file.createdAt)]),
-  );
+  const createdAtByPath = new Map(files.map((file) => [file.fileKey, file.createdAt.getTime()]));
   const pages: WorkspaceArtifact[] = [];
   // A site changed when any of its files last did, and was created with its first file.
   const siteEditedAt = new Map<string, number>();
@@ -76,8 +74,4 @@ function containingSite(entry: FileTreeEntry): string | null {
 /** Folders that only their files imply have no time of their own. */
 function editedAt(entry: FileTreeEntry): number {
   return entry.updatedAt === null ? 0 : Date.parse(entry.updatedAt);
-}
-
-function timeOf(value: string | Date): number {
-  return new Date(value).getTime();
 }
