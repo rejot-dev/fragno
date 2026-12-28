@@ -92,31 +92,25 @@ source.
   account is reported without a source or method.
 - **Our own visits are included.** Nothing filters out the team's traffic to the landing site.
 
-## Sign-up to first agent message
+## Sign-up to first workflow
 
 How many people who start setting up their account finish, which question they stop at, and how many
-then send an agent their first message.
+then send an agent their first message, set up an integration, and set up a workflow.
 
-| Step | What happened                        | Event                          | Sent by | Filter |
-| ---- | ------------------------------------ | ------------------------------ | ------- | ------ |
-| 1    | Onboarding showed its first question | `onboarding_question_shown`    | Server  | none   |
-| 2    | They answered a question             | `onboarding_question_answered` | Server  | none   |
-| 3    | They finished onboarding             | `onboarding_completed`         | Server  | none   |
-| 4    | They sent an agent a message         | `agent_prompt_admitted`        | Server  | none   |
+| Step | What happened                        | Event                          | Sent by | Filter                       |
+| ---- | ------------------------------------ | ------------------------------ | ------- | ---------------------------- |
+| 1    | Onboarding showed its first question | `onboarding_question_shown`    | Server  | none                         |
+| 2    | They answered a question             | `onboarding_question_answered` | Server  | none                         |
+| 3    | They finished onboarding             | `onboarding_completed`         | Server  | none                         |
+| 4    | They sent an agent a message         | `agent_prompt_admitted`        | Server  | none                         |
+| 5    | They set up their first integration  | `integration_set_up`           | Server  | none                         |
+| 6    | They set up their first workflow     | `automation_route_created`     | Server  | `route_steward` is `members` |
 
 The funnel is saved in PostHog as
-[Sign-up to first agent message](https://eu.posthog.com/project/296980/insights/yuvewmf7). Every
-step is sent by the server under the person's user ID, so the funnel follows one person and does not
-depend on their browser or their consent. Step 4 has no event of its own: a funnel counts each
-person at the first `agent_prompt_admitted` after they finished onboarding, which is their first
-message.
-
-Two steps follow the first message, and are not in the saved funnel yet:
-
-| Step | What happened                       | Event                      | Sent by | Filter                       |
-| ---- | ----------------------------------- | -------------------------- | ------- | ---------------------------- |
-| 5    | They set up their first integration | `integration_set_up`       | Server  | none                         |
-| 6    | They set up their first workflow    | `automation_route_created` | Server  | `route_steward` is `members` |
+[Sign-up to first workflow](https://eu.posthog.com/project/296980/insights/yuvewmf7). Every step is
+sent by the server under the person's user ID, so the funnel follows one person and does not depend
+on their browser or their consent. Step 4 has no event of its own: a funnel counts each person at
+the first `agent_prompt_admitted` after they finished onboarding, which is their first message.
 
 Step 6's filter leaves out the routes a Marketplace installation brings, which nobody wrote.
 
