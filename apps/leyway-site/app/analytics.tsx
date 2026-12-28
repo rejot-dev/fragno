@@ -167,6 +167,10 @@ function readVisitSource(): VisitSource {
  * one added anywhere on the site counts too.
  */
 function followSignUpLink(event: MouseEvent) {
+  // `auxclick` also reports the right button, which opens a menu and follows nothing.
+  if (event.type === "auxclick" && event.button !== 1) {
+    return;
+  }
   if (!(event.target instanceof Element)) {
     return;
   }
@@ -227,8 +231,11 @@ export function Analytics({ locale, children }: { locale: Locale; children: Reac
     }
     visitSource ??= readVisitSource();
     document.addEventListener("click", followSignUpLink);
+    // A middle click opens the link in a new tab and is not a `click`.
+    document.addEventListener("auxclick", followSignUpLink);
     return () => {
       document.removeEventListener("click", followSignUpLink);
+      document.removeEventListener("auxclick", followSignUpLink);
     };
   }, []);
 

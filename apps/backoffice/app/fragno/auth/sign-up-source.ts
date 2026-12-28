@@ -33,6 +33,21 @@ export function readSignUpSourceParameters(parameters: URLSearchParams): SignUpS
   };
 }
 
+/**
+ * Adds the source to a path of the sign-up page, as the landing site's link does. The page's form
+ * posts there, so the source is still in the URL when the page comes back with an error.
+ */
+export function withSignUpSource(path: string, source: SignUpSource): string {
+  const url = new URL(path, "http://localhost");
+  if (source.referringDomain !== null) {
+    url.searchParams.set(REFERRING_DOMAIN_PARAMETER, source.referringDomain);
+  }
+  if (source.utmSource !== null) {
+    url.searchParams.set(UTM_SOURCE_PARAMETER, source.utmSource);
+  }
+  return `${url.pathname}${url.search}`;
+}
+
 /** The fields that carry a source through a sign-up request; an unknown part is left out. */
 export function signUpSourceFields(source: SignUpSource): Record<string, string> {
   return {

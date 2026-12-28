@@ -25,7 +25,7 @@ It is sent when the account is created, before its email address is verified.
 
 Steps 1 and 2 form a funnel in PostHog, saved as
 [Landing page to sign-up, by source](https://eu.posthog.com/project/296980/insights/hF1ACFc8). Step
-3 is reported by the app, under the new user, so PostHog cannot follow one visitor from step 2 into
+3 is reported by the app, without a person, so PostHog cannot follow one visitor from step 2 into
 it. Instead the sign-up link carries the visit's source along, and step 3 reports it: compare the
 steps per source.
 
@@ -71,9 +71,10 @@ sign-up page passes it on with the account, by password or GitHub alike.
 - **Visitors are counted per day until they accept cookies.** Without consent the site runs
   cookieless: PostHog recognizes a visitor within a day, not across days. Someone who visits on
   Monday and clicks on Thursday counts as two visitors, one of whom converted.
-- **Steps 2 and 3 are matched by source, not by person.** The visitor who clicked and the user who
-  signed up are two people to PostHog, as the app keeps its own analytics identity. A source's
-  sign-ups can be compared with its clicks, but one account cannot be traced to one visit.
+- **Steps 2 and 3 are matched by source, not by person.** The visitor who clicked and the account
+  that followed are unrelated to PostHog: the sign-up is counted without a person, so that where
+  someone came from is never kept on their account. A source's sign-ups can be compared with its
+  clicks, but one account cannot be traced to one visit.
 - **The source is what the browser says.** Anyone can write `ref` or `utm_source` on a sign-up link,
   so they are labels to count by, not facts about a person.
 - **A reload inside the site loses the referring site.** The source is kept in memory, not stored,
