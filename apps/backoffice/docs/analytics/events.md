@@ -1,0 +1,154 @@
+# Analytics events
+
+Every event Backoffice sends to PostHog, what it means, and where it is sent from. The
+[README](../../README.md#posthog-cloudflare-only) covers configuration, redaction, and delivery.
+[Funnels](funnels.md) describes the journeys these events are read as.
+
+Only a Cloudflare deployment sends events. The browser sends them once the signed-in person has
+allowed analytics; the server sends them whenever the deployment has a project token.
+
+## Who an event belongs to
+
+| Sender                 | `source` property   | Distinct ID                                                                   |
+| ---------------------- | ------------------- | ----------------------------------------------------------------------------- |
+| Browser                | none                | The user ID, set by `identify` after sign-in                                  |
+| Worker, per request    | `cloudflare-worker` | The user ID, or the request ID without a credential                           |
+| Durable Objects        | `cloudflare-object` | The user who owns the scope, or `object:<scope>` when no person owns it       |
+| Pi agent, per response | `cloudflare-pi`     | The prompting user, else the user who owns the scope, else `pi-agent:<agent>` |
+
+A scope's owner is the user at the end of its owner chain: a personal workspace, or a project or app
+inside one. An organization's scopes and the system's have no one person behind them.
+
+A server event whose distinct ID is a user is processed for that person's profile, so it carries
+their person properties and shares a person with their browser events. Events sent under a request
+ID, an agent ID, or an object ID set `$process_person_profile: false`: nobody is behind those IDs,
+and processing them would create a profile for each.
+
+## Browser events
+
+Sent by `posthog-js` from `app.leyway.com` and `leyway.com`.
+
+### Product events
+
+Each is captured when the person acts, before the server answers, so it records an attempt.
+
+| Event                              | When                                              | Properties                            | Source                                                |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------- | ----------------------------------------------------- |
+| `agent_message_sent`               | Someone submits a message to an agent             | `agent_name`, `agent_running`         | `app/routes/backoffice/agents/agent-conversation.tsx` |
+| `agent_compaction_requested`       | Someone asks an agent to compact its conversation | `agent_name`, `has_instructions`      | `app/routes/backoffice/agents/agent-conversation.tsx` |
+| `agent_context_reset_requested`    | Someone clears an agent's context                 | `agent_name`                          | `app/routes/backoffice/agents/agent-conversation.tsx` |
+| `marketplace_installation_started` | Someone submits a marketplace listing's install   | `listing_id`, `version`, `scope_kind` | `app/routes/backoffice/marketplace/detail.tsx`        |
+| `organization_invitation_sent`     | An invitation to an organization was created      | `organization_id`, `role_count`       | `app/routes/backoffice/organization-invites.tsx`      |
+| `organization_member_role_updated` | A member's roles were changed                     | `organization_id`, `role_count`       | `app/routes/backoffice/organization-members.tsx`      |
+| `organization_member_removed`      | A member was removed from an organization         | `organization_id`                     | `app/routes/backoffice/organization-members.tsx`      |
+
+The three organization events are captured after the request succeeds, unlike the others.
+
+### Events the SDK sends on its own
+
+| Event          | When                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `$pageview`    | A page loads or the route changes                                                                 |
+| `$pageleave`   | Someone leaves a page                                                                             |
+| `$autocapture` | A click, input change, or form submit. Text and element attributes are masked                     |
+| `$rageclick`   | Rapid repeated clicks in one place                                                                |
+| `$identify`    | `identify` ties the browser to the user ID after sign-in (`app/layouts/backoffice-layout-ui.tsx`) |
+| `$set`         | `identify` is called again with changed `email`, `name`, or `role`                                |
+| `$opt_in`      | Analytics is allowed again after it was refused (`app/entry.client.tsx`)                          |
+| `$exception`   | An unhandled error or rejection, or a route error reported with its `route_pattern`               |
+
+Session recordings are sent too, with all text and inputs masked and media blocked. They are
+recordings, not events.
+
+## Landing site events
+
+The landing site, `apps/leyway-site`, reports to the same project from `leyway.com`. It sends the
+SDK's own events for every visitor, cookieless until they accept, and one of its own:
+
+| Event                  | When                                                                                                                          | Source                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `sign_up_link_clicked` | A visitor clicks a link to the app's sign-up page, `/backoffice/sign-up`. The link then carries the visit's source to the app | `apps/leyway-site/app/analytics.tsx` |
+
+Backoffice also serves `leyway.com/backoffice`, so a report on the landing site leaves out paths
+that start with `/backoffice`.
+
+## Server events
+
+### Requests
+
+| Event                          | When                                   | Properties                                                                                                                                                                 | Source           |
+| ------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `backoffice_request_completed` | Every request the public Worker serves | `request_id`, `user_id`, `route`, `scope`, `scope_kind`, `organization_id`, `organization_slug`, `http_method`, `status_code`, `handler_duration_ms`, `aborted`, `release` | `workers/app.ts` |
+
+This is nearly all of the project's volume. `user_id` is null when the request carried no verified
+credential.
+
+### Product events
+
+Sent by `captureBackofficeServerEvent` (`app/posthog.server.ts`) after the operation succeeded, with
+the user ID from the request's verified authority. Each carries `request_id`. Admission means the
+work was accepted, not that it finished.
+
+| Event                            | When                                              | Properties                                                                   | Source                                         |
+| -------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------- |
+| `agent_prompt_admitted`          | An agent accepted a prompt                        | `agent_name`, `prompt_request_id`, `when_busy`, `scope_kind`                 | `app/routes/backoffice/agents/data.ts`         |
+| `agent_compaction_admitted`      | An agent accepted a compaction                    | `agent_name`, `task_id`, `has_instructions`, `scope_kind`                    | `app/routes/backoffice/agents/data.ts`         |
+| `agent_context_reset`            | An agent's context was cleared                    | `agent_name`, `scope_kind`                                                   | `app/routes/backoffice/agents/data.ts`         |
+| `agent_abort_completed`          | A running agent was stopped                       | `agent_name`, `scope_kind`                                                   | `app/routes/backoffice/agents/data.ts`         |
+| `marketplace_ingestion_admitted` | A marketplace listing's installation was accepted | `listing_id`, `version`, `scope_kind`, `marketplace_kind`, `organization_id` | `app/routes/backoffice/marketplace/detail.tsx` |
+
+Each pairs with a browser event: `agent_message_sent` with `agent_prompt_admitted`,
+`agent_compaction_requested` with `agent_compaction_admitted`, `agent_context_reset_requested` with
+`agent_context_reset`, and `marketplace_installation_started` with `marketplace_ingestion_admitted`.
+The gap between a pair is the attempts that failed or that analytics consent kept out of the browser
+count.
+
+### Durable Object events
+
+Sent from `workers/lib/cloudflare-posthog-telemetry.ts`, which turns the signals in
+`app/backoffice-runtime/backoffice-telemetry.ts` into events. Each carries `object`, `scope`,
+`scope_kind`, `organization_id`, and `release`.
+
+`sign_up_completed` comes from Auth's account hook, so it counts every way of signing up once. It
+leaves out accounts an organization made for someone, who did not sign up. `sign_up_method` is
+Better Auth's name for the way in, such as `email-password` or `oauth`. `referring_domain` and
+`utm_source` say where the person came from, as the landing site's sign-up link carried it; both are
+null for someone who reached the sign-up page another way. All three are null when Auth restarted
+between creating the account and reporting it.
+
+| Event                          | When                                                                                                                         | Properties                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `workflow_instance_finished`   | A workflow run reached a final status                                                                                        | `workflow_name`, `workflow_program`, `workflow_instance_id`, `workflow_run_generation`, `status`               |
+| `sign_up_completed`            | Someone made an account, by password, GitHub, or an app's sign-in. Sent under the new user's ID, with their person processed | `user_id`, `sign_up_method`, `referring_domain`, `utm_source`                                                  |
+| `access_code_redeemed`         | Someone redeemed an access code                                                                                              | `access_code_id`, `access_code_label`                                                                          |
+| `usage_limit_reached`          | A scope used up a usage limit                                                                                                | `period`, `meter`, `unit`, `limit_setting`, `limit_quantity`, `used_quantity`, `limit_display`, `used_display` |
+| `durable_hooks_lost_alarm`     | An object replaced a durable-hook alarm that never fired                                                                     | `lost_alarm_scheduled_at`                                                                                      |
+| `durable_hooks_stuck_requeued` | Durable hooks stuck past their timeout were queued again                                                                     | `hook_namespace`, `hook_names`, `hook_count`, `stuck_timeout_minutes`                                          |
+
+### AI generations
+
+| Event            | When                                             | Properties                                                                                                                                               | Source                                                  |
+| ---------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `$ai_generation` | A model provider returned a final response to Pi | `agent_name`, `conversation_id`, `task_id`, `user_id`, scope and organization fields, `stop_reason`, and PostHog's `$ai_*` model, token, and cost fields | `app/fragno/pi/extensions/posthog/posthog-extension.ts` |
+
+No prompts, outputs, or tool arguments are sent.
+
+### Exceptions
+
+`$exception` is also sent from the server. The properties tell the cases apart:
+
+| Case                 | Sent when                                                | Telling properties                                          |
+| -------------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
+| Request failure      | A request handler or a streamed render throws            | `source: cloudflare-worker`, `request_id`                   |
+| Durable hook failure | A durable hook attempt fails                             | `hook_namespace`, `hook_name`, `attempt`, `max_attempts`    |
+| Object host error    | A Durable Object fails outside a hook                    | `host_error_stage`                                          |
+| Workflow error       | A workflow run ends `errored`, beside its finished event | `workflow_name`, `workflow_instance_id`, `status`           |
+| Codemode failure     | A Codemode run fails outside a workflow                  | `codemode_run_id`, `codemode_origin`, `codemode_error_kind` |
+
+Workflow and Codemode exceptions are sent without a stack, as the error was stored without one.
+
+## Metrics
+
+Durable Objects also send PostHog metrics, which are series rather than events:
+`durable_hook.attempts`, `object.host_errors`, `workflow.instances.finished`,
+`codemode.runs.finished`, and `codemode.run.duration`.

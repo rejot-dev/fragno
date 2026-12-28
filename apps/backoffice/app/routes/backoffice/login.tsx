@@ -536,7 +536,7 @@ function BackofficeLogin({
     setAuthErrorNotice(null);
 
     try {
-      await startGitHubSignIn({ returnTo, oauthQuery, accessCode: null });
+      await startGitHubSignIn({ returnTo, oauthQuery, accessCode: null, signUpSource: null });
     } catch (error) {
       setAuthErrorNotice({
         title: copy.gitHubStartFailed,

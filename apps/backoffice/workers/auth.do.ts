@@ -69,13 +69,9 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
     // Imported on first use so that a cold isolate only evaluates the objects it wakes.
     void state.blockConcurrencyWhile(async () => {
       const { AuthObject } = await import("./auth-object");
-      const { createCloudflareDurableObjectRuntimeServices } =
-        await import("@/backoffice-runtime/runtime-services");
-      this.#object = new AuthObject({
-        state,
-        env,
-        runtime: createCloudflareDurableObjectRuntimeServices(env, state),
-      });
+      const { createCloudflareBackofficeObjectContext } =
+        await import("./lib/cloudflare-backoffice-object-implementation");
+      this.#object = new AuthObject(createCloudflareBackofficeObjectContext(state, env));
     });
   }
 

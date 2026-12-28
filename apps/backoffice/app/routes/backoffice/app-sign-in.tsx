@@ -72,6 +72,7 @@ export function AppSignIn({
         returnTo: `/backoffice/oauth/consent?${page.oauthQuery}`,
         oauthQuery: page.oauthQuery,
         accessCode: null,
+        signUpSource: null,
       });
     } catch (error) {
       setGithubError(error instanceof Error ? error.message : "Try GitHub again in a moment.");

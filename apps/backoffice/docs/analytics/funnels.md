@@ -1,0 +1,85 @@
+# Funnels
+
+The journeys we follow people through, step by step, with the event that marks each step and how to
+read it in PostHog. [Events](events.md) describes the events themselves.
+
+Add a funnel here before building it in PostHog, so its steps and its limits are written down once.
+
+## Landing page to sign-up
+
+How much interest the landing page turns into people setting out to make an account, and where those
+people came from.
+
+| Step | What happened                         | Event                  | Sent from                | Filter                                                                    |
+| ---- | ------------------------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------- |
+| 1    | Someone visits the landing site       | `$pageview`            | Browser, `leyway.com`    | `$host` is `leyway.com` and `$pathname` does not start with `/backoffice` |
+| 2    | They click a link to the sign-up page | `sign_up_link_clicked` | Browser, `leyway.com`    | none                                                                      |
+| 3    | They make an account                  | `sign_up_completed`    | Server, `app.leyway.com` | none                                                                      |
+
+Step 2 counts every link on the site that leads to `https://app.leyway.com/backoffice/sign-up`, such
+as the hero's and the pricing table's. Links that open the app without signing up, such as the
+header's, lead to `/backoffice` and are not counted: existing customers use them too.
+
+Step 3 counts every account someone made for themselves, by password, GitHub, or an app's sign-in.
+It is sent when the account is created, before its email address is verified.
+
+Steps 1 and 2 form a funnel in PostHog, saved as
+[Landing page to sign-up, by source](https://eu.posthog.com/project/296980/insights/hF1ACFc8). Step
+3 is reported by the app, under the new user, so PostHog cannot follow one visitor from step 2 into
+it. Instead the sign-up link carries the visit's source along, and step 3 reports it: compare the
+steps per source.
+
+### Where visitors come from
+
+Break the funnel down by a session property. The event properties of the same name are missing for
+visitors who have not accepted cookies, who are most of them:
+
+- **Entry referring domain** (`$entry_referring_domain`) is the site the visitor arrived from, such
+  as `www.linkedin.com` or `www.google.com`. It is `$direct` when the browser named none.
+- **Entry UTM source** (`$entry_utm_source`) is the `utm_source` of the link they arrived by.
+
+A link opened from WhatsApp, an email client, or most other apps names no referring site, so it
+counts as `$direct`, together with people who typed the address. To tell them apart, share links
+that say where they were shared:
+
+| Shared in | Link                                      |
+| --------- | ----------------------------------------- |
+| WhatsApp  | `https://leyway.com/?utm_source=whatsapp` |
+| Email     | `https://leyway.com/?utm_source=email`    |
+| LinkedIn  | `https://leyway.com/?utm_source=linkedin` |
+
+LinkedIn names itself as the referring site, but a tagged link also separates what we posted from
+what others shared.
+
+### Sign-ups per source
+
+`sign_up_completed` carries the source of the visit it came from:
+
+- **`referring_domain`** is the site the visitor arrived at the landing site from.
+- **`utm_source`** is the `utm_source` of the link they arrived by.
+
+Both are null for a direct visit, and for an account made without the landing site, such as from a
+sign-up link someone sent. Count `sign_up_completed` broken down by either, beside the funnel broken
+down by the session property of the same meaning, to see which sources turn visits into accounts.
+
+The landing site reads the source when a page loads and keeps it for as long as the visitor moves
+around the site, then adds it to the sign-up link as `ref` and `utm_source` when they click. The
+sign-up page passes it on with the account, by password or GitHub alike.
+
+### Limits
+
+- **Visitors are counted per day until they accept cookies.** Without consent the site runs
+  cookieless: PostHog recognizes a visitor within a day, not across days. Someone who visits on
+  Monday and clicks on Thursday counts as two visitors, one of whom converted.
+- **Steps 2 and 3 are matched by source, not by person.** The visitor who clicked and the user who
+  signed up are two people to PostHog, as the app keeps its own analytics identity. A source's
+  sign-ups can be compared with its clicks, but one account cannot be traced to one visit.
+- **The source is what the browser says.** Anyone can write `ref` or `utm_source` on a sign-up link,
+  so they are labels to count by, not facts about a person.
+- **A reload inside the site loses the referring site.** The source is kept in memory, not stored,
+  so a visitor who reloads a page before clicking is reported with their `utm_source` only if it is
+  still in the address, and with no referring site.
+- **Sign-ups that verify later lose nothing, but a restart does.** Auth keeps the source in memory
+  between creating an account and reporting it, a moment later. If it restarts in between, the
+  account is reported without a source or method.
+- **Our own visits are included.** Nothing filters out the team's traffic to the landing site.

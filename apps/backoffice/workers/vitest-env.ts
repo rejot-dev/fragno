@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
+import { discardBackofficeTelemetry } from "@/backoffice-runtime/backoffice-telemetry";
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import {
@@ -130,7 +131,12 @@ export class AuthSqlHarnessDurableObject extends DurableObject<CloudflareEnv> {
       },
     } as unknown as BackofficeRuntimeServices;
     this.#runtime = runtime;
-    this.#auth = new AuthObject({ state, env, runtime });
+    this.#auth = new AuthObject({
+      state,
+      env,
+      runtime,
+      implementation: { hostTelemetry: () => discardBackofficeTelemetry },
+    });
   }
 
   fetch(request: Request) {
@@ -153,6 +159,7 @@ export class AuthSqlHarnessDurableObject extends DurableObject<CloudflareEnv> {
       state: this.ctx,
       env: this.env,
       runtime: this.#runtime,
+      implementation: { hostTelemetry: () => discardBackofficeTelemetry },
     });
     return (await auth.getAllOrganizations()).map(({ id }) => ({ id }));
   }

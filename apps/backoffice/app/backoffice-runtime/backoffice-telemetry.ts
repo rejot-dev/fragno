@@ -9,6 +9,7 @@ import type { WorkflowTerminalHookPayload } from "@fragno-dev/workflows/workflow
 import {
   backofficeScopeOrganization,
   backofficeScopePathSegment,
+  backofficeScopeRootOwner,
   type BackofficeContextScope,
 } from "@leyway/api/v0/shared/scope";
 
@@ -59,6 +60,35 @@ export function backofficeScopeFields(
         scopeKind: scope.kind,
         orgId: backofficeScopeOrganization(scope)?.orgId ?? null,
       };
+    default:
+      throw new Error("Unsupported Backoffice object scope kind.", {
+        cause: scope satisfies never,
+      });
+  }
+}
+
+/**
+ * The person who answers for a scope: its root owner, when that is a user. Analytics attributes an
+ * object's work to them; an organization's or the system's work has no one person behind it.
+ */
+export function backofficeScopeOwnerUserId(
+  scope: BackofficeObjectScope | BackofficeContextScope | null,
+): string | null {
+  if (scope === null) {
+    return null;
+  }
+  switch (scope.kind) {
+    case "singleton":
+    case "system":
+    case "named":
+      return null;
+    case "org":
+    case "user":
+    case "app":
+    case "project": {
+      const owner = backofficeScopeRootOwner(scope);
+      return owner.kind === "user" ? owner.userId : null;
+    }
     default:
       throw new Error("Unsupported Backoffice object scope kind.", {
         cause: scope satisfies never,
@@ -123,6 +153,22 @@ export type BackofficeHostSignal =
         | { status: "completed" }
         | { status: "failed"; error: CodemodeWireError }
         | { status: "suspended" };
+    }
+  | {
+      /**
+       * Someone signed up, by any method. An account an organization made for a person is not
+       * reported: its owner did not sign up.
+       */
+      kind: "account-created";
+      userId: string;
+      /** Null when the account's creation was not seen, as after the object restarted. */
+      signUp: {
+        /** Better Auth's name for the way in, such as `email-password` or `oauth`. */
+        method: string;
+        /** Where the sign-up link said the person came from; null when it said nothing. */
+        referringDomain: string | null;
+        utmSource: string | null;
+      } | null;
     }
   | {
       /** An access code admitted a new account; a retried sign-up is not reported again. */

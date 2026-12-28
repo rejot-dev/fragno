@@ -117,6 +117,8 @@ function requestPasswordSignUp(
         email: input.email,
         password: PASSWORD,
         ...(input.accessCode === null ? {} : { accessCode: input.accessCode }),
+        // As the sign-up page sends it for someone who followed a tagged link.
+        signUpUtmSource: "newsletter",
       }),
     }),
   );
@@ -229,7 +231,20 @@ describe("Auth access code scenarios", () => {
               ["second@example.com", "partner@example.com"],
             );
           }),
-          then.assert("each admitted account is reported once", (ctx) => {
+          then.assert("each admitted account is reported once", async (ctx) => {
+            // The sign-up itself is reported by Auth's account hook, which runs after the request.
+            await ctx.runtime.drain();
+            const signUp = {
+              method: "email-password",
+              referringDomain: null,
+              utmSource: "newsletter",
+            };
+            assert.deepEqual(
+              ctx.telemetry
+                .filter((signal) => signal.kind === "account-created")
+                .map((signal) => signal.signUp),
+              [signUp, signUp],
+            );
             assert.deepEqual(
               ctx.telemetry
                 .filter((signal) => signal.kind === "access-code-redeemed")

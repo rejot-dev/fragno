@@ -4,7 +4,10 @@ import type { PostHog } from "posthog-node";
 
 import { defineExtension, GenerationTask, hook } from "@earendil-works/pi-durable";
 
-import { backofficeScopeFields } from "@/backoffice-runtime/backoffice-telemetry";
+import {
+  backofficeScopeFields,
+  backofficeScopeOwnerUserId,
+} from "@/backoffice-runtime/backoffice-telemetry";
 import type { AuthCommands } from "@/backoffice-runtime/object-registry";
 import type { BackofficeAgentContext } from "@/fragno/pi/agent/backoffice-agent-context";
 import { piAgentObjectName } from "@/fragno/pi/agent/pi-agent-contract";
@@ -30,6 +33,7 @@ export function createPiPostHogExtension(input: {
   // The agent's scope is fixed when it is created, so it names the owner at execution time.
   const scope = backofficeScopeFields(config.scope);
   const { orgId } = scope;
+  const ownerUserId = backofficeScopeOwnerUserId(config.scope);
   // Renaming an organization keeps its slug, so one lookup serves the agent's lifetime. A failed
   // lookup is retried by the next generation, which meanwhile reports the ID alone.
   let organizationSlug: Promise<string | null> | null = null;
@@ -61,7 +65,8 @@ export function createPiPostHogExtension(input: {
 
             await input.capture({
               event: "$ai_generation",
-              distinctId: userId ?? `pi-agent:${agentId}`,
+              // A turn nobody prompted in a personal scope still belongs to the scope's owner.
+              distinctId: userId ?? ownerUserId ?? `pi-agent:${agentId}`,
               uuid,
               timestamp: new Date(message.timestamp),
               properties: {
@@ -92,7 +97,8 @@ export function createPiPostHogExtension(input: {
                 $ai_total_cost_usd: message.usage.cost.total,
                 $ai_cost_passthrough: true,
                 $ai_is_error: message.stopReason === "error" || message.stopReason === "aborted",
-                $process_person_profile: false,
+                // An agent is nobody: only a person has a profile to process.
+                $process_person_profile: userId !== null || ownerUserId !== null,
               },
             });
           } catch {

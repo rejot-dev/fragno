@@ -48,6 +48,7 @@ import { z } from "zod";
 import { extractW3CRequestPropagationContext } from "@fragno-dev/core";
 
 import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";
+import type { BackofficeHostTelemetry } from "@/backoffice-runtime/backoffice-telemetry";
 import type {
   AdminOrganizationMemberRecord,
   AdminOrganizationRecord,
@@ -206,6 +207,7 @@ import {
   BACKOFFICE_ORGANIZATION_OWNER_ROLE,
   createBackofficeBetterAuthSchemaPlugins,
 } from "./auth/better-auth-schema-plugins";
+import { createSignUpRecorder, type SignUp } from "./auth/better-auth-sign-up-source";
 import {
   readAccountInvitations,
   readAccountProfile,
@@ -246,6 +248,7 @@ import {
   type BetterAuthDurableHooksDatabase,
 } from "./better-auth-durable-hooks";
 import type { BackofficeObjectState } from "./lib/backoffice-fragment-durable-object";
+import type { BackofficeObjectImplementation } from "./lib/backoffice-object-implementation";
 
 type AuthOrganizationAutomationEventType =
   | typeof AUTH_AUTOMATION_EVENT_ORGANIZATION_CREATED
@@ -1038,6 +1041,7 @@ export class AuthObject implements AuthCommands {
   readonly #env: AuthObjectEnv;
   readonly #state: BackofficeObjectState;
   readonly #runtime: BackofficeRuntimeServices;
+  readonly #telemetry: BackofficeHostTelemetry;
   readonly #passwordResetPublicBaseUrl: string | null;
   readonly #database: Kysely<AuthDatabase>;
   readonly #ready: Promise<void>;
@@ -1046,6 +1050,9 @@ export class AuthObject implements AuthCommands {
   // resource's unique identifier.
   readonly #oauthResourceInitializations = new Map<string, Promise<void>>();
   readonly #rateLimits = new Map<string, { key: string; count: number; windowStartedAt: number }>();
+  // How each account being created came to be, by address, until its creation hook reports it.
+  // Kept in memory: a restart in between reports the account without it.
+  readonly #signUps = new Map<string, SignUp>();
   #adminGrantQueue: Promise<void> = Promise.resolve();
   #processingHooks: Promise<void> | null = null;
 
@@ -1053,16 +1060,19 @@ export class AuthObject implements AuthCommands {
     state,
     env,
     runtime,
+    implementation,
     database,
   }: {
     state: BackofficeObjectState;
     env: AuthObjectEnv;
     runtime: BackofficeRuntimeServices;
+    implementation: Pick<BackofficeObjectImplementation, "hostTelemetry">;
     database?: Kysely<AuthDatabase>;
   }) {
     this.#env = env;
     this.#state = state;
     this.#runtime = runtime;
+    this.#telemetry = implementation.hostTelemetry("Auth");
     const passwordResetPublicBaseUrl = z
       .url({ protocol: /^https?$/ })
       .safeParse(runtime.config.appBaseUrl);
@@ -1260,14 +1270,23 @@ export class AuthObject implements AuthCommands {
           // records delivery atomically; a callback enqueue would leave a crash window after issuance.
         },
       },
-      user: runtime.config.signUpAccessCodesRequired
-        ? {
-            validateUserInfo: createAccessCodeGate({
-              redeemAccessCode: async (redemption) =>
-                await runtime.objects.otp.singleton().commands.redeemAccessCode(redemption),
-            }),
-          }
-        : {},
+      user: {
+        validateUserInfo: createSignUpRecorder({
+          record: (email, signUp) => {
+            // A creation that fails after this leaves its entry behind, so the oldest make room.
+            if (this.#signUps.size >= 1000) {
+              this.#signUps.delete(this.#signUps.keys().next().value!);
+            }
+            this.#signUps.set(email, signUp);
+          },
+          admit: runtime.config.signUpAccessCodesRequired
+            ? createAccessCodeGate({
+                redeemAccessCode: async (redemption) =>
+                  await runtime.objects.otp.singleton().commands.redeemAccessCode(redemption),
+              })
+            : null,
+        }),
+      },
       emailVerification: {
         // User creation is observed transactionally by the SQLite trigger. The resulting durable
         // hook requests verification delivery; Better Auth must not start it as a background task.
@@ -1457,6 +1476,16 @@ export class AuthObject implements AuthCommands {
       // account an organization created gets no verification email: its owner did not sign up, so
       // an administrator verifies it instead.
       const user = await findStoreUser((await this.#authContext()).adapter, record.payload.user.id);
+      // Reported on the first attempt, so a retried hook does not count the sign-up again.
+      if (record.attempts === 0 && user && !createdByOrganization(user)) {
+        const signUp = this.#signUps.get(record.payload.user.email) ?? null;
+        this.#signUps.delete(record.payload.user.email);
+        this.#telemetry.record({
+          kind: "account-created",
+          userId: record.payload.user.id,
+          signUp,
+        });
+      }
       if (
         this.#runtime.config.authEmailVerification.enabled &&
         user &&
