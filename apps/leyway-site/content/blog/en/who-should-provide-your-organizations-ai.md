@@ -129,9 +129,13 @@ We believe every employee should be given an assistant, but that the organizatio
 those assistants: what people build is shared, the connections to its systems are known, and the
 work is done the same way every time. That is why we are building Leyway.
 
-- **Work is written down once.** In Leyway, you describe how your business runs, and agents write it
-  as workflows. A workflow runs the same way every time, so the work is not worked out again, and
-  paid for again, on every run.
+- **Work is written down once.** In Leyway you describe how your business runs, in your own words,
+  and agents write it down as workflows. A workflow is a plain program: its steps are fixed, so it
+  takes the same path every time and you can read what it will do before it runs. A model is asked
+  only the questions code cannot answer, such as how urgent a message is. So the work is not worked
+  out again, and paid for again, on every run, and it does not wait for someone to open a chat: a
+  workflow starts on its own, on a schedule or when an email or an event from another system
+  arrives.
 - **What people build belongs to the organization.** Skills teach agents how your business works.
   They live in your organization's workspace, every team can use them, and nothing is lost when
   someone moves on.
