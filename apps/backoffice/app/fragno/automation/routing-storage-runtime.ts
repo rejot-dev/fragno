@@ -164,6 +164,11 @@ export const createAutomationRouteServices = (
             }
           }
           rewireProject(uow, ownerScope);
+          uow.triggerHook("internalReportRouteCreated", {
+            actors,
+            steward: writer.kind,
+            trigger: route.trigger.kind,
+          });
 
           return {
             ...route,

@@ -66,6 +66,12 @@ export class Automations extends DurableObject<CloudflareEnv> implements Automat
     return await this.#object.getRouteForAuthority(input);
   }
 
+  async reportIntegrationSetUp(
+    input: Parameters<AutomationsCommands["reportIntegrationSetUp"]>[0],
+  ) {
+    await this.#object.reportIntegrationSetUp(input);
+  }
+
   async getRouteProvenance(input: { id: string }) {
     return await this.#object.getRouteProvenance(input);
   }

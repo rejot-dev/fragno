@@ -242,6 +242,53 @@ function sendSignal(
         },
       });
       return;
+    case "route-created": {
+      const actor = attributedActor(signal.attribution, distinctId);
+      client.capture({
+        distinctId: actor.distinctId,
+        event: "automation_route_created",
+        properties: {
+          ...envelope,
+          ...actor.properties,
+          route_steward: signal.steward,
+          trigger_kind: signal.trigger,
+        },
+      });
+      return;
+    }
+    case "integration-set-up": {
+      const actor = attributedActor(signal.attribution, distinctId);
+      client.capture({
+        distinctId: actor.distinctId,
+        event: "integration_set_up",
+        properties: {
+          ...envelope,
+          ...actor.properties,
+          service: signal.service,
+          connection_kind: signal.connectionKind,
+          setup_status: signal.status,
+        },
+      });
+      return;
+    }
+    case "integration-connected": {
+      // Nothing downstream of a connection's source says who set it up. A personal workspace's
+      // connections are its person's; elsewhere the event is the scope's own.
+      const { scope } = signal.object;
+      const userId = scope?.kind === "user" ? scope.userId : null;
+      client.capture({
+        distinctId: userId ?? distinctId,
+        event: "integration_connected",
+        properties: {
+          ...envelope,
+          user_id: userId,
+          service: signal.service,
+          connection_kind: signal.connectionKind,
+          $process_person_profile: userId !== null,
+        },
+      });
+      return;
+    }
     case "onboarding-finished":
       client.capture({
         // The person's own step, so it joins the events their browser and requests send.

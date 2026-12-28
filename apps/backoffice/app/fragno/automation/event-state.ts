@@ -118,14 +118,15 @@ export function occurredAfter(
  * key path read that one. An event whose key was read with a key path its type no longer has is
  * left out, as are events stored before the type had one, so a state an agent deleted after the
  * key path changed stays deleted. `builtInKeyPath` is a built-in type's, which only a deploy
- * changes; it is null for types the scope defines.
+ * changes; it is null for types the scope defines. Says whether the key had no state of this type
+ * before, which makes the event the first of its kind for the key.
  */
 export async function keepEventState(
   entry: EventStateEntry,
   handlerTx: DatabaseHandlerTx<AutomationInternalHooks>,
   builtInKeyPath: string | null,
-) {
-  await handlerTx({ name: "automations.keepEventState" })
+): Promise<{ firstOfKey: boolean }> {
+  return await handlerTx({ name: "automations.keepEventState" })
     .retrieve(({ forSchema }) =>
       forSchema(automationFragmentSchema)
         .findFirst("automation_event", (b) =>
@@ -150,7 +151,7 @@ export async function keepEventState(
       const uow = forSchema(automationFragmentSchema);
       const defined = builtInKeyPath === null ? definition : null;
       if (!event || (builtInKeyPath ?? defined?.keyPath ?? null) !== entry.keyPath) {
-        return;
+        return { firstOfKey: false };
       }
       const kept = writeEventState(uow, entry, { ...event, id: event.id.externalId }, state);
       if (kept && defined) {
@@ -158,7 +159,9 @@ export async function keepEventState(
         // write retries after such a change instead of landing after an agent's cleanup.
         uow.check("automation_event_definition", defined.id);
       }
+      return { firstOfKey: kept && state === null };
     })
+    .transform(({ mutateResult }) => mutateResult)
     .execute();
 }
 

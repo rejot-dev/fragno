@@ -15,6 +15,7 @@ import { INTEGRATION_CATEGORY } from "./integration-categories";
 import {
   connectionStateOfInspection,
   recordIntegrationConnectionState,
+  WORKERS_AI_CONNECTION_ID,
 } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
@@ -29,7 +30,7 @@ import {
   clairicOutputSchema,
 } from "./workers-ai-clairic";
 
-const workersAiConnectionId = "backoffice#workers-ai";
+const workersAiConnectionId = WORKERS_AI_CONNECTION_ID;
 const workersAiConnectionIdentity = {
   connectionId: workersAiConnectionId,
   integrationId: "workers-ai",

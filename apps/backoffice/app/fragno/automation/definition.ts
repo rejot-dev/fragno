@@ -53,7 +53,12 @@ import { isFeatureEnabledInScope } from "@/fragno/feature-flags/feature-flags.se
 import { piAgentActor } from "@/fragno/pi/agent/pi-agent-actor";
 import { piAgentNotificationEvent } from "@/fragno/pi/agent/pi-agent-contract";
 import { createPiManagerRuntime } from "@/fragno/pi/manager/pi-manager-runtime";
-import { isIntegrationConnectionEvent } from "@/fragno/runtime-tools/families/integrations/integration-events";
+import {
+  INTEGRATION_BACKFILL_EVENT_PREFIX,
+  INTEGRATIONS_EVENT_SOURCE,
+  isIntegrationConnectionEvent,
+  WORKERS_AI_CONNECTION_ID,
+} from "@/fragno/runtime-tools/families/integrations/integration-events";
 
 import {
   actForScheduledRouteUser,
@@ -109,6 +114,7 @@ import type {
   AutomationEventIngestionPayload,
   AutomationHookUnitOfWork,
   AutomationInternalHooks,
+  AutomationRouteCreation,
   AutomationRouteDispatchPayload,
   EventStateEntry,
 } from "./internal-hooks";
@@ -217,6 +223,9 @@ export interface AutomationFragmentConfig {
   env?: CloudflareEnv;
   runtime?: BackofficeRuntimeServices;
   ownerScope: BackofficeContextScope;
+  /** Told of what people set up in this scope, once each, for the host to report. */
+  onRouteCreated?: (creation: AutomationRouteCreation) => Promise<void>;
+  onIntegrationConnected?: (connectionId: string) => Promise<void>;
 }
 
 const buildIngestResult = (event: AutomationEvent, accepted: boolean): AutomationIngestResult => ({
@@ -1144,11 +1153,33 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
         }
         await expireRunSteps(pass, this.handlerTx.bind(this), serviceDeps.workflows);
       }),
+      internalReportRouteCreated: defineHook(async function (creation: AutomationRouteCreation) {
+        // Reported on the first attempt, so a retried hook does not count the route again.
+        if (this.attempts === 0) {
+          await config.onRouteCreated?.(creation);
+        }
+      }),
       internalKeepEventState: defineHook(async function (entry: EventStateEntry) {
         const builtIn = config.builtInEventDefinitions.find(
           ({ source, eventType }) => source === entry.source && eventType === entry.eventType,
         );
-        await keepEventState(entry, this.handlerTx.bind(this), builtIn?.keyPath ?? null);
+        const { firstOfKey } = await keepEventState(
+          entry,
+          this.handlerTx.bind(this),
+          builtIn?.keyPath ?? null,
+        );
+        // A connection's first ready state is someone setting it up. A backfill records states
+        // that were already so, and Workers AI is every scope's without anyone connecting it. A
+        // retry finds the state kept, so this is told once.
+        if (
+          firstOfKey &&
+          entry.source === INTEGRATIONS_EVENT_SOURCE &&
+          entry.eventType === "connection.ready" &&
+          !entry.eventId.startsWith(INTEGRATION_BACKFILL_EVENT_PREFIX) &&
+          entry.key !== WORKERS_AI_CONNECTION_ID
+        ) {
+          await config.onIntegrationConnected?.(entry.key);
+        }
         // A project's connections are part of its wiring, read from these states once kept.
         if (config.ownerScope.kind === "project" && isIntegrationConnectionEvent(entry)) {
           const handlerTx: DatabaseHandlerTx<AutomationInternalHooks> = this.handlerTx.bind(this);

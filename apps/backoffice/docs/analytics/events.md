@@ -157,15 +157,37 @@ null for someone who reached the sign-up page another way. All three are null wh
 between creating the account and reporting it. The event counts a sign-up and names nobody: it has
 no `user_id` and an ID of its own, so where someone came from is never kept on their account.
 
-| Event                          | When                                                                                                             | Properties                                                                                                     |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `workflow_instance_finished`   | A workflow run reached a final status                                                                            | `workflow_name`, `workflow_program`, `workflow_instance_id`, `workflow_run_generation`, `status`               |
-| `sign_up_completed`            | Someone made an account, by password, GitHub, or an app's sign-in. Sent under an ID of its own, without a person | `sign_up_method`, `referring_domain`, `utm_source`                                                             |
-| `onboarding_completed`         | A person finished onboarding, which opens Leyway to them. Sent once, under their user ID, with a person          | `user_id`                                                                                                      |
-| `access_code_redeemed`         | Someone redeemed an access code                                                                                  | `access_code_id`, `access_code_label`                                                                          |
-| `usage_limit_reached`          | A scope used up a usage limit                                                                                    | `period`, `meter`, `unit`, `limit_setting`, `limit_quantity`, `used_quantity`, `limit_display`, `used_display` |
-| `durable_hooks_lost_alarm`     | An object replaced a durable-hook alarm that never fired                                                         | `lost_alarm_scheduled_at`                                                                                      |
-| `durable_hooks_stuck_requeued` | Durable hooks stuck past their timeout were queued again                                                         | `hook_namespace`, `hook_names`, `hook_count`, `stuck_timeout_minutes`                                          |
+| Event                          | When                                                                                                                                                                  | Properties                                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `workflow_instance_finished`   | A workflow run reached a final status                                                                                                                                 | `workflow_name`, `workflow_program`, `workflow_instance_id`, `workflow_run_generation`, `status`               |
+| `sign_up_completed`            | Someone made an account, by password, GitHub, or an app's sign-in. Sent under an ID of its own, without a person                                                      | `sign_up_method`, `referring_domain`, `utm_source`                                                             |
+| `onboarding_completed`         | A person finished onboarding, which opens Leyway to them. Sent once, under their user ID, with a person                                                               | `user_id`                                                                                                      |
+| `automation_route_created`     | An automation route was created, by a person, their agent, or an installation. Sent under the person's user ID when one made it. Routes Leyway seeds are not reported | `route_steward`, `trigger_kind`, `triggered_by`, `user_id`, `owner_user_id`, `automation_source`               |
+| `integration_set_up`           | Someone, or an agent acting for them, set a connection up. Sent under the person's user ID. Every setup is reported, also of a connection set up before               | `service`, `connection_kind`, `setup_status`, `triggered_by`, `user_id`, `owner_user_id`, `automation_source`  |
+| `integration_connected`        | A connection someone set up became usable in the scope for the first time. Sent under the person's user ID in a personal workspace, and without a person elsewhere    | `service`, `connection_kind`, `user_id`                                                                        |
+| `access_code_redeemed`         | Someone redeemed an access code                                                                                                                                       | `access_code_id`, `access_code_label`                                                                          |
+| `usage_limit_reached`          | A scope used up a usage limit                                                                                                                                         | `period`, `meter`, `unit`, `limit_setting`, `limit_quantity`, `used_quantity`, `limit_display`, `used_display` |
+| `durable_hooks_lost_alarm`     | An object replaced a durable-hook alarm that never fired                                                                                                              | `lost_alarm_scheduled_at`                                                                                      |
+| `durable_hooks_stuck_requeued` | Durable hooks stuck past their timeout were queued again                                                                                                              | `hook_namespace`, `hook_names`, `hook_count`, `stuck_timeout_minutes`                                          |
+
+`route_steward` is `members` for a route a person or their agent wrote, `package` for one a
+Marketplace installation brought, and `app` for one an app wrote. `trigger_kind` is how the route
+starts, such as `event` or `schedule`.
+
+`integration_set_up` is the person's act: it comes from the one setup operation the Connect page,
+agents and the CLI share, so an agent setting a connection up for someone is reported as theirs.
+`setup_status` is how far that got the connection: `ready`, `pending`, or `needs-authorization` when
+the person still has to consent at the provider. Setups the connection refused or sent back for more
+input are not reported. The configuration pages GitHub, Telegram and Resend have of their own do not
+go through this operation and are not reported.
+
+`integration_connected` is the connection's own report that it works, and names nobody in an
+organization. It is sent once per connection: connecting it again after a disconnection is not
+reported, and neither is Workers AI, which every scope has without anyone connecting it.
+`connection_kind` is `api`, `webhook`, `mcp`, `connector` or `native`. `service` is the service for
+Leyway's own connections, such as `telegram`, and the kind's namespace otherwise: the names people
+give their connections are not sent. Nothing after a connection's source says who set it up, so
+`user_id` is the owner of a personal workspace and null in an organization, a project or an app.
 
 ### AI generations
 

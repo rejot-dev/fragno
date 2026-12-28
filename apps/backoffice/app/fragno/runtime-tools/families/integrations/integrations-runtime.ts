@@ -13,6 +13,7 @@ import { createGitHubIntegration } from "./github-integration";
 import {
   recordIntegrationConnectionState,
   type IntegrationConnectionState,
+  INTEGRATION_BACKFILL_EVENT_PREFIX,
 } from "./integration-events";
 import { createIntegrationRegistry } from "./integration-registry";
 import type { IntegrationsRuntime } from "./integration-tools";
@@ -53,7 +54,28 @@ export function createIntegrationsRuntime({
   return {
     discover: () => registry.discover(context),
     list: ({ cursor }) => registry.list(context, cursor),
-    setup: (input) => registry.setup(context, input),
+    async setup(input) {
+      const progress = await registry.setup(context, input);
+      // A check sets nothing up, and neither does input the connection refused or sent back.
+      if (
+        input.kind !== "check" &&
+        (progress.status === "needs-authorization" ||
+          progress.status === "pending" ||
+          progress.status === "ready")
+      ) {
+        try {
+          await runtime.objects.automations.for(execution.scope).commands.reportIntegrationSetUp({
+            connectionId: input.connectionId,
+            actors: execution.actors,
+            status: progress.status,
+          });
+        } catch {
+          // The connection is set up whether or not analytics hears of it.
+          console.warn("Reporting an integration's setup failed.");
+        }
+      }
+      return progress;
+    },
     reconfigure: (input) => registry.reconfigure(context, input),
     disconnect: ({ connectionId }) => registry.disconnect(context, connectionId),
     async backfillConnectionEvents() {
@@ -82,7 +104,7 @@ export function createIntegrationsRuntime({
             {
               // Stable per connection and label, so a rerun repeats no state an earlier backfill
               // recorded, but records a renamed connection or one recorded before events had labels.
-              id: `integrations-backfill:${connectionId}:${JSON.stringify([name, authMethod])}`,
+              id: `${INTEGRATION_BACKFILL_EVENT_PREFIX}${connectionId}:${JSON.stringify([name, authMethod])}`,
               scope: execution.scope,
               service: integrationId,
               connectionId,
@@ -108,7 +130,7 @@ export function createIntegrationsRuntime({
           automations,
           {
             // Keyed by the state it closes, so a rerun records nothing new.
-            id: `integrations-backfill:${connectionId}:${recorded.eventId}`,
+            id: `${INTEGRATION_BACKFILL_EVENT_PREFIX}${connectionId}:${recorded.eventId}`,
             scope: execution.scope,
             service: recorded.service,
             connectionId,
