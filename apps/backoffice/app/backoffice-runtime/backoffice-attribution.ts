@@ -58,6 +58,8 @@ export type AutomationRouteProvenanceLookup = (route: {
   routeId: string;
 }) => Promise<AutomationRouteProvenance | null>;
 
+const ROUTE_PROVENANCE_LIFETIME_MS = 5 * 60 * 1000;
+
 const ROUTE_SOURCE = {
   members: "route",
   package: "package",
@@ -96,16 +98,16 @@ function automationRouteOf(
 }
 
 /**
- * Attributes work done in `scope` from the actors it ran with. A route keeps its steward and its
- * creator, so each route is looked up once per runtime; a failed lookup is tried again by the next
- * run.
+ * Attributes work done in `scope` from the actors it ran with. A route is looked up at most once
+ * every few minutes per runtime: a package can take a route over, and a deleted route's ID can be
+ * used again, so an answer is not kept for good. A failed lookup is tried again by the next run.
  */
 export function createBackofficeAttributor(
   scope: BackofficeContextScope,
   lookupRouteProvenance: AutomationRouteProvenanceLookup,
 ): BackofficeAttributor {
   type Origin = { source: BackofficeAutomationSource; ownerUserId: string | null };
-  const origins = new Map<string, Promise<Origin>>();
+  const origins = new Map<string, { origin: Promise<Origin>; expiresAt: number }>();
   return async function attribute(actors) {
     const userId = actingUserId(actors);
     if (userId !== null) {
@@ -121,7 +123,8 @@ export function createBackofficeAttributor(
     // Identities from before actors named their route's scope act in the scope the route is in.
     const routeScope = route.routeScope ?? scope;
     const key = `${backofficeScopeFields(routeScope).scope}/${route.routeId}`;
-    let origin = origins.get(key);
+    const known = origins.get(key);
+    let origin = known && known.expiresAt > Date.now() ? known.origin : null;
     if (!origin) {
       origin = lookupRouteProvenance({ scope: routeScope, routeId: route.routeId }).then(
         (provenance): Origin =>
@@ -140,7 +143,7 @@ export function createBackofficeAttributor(
           return { source: "unknown", ownerUserId: null };
         },
       );
-      origins.set(key, origin);
+      origins.set(key, { origin, expiresAt: Date.now() + ROUTE_PROVENANCE_LIFETIME_MS });
     }
     return { kind: "automation", ...(await origin) };
   };
