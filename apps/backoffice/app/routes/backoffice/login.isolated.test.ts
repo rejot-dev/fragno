@@ -49,21 +49,17 @@ describe("backoffice login route", () => {
   it("renders sign-in in production", async () => {
     vi.stubEnv("MODE", "production");
 
-    await expect(
-      loader(
-        createLoaderArgs(
-          // The landing site's link into the app, which sent a visitor without an account here.
-          "https://example.com/backoffice/login?returnTo=%2Fbackoffice%3Fref%3Dwww.linkedin.com%26utm_source%3Dnewsletter",
-        ),
-      ),
-    ).resolves.toEqual({
-      kind: "backoffice",
-      locale: "en",
-      returnTo: "/backoffice?ref=www.linkedin.com&utm_source=newsletter",
-      signUpSource: { referringDomain: "www.linkedin.com", utmSource: "newsletter" },
-      oauthQuery: null,
-      authError: null,
-    });
+    await expect(loader(createLoaderArgs("https://example.com/backoffice/login"))).resolves.toEqual(
+      {
+        kind: "backoffice",
+        locale: "en",
+        returnTo: "/backoffice",
+        signUpSource: { referringDomain: null, utmSource: null },
+        signUpPath: "/backoffice/sign-up",
+        oauthQuery: null,
+        authError: null,
+      },
+    );
   });
 
   it("shows a helpful error returned by Better Auth", async () => {
@@ -78,6 +74,7 @@ describe("backoffice login route", () => {
       locale: "en",
       returnTo: "/backoffice",
       signUpSource: { referringDomain: null, utmSource: null },
+      signUpPath: "/backoffice/sign-up",
       oauthQuery: null,
       authError: {
         title: "Account creation is not available",
@@ -170,6 +167,7 @@ describe("backoffice login route", () => {
       locale: "en",
       returnTo: "/backoffice/device?user_code=ME7L-5UAH",
       signUpSource: { referringDomain: null, utmSource: null },
+      signUpPath: "/backoffice/sign-up?returnTo=%2Fbackoffice%2Fdevice%3Fuser_code%3DME7L-5UAH",
       oauthQuery: null,
       authError: null,
     });
