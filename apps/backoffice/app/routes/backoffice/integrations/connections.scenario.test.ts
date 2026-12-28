@@ -111,7 +111,7 @@ test("the integrations section shows each connection's reported state and source
               ctx.telemetry
                 .filter((signal) => signal.kind === "integration-connected")
                 .map(({ service, connectionKind }) => `${connectionKind}:${service}`)
-                .toSorted(),
+                .sort(),
             ).toEqual(["api:api", "api:api", "native:telegram", "webhook:webhook"]);
           },
         ),
