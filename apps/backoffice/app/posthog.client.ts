@@ -1,5 +1,7 @@
 import type { CaptureResult, PostHog } from "posthog-js";
 
+import type { AnalyticsConsent } from "@/fragno/auth/contracts";
+
 function redactAnalyticsValue(value: unknown, key: string): unknown {
   const property = key.replace(/^\$/, "");
   // The SDK can derive attribution properties from a URL independently of save_campaign_params.
@@ -94,6 +96,10 @@ export async function loadPostHog(): Promise<PostHog | null> {
       // identity, rather than sharing one across leyway.com's subdomains.
       cross_subdomain_cookie: false,
       before_send: redactAnalyticsEvent,
+      // Events are sent for everyone. Remembering the browser and recording the session need
+      // consent; `applyPostHogConsent` turns both on once it is given.
+      persistence: "memory",
+      disable_session_recording: true,
       save_campaign_params: false,
       save_referrer: false,
       disable_capture_url_hashes: true,
@@ -118,9 +124,31 @@ export async function loadPostHog(): Promise<PostHog | null> {
         capture_console_errors: false,
       },
     });
+    // Browsers where consent was withdrawn before events stopped needing it are still opted out.
+    if (posthogClient.has_opted_out_capturing()) {
+      posthogClient.clear_opt_in_out_capturing();
+    }
     return posthogClient;
   } catch {
     console.warn("PostHog failed to load; continuing without browser analytics.");
     return null;
   }
+}
+
+/**
+ * Records the session and remembers the browser between visits once the person allows it. Without
+ * their consent PostHog keeps its identifier in memory only, so nothing is stored on the device,
+ * and records no session.
+ */
+export function applyPostHogConsent(posthog: PostHog, consent: AnalyticsConsent | null): void {
+  if (consent === "granted") {
+    posthog.set_config({ persistence: "localStorage+cookie" });
+    if (!posthog.sessionRecordingStarted()) {
+      posthog.startSessionRecording();
+    }
+    return;
+  }
+  posthog.stopSessionRecording();
+  // Moving to memory clears what the SDK stored on the device.
+  posthog.set_config({ persistence: "memory" });
 }

@@ -128,10 +128,12 @@ and installation paths. A `before_send` hook strips query strings and fragments 
 including nested initial/person/session attribution and exception-frame URLs; referrers retain only
 their origin. Campaign/search attribution is omitted, and failed redaction drops the event rather
 than sending an unsafe payload. This applies before the first automatic capture and to attribution
-already stored by the SDK. Autocapture masks text and element attributes; session replay is
-disabled. `HydratedRouter.onError` reports caught client route/render failures independently of
-nested route error boundaries, with route patterns instead of raw locations or parameters. Expected
-route responses are not reported as exceptions. Server log capture is not enabled.
+already stored by the SDK. Autocapture masks text and element attributes. Events are sent for
+everyone; session recordings, masked and with media blocked, and the SDK's browser storage start
+only once the signed-in person allows them (Settings, Privacy). `HydratedRouter.onError` reports
+caught client route/render failures independently of nested route error boundaries, with route
+patterns instead of raw locations or parameters. Expected route responses are not reported as
+exceptions. Server log capture is not enabled.
 
 ### Backend runtime configuration
 

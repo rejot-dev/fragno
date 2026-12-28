@@ -8,10 +8,10 @@ let signedInConsent: AnalyticsConsent | null = null;
 const listeners = new Set<() => void>();
 
 /**
- * The signed-in person's analytics choice as this tab last loaded it. Null until a signed-in page
- * loads, and while they have not chosen; either way no analytics runs.
+ * The signed-in person's choice about session recordings as this tab last loaded it. Null until a
+ * signed-in page loads, and while they have not chosen; either way no session is recorded.
  */
-export function readAnalyticsConsent(): AnalyticsConsent | null {
+function readAnalyticsConsent(): AnalyticsConsent | null {
   return signedInConsent;
 }
 

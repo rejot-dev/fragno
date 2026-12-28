@@ -4,8 +4,9 @@ Every event Backoffice sends to PostHog, what it means, and where it is sent fro
 [README](../../README.md#posthog-cloudflare-only) covers configuration, redaction, and delivery.
 [Funnels](funnels.md) describes the journeys these events are read as.
 
-Only a Cloudflare deployment sends events. The browser sends them once the signed-in person has
-allowed analytics; the server sends them whenever the deployment has a project token.
+Only a Cloudflare deployment sends events. Events are sent for everyone, by the browser and by the
+server alike, whenever the deployment has a project token. Only session recordings, and PostHog
+storing its identifier in the browser, wait for the person's consent.
 
 ## Who an event belongs to
 
@@ -83,8 +84,8 @@ The three organization events are captured after the request succeeds, unlike th
 | `$opt_in`      | Analytics is allowed again after it was refused (`app/entry.client.tsx`)                          |
 | `$exception`   | An unhandled error or rejection, or a route error reported with its `route_pattern`               |
 
-Session recordings are sent too, with all text and inputs masked and media blocked. They are
-recordings, not events.
+Session recordings are sent too, for people who allowed them, with all text and inputs masked and
+media blocked. They are recordings, not events.
 
 ## Landing site events
 
@@ -128,8 +129,7 @@ the work was accepted, not that it finished.
 Each pairs with a browser event: `agent_message_sent` with `agent_prompt_admitted`,
 `agent_compaction_requested` with `agent_compaction_admitted`, `agent_context_reset_requested` with
 `agent_context_reset`, and `marketplace_installation_started` with `marketplace_ingestion_admitted`.
-The gap between a pair is the attempts that failed or that analytics consent kept out of the browser
-count.
+The gap between a pair is the attempts that failed.
 
 ### Durable Object events
 

@@ -17,7 +17,7 @@ import { SettingsTabs } from "./settings-tabs";
 export function meta() {
   return [
     { title: "Leyway Privacy" },
-    { name: "description", content: "Choose whether Leyway may use analytics." },
+    { name: "description", content: "Choose whether Leyway may record your sessions." },
   ];
 }
 
@@ -26,7 +26,7 @@ export async function action({ request, context, url }: Route.ActionArgs) {
   const user = await requireOwnBrowserSession({ request, context, url });
   const consent = (await request.formData()).get("consent");
   if (consent !== "granted" && consent !== "denied") {
-    return data({ message: "Allow or decline analytics." }, { status: 400 });
+    return data({ message: "Allow or decline session recordings." }, { status: 400 });
   }
   await context
     .get(BackofficeWorkerContext)
@@ -60,16 +60,17 @@ export default function BackofficePrivacySettings({
       <SettingsTabs active="privacy" />
       <div className={`${backofficePageBodyClassName} flex flex-col gap-space-150`}>
         <SurfacePanel
-          caption="Analytics"
+          caption="Session recordings"
           actions={<BackofficeStatusLight tone={status.tone}>{status.label}</BackofficeStatusLight>}
         >
           <SurfacePanelBody>
             <div className="max-w-3xl space-y-space-150 text-sm text-pretty text-[var(--bo-muted)]">
               <p>
-                With your consent, Leyway uses PostHog to see which pages and features you use and
-                to report errors in your browser. It also records sessions: how pages look and how
+                Leyway uses PostHog to see which pages and features people use and to report errors
+                in the browser. With your consent it also records sessions: how pages look and how
                 you move through them, with all text and everything you type hidden, and images left
-                out. Without your consent, no analytics runs.
+                out. Without your consent, no session is recorded and PostHog stores nothing on your
+                device.
               </p>
               <p>
                 Your choice is saved to your account, so it applies wherever you sign in. Details
@@ -91,7 +92,7 @@ export default function BackofficePrivacySettings({
                   variant="accent"
                   disabled={consent === "granted" || pending}
                 >
-                  Allow analytics
+                  Allow recordings
                 </Button>
                 <Button
                   type="submit"
@@ -100,7 +101,7 @@ export default function BackofficePrivacySettings({
                   variant="secondary"
                   disabled={consent === "denied" || pending}
                 >
-                  Decline analytics
+                  Decline recordings
                 </Button>
               </Form>
             </div>
