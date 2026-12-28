@@ -578,14 +578,18 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
     return route ? { enabled: route.enabled, action: route.action, steward: route.steward } : null;
   }
 
-  async getRouteCreator(input: { id: string }): ReturnType<AutomationsCommands["getRouteCreator"]> {
+  async getRouteProvenance(input: {
+    id: string;
+  }): ReturnType<AutomationsCommands["getRouteProvenance"]> {
     const scope = this.#requireScope();
     await this.#ensureConfigured({ scope });
     const { runtime } = this.#host.requireConfigured("Automations runtime is not ready.");
     const route = await runtime.automationFragment.callServices(() =>
       runtime.automationFragment.services.getRoute(input),
     );
-    return route?.metadata?.createdByActors ?? null;
+    return route
+      ? { steward: route.steward, createdByActors: route.metadata?.createdByActors ?? null }
+      : null;
   }
 
   async getWorkflowCapabilityGrants({

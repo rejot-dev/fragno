@@ -1,30 +1,68 @@
-import type { AutomationActor, AutomationActors } from "@leyway/api/v0/automation";
+import type {
+  AutomationActor,
+  AutomationActors,
+  AutomationRouteSteward,
+} from "@leyway/api/v0/automation";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
+import { AUTOMATION_SYSTEM_INITIATOR } from "@/fragno/automation/actors";
 import { automationRouteFromActor } from "@/fragno/automation/authority";
 import { AUTOMATION_SCHEDULE_ACTOR_TYPE } from "@/fragno/automation/route-triggers";
 
 import { backofficeScopeFields } from "./backoffice-telemetry";
 
 /**
+ * What set off work that ran on its own:
+ *
+ * - `route`: a route the scope's members maintain, such as a schedule someone created.
+ * - `package`: a route an installed Marketplace package maintains.
+ * - `app`: a route an installed app wrote.
+ * - `product`: work Backoffice does itself, such as a workflow we ship.
+ * - `deleted_route`: a route that is gone, so nothing more is known about it.
+ * - `unknown`: anything else, such as a service that names no route.
+ */
+export type BackofficeAutomationSource =
+  | "route"
+  | "package"
+  | "app"
+  | "product"
+  | "deleted_route"
+  | "unknown";
+
+/**
  * Whose doing a piece of work is, for analytics. A person's own work counts as their activity. An
- * automation's does not: it names the person who set the automation up, when one did, without
- * making them look active each time it runs.
+ * automation's does not: it names what set it off and the person who set that up, when one did,
+ * without making them look active each time it runs.
  */
 export type BackofficeAttribution =
   | { kind: "person"; userId: string }
-  | { kind: "automation"; ownerUserId: string | null };
+  | { kind: "automation"; source: BackofficeAutomationSource; ownerUserId: string | null };
 
-/** Work nobody set up, such as a workflow we ship. */
-export const UNOWNED_AUTOMATION: BackofficeAttribution = { kind: "automation", ownerUserId: null };
+/** Work Backoffice does itself, such as a workflow we ship. */
+export const PRODUCT_AUTOMATION: BackofficeAttribution = {
+  kind: "automation",
+  source: "product",
+  ownerUserId: null,
+};
 
 export type BackofficeAttributor = (actors: AutomationActors) => Promise<BackofficeAttribution>;
 
-/** Reads who created a route; null for a route that is gone or one a package or app wrote. */
-export type AutomationRouteCreatorLookup = (route: {
+/** Who maintains a route and who created it; null for a route that is gone. */
+export type AutomationRouteProvenance = {
+  steward: AutomationRouteSteward;
+  createdByActors: AutomationActors | null;
+};
+
+export type AutomationRouteProvenanceLookup = (route: {
   scope: BackofficeContextScope;
   routeId: string;
-}) => Promise<AutomationActors | null>;
+}) => Promise<AutomationRouteProvenance | null>;
+
+const ROUTE_SOURCE = {
+  members: "route",
+  package: "package",
+  app: "app",
+} as const satisfies Record<AutomationRouteSteward["kind"], BackofficeAutomationSource>;
 
 function userIdOf(actor: AutomationActor | null): string | null {
   return actor?.scope === "internal" && actor.type === "user" ? actor.id : null;
@@ -58,14 +96,16 @@ function automationRouteOf(
 }
 
 /**
- * Attributes work done in `scope` from the actors it ran with. A route never changes its creator,
- * so each route is looked up once per runtime; a failed lookup is tried again by the next run.
+ * Attributes work done in `scope` from the actors it ran with. A route keeps its steward and its
+ * creator, so each route is looked up once per runtime; a failed lookup is tried again by the next
+ * run.
  */
 export function createBackofficeAttributor(
   scope: BackofficeContextScope,
-  lookupRouteCreator: AutomationRouteCreatorLookup,
+  lookupRouteProvenance: AutomationRouteProvenanceLookup,
 ): BackofficeAttributor {
-  const owners = new Map<string, Promise<string | null>>();
+  type Origin = { source: BackofficeAutomationSource; ownerUserId: string | null };
+  const origins = new Map<string, Promise<Origin>>();
   return async function attribute(actors) {
     const userId = actingUserId(actors);
     if (userId !== null) {
@@ -73,30 +113,55 @@ export function createBackofficeAttributor(
     }
     const route = automationRouteOf(actors);
     if (route === null) {
-      return UNOWNED_AUTOMATION;
+      // The system acting for nobody is Backoffice's own work.
+      return actors.principal === null && actors.initiator.type === AUTOMATION_SYSTEM_INITIATOR.type
+        ? PRODUCT_AUTOMATION
+        : { kind: "automation", source: "unknown", ownerUserId: null };
     }
     // Identities from before actors named their route's scope act in the scope the route is in.
     const routeScope = route.routeScope ?? scope;
     const key = `${backofficeScopeFields(routeScope).scope}/${route.routeId}`;
-    let owner = owners.get(key);
-    if (!owner) {
-      owner = lookupRouteCreator({ scope: routeScope, routeId: route.routeId }).then(
-        (creators) => (creators === null ? null : actingUserId(creators)),
+    let origin = origins.get(key);
+    if (!origin) {
+      origin = lookupRouteProvenance({ scope: routeScope, routeId: route.routeId }).then(
+        (provenance): Origin =>
+          provenance === null
+            ? { source: "deleted_route", ownerUserId: null }
+            : {
+                source: ROUTE_SOURCE[provenance.steward.kind],
+                ownerUserId:
+                  provenance.createdByActors === null
+                    ? null
+                    : actingUserId(provenance.createdByActors),
+              },
         // Attribution only describes the work, so a failed lookup never fails it.
-        () => {
-          owners.delete(key);
-          return null;
+        (): Origin => {
+          origins.delete(key);
+          return { source: "unknown", ownerUserId: null };
         },
       );
-      owners.set(key, owner);
+      origins.set(key, origin);
     }
-    return { kind: "automation", ownerUserId: await owner };
+    return { kind: "automation", ...(await origin) };
   };
 }
 
-/** The properties an attributed event carries; `user_id` and `owner_user_id` are never both set. */
+/**
+ * The properties an attributed event carries. `user_id` and `owner_user_id` are never both set, and
+ * `automation_source` is null for a person's work.
+ */
 export function backofficeAttributionProperties(attribution: BackofficeAttribution) {
   return attribution.kind === "person"
-    ? { triggered_by: "person", user_id: attribution.userId, owner_user_id: null }
-    : { triggered_by: "automation", user_id: null, owner_user_id: attribution.ownerUserId };
+    ? {
+        triggered_by: "person",
+        user_id: attribution.userId,
+        owner_user_id: null,
+        automation_source: null,
+      }
+    : {
+        triggered_by: "automation",
+        user_id: null,
+        owner_user_id: attribution.ownerUserId,
+        automation_source: attribution.source,
+      };
 }

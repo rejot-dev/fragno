@@ -310,7 +310,7 @@ export class CodemodeObject extends RpcTarget implements CodemodeCommands {
                 async ({ scope: routeScope, routeId }) =>
                   await runtime.objects.automations
                     .for(routeScope)
-                    .commands.getRouteCreator({ id: routeId }),
+                    .commands.getRouteProvenance({ id: routeId }),
               ),
               ingestRunFailed,
             ),

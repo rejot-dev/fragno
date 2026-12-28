@@ -66,8 +66,8 @@ export class Automations extends DurableObject<CloudflareEnv> implements Automat
     return await this.#object.getRouteForAuthority(input);
   }
 
-  async getRouteCreator(input: { id: string }) {
-    return await this.#object.getRouteCreator(input);
+  async getRouteProvenance(input: { id: string }) {
+    return await this.#object.getRouteProvenance(input);
   }
 
   async getWorkflowCapabilityGrants(

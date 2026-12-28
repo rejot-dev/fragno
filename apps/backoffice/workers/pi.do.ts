@@ -98,7 +98,7 @@ export class Pi extends DurableObject<CloudflareEnv> implements PiAgent {
                       async ({ scope, routeId }) =>
                         await runtime.objects.automations
                           .for(scope)
-                          .commands.getRouteCreator({ id: routeId }),
+                          .commands.getRouteProvenance({ id: routeId }),
                     ),
                     capture: queuePiGenerationEvent,
                   }),

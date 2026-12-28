@@ -3883,7 +3883,7 @@ test("Cloudflare backend analytics delivers verified outcomes and Pi usage witho
                 async ({ scope: routeScope, routeId }) =>
                   await runtime.objects.automations
                     .for(routeScope)
-                    .commands.getRouteCreator({ id: routeId }),
+                    .commands.getRouteProvenance({ id: routeId }),
               ),
               capture: async (event) => {
                 client.capture(event);
