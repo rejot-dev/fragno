@@ -8,7 +8,7 @@ waar AI bij kan? In de praktijk is geen daarvan voor mensen zelf een reden om AI
 houden: zij willen deze tools voor hun werk. De vraag voor een organisatie is niet langer _of_ ze AI
 invoert, maar _hoe_, en vooral, _wie de leverancier is_.
 
-## De opmars van AI is echt
+## De opmars van AI valt niet te ontkennen
 
 Generatieve AI heeft zich sneller verspreid dan elke technologie ervoor, op het werk en thuis. In
 november 2026 gebruikte 61,0% van de Amerikaanse volwassenen van 18 tot 64 jaar het, vier jaar na de
@@ -133,9 +133,13 @@ Wij vinden dat elke medewerker een assistent moet krijgen, maar dat de organisat
 assistenten moet houden: wat mensen bouwen wordt gedeeld, de koppelingen met haar systemen zijn
 bekend, en het werk wordt elke keer op dezelfde manier gedaan. Daarom bouwen wij Leyway.
 
-- **Werk wordt één keer vastgelegd.** In Leyway beschrijf je hoe je bedrijf werkt, en agents leggen
-  het vast als workflows. Een workflow verloopt elke keer op dezelfde manier, dus het werk wordt
-  niet bij elke run opnieuw bedacht en opnieuw betaald.
+- **Werk wordt één keer vastgelegd.** In Leyway beschrijf je in je eigen woorden hoe je bedrijf
+  werkt, en agents leggen het vast als workflows. Een workflow is een gewoon programma: de stappen
+  liggen vast, dus het verloopt elke keer op dezelfde manier en je kunt vooraf lezen wat het gaat
+  doen. Een model krijgt alleen de vragen die code niet kan beantwoorden, zoals hoe dringend een
+  bericht is. Het werk wordt dus niet bij elke run opnieuw bedacht en opnieuw betaald, en het wacht
+  niet tot iemand een chat opent: een workflow start vanzelf, volgens een planning of zodra er een
+  e-mail of een gebeurtenis uit een ander systeem binnenkomt.
 - **Wat mensen bouwen is van de organisatie.** Skills leren agents hoe je bedrijf werkt. Ze staan in
   de workspace van je organisatie, elk team kan ze gebruiken, en er gaat niets verloren als iemand
   vertrekt.
