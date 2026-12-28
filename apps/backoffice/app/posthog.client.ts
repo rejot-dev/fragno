@@ -1,6 +1,6 @@
 import type { CaptureResult, PostHog } from "posthog-js";
 
-import type { AnalyticsConsent } from "@/fragno/auth/contracts";
+import type { SignedInAnalyticsConsent } from "@/analytics-consent";
 
 function redactAnalyticsValue(value: unknown, key: string): unknown {
   const property = key.replace(/^\$/, "");
@@ -63,6 +63,25 @@ function redactAnalyticsEvent(event: CaptureResult | null): CaptureResult | null
   }
 }
 
+/**
+ * Whether PostHog stored its identity in this browser on an earlier visit, which only consent lets
+ * it do. The SDK must start from that storage to keep the identity: started in memory, it makes a
+ * new device and session ID, and moving to storage later saves those over the stored ones.
+ */
+function hasStoredIdentity(projectToken: string): boolean {
+  // The SDK's own name for its storage entry and cookie.
+  const name = `ph_${projectToken}_posthog`;
+  try {
+    return (
+      window.localStorage.getItem(name) !== null ||
+      document.cookie.split("; ").some((cookie) => cookie.startsWith(`${name}=`))
+    );
+  } catch {
+    // Storage can be blocked outright; then there is nothing to keep.
+    return false;
+  }
+}
+
 export async function loadPostHog(): Promise<PostHog | null> {
   // Local preview serves the production build too, so the build target alone is insufficient. The
   // app's origins are comma-separated, as it serves both leyway.com/backoffice and app.leyway.com.
@@ -98,7 +117,7 @@ export async function loadPostHog(): Promise<PostHog | null> {
       before_send: redactAnalyticsEvent,
       // Events are sent for everyone. Remembering the browser and recording the session need
       // consent; `applyPostHogConsent` turns both on once it is given.
-      persistence: "memory",
+      persistence: hasStoredIdentity(projectToken) ? "localStorage+cookie" : "memory",
       disable_session_recording: true,
       save_campaign_params: false,
       save_referrer: false,
@@ -136,12 +155,16 @@ export async function loadPostHog(): Promise<PostHog | null> {
 }
 
 /**
- * Records the session and remembers the browser between visits once the person allows it. Without
- * their consent PostHog keeps its identifier in memory only, so nothing is stored on the device,
- * and records no session.
+ * Records the session and remembers the browser between visits once the signed-in person allows it.
+ * Without their consent PostHog keeps its identifier in memory only, so nothing is stored on the
+ * device, and records no session. Until a signed-in page says who is there, nothing changes: a
+ * sign-in page must not clear what the person about to sign in allowed.
  */
-export function applyPostHogConsent(posthog: PostHog, consent: AnalyticsConsent | null): void {
-  if (consent === "granted") {
+export function applyPostHogConsent(posthog: PostHog, signedIn: SignedInAnalyticsConsent): void {
+  if (!signedIn.known) {
+    return;
+  }
+  if (signedIn.consent === "granted") {
     posthog.set_config({ persistence: "localStorage+cookie" });
     if (!posthog.sessionRecordingStarted()) {
       posthog.startSessionRecording();
