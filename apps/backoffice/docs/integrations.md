@@ -253,8 +253,9 @@ through an action.
 
 - **API**: Backoffice's own HTTP connections, with an API key or Backoffice's own OAuth client, in
   organization, user, and project scopes. One generic `request` action and a `connection.describe`
-  action. Connect offers the catalog providers listed in
-  `app/routes/backoffice/integrations/working-catalog-providers.ts`.
+  action. The `request` action can send a blob as its body; see
+  [Files through integrations](files-through-integrations.md). Connect offers the catalog providers
+  listed in `app/routes/backoffice/integrations/working-catalog-providers.ts`.
 - **Webhook**: the API Fragment's inbound endpoints. Each delivery becomes an `api.webhook.received`
   event that automations can start from.
 - **MCP**: remote MCP servers, one action per cached tool, with the tool's own schemas.

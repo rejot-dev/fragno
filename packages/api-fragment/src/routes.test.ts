@@ -74,6 +74,32 @@ function buildFetchRecorder() {
       );
     }
 
+    // Like presigned storage URLs: one that is valid, and one that has expired.
+    if (url === "https://files.test/invoice.pdf?signature=abc") {
+      return new Response("%PDF-1.7 the invoice %%EOF", {
+        headers: { "content-type": "application/pdf", "content-length": "26" },
+      });
+    }
+    if (url === "https://files.test/moved.pdf") {
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://elsewhere.test/invoice.pdf" },
+      });
+    }
+    if (url === "https://files.test/expired.pdf") {
+      return new Response("Request has expired", { status: 403 });
+    }
+
+    // Like an upload endpoint, it reads the bytes it receives and reports what arrived.
+    if (url.startsWith("https://api.test/upload")) {
+      const headers = new Headers(init?.headers);
+      return jsonResponse({
+        received: await new Response(init?.body).text(),
+        contentType: headers.get("content-type"),
+        contentLength: headers.get("content-length"),
+      });
+    }
+
     if (url === "https://api.test/invalid-json") {
       return new Response("{not valid json", { headers: { "content-type": "application/json" } });
     }
@@ -282,6 +308,74 @@ describe("api-fragment", () => {
     });
     assert(invalid.type === "error");
     assert(invalid.error.code === "INVALID_CURSOR");
+
+    await setup.test.cleanup();
+  });
+
+  test("uploads a body read from a URL, with its length, without sending the credentials there", async () => {
+    const setup = await buildApiTest();
+    const fragment = setup.fragments.api.fragment;
+    await fragment.callRoute("PUT", "/connections/:slug", {
+      pathParams: { slug: "files" },
+      body: { baseUrl: "https://api.test", auth: { type: "bearer", token: "secret-token" } },
+    });
+    const upload = (method: "PUT" | "GET", url: string) =>
+      fragment.callRoute("POST", "/connections/:slug/request", {
+        pathParams: { slug: "files" },
+        body: {
+          method,
+          path: "/upload/invoice.pdf",
+          query: { conflict: "fail" },
+          body: { type: "url", url, contentType: "application/pdf" },
+        },
+      });
+
+    const sent = await upload("PUT", "https://files.test/invoice.pdf?signature=abc");
+    assert(sent.type === "json");
+    expect(sent.data).toMatchObject({
+      ok: true,
+      response: {
+        body: {
+          type: "json",
+          value: {
+            received: "%PDF-1.7 the invoice %%EOF",
+            contentType: "application/pdf",
+            contentLength: "26",
+          },
+        },
+      },
+    });
+    const [read, sentOn] = setup.fetchRecorder.calls.slice(-2);
+    // The URL authorizes its own read: the connection's token goes only to the provider.
+    assert(read?.url === "https://files.test/invoice.pdf?signature=abc");
+    expect(new Headers(read?.init?.headers).get("authorization")).toBeNull();
+    assert(sentOn?.url === "https://api.test/upload/invoice.pdf?conflict=fail");
+    assert(new Headers(sentOn?.init?.headers).get("authorization") === "Bearer secret-token");
+
+    // An unreadable or redirecting URL, or a method without a body, sends nothing to the provider.
+    for (const [method, url, message] of [
+      ["PUT", "https://files.test/expired.pdf", "The body's URL could not be read (HTTP 403)"],
+      ["PUT", "https://files.test/moved.pdf", "The body's URL could not be read (HTTP 302)"],
+      [
+        "GET",
+        "https://files.test/invoice.pdf",
+        "A body read from a URL goes in a POST, PUT, or PATCH request",
+      ],
+    ] as const) {
+      const calls = setup.fetchRecorder.calls.length;
+      const refused = await upload(method, url);
+      assert(refused.type === "json");
+      expect(refused.data).toEqual({
+        ok: false,
+        response: null,
+        error: { code: "REQUEST_ERROR", message },
+      });
+      assert(
+        !setup.fetchRecorder.calls
+          .slice(calls)
+          .some((call) => call.url.startsWith("https://api.test")),
+      );
+    }
 
     await setup.test.cleanup();
   });
