@@ -118,15 +118,15 @@ scope properties of the scope the work happens in. That is not always the scope 
 prompt to a personal assistant from a project's page happens in the personal scope. Admission means
 the work was accepted, not that it finished.
 
-| Event                            | When                                                                   | Properties                                     | Source                                         |
-| -------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| `agent_prompt_admitted`          | An agent accepted a prompt                                             | `agent_name`, `prompt_request_id`, `when_busy` | `app/routes/backoffice/agents/data.ts`         |
-| `agent_compaction_admitted`      | An agent accepted a compaction                                         | `agent_name`, `task_id`, `has_instructions`    | `app/routes/backoffice/agents/data.ts`         |
-| `agent_context_reset`            | An agent's context was cleared                                         | `agent_name`                                   | `app/routes/backoffice/agents/data.ts`         |
-| `agent_abort_completed`          | A running agent was stopped                                            | `agent_name`                                   | `app/routes/backoffice/agents/data.ts`         |
-| `marketplace_ingestion_admitted` | A marketplace listing's installation was accepted                      | `listing_id`, `version`, `marketplace_kind`    | `app/routes/backoffice/marketplace/detail.tsx` |
-| `onboarding_question_shown`      | Onboarding shows a person a question; sent again when the page reloads | `question`                                     | `app/routes/backoffice/onboarding.tsx`         |
-| `onboarding_question_answered`   | A person answered an onboarding question                               | `question`, `usage`                            | `app/routes/backoffice/onboarding.tsx`         |
+| Event                            | When                                                                   | Properties                                                        | Source                                         |
+| -------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------- |
+| `agent_prompt_admitted`          | An agent accepted a prompt                                             | `agent_name`, `prompt_request_id`, `when_busy`                    | `app/routes/backoffice/agents/data.ts`         |
+| `agent_compaction_admitted`      | An agent accepted a compaction                                         | `agent_name`, `task_id`, `has_instructions`                       | `app/routes/backoffice/agents/data.ts`         |
+| `agent_context_reset`            | An agent's context was cleared                                         | `agent_name`                                                      | `app/routes/backoffice/agents/data.ts`         |
+| `agent_abort_completed`          | A running agent was stopped                                            | `agent_name`                                                      | `app/routes/backoffice/agents/data.ts`         |
+| `marketplace_ingestion_admitted` | A marketplace listing's installation was accepted                      | `listing_id`, `version`, `marketplace_kind`                       | `app/routes/backoffice/marketplace/detail.tsx` |
+| `onboarding_question_shown`      | Onboarding shows a person a question; sent again when the page reloads | `question`                                                        | `app/routes/backoffice/onboarding.tsx`         |
+| `onboarding_question_answered`   | A person answered an onboarding question                               | `question`, `usage`, `jurisdiction`, `session_recordings_consent` | `app/routes/backoffice/onboarding.tsx`         |
 
 Each pairs with a browser event: `agent_message_sent` with `agent_prompt_admitted`,
 `agent_compaction_requested` with `agent_compaction_admitted`, `agent_context_reset_requested` with
@@ -135,9 +135,12 @@ The gap between a pair is the attempts that failed.
 
 The onboarding events have no browser pair and no scope: onboarding comes before the person has a
 workspace, so `scope_kind` is `unaddressed`. `question` is `administration`, `usage`,
-`jurisdiction`, `organization-name`, `agency-name`, `client-name` or `more-clients`. `usage` is the
-person's choice of `personal`, `organization` or `agency` on the usage question, and null on the
-others; the names people type are never sent.
+`jurisdiction`, `organization-name`, `agency-name`, `client-name` or `more-clients`. Only choices
+between fixed options are sent, each on its own question and null on the others: `usage` is
+`personal`, `organization` or `agency`, and `jurisdiction` is where the person keeps their data, or
+`anywhere` for no preference. `session_recordings_consent` is `granted` or `denied` on the answer
+that carried the page's checkbox, which is the first one for someone who has not chosen, and null
+afterwards. The names people type are never sent.
 
 ### Durable Object events
 
