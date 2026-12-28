@@ -4,6 +4,7 @@ import type { CustomRenderer, CustomRendererProps } from "streamdown";
 import { BlogAssistantIcons } from "./blog-assistant-icons";
 import { BlogLineChart, type LineChart } from "./blog-line-chart";
 import { BlogOptionsCompared } from "./blog-options-compared";
+import { BlogThreeProblems } from "./blog-three-problems";
 
 type FigureCopy = {
   months: readonly string[];
@@ -231,6 +232,9 @@ function BlogFigure({ code }: CustomRendererProps) {
   }
   if (name === "options-compared") {
     return <BlogOptionsCompared />;
+  }
+  if (name === "three-problems") {
+    return <BlogThreeProblems />;
   }
   if (!Object.hasOwn(charts, name)) {
     // The posts are ours: a figure they name and we lack is a mistake to see while writing.

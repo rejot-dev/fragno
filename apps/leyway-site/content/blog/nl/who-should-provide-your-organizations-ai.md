@@ -1,12 +1,12 @@
-Het gebruik van AI is enorm gegroeid. Het is normaal geworden om mensen te horen vertellen wat ze
-met AI hebben gebouwd, hoe het ze helpt bij alledaagse taken, en zelfs dat ze er persoonlijke dingen
-mee bespreken. Het ook op het werk gebruiken is dan een kleine stap: wie wil er nu niet productiever
-zijn in zijn werk?
+Het gebruik van AI is enorm gegroeid. Het is normaal geworden om mensen te horen over wat ze met AI
+hebben gebouwd, hoe het ze helpt bij alledaagse taken, en zelfs dat er persoonlijke zaken met de
+AI-assistent worden besproken. Het ook op het werk gebruiken is dan een kleine stap: wie wil er nu
+niet productiever zijn in zijn werk?
 
 Tegelijk blijven er veel zorgen. Waar komen bedrijfsgegevens terecht? Wie betaalt ervoor? Wie weet
-waar AI bij kan? Geen daarvan is een reden om AI buiten de deur te houden: mensen willen deze tools
-voor hun werk. De vraag voor een organisatie is niet langer _of_ ze AI invoert, maar _hoe_, en
-vooral _wie het moet leveren_.
+waar AI bij kan? In de praktijk is geen daarvan voor mensen zelf een reden om AI buiten de deur te
+houden: zij willen deze tools voor hun werk. De vraag voor een organisatie is niet langer _of_ ze AI
+invoert, maar _hoe_, en vooral, _wie de leverancier is_.
 
 ## De opmars van AI is echt
 
@@ -32,7 +32,8 @@ Mensen leren deze tools privé kennen en nemen ze mee naar hun werk.
 
 Wij voorspellen dat het gebruik van AI op het werk nog steeds toeneemt. Het gebruik op het werk is
 onlangs gedaald, maar buiten het werk blijft het stijgen, en wat mensen thuis leren, nemen ze mee
-naar hun werk. Uiteindelijk wil elk bedrijf dit.
+naar hun werk. Uiteindelijk zal dit iets zijn wat ieder bedrijf op een of andere manier wil
+gebruiken.
 
 ## Een wirwar van persoonlijke AI-abonnementen
 
@@ -90,7 +91,11 @@ een overeenkomst, geen training op je gegevens.
 Maar de focus van OpenAI en Anthropic ligt vooral op individueel gebruik. Een chatassistent voor
 elke medewerker laat daardoor drie problemen liggen.
 
-### 1. Ze verdienen meer als jij meer gebruikt
+```figure
+three-problems
+```
+
+### 1. Geen baat bij optimalisatie
 
 De modelaanbieders verkopen het gebruik van hun modellen. Hoe het abonnement ook heet, meer gebruik
 betekent een groter abonnement, meer licenties of meer credits. Dat is een eerlijk verdienmodel,
