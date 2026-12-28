@@ -34,6 +34,7 @@ import {
   type OnboardingQuestion,
   type UserOnboardingState,
 } from "@/fragno/onboarding/contracts";
+import { captureBackofficeServerEvent } from "@/posthog.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import type { Route } from "./+types/onboarding";
@@ -79,6 +80,15 @@ export async function loader(args: Route.LoaderArgs) {
     throw redirect(onboardedLandingPath(me, args.url));
   }
   const state = await systemAutomations(args.context).startUserOnboarding({ userId: me.user.id });
+  if (state.status === "asking") {
+    // Sent again when the page reloads: a funnel counts people, who each saw the question once.
+    captureBackofficeServerEvent(args.context, {
+      event: "onboarding_question_shown",
+      userId: me.user.id,
+      scope: null,
+      properties: { question: state.prompt.question },
+    });
+  }
   return {
     state,
     email: me.user.email,
@@ -192,6 +202,16 @@ export async function action(args: Route.ActionArgs) {
   await systemAutomations(args.context).answerUserOnboarding({
     userId: me.user.id,
     answer: read.answer,
+  });
+  captureBackofficeServerEvent(args.context, {
+    event: "onboarding_question_answered",
+    userId: me.user.id,
+    scope: null,
+    properties: {
+      question: read.answer.question,
+      // The one answer that is a choice between fixed options; names people type are not sent.
+      usage: read.answer.question === "usage" ? read.answer.answer.usage : null,
+    },
   });
   // Onboarding continues on this page, which keeps where it returns to.
   throw redirect(`${args.url.pathname}${args.url.search}`);

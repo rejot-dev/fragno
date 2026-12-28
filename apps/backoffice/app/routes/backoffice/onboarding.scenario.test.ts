@@ -249,6 +249,10 @@ test("someone using Backoffice on their own chooses where their workspace is kep
             onboardedAt: expect.any(Date),
           });
           expect(me.organizations).toEqual([]);
+          // Reported once, though the workflow's step may run again.
+          expect(ctx.telemetry.filter((signal) => signal.kind === "onboarding-finished")).toEqual([
+            expect.objectContaining({ userId: ctx.vars.userId }),
+          ]);
           // The CLI reads where the workspace is kept from the account it signs in to.
           const response = await meLoader(
             routeRequest(ctx, ctx.vars.cookie, "/api/backoffice/me", {}) as never,

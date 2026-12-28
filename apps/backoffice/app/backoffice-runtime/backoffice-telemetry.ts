@@ -159,6 +159,11 @@ export type BackofficeHostSignal =
       } | null;
     }
   | {
+      /** A person finished onboarding, which opens Backoffice to them. Reported once. */
+      kind: "onboarding-finished";
+      userId: string;
+    }
+  | {
       /** An access code admitted a new account; a retried sign-up is not reported again. */
       kind: "access-code-redeemed";
       accessCodeId: string;
