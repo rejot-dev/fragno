@@ -91,7 +91,8 @@ export function captureBackofficeServerEvent(
   input: {
     event: string;
     userId: string;
-    scope: BackofficeContextScope;
+    /** Null for what happens in no workspace, such as onboarding, which comes before one. */
+    scope: BackofficeContextScope | null;
     properties: Record<string, string | number | boolean | null>;
   },
 ): void {

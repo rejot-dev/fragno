@@ -84,3 +84,36 @@ sign-up page passes it on with the account, by password or GitHub alike.
   between creating an account and reporting it, a moment later. If it restarts in between, the
   account is reported without a source or method.
 - **Our own visits are included.** Nothing filters out the team's traffic to the landing site.
+
+## Sign-up to first agent message
+
+How many people who start setting up their account finish, which question they stop at, and how many
+then send an agent their first message.
+
+| Step | What happened                        | Event                          | Sent by | Filter |
+| ---- | ------------------------------------ | ------------------------------ | ------- | ------ |
+| 1    | Onboarding showed its first question | `onboarding_question_shown`    | Server  | none   |
+| 2    | They answered a question             | `onboarding_question_answered` | Server  | none   |
+| 3    | They finished onboarding             | `onboarding_completed`         | Server  | none   |
+| 4    | They sent an agent a message         | `agent_prompt_admitted`        | Server  | none   |
+
+The funnel is saved in PostHog as
+[Sign-up to first agent message](https://eu.posthog.com/project/296980/insights/yuvewmf7). Every
+step is sent by the server under the person's user ID, so the funnel follows one person and does not
+depend on their browser or their consent. Step 4 has no event of its own: a funnel counts each
+person at the first `agent_prompt_admitted` after they finished onboarding, which is their first
+message.
+
+To see which question people stop at, compare `onboarding_question_shown` with
+`onboarding_question_answered`, both broken down by `question`. Which questions someone is asked
+depends on their answers: only an agency is asked for clients.
+
+### Limits
+
+- **It starts after sign-up.** `sign_up_completed` is counted without a person, so the funnel cannot
+  begin there. Someone who makes an account and never opens onboarding is missing from step 1;
+  compare the two counts to see them.
+- **A question waits on setup.** Onboarding shows a question only once its workflow has run, so
+  someone who leaves while the page is still getting ready is not in step 1.
+- **Accounts an organization made onboard too.** They skip some questions, and are in this funnel
+  though they never signed up.

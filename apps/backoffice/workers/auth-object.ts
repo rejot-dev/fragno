@@ -2245,7 +2245,7 @@ export class AuthObject implements AuthCommands {
    */
   async finishUserOnboarding(input: { userId: string }): Promise<void> {
     const { adapter } = await this.#authContext();
-    await adapter.transaction(async (transaction) => {
+    const finished = await adapter.transaction(async (transaction) => {
       const user = await transaction.findOne<StoreUser>({
         model: "user",
         where: [{ field: "id", value: input.userId }],
@@ -2254,7 +2254,7 @@ export class AuthObject implements AuthCommands {
         throw new Error(`Onboarding could not find user '${input.userId}'.`);
       }
       if (user.onboardedAt !== null) {
-        return;
+        return false;
       }
       if (user.jurisdictionFixedAt === null) {
         throw new Error(`User '${input.userId}' finished onboarding without a fixed jurisdiction.`);
@@ -2265,7 +2265,11 @@ export class AuthObject implements AuthCommands {
         where: [{ field: "id", value: input.userId }],
         update: { onboardedAt: now, updatedAt: now },
       });
+      return true;
     });
+    if (finished) {
+      this.#telemetry.record({ kind: "onboarding-finished", userId: input.userId });
+    }
   }
 
   /** Records the user's analytics choice and when they made it; a later choice replaces it. */

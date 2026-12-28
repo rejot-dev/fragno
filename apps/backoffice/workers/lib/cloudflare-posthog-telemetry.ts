@@ -242,6 +242,14 @@ function sendSignal(
         },
       });
       return;
+    case "onboarding-finished":
+      client.capture({
+        // The person's own step, so it joins the events their browser and requests send.
+        distinctId: signal.userId,
+        event: "onboarding_completed",
+        properties: { ...envelope, user_id: signal.userId, $process_person_profile: true },
+      });
+      return;
     case "access-code-redeemed":
       client.capture({
         distinctId,
