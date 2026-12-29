@@ -459,7 +459,7 @@ export default defineConfig(({ command }) => {
       port,
       strictPort: true,
       hmr: false,
-      allowedHosts: ["local-wilco.recivo.email", ...boxdAllowedHosts],
+      allowedHosts: [".trycloudflare.com", "local-wilco.recivo.email", ...boxdAllowedHosts],
       // Tunnel/proxy layers were caching /@fs workspace modules and preserving stale
       // Vite dep hashes across restarts, which can split React between old/new chunks.
       headers: isDevServer

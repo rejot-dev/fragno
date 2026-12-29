@@ -14,6 +14,12 @@ import {
   type ResendMailboxMatch,
 } from "@fragno-dev/resend-fragment";
 
+import {
+  receivedEmailSenderAddress,
+  receivedEmailSenderDomain,
+  senderMailbox,
+} from "@/lib/email-address";
+
 import { AUTOMATION_SYSTEM_INITIATOR } from "./automation/actors";
 import type { AutomationKnownEvent } from "./automation/contracts";
 import { AUTOMATION_SOURCES, AUTOMATION_SOURCE_EVENT_TYPES } from "./automation/contracts";
@@ -40,24 +46,6 @@ export function mailboxOwnerScope(owner: string): BackofficeUserContextScope {
 
 /** A person's email address, whichever it is now, in their own scope. */
 export const EMAIL_CONNECTION_ID = "backoffice#email";
-
-/** The mailbox of a From header such as `Shop <orders@shop.example>`, lowercased. */
-function senderMailbox(from: string): string {
-  return (/<([^<>]+)>\s*$/u.exec(from)?.[1] ?? from).trim().toLowerCase();
-}
-
-/** A From header's address, lowercased; null when it names no address. */
-export function receivedEmailSenderAddress(from: string): string | null {
-  const mailbox = senderMailbox(from);
-  const at = mailbox.lastIndexOf("@");
-  return at > 0 && at < mailbox.length - 1 ? mailbox : null;
-}
-
-/** The domain of a From header's mailbox, lowercased; null when it names no address. */
-export function receivedEmailSenderDomain(from: string): string | null {
-  const address = receivedEmailSenderAddress(from);
-  return address === null ? null : address.slice(address.lastIndexOf("@") + 1);
-}
 
 /** Whether the From domain sent the email, as the Resend fragment decides it before a reply. */
 export function receivedEmailSenderVerified(authentication: ResendEmailAuthentication | null) {

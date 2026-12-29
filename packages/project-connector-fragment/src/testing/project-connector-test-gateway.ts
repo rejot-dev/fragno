@@ -8,6 +8,7 @@ import type {
   projectConnectorActionSchema,
   projectConnectorGatewayProviderConfigsSchema,
 } from "../project-connector-contracts";
+import { signProjectConnectorWebhook } from "../webhook-signature";
 
 type GatewayProviderConfig = z.infer<
   typeof projectConnectorGatewayProviderConfigsSchema
@@ -106,7 +107,25 @@ function problemOfInput(schema: unknown, input: Record<string, unknown>): string
     : null;
 }
 
+/** The webhook secret the fake gateway signs deliveries with. */
+export const PROJECT_CONNECTOR_TEST_WEBHOOK_SECRET = "whsec_test";
+
+type TestTriggerSubscription = {
+  id: string;
+  userId: string;
+  connectedAccountId: string;
+  triggerId: string;
+  config: Record<string, unknown>;
+  status: "active" | "paused";
+  pauseReason: string | null;
+  intervalSeconds: number;
+  idempotencyKey: string;
+};
+
 export async function startProjectConnectorTestGateway() {
+  const triggerSubscriptions = new Map<string, TestTriggerSubscription>();
+  let triggerSubscriptionCount = 0;
+  let deliveryCount = 0;
   const requests = new Map<string, ConnectionRequest>();
   // Purged requests leave the map, so IDs come from a counter rather than its size.
   let requestCount = 0;
@@ -239,7 +258,10 @@ export async function startProjectConnectorTestGateway() {
     providerListReads: ("full" | "not-modified")[];
     catalogFailure: "wrong-service" | "redirect" | null;
     redirectReads: number;
+    /** Like a project without a webhook subscribed to trigger.message. */
+    triggerDeliveryUnavailable: boolean;
   } = {
+    triggerDeliveryUnavailable: false,
     actionFailure: null,
     deleteFailure: null,
     profileUserId: null,
@@ -329,7 +351,7 @@ export async function startProjectConnectorTestGateway() {
     const route = segments[3];
     const id = decodeURIComponent(segments[4] ?? "");
     let payload: unknown = null;
-    if (req.method === "POST") {
+    if (req.method === "POST" || req.method === "PATCH") {
       req.setEncoding("utf8");
       const chunks: string[] = [];
       for await (const chunk of req) {
@@ -450,6 +472,106 @@ export async function startProjectConnectorTestGateway() {
       }
       json({ success: true, data: connection });
       return;
+    }
+    if (route === "trigger-subscriptions") {
+      const describe = (subscription: TestTriggerSubscription) => ({
+        id: subscription.id,
+        userId: subscription.userId,
+        connectedAccountId: subscription.connectedAccountId,
+        triggerId: subscription.triggerId,
+        config: subscription.config,
+        status: subscription.status,
+        pauseReason: subscription.pauseReason,
+        // Like Gmail's trigger, a polled one: the gateway reports its first poll under `poll`.
+        poll: { intervalSeconds: subscription.intervalSeconds, initialized: true, nextPollAt: 0 },
+        lastError: null,
+      });
+      if (req.method === "GET" && !id) {
+        const userId = url.searchParams.get("userId");
+        const connectedAccountId = url.searchParams.get("connectedAccountId");
+        json({
+          success: true,
+          data: [...triggerSubscriptions.values()]
+            .filter(
+              (subscription) =>
+                (userId === null || subscription.userId === userId) &&
+                (connectedAccountId === null ||
+                  subscription.connectedAccountId === connectedAccountId),
+            )
+            .map(describe),
+        });
+        return;
+      }
+      if (req.method === "POST" && !id) {
+        const input = z
+          .object({
+            userId: z.string(),
+            connectedAccountId: z.string(),
+            triggerId: z.string(),
+            config: z.record(z.string(), z.unknown()),
+            // Gmail's default and minimum.
+            intervalSeconds: z.number().int().min(120).default(120),
+          })
+          .parse(payload);
+        const key = String(req.headers["idempotency-key"] ?? "");
+        const replayed = [...triggerSubscriptions.values()].find(
+          (subscription) => subscription.idempotencyKey === key,
+        );
+        if (replayed) {
+          json({ success: true, data: describe(replayed) });
+          return;
+        }
+        if (control.triggerDeliveryUnavailable) {
+          failure("trigger_delivery_unavailable", 409);
+          return;
+        }
+        const account = accounts.get(input.connectedAccountId);
+        if (!account || account.externalUserId !== input.userId) {
+          failure("connected_account_not_found", 404);
+          return;
+        }
+        triggerSubscriptionCount += 1;
+        const subscription: TestTriggerSubscription = {
+          ...input,
+          id: `sub_${triggerSubscriptionCount}`,
+          status: "active",
+          pauseReason: null,
+          idempotencyKey: key,
+        };
+        triggerSubscriptions.set(subscription.id, subscription);
+        json({ success: true, data: describe(subscription) }, 201);
+        return;
+      }
+      const subscription = triggerSubscriptions.get(id);
+      if (!subscription) {
+        failure("trigger_subscription_not_found", 404);
+        return;
+      }
+      if (req.method === "PATCH") {
+        const update = z
+          .union([
+            z.object({ status: z.enum(["active", "paused"]) }),
+            z.object({ intervalSeconds: z.number().int() }),
+          ])
+          .parse(payload);
+        if ("status" in update) {
+          subscription.status = update.status;
+          subscription.pauseReason = update.status === "paused" ? "manual" : null;
+        } else if (update.intervalSeconds < 120) {
+          // Gmail's minimum, refused as the gateway refuses it.
+          failure("invalid_input", 400);
+          return;
+        } else {
+          subscription.intervalSeconds = update.intervalSeconds;
+        }
+        json({ success: true, data: describe(subscription) });
+        return;
+      }
+      if (req.method === "DELETE") {
+        triggerSubscriptions.delete(id);
+        json({ success: true, data: { id, deleted: true } });
+        return;
+      }
     }
     if (req.method === "DELETE" && route === "connected-accounts") {
       if (control.deleteFailure === "flat") {
@@ -631,6 +753,51 @@ export async function startProjectConnectorTestGateway() {
     },
     deletions,
     control,
+    triggerSubscriptions,
+    /**
+     * The `trigger.message` request the gateway would POST to the project's webhook for a
+     * subscription, signed with the test secret. Pass an `eventId` again to redeliver.
+     */
+    async triggerDelivery(
+      subscriptionId: string,
+      payload: Record<string, unknown>,
+      eventId: string | null = null,
+    ) {
+      const subscription = triggerSubscriptions.get(subscriptionId);
+      if (!subscription) {
+        throw new Error("Test trigger subscription does not exist");
+      }
+      deliveryCount += 1;
+      const createdAt = Date.now();
+      const body = JSON.stringify({
+        id: eventId ?? `evt_test_${deliveryCount}`,
+        type: "trigger.message",
+        version: 1,
+        createdAt,
+        data: {
+          subscriptionId,
+          triggerId: subscription.triggerId,
+          definitionVersion: 2,
+          externalUserId: subscription.userId,
+          connectedAccountId: subscription.connectedAccountId,
+          providerConfigId: accounts.get(subscription.connectedAccountId)?.providerConfigId ?? "",
+          service: subscription.triggerId.split(".")[0],
+          payload,
+        },
+      });
+      return {
+        body,
+        headers: {
+          "content-type": "application/json",
+          "x-oo-event": "trigger.message",
+          "x-oo-signature": await signProjectConnectorWebhook({
+            secret: PROJECT_CONNECTOR_TEST_WEBHOOK_SECRET,
+            rawBody: body,
+            timestampSeconds: Math.floor(createdAt / 1000),
+          }),
+        },
+      };
+    },
     /** Puts a downloaded file in transit, as a download action does, and returns its URL. */
     putInTransit(bytes: Uint8Array) {
       const path = `/transit/${transitFiles.size + 1}`;

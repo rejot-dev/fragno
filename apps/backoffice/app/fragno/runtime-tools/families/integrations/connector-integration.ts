@@ -43,6 +43,7 @@ import {
   decodeConnectorConnectionLocalId,
   encodeConnectorConnectionId,
 } from "./connector-connection-id";
+import { connectorTriggerActions } from "./connector-trigger-actions";
 import type { IntegrationSetupOperation } from "./integration-contracts";
 import { connectionStateOfInspection } from "./integration-events";
 import {
@@ -85,6 +86,7 @@ const connectorRequestInputSchema = z.strictObject({
   body: projectConnectorProxyRequestSchema.shape.body,
 });
 const connectorRequestActionId = "request";
+const CONNECTOR_TRIGGER_ACTION_PREFIX = "triggers.";
 const connectorRequestActionDefinition = checkedIntegrationActionDefinition({
   id: connectorRequestActionId,
   label: "Send HTTP request",
@@ -300,6 +302,8 @@ function createConnectorObjectAccess(runtime: ConnectorRuntime, context: Integra
   }
   return { callRoute, invoke, fail, isNotConfigured, isAmbiguous, catalog };
 }
+
+export type ConnectorObjectAccess = ReturnType<typeof createConnectorObjectAccess>;
 
 /** Provider accounts are user-owned, so everything but the catalog needs a user scope. */
 function createConnectorAccess(runtime: ConnectorRuntime, context: IntegrationContext) {
@@ -887,6 +891,23 @@ export function createConnectorIntegration({
         }
         return response.data;
       }
+      /** Subscriptions and sharing of the account's provider events, while the flag is on. */
+      async function triggerActions() {
+        if (!account) {
+          return [];
+        }
+        return await connectorTriggerActions({
+          runtime,
+          context,
+          access,
+          account: {
+            id: account.id,
+            service,
+            connectionId: encodeConnectorConnectionId(address),
+            connectionName: name,
+          },
+        });
+      }
       async function sendRequest(input: JsonValue): Promise<JsonValue> {
         if (!account) {
           throw new Error(
@@ -948,6 +969,16 @@ export function createConnectorIntegration({
           if (actionId === connectorRequestActionId) {
             return await sendRequest(input);
           }
+          // Source-owned, like request; the gateway has no action by these names.
+          if (actionId.startsWith(CONNECTOR_TRIGGER_ACTION_PREFIX)) {
+            const action = (await triggerActions()).find(
+              ({ definition }) => definition.id === actionId,
+            );
+            if (!action) {
+              throw new BackofficeOperationError("not_found", "Integrations action not found.");
+            }
+            return await action.invoke(input);
+          }
           // Only the catalog tells a download apart, and reading it takes as long as the action,
           // so only input naming a blob key reads it.
           if (typeof input !== "object" || input === null || !(blobKeyField in input)) {
@@ -992,9 +1023,13 @@ export function createConnectorIntegration({
             };
           });
           // Only configurations that allow the gateway's proxy can send their own requests.
-          return catalog.proxyAvailable
-            ? [...actions, { definition: connectorRequestActionDefinition(), invoke: sendRequest }]
-            : actions;
+          return [
+            ...actions,
+            ...(catalog.proxyAvailable
+              ? [{ definition: connectorRequestActionDefinition(), invoke: sendRequest }]
+              : []),
+            ...(await triggerActions()),
+          ];
         },
         async verify() {
           const inspection = inspectConnectorAccount(account);

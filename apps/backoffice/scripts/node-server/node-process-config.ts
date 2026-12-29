@@ -75,6 +75,7 @@ export async function createNodeBackofficeProcessConfig(): Promise<NodeBackoffic
       OOMOL_CONNECTOR_BASE_URL: process.env.OOMOL_CONNECTOR_BASE_URL,
       OOMOL_PROJECT_API_KEY: process.env.OOMOL_PROJECT_API_KEY,
       OOMOL_CONNECTOR_CATALOG_API_KEY: process.env.OOMOL_CONNECTOR_CATALOG_API_KEY,
+      OOMOL_CONNECTOR_WEBHOOK_SECRET: process.env.OOMOL_CONNECTOR_WEBHOOK_SECRET,
       OPENAI_API_KEY: process.env.OPENAI_API_KEY,
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
       BEDROCK_AWS_ACCESS_KEY_ID: process.env.BEDROCK_AWS_ACCESS_KEY_ID,

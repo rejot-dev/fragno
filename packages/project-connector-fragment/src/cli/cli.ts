@@ -132,6 +132,8 @@ export async function runProjectConnectorCli(
         catalogApiKey: env["OOMOL_CONNECTOR_CATALOG_API_KEY"]?.trim() || null,
         getExternalUserId: () => externalUserId,
         allowedReturnUrls: (url) => url.toString() === returnUri,
+        // The CLI receives no webhooks.
+        webhookSecret: null,
       },
       { databaseNamespace: "project-connector-fragment" },
     );

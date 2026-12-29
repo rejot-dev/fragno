@@ -30,12 +30,11 @@ import { entitlementInScope } from "@/fragno/entitlements/entitlements.server";
 import {
   EMAIL_CONNECTION_ID,
   mailboxOwnerScope,
-  receivedEmailSenderAddress,
-  receivedEmailSenderDomain,
   receivedEmailSenderVerified,
 } from "@/fragno/mailbox";
 import { claimRandomMailboxAddress } from "@/fragno/mailbox-address";
 import { bytesToBase64 } from "@/lib/base64";
+import { receivedEmailSenderAddress, receivedEmailSenderDomain } from "@/lib/email-address";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import type { IntegrationSetupOperation } from "./integration-contracts";

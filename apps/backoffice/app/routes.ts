@@ -342,6 +342,7 @@ export default [
       "routes/api/mcp-oauth-client-metadata.ts",
     ),
     route("mcp/:scopeSegment/*", "routes/api/mcp.ts"),
+    route("connector-webhook", "routes/api/connector-webhook.ts"),
     route("connector/:scopeSegment/*", "routes/api/project-connector.ts"),
     route(
       "http/:scopeSegment/connections/:connectionSlug/auth/oauth/start",

@@ -26,9 +26,19 @@ import {
   projectConnectorExecutionSchema,
   projectConnectorProxyRequestSchema,
   projectConnectorProxyResultSchema,
+  projectConnectorTriggerDeletionSchema,
+  projectConnectorTriggerDeliveryResultSchema,
+  projectConnectorTriggerMessageSchema,
+  projectConnectorTriggerSubscriptionUpdateSchema,
+  projectConnectorTriggerSubscribeInputSchema,
+  projectConnectorTriggerSubscribeResultSchema,
+  projectConnectorTriggerSubscriptionSchema,
+  projectConnectorTriggerSubscriptionsSchema,
+  projectConnectorWebhookEnvelopeSchema,
   type ProjectConnectorConnectionState,
 } from "./project-connector-contracts";
 import { projectConnectorSchema } from "./schema";
+import { verifyProjectConnectorWebhookSignature } from "./webhook-signature";
 
 function serializeProjectConnectorRequest(
   saved: Omit<z.output<typeof projectConnectorConnectionSchema>, "id"> & {
@@ -49,6 +59,26 @@ function serializeProjectConnectorRequest(
 }
 
 const REQUEST_PAGE_SIZE = 25;
+
+const TRIGGER_EVENT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+function serializeTriggerSubscription(
+  subscription: {
+    id: { toString(): string };
+    accountId: string;
+    triggerId: string;
+    config: Record<string, unknown>;
+  },
+  gateway: z.output<typeof projectConnectorTriggerSubscriptionSchema>["gateway"],
+): z.output<typeof projectConnectorTriggerSubscriptionSchema> {
+  return {
+    id: subscription.id.toString(),
+    accountId: subscription.accountId,
+    triggerId: subscription.triggerId,
+    config: subscription.config,
+    gateway,
+  };
+}
 
 /** Authenticated routes never accept a product user ID or account binding from the browser. */
 export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefinition).create(
@@ -714,9 +744,14 @@ export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefin
                     ),
                   )
                   .select(["id", "service"]),
+              )
+              .find("triggerSubscription", (b) =>
+                b.whereIndex("idx_trigger_subscription_external_user_id", (eb) =>
+                  eb("externalUserId", "=", externalUserId),
+                ),
               ),
           )
-          .mutate(({ forSchema, retrieveResult: [accounts, requests] }) => {
+          .mutate(({ forSchema, retrieveResult: [accounts, requests, subscriptions] }) => {
             const service = accounts[0]?.service ?? requests[0]?.service;
             if (service === undefined) {
               return false;
@@ -733,6 +768,13 @@ export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefin
               };
               uow.create("deletedAccount", deleted);
               uow.triggerHook("deleteGatewayAccount", deleted);
+              // No subscription outlives its account at the gateway either.
+              for (const subscription of subscriptions) {
+                if (subscription.accountId === deleted.id) {
+                  uow.delete("triggerSubscription", subscription.id, (b) => b.check());
+                  uow.triggerHook("deleteGatewaySubscription", { id: subscription.id.toString() });
+                }
+              }
             }
             // Requests go too: the gateway keeps a confirmed request pointing at the deleted
             // account, and a deleted request never binds.
@@ -897,6 +939,324 @@ export const projectConnectorRoutes = defineRoutes(projectConnectorFragmentDefin
           }
           return error({ code: "PROJECT_CONNECTOR_ERROR", message: cause.message }, 502);
         }
+      },
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/accounts/:accountId/trigger-subscriptions",
+      outputSchema: projectConnectorTriggerSubscriptionsSchema,
+      errorCodes: ["UNAUTHENTICATED", "ACCOUNT_NOT_FOUND", "PROJECT_CONNECTOR_ERROR"],
+      handler: async function ({ headers, pathParams }, { json, error }) {
+        const externalUserId = await config.getExternalUserId(headers);
+        if (!externalUserId) {
+          return error({ code: "UNAUTHENTICATED", message: "Authentication required" }, 401);
+        }
+        const [account, subscriptions] = await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(projectConnectorSchema)
+              .findFirst("connectedAccount", (b) =>
+                b.whereIndex("primary", (eb) => eb("id", "=", pathParams.accountId)),
+              )
+              .find("triggerSubscription", (b) =>
+                b.whereIndex("idx_trigger_subscription_account", (eb) =>
+                  eb("accountId", "=", pathParams.accountId),
+                ),
+              ),
+          )
+          .execute();
+        if (!account || account.externalUserId !== externalUserId) {
+          return error({ code: "ACCOUNT_NOT_FOUND", message: "Connected account not found" }, 404);
+        }
+        try {
+          const gateway = subscriptions.length
+            ? await deps.projectConnector.listTriggerSubscriptions({
+                externalUserId,
+                id: pathParams.accountId,
+              })
+            : [];
+          return json({
+            subscriptions: subscriptions.map((subscription) =>
+              serializeTriggerSubscription(
+                subscription,
+                gateway.find(({ id }) => id === subscription.id.toString())?.state ?? null,
+              ),
+            ),
+          });
+        } catch (cause) {
+          if (!(cause instanceof ProjectConnectorClientError)) {
+            throw cause;
+          }
+          return error({ code: "PROJECT_CONNECTOR_ERROR", message: cause.message }, 502);
+        }
+      },
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/accounts/:accountId/trigger-subscriptions",
+      inputSchema: projectConnectorTriggerSubscribeInputSchema,
+      outputSchema: projectConnectorTriggerSubscribeResultSchema,
+      errorCodes: [
+        "UNAUTHENTICATED",
+        "ACCOUNT_NOT_FOUND",
+        "TRIGGER_SERVICE_MISMATCH",
+        "INVALID_TRIGGER_CONFIG",
+        "TRIGGER_SUBSCRIPTION_REFUSED",
+        "PROJECT_CONNECTOR_ERROR",
+      ],
+      handler: async function ({ headers, pathParams, input }, { json, error }) {
+        const externalUserId = await config.getExternalUserId(headers);
+        if (!externalUserId) {
+          return error({ code: "UNAUTHENTICATED", message: "Authentication required" }, 401);
+        }
+        const body = await input.valid();
+        const [account, existing] = await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(projectConnectorSchema)
+              .findFirst("connectedAccount", (b) =>
+                b.whereIndex("primary", (eb) => eb("id", "=", pathParams.accountId)),
+              )
+              .findFirst("triggerSubscription", (b) =>
+                b.whereIndex("idx_trigger_subscription_account", (eb) =>
+                  eb.and(
+                    eb("accountId", "=", pathParams.accountId),
+                    eb("triggerId", "=", body.triggerId),
+                  ),
+                ),
+              ),
+          )
+          .execute();
+        if (!account || account.externalUserId !== externalUserId) {
+          return error({ code: "ACCOUNT_NOT_FOUND", message: "Connected account not found" }, 404);
+        }
+        if (!body.triggerId.startsWith(`${account.service}.`)) {
+          return error(
+            {
+              code: "TRIGGER_SERVICE_MISMATCH",
+              message: "Trigger must belong to the connected account service",
+            },
+            400,
+          );
+        }
+        const gatewayAccount = { externalUserId, id: account.id.toString() };
+        try {
+          // Every use of a trigger shares the account's one subscription to it.
+          if (existing) {
+            const gateway = await deps.projectConnector.listTriggerSubscriptions(gatewayAccount);
+            return json({
+              subscription: serializeTriggerSubscription(
+                existing,
+                gateway.find(({ id }) => id === existing.id.toString())?.state ?? null,
+              ),
+              created: false,
+            });
+          }
+          const created = await deps.projectConnector.createTriggerSubscription(
+            gatewayAccount,
+            body,
+          );
+          const row = {
+            id: created.id,
+            accountId: gatewayAccount.id,
+            externalUserId,
+            projectId: account.projectId,
+            providerConfigId: account.providerConfigId,
+            connectionName: account.connectionName,
+            service: account.service,
+            triggerId: body.triggerId,
+            config: body.config,
+          };
+          await this.handlerTx()
+            .mutate(({ forSchema }) => {
+              forSchema(projectConnectorSchema).create("triggerSubscription", row);
+            })
+            .execute();
+          return json({
+            subscription: serializeTriggerSubscription(row, created.state),
+            created: true,
+          });
+        } catch (cause) {
+          if (cause instanceof ProjectConnectorInputError) {
+            return error({ code: "INVALID_TRIGGER_CONFIG", message: cause.problem }, 400);
+          }
+          if (!(cause instanceof ProjectConnectorClientError)) {
+            throw cause;
+          }
+          // The gateway refuses for reasons a retry does not fix, such as no project webhook for
+          // the event or no credit; its code says which.
+          if (cause.status >= 400 && cause.status < 500) {
+            return error({ code: "TRIGGER_SUBSCRIPTION_REFUSED", message: cause.message }, 409);
+          }
+          return error({ code: "PROJECT_CONNECTOR_ERROR", message: cause.message }, 502);
+        }
+      },
+    }),
+    defineRoute({
+      method: "PATCH",
+      path: "/trigger-subscriptions/:subscriptionId",
+      inputSchema: projectConnectorTriggerSubscriptionUpdateSchema,
+      outputSchema: projectConnectorTriggerSubscriptionSchema,
+      errorCodes: [
+        "UNAUTHENTICATED",
+        "SUBSCRIPTION_NOT_FOUND",
+        "TRIGGER_UPDATE_REFUSED",
+        "PROJECT_CONNECTOR_ERROR",
+      ],
+      handler: async function ({ headers, pathParams, input }, { json, error }) {
+        const externalUserId = await config.getExternalUserId(headers);
+        if (!externalUserId) {
+          return error({ code: "UNAUTHENTICATED", message: "Authentication required" }, 401);
+        }
+        const body = await input.valid();
+        const [subscription] = await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(projectConnectorSchema).findFirst("triggerSubscription", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", pathParams.subscriptionId)),
+            ),
+          )
+          .execute();
+        if (!subscription || subscription.externalUserId !== externalUserId) {
+          return error(
+            { code: "SUBSCRIPTION_NOT_FOUND", message: "Trigger subscription not found" },
+            404,
+          );
+        }
+        try {
+          const updated = await deps.projectConnector.updateTriggerSubscription(
+            subscription.id.toString(),
+            body,
+          );
+          return json(serializeTriggerSubscription(subscription, updated.state));
+        } catch (cause) {
+          if (!(cause instanceof ProjectConnectorClientError)) {
+            throw cause;
+          }
+          // Such as an interval below the trigger's minimum; retrying the same change fails again.
+          if (cause.status >= 400 && cause.status < 500) {
+            return error({ code: "TRIGGER_UPDATE_REFUSED", message: cause.message }, 409);
+          }
+          return error({ code: "PROJECT_CONNECTOR_ERROR", message: cause.message }, 502);
+        }
+      },
+    }),
+    defineRoute({
+      method: "DELETE",
+      path: "/trigger-subscriptions/:subscriptionId",
+      outputSchema: projectConnectorTriggerDeletionSchema,
+      errorCodes: ["UNAUTHENTICATED"],
+      handler: async function ({ headers, pathParams }, { json, error }) {
+        const externalUserId = await config.getExternalUserId(headers);
+        if (!externalUserId) {
+          return error({ code: "UNAUTHENTICATED", message: "Authentication required" }, 401);
+        }
+        const deleted = await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(projectConnectorSchema).findFirst("triggerSubscription", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", pathParams.subscriptionId)),
+            ),
+          )
+          .mutate(({ forSchema, retrieveResult: [subscription] }) => {
+            if (!subscription || subscription.externalUserId !== externalUserId) {
+              return false;
+            }
+            const uow = forSchema(projectConnectorSchema);
+            uow.delete("triggerSubscription", subscription.id, (b) => b.check());
+            uow.triggerHook("deleteGatewaySubscription", { id: subscription.id.toString() });
+            return true;
+          })
+          .execute();
+        return json({ deleted });
+      },
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/trigger-events",
+      outputSchema: projectConnectorTriggerDeliveryResultSchema,
+      errorCodes: ["WEBHOOK_NOT_CONFIGURED", "INVALID_SIGNATURE", "INVALID_ENVELOPE"],
+      handler: async function ({ headers, rawBody }, { json, error }) {
+        // Unset, the gateway keeps retrying until it is.
+        if (config.webhookSecret === null) {
+          return error(
+            { code: "WEBHOOK_NOT_CONFIGURED", message: "No webhook secret is configured" },
+            503,
+          );
+        }
+        const body = rawBody ?? "";
+        const signed = await verifyProjectConnectorWebhookSignature({
+          secret: config.webhookSecret,
+          header: headers.get("x-oo-signature"),
+          rawBody: body,
+          nowEpochMs: Date.now(),
+        });
+        if (!signed) {
+          return error({ code: "INVALID_SIGNATURE", message: "Invalid webhook signature" }, 401);
+        }
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(body);
+        } catch {
+          return error({ code: "INVALID_ENVELOPE", message: "Invalid webhook envelope" }, 400);
+        }
+        const envelope = projectConnectorWebhookEnvelopeSchema.safeParse(parsed);
+        if (!envelope.success) {
+          return error({ code: "INVALID_ENVELOPE", message: "Invalid webhook envelope" }, 400);
+        }
+        if (envelope.data.type !== "trigger.message") {
+          return json({ recorded: false });
+        }
+        const message = projectConnectorTriggerMessageSchema.safeParse(envelope.data.data);
+        if (!message.success) {
+          return error({ code: "INVALID_ENVELOPE", message: "Invalid trigger message" }, 400);
+        }
+        const { id: eventId, createdAt } = envelope.data;
+        const delivery = message.data;
+        const recorded = await this.handlerTx()
+          .retrieve(({ forSchema }) =>
+            forSchema(projectConnectorSchema)
+              .findFirst("triggerSubscription", (b) =>
+                b.whereIndex("primary", (eb) => eb("id", "=", delivery.subscriptionId)),
+              )
+              .findFirst("triggerEvent", (b) =>
+                b.whereIndex("primary", (eb) => eb("id", "=", eventId)),
+              ),
+          )
+          .mutate(({ forSchema, retrieveResult: [subscription, seen] }) => {
+            // A late delivery after an unsubscribe, or one for another user, is not ours to keep;
+            // acknowledging it stops the retries.
+            if (
+              seen ||
+              !subscription ||
+              subscription.accountId !== delivery.connectedAccountId ||
+              subscription.externalUserId !== delivery.externalUserId ||
+              subscription.triggerId !== delivery.triggerId
+            ) {
+              return false;
+            }
+            const uow = forSchema(projectConnectorSchema);
+            uow.create("triggerEvent", { id: eventId, subscriptionId: delivery.subscriptionId });
+            uow.triggerHook("onTriggerEvent", {
+              eventId,
+              createdAt,
+              subscriptionId: delivery.subscriptionId,
+              triggerId: delivery.triggerId,
+              account: {
+                id: subscription.accountId,
+                externalUserId: subscription.externalUserId,
+                projectId: subscription.projectId,
+                providerConfigId: subscription.providerConfigId,
+                connectionName: subscription.connectionName,
+                service: subscription.service,
+              },
+              payload: delivery.payload,
+            });
+            uow.triggerHook(
+              "expireTriggerEvent",
+              { id: eventId },
+              { processAt: new Date(Date.now() + TRIGGER_EVENT_RETENTION_MS) },
+            );
+            return true;
+          })
+          .execute();
+        return json({ recorded });
       },
     }),
   ],

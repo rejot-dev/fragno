@@ -17,3 +17,6 @@ end, with diagrams, and links to the code and the READMEs that hold the details.
   browser's SQLite replica.
 
 Diagrams are [Mermaid](https://mermaid.js.org), which GitHub renders in place.
+
+[Architecture decision records](adr/README.md) hold proposed and accepted changes, such as
+[provider events through Connector triggers](adr/0001-connector-triggers.md).

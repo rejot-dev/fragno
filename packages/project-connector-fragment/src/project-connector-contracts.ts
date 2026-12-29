@@ -263,3 +263,78 @@ export const projectConnectorExecutionSchema = z.object({
   actionId: z.string(),
   output: z.unknown().refine((value) => value !== undefined, "Expected action output"),
 });
+
+/**
+ * What the gateway reports of one trigger subscription. OOMOL does not document the whole shape, so
+ * only the fields Backoffice reads are named; it changes them without telling Backoffice, so they
+ * are read on every list, never stored.
+ */
+export const projectConnectorTriggerSubscriptionStateSchema = z.object({
+  status: z.string(),
+  /** `manual` when the integrator paused it; OOMOL's own reasons otherwise. */
+  pauseReason: z.string().nullable(),
+  /** False until the first poll has recorded where to start; null for a trigger that is not polled. */
+  initialized: z.boolean().nullable(),
+  /** How often the gateway polls it; null for a trigger that is not polled. */
+  intervalSeconds: z.number().int().nullable(),
+  lastError: z.string().nullable(),
+});
+
+/** A subscription this user holds, with the gateway's state, or null when the gateway lost it. */
+export const projectConnectorTriggerSubscriptionSchema = z.object({
+  id: z.string(),
+  accountId: z.string(),
+  triggerId: z.string(),
+  config: z.record(z.string(), z.unknown()),
+  gateway: projectConnectorTriggerSubscriptionStateSchema.nullable(),
+});
+
+export const projectConnectorTriggerSubscriptionsSchema = z.object({
+  subscriptions: z.array(projectConnectorTriggerSubscriptionSchema),
+});
+
+export const projectConnectorTriggerSubscribeInputSchema = z.strictObject({
+  triggerId: z.string().trim().min(1),
+  config: z.record(z.string(), z.unknown()),
+  /** Sent as the gateway's Idempotency-Key, so a retried subscribe never bills a second one. */
+  idempotencyKey: z.string().trim().min(1).max(255),
+  /**
+   * How often the gateway polls a polled trigger, at least the trigger type's minimum; null takes
+   * the trigger type's default.
+   */
+  intervalSeconds: z.number().int().positive().nullable(),
+});
+
+/** `created` is false when the account already had a subscription to the trigger, which it shares. */
+export const projectConnectorTriggerSubscribeResultSchema = z.object({
+  subscription: projectConnectorTriggerSubscriptionSchema,
+  created: z.boolean(),
+});
+
+/** One change to a subscription: pause or resume it, or change how often a polled one polls. */
+export const projectConnectorTriggerSubscriptionUpdateSchema = z.union([
+  z.strictObject({ status: z.enum(["active", "paused"]) }),
+  z.strictObject({ intervalSeconds: z.number().int().positive() }),
+]);
+
+export const projectConnectorTriggerDeletionSchema = z.object({ deleted: z.boolean() });
+
+/** OOMOL's webhook envelope. Only `trigger.message` is read; other types are acknowledged. */
+export const projectConnectorWebhookEnvelopeSchema = z.object({
+  id: z.string().min(1),
+  type: z.string().min(1),
+  createdAt: z.number(),
+  data: z.unknown(),
+});
+
+export const projectConnectorTriggerMessageSchema = z.object({
+  subscriptionId: z.string().min(1),
+  triggerId: z.string().min(1),
+  externalUserId: z.string().min(1),
+  connectedAccountId: z.string().min(1),
+  service: z.string().min(1),
+  payload: z.record(z.string(), z.unknown()),
+});
+
+/** `recorded` is false for a redelivery, another event type, or a subscription not held here. */
+export const projectConnectorTriggerDeliveryResultSchema = z.object({ recorded: z.boolean() });

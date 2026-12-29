@@ -164,6 +164,7 @@ import {
   type DurableHookQueueResponse,
   type DurableHookSummary,
 } from "@/fragno/durable-hooks";
+import { disableConnectorSharesInto } from "@/fragno/runtime-tools/families/integrations/connector-trigger-actions";
 import { nextNumberedSlug } from "@/lib/numbered-slug";
 import { BACKOFFICE_LOGIN_PATH } from "@/routes/backoffice/auth-navigation";
 
@@ -1212,6 +1213,9 @@ export class AuthObject implements AuthCommands {
             });
           }
           return { data: { ...patch, updatedAt: new Date() } };
+        },
+        afterRemoveMember: async ({ member, organization }) => {
+          await this.#disableConnectorSharesOf(member.userId, organization.id);
         },
       },
     });
@@ -2298,51 +2302,75 @@ export class AuthObject implements AuthCommands {
     organizationId: string;
   }): Promise<AppProvisioningResult<null>> {
     const { adapter } = await this.#authContext();
-    return await adapter.transaction(async (transaction): Promise<AppProvisioningResult<null>> => {
-      const [organization, member] = await Promise.all([
-        transaction.findOne<StoreOrganization>({
-          model: "organization",
-          where: [{ field: "id", value: input.organizationId }],
-        }),
-        transaction.findOne<StoreMember>({
-          model: "member",
-          where: [
-            { field: "organizationId", value: input.organizationId },
-            { field: "userId", value: input.userId },
-          ],
-        }),
-      ]);
-      if (!organization || !member) {
-        return {
-          ok: false,
-          error: { code: "not_found", message: "You are not a member of this organization." },
-        };
-      }
-      // A managed organization may have no owner: its managing organization invites one.
-      if (
-        splitOrganizationRoles(member.role).includes(BACKOFFICE_ORGANIZATION_OWNER_ROLE) &&
-        organization.managingOrganizationId === null
-      ) {
-        const owners = await transaction.count({
-          model: "member",
-          where: [
-            { field: "organizationId", value: input.organizationId },
-            { field: "role", operator: "contains", value: BACKOFFICE_ORGANIZATION_OWNER_ROLE },
-          ],
-        });
-        if (owners <= 1) {
+    const left = await adapter.transaction(
+      async (transaction): Promise<AppProvisioningResult<null>> => {
+        const [organization, member] = await Promise.all([
+          transaction.findOne<StoreOrganization>({
+            model: "organization",
+            where: [{ field: "id", value: input.organizationId }],
+          }),
+          transaction.findOne<StoreMember>({
+            model: "member",
+            where: [
+              { field: "organizationId", value: input.organizationId },
+              { field: "userId", value: input.userId },
+            ],
+          }),
+        ]);
+        if (!organization || !member) {
           return {
             ok: false,
-            error: {
-              code: "forbidden",
-              message: "You are this organization's only owner: make someone else an owner first.",
-            },
+            error: { code: "not_found", message: "You are not a member of this organization." },
           };
         }
+        // A managed organization may have no owner: its managing organization invites one.
+        if (
+          splitOrganizationRoles(member.role).includes(BACKOFFICE_ORGANIZATION_OWNER_ROLE) &&
+          organization.managingOrganizationId === null
+        ) {
+          const owners = await transaction.count({
+            model: "member",
+            where: [
+              { field: "organizationId", value: input.organizationId },
+              { field: "role", operator: "contains", value: BACKOFFICE_ORGANIZATION_OWNER_ROLE },
+            ],
+          });
+          if (owners <= 1) {
+            return {
+              ok: false,
+              error: {
+                code: "forbidden",
+                message:
+                  "You are this organization's only owner: make someone else an owner first.",
+              },
+            };
+          }
+        }
+        await transaction.delete({ model: "member", where: [{ field: "id", value: member.id }] });
+        return { ok: true, value: null };
+      },
+    );
+    if (left.ok) {
+      await this.#disableConnectorSharesOf(input.userId, input.organizationId);
+    }
+    return left;
+  }
+
+  /**
+   * Stops a former member's Connector sharing into the organization. The kernel refuses their
+   * forwards anyway, so a failure here is logged rather than undoing the removal.
+   */
+  async #disableConnectorSharesOf(userId: string, organizationId: string) {
+    try {
+      const { adapter } = await this.#authContext();
+      const user = await findStoreUser(adapter, userId);
+      const userScope = user ? backofficePersonalScope(user) : null;
+      if (userScope) {
+        await disableConnectorSharesInto(this.#runtime, { userScope, organizationId });
       }
-      await transaction.delete({ model: "member", where: [{ field: "id", value: member.id }] });
-      return { ok: true, value: null };
-    });
+    } catch (error) {
+      console.error("Disabling a former member's Connector sharing failed", error);
+    }
   }
 
   /**
@@ -3225,6 +3253,7 @@ export class AuthObject implements AuthCommands {
       model: "member",
       where: [{ field: "id", value: member.id }],
     });
+    await this.#disableConnectorSharesOf(user.id, input.organizationId);
     return {
       organizationId: input.organizationId,
       userId: user.id,
