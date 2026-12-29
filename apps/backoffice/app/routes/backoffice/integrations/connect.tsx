@@ -322,6 +322,55 @@ function listSources(
   return [...configuredListed, ...others];
 }
 
+type ConnectRead = Awaited<ReturnType<typeof loader>>;
+
+/** A read whose catalog arrived. */
+type LastRead = Omit<ConnectRead, "catalog"> & { catalog: Catalog };
+
+/**
+ * Each scope's last read whose catalog arrived, by the scope's key, so returning to Connect from
+ * another section shows it at once instead of waiting again on discovery and the Connector's
+ * gateway.
+ */
+const lastReads = new Map<string, LastRead>();
+
+/** The key of the scope whose Connect is showing, or null. */
+let showingScopeKey: string | null = null;
+
+function scopeKey(params: { scopeKind?: string; scopeId?: string }): string {
+  return `${params.scopeKind}/${params.scopeId}`;
+}
+
+function useShowing(key: string) {
+  useEffect(() => {
+    showingScopeKey = key;
+    return () => {
+      if (showingScopeKey === key) {
+        showingScopeKey = null;
+      }
+    };
+  }, [key]);
+}
+
+/**
+ * Returning to a scope's Connect shows its last read and reads nothing: discovery and the
+ * Connector's gateway are slow, and their catalog rarely changes. A connection that changed
+ * meanwhile reaches the scope's replica, whose check then reads the page again. Once the page
+ * shows, every read goes to the server, as does a provider's return, which the loader redirects.
+ */
+export async function clientLoader({ request, params, serverLoader }: Route.ClientLoaderArgs) {
+  const key = scopeKey(params);
+  const last = lastReads.get(key);
+  if (
+    last === undefined ||
+    showingScopeKey === key ||
+    new URL(request.url).searchParams.has("connection")
+  ) {
+    return serverLoader();
+  }
+  return { ...last, catalog: Promise.resolve(last.catalog) };
+}
+
 /**
  * Opening a source keeps the catalog. Closing one, or submitting a form, reads it again for its
  * statuses: the agent may have connected the source meanwhile, in the drawer beside it.
@@ -662,28 +711,29 @@ type CatalogRead =
   | { status: "stale"; catalog: Catalog };
 
 /**
- * The catalog each scope's Connect last read, by its path, so returning to the page from another
- * section shows it at once instead of waiting again on discovery and the Connector's gateway.
+ * The catalog the page last read. A read again, such as after a connection changes, keeps the last
+ * one in place until it arrives, so the cards keep their names and logos meanwhile; it does not
+ * suspend, which would replace the configured sources already shown. A read again that fails keeps
+ * them too, but says so. Its caller is keyed by the scope, so a catalog never outlives its scope.
  */
-const lastCatalogs = new Map<string, Catalog>();
-
-/**
- * The catalog the page last read. A read again, such as after a connection changes or on returning
- * to the page, keeps the last one in place until it arrives, so the cards keep their names and
- * logos meanwhile; it does not suspend, which would replace the configured sources already shown.
- * A read again that fails keeps them too, but says so. Its caller is keyed by the scope, so a
- * catalog never outlives its scope.
- */
-function useLatestCatalog(catalog: Promise<Catalog>, connectPath: string): CatalogRead {
+function useLatestCatalog(
+  { selectedScope, configured, connectionsVersion, catalog }: ConnectRead,
+  key: string,
+): CatalogRead {
   const [read, setRead] = useState<CatalogRead>(() => {
-    const last = lastCatalogs.get(connectPath);
-    return last ? { status: "ready", catalog: last } : { status: "loading" };
+    const last = lastReads.get(key);
+    return last ? { status: "ready", catalog: last.catalog } : { status: "loading" };
   });
   useEffect(() => {
     let current = true;
     catalog.then(
       (resolved) => {
-        lastCatalogs.set(connectPath, resolved);
+        lastReads.set(key, {
+          selectedScope,
+          configured,
+          connectionsVersion,
+          catalog: resolved,
+        });
         if (current) {
           setRead({ status: "ready", catalog: resolved });
         }
@@ -701,7 +751,7 @@ function useLatestCatalog(catalog: Promise<Catalog>, connectPath: string): Catal
     return () => {
       current = false;
     };
-  }, [catalog, connectPath]);
+  }, [selectedScope, configured, connectionsVersion, catalog, key]);
   return read;
 }
 
@@ -723,20 +773,14 @@ function describeConnections(connections: readonly SourceConnection[]): string {
  * their cards' names, logos, and descriptions. Meanwhile the category row shows the snapshot's
  * categories, so it does not change either, but for its counts.
  */
-function ConnectCatalog({
-  configured,
-  connectionsVersion,
-  catalog,
-  selectedScope,
-}: {
-  configured: readonly ConfiguredSource[];
-  connectionsVersion: string;
-  catalog: Promise<Catalog>;
-  selectedScope: Route.ComponentProps["loaderData"]["selectedScope"];
-}) {
+function ConnectCatalog({ configured, connectionsVersion, catalog, selectedScope }: ConnectRead) {
   const connectPath = integrationsConnectPath(selectedScope);
-  const read = useLatestCatalog(catalog, connectPath);
-  const { source } = useParams();
+  const params = useParams();
+  const key = scopeKey(params);
+  // Before the replica's check below, whose read again must find the page showing.
+  useShowing(key);
+  const read = useLatestCatalog({ selectedScope, configured, connectionsVersion, catalog }, key);
+  const { source } = params;
   const navigation = useNavigation();
   useReadAgainOnConnectionChange(connectionsVersion);
   const sources = listSources(
