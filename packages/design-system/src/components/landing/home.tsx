@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { LandingClosing } from "./hero";
 import { LandingHowItWorks } from "./how-it-works";
-import { type LandingIntegration, LandingIntegrations } from "./integrations";
+import { LandingIntegrations, type LandingIntegrationCategory } from "./integrations";
 import { LandingColumn as Column } from "./landing-section";
 import { LandingPricing } from "./pricing";
 import { LandingWorkflows } from "./workflows";
@@ -14,7 +14,7 @@ import { LandingWorkflows } from "./workflows";
  */
 export function LandingHomeSections({
   preview,
-  integrations,
+  integrationCategories,
   velocityMark,
 }: {
   /**
@@ -22,8 +22,8 @@ export function LandingHomeSections({
    * the white band below starts.
    */
   preview: ReactNode;
-  /** Every integration Leyway supports, best-known first, for the integrations band. */
-  integrations: readonly LandingIntegration[];
+  /** The categories of the integrations Leyway supports, each best-known first, for the integrations band. */
+  integrationCategories: readonly LandingIntegrationCategory[];
   /** The agency partner's wordmark, for the agency partner's block under the plans. */
   velocityMark: ReactNode;
 }) {
@@ -39,7 +39,7 @@ export function LandingHomeSections({
           than a masked overlay, which would need the band positioned. */}
       <div className="bg-(--bo-panel) [background-image:radial-gradient(ellipse_closest-side_at_50%_50%,transparent_55%,var(--bo-panel)_100%),radial-gradient(color-mix(in_srgb,var(--bo-fg)_9%,transparent)_1px,transparent_1px)] [background-size:100%_100%,16px_16px]">
         {preview}
-        <LandingIntegrations integrations={integrations} />
+        <LandingIntegrations categories={integrationCategories} />
       </div>
       {/* Then what Leyway offers, as cards, a section below the integrations. */}
       <div className="mt-section">

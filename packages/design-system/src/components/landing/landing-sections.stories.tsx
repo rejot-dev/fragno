@@ -12,7 +12,7 @@ import { LandingGenerativeUi } from "./generative-ui";
 import { LandingClosing, LandingHero } from "./hero";
 import { LandingHeroPhoto } from "./hero-photo";
 import { LandingIntegrations } from "./integrations";
-import { STORY_INTEGRATIONS } from "./integrations-story-support";
+import { STORY_INTEGRATION_CATEGORIES } from "./integrations-story-support";
 import { LandingPageColumn } from "./landing-section";
 import { LandingLivePages } from "./live-pages";
 import { LandingPartners } from "./partners";
@@ -200,7 +200,7 @@ export function GenerativeUi() {
 }
 
 export function Integrations() {
-  return <LandingIntegrations integrations={STORY_INTEGRATIONS} />;
+  return <LandingIntegrations categories={STORY_INTEGRATION_CATEGORIES} />;
 }
 
 export function Pricing() {

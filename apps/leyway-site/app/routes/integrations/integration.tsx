@@ -1,5 +1,6 @@
 import "@leyway/design-system/components.css";
 
+import { SUPPORTED_INTEGRATIONS } from "@fragno-private/leyway-docs/integrations";
 import { LeywayMark } from "@leyway/design-system/brand/leyway-mark";
 import { PillArrow, PillButtonLink, PillLabel } from "@leyway/design-system/controls/pill-button";
 import {
@@ -15,7 +16,7 @@ import { LandingFooter } from "@leyway/design-system/layout/landing-footer";
 import { LandingHeader } from "@leyway/design-system/layout/landing-header";
 import { Link, useLocation, useNavigate } from "react-router";
 
-import { LANDING_INTEGRATIONS } from "../landing/integrations";
+import { LANDING_INTEGRATION_CATEGORIES } from "../landing/integrations";
 import type { Route } from "./+types/integration";
 
 /**
@@ -96,7 +97,7 @@ const COPY: Record<
 };
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const integration = LANDING_INTEGRATIONS.find(({ id }) => id === params.integration);
+  const integration = SUPPORTED_INTEGRATIONS.find(({ id }) => id === params.integration);
   // The locale layout validates the language too, but its loader runs beside this one, not before.
   if (!isLocale(params.lang) || !integration) {
     throw new Response("Not Found", { status: 404 });
@@ -111,9 +112,10 @@ export async function loader({ params }: Route.LoaderArgs) {
     integration,
     details: details[integration.id],
     // The best-known first, as the landing page orders them.
-    related: LANDING_INTEGRATIONS.filter(
-      (other) => other.id !== integration.id && other.categories.includes(category),
-    ).slice(0, RELATED_COUNT),
+    related: LANDING_INTEGRATION_CATEGORIES.filter(({ name }) => name === category)
+      .flatMap(({ integrations }) => integrations)
+      .filter((other) => other.id !== integration.id)
+      .slice(0, RELATED_COUNT),
     title: COPY[params.lang].metaTitle(integration.name),
   };
 }
