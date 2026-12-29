@@ -155,7 +155,7 @@ function TabPinMenuList({
         key={item.id}
         to={item.to}
         label={item.label}
-        description={item.detail}
+        detail={item.detail}
         current={item.id === activeId}
         toggle={{
           label: pinned ? `Unpin ${item.label}` : `Pin ${item.label}`,
