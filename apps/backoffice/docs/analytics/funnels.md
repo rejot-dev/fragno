@@ -97,14 +97,14 @@ source.
 How many people who start setting up their account finish, which question they stop at, and how many
 then send an agent their first message, set up an integration, and set up a workflow.
 
-| Step | What happened                        | Event                          | Sent by | Filter                       |
-| ---- | ------------------------------------ | ------------------------------ | ------- | ---------------------------- |
-| 1    | Onboarding showed its first question | `onboarding_question_shown`    | Server  | none                         |
-| 2    | They answered a question             | `onboarding_question_answered` | Server  | none                         |
-| 3    | They finished onboarding             | `onboarding_completed`         | Server  | none                         |
-| 4    | They sent an agent a message         | `agent_prompt_admitted`        | Server  | none                         |
-| 5    | They set up their first integration  | `integration_set_up`           | Server  | none                         |
-| 6    | They set up their first workflow     | `automation_route_created`     | Server  | `route_steward` is `members` |
+| Step | What happened                        | Event                          | Sent by | Filter                                                           |
+| ---- | ------------------------------------ | ------------------------------ | ------- | ---------------------------------------------------------------- |
+| 1    | Onboarding showed its first question | `onboarding_question_shown`    | Server  | none                                                             |
+| 2    | They answered a question             | `onboarding_question_answered` | Server  | none                                                             |
+| 3    | They finished onboarding             | `onboarding_completed`         | Server  | none                                                             |
+| 4    | They sent an agent a message         | `agent_prompt_admitted`        | Server  | none                                                             |
+| 5    | They set up their first integration  | `integration_set_up`           | Server  | none                                                             |
+| 6    | They ran their first workflow        | `workflow_instance_finished`   | Server  | `workflow_program_source` is `saved`, `triggered_by` is `person` |
 
 The funnel is saved in PostHog as
 [Sign-up to first workflow](https://eu.posthog.com/project/296980/insights/yuvewmf7). Every step is
@@ -112,7 +112,10 @@ sent by the server under the person's user ID, so the funnel follows one person 
 on their browser or their consent. Step 4 has no event of its own: a funnel counts each person at
 the first `agent_prompt_admitted` after they finished onboarding, which is their first message.
 
-Step 6's filter leaves out the routes a Marketplace installation brings, which nobody wrote.
+Step 6 counts what the Workflows page shows: a saved workflow that ran, with or without a route to
+start it. Its filter leaves out the scripts agents run once while working and the workflows Leyway
+ships, and the runs a schedule or an event started. A workflow that has a route and has not run yet
+is not counted; `automation_route_created` reports those.
 
 To see which question people stop at, compare `onboarding_question_shown` with
 `onboarding_question_answered`, both broken down by `question`. Which questions someone is asked

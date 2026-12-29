@@ -95,6 +95,16 @@ export function backofficeScopeSpanAttributes(fields: BackofficeScopeFields) {
   };
 }
 
+/** The script a workflow run ran, by the name it gives its workflow. */
+export type WorkflowProgram = {
+  name: string;
+  /**
+   * Where the script comes from. `saved` is a file a scope keeps, which Workflows lists once it
+   * ran; `inline` is an agent's own, run once and never saved; `static` is one we ship.
+   */
+  source: "saved" | "inline" | "static";
+};
+
 /** A connection as someone set it up, for the scope's Automations object to report. */
 export type IntegrationSetUp = {
   connectionId: string;
@@ -133,7 +143,7 @@ export type BackofficeHostSignal =
       attribution: BackofficeAttribution;
       workflowName: string;
       /** The script a workflow host runs for this instance, such as a Codemode workflow's name. */
-      program: string | null;
+      program: WorkflowProgram | null;
       instanceId: string;
       runGeneration: number;
       outcome:
@@ -249,7 +259,7 @@ export function reportFinishedWorkflows(
   telemetry: BackofficeHostTelemetry,
   describe: (payload: WorkflowTerminalHookPayload) => Promise<{
     /** The script a workflow host runs for the instance; null for a workflow we ship. */
-    program: string | null;
+    program: WorkflowProgram | null;
     attribution: BackofficeAttribution;
   }>,
   onWorkflowTerminal: (payload: WorkflowTerminalHookPayload, context: HookContext) => Promise<void>,
