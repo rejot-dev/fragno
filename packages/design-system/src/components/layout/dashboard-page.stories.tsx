@@ -240,7 +240,11 @@ function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode
             <DashboardCard
               label="Needs attention"
               icon="alert-triangle"
-              help={null}
+              help={
+                workspace.scope.kind === "personal"
+                  ? "Runs waiting for someone to answer, workflows that failed in the last 24 hours and haven't completed since, and connections that are unavailable."
+                  : "Runs waiting for someone to answer, workflows that failed in the last 24 hours and haven't completed since, and connections that are unavailable. What needs attention in its projects doesn't show here: open a project to see it."
+              }
               actions={null}
               meta={attention ? "3" : null}
               footer={null}

@@ -179,7 +179,7 @@ function AttentionPanel({
     <DashboardCard
       label="Needs attention"
       icon="alert-triangle"
-      help={null}
+      help={attentionHelp(selectedScope)}
       actions={null}
       meta={attention.length === 0 ? null : String(attention.length)}
       footer={null}
@@ -206,6 +206,18 @@ function AttentionPanel({
       </div>
     </DashboardCard>
   );
+}
+
+/**
+ * What the panel lists. Like the runs chart, an organization's panel leaves out its projects',
+ * which keep their own runs and connections.
+ */
+function attentionHelp(scope: BackofficeScopeSelection): string {
+  const lists =
+    "Runs waiting for someone to answer, workflows that failed in the last 24 hours and haven't completed since, and connections that are unavailable.";
+  return scope.kind === "org" || scope.kind === "app"
+    ? `${lists} What needs attention in its projects doesn't show here: open a project to see it.`
+    : lists;
 }
 
 function attentionKey(item: DashboardAttention) {
