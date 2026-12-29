@@ -4,6 +4,7 @@ import type {
   AutomationScheduleCadence,
 } from "@leyway/api/v0/automation";
 
+import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { WorkflowWaitRecord } from "@/fragno/automation/workflow-waits";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
 import type { PiAgentTurnRecord } from "@/fragno/pi/agent/pi-agent-records";
@@ -138,8 +139,25 @@ export type DashboardWaitingWorkflow = {
   latestRun: DashboardRunReference;
 };
 
-/** The turns agents ended in the last seven days, and in the seven days before. */
-export type DashboardInteractions = { thisWeek: number; lastWeek: number };
+/**
+ * Whose answered turns count as interactions: in a personal workspace, the assistant's, which
+ * answer the one person; in a shared workspace, every agent's, which together are its agents' work.
+ */
+export type DashboardInteractionsOf = "assistant" | "every-agent";
+
+/** Whose answered turns count as the scope's interactions. */
+export function dashboardInteractionsOf(
+  scope: Pick<BackofficeResolvedScope, "kind">,
+): DashboardInteractionsOf {
+  return scope.kind === "user" ? "assistant" : "every-agent";
+}
+
+/** The answered turns that count as interactions, in the last seven days and the seven before. */
+export type DashboardInteractions = {
+  of: DashboardInteractionsOf;
+  thisWeek: number;
+  lastWeek: number;
+};
 
 /** The scope's connections, how many are ready, and how many were connected this week. */
 export type DashboardIntegrations = { total: number; ready: number; connectedThisWeek: number };
@@ -273,6 +291,7 @@ export function projectBackofficeDashboard({
   connectionChanges,
   routes,
   interactionTurns,
+  interactionsOf,
 }: {
   now: number;
   runs: readonly DashboardRunRecord[];
@@ -286,6 +305,7 @@ export function projectBackofficeDashboard({
   routes: readonly AutomationRouteDefinition[];
   /** The turns agents ended since `agentInteractionsSince`, the assistant's and every other's. */
   interactionTurns: readonly Pick<PiAgentTurnRecord, "agentName" | "outcome" | "endedAt">[];
+  interactionsOf: DashboardInteractionsOf;
 }): BackofficeDashboard {
   const bucketStarts = dashboardBucketStarts(now);
   const windowStart = bucketStarts[0] ?? now;
@@ -381,11 +401,14 @@ export function projectBackofficeDashboard({
         .filter((connection) => connection.state === "unavailable")
         .map((connection): DashboardAttention => ({ kind: "connection-unavailable", connection })),
     ],
-    // People write only to the assistant, so its answered turns are the interactions; other agents'
-    // turns answer workflows and agents, and a cut-off or failed turn answered nobody.
+    // A cut-off or failed turn answered nobody.
     interactions: countInteractions(
       now,
-      interactionTurns.filter((turn) => isPiAssistant(turn) && turn.outcome === "answered"),
+      interactionsOf,
+      interactionTurns.filter(
+        (turn) =>
+          turn.outcome === "answered" && (interactionsOf === "every-agent" || isPiAssistant(turn)),
+      ),
     ),
     integrations: {
       total: connections.length,
@@ -429,7 +452,6 @@ function countFinishedRuns(
   return buckets;
 }
 
-/** The assistant's turns ended in the seven days up to now, and in the seven days before those. */
 /**
  * How many of the connections were connected since `since`: first connected then, or connected
  * again after they were last disconnected. A change of state while connected is no new connection.
@@ -453,8 +475,10 @@ function countConnectedSince(
   ).length;
 }
 
+/** The turns ended in the seven days up to now, and in the seven days before those. */
 function countInteractions(
   now: number,
+  of: DashboardInteractionsOf,
   turns: readonly { endedAt: Date }[],
 ): DashboardInteractions {
   let thisWeek = 0;
@@ -468,5 +492,5 @@ function countInteractions(
       lastWeek += 1;
     }
   }
-  return { thisWeek, lastWeek };
+  return { of, thisWeek, lastWeek };
 }

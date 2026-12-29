@@ -79,7 +79,9 @@ import { projectOrchestrationUniverse } from "./orchestration-universe";
 import {
   agentInteractionsSince,
   dashboardBucketStarts,
+  dashboardInteractionsOf,
   projectBackofficeDashboard,
+  type DashboardInteractionsOf,
 } from "./overview";
 
 const scenarioObjects = {
@@ -470,6 +472,18 @@ function sum(
   return buckets.reduce((total, bucket) => total + bucket[outcome], 0);
 }
 
+/** The interactions the overview counts from the scope's replica, as `of` has them counted. */
+async function readInteractions(ctx: BackofficeScenarioContext, of: DashboardInteractionsOf) {
+  const replica = ctx.lofi.automations.forOrg(orgId);
+  await replica.drain();
+  const now = ctx.runtime.now();
+  const overview = await readAutomationReplica(replica.replica, "dashboardOverview", {
+    since: dashboardBucketStarts(now)[0] ?? now,
+    interactionsSince: agentInteractionsSince(now),
+  });
+  return projectBackofficeDashboard({ now, ...overview, interactionsOf: of }).interactions;
+}
+
 /**
  * Reads the overview the way the page does, from the scope's Automations replica, and the Activity
  * tab's list of what each origin set in motion.
@@ -491,7 +505,11 @@ async function readDashboard(ctx: BackofficeScenarioContext) {
     }),
   ]);
   const { agents, agentTurns } = overview;
-  const dashboard = projectBackofficeDashboard({ now, ...overview });
+  const dashboard = projectBackofficeDashboard({
+    now,
+    ...overview,
+    interactionsOf: dashboardInteractionsOf(scope),
+  });
 
   return {
     attention: dashboard.attention.map((item) => {
@@ -2140,7 +2158,8 @@ describe("dashboard", () => {
             piEvent("last-week", "turn.completed", "assistant", start - 8 * DAY_MS),
           ),
           when.automation.ingestEvent(piEvent("old", "turn.completed", "assistant", start)),
-          // Another agent's turn answers a workflow, not the person, so it is no interaction.
+          // Another agent's turn answers a workflow, not the person, so only a shared workspace
+          // counts it.
           when.automation.ingestEvent(
             piEvent("reviewed", "turn.completed", "reviewer", start - 3 * DAY_MS),
           ),
@@ -2198,13 +2217,23 @@ describe("dashboard", () => {
             },
           ),
           then.assert(
-            "interactions count the assistant's answered turns of the last seven days against the seven before",
+            "an organization's interactions count every agent's answered turns of the last seven days against the seven before",
             async (ctx) => {
               // The cut-off turn answered nobody.
               assert.equal(
                 (await readDashboard(ctx)).interactions,
-                "2 this week, 1 the week before",
+                "3 this week, 1 the week before",
               );
+            },
+          ),
+          then.assert(
+            "a personal workspace's interactions count only the assistant's",
+            async (ctx) => {
+              assert.deepEqual(await readInteractions(ctx, "assistant"), {
+                of: "assistant",
+                thisWeek: 2,
+                lastWeek: 1,
+              });
             },
           ),
           then.assert(

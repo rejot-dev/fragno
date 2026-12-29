@@ -6,7 +6,10 @@ import { TrendMetric } from "@leyway/design-system/data/trend-metric";
 import { BackofficeStatusLight } from "@leyway/design-system/feedback/status-light";
 import { Icon } from "@leyway/design-system/icon";
 import { DashboardCard } from "@leyway/design-system/layout/dashboard-card";
-import { DashboardGreeting } from "@leyway/design-system/layout/dashboard-greeting";
+import {
+  DashboardGreeting,
+  type DashboardGreetingScope,
+} from "@leyway/design-system/layout/dashboard-greeting";
 
 import {
   backofficeRouteScopeFromResolvedScope,
@@ -21,7 +24,12 @@ import { integrationConnectionPath } from "../integrations/connection-paths";
 import type { PageUploadSource } from "../pages/load.server";
 import { workflowRunPath, workflowsPath } from "../workflows/path";
 import { DashboardArtifacts } from "./dashboard-artifacts";
-import type { BackofficeDashboard, DashboardAttention, DashboardIntegrations } from "./overview";
+import type {
+  BackofficeDashboard,
+  DashboardAttention,
+  DashboardIntegrations,
+  DashboardInteractionsOf,
+} from "./overview";
 
 export type DashboardLoaderData = {
   selectedScope: BackofficeScopeSelection;
@@ -50,18 +58,21 @@ export function DashboardSections({
   return (
     // Laid out by the page's own width, which the agent drawer narrows, rather than the window's.
     <div className="@container flex flex-col gap-cards">
-      <DashboardGreeting now={now} personName={personName} />
+      <DashboardGreeting now={now} personName={personName} scope={greetingScope(selectedScope)} />
       <div className="grid gap-cards @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <RunOutcomesCard now={now} hours={dashboard.runHours} days={dashboard.runDays} />
+        <RunOutcomesCard
+          now={now}
+          hours={dashboard.runHours}
+          days={dashboard.runDays}
+          help={runsHelp(selectedScope)}
+        />
         {/* Beside the chart, which sizes its bars from its card, the cards share the row's height;
             stacked below it, they keep their own. */}
         <div className="flex flex-col gap-cards @4xl:*:flex-1">
           {loaderData.hasAgents ? (
             <TrendMetric
               icon="agents"
-              title="Assistant interactions"
-              description="Chats with your assistant this week"
-              help="Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count."
+              {...interactionsCopy(dashboard.interactions.of, selectedScope)}
               value={dashboard.interactions.thisWeek}
               growth={{
                 kind: "relative",
@@ -90,6 +101,63 @@ export function DashboardSections({
   );
 }
 
+/** The workspace the figures are of, as the greeting names it. */
+function greetingScope(scope: BackofficeScopeSelection): DashboardGreetingScope {
+  switch (scope.kind) {
+    case "user":
+      return { kind: "Personal workspace", name: null };
+    case "org":
+      return { kind: "Organization", name: scope.label };
+    case "project":
+      return { kind: "Project", name: scope.label };
+    case "app":
+      return { kind: "App", name: scope.label };
+    case "system":
+      return { kind: "System", name: null };
+  }
+  throw new Error("Unsupported Backoffice scope kind.", { cause: scope satisfies never });
+}
+
+/**
+ * Which runs the chart counts. Every workspace keeps its own runs, so an organization's chart
+ * leaves out its projects', which the person could otherwise expect it to add up.
+ */
+function runsHelp(scope: BackofficeScopeSelection): string {
+  const finished =
+    "that succeeded or failed, by when they finished. Stopped runs count as neither.";
+  switch (scope.kind) {
+    case "user":
+      return `Workflow runs in your personal workspace ${finished}`;
+    case "org":
+      return `Workflow runs in this organization ${finished} Runs in its projects don't count: open a project to see its own.`;
+    case "project":
+      return `Workflow runs in this project ${finished}`;
+    case "app":
+      return `Workflow runs in this app's workspace ${finished} Runs in its projects don't count: open a project to see its own.`;
+    case "system":
+      return `Workflow runs in System ${finished}`;
+  }
+  throw new Error("Unsupported Backoffice scope kind.", { cause: scope satisfies never });
+}
+
+/** What the interactions card calls its figure, by whose turns it counts. */
+function interactionsCopy(of: DashboardInteractionsOf, scope: BackofficeScopeSelection) {
+  if (of === "assistant") {
+    return {
+      title: "Assistant interactions",
+      description: "Chats with your assistant this week",
+      help: "Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count.",
+    };
+  }
+  const workspace =
+    scope.kind === "project" ? "project" : scope.kind === "org" ? "organization" : "workspace";
+  return {
+    title: "Agent interactions",
+    description: `Turns this ${workspace}'s agents answered this week`,
+    help: `Turns every agent in this ${workspace} answered in the last 7 days, against the 7 days before, the assistant's included.`,
+  };
+}
+
 /** How many connections are ready, and how many are not, such as "5 ready, 1 unavailable". */
 function describeIntegrations({ total, ready }: DashboardIntegrations): string {
   if (total === 0) {
@@ -111,6 +179,7 @@ function AttentionPanel({
     <DashboardCard
       label="Needs attention"
       icon="alert-triangle"
+      help={null}
       actions={null}
       meta={attention.length === 0 ? null : String(attention.length)}
       footer={null}

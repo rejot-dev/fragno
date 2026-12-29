@@ -14,13 +14,39 @@ function firstNameOf(personName: string): string {
   return first.toLocaleUpperCase() + rest.join("");
 }
 
-/** Greets the person by their first name. */
-export function DashboardGreeting({ now, personName }: { now: number; personName: string }) {
+/**
+ * The workspace a dashboard shows: what kind it is, such as "Organization", and its name, or null
+ * when the kind says it all, as "Personal workspace" does.
+ */
+export type DashboardGreetingScope = { kind: string; name: string | null };
+
+/**
+ * Greets the person by their first name, under the workspace whose figures follow, so a shared
+ * workspace's dashboard is not mistaken for their own.
+ */
+export function DashboardGreeting({
+  now,
+  personName,
+  scope,
+}: {
+  now: number;
+  personName: string;
+  scope: DashboardGreetingScope;
+}) {
   // An account may have no name, so the greeting goes without one.
   const firstName = firstNameOf(personName);
   return (
     <header className="pb-space-100">
-      <h1 className="text-3xl font-medium tracking-tight text-balance text-[var(--bo-fg)]">
+      <p className="text-sm text-[var(--bo-muted)]">
+        {scope.kind}
+        {scope.name === null ? null : (
+          <>
+            {" · "}
+            <span className="font-medium text-[var(--bo-fg)]">{scope.name}</span>
+          </>
+        )}
+      </p>
+      <h1 className="mt-space-050 text-3xl font-medium tracking-tight text-balance text-[var(--bo-fg)]">
         {greetingFor(now)}
         {firstName === "" ? "" : `, ${firstName}`}
       </h1>
