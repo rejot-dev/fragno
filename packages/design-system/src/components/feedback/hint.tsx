@@ -46,15 +46,20 @@ export function Hint({
   );
 }
 
+/** Marks the element whose hover or focus shows the help marks inside it. */
+export const HELP_HINT_AREA_CLASS_NAME = "group/help-hint-area";
+
 /**
  * The question mark right after a title that explains what it counts. It sits close and small, so
- * it reads as part of the title rather than as one more icon in the row.
+ * it reads as part of the title rather than as one more icon in the row. With a mouse it fades in
+ * only while the pointer is over its area, which `HELP_HINT_AREA_CLASS_NAME` marks; a touch
+ * screen has no hover, and a keyboard reaches it by focus, so there it stays.
  */
 export function HelpHint({ text }: { text: string }) {
   return (
     <Hint
       text={text}
-      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] hover:text-[var(--bo-fg)]"
+      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] transition-opacity duration-150 ease-out group-focus-within/help-hint-area:opacity-100 group-hover/help-hint-area:opacity-100 hover:text-[var(--bo-fg)] motion-reduce:transition-none pointer-fine:opacity-0"
     >
       <Icon name="help-circle" className="size-3.5" />
     </Hint>
