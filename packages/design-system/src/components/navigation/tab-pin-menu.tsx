@@ -116,8 +116,8 @@ function TabPinMenuList({
   if (listed.items.length === 0) {
     return (
       <div className="flex max-w-[20rem] gap-space-150 py-space-150 pr-space-150 pl-(--selector-menu-inset)">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--bo-panel-2)] text-[var(--bo-muted)]">
-          <Icon name={icon} className="size-4" />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--bo-panel-2)] text-[var(--bo-chrome-muted)]">
+          <Icon name={icon} className="size-4" strokeWidth={1.75} />
         </span>
         <div className="flex min-w-0 flex-col gap-space-025">
           {/* As tall as the icon's tile, so the title centres on it and what follows lines up
