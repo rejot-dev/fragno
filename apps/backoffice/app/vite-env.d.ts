@@ -2,6 +2,11 @@
 
 interface ImportMetaEnv {
   readonly BACKOFFICE_TARGET: "cloudflare" | "node";
+  /**
+   * When this build was made, in epoch milliseconds. A page's replica workers step aside for tabs
+   * of a newer build, whose pages read what their own build's workers return.
+   */
+  readonly BACKOFFICE_BUILT_AT: number;
   readonly VITE_POSTHOG_PROJECT_TOKEN: string | undefined;
   readonly VITE_POSTHOG_HOST: string | undefined;
   /** The origins the deployed app serves, comma-separated, where it reports to PostHog. */

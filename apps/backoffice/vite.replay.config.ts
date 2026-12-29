@@ -20,6 +20,7 @@ export default defineConfig({
   base: "/replay/",
   define: {
     "import.meta.env.BACKOFFICE_TARGET": JSON.stringify("cloudflare"),
+    "import.meta.env.BACKOFFICE_BUILT_AT": JSON.stringify(Date.now()),
   },
   resolve: {
     tsconfigPaths: true,

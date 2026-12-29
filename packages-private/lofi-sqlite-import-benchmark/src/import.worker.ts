@@ -16,4 +16,6 @@ serveLofiSqliteWorker({
     retryDelayMs: 5_000,
   },
   engines: [readViewEngine({ kind: IMPORT_READS, reads: importReads })],
+  // The benchmark is never deployed, so every tab runs the same build.
+  build: 0,
 });

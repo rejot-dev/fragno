@@ -1,12 +1,7 @@
-import { atom, onMount, type ReadableAtom } from "nanostores";
+import { atom, onMount, type ReadableAtom, type WritableAtom } from "nanostores";
 
 import type { LofiSchemaRegistration } from "../types";
-import type {
-  LofiSqlitePort,
-  LofiSqliteRequest,
-  LofiSqliteResponse,
-  LofiSqliteViewResponse,
-} from "./protocol";
+import type { LofiSqlitePort, LofiSqliteRequest, LofiSqliteResponse } from "./protocol";
 import type { LofiSqliteReplicaStatus } from "./replica";
 
 export type LofiSqliteViewResult<TData> =
@@ -36,12 +31,21 @@ export type LofiSqliteClient = {
    */
   view<TData>(kind: string, query: unknown): LofiSqliteView<TData>;
   /**
+   * Resolves once a tab running a newer build of the code opened, for which this tab stepped aside:
+   * its views keep their last data, and views without data, and those subscribed later, fail. The
+   * page then has to load again to read the replica.
+   */
+  readonly superseded: Promise<void>;
+  /**
    * Closes the worker's side: it stops answering, and if its tab leads, closes the replica and hands
    * the lead to another tab. Resolves once it did, when the worker can be terminated. Views must
    * be unsubscribed first.
    */
   close(): Promise<void>;
 };
+
+const SUPERSEDED_MESSAGE =
+  "A newer version of this site opened in another tab. Reload this page to see its data.";
 
 /**
  * Connects to the replica through `port`, to a worker serving `serveLofiSqlite`, once a tab has
@@ -53,11 +57,16 @@ export function connectLofiSqlite(options: {
   port: LofiSqlitePort;
   schemas: LofiSchemaRegistration[];
 }): Promise<LofiSqliteClient> {
-  const receivers = new Map<number, (response: LofiSqliteViewResponse) => void>();
+  const results = new Map<number, WritableAtom<LofiSqliteViewResult<unknown>>>();
   const statusListeners = new Set<() => void>();
   let closed: Promise<void> | null = null;
   let markClosed = () => {};
   let nextId = 0;
+  let markSuperseded = () => {};
+  const superseded = new Promise<void>((resolve) => {
+    markSuperseded = resolve;
+  });
+  let isSuperseded = false;
   const send = (request: LofiSqliteRequest) => {
     options.port.postMessage(request);
   };
@@ -65,17 +74,17 @@ export function connectLofiSqlite(options: {
   const view = <TData>(kind: string, query: unknown): LofiSqliteView<TData> => {
     const $result = atom<LofiSqliteViewResult<TData>>({ status: "loading" });
     onMount($result, () => {
+      if (isSuperseded) {
+        $result.set({ status: "error", message: SUPERSEDED_MESSAGE });
+        return () => {
+          $result.set({ status: "loading" });
+        };
+      }
       const id = nextId++;
-      receivers.set(id, (response) => {
-        if (response.type === "error") {
-          $result.set({ status: "error", message: response.message });
-          return;
-        }
-        $result.set({ status: "ready", data: response.data as TData });
-      });
+      results.set(id, $result);
       send({ type: "subscribe", id, kind, query });
       return () => {
-        receivers.delete(id);
+        results.delete(id);
         send({ type: "unsubscribe", id });
         $result.set({ status: "loading" });
       };
@@ -96,6 +105,7 @@ export function connectLofiSqlite(options: {
         };
       },
       view,
+      superseded,
       close() {
         closed ??= new Promise((resolve) => {
           markClosed = resolve;
@@ -137,8 +147,25 @@ export function connectLofiSqlite(options: {
           );
           break;
         case "data":
+          results.get(response.id)?.set({ status: "ready", data: response.data });
+          break;
         case "error":
-          receivers.get(response.id)?.(response);
+          results.get(response.id)?.set({ status: "error", message: response.message });
+          break;
+        case "superseded":
+          isSuperseded = true;
+          for (const $result of results.values()) {
+            if ($result.get().status === "loading") {
+              $result.set({ status: "error", message: SUPERSEDED_MESSAGE });
+            }
+          }
+          markSuperseded();
+          // It may step aside before any tab opened the replica for it, and connects regardless.
+          updateStatus(
+            status === null
+              ? { phase: "catching-up", fraction: null, error: SUPERSEDED_MESSAGE }
+              : { ...status, error: SUPERSEDED_MESSAGE },
+          );
           break;
         case "closed":
           markClosed();

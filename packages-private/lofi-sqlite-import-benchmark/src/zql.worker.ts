@@ -22,4 +22,6 @@ serveLofiSqliteWorker({
     retryDelayMs: 5_000,
   },
   engines: [zqlViewEngine],
+  // The benchmark is never deployed, so every tab runs the same build.
+  build: 0,
 });

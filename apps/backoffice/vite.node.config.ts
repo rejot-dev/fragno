@@ -12,6 +12,7 @@ import { emitWaSqliteWasmAssetPlugin } from "./scripts/node-server/vite-wa-sqlit
 export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.BACKOFFICE_TARGET": JSON.stringify("node"),
+    "import.meta.env.BACKOFFICE_BUILT_AT": JSON.stringify(Date.now()),
   },
   resolve: {
     tsconfigPaths: true,

@@ -385,6 +385,7 @@ export default defineConfig(({ command }) => {
     envDir: isDevServer ? undefined : false,
     define: {
       "import.meta.env.BACKOFFICE_TARGET": JSON.stringify("cloudflare"),
+      "import.meta.env.BACKOFFICE_BUILT_AT": JSON.stringify(Date.now()),
       // Links to Leyway's site, which builds reach on Backoffice's own domain.
       ...(isDevServer
         ? {

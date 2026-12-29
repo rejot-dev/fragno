@@ -6,6 +6,7 @@ import type {
   LofiSqliteRequest,
   LofiSqliteResponse,
   LofiSqliteTabMessage,
+  LofiSqliteTabPost,
   LofiSqliteViewRequest,
   LofiSqliteViewResponse,
 } from "./protocol";
@@ -23,6 +24,11 @@ export type LofiSqliteHostOptions = {
   replica: LofiSqliteReplicaOptions;
   /** The engines of the views pages ask for, such as `readViewEngine`'s. */
   engines: LofiSqliteViewEngine[];
+  /**
+   * When the code serving the views was built, in epoch milliseconds. Tabs share a leader only with
+   * tabs of their own build: a tab steps aside once it hears of a newer build, and ignores older ones.
+   */
+  build: number;
   /** Where the page's requests arrive and its views' data goes. */
   port: LofiSqlitePort;
   openDatabase(options: { databaseName: string }): Promise<LofiSqliteSyncDatabase>;
@@ -66,6 +72,11 @@ type Leader = {
  * `leaderTimeoutMs` steals it, and the deposed leader closes its replica once it runs again. A frozen
  * leader keeps the database's OPFS access handles, so its successor opens the replica only when it
  * resumes or is discarded.
+ *
+ * Tabs of different builds run different views over the same database, and a page reads only what
+ * its own build's views return. So a tab that hears of a newer build steps aside: it hands over the
+ * lead, answers no more views, and tells the page it was superseded. Tabs ignore messages of older
+ * builds, and steal the lead from an older leader that does not step aside.
  */
 const DATABASE_HELD_MESSAGE =
   "This site is open in another tab or a paused page, which keeps this page from loading its data. Close the site's other tabs, or restart the browser.";
@@ -84,7 +95,7 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
     options.port.postMessage(response);
   };
   const tell = (message: LofiSqliteTabMessage) => {
-    channel.postMessage(message);
+    channel.postMessage({ build: options.build, message } satisfies LofiSqliteTabPost);
   };
 
   // The page's live views, which every new leader is sent.
@@ -92,6 +103,8 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
   let leader: Leader | null = null;
   // Why this tab, leading, cannot open the database yet; tabs that join meanwhile are told too.
   let databaseHeld: string | null = null;
+  // Whether this tab stepped aside for a tab of a newer build.
+  let superseded = false;
 
   options.port.onmessage = (event: MessageEvent<LofiSqliteRequest>) => {
     const request = event.data;
@@ -99,6 +112,9 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
       void host.close().then(() => {
         postToPage({ type: "closed" });
       });
+      return;
+    }
+    if (superseded) {
       return;
     }
     if (request.type === "subscribe") {
@@ -125,8 +141,16 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
     }
   }, options.heartbeatIntervalMs);
 
-  channel.onmessage = (event: MessageEvent<LofiSqliteTabMessage>) => {
-    const message = event.data;
+  channel.onmessage = (event: MessageEvent<LofiSqliteTabPost>) => {
+    const { build, message } = event.data;
+    if (build !== options.build) {
+      if (build > options.build) {
+        void stepAside();
+      }
+      // Not even a heartbeat counts: a tab of a newer build takes the lead from an older leader
+      // that never steps aside, as from a silent one.
+      return;
+    }
     if (
       message.type !== "hello" &&
       message.type !== "subscribe" &&
@@ -309,16 +333,30 @@ export function serveLofiSqlite(options: LofiSqliteHostOptions): LofiSqliteHost 
     }
   });
 
+  /** Stops waiting for and holding the lead, closing the replica if this tab leads. */
+  const stop = async () => {
+    lifetime.abort();
+    clearInterval(watchdog);
+    // A closing leader's replica can still report its status, which it tells the other tabs.
+    await serving;
+    channel.close();
+    ownChannel.close();
+  };
+  // The page keeps the views' last data, and still closes the worker as usual.
+  const stepAside = async () => {
+    if (superseded || lifetime.signal.aborted) {
+      return;
+    }
+    superseded = true;
+    await stop();
+    postToPage({ type: "superseded" });
+  };
+
   const host: LofiSqliteHost = {
     leading,
     async close() {
-      lifetime.abort();
-      clearInterval(watchdog);
       options.port.onmessage = null;
-      // A closing leader's replica can still report its status, which it tells the other tabs.
-      await serving;
-      channel.close();
-      ownChannel.close();
+      await stop();
     },
   };
   return host;
