@@ -22,7 +22,14 @@ const hours: OutcomeBarBucket[] = Array.from({ length: 24 }, (_, hour) => {
 export function HoursToday() {
   return (
     <div className="max-w-3xl">
-      <DashboardCard label="Runs today" meta={null} icon={null} actions={null} footer={null}>
+      <DashboardCard
+        label="Runs today"
+        meta={null}
+        icon={null}
+        help={null}
+        actions={null}
+        footer={null}
+      >
         <OutcomeBarChart
           ariaLabel="Succeeded and failed runs per hour today"
           buckets={hours}
@@ -36,7 +43,14 @@ export function HoursToday() {
 export function Figure() {
   return (
     <div className="max-w-xs">
-      <DashboardCard label="Schedules" meta={null} icon="calendar" actions={null} footer={null}>
+      <DashboardCard
+        label="Schedules"
+        meta={null}
+        icon="calendar"
+        help={null}
+        actions={null}
+        footer={null}
+      >
         <CardFigure value="9" detail="Next run in 4 min" />
       </DashboardCard>
     </div>

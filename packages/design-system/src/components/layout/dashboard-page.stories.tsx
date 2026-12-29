@@ -74,6 +74,16 @@ type Scope = { kind: "personal"; owner: string } | { kind: "organization"; name:
 /** A figure the side cards show, with how it grew. */
 type Metric = { value: number; description: string; growth: number };
 
+/**
+ * How the greeting names a scope. A personal workspace counts its assistant's chats; an
+ * organization counts every agent's.
+ */
+function greetingScope(scope: Scope) {
+  return scope.kind === "personal"
+    ? { kind: "Personal workspace", name: null }
+    : { kind: "Organization", name: scope.name };
+}
+
 /** What a workspace holds, for the dashboard to show. */
 type Workspace = {
   scope: Scope;
@@ -114,7 +124,11 @@ const ORGANIZATION: Workspace = {
   scope: { kind: "organization", name: "Acme" },
   days: (now) => scaled(sampleDays(now), 6),
   hours: (now) => scaled(sampleHours(now), 6),
-  interactions: { value: 43, description: "Chats with your assistant this week", growth: 29 },
+  interactions: {
+    value: 212,
+    description: "Turns this organization's agents answered this week",
+    growth: 164,
+  },
   integrations: { value: 18, description: "17 ready, 1 unavailable", growth: 3 },
   artifacts: { value: 31, description: "24 pages, 7 sites", growth: 5 },
   attention: true,
@@ -162,17 +176,38 @@ function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode
           <div
             className={`${backofficePageColumnClassName} @container flex flex-col gap-cards p-pane`}
           >
-            <DashboardGreeting now={now} personName="Ada Lovelace" />
+            <DashboardGreeting
+              now={now}
+              personName="Ada Lovelace"
+              scope={greetingScope(workspace.scope)}
+            />
             <div className="grid gap-cards @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <RunOutcomesCard now={now} hours={workspace.hours(now)} days={workspace.days(now)} />
+              <RunOutcomesCard
+                now={now}
+                hours={workspace.hours(now)}
+                days={workspace.days(now)}
+                help={
+                  workspace.scope.kind === "personal"
+                    ? "Workflow runs in your personal workspace that succeeded or failed, by when they finished. Stopped runs count as neither."
+                    : "Workflow runs in this organization that succeeded or failed, by when they finished. Runs in its projects don't count: open a project to see its own. Stopped runs count as neither."
+                }
+              />
               {/* Beside the chart, which sizes its bars from its card, the cards share the row's height;
                   stacked below it, they keep their own. */}
               <div className="flex flex-col gap-cards @4xl:*:flex-1">
                 <TrendMetric
                   icon="agents"
-                  title="Assistant interactions"
+                  title={
+                    workspace.scope.kind === "personal"
+                      ? "Assistant interactions"
+                      : "Agent interactions"
+                  }
                   description={interactions.description}
-                  help="Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count."
+                  help={
+                    workspace.scope.kind === "personal"
+                      ? "Chats your assistant answered in the last 7 days, against the 7 days before. Other agents answer workflows, so their chats don't count."
+                      : "Turns every agent in this organization answered in the last 7 days, against the 7 days before."
+                  }
                   value={interactions.value}
                   growth={{
                     kind: "relative",
@@ -205,6 +240,7 @@ function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode
             <DashboardCard
               label="Needs attention"
               icon="alert-triangle"
+              help={null}
               actions={null}
               meta={attention ? "3" : null}
               footer={null}

@@ -78,10 +78,13 @@ export function RunOutcomesCard({
   now,
   hours,
   days,
+  help,
 }: {
   now: number;
   hours: readonly RunOutcomeBucket[];
   days: readonly RunOutcomeBucket[];
+  /** Which runs the chart counts, in a tooltip beside its title. */
+  help: string;
 }) {
   const [searchParams] = useSearchParams();
   const range = searchParams.get(RUNS_RANGE_PARAM) === "today" ? "today" : "days";
@@ -104,6 +107,7 @@ export function RunOutcomesCard({
       label={range === "today" ? "Runs today" : `Runs in the last ${days.length} days`}
       meta={null}
       icon="bar-chart-2"
+      help={help}
       actions={
         <SegmentedNav
           label="Runs chart range"

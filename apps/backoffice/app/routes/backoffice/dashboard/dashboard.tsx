@@ -41,6 +41,7 @@ import { DashboardTabs } from "./dashboard-tabs";
 import {
   agentInteractionsSince,
   dashboardBucketStarts,
+  dashboardInteractionsOf,
   projectBackofficeDashboard,
 } from "./overview";
 import { dashboardPath } from "./path";
@@ -250,8 +251,9 @@ function DashboardWorkspace({
         connectionChanges: overview.connectionChanges,
         routes: overview.routes,
         interactionTurns: overview.interactionTurns,
+        interactionsOf: dashboardInteractionsOf(loaderData.selectedScope),
       }),
-    [now, overview],
+    [now, overview, loaderData.selectedScope],
   );
 
   if (reading.status === "error") {
