@@ -28,7 +28,7 @@ import { BLOG_POSTS } from "../blog/blog-posts";
 import type { Route } from "./+types/index";
 import { HeroPeel } from "./hero-peel";
 import { HeroPillSwap } from "./hero-pill-swap";
-import { LANDING_INTEGRATIONS } from "./integrations";
+import { LANDING_INTEGRATION_CATEGORIES } from "./integrations";
 import { LandingFontPicker } from "./landing-font-picker";
 import { LandingGridOverlay } from "./landing-grid-overlay";
 import { VelocityLogo } from "./velocity-logo";
@@ -340,7 +340,7 @@ export default function LandingPage({ loaderData }: Route.ComponentProps) {
               </div>
             </>
           }
-          integrations={LANDING_INTEGRATIONS}
+          integrationCategories={LANDING_INTEGRATION_CATEGORIES}
           velocityMark={<VelocityLogo />}
         />
       </main>

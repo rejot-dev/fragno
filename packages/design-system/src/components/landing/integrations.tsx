@@ -17,6 +17,12 @@ export type LandingIntegration = {
   categories: readonly string[];
 };
 
+/** A catalog category the site lists, with its integrations in the order the site shows them. */
+export type LandingIntegrationCategory = {
+  name: string;
+  integrations: readonly LandingIntegration[];
+};
+
 // Four rows of five per category; every catalog category holds at least this many, so the grid
 // keeps its height as it changes. The first are the best-known, as the site orders them.
 const SHOWN_COUNT = 20;
@@ -61,17 +67,19 @@ const COPY: Record<
  * that lists them all.
  */
 export function LandingIntegrations({
-  integrations,
+  categories,
 }: {
-  /** The catalog's providers Leyway connects, best-known first. */
-  integrations: readonly LandingIntegration[];
+  /** The catalog's categories, in the order the tour and the filters take them. */
+  categories: readonly LandingIntegrationCategory[];
 }) {
   const locale = useLocale();
   const copy = COPY[locale];
   const localized = useLocalizedPath();
   const number = new Intl.NumberFormat(locale);
-  // The catalog's categories, largest first, so the tour and the filters lead with the broadest.
-  const categories = categoriesBySize(integrations);
+  // Every integration has a category, so together the categories hold them all.
+  const integrationCount = new Set(
+    categories.flatMap((category) => category.integrations.map(({ id }) => id)),
+  ).size;
   const [active, setActive] = useState(categories[0]);
   const [leaving, setLeaving] = useState(false);
   const [touring, setTouring] = useState(true);
@@ -79,7 +87,7 @@ export function LandingIntegrations({
   const [focused, setFocused] = useState(false);
   const leaveTimeout = useRef<number | null>(null);
 
-  function show(category: string) {
+  function show(category: LandingIntegrationCategory) {
     if (leaveTimeout.current !== null) {
       window.clearTimeout(leaveTimeout.current);
       leaveTimeout.current = null;
@@ -120,8 +128,6 @@ export function LandingIntegrations({
     [],
   );
 
-  const matches = integrations.filter((integration) => integration.categories.includes(active));
-
   return (
     // No background of its own: on the landing page it sits in the white band under the hero.
     <section aria-labelledby="landing-integrations" className="py-section text-(--bo-fg)">
@@ -134,7 +140,7 @@ export function LandingIntegrations({
             {copy.title}
           </h2>
           <p className="mt-stack text-base leading-relaxed text-pretty text-(--bo-muted) sm:text-lg">
-            {copy.intro(number.format(Math.floor(integrations.length / 100) * 100))}
+            {copy.intro(number.format(Math.floor(integrationCount / 100) * 100))}
           </p>
         </div>
 
@@ -174,7 +180,7 @@ export function LandingIntegrations({
           >
             {categories.map((category) => (
               <button
-                key={category}
+                key={category.name}
                 type="button"
                 aria-pressed={category === active}
                 onClick={() => {
@@ -185,20 +191,20 @@ export function LandingIntegrations({
                 }}
                 className="shrink-0 rounded-full border border-(--bo-border) bg-(--bo-panel) px-space-150 py-space-050 text-xs whitespace-nowrap text-(--bo-muted) transition-colors hover:text-(--bo-fg) aria-pressed:border-(--bo-fg) aria-pressed:bg-(--bo-fg) aria-pressed:text-(--bo-panel)"
               >
-                {category}
+                {category.name}
               </button>
             ))}
           </div>
 
           <p aria-live="polite" className="mt-space-400 text-center text-xs text-(--bo-muted)">
-            {copy.count(number.format(matches.length))}
+            {copy.count(number.format(active.integrations.length))}
           </p>
           {/* A new list for each category, so its tiles play their entrance, one after another. */}
           <ul
-            key={active}
+            key={active.name}
             className={`mt-space-200 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-space-100 transition-opacity duration-200 sm:grid-cols-[repeat(3,minmax(0,1fr))] md:grid-cols-[repeat(4,minmax(0,1fr))] lg:grid-cols-[repeat(5,minmax(0,1fr))] ${leaving ? "opacity-0" : "opacity-100"}`}
           >
-            {matches.slice(0, SHOWN_COUNT).map((integration, index) => (
+            {active.integrations.slice(0, SHOWN_COUNT).map((integration, index) => (
               <li
                 key={integration.id}
                 style={{ animationDelay: `${index * 25}ms` }}
@@ -234,21 +240,11 @@ export function LandingIntegrations({
             size="default"
             ring={false}
           >
-            <PillLabel>{copy.seeAll(number.format(integrations.length))}</PillLabel>
+            <PillLabel>{copy.seeAll(number.format(integrationCount))}</PillLabel>
             <PillArrow />
           </PillButtonLink>
         </div>
       </LandingColumn>
     </section>
   );
-}
-
-function categoriesBySize(integrations: readonly LandingIntegration[]): readonly string[] {
-  const sizes = new Map<string, number>();
-  for (const integration of integrations) {
-    for (const category of integration.categories) {
-      sizes.set(category, (sizes.get(category) ?? 0) + 1);
-    }
-  }
-  return [...sizes.keys()].sort((a, b) => (sizes.get(b) ?? 0) - (sizes.get(a) ?? 0));
 }

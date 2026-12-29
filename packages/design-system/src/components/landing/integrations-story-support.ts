@@ -22,10 +22,10 @@ import trelloUrl from "../../connection-icons/trello.svg?url";
 import whatsappUrl from "../../connection-icons/whatsapp.svg?url";
 import xUrl from "../../connection-icons/x.svg?url";
 import zoomUrl from "../../connection-icons/zoom.svg?url";
-import type { LandingIntegration } from "./integrations";
+import type { LandingIntegration, LandingIntegrationCategory } from "./integrations";
 
 // Stories stand in for the site's catalog snapshot with the connection icons this package ships.
-export const STORY_INTEGRATIONS: readonly LandingIntegration[] = [
+const STORY_INTEGRATIONS: readonly LandingIntegration[] = [
   { id: "airtable", name: "Airtable", iconUrl: airtableUrl, categories: ["Productivity"] },
   { id: "asana", name: "Asana", iconUrl: asanaUrl, categories: ["Productivity"] },
   { id: "calendly", name: "Calendly", iconUrl: calendlyUrl, categories: ["Productivity"] },
@@ -61,3 +61,11 @@ export const STORY_INTEGRATIONS: readonly LandingIntegration[] = [
   { id: "x", name: "X", iconUrl: xUrl, categories: ["Social"] },
   { id: "zoom", name: "Zoom", iconUrl: zoomUrl, categories: ["Communication"] },
 ];
+
+// Each category in the order its integrations first appear, holding them in the list's order.
+export const STORY_INTEGRATION_CATEGORIES: readonly LandingIntegrationCategory[] = [
+  ...new Set(STORY_INTEGRATIONS.flatMap(({ categories }) => categories)),
+].map((name) => ({
+  name,
+  integrations: STORY_INTEGRATIONS.filter(({ categories }) => categories.includes(name)),
+}));

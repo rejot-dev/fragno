@@ -6,7 +6,7 @@ import { LandingGenerativeUi } from "./generative-ui";
 import { LandingHealthcareAdministration } from "./healthcare-administration";
 import { LandingHero } from "./hero";
 import { LandingHomeSections } from "./home";
-import { STORY_INTEGRATIONS } from "./integrations-story-support";
+import { STORY_INTEGRATION_CATEGORIES } from "./integrations-story-support";
 import { LandingPageColumn } from "./landing-section";
 import { LandingTools } from "./tools";
 
@@ -35,7 +35,7 @@ export function Home() {
       <LandingHero />
       <LandingHomeSections
         preview={null}
-        integrations={STORY_INTEGRATIONS}
+        integrationCategories={STORY_INTEGRATION_CATEGORIES}
         velocityMark={VELOCITY_MARK}
       />
     </>
