@@ -1,4 +1,5 @@
 import { cn } from "../../cn";
+import { TooltipSurface } from "../overlays/tooltip";
 
 export type StackedBarChartSeries = { id: string; label: string };
 
@@ -163,10 +164,10 @@ function ChartBar({
           ))}
         </div>
       )}
-      <div
-        role="tooltip"
+      <TooltipSurface
+        style={{}}
         className={cn(
-          "pointer-events-none invisible absolute bottom-full z-10 mb-space-100 min-w-36 rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-150 py-space-100 text-xs whitespace-nowrap opacity-0 shadow-[var(--bo-popover-shadow)] transition-opacity duration-150 ease-out group-hover/bar:visible group-hover/bar:opacity-100",
+          "pointer-events-none invisible absolute bottom-full z-10 mb-space-100 min-w-36 whitespace-nowrap opacity-0 transition-opacity duration-150 ease-out group-hover/bar:visible group-hover/bar:opacity-100",
           tooltipAlign === "start"
             ? "left-0"
             : tooltipAlign === "end"
@@ -190,7 +191,7 @@ function ChartBar({
             <span className="font-semibold text-[var(--bo-fg)] tabular-nums">{total}</span>
           </p>
         ) : null}
-      </div>
+      </TooltipSurface>
     </div>
   );
 }

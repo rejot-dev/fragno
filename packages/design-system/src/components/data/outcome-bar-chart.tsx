@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { cn } from "../../cn";
+import { TooltipSurface } from "../overlays/tooltip";
 
 /** Where a bucket lies against now: done, the one now falls in, or still to come. */
 export type OutcomeBarTime = "past" | "current" | "future";
@@ -192,11 +193,10 @@ function OutcomeBar({
         </div>
       )}
       {labeled ? (
-        <div
-          role="tooltip"
+        <TooltipSurface
           style={{ bottom: `${Math.max(height, 3)}%` }}
           className={cn(
-            "pointer-events-none absolute z-10 mb-space-150 rounded-[4px] border border-[color:var(--bo-selected-border)] bg-[var(--bo-selected-bg)] px-space-150 py-space-100 whitespace-nowrap",
+            "pointer-events-none absolute z-10 mb-space-150 whitespace-nowrap",
             labelAlign === "start"
               ? "left-0"
               : labelAlign === "end"
@@ -211,7 +211,7 @@ function OutcomeBar({
           <p className="mt-space-050 text-xs text-[var(--bo-muted)] tabular-nums">
             {bucket.time === "future" ? "Still to come" : describeBucket(bucket)}
           </p>
-        </div>
+        </TooltipSurface>
       ) : null}
     </div>
   );

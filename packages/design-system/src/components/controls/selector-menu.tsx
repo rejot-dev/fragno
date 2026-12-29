@@ -1,5 +1,4 @@
 import { Menu } from "@base-ui/react/menu";
-import { Tooltip } from "@base-ui/react/tooltip";
 import { createContext, type CSSProperties, type ReactNode, use } from "react";
 import { Link } from "react-router";
 
@@ -7,6 +6,7 @@ import { cn } from "../../cn";
 import { AppPreviewPointer } from "../app-preview/app-preview-pointer";
 import { assistantTintLighterColors, type AssistantTint } from "../brand/assistant-face";
 import { Icon, type IconName } from "../icon";
+import { Tooltip } from "../overlays/tooltip";
 import { seededLogoColor } from "../seeded-color";
 
 // Top-bar dropdown for picking what the chrome is currently about (organization, project,
@@ -281,10 +281,18 @@ export function SelectorMenuQuickSwitch({
   workspace: string;
 }) {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        delay={300}
-        render={<Link to={to} />}
+    <Tooltip
+      side="bottom"
+      delay={300}
+      content={
+        <span className="flex flex-col gap-space-025">
+          <span className="font-semibold">{label}</span>
+          <span className="truncate text-[var(--bo-muted)]">{workspace}</span>
+        </span>
+      }
+    >
+      <Link
+        to={to}
         aria-label={label}
         className="group flex w-12 shrink-0 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30 focus-visible:ring-inset"
       >
@@ -294,19 +302,8 @@ export function SelectorMenuQuickSwitch({
             <Icon name="repeat" className="size-3" strokeWidth={2.25} />
           </span>
         </span>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Positioner side="bottom" sideOffset={6} style={{ zIndex: POPUP_Z_INDEX }}>
-          <Tooltip.Popup
-            data-backoffice-root
-            className="bo-popover-surface flex max-w-72 flex-col gap-space-025 rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
-          >
-            <span className="font-semibold text-[var(--bo-fg)]">{label}</span>
-            <span className="truncate text-[var(--bo-muted)]">{workspace}</span>
-          </Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+      </Link>
+    </Tooltip>
   );
 }
 

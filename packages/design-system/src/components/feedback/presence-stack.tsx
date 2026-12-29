@@ -1,7 +1,7 @@
-import { Tooltip } from "@base-ui/react/tooltip";
 import type { CSSProperties, ReactNode } from "react";
 
 import { assistantTintLighterColors, type AssistantTint } from "../brand/assistant-face";
+import { Tooltip, TooltipGroup } from "../overlays/tooltip";
 
 export type PresencePerson = {
   /** A stable identity. */
@@ -16,8 +16,8 @@ export type PresencePerson = {
 };
 
 const VISIBLE_PEOPLE = 3;
-// Tooltips portal to the body, so they must clear the sticky top bar and its menus.
-const POPUP_Z_INDEX = 2147483647;
+// A short delay lets the pointer move along the stack without waiting at every tile.
+const TOOLTIP_DELAY_MS = 150;
 
 const tileClassName =
   "flex size-7 cursor-default items-center justify-center rounded-[6px] text-[11px] font-semibold ring-2 ring-[color:var(--bo-bg)] outline-none focus-visible:ring-[color:var(--bo-accent)]";
@@ -47,21 +47,11 @@ function PresenceTile({
 }) {
   return (
     <li className="-ml-space-050 flex first:ml-0">
-      <Tooltip.Root>
-        <Tooltip.Trigger aria-label={label} style={style} className={className}>
+      <Tooltip content={tooltip} side="bottom" delay={TOOLTIP_DELAY_MS}>
+        <button type="button" aria-label={label} style={style} className={className}>
           {children}
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Positioner side="bottom" sideOffset={6} style={{ zIndex: POPUP_Z_INDEX }}>
-            <Tooltip.Popup
-              data-backoffice-root
-              className="bo-popover-surface flex max-w-72 flex-col gap-space-100 rounded-[6px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-100 py-space-100 text-xs transition-[opacity,scale] duration-150 ease-out data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0"
-            >
-              {tooltip}
-            </Tooltip.Popup>
-          </Tooltip.Positioner>
-        </Tooltip.Portal>
-      </Tooltip.Root>
+        </button>
+      </Tooltip>
     </li>
   );
 }
@@ -93,8 +83,7 @@ export function PresenceStack({ people }: { people: readonly PresencePerson[] })
   const hidden = people.slice(VISIBLE_PEOPLE);
 
   return (
-    // A short shared delay lets the pointer move along the stack without waiting at every tile.
-    <Tooltip.Provider delay={150}>
+    <TooltipGroup>
       <ul
         aria-label={`${people.length} ${people.length === 1 ? "person" : "people"} active`}
         className="flex items-center"
@@ -114,14 +103,18 @@ export function PresenceStack({ people }: { people: readonly PresencePerson[] })
           <PresenceTile
             label={hidden.map(personLabel).join("; ")}
             className={`${tileClassName} bg-[var(--bo-panel-2)] text-[var(--bo-muted)]`}
-            tooltip={hidden.map((person) => (
-              <PersonDetails key={person.id} person={person} />
-            ))}
+            tooltip={
+              <span className="flex flex-col gap-space-100">
+                {hidden.map((person) => (
+                  <PersonDetails key={person.id} person={person} />
+                ))}
+              </span>
+            }
           >
             +{hidden.length}
           </PresenceTile>
         ) : null}
       </ul>
-    </Tooltip.Provider>
+    </TooltipGroup>
   );
 }

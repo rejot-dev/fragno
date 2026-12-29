@@ -12,6 +12,7 @@ import {
 
 import { cn } from "../../cn";
 import { Icon } from "../icon";
+import { TooltipSurface } from "../overlays/tooltip";
 import {
   CAUSAL_FLAME_AXIS_HEADROOM,
   type CausalFlameBar,
@@ -955,9 +956,8 @@ function Tooltip({
   const left = Math.min(Math.max(anchor.left - 8, 8), window.innerWidth - TOOLTIP_WIDTH - 8);
 
   return (
-    <div
-      role="tooltip"
-      className="pointer-events-none fixed z-50 rounded-[6px] bg-[var(--bo-panel)] p-space-100 text-xs shadow-[var(--bo-popover-shadow)]"
+    <TooltipSurface
+      className="pointer-events-none fixed z-50"
       style={{
         width: TOOLTIP_WIDTH,
         left,
@@ -1022,7 +1022,7 @@ function Tooltip({
           Double-click to zoom into what it caused
         </p>
       )}
-    </div>
+    </TooltipSurface>
   );
 }
 
