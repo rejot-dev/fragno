@@ -3,7 +3,9 @@ import { useSyncExternalStore } from "react";
 
 import { $supersededByNewerBuild } from "@/fragno/lofi/browser-replica";
 
-const notSuperseded = () => false;
+function notSuperseded() {
+  return false;
+}
 
 /**
  * Asks for a reload once another tab opened a newer build of Leyway: this page's views stopped
@@ -26,7 +28,8 @@ export function NewerBuildBanner() {
       >
         <p className="min-w-0 flex-1 text-[var(--bo-fg)]">
           <span className="font-semibold">Leyway was updated in another tab.</span> This page no
-          longer shows new activity until you reload it.
+          longer shows new activity until you reload it. If it still does not after a reload, close
+          Leyway&rsquo;s other tabs.
         </p>
         <button
           type="button"
