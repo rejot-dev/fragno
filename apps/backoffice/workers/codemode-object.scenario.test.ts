@@ -1253,7 +1253,7 @@ test("an errored workflow and its failed tick each report their outcome once", a
               // A service that names no route: no person acted, and nothing says what set it off.
               attribution: { kind: "automation", source: "unknown", ownerUserId: null },
               workflowName: "codemode-script",
-              program: "broken",
+              program: { name: "broken", source: "saved" },
               instanceId: "broken-1",
               runGeneration: 1,
               outcome: {

@@ -170,7 +170,8 @@ function sendSignal(
         ...envelope,
         ...actor.properties,
         workflow_name: signal.workflowName,
-        workflow_program: signal.program,
+        workflow_program: signal.program?.name ?? null,
+        workflow_program_source: signal.program?.source ?? null,
         workflow_instance_id: signal.instanceId,
         workflow_run_generation: signal.runGeneration,
         status: outcome.status,
@@ -187,7 +188,7 @@ function sendSignal(
           $exception_fingerprint:
             signal.program === null
               ? `workflow:${signal.workflowName}:${outcome.error.name}`
-              : `workflow:${signal.workflowName}:${object.scope}:${signal.program}:${outcome.error.name}`,
+              : `workflow:${signal.workflowName}:${object.scope}:${signal.program.name}:${outcome.error.name}`,
         });
       }
       return;

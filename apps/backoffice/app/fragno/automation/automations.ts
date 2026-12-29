@@ -13,6 +13,7 @@ import {
   type AutomationRouteAction,
 } from "@leyway/api/v0/automation";
 import type { PiAgentNotification } from "@leyway/api/v0/pi-conversation/notification-entry";
+import { FILE_ROOTS } from "@leyway/api/v0/shared/file-system";
 import {
   BACKOFFICE_PERMISSION,
   type BackofficePermissionRequirement,
@@ -33,6 +34,7 @@ import {
   reportFinishedWorkflows,
   type BackofficeHostTelemetry,
   type IntegrationSetUp,
+  type WorkflowProgram,
 } from "@/backoffice-runtime/backoffice-telemetry";
 import {
   backofficeExecutionScopeRestriction,
@@ -57,6 +59,7 @@ import {
 } from "@/fragno/automation/engine/codemode-invocation";
 import { defineCodemodeWorkflow } from "@/fragno/automation/engine/codemode-workflow";
 import { listAutomationEventDescriptors } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
+import { isInlineWorkflowFilename } from "@/fragno/codemode/inline-workflow";
 import {
   defineGitHubInstallationMoveWorkflow,
   GITHUB_INSTALLATION_MOVE_WORKFLOW_NAME,
@@ -224,8 +227,17 @@ export const createAutomationsRuntime = (
     }
     // Every params shape this workflow has persisted names its program and its actors.
     const params = payload.params as CodemodeWorkflowParams;
+    const { filename } = params.program;
+    const program: WorkflowProgram = {
+      name: params.program.workflowName,
+      source: isInlineWorkflowFilename(filename)
+        ? "inline"
+        : filename.startsWith(`${FILE_ROOTS.static}/`)
+          ? "static"
+          : "saved",
+    };
     return {
-      program: params.program.workflowName,
+      program,
       attribution: await attribute(params.execution.actors),
     };
   }
