@@ -27,4 +27,5 @@ serveLofiSqliteWorker({
     pollOnceCaughtUp,
   },
   engines: uploadReplicaHost.engines,
+  build: import.meta.env.BACKOFFICE_BUILT_AT,
 });

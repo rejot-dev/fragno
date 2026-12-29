@@ -14,11 +14,13 @@ export type LofiSqliteViewRequest =
 /**
  * What the worker tells the page. It sends `status` once a tab has opened the replica and whenever
  * the status changes. A tab that could not open it sends `failed` if it never will, because the
- * backend was replaced, or `unavailable` if it tries again, as after a failed request.
+ * backend was replaced, or `unavailable` if it tries again, as after a failed request. It sends
+ * `superseded` once it stepped aside for a tab of a newer build, and then answers no more views.
  */
 export type LofiSqliteResponse =
   | { type: "status"; status: LofiSqliteReplicaStatus }
   | { type: "closed" }
+  | { type: "superseded" }
   | { type: "failed"; message: string }
   | { type: "unavailable"; message: string }
   | LofiSqliteViewResponse;
@@ -42,6 +44,12 @@ export type LofiSqliteTabMessage =
   | { type: "failed"; message: string }
   | { type: "unavailable"; message: string }
   | (LofiSqliteViewRequest & { tab: string });
+
+/**
+ * A tab message as it goes over the shared channel, with when the code of the tab that sent it was
+ * built. Tabs of other builds run other views, so a tab answers only tabs of its own build.
+ */
+export type LofiSqliteTabPost = { build: number; message: LofiSqliteTabMessage };
 
 /** A `MessagePort`, a `Worker`, or a dedicated worker's global scope. */
 export type LofiSqlitePort = {

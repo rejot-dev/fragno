@@ -20,10 +20,13 @@ export function serveLofiSqliteWorker(options: {
   replica: LofiSqliteReplicaOptions;
   /** The engines of the views pages ask for, such as `readViewEngine`'s. */
   engines: LofiSqliteViewEngine[];
+  /** When the worker's code was built, in epoch milliseconds, as `serveLofiSqlite` takes it. */
+  build: number;
 }): LofiSqliteHost {
   return serveLofiSqlite({
     replica: options.replica,
     engines: options.engines,
+    build: options.build,
     port: globalThis,
     openDatabase: openOpfsDatabase,
     heartbeatIntervalMs: HEARTBEAT_INTERVAL_MS,

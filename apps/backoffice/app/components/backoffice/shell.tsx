@@ -46,6 +46,7 @@ import { CurrentBackofficeProvider } from "./current-context";
 import type { CurrentBackofficeContext } from "./current-context-state";
 import { GlobalHotkeysProvider, useGlobalHotkey } from "./global-hotkeys";
 import { MemberWorkspaceBanner } from "./member-workspace-banner";
+import { NewerBuildBanner } from "./newer-build-banner";
 import { OpenAgentDrawerContext } from "./open-agent-drawer";
 import type { PageScope } from "./page-scope";
 import { BackofficePhoneHeader, BackofficePhoneTabBar } from "./phone-chrome";
@@ -558,6 +559,7 @@ function BackofficeShellFrame({
             />
           </div>
           <main inert={agentCoversPage} className="relative z-10 flex min-w-0 flex-1 flex-col">
+            <NewerBuildBanner />
             <MemberWorkspaceBanner
               me={me}
               resolvedScope={resolvedScope}

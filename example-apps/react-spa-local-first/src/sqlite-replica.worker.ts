@@ -18,4 +18,7 @@ serveLofiSqliteWorker({
     retryDelayMs: 5_000,
   },
   engines: [readViewEngine({ kind: REPLICA_READS, reads: replicaReads })],
+  // A deployed app passes when it was built, so tabs of a new deploy take over from older ones.
+  // This example only runs locally, so every tab runs the same build.
+  build: 0,
 });

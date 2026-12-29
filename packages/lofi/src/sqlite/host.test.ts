@@ -164,6 +164,8 @@ type ScenarioStep =
       type: "openTab";
       tab: string;
       beats: boolean;
+      /** When the tab's code was built. */
+      build: number;
       /** The backend identity the tab expects, `"backend"` for the backend's, or none. */
       expects?: string;
       /** The tab's connection fails with this message. */
@@ -190,23 +192,38 @@ type ScenarioStep =
   /** Whether a frozen page holds the database's files, which a leader then waits to open. */
   | { type: "database"; held: boolean }
   | { type: "waitForLeader"; tab: string }
+  | { type: "waitForSuperseded"; tab: string }
   | { type: "check"; check: (ctx: ScenarioContext) => void };
 
 const openTab = (tab: string, expects?: string): ScenarioStep => ({
   type: "openTab",
   tab,
   beats: true,
+  build: 1,
   expects,
+});
+/** A tab running the code of another build, loaded before or after a deploy. */
+const openTabOfBuild = (tab: string, build: number): ScenarioStep => ({
+  type: "openTab",
+  tab,
+  beats: true,
+  build,
 });
 const failToOpenTab = (tab: string, expects: string, message: string): ScenarioStep => ({
   type: "openTab",
   tab,
   beats: true,
+  build: 1,
   expects,
   fails: message,
 });
 /** A tab whose worker runs but whose heartbeats never arrive, like a frozen leader's. */
-const openSilentTab = (tab: string): ScenarioStep => ({ type: "openTab", tab, beats: false });
+const openSilentTab = (tab: string): ScenarioStep => ({
+  type: "openTab",
+  tab,
+  beats: false,
+  build: 1,
+});
 const closeTab = (tab: string): ScenarioStep => ({ type: "closeTab", tab });
 const closeFromPage = (tab: string): ScenarioStep => ({ type: "closeFromPage", tab });
 /** Subscribes to the view, like a mounted component. */
@@ -243,6 +260,7 @@ const backendUp = (): ScenarioStep => ({ type: "backend", available: true });
 const holdDatabase = (): ScenarioStep => ({ type: "database", held: true });
 const releaseDatabase = (): ScenarioStep => ({ type: "database", held: false });
 const waitForLeader = (tab: string): ScenarioStep => ({ type: "waitForLeader", tab });
+const waitForSuperseded = (tab: string): ScenarioStep => ({ type: "waitForSuperseded", tab });
 const check = (check: (ctx: ScenarioContext) => void): ScenarioStep => ({ type: "check", check });
 
 /** The data of every ready result the view reported, in order. */
@@ -335,6 +353,7 @@ async function runScenario(steps: ScenarioStep[]): Promise<ScenarioContext> {
             ctx.databasesOpened++;
             return await files.open(open);
           },
+          build: step.build,
           heartbeatIntervalMs: step.beats ? 20 : 60 * 60_000,
           leaderTimeoutMs: 200,
         });
@@ -407,6 +426,9 @@ async function runScenario(steps: ScenarioStep[]): Promise<ScenarioContext> {
         break;
       case "waitForLeader":
         await ctx.tabs.get(step.tab)!.host.leading;
+        break;
+      case "waitForSuperseded":
+        await ctx.tabs.get(step.tab)!.client.superseded;
         break;
       case "check":
         step.check(ctx);
@@ -792,6 +814,52 @@ describe("Lofi SQLite host", () => {
       waitForView("b", "users", []),
       waitForStatus("a", { phase: "caught-up", error: null }),
       waitForStatus("b", { phase: "caught-up", error: null }),
+    ]);
+    expect(ctx.errors).toEqual([]);
+  });
+
+  it("steps aside for a tab of a newer build, and ignores tabs of older ones", async () => {
+    const ctx = await runScenario([
+      openTabOfBuild("old", 1),
+      write("ada", (uow) => {
+        uow.create("users", { email: "ada@example.com", active: true });
+      }),
+      watch("old", "users", usersView),
+      waitForView("old", "users", [{ email: "ada@example.com" }]),
+
+      // A page loaded after a deploy expects its own views' data, which the old leader would answer
+      // with its own views instead. The old tab hands it the lead.
+      openTabOfBuild("new", 2),
+      waitForSuperseded("old"),
+      watch("new", "users", usersView),
+      write("bob", (uow) => {
+        uow.create("users", { email: "bob@example.com", active: false });
+      }),
+      waitForView("new", "users", [{ email: "ada@example.com" }, { email: "bob@example.com" }]),
+
+      // The old page keeps what it showed, and a view it opens now says why it has no data.
+      watch("old", "posts", postCountView),
+      waitForError("old", "posts", "A newer version of this site opened in another tab"),
+      waitForStatus("old", { error: expect.stringContaining("A newer version") }),
+      check((ctx) => {
+        expect(readyData(ctx, "old/users").at(-1)).toMatchObject([{ email: "ada@example.com" }]);
+        assert.equal(ctx.databasesOpened, 2);
+      }),
+
+      // A page that still runs the old build steps aside at once, and the new tab keeps the lead.
+      openTabOfBuild("stale", 1),
+      waitForSuperseded("stale"),
+      write("cy", (uow) => {
+        uow.create("users", { email: "cy@example.com", active: true });
+      }),
+      waitForView("new", "users", [
+        { email: "ada@example.com" },
+        { email: "bob@example.com" },
+        { email: "cy@example.com" },
+      ]),
+      check((ctx) => {
+        assert.equal(ctx.databasesOpened, 2);
+      }),
     ]);
     expect(ctx.errors).toEqual([]);
   });

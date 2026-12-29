@@ -217,6 +217,7 @@ async function runZqlScenario(
             retryDelayMs: 10,
           },
           engines: [zqlViewEngine],
+          build: 1,
           openDatabase,
           heartbeatIntervalMs: 20,
           leaderTimeoutMs: 200,

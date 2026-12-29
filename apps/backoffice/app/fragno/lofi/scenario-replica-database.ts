@@ -95,6 +95,8 @@ export function createScenarioReplicaDatabase(
         retryDelayMs: 10,
       },
       engines: options.engines,
+      // The scope's only tab, so no other build supersedes it.
+      build: 0,
       openDatabase: connection.openDatabase,
       heartbeatIntervalMs: 1_000,
       leaderTimeoutMs: 10_000,

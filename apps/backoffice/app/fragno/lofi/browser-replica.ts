@@ -1,4 +1,5 @@
 import { connectLofiSqlite, type LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
+import { atom } from "nanostores";
 
 import type { LofiSchemaRegistration } from "@fragno-dev/lofi";
 
@@ -34,6 +35,31 @@ const workerReplicas = new Map<string, WorkerReplica>();
 
 /** How many views show each scope, such as the page and the agent drawer. */
 const shownScopes = new Map<string, number>();
+
+/**
+ * Whether one of the tab's replica workers stepped aside for a tab running a newer build: the page's
+ * views stopped updating, and new ones get no data, until the page loads again.
+ */
+export const $supersededByNewerBuild = atom(false);
+
+// The build a hidden page last reloaded from to catch up with a newer one. A page that loads that
+// build again, as when the newer tab runs a deploy rolled back since, asks rather than reloading
+// over and over.
+const RELOADED_BUILD_KEY = "leyway:reloaded-for-newer-build";
+
+/** Reloads a page nobody looks at, which loses nobody's work; asks a page somebody looks at. */
+function catchUpWithNewerBuild(): void {
+  const build = String(import.meta.env.BACKOFFICE_BUILT_AT);
+  if (
+    document.visibilityState === "hidden" &&
+    sessionStorage.getItem(RELOADED_BUILD_KEY) !== build
+  ) {
+    sessionStorage.setItem(RELOADED_BUILD_KEY, build);
+    window.location.reload();
+    return;
+  }
+  $supersededByNewerBuild.set(true);
+}
 
 /** Whether the tab watches for its page going away. */
 let watchingPageHide = false;
@@ -108,6 +134,12 @@ function openWorkerReplica(options: WorkerReplicaOptions, polls: boolean): Worke
     closing: null,
   };
   workerReplicas.set(key, opened);
+  opened.replica.then(
+    (client) => client.superseded.then(catchUpWithNewerBuild),
+    () => {
+      // Suspense shows why it did not open.
+    },
+  );
   return opened;
 }
 
