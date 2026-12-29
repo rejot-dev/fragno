@@ -60,7 +60,7 @@ export function HelpHint({ text }: { text: string }) {
   return (
     <Hint
       text={text}
-      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] transition-opacity duration-600 ease-in group-focus-within/help-hint-area:opacity-100 group-focus-within/help-hint-area:duration-150 group-focus-within/help-hint-area:ease-out group-hover/help-hint-area:opacity-100 group-hover/help-hint-area:duration-150 group-hover/help-hint-area:ease-out hover:text-[var(--bo-fg)] motion-reduce:transition-none pointer-fine:opacity-0"
+      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] transition-opacity duration-300 ease-in-out group-focus-within/help-hint-area:opacity-100 group-focus-within/help-hint-area:duration-150 group-focus-within/help-hint-area:ease-out group-hover/help-hint-area:opacity-100 group-hover/help-hint-area:duration-150 group-hover/help-hint-area:ease-out hover:text-[var(--bo-fg)] motion-reduce:transition-none pointer-fine:opacity-0"
     >
       <Icon name="help-circle" className="size-3.5" />
     </Hint>
