@@ -755,10 +755,15 @@ export function SelectorMenuToggleOption({
           "flex w-10 shrink-0 cursor-pointer items-center justify-center outline-none transition-[background-color,color] duration-150 ease-out data-[highlighted]:bg-[var(--bo-panel-2)]",
           toggle.checked
             ? "text-[var(--bo-accent-text)]"
-            : "text-[var(--bo-muted-2)] data-[highlighted]:text-[var(--bo-fg)]",
+            : // The sidebar navigation's icon colour, so the menu's icons read as the same set.
+              "text-[var(--bo-chrome-muted)] data-[highlighted]:text-[var(--bo-fg)]",
         )}
       >
-        <Icon name={toggle.icon} className={cn("size-4", toggle.checked && "fill-current")} />
+        <Icon
+          name={toggle.icon}
+          className={cn("size-4", toggle.checked && "fill-current")}
+          strokeWidth={1.75}
+        />
       </Menu.CheckboxItem>
     </div>
   );
