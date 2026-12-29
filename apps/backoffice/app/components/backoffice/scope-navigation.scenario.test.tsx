@@ -47,6 +47,7 @@ const me: BackofficeMeData = {
     updatedAt: new Date("2026-10-01T00:00:00Z"),
     onboardedAt: new Date("2026-01-01T00:00:00.000Z"),
     analyticsConsent: null,
+    assistantGuide: { stage: "finished" },
     personalScope: { kind: "user", userId: "ada", jurisdiction: null },
   },
   organizations: [{ organization, roles: ["owner"], through: { kind: "membership" } }],

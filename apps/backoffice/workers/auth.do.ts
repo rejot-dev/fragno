@@ -58,6 +58,7 @@ import type {
   Reson8RealtimeTicketInput,
 } from "@/fragno/auth/token-lifecycle";
 import type { DurableHookQueueOptions } from "@/fragno/durable-hooks";
+import type { AssistantGuideStage } from "@/fragno/onboarding/contracts";
 
 import type { AuthObject } from "./auth-object";
 
@@ -250,6 +251,13 @@ export class Auth extends DurableObject<CloudflareEnv> implements AuthCommands {
 
   async answerAnalyticsConsent(input: { userId: string; consent: AnalyticsConsent }) {
     await this.#object.answerAnalyticsConsent(input);
+  }
+
+  async advanceAssistantGuide(input: {
+    userId: string;
+    stage: Exclude<AssistantGuideStage, "welcome">;
+  }) {
+    await this.#object.advanceAssistantGuide(input);
   }
 
   async provisionAppOrganization(

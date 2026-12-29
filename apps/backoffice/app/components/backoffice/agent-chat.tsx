@@ -1,10 +1,11 @@
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { BackofficeResolvedScope } from "@/backoffice-runtime/resolved-scope";
 import type { Organization } from "@/fragno/auth/contracts";
 import { requestAutomationReplicaSource } from "@/fragno/automation/lofi/replica";
 import { isPiAssistant } from "@/fragno/pi/agent/agent-definitions";
+import { piAgentTint } from "@/fragno/pi/agent/pi-agent-tint";
 import { AgentConversation } from "@/routes/backoffice/agents/agent-conversation";
 import { describeUnwritablePiAgent } from "@/routes/backoffice/agents/agent-labels";
 import { AgentStartComposer } from "@/routes/backoffice/agents/agent-start-composer";
@@ -18,6 +19,11 @@ import type { AgentDrawerAssistant } from "./agent-drawer";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import type { AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { ComposerDraft } from "./ask-agent";
+import {
+  AssistantGuideFollowUp,
+  AssistantGuideWelcome,
+  type AssistantGuideFor,
+} from "./assistant-guide";
 import { CurrentBackofficeProvider } from "./current-context";
 import type { AutomationReplicaSourceState } from "./current-context-state";
 import { PageScopeContext, type PageScope } from "./page-scope";
@@ -85,6 +91,7 @@ export function AgentDrawerScope({
           resolvedScope={personalScope}
           personalScope
           draft={draft}
+          guide={assistant.guide}
         />
       </PageScopeContext>
     </CurrentBackofficeProvider>
@@ -105,6 +112,7 @@ export function AgentChat({
   resolvedScope,
   personalScope,
   draft,
+  guide,
 }: {
   state: AgentChatDataState;
   reload: () => void;
@@ -114,7 +122,20 @@ export function AgentChat({
   /** Whether `resolvedScope` is the person's own, where the main agent is their assistant. */
   personalScope: boolean;
   draft: ComposerDraft | null;
+  /** The assistant's guide where it guides, in the drawer; null elsewhere. */
+  guide: AssistantGuideFor | null;
 }) {
+  // Answering the guide's welcome moves it on, and the layout's data brings the new stage in the
+  // same render as the answer, which unmounts the welcome. A tool handed to the assistant started
+  // it, so its conversation, read again, replaces the start.
+  const stage = guide?.guide.stage ?? null;
+  const previousStage = useRef(stage);
+  useEffect(() => {
+    if (previousStage.current === "welcome" && stage !== "welcome") {
+      reload();
+    }
+    previousStage.current = stage;
+  }, [stage, reload]);
   if (state.status !== "ready") {
     return (
       <>
@@ -147,6 +168,17 @@ export function AgentChat({
       </>
     );
   }
+  const tint = piAgentTint(agent.agentName, resolvedScope, personalScope);
+  // The welcome hands a tool to the assistant, which moves the guide on to connecting before the
+  // chat, read again, shows the assistant started. Until then the welcome stays, as it was, so the
+  // start panel does not flash in between.
+  if (
+    !agent.provisioned &&
+    (guide?.guide.stage === "welcome" || guide?.guide.stage === "connecting") &&
+    tint !== null
+  ) {
+    return <AssistantGuideWelcome header={header} tint={tint} personName={guide.personName} />;
+  }
   if (!agent.provisioned) {
     return (
       <>
@@ -178,6 +210,11 @@ export function AgentChat({
       onDraftChange={null}
       resolvedScope={resolvedScope}
       personalScope={personalScope}
+      followUp={
+        guide?.guide.stage === "connecting" && tint !== null ? (
+          <AssistantGuideFollowUp tint={tint} since={guide.guide.since} />
+        ) : null
+      }
     />
   );
 }

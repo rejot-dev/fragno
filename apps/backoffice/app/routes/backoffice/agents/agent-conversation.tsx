@@ -96,6 +96,8 @@ type AgentConversationProps = {
   resolvedScope: BackofficeResolvedScope;
   /** Whether `resolvedScope` is the person's own, where the main agent is their assistant. */
   personalScope: boolean;
+  /** What follows the newest message, such as the assistant's guide; null shows nothing. */
+  followUp: ReactNode;
 };
 
 async function waitForPiCompaction(url: string, signal: AbortSignal) {
@@ -318,6 +320,7 @@ function AgentConversationThread({
   onDraftChange,
   resolvedScope,
   personalScope,
+  followUp,
   socket,
 }: AgentConversationProps & { socket: Extract<PiAgentViewSocket, { status: "ready" }> }) {
   const { view, queue: agentQueue } = socket;
@@ -666,6 +669,7 @@ function AgentConversationThread({
         historyError={history.error ?? subagents.failure?.message ?? null}
         onLoadMoreHistory={history.loadMore}
         onRetryHistory={history.retry ?? subagents.failure?.retry ?? null}
+        followUp={followUp}
         start={
           isPiAssistant(agent)
             ? assistantStartIntro(agent.agentName, agent.description, resolvedScope, personalScope)

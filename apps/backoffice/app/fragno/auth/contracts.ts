@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 
 import type { BackofficeRuntimeEnv } from "@/backoffice-runtime/backoffice-runtime-env";
+import type { AssistantGuide } from "@/fragno/onboarding/contracts";
 
 export const BACKOFFICE_AUTH_ERROR_HEADER = "x-backoffice-auth-error";
 
@@ -46,6 +47,8 @@ export type AuthUser = {
   onboardedAt: Date | null;
   /** Null until the person chooses, which keeps analytics off. */
   analyticsConsent: AnalyticsConsent | null;
+  /** How far the assistant has guided the person since onboarding. */
+  assistantGuide: AssistantGuide;
   /**
    * The user's own workspace, which carries where its objects are kept. Null until that is fixed,
    * which creates it, so nothing can open it before then: build no personal scope by hand.
@@ -146,6 +149,11 @@ const authUserSchema = z.object({
   banned: z.boolean(),
   onboardedAt: z.coerce.date().nullable(),
   analyticsConsent: z.enum(["granted", "denied"]).nullable(),
+  assistantGuide: z.discriminatedUnion("stage", [
+    z.object({ stage: z.literal("welcome") }),
+    z.object({ stage: z.literal("connecting"), since: z.coerce.date() }),
+    z.object({ stage: z.literal("finished") }),
+  ]),
   personalScope: backofficeUserScopeSchema.nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),

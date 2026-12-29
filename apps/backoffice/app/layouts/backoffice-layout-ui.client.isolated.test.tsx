@@ -33,6 +33,7 @@ const user: AuthUser = {
   updatedAt: new Date("2026-08-24T12:00:00.000Z"),
   onboardedAt: new Date("2026-01-01T00:00:00.000Z"),
   analyticsConsent: null,
+  assistantGuide: { stage: "finished" },
   personalScope: { kind: "user", userId: "user-current", jurisdiction: null },
 };
 

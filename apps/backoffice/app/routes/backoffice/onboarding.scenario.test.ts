@@ -216,6 +216,7 @@ test("someone using Backoffice on their own chooses where their workspace is kep
           expect(await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING)).toEqual({
             state: { status: "asking", prompt: { question: "usage" } },
             email: "ada@example.test",
+            name: "ada",
             askAnalytics: true,
             memberOf: [],
             workspaceSetUp: false,
@@ -573,6 +574,7 @@ test("someone invited to an organization learns who acts in their workspace, the
           expect(await openOnboarding(ctx, cookie, ONBOARDING)).toEqual({
             state: { status: "asking", prompt: { question: "administration" } },
             email: "bea@acme.test",
+            name: "bea",
             askAnalytics: true,
             memberOf: ["Acme"],
             workspaceSetUp: false,

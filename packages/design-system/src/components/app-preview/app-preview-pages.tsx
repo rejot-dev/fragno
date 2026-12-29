@@ -1,8 +1,12 @@
 import { Button } from "../controls/button";
 import { ListRow, ListRowIcon, RowList } from "../data/list-row";
 import { formatRelativeTime } from "../data/relative-time";
+import { RunOutcomesCard, type RunOutcomeBucket } from "../data/run-outcomes-card";
+import { TrendMetric } from "../data/trend-metric";
 import { BackofficeStatusLight } from "../feedback/status-light";
 import { Icon, type IconName } from "../icon";
+import { DashboardCard } from "../layout/dashboard-card";
+import { DashboardGreeting } from "../layout/dashboard-greeting";
 import { Panel } from "../layout/panel";
 import {
   SurfacePanel,
@@ -10,8 +14,10 @@ import {
   SurfaceTableRow,
   type SurfaceTableColumn,
 } from "../layout/surface-panel";
+import { TabPinMenu, type TabPinMenuItems } from "../navigation/tab-pin-menu";
 import { AppPreviewHighlight } from "./app-preview-highlight";
 import { AppPreviewPointer } from "./app-preview-pointer";
+import type { AppPreviewTab } from "./app-preview-shell";
 
 // The app's pages as previews draw them, from the same components and in the shapes the real pages
 // render, but from data the caller makes up.
@@ -342,4 +348,137 @@ export function AppPreviewConnections({
       </SurfaceTable>
     </SurfacePanel>
   );
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+// The same promise every render, as a loader's data is.
+const NO_PAGES = Promise.resolve<TabPinMenuItems>({ kind: "listed", items: [] });
+
+/** The dashboard's tabs in a new workspace: the dashboard alone, and the Add page menu. */
+export const APP_PREVIEW_NEW_DASHBOARD_TABS = [
+  { label: "Dashboard", icon: "grid", active: true },
+] as const satisfies readonly AppPreviewTab[];
+
+/** The Add page menu beside the dashboard's tab, with no pages to add yet. */
+export function AppPreviewAddPageMenu() {
+  return (
+    <TabPinMenu
+      label="Add page"
+      loading="Loading pages…"
+      icon="layers"
+      items={NO_PAGES}
+      activeId={null}
+      pinnedIds={[]}
+      onPinnedChange={() => undefined}
+      empty={{
+        title: "No pages yet",
+        description: null,
+        action: {
+          label: "Create one with your assistant",
+          icon: "message-circle",
+          onSelect: () => undefined,
+        },
+      }}
+    />
+  );
+}
+
+/**
+ * The dashboard as a new workspace opens it, as Backoffice's `dashboard-sections.tsx` lays it out:
+ * a greeting, a run chart with nothing run, its figures at zero but the `connections` made since,
+ * and nothing needing attention. `organization` names the workspace, or is null for the person's
+ * own.
+ */
+export function AppPreviewNewDashboard({
+  now,
+  personName,
+  organization,
+  connections,
+}: {
+  now: number;
+  personName: string;
+  organization: string | null;
+  connections: number;
+}) {
+  const today = new Date(now);
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const hours = Array.from({ length: 24 }, (_, hour) => emptyBucket(midnight + hour * HOUR_MS));
+  const days = Array.from({ length: 14 }, (_, day) => emptyBucket(midnight - (13 - day) * DAY_MS));
+  return (
+    <div className="@container flex flex-col gap-cards">
+      <DashboardGreeting
+        now={now}
+        personName={personName}
+        scope={
+          organization === null
+            ? { kind: "Personal workspace", name: null }
+            : { kind: "Organization", name: organization }
+        }
+      />
+      <div className="grid gap-cards @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <RunOutcomesCard
+          now={now}
+          hours={hours}
+          days={days}
+          help="Workflow runs that succeeded or failed, by when they finished. Stopped runs count as neither."
+        />
+        <div className="flex flex-col gap-cards @4xl:*:flex-1">
+          <TrendMetric
+            icon="agents"
+            title={organization === null ? "Assistant interactions" : "Agent interactions"}
+            description={
+              organization === null
+                ? "Chats with your assistant this week"
+                : "Turns this organization's agents answered this week"
+            }
+            help="Chats answered in the last 7 days, against the 7 days before."
+            value={0}
+            growth={{ kind: "relative", previous: 0, period: "the 7 days before" }}
+          />
+          <TrendMetric
+            icon="integrations"
+            title="Integrations"
+            description={connections === 0 ? "Nothing connected yet" : `${connections} ready`}
+            help="Connections this workspace's workflows and agents can use. New counts those connected in the last 7 days."
+            value={connections}
+            growth={{ kind: "added", added: connections, period: "in the last 7 days" }}
+          />
+          <TrendMetric
+            icon="layers"
+            title="Artifacts"
+            description="0 pages, 0 sites"
+            help="Pages and sites in this workspace, as the Artifacts page lists them."
+            value={0}
+            growth={{ kind: "added", added: 0, period: "in the last 7 days" }}
+          />
+        </div>
+      </div>
+      <DashboardCard
+        label="Needs attention"
+        icon="alert-triangle"
+        help="Runs waiting for someone to answer, workflows that failed in the last 24 hours and haven't completed since, and connections that are unavailable."
+        actions={null}
+        meta={null}
+        footer={null}
+      >
+        <div className="mt-space-150">
+          <RowList
+            empty={
+              <span className="flex items-center justify-center gap-space-100 text-xs">
+                <Icon name="check" className="size-4 text-[var(--bo-live)]" />
+                Nothing needs attention. Runs are healthy and every connection is ready.
+              </span>
+            }
+          >
+            {null}
+          </RowList>
+        </div>
+      </DashboardCard>
+    </div>
+  );
+}
+
+function emptyBucket(start: number): RunOutcomeBucket {
+  return { start, succeeded: 0, failed: 0 };
 }

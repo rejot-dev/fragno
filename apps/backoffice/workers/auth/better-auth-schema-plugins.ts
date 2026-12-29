@@ -82,6 +82,16 @@ export function createBackofficeBetterAuthSchemaPlugins(input: {
             // asked allow it without a time.
             analyticsConsent: { type: "string", required: false, input: false },
             analyticsConsentAt: { type: "date", required: false, input: false },
+            // How far the assistant has guided the user since onboarding: "welcome", "connecting",
+            // or "finished", and when it last moved on. New users start at the welcome, which has
+            // no time.
+            assistantGuide: {
+              type: "string",
+              required: true,
+              input: false,
+              defaultValue: "welcome",
+            },
+            assistantGuideAt: { type: "date", required: false, input: false },
           },
         },
       },

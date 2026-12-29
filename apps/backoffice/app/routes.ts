@@ -34,6 +34,8 @@ export default [
       index("routes/backoffice/index.tsx"),
       route("organizations", "routes/backoffice/organizations.tsx"),
       route("usage", "routes/backoffice/organization-billing.tsx", { id: "personal-usage" }),
+      // Answers the assistant's guide after onboarding, from the agent drawer on any page.
+      route("assistant-guide", "routes/backoffice/assistant-guide.ts"),
       route("dashboard", "routes/backoffice/dashboard/index.tsx"),
       route("dashboard/:scopeKind/:scopeId", "routes/backoffice/dashboard/dashboard.tsx"),
       route("dashboard/:scopeKind/:scopeId/activity", "routes/backoffice/dashboard/activity.tsx"),

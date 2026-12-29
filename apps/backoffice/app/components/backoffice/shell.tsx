@@ -306,6 +306,7 @@ function BackofficeShellFrame({
             ),
             resolveScope: resolveScopeFor(me, personalScope),
             sitesDomain,
+            guide: { guide: me.user.assistantGuide, personName: me.user.name },
           }
         : null,
     [me, personalScope, sitesDomain],

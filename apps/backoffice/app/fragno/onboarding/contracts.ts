@@ -75,6 +75,24 @@ export type OnboardingPrompt =
   | { question: "client-name"; client: number }
   | { question: "more-clients"; clients: string[] };
 
+/**
+ * How far the assistant has guided a person since onboarding opened the app: it welcomes them and
+ * offers to connect a tool, then, once they asked it to connect one, offers to build a workflow with
+ * the connection; skipping or declining at any point finishes it, as building one does.
+ */
+export const ASSISTANT_GUIDE_STAGES = ["welcome", "connecting", "finished"] as const;
+
+export type AssistantGuideStage = (typeof ASSISTANT_GUIDE_STAGES)[number];
+
+/**
+ * The guide as the person's account records it. While connecting, `since` is when they asked their
+ * assistant to connect a tool: only a connection made after it is the one the guide waits for.
+ */
+export type AssistantGuide =
+  | { stage: "welcome" }
+  | { stage: "connecting"; since: Date }
+  | { stage: "finished" };
+
 /** Where a person's onboarding stands, as its workflow instance records it. */
 export type UserOnboardingState =
   | { status: "asking"; prompt: OnboardingPrompt }

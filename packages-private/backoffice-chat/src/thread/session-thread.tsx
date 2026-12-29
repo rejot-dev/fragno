@@ -339,6 +339,7 @@ export function SessionThread({
   dictation,
   attachments,
   start,
+  followUp,
 }: {
   disabledReason: string | null;
   error: string | null;
@@ -383,6 +384,11 @@ export function SessionThread({
   attachments: ComposerAttachments | null;
   /** Shown under the earlier messages while a cleared context is empty; null shows nothing. */
   start: SessionThreadStart | null;
+  /**
+   * What follows the conversation's newest message that is not the agent's, such as a guide's
+   * offer that picks up from it; null shows nothing.
+   */
+  followUp: ReactNode;
 }) {
   const { agentLabel, composerHeader, systemMessages } = useChatExtensions();
   const composerAction = context?.action ?? "message";
@@ -599,6 +605,7 @@ export function SessionThread({
                     />
                   </ChatThreadNotice>
                 ) : null}
+                {followUp}
                 <ChatTurnSpacer />
               </ChatColumn>
 

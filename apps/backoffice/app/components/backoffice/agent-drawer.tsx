@@ -13,6 +13,7 @@ import { prefetchAgentChatData } from "./agent-chat-data";
 import { AgentDrawerHeader } from "./agent-drawer-header";
 import { AGENT_DRAWER_SIZES, type AgentDrawerScreen } from "./agent-drawer-sizes";
 import type { AgentDraft } from "./ask-agent";
+import type { AssistantGuideFor } from "./assistant-guide";
 import type { CurrentBackofficeContext } from "./current-context-state";
 import type { PageScope } from "./page-scope";
 
@@ -27,6 +28,8 @@ export type AgentDrawerAssistant = {
   /** Names the scopes the assistant's work ran in, for links and files. */
   resolveScope: CurrentBackofficeContext["resolveScope"];
   sitesDomain: string | null;
+  /** How far the assistant has guided the person since onboarding, and whom it greets. */
+  guide: AssistantGuideFor;
 };
 
 export const AGENT_DRAWER_ID = "agent-drawer";

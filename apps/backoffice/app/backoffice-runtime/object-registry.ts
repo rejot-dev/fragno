@@ -263,7 +263,11 @@ import type {
   MarketplacePublishReleaseResult,
   MarketplacePackagePublishRequest,
 } from "@/fragno/marketplace/package-publishing";
-import type { OnboardingAnswer, UserOnboardingState } from "@/fragno/onboarding/contracts";
+import type {
+  AssistantGuideStage,
+  OnboardingAnswer,
+  UserOnboardingState,
+} from "@/fragno/onboarding/contracts";
 import type { OverridesCommands } from "@/fragno/overrides/definition";
 import type { PiExtractionRequest } from "@/fragno/pi/agent/openai-extraction";
 import type {
@@ -389,6 +393,11 @@ export type ScenarioAuthFixture = {
   removedMembers?: ReadonlyArray<{ organizationId: string; userId: string }>;
   /** Users who signed up, by email, who start onboarded, as scenarios rarely onboard them. */
   onboardedEmails?: readonly string[];
+  /**
+   * Users who signed up, by email, who start as onboarding leaves people: onboarded, with the
+   * assistant still to guide them.
+   */
+  guidedEmails?: readonly string[];
 };
 
 export type GrantBackofficeAdminResult =
@@ -575,6 +584,11 @@ export type AuthCommands = DurableHookCommands &
     finishUserOnboarding(input: { userId: string }): Promise<void>;
     /** Records whether the user allows analytics in Backoffice; a later choice replaces it. */
     answerAnalyticsConsent(input: { userId: string; consent: AnalyticsConsent }): Promise<void>;
+    /** Records how far the assistant has guided the user; finished stays finished. */
+    advanceAssistantGuide(input: {
+      userId: string;
+      stage: Exclude<AssistantGuideStage, "welcome">;
+    }): Promise<void>;
     /** The organizations through which someone else may act in the user's personal workspace. */
     listPersonalWorkspaceAdministrations(input: {
       userId: string;
