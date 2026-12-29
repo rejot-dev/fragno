@@ -20,6 +20,8 @@ import {
   projectConnectorProviderCatalogSchema,
   type projectConnectorProxyRequestSchema,
   projectConnectorProxyResultSchema,
+  projectConnectorTriggerSubscriptionStateSchema,
+  type projectConnectorTriggerSubscriptionUpdateSchema,
   type ProjectConnectorConnectionState,
 } from "./project-connector-contracts";
 
@@ -35,6 +37,45 @@ const projectConnectorConnectionRequestSchema = z
     expiresAt: z.string(),
   })
   .and(projectConnectorConnectionStateSchema);
+
+/** The gateway's subscription; `lastError` may be a message or an object holding one. */
+const projectConnectorGatewayTriggerSubscriptionSchema = z
+  .object({
+    id: z.string().min(1),
+    status: z.string().min(1),
+    pauseReason: z.string().nullish(),
+    // Null for a push trigger, which the gateway does not poll.
+    poll: z.object({ initialized: z.boolean(), intervalSeconds: z.number().int() }).nullable(),
+    lastError: z.unknown(),
+  })
+  .transform(({ id, status, pauseReason, poll, lastError }) => ({
+    id,
+    state: projectConnectorTriggerSubscriptionStateSchema.parse({
+      status,
+      pauseReason: pauseReason ?? null,
+      initialized: poll?.initialized ?? null,
+      intervalSeconds: poll?.intervalSeconds ?? null,
+      lastError: gatewayErrorMessage(lastError),
+    }),
+  }));
+
+function gatewayErrorMessage(value: unknown): string | null {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "object" && value !== null && "message" in value) {
+    return typeof value.message === "string" ? value.message : null;
+  }
+  return null;
+}
+
+const projectConnectorTriggerSubscriptionEnvelopeSchema = z.object({
+  data: projectConnectorGatewayTriggerSubscriptionSchema,
+});
+const projectConnectorTriggerSubscriptionsEnvelopeSchema = z.object({
+  data: z.array(projectConnectorGatewayTriggerSubscriptionSchema),
+});
+const PROJECT_CONNECTOR_TRIGGER_SUBSCRIPTION_PAGE_SIZE = 100;
 
 const projectConnectorCallOptions = { retries: 0 } satisfies ProjectCallOptions;
 // The gateway answers in a few seconds even with its whole catalog; a hung gateway should not hold
@@ -219,7 +260,7 @@ async function fetchProjectConnectorWithoutRedirects(
 }
 
 type ProjectConnectorSaasRequest = {
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   path: string;
   headers: Record<string, string>;
   /** A JSON document, sent with its content type; null sends no body. */
@@ -261,11 +302,11 @@ async function sendProjectConnectorSaas(
 
 async function fetchProjectConnectorSaas<T>(
   config: Pick<ProjectConnectorClientConfig, "baseUrl" | "apiKey">,
-  request: Omit<ProjectConnectorSaasRequest, "headers">,
+  request: ProjectConnectorSaasRequest,
   envelopeSchema: z.ZodType<T>,
   maxResponseBytes: number | null,
 ): Promise<T> {
-  const { response, signal } = await sendProjectConnectorSaas(config, { ...request, headers: {} });
+  const { response, signal } = await sendProjectConnectorSaas(config, request);
   return readProjectConnectorSaas(response, signal, envelopeSchema, maxResponseBytes);
 }
 
@@ -359,6 +400,7 @@ async function fetchProjectConnectorProviderConfigs(
   const envelope = await fetchProjectConnectorSaas(
     config,
     {
+      headers: {},
       method: "GET",
       path: "/oauth/provider-configs",
       body: null,
@@ -568,6 +610,7 @@ export function createProjectConnectorClient(
       const envelope = await fetchProjectConnectorSaas(
         { apiKey, baseUrl },
         {
+          headers: {},
           method: "DELETE",
           path: `/connected-accounts/${encodeURIComponent(account.id)}?${query}`,
           body: null,
@@ -605,6 +648,112 @@ export function createProjectConnectorClient(
       });
     },
     /**
+     * The account's trigger subscriptions at the gateway. One account holds a subscription per
+     * trigger, so a page of 100 holds them all.
+     */
+    async listTriggerSubscriptions(account: { externalUserId: string; id: string }) {
+      const query = new URLSearchParams({
+        userId: account.externalUserId,
+        connectedAccountId: account.id,
+        limit: String(PROJECT_CONNECTOR_TRIGGER_SUBSCRIPTION_PAGE_SIZE),
+      });
+      const envelope = await fetchProjectConnectorSaas(
+        { apiKey, baseUrl },
+        {
+          headers: {},
+          method: "GET",
+          path: `/trigger-subscriptions?${query}`,
+          body: null,
+          timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
+        },
+        projectConnectorTriggerSubscriptionsEnvelopeSchema,
+        null,
+      );
+      return envelope.data;
+    },
+    /**
+     * Subscribes the account to a trigger. The gateway replays the subscription a retry with the
+     * same key created, so a lost answer never leaves a second, billed subscription.
+     */
+    async createTriggerSubscription(
+      account: { externalUserId: string; id: string },
+      subscription: {
+        triggerId: string;
+        config: Record<string, unknown>;
+        idempotencyKey: string;
+        intervalSeconds: number | null;
+      },
+    ) {
+      const envelope = await fetchProjectConnectorSaas(
+        { apiKey, baseUrl },
+        {
+          headers: { "idempotency-key": subscription.idempotencyKey },
+          method: "POST",
+          path: "/trigger-subscriptions",
+          body: JSON.stringify({
+            userId: account.externalUserId,
+            connectedAccountId: account.id,
+            triggerId: subscription.triggerId,
+            config: subscription.config,
+            ...(subscription.intervalSeconds === null
+              ? {}
+              : { intervalSeconds: subscription.intervalSeconds }),
+          }),
+          timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
+        },
+        projectConnectorTriggerSubscriptionEnvelopeSchema,
+        null,
+      );
+      return envelope.data;
+    },
+    /**
+     * Pauses or resumes a subscription, a paused one neither polling nor billing, or changes how
+     * often a polled one polls, from its next poll.
+     */
+    async updateTriggerSubscription(
+      subscriptionId: string,
+      update: z.output<typeof projectConnectorTriggerSubscriptionUpdateSchema>,
+    ) {
+      const envelope = await fetchProjectConnectorSaas(
+        { apiKey, baseUrl },
+        {
+          headers: {},
+          method: "PATCH",
+          path: `/trigger-subscriptions/${encodeURIComponent(subscriptionId)}`,
+          body: JSON.stringify(update),
+          timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
+        },
+        projectConnectorTriggerSubscriptionEnvelopeSchema,
+        null,
+      );
+      if (envelope.data.id !== subscriptionId) {
+        throw new ProjectConnectorClientError("subscription_identity_mismatch", 502);
+      }
+      return envelope.data;
+    },
+    /** Deletes a subscription; one the gateway no longer has counts as deleted, so retries are safe. */
+    async deleteTriggerSubscription(subscriptionId: string) {
+      try {
+        await fetchProjectConnectorSaas(
+          { apiKey, baseUrl },
+          {
+            headers: {},
+            method: "DELETE",
+            path: `/trigger-subscriptions/${encodeURIComponent(subscriptionId)}`,
+            body: null,
+            timeoutMs: PROJECT_CONNECTOR_TIMEOUT_MS,
+          },
+          z.unknown(),
+          null,
+        );
+      } catch (cause) {
+        if (cause instanceof ProjectConnectorClientError && cause.status === 404) {
+          return;
+        }
+        throw cause;
+      }
+    },
+    /**
      * Sends one request to the provider's own API as the account. The SDK's project API has no
      * proxy. An upstream error status is the provider's answer, not a failure of this call.
      */
@@ -621,6 +770,7 @@ export function createProjectConnectorClient(
       const envelope = await fetchProjectConnectorSaas(
         { apiKey, baseUrl },
         {
+          headers: {},
           method: "POST",
           path: `/proxy/${encodeURIComponent(account.service)}`,
           body: JSON.stringify({

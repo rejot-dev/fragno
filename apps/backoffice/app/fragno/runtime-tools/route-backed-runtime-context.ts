@@ -492,7 +492,7 @@ const createRuntimeContext = ({
       });
     },
     eventCatalog: {
-      runtime: createEventCatalogRuntime({ objects: runtime.objects, kernel, execution }),
+      runtime: createEventCatalogRuntime({ runtime, kernel, execution }),
     },
     automation: null,
     marketplace: runtime.config.bindings.marketplace

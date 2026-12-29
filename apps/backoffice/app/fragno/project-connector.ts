@@ -69,6 +69,22 @@ export function createProjectConnectorServer(
     await ifMatchesRoute("POST", "/accounts/:accountId/proxy", () => {
       access = BACKOFFICE_PERMISSION.integrations.execute;
     });
+    await ifMatchesRoute("GET", "/accounts/:accountId/trigger-subscriptions", () => {
+      access = BACKOFFICE_PERMISSION.connections.read;
+    });
+    await ifMatchesRoute("POST", "/accounts/:accountId/trigger-subscriptions", () => {
+      access = BACKOFFICE_PERMISSION.connections.manage;
+    });
+    await ifMatchesRoute("PATCH", "/trigger-subscriptions/:subscriptionId", () => {
+      access = BACKOFFICE_PERMISSION.connections.manage;
+    });
+    await ifMatchesRoute("DELETE", "/trigger-subscriptions/:subscriptionId", () => {
+      access = BACKOFFICE_PERMISSION.connections.manage;
+    });
+    // The gateway's deliveries carry no session; the Fragment checks their signature.
+    await ifMatchesRoute("POST", "/trigger-events", () => {
+      access = "public-ingress";
+    });
     if (owner === "org" && !readsCatalog) {
       access = null;
     }

@@ -26,6 +26,11 @@ export const featureFlagDefinitions = {
     description: "Show the organization access summary on the organization overview.",
     default: true,
   }),
+  "connector-triggers": featureFlag({
+    description:
+      "Show Connector triggers: subscribing to provider events, pausing them, and sharing them with an organization, to agents and on the Integrations page. Read in the person's own scope; the backend runs either way.",
+    default: false,
+  }),
   "scope-probe": featureFlag({
     description:
       "Show a badge in the top bar naming the scope whose override turned this flag on, to check feature flags live.",

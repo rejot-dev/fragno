@@ -65,5 +65,32 @@ export const projectConnectorSchema = schema("project-connector-fragment", (s) =
         .addColumn("providerConfigId", column("string"))
         .addColumn("externalUserId", column("string"))
         .createIndex("idx_deleted_account_external_user_id", ["externalUserId", "id"]),
+    )
+    // The gateway's subscriptions this user holds, by the gateway's ID. The account's named
+    // connection is kept with it, so a delivery names the connection without reading the account.
+    .addTable("triggerSubscription", (t) =>
+      t
+        .addColumn("id", idColumn())
+        .addColumn("accountId", column("string"))
+        .addColumn("externalUserId", column("string"))
+        .addColumn("projectId", column("string"))
+        .addColumn("providerConfigId", column("string"))
+        .addColumn("connectionName", column("string"))
+        .addColumn("service", column("string"))
+        .addColumn("triggerId", column("string"))
+        .addColumn(
+          "config",
+          column("json") as Column<"json", Record<string, unknown>, Record<string, unknown>>,
+        )
+        // One subscription per account and trigger: every use of the trigger shares it, so the
+        // gateway never sends and bills an event twice.
+        .createIndex("idx_trigger_subscription_account", ["accountId", "triggerId"], {
+          unique: true,
+        })
+        .createIndex("idx_trigger_subscription_external_user_id", ["externalUserId", "id"]),
+    )
+    // Deliveries by the gateway's envelope ID, kept a week so its retries are recognized.
+    .addTable("triggerEvent", (t) =>
+      t.addColumn("id", idColumn()).addColumn("subscriptionId", column("string")),
     ),
 );

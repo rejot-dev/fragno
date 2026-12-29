@@ -40,6 +40,7 @@ export type BackofficeRuntimeEnv = {
   OOMOL_CONNECTOR_BASE_URL?: string;
   OOMOL_PROJECT_API_KEY?: string;
   OOMOL_CONNECTOR_CATALOG_API_KEY?: string;
+  OOMOL_CONNECTOR_WEBHOOK_SECRET?: string;
   OPENAI_API_KEY?: string;
   GEMINI_API_KEY?: string;
   BEDROCK_AWS_ACCESS_KEY_ID?: string;

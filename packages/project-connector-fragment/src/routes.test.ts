@@ -13,7 +13,10 @@ import {
 } from "./project-connector-contracts";
 import { projectConnectorRoutes } from "./routes";
 import { projectConnectorSchema } from "./schema";
-import { startProjectConnectorTestGateway } from "./testing/project-connector-test-gateway";
+import {
+  PROJECT_CONNECTOR_TEST_WEBHOOK_SECRET,
+  startProjectConnectorTestGateway,
+} from "./testing/project-connector-test-gateway";
 
 const cleanup: (() => Promise<void>)[] = [];
 const returnUri = "http://localhost/connected";
@@ -26,6 +29,7 @@ async function connectorScenario(
   cleanup.push(gateway.close);
   const onConnectionReadinessChanged = vi.fn();
   const onConnectionDeleted = vi.fn();
+  const onTriggerEvent = vi.fn();
   const setup = await buildDatabaseFragmentsTest()
     .withTestAdapter({ type: "kysely-sqlite" })
     .withDbRoundtripGuard({ maxRoundtrips: 1 })
@@ -38,6 +42,8 @@ async function connectorScenario(
           catalogApiKey,
           getExternalUserId: (headers) => headers.get("x-test-user"),
           allowedReturnUrls: (url) => url.toString() === returnUri,
+          webhookSecret: PROJECT_CONNECTOR_TEST_WEBHOOK_SECRET,
+          onTriggerEvent,
           onConnectionReadinessChanged,
           onConnectionDeleted,
         })
@@ -49,7 +55,7 @@ async function connectorScenario(
   const { fragment, db } = setup.fragments.connector;
   async function call(
     externalUserId: string | null,
-    method: "GET" | "POST" | "DELETE",
+    method: "GET" | "POST" | "PATCH" | "DELETE",
     route: string,
     body: unknown = null,
   ) {
@@ -62,7 +68,7 @@ async function connectorScenario(
       new Request(`http://localhost${currentFragment.mountRoute}${route}`, {
         method,
         headers,
-        ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
+        ...(method === "POST" || method === "PATCH" ? { body: JSON.stringify(body) } : {}),
       }),
     );
     assert(response);
@@ -103,6 +109,23 @@ async function connectorScenario(
     await drainDurableHooks(setup.fragments.connector.fragment);
     return onConnectionReadinessChanged.mock.calls.map(([payload]) => payload);
   }
+  /** Posts a delivery as the gateway would, unauthenticated. */
+  async function deliver(delivery: { body: string; headers: Record<string, string> }) {
+    const currentFragment = setup.fragments.connector.fragment;
+    const response = await currentFragment.handler(
+      new Request(`http://localhost${currentFragment.mountRoute}/trigger-events`, {
+        method: "POST",
+        headers: delivery.headers,
+        body: delivery.body,
+      }),
+    );
+    assert(response);
+    return { status: response.status, data: (await response.json()) as unknown };
+  }
+  async function triggerEvents() {
+    await drainDurableHooks(setup.fragments.connector.fragment);
+    return onTriggerEvent.mock.calls.map(([payload]) => payload);
+  }
   async function deletedConnections() {
     await drainDurableHooks(setup.fragments.connector.fragment);
     return onConnectionDeleted.mock.calls.map(([payload]) => payload);
@@ -118,6 +141,9 @@ async function connectorScenario(
     storedRequest,
     readinessChanges,
     deletedConnections,
+    deliver,
+    triggerEvents,
+    onTriggerEvent,
   };
 }
 
@@ -1935,5 +1961,187 @@ describe("Project Connector connection scenarios", () => {
     });
     assert((await scenario.call(null, "GET", "/status")).status === 401);
     assert(scenario.gateway.requests.size === 0);
+  });
+});
+
+describe("Project Connector trigger scenarios", () => {
+  const message = { messageId: "18f2b", threadId: "18f2b", subject: "Invoice question" };
+
+  test("an account holds one subscription per trigger, which pausing and unsubscribing change at the gateway", async () => {
+    const scenario = await connectorScenario();
+    await scenario.bind("alice", "work-account");
+    const subscribe = (user: string, key: string, triggerId = "gmail.on_message_received") =>
+      scenario.call(user, "POST", "/accounts/work-account/trigger-subscriptions", {
+        triggerId,
+        config: { readStatus: "All" },
+        idempotencyKey: key,
+        intervalSeconds: 1800,
+      });
+
+    const first = await subscribe("alice", "key-1");
+    expect(first).toMatchObject({
+      status: 200,
+      data: {
+        created: true,
+        subscription: {
+          accountId: "work-account",
+          triggerId: "gmail.on_message_received",
+          config: { readStatus: "All" },
+          gateway: { status: "active", pauseReason: null },
+        },
+      },
+    });
+    const { id } = (first.data as { subscription: { id: string } }).subscription;
+    // A second use shares the subscription, so the gateway never sends an email twice.
+    expect(await subscribe("alice", "key-2")).toMatchObject({
+      status: 200,
+      data: { created: false, subscription: { id } },
+    });
+    expect([...scenario.gateway.triggerSubscriptions.keys()]).toEqual([id]);
+    expect(await subscribe("bob", "key-3")).toMatchObject({
+      status: 404,
+      data: { code: "ACCOUNT_NOT_FOUND" },
+    });
+    expect(await subscribe("alice", "key-4", "slack.on_message")).toMatchObject({
+      status: 400,
+      data: { code: "TRIGGER_SERVICE_MISMATCH" },
+    });
+
+    expect(
+      await scenario.call("alice", "PATCH", `/trigger-subscriptions/${id}`, { status: "paused" }),
+    ).toMatchObject({
+      status: 200,
+      data: { gateway: { status: "paused", pauseReason: "manual" } },
+    });
+    expect(
+      await scenario.call("bob", "PATCH", `/trigger-subscriptions/${id}`, { status: "active" }),
+    ).toMatchObject({ status: 404, data: { code: "SUBSCRIPTION_NOT_FOUND" } });
+    expect(
+      await scenario.call("alice", "PATCH", `/trigger-subscriptions/${id}`, {
+        intervalSeconds: 300,
+      }),
+    ).toMatchObject({ status: 200, data: { gateway: { intervalSeconds: 300 } } });
+    // Below the trigger's minimum, which the gateway refuses.
+    expect(
+      await scenario.call("alice", "PATCH", `/trigger-subscriptions/${id}`, {
+        intervalSeconds: 60,
+      }),
+    ).toMatchObject({ status: 409, data: { code: "TRIGGER_UPDATE_REFUSED" } });
+    expect(
+      (await scenario.call("alice", "GET", "/accounts/work-account/trigger-subscriptions")).data,
+    ).toMatchObject({ subscriptions: [{ id, gateway: { status: "paused" } }] });
+
+    expect(await scenario.call("bob", "DELETE", `/trigger-subscriptions/${id}`)).toEqual({
+      status: 200,
+      data: { deleted: false },
+    });
+    expect(await scenario.call("alice", "DELETE", `/trigger-subscriptions/${id}`)).toEqual({
+      status: 200,
+      data: { deleted: true },
+    });
+    // The gateway deletes after the commit.
+    await drainDurableHooks(scenario.fragment);
+    assert(scenario.gateway.triggerSubscriptions.size === 0);
+    expect(
+      (await scenario.call("alice", "GET", "/accounts/work-account/trigger-subscriptions")).data,
+    ).toEqual({ subscriptions: [] });
+  });
+
+  test("the gateway's refusal to subscribe names its reason and stores nothing", async () => {
+    const scenario = await connectorScenario();
+    await scenario.bind("alice", "work-account");
+    scenario.gateway.control.triggerDeliveryUnavailable = true;
+    const refused = await scenario.call(
+      "alice",
+      "POST",
+      "/accounts/work-account/trigger-subscriptions",
+      {
+        triggerId: "gmail.on_message_received",
+        config: {},
+        idempotencyKey: "key-1",
+        intervalSeconds: null,
+      },
+    );
+    assert(refused.status === 409);
+    expect(refused.data).toMatchObject({ code: "TRIGGER_SUBSCRIPTION_REFUSED" });
+    expect(JSON.stringify(refused.data)).toContain("trigger_delivery_unavailable");
+    expect(
+      (await scenario.call("alice", "GET", "/accounts/work-account/trigger-subscriptions")).data,
+    ).toEqual({ subscriptions: [] });
+  });
+
+  test("a signed delivery is recorded once for its subscription's account, and the rest are acknowledged", async () => {
+    const scenario = await connectorScenario();
+    await scenario.bind("alice", "work-account");
+    const subscribed = await scenario.call(
+      "alice",
+      "POST",
+      "/accounts/work-account/trigger-subscriptions",
+      {
+        triggerId: "gmail.on_message_received",
+        config: {},
+        idempotencyKey: "key-1",
+        intervalSeconds: null,
+      },
+    );
+    const { id } = (subscribed.data as { subscription: { id: string } }).subscription;
+    const delivery = await scenario.gateway.triggerDelivery(id, message, "evt_1");
+
+    expect(await scenario.deliver(delivery)).toEqual({ status: 200, data: { recorded: true } });
+    // OOMOL retries under the same envelope ID.
+    expect(await scenario.deliver(delivery)).toEqual({ status: 200, data: { recorded: false } });
+    expect(await scenario.triggerEvents()).toEqual([
+      {
+        eventId: "evt_1",
+        createdAt: expect.any(Number),
+        subscriptionId: id,
+        triggerId: "gmail.on_message_received",
+        account: {
+          id: "work-account",
+          externalUserId: "alice",
+          projectId: "project-1",
+          providerConfigId: "gmail-provider",
+          connectionName: "work",
+          service: "gmail",
+        },
+        payload: message,
+      },
+    ]);
+
+    // Anyone can reach the endpoint, so only the signature lets a delivery in.
+    expect(
+      await scenario.deliver({ ...delivery, body: delivery.body.replace("Invoice", "Refund") }),
+    ).toMatchObject({ status: 401, data: { code: "INVALID_SIGNATURE" } });
+    expect(
+      await scenario.deliver({ ...delivery, headers: { "content-type": "application/json" } }),
+    ).toMatchObject({ status: 401, data: { code: "INVALID_SIGNATURE" } });
+
+    // A late delivery after unsubscribing is acknowledged, so the gateway stops retrying it.
+    const late = await scenario.gateway.triggerDelivery(id, message, "evt_2");
+    await scenario.call("alice", "DELETE", `/trigger-subscriptions/${id}`);
+    expect(await scenario.deliver(late)).toEqual({ status: 200, data: { recorded: false } });
+    expect(await scenario.triggerEvents()).toHaveLength(1);
+  });
+
+  test("disconnecting an account deletes its subscriptions at the gateway", async () => {
+    const scenario = await connectorScenario();
+    await scenario.bind("alice", "work-account");
+    await scenario.call("alice", "POST", "/accounts/work-account/trigger-subscriptions", {
+      triggerId: "gmail.on_message_received",
+      config: {},
+      idempotencyKey: "key-1",
+      intervalSeconds: null,
+    });
+    const query = new URLSearchParams({
+      projectId: "project-1",
+      providerConfigId: "gmail-provider",
+      connectionName: "work",
+    });
+    expect(await scenario.call("alice", "DELETE", `/connections/by-name?${query}`)).toEqual({
+      status: 200,
+      data: { deleted: true },
+    });
+    await drainDurableHooks(scenario.fragment);
+    assert(scenario.gateway.triggerSubscriptions.size === 0);
   });
 });

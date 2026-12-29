@@ -15,13 +15,14 @@ import type { z } from "zod";
 
 import type { BackofficeExecutionContext } from "@/backoffice-runtime/context";
 import type { BackofficeKernel } from "@/backoffice-runtime/kernel";
-import type { BackofficeObjectRegistry } from "@/backoffice-runtime/object-registry";
 import {
   BackofficeOperationError,
   backofficeOperationErrorKindForStatus,
 } from "@/backoffice-runtime/operation-error";
+import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 import { createAutomationsRouteCaller } from "@/fragno/automation/route-callers";
 import { listAutomationEventDescriptors } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
+import { isFeatureEnabledInScope } from "@/fragno/feature-flags/feature-flags.server";
 import {
   defineCliArgsParser,
   defineNoInputArgsParser,
@@ -301,15 +302,26 @@ export const automationEventsCatalogUpdateTool = defineBackofficeRuntimeTool({
 
 /** Builds the event catalog from static descriptors and scoped dynamic definitions. */
 export function createEventCatalogRuntime({
-  objects,
+  runtime,
   kernel,
   execution,
 }: {
-  objects: BackofficeObjectRegistry;
+  runtime: Pick<BackofficeRuntimeServices, "objects" | "config">;
   kernel: BackofficeKernel;
   execution: BackofficeExecutionContext;
 }): EventCatalogRuntime {
   const { scope } = execution;
+  const { objects } = runtime;
+  /** Static events, without those of features the person's flags keep hidden. */
+  async function staticEventDescriptors() {
+    const personalScope = executionPersonalScope(execution);
+    const connectorTriggers =
+      personalScope !== null &&
+      (await isFeatureEnabledInScope(runtime, personalScope, "connector-triggers"));
+    return listAutomationEventDescriptors().filter(
+      ({ capabilityId }) => connectorTriggers || capabilityId !== "connector",
+    );
+  }
   // Creation and changes go through the routes, which report duplicate and invalid definitions.
   const callRoute = createAutomationsRouteCaller({
     object: kernel.scoped("AUTOMATIONS", scope, objects.automations),
@@ -317,7 +329,7 @@ export function createEventCatalogRuntime({
   });
   return {
     listAutomationEvents: async () => {
-      const staticEvents = listAutomationEventDescriptors().map(
+      const staticEvents = (await staticEventDescriptors()).map(
         ({ payloadSchema, actorSchema, subjectSchema, ...event }) => event,
       );
       const dynamicEvents = await objects.automations.for(scope).commands.listEventDefinitions();
@@ -342,7 +354,7 @@ export function createEventCatalogRuntime({
       ];
     },
     getAutomationEvent: async ({ source, eventType }) => {
-      const staticEvent = listAutomationEventDescriptors().find(
+      const staticEvent = (await staticEventDescriptors()).find(
         (event) => event.source === source && event.eventType === eventType,
       );
       if (staticEvent) {
@@ -411,3 +423,14 @@ export const eventCatalogToolFamily = defineBackofficeRuntimeToolFamily({
   tools: eventCatalogRuntimeTools,
   isAvailable: (context: EventCatalogToolContext) => !!context.runtimes.eventCatalog,
 });
+
+/**
+ * The person's own scope, where their flags are read: a request knows it; deferred work in a
+ * personal scope is that scope's; other deferred work has no person and sees features off.
+ */
+function executionPersonalScope(execution: BackofficeExecutionContext) {
+  if (execution.kind === "request") {
+    return execution.userAuthority.personalScope;
+  }
+  return execution.scope.kind === "user" ? execution.scope : null;
+}

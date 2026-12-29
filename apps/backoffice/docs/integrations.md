@@ -141,6 +141,9 @@ are set:
 - `OOMOL_CONNECTOR_CATALOG_API_KEY` reads OOMOL's catalog of action definitions. It is optional and
   has different authority, so neither key ever stands in for the other. Without it, accounts still
   work, but a configuration with allowed actions fails discovery with `catalog_not_configured`.
+- `OOMOL_CONNECTOR_WEBHOOK_SECRET` is the project webhook's `whsec_` secret, which signs trigger
+  deliveries to `/api/connector-webhook`. Without it, deliveries are refused with `503` and OOMOL
+  retries them. See [Provider events through Connector triggers](adr/0001-connector-triggers.md).
 
 OOMOL knows a person as `externalUserId`. The object derives it from its own Durable Object ID, so
 no caller can choose whose accounts it acts for.
@@ -247,7 +250,8 @@ Connector can only do what OOMOL's catalog offers and the configuration allows. 
 gateway's actions and connection routes, not its proxy, `POST /v1/saas/proxy/{service}`, which the
 project SDK does not wrap. OOMOL's triggers do not run on hosted connections, so no provider event
 reaches Backoffice through Connector. A provider event, such as a new email, has to be polled
-through an action.
+through an action. OOMOL's documentation now describes hosted triggers;
+[Provider events through Connector triggers](adr/0001-connector-triggers.md) proposes using them.
 
 ## The other sources
 

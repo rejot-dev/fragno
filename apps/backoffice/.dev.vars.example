@@ -36,6 +36,8 @@ OOMOL_CONNECTOR_BASE_URL=https://connector.oomol.com/v1
 OOMOL_PROJECT_API_KEY=oo_proj_
 # Separate server-side credential with catalog access, required for action contract discovery.
 OOMOL_CONNECTOR_CATALOG_API_KEY=api_
+# The project webhook's secret, which signs trigger deliveries to /api/connector-webhook.
+OOMOL_CONNECTOR_WEBHOOK_SECRET=whsec_
 
 
 # Signs trusted execution context sent between the web Worker and Durable Objects.

@@ -25,6 +25,8 @@ const scenarioObjects = {
   AUTOMATIONS: (input) => new AutomationsObject(input),
   CODEMODE: (input) => new CodemodeObject(input),
   MCP: (input) => new McpObject(input),
+  // Without overrides, every feature flag keeps its default.
+  OVERRIDES: null,
   TELEGRAM: (input) => new TelegramObject(input),
   UPLOAD: (input) => new UploadObject(input),
 } satisfies LocalBackofficeObjects;

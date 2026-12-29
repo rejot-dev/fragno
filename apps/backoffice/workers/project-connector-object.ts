@@ -21,6 +21,7 @@ import {
   encodeConnectorConnectionId,
   isConnectorOAuthReturnSegment,
 } from "@/fragno/runtime-tools/families/integrations/connector-connection-id";
+import { recordConnectorTriggerEvent } from "@/fragno/runtime-tools/families/integrations/connector-trigger-recording";
 import { recordIntegrationConnectionState } from "@/fragno/runtime-tools/families/integrations/integration-events";
 import { isProjectConnectorReturnUriAllowed } from "@/fragno/scoped-public-fragment-routes";
 
@@ -36,6 +37,7 @@ type ProjectConnectorObjectEnv = Pick<
   | "OOMOL_CONNECTOR_BASE_URL"
   | "OOMOL_PROJECT_API_KEY"
   | "OOMOL_CONNECTOR_CATALOG_API_KEY"
+  | "OOMOL_CONNECTOR_WEBHOOK_SECRET"
   | "BACKOFFICE_INTERNAL_REQUEST_SECRET"
 >;
 type ConfiguredProjectConnectorObject = {
@@ -115,6 +117,18 @@ export class ProjectConnectorObject extends RpcTarget implements ProjectConnecto
           apiKey,
           catalogApiKey: env.OOMOL_CONNECTOR_CATALOG_API_KEY?.trim() || null,
           getExternalUserId: () => externalUserId,
+          webhookSecret: env.OOMOL_CONNECTOR_WEBHOOK_SECRET?.trim() || null,
+          onTriggerEvent: async (delivery, context, gateway) => {
+            // Deliveries reach only user scopes: the endpoint routes by the account's owner.
+            if (scope.kind !== "user") {
+              return;
+            }
+            await recordConnectorTriggerEvent(
+              runtime.objects.automations.for(scope).commands,
+              { scope, delivery, gateway },
+              { propagationContext: context.capturePropagationContext() },
+            );
+          },
           onConnectionReadinessChanged: async (payload, context) => {
             await recordIntegrationConnectionState(
               runtime.objects.automations.for(scope).commands,

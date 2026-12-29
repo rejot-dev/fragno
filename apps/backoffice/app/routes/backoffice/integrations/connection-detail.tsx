@@ -2,6 +2,7 @@ import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { integrationConnectionIdSchema } from "@leyway/api/v0/integrations";
 import { Surface } from "@leyway/design-system/layout/surface";
 import { isRouteErrorResponse, useNavigation, useOutletContext } from "react-router";
+import { z } from "zod";
 
 import {
   isBackofficeForbiddenError,
@@ -9,6 +10,7 @@ import {
 } from "@/backoffice-runtime/kernel";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import { useAutomationRead } from "@/fragno/automation/lofi/replica";
+import { isFeatureEnabledInScope } from "@/fragno/feature-flags/feature-flags.server";
 import { describeIntegrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
 import { createIntegrationsRuntime } from "@/fragno/runtime-tools/families/integrations/integrations-runtime";
 import { requireRouteScope } from "@/layouts/backoffice-shell-request.server";
@@ -26,6 +28,11 @@ import {
 import { integrationsConnectPath } from "./connection-paths";
 import { ConnectorActionForm } from "./connector-action-form";
 import { ConnectorConnectionDetails } from "./connector-connection-details";
+import {
+  CONNECTOR_TRIGGER_INTENTS,
+  ConnectorTriggersSection,
+  type ConnectorTriggersView,
+} from "./connector-triggers-section";
 import { EmailConnectionDetails } from "./email-connection-details";
 import type { IntegrationsLayoutContext } from "./layout-context";
 import { McpConnectionDetails } from "./mcp-connection-details";
@@ -39,13 +46,21 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   }
   const { execution } = requireRouteScope(context);
   const { runtime, kernel } = context.get(BackofficeWorkerContext);
+  const integrations = createIntegrationsRuntime({
+    runtime,
+    kernel,
+    execution,
+    nowEpochMs: Date.now,
+  });
   try {
-    return await createIntegrationsRuntime({
-      runtime,
-      kernel,
-      execution,
-      nowEpochMs: Date.now,
-    }).describe({ connectionId: connectionId.data });
+    const described = await integrations.describe({ connectionId: connectionId.data });
+    return {
+      ...described,
+      triggers:
+        described.details.kind === "connector" && described.details.accountId !== null
+          ? await loadConnectorTriggers(context, connectionId.data)
+          : null,
+    };
   } catch (error) {
     if (isBackofficeForbiddenError(error)) {
       throw new Response(error.message, { status: 403 });
@@ -59,6 +74,95 @@ export async function loader({ context, params }: Route.LoaderArgs) {
     throw error;
   }
 }
+
+/** Runs a Triggers control as the connection's `triggers.*` action, as an agent would. */
+export async function action({ context, params, request }: Route.ActionArgs) {
+  const connectionId = integrationConnectionIdSchema.parse(params.connectionId);
+  const form = await request.formData();
+  const intent = z.enum(CONNECTOR_TRIGGER_INTENTS).parse(form.get("intent"));
+  const eventType = z.string().min(1).parse(form.get("eventType"));
+  const organizationId = form.get("organizationId");
+  const { execution } = requireRouteScope(context);
+  const { runtime, kernel } = context.get(BackofficeWorkerContext);
+  try {
+    await createIntegrationsRuntime({ runtime, kernel, execution, nowEpochMs: Date.now }).execute({
+      connectionId,
+      actionId: `triggers.${intent}`,
+      input:
+        intent === "share" || intent === "unshare"
+          ? { eventType, organizationId: z.string().min(1).parse(organizationId) }
+          : { eventType },
+      unchecked: false,
+    });
+    return { error: null };
+  } catch (error) {
+    if (error instanceof BackofficeOperationError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+}
+
+/**
+ * The connection's provider events, subscriptions, and the organizations it can share with, or
+ * null while `connector-triggers` is off in the person's scope.
+ */
+async function loadConnectorTriggers(
+  context: Route.LoaderArgs["context"],
+  connectionId: string,
+): Promise<ConnectorTriggersView | null> {
+  const { execution } = requireRouteScope(context);
+  const { runtime, kernel } = context.get(BackofficeWorkerContext);
+  if (
+    execution.scope.kind !== "user" ||
+    !(await isFeatureEnabledInScope(runtime, execution.scope, "connector-triggers"))
+  ) {
+    return null;
+  }
+  const integrations = createIntegrationsRuntime({
+    runtime,
+    kernel,
+    execution,
+    nowEpochMs: Date.now,
+  });
+  const run = (actionId: string) =>
+    integrations.execute({ connectionId, actionId, input: {}, unchecked: false });
+  const [types, list, memberships] = await Promise.all([
+    run("triggers.types"),
+    run("triggers.list"),
+    runtime.objects.auth
+      .singleton()
+      .commands.listAccountOrganizations({ userId: execution.scope.userId }),
+  ]);
+  return {
+    ...connectorTriggersResultSchema.parse({ ...(types as object), ...(list as object) }),
+    organizations: memberships.map(({ organization }) => ({
+      id: organization.organizationId,
+      name: organization.name,
+    })),
+    // The page's action reports its own failure.
+    error: null,
+  };
+}
+
+// The actions' own published output, read back at this page's edge.
+const connectorTriggersResultSchema = z.object({
+  eventTypes: z.array(
+    z.object({ source: z.string(), eventType: z.string(), description: z.string() }),
+  ),
+  subscriptions: z.array(
+    z.object({
+      eventType: z.string(),
+      subscriptionId: z.string(),
+      status: z.string().nullable(),
+      pauseReason: z.string().nullable(),
+      initialized: z.boolean().nullable(),
+      intervalSeconds: z.number().nullable(),
+      lastError: z.string().nullable(),
+      sharedWith: z.array(z.string()),
+    }),
+  ),
+});
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const message = isRouteErrorResponse(error)
@@ -74,7 +178,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 }
 
 export default function BackofficeIntegrationConnectionDetail({
-  loaderData: { connection, details },
+  loaderData: { connection, details, triggers },
+  actionData,
 }: Route.ComponentProps) {
   const { selectedScope, replica } = useOutletContext<IntegrationsLayoutContext>();
   const historyRead = useAutomationRead(replica, "integrationConnectionHistory", {
@@ -134,6 +239,12 @@ export default function BackofficeIntegrationConnectionDetail({
             replica={replica}
             service={connection.integrationId}
           />
+          {triggers ? (
+            <ConnectorTriggersSection
+              triggers={{ ...triggers, error: actionData?.error ?? null }}
+              busy={navigation.state !== "idle"}
+            />
+          ) : null}
         </Surface>
         <Surface
           variant="panel"

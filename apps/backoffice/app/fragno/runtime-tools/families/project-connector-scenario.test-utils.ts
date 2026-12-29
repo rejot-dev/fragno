@@ -2,7 +2,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { startProjectConnectorTestGateway } from "@fragno-dev/project-connector-fragment/testing";
+import {
+  PROJECT_CONNECTOR_TEST_WEBHOOK_SECRET,
+  startProjectConnectorTestGateway,
+} from "@fragno-dev/project-connector-fragment/testing";
 
 import {
   defineBackofficeScenario,
@@ -48,5 +51,6 @@ export function projectConnectorScenarioEnv(
     OOMOL_CONNECTOR_BASE_URL: gateway.baseUrl,
     OOMOL_PROJECT_API_KEY: "test-project-key",
     OOMOL_CONNECTOR_CATALOG_API_KEY: "test-catalog-key",
+    OOMOL_CONNECTOR_WEBHOOK_SECRET: PROJECT_CONNECTOR_TEST_WEBHOOK_SECRET,
   };
 }

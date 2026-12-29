@@ -216,8 +216,10 @@ discovery, so verify before generating.
 When the user asks to see a connection's settings, read it with `integrations.get` and return them
 as one settings block: read `/static/skills/generating-backoffice-uis/SKILL.md` and return `$ui`
 with every setting the connection reports. Show a secret only as set or missing, never its value.
-Then ask whether anything needs to change, and change nothing until the user says what; a change is
-a reconfigure, below.
+When the connection's actions include `triggers.list`, also show each of its event subscriptions:
+its status and how often it checks, in seconds, with the minimum `triggers.types` reports. Then ask
+whether anything needs to change, and change nothing until the user says what; a change is a
+reconfigure, below, except a subscription's interval, which `triggers.setInterval` changes.
 
 **Complete when** the block shows the connection's settings and the user was asked what to change.
 

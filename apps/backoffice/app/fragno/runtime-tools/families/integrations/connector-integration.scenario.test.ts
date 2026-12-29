@@ -41,6 +41,8 @@ const scenarioObjects = {
   GITHUB_WEBHOOK_ROUTER: (input) => new GitHubWebhookRouterObject(input),
   MCP: (input) => new McpObject(input),
   OTP: (input) => new OtpObject(input),
+  // Without overrides, every feature flag keeps its default.
+  OVERRIDES: null,
   PROJECT_CONNECTOR: (input) => new ProjectConnectorObject(input),
   RESEND: (input) => new ResendObject(input),
   TELEGRAM: (input) => new TelegramObject(input),

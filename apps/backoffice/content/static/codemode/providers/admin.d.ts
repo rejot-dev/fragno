@@ -888,10 +888,20 @@ type AdminUsageScopeOutput = {
 type AdminFeatureFlagsGetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
 };
 type AdminFeatureFlagsGetOutput = {
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
@@ -904,12 +914,22 @@ type AdminFeatureFlagsGetOutput = {
 type AdminFeatureFlagsSetInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
   /** on or off */
   value: "on" | "off";
 };
 type AdminFeatureFlagsSetOutput = {
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
@@ -922,10 +942,20 @@ type AdminFeatureFlagsSetOutput = {
 type AdminFeatureFlagsClearInput = {
   /** system, org:<slug>, user:<userId>, app:org:<slug>:<appId>, or project:org:<slug>:<projectId> */
   scope: string;
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
 };
 type AdminFeatureFlagsClearOutput = {
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
@@ -940,7 +970,12 @@ type AdminFeatureFlagsListInput = {
   scope: string;
 };
 type AdminFeatureFlagsListOutput = {
-  key: "event-expiry" | "run-expiry" | "organization-access-summary" | "scope-probe";
+  key:
+    | "event-expiry"
+    | "run-expiry"
+    | "organization-access-summary"
+    | "connector-triggers"
+    | "scope-probe";
   description: string;
   default: boolean;
   value: boolean;
