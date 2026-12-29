@@ -49,7 +49,10 @@ export const browserTabOpenClassName =
 // Its rows start as far in as a tab's label, and their labels are set as the tab's are, so text in
 // the menu lines up with the tab above and a menu of the tab's own names is as wide as the tab.
 //
+// It casts the open tab's offset shadow, so tab and menu read as one raised shape.
+//
 // It unfolds down out of the tab: a clip opens from its top edge as it fades in, and closes back
-// up as it goes.
+// up as it goes. The clip reaches past the right and bottom edges by the shadow's 2px offset (and
+// a pixel for rounding), so it does not cut the shadow off.
 export const browserTabMenuClassName =
-  "border-t-0 [--selector-menu-inset:var(--spacing-space-150)] [--selector-menu-label-weight:var(--font-weight-semibold)] [--selector-menu-row-padding:0px] [--selector-menu-row-height:round(up,calc(var(--spacing)*11),1px)] [clip-path:inset(0)] transition-[opacity,scale,clip-path] duration-200 data-[ending-style]:[clip-path:inset(0_0_100%_0)] data-[starting-style]:[clip-path:inset(0_0_100%_0)]";
+  "border-t-0 shadow-[var(--bo-selected-shadow)] [--selector-menu-inset:var(--spacing-space-150)] [--selector-menu-label-weight:var(--font-weight-semibold)] [--selector-menu-row-padding:0px] [--selector-menu-row-height:round(up,calc(var(--spacing)*11),1px)] [clip-path:inset(0_-3px_-3px_0)] transition-[opacity,scale,clip-path] duration-200 data-[ending-style]:[clip-path:inset(0_-3px_100%_0)] data-[starting-style]:[clip-path:inset(0_-3px_100%_0)]";
