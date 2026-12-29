@@ -57,6 +57,7 @@ import {
 } from "./connect.server";
 import { ProviderReturnNotice } from "./connection-display";
 import { integrationsConnectPath } from "./connection-paths";
+import { integrationIconUrl } from "./integration-icon";
 import { NativeServices } from "./native-services";
 import { WORKING_CATALOG_PROVIDERS } from "./working-catalog-providers";
 
@@ -213,7 +214,11 @@ async function readCatalog(
   const discovered = new Set(services.map((service) => service.id));
   const configuredIds = new Set(configured.map((source) => source.id));
   return {
-    services: services.map((service) => ({ ...service, target: connectorSetupTarget(service) })),
+    services: services.map((service) => ({
+      ...service,
+      iconUrl: service.iconUrl === null ? null : integrationIconUrl(service.iconUrl),
+      target: connectorSetupTarget(service),
+    })),
     providers: providers
       .filter(
         (provider) =>
@@ -225,7 +230,7 @@ async function readCatalog(
         label: provider.displayName,
         // Catalog descriptions are phrases without a closing period.
         description: provider.description ? provider.description.replace(/\.?$/, ".") : "",
-        iconUrl: provider.iconUrl,
+        iconUrl: provider.iconUrl === null ? null : integrationIconUrl(provider.iconUrl),
         categories: provider.categories.map(({ id, displayName }) => ({
           id,
           label: displayName,
