@@ -116,7 +116,7 @@ export function DashboardTabs({
         <TabPinMenu
           label="Add page"
           loading="Loading pages…"
-          icon="file-text"
+          icon={SECTION_ICONS.artifacts}
           items={menuItems}
           activeId={openName}
           pinnedIds={pinned.names}

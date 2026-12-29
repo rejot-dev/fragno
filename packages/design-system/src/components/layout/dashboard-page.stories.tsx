@@ -186,7 +186,7 @@ function DashboardTabs({ pages }: { pages: Promise<TabPinMenuItems> }) {
         <TabPinMenu
           label="Add page"
           loading="Loading pages…"
-          icon="file-text"
+          icon="layers"
           items={pages}
           activeId={null}
           pinnedIds={pinned.map((item) => item.id)}

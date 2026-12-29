@@ -156,7 +156,7 @@ export function DashboardDemo({
           <TabPinMenu
             label="Add page"
             loading="Loading pages…"
-            icon="file-text"
+            icon="layers"
             items={NO_PAGES}
             activeId={null}
             pinnedIds={[]}

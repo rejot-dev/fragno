@@ -198,7 +198,7 @@ function PagesMenu({
     <TabPinMenu
       label="Add page"
       loading="Loading pages…"
-      icon="file-text"
+      icon="layers"
       items={items}
       activeId={activeId}
       pinnedIds={pinnedIds}

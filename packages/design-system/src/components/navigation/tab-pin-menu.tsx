@@ -32,7 +32,7 @@ export type TabPinMenuItems =
   | { kind: "failed"; message: string };
 
 type TabPinMenuListProps = {
-  /** Marks each item and the empty state. */
+  /** Marks the empty state, as the sidebar marks what the menu lists, such as "layers" for artifacts. */
   icon: IconName;
   items: Promise<TabPinMenuItems>;
   /** The item already open, which the menu marks instead of linking. */
@@ -115,12 +115,16 @@ function TabPinMenuList({
   }
   if (listed.items.length === 0) {
     return (
-      <div className="flex max-w-[20rem] gap-space-100 py-space-100 pr-space-150 pl-(--selector-menu-inset)">
+      <div className="flex max-w-[20rem] gap-space-150 py-space-150 pr-space-150 pl-(--selector-menu-inset)">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--bo-panel-2)] text-[var(--bo-muted)]">
           <Icon name={icon} className="size-4" />
         </span>
         <div className="flex min-w-0 flex-col gap-space-025">
-          <p className="text-sm font-semibold text-[var(--bo-fg)]">{empty.title}</p>
+          {/* As tall as the icon's tile, so the title centres on it and what follows lines up
+              under the title. */}
+          <p className="flex min-h-8 items-center text-sm font-semibold text-[var(--bo-fg)]">
+            {empty.title}
+          </p>
           {empty.description === null ? null : (
             <p className="text-xs leading-5 text-balance text-[var(--bo-muted)]">
               {empty.description}
@@ -132,7 +136,7 @@ function TabPinMenuList({
               onClick={empty.action.onSelect}
               className={buttonClassName(
                 "secondary",
-                "mt-space-100 min-h-9 cursor-pointer self-start text-xs data-[highlighted]:bg-[var(--bo-panel-2)]",
+                "mt-space-050 min-h-9 cursor-pointer self-start text-xs data-[highlighted]:bg-[var(--bo-panel-2)]",
               )}
             >
               <Icon name={empty.action.icon} className="size-3.5" />
