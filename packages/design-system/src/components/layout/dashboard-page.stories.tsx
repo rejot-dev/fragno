@@ -99,7 +99,19 @@ type Workspace = {
   integrations: Metric;
   artifacts: Metric;
   attention: boolean;
+  /** The pages its `/workspace` holds, which the Add page menu offers to pin as tabs. */
+  pages: Promise<TabPinMenuItems>;
 };
+
+// Each promise stays the same across renders, as a loader's data does.
+const PAGES = Promise.resolve<TabPinMenuItems>({
+  kind: "listed",
+  items: [
+    { id: "home", label: "Home", detail: null, to: "/pages/home" },
+    { id: "reports/operations", label: "Operations", detail: "reports", to: "/pages/operations" },
+  ],
+});
+const NO_PAGES = Promise.resolve<TabPinMenuItems>({ kind: "listed", items: [] });
 
 const PERSONAL: Scope = { kind: "personal", owner: "Ada Lovelace" };
 
@@ -112,6 +124,7 @@ const NEEDS_ATTENTION: Workspace = {
   integrations: { value: 6, description: "5 ready, 1 unavailable", growth: 1 },
   artifacts: { value: 7, description: "5 pages, 2 sites", growth: 2 },
   attention: true,
+  pages: PAGES,
 };
 
 /** As a person finds it straight after onboarding: nothing run, connected, or made yet. */
@@ -123,6 +136,7 @@ const FRESH: Workspace = {
   integrations: { value: 0, description: "Nothing connected yet", growth: 0 },
   artifacts: { value: 0, description: "0 pages, 0 sites", growth: 0 },
   attention: false,
+  pages: NO_PAGES,
 };
 
 /** A team's organization: its whole team's runs, connections, and artifacts, several times one person's. */
@@ -138,6 +152,7 @@ const ORGANIZATION: Workspace = {
   integrations: { value: 18, description: "17 ready, 1 unavailable", growth: 3 },
   artifacts: { value: 31, description: "24 pages, 7 sites", growth: 5 },
   attention: true,
+  pages: PAGES,
 };
 
 function scaled(buckets: RunOutcomeBucket[], factor: number): RunOutcomeBucket[] {
@@ -148,19 +163,8 @@ function scaled(buckets: RunOutcomeBucket[], factor: number): RunOutcomeBucket[]
   }));
 }
 
-/** `banners` go above the page's tabs, spanning the page, as Backoffice's shell places them. */
-// The pages a workspace's `/workspace` holds, which the Add page menu offers to pin as tabs. The
-// promise stays the same across renders, as a loader's data does.
-const PAGES = Promise.resolve<TabPinMenuItems>({
-  kind: "listed",
-  items: [
-    { id: "home", label: "Home", detail: null, to: "/pages/home" },
-    { id: "reports/operations", label: "Operations", detail: "reports", to: "/pages/operations" },
-  ],
-});
-
 /** The dashboard's tabs: the overview, then the pages pinned beside it from the Add page menu. */
-function DashboardTabs() {
+function DashboardTabs({ pages }: { pages: Promise<TabPinMenuItems> }) {
   const [pinned, setPinned] = useState<readonly TabPinMenuItem[]>([]);
   return (
     <BackofficeTabHeader
@@ -188,7 +192,7 @@ function DashboardTabs() {
           label="Add page"
           loading="Loading pages…"
           icon="file-text"
-          items={PAGES}
+          items={pages}
           activeId={null}
           pinnedIds={pinned.map((item) => item.id)}
           onPinnedChange={(item, pin) => {
@@ -212,6 +216,7 @@ function DashboardTabs() {
   );
 }
 
+/** `banners` go above the page's tabs, spanning the page, as Backoffice's shell places them. */
 function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode }) {
   const [now] = useState(() => Date.now());
   const [collapsed, setCollapsed] = useState(false);
@@ -233,7 +238,7 @@ function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode
         />
         <main className="min-w-0 flex-1">
           {banners}
-          <DashboardTabs />
+          <DashboardTabs pages={workspace.pages} />
           <div
             className={`${backofficePageColumnClassName} @container flex flex-col gap-cards p-pane`}
           >
