@@ -10,6 +10,7 @@ import {
   SelectorMenuPopup,
   SelectorMenuToggleOption,
 } from "../controls/selector-menu";
+import { Spinner } from "../feedback/spinner";
 import { Icon, type IconName } from "../icon";
 import {
   browserTabClassName,
@@ -47,7 +48,8 @@ type TabPinMenuListProps = {
  */
 export type TabPinMenuEmpty = {
   title: string;
-  description: ReactNode;
+  /** Null when the title and action say enough. */
+  description: ReactNode | null;
   action: { label: string; icon: IconName; onSelect: () => void } | null;
 };
 
@@ -65,6 +67,7 @@ export function TabPinMenu({
   ...list
 }: TabPinMenuListProps & {
   label: string;
+  /** What is loading, for screen readers; the menu shows only a spinner. */
   loading: string;
 }) {
   return (
@@ -82,7 +85,14 @@ export function TabPinMenu({
         className={browserTabMenuClassName}
       >
         <SelectorMenuGroup label={null}>
-          <Suspense fallback={<SelectorMenuNote tone="muted">{loading}</SelectorMenuNote>}>
+          <Suspense
+            fallback={
+              // Only the spinner shows; screen readers hear what is loading.
+              <div role="status" aria-label={loading} className="flex justify-center py-space-150">
+                <Spinner />
+              </div>
+            }
+          >
             <TabPinMenuList {...list} />
           </Suspense>
         </SelectorMenuGroup>
@@ -111,9 +121,11 @@ function TabPinMenuList({
         </span>
         <div className="flex min-w-0 flex-col gap-space-025">
           <p className="text-sm font-semibold text-[var(--bo-fg)]">{empty.title}</p>
-          <p className="text-xs leading-5 text-balance text-[var(--bo-muted)]">
-            {empty.description}
-          </p>
+          {empty.description === null ? null : (
+            <p className="text-xs leading-5 text-balance text-[var(--bo-muted)]">
+              {empty.description}
+            </p>
+          )}
           {empty.action === null ? null : (
             // A menu item, so the arrow keys reach it and choosing it closes the menu.
             <Menu.Item

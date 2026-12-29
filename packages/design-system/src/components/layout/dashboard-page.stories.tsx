@@ -198,8 +198,7 @@ function DashboardTabs({ pages }: { pages: Promise<TabPinMenuItems> }) {
           // In the app, the action opens the assistant with a request to build the first page.
           empty={{
             title: "No pages yet",
-            description:
-              "Pages show your workflows, data, and files the way you want to see them. Your assistant builds them for you.",
+            description: null,
             action: {
               label: "Create one with your assistant",
               icon: "message-circle",
