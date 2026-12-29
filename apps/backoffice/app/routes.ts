@@ -27,6 +27,8 @@ export default [
   route("backoffice/presence", "routes/backoffice/presence.ts"),
   route("backoffice/feedback/:scopeSegment", "routes/backoffice/feedback.ts"),
   route("backoffice/warm/:scopeKind/:scopeId", "routes/backoffice/scope-warm.ts"),
+  // Outside the shell: catalog logos are public, and Connect shows dozens at once.
+  route("backoffice/integration-icons/*", "routes/backoffice/integrations/icon.ts"),
   layout("layouts/backoffice-layout.tsx", { id: BACKOFFICE_LAYOUT_ROUTE_ID }, [
     ...prefix("backoffice", [
       index("routes/backoffice/index.tsx"),
