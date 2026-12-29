@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { cn } from "../../cn";
 import { AppPreviewPointer } from "../app-preview/app-preview-pointer";
+import { assistantTintLighterColors, type AssistantTint } from "../brand/assistant-face";
 import { Icon, type IconName } from "../icon";
 import { seededLogoColor } from "../seeded-color";
 
@@ -92,9 +93,13 @@ type SelectorMenuTriggerLayout =
 // What the workspace tile shows: a single letter (e.g. an organization's initial) or an icon.
 type WorkspaceMark = { kind: "letter"; letter: string } | { kind: "icon"; icon: IconName };
 
-// The tile is either the app's primary colour or a hue derived from seed, within the logo's range.
+// The tile is the app's primary colour, a hue derived from seed within the logo's range, or a
+// person's assistant tint, so their personal workspace wears their assistant's colour.
 // Pass a stable identity (not a display name) as the seed to keep the colour across renames.
-type WorkspaceColor = { kind: "primary" } | { kind: "seeded"; seed: string };
+type WorkspaceColor =
+  | { kind: "primary" }
+  | { kind: "seeded"; seed: string }
+  | { kind: "assistant"; tint: AssistantTint };
 
 // The tile an option shows beside its label, matching the one its trigger shows once chosen.
 export type SelectorMenuTile = { mark: WorkspaceMark; color: WorkspaceColor };
@@ -115,15 +120,9 @@ function WorkspaceTile({
   size: "trigger" | "option";
   className: string;
 }) {
-  // A faint tint of the colour with the mark drawn in it, so the tile stays quiet beside the agent
-  // face at the other end of the top bar.
-  const tint = color.kind === "primary" ? "var(--primary)" : seededLogoColor(color.seed);
   return (
     <span
-      style={{
-        backgroundColor: `color-mix(in srgb, ${tint} 14%, transparent)`,
-        color: color.kind === "primary" ? "var(--bo-accent-text)" : tint,
-      }}
+      style={workspaceTileStyle(color)}
       className={cn(
         "flex shrink-0 items-center justify-center",
         size === "trigger" ? "size-[28px] rounded-[6px]" : "size-5 rounded-[5px]",
@@ -148,6 +147,29 @@ function WorkspaceTile({
       )}
     </span>
   );
+}
+
+function workspaceTileStyle(color: WorkspaceColor): CSSProperties {
+  switch (color.kind) {
+    // A faint tint of the colour with the mark drawn in it, so the tile stays quiet beside the
+    // agent face at the other end of the top bar.
+    case "primary":
+      return {
+        backgroundColor: "color-mix(in srgb, var(--primary) 14%, transparent)",
+        color: "var(--bo-accent-text)",
+      };
+    case "seeded": {
+      const tint = seededLogoColor(color.seed);
+      return { backgroundColor: `color-mix(in srgb, ${tint} 14%, transparent)`, color: tint };
+    }
+    // A lighter take on the assistant's face.
+    case "assistant": {
+      const { background, foreground } = assistantTintLighterColors(color.tint);
+      return { backgroundColor: background, color: foreground };
+    }
+    default:
+      throw new Error("Unsupported workspace colour.", { cause: color satisfies never });
+  }
 }
 
 export function SelectorMenuTrigger({

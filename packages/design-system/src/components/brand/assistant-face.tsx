@@ -99,6 +99,23 @@ export function assistantTintColors({ lightness, chroma, hue }: AssistantTint): 
 }
 
 /**
+ * A tint as a quieter stand-in for its person, where they show as a tile rather than a face: the
+ * face's lighter variant, half see-through, for the background, and for the text or icon on it the
+ * tint leaning toward the text colour, as some tints are too light to draw on and the text colour
+ * keeps it legible in both themes.
+ */
+export function assistantTintLighterColors(tint: AssistantTint): {
+  background: string;
+  foreground: string;
+} {
+  const { primary, variant } = assistantTintColors(tint);
+  return {
+    background: `color-mix(in oklab, ${variant} 45%, transparent)`,
+    foreground: `color-mix(in oklab, ${primary} 55%, var(--foreground))`,
+  };
+}
+
+/**
  * A person's assistant: the agent face, round like a person's avatar rather than square like the
  * workspace's agents, and swirling in the person's `tint`. Every person has exactly one assistant,
  * so the face says whose it is; the control or name beside it says so in words.

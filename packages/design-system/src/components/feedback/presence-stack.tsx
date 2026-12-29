@@ -1,11 +1,13 @@
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-import { seededColor } from "../seeded-color";
+import { assistantTintLighterColors, type AssistantTint } from "../brand/assistant-face";
 
 export type PresencePerson = {
-  /** A stable identity; it seeds the tile colour. */
+  /** A stable identity. */
   id: string;
+  /** Their assistant's tint, which their tile wears lighter. */
+  tint: AssistantTint;
   initials: string;
   name: string;
   email: string;
@@ -39,7 +41,7 @@ function PresenceTile({
 }: {
   label: string;
   className: string;
-  style?: { backgroundColor: string };
+  style?: CSSProperties;
   tooltip: ReactNode;
   children: ReactNode;
 }) {
@@ -62,6 +64,17 @@ function PresenceTile({
       </Tooltip.Root>
     </li>
   );
+}
+
+// The tiles overlap, so the see-through lighter tint is laid over the top bar's background to keep
+// the tile beneath from showing through.
+function presenceTileStyle(tint: AssistantTint): CSSProperties {
+  const { background, foreground } = assistantTintLighterColors(tint);
+  return {
+    backgroundColor: "var(--bo-top-bar-bg)",
+    backgroundImage: `linear-gradient(${background}, ${background})`,
+    color: foreground,
+  };
 }
 
 function personLabel(person: PresencePerson) {
@@ -90,8 +103,8 @@ export function PresenceStack({ people }: { people: readonly PresencePerson[] })
           <PresenceTile
             key={person.id}
             label={personLabel(person)}
-            style={{ backgroundColor: seededColor(person.id) }}
-            className={`${tileClassName} text-white`}
+            style={presenceTileStyle(person.tint)}
+            className={tileClassName}
             tooltip={<PersonDetails person={person} />}
           >
             {person.initials}

@@ -1,9 +1,10 @@
+import { assistantTintFromId } from "../brand/assistant-face";
 import { PresenceStack, type PresencePerson } from "./presence-stack";
 
 export default { title: "Feedback/Presence stack" };
 
 function person(id: string, initials: string, name: string, activity: string): PresencePerson {
-  return { id, initials, name, email: `${id}@acme.test`, activity };
+  return { id, tint: assistantTintFromId(id), initials, name, email: `${id}@acme.test`, activity };
 }
 
 const people: PresencePerson[] = [
