@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { appPreviewOrganizationTopBar } from "./app-preview-chrome";
 import { type AppPreviewAgentWork, AppPreviewTurn } from "./app-preview-conversation";
 import { AppPreviewHighlight } from "./app-preview-highlight";
 import {
@@ -10,7 +11,7 @@ import {
   AppPreviewRecentActivityPanel,
 } from "./app-preview-pages";
 import { AppPreviewPlayer } from "./app-preview-player";
-import { AppPreviewShell, appPreviewOrganizationTopBar } from "./app-preview-shell";
+import { AppPreviewShell } from "./app-preview-shell";
 import { ScreenFrame } from "./screen-frame";
 
 export default { title: "App preview" };

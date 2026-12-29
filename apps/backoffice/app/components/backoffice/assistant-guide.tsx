@@ -16,8 +16,8 @@ import type { AssistantTint } from "@leyway/design-system/brand/assistant-face";
 import { IntegrationsIcon } from "@leyway/design-system/brand/integrations-icon";
 import { Button } from "@leyway/design-system/controls/button";
 import { Icon } from "@leyway/design-system/icon";
-import { firstNameOf } from "@leyway/design-system/layout/dashboard-greeting";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { firstNameOf } from "@leyway/design-system/layout/first-name";
+import { useRef, useState, type ReactNode } from "react";
 import { useFetcher } from "react-router";
 
 import { useAutomationRead, useCurrentAutomationReplica } from "@/fragno/automation/lofi/replica";
@@ -39,78 +39,65 @@ const LEFT_FOR_LATER: string[] = [
 ];
 
 /**
- * The guide's conversation so far, and what it adds next. Its entries arrive one at a time, each
- * once the one before it has, so the guide waits for an answer only once all of them are in.
+ * The guide's conversation so far, and what it adds next. The assistant's replies stream in one
+ * at a time, each once the one before it has; the person's answers show at once. The guide waits
+ * for an answer only once all of them are in.
  */
 function useGuideConversation(first: GuideEntry, onProgress: () => void) {
-  const [entries, setEntries] = useState<GuideEntry[]>([first]);
+  // Each entry keeps the place it was added at: the conversation only grows, so that names it.
+  const [entries, setEntries] = useState<{ id: number; entry: GuideEntry }[]>([
+    { id: 0, entry: first },
+  ]);
   // How many entries have arrived; the one after them is arriving.
   const [arrived, setArrived] = useState(0);
   // Called once everything added with it has arrived, such as sending the answer it followed.
-  const [afterwards, setAfterwards] = useState<(() => void) | null>(null);
+  const afterwards = useRef<(() => void) | null>(null);
   const settled = arrived === entries.length;
 
-  useEffect(() => {
-    if (settled && afterwards !== null) {
-      setAfterwards(null);
-      afterwards();
+  const arriveAt = (next: number, all: readonly { entry: GuideEntry }[]) => {
+    let at = next;
+    while (at < all.length && all[at].entry.kind === "user") {
+      at += 1;
     }
-  }, [settled, afterwards]);
+    setArrived(at);
+    const then = afterwards.current;
+    if (at === all.length && then !== null) {
+      afterwards.current = null;
+      then();
+    }
+  };
 
   const add = (added: GuideEntry[], then: (() => void) | null) => {
-    setEntries((current) => [...current, ...added]);
-    setAfterwards(() => then);
+    const all = [
+      ...entries,
+      ...added.map((entry, offset) => ({ id: entries.length + offset, entry })),
+    ];
+    setEntries(all);
+    afterwards.current = then;
+    arriveAt(arrived, all);
   };
 
   const view = (tint: AssistantTint) =>
-    entries.slice(0, arrived + 1).map((entry, index) =>
+    entries.slice(0, arrived + 1).map(({ id, entry }) =>
       entry.kind === "user" ? (
-        <UserEntry
-          key={index}
-          text={entry.text}
-          arriving={index === arrived}
-          onArrived={() => {
-            setArrived(index + 1);
-          }}
-        />
+        <ChatUserMessage key={id} time={null} attachments={null}>
+          <p>{entry.text}</p>
+        </ChatUserMessage>
       ) : (
         <ChatStreamedReply
-          key={index}
+          key={id}
           tint={tint}
           paragraphs={entry.paragraphs}
-          streaming={index === arrived}
+          streaming={id === arrived}
           onProgress={onProgress}
           onStreamed={() => {
-            setArrived(index + 1);
+            arriveAt(id + 1, entries);
           }}
         />
       ),
     );
 
   return { settled, add, view };
-}
-
-function UserEntry({
-  text,
-  arriving,
-  onArrived,
-}: {
-  text: string;
-  arriving: boolean;
-  onArrived: () => void;
-}) {
-  const arrivedRef = useRef(onArrived);
-  arrivedRef.current = onArrived;
-  useEffect(() => {
-    if (arriving) {
-      arrivedRef.current();
-    }
-  }, [arriving]);
-  return (
-    <ChatUserMessage time={null} attachments={null}>
-      <p>{text}</p>
-    </ChatUserMessage>
-  );
 }
 
 /**

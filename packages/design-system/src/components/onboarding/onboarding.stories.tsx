@@ -9,22 +9,19 @@ import {
 } from "../agents/chat-composer";
 import { ChatUserMessage } from "../agents/chat-message";
 import { ChatStreamedReply } from "../agents/chat-streamed-reply";
-import type { AppPreviewAgentWork } from "../app-preview/app-preview-conversation";
 import {
   APP_PREVIEW_NEW_DASHBOARD_TABS,
-  AppPreviewAddPageMenu,
-  AppPreviewNewDashboard,
-} from "../app-preview/app-preview-pages";
-import {
-  AppPreviewShell,
   appPreviewOrganizationTopBar,
   appPreviewPersonalTopBar,
-} from "../app-preview/app-preview-shell";
+} from "../app-preview/app-preview-chrome";
+import type { AppPreviewAgentWork } from "../app-preview/app-preview-conversation";
+import { AppPreviewAddPageMenu, AppPreviewNewDashboard } from "../app-preview/app-preview-pages";
+import { AppPreviewShell } from "../app-preview/app-preview-shell";
 import { AppSetupPage } from "../app-preview/app-setup-page";
 import { DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
 import { IntegrationsIcon } from "../brand/integrations-icon";
 import { Button } from "../controls/button";
-import { firstNameOf } from "../layout/dashboard-greeting";
+import { firstNameOf } from "../layout/first-name";
 import { StandalonePageAccount } from "../layout/standalone-page";
 import { OnboardingStep, type OnboardingStepView } from "./onboarding-step";
 
@@ -431,7 +428,11 @@ function workflowName(description: string): string {
  * each once the one before it has.
  */
 function useAssistantOnboarding(personName: string) {
-  const [entries, setEntries] = useState<GuideEntry[]>(() => [welcome(personName)]);
+  // Each entry keeps the place it was added at: entries are only dropped from the end, so that
+  // names it.
+  const [entries, setEntries] = useState<{ id: number; entry: GuideEntry }[]>(() => [
+    { id: 0, entry: welcome(personName) },
+  ]);
   // How many entries have come in completely; the next one is coming in.
   const [settled, setSettled] = useState(0);
   const [stage, setStage] = useState<GuideStage>({ kind: "offer-connection" });
@@ -443,7 +444,11 @@ function useAssistantOnboarding(personName: string) {
   const answer = (given: GuideAnswer) => {
     const next = respond(stage, given);
     // Skipping drops what had not started coming in yet; what is coming in finishes first.
-    setEntries([...entries.slice(0, Math.min(entries.length, settled + 1)), ...next.entries]);
+    const kept = entries.slice(0, Math.min(entries.length, settled + 1));
+    setEntries([
+      ...kept,
+      ...next.entries.map((entry, offset) => ({ id: kept.length + offset, entry })),
+    ]);
     setStage(next.stage);
     setTyped("");
   };
@@ -452,16 +457,16 @@ function useAssistantOnboarding(personName: string) {
 
   const conversation = (
     <>
-      {entries.slice(0, settled + 1).map((entry, index) => (
+      {entries.slice(0, settled + 1).map(({ id, entry }) => (
         <GuideEntryView
-          key={index}
+          key={id}
           entry={entry}
-          arriving={index === settled}
+          arriving={id === settled}
           onProgress={() => {
             setProgress((count) => count + 1);
           }}
           onSettled={() => {
-            setSettled(index + 1);
+            setSettled(id + 1);
           }}
         />
       ))}
@@ -558,7 +563,7 @@ function useAssistantOnboarding(personName: string) {
 
   const connections = entries
     .slice(0, settled)
-    .filter((entry) => entry.kind === "work" && entry.connects !== null).length;
+    .filter(({ entry }) => entry.kind === "work" && entry.connects !== null).length;
   return { conversation, composer, connections };
 }
 

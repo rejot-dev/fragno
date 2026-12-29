@@ -1,3 +1,4 @@
+import { appPreviewOrganizationTopBar } from "@leyway/design-system/app-preview/app-preview-chrome";
 import {
   AppPreviewTurn,
   type AppPreviewAgentWork,
@@ -8,10 +9,7 @@ import {
   AppPreviewConnections,
   AppPreviewRecentActivityPanel,
 } from "@leyway/design-system/app-preview/app-preview-pages";
-import {
-  AppPreviewShell,
-  appPreviewOrganizationTopBar,
-} from "@leyway/design-system/app-preview/app-preview-shell";
+import { AppPreviewShell } from "@leyway/design-system/app-preview/app-preview-shell";
 import { DataTable } from "@leyway/design-system/data/data-table";
 import { Metric } from "@leyway/design-system/data/metric";
 import { StackedBarChart } from "@leyway/design-system/data/stacked-bar-chart";

@@ -1,4 +1,5 @@
 import { ChatAssistantMessage, ChatUserMessage } from "@leyway/design-system/agents/chat-message";
+import { appPreviewOrganizationTopBar } from "@leyway/design-system/app-preview/app-preview-chrome";
 import {
   type AppPreviewAgentWork,
   AppPreviewTurn,
@@ -20,7 +21,6 @@ import {
   type AppPreviewFocus,
   AppPreviewShell,
   type AppPreviewTopBar,
-  appPreviewOrganizationTopBar,
 } from "@leyway/design-system/app-preview/app-preview-shell";
 import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
 import { DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";

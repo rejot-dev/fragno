@@ -2,12 +2,9 @@ import { type ReactNode, useState } from "react";
 
 import { ClientOnly } from "../client-only";
 import { Surface } from "../layout/surface";
-import {
-  APP_PREVIEW_NEW_DASHBOARD_TABS,
-  AppPreviewAddPageMenu,
-  AppPreviewNewDashboard,
-} from "./app-preview-pages";
-import { AppPreviewShell, appPreviewPersonalTopBar } from "./app-preview-shell";
+import { APP_PREVIEW_NEW_DASHBOARD_TABS, appPreviewPersonalTopBar } from "./app-preview-chrome";
+import { AppPreviewAddPageMenu, AppPreviewNewDashboard } from "./app-preview-pages";
+import { AppPreviewShell } from "./app-preview-shell";
 
 /**
  * A page shown while someone sets up their account: their app as it will open, the new dashboard

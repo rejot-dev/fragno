@@ -83,34 +83,6 @@ export type AppPreviewTopBar = {
   } | null;
 };
 
-/** The top bar in the person's own workspace, outside a project. */
-export function appPreviewPersonalTopBar(): AppPreviewTopBar {
-  return {
-    scope: {
-      label: "Personal",
-      value: "Your workspace",
-      tile: { mark: { kind: "icon", icon: "user" }, color: { kind: "primary" } },
-      menu: null,
-    },
-    project: null,
-    open: null,
-  };
-}
-
-/** The top bar in the organization named `name`, the person's first, outside a project. */
-export function appPreviewOrganizationTopBar(name: string): AppPreviewTopBar {
-  return {
-    scope: {
-      label: "Organization",
-      value: name,
-      tile: { mark: { kind: "letter", letter: name.charAt(0) }, color: { kind: "primary" } },
-      menu: null,
-    },
-    project: { value: null, menu: null },
-    open: null,
-  };
-}
-
 /**
  * The agent drawer beside the app: whether it is open, what its composer holds, and its thread.
  * Without a thread, the assistant has had no first turn, so the drawer offers to start one, as the

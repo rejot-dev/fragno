@@ -17,7 +17,6 @@ import {
 import { TabPinMenu, type TabPinMenuItems } from "../navigation/tab-pin-menu";
 import { AppPreviewHighlight } from "./app-preview-highlight";
 import { AppPreviewPointer } from "./app-preview-pointer";
-import type { AppPreviewTab } from "./app-preview-shell";
 
 // The app's pages as previews draw them, from the same components and in the shapes the real pages
 // render, but from data the caller makes up.
@@ -354,11 +353,6 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 // The same promise every render, as a loader's data is.
 const NO_PAGES = Promise.resolve<TabPinMenuItems>({ kind: "listed", items: [] });
-
-/** The dashboard's tabs in a new workspace: the dashboard alone, and the Add page menu. */
-export const APP_PREVIEW_NEW_DASHBOARD_TABS = [
-  { label: "Dashboard", icon: "grid", active: true },
-] as const satisfies readonly AppPreviewTab[];
 
 /** The Add page menu beside the dashboard's tab, with no pages to add yet. */
 export function AppPreviewAddPageMenu() {

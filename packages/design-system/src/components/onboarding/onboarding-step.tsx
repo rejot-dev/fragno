@@ -320,7 +320,7 @@ function MoreClientsQuestion({
     <QuestionForm
       question="more-clients"
       title="Add another client?"
-      description={`Your agency manages ${listNames(clients)}. You can also add clients later.`}
+      description={`Your agency manages ${NAMES.format(clients)}. You can also add clients later.`}
       environment={environment}
       actions={
         <>
@@ -344,10 +344,9 @@ function MoreClientsQuestion({
   );
 }
 
-/** "Acme", "Acme and Globex", or "Acme, Globex, and Initech". */
-function listNames(names: readonly string[]): string {
-  return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(names);
-}
+// Onboarding is in English, so its lists are too: "Acme", "Acme and Globex", or "Acme, Globex, and
+// Initech".
+const NAMES = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 /**
  * Tells the person who else may see and act in their personal workspace, and who set it up when an
