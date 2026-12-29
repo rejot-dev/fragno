@@ -693,36 +693,34 @@ function SelectorMenuRow({
 export function SelectorMenuToggleOption({
   to,
   label,
-  description,
+  detail,
   current,
   toggle,
 }: {
   to: string;
   label: string;
-  description: string | null;
+  /** Muted context on the label's line, before it, such as the folder a file sits in. */
+  detail: string | null;
   current: boolean;
   toggle: { label: string; icon: IconName; checked: boolean; onCheckedChange: () => void };
 }) {
+  // One line per option, so every row is as tall as the next and the toggles line up.
   const content = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-space-025">
-        <span
-          className={cn(
-            POPUP_TEXT_CLASS_NAME,
-            "text-sm [font-weight:var(--selector-menu-label-weight)] text-[var(--bo-fg)]",
-          )}
-        >
-          {label}
-        </span>
-        {description === null ? null : (
-          <span className={cn(POPUP_TEXT_CLASS_NAME, "text-xs text-[var(--bo-muted-2)]")}>
-            {description}
-          </span>
+      <span
+        className={cn(
+          POPUP_TEXT_CLASS_NAME,
+          "min-w-0 flex-1 text-sm [font-weight:var(--selector-menu-label-weight)] text-[var(--bo-fg)]",
         )}
+      >
+        {detail === null ? null : (
+          <span className="font-normal text-[var(--bo-muted-2)]">{detail}</span>
+        )}
+        {label}
       </span>
-      <span className="flex size-4 shrink-0 items-center justify-center">
-        {current ? <Icon name="check" className="size-4 text-[var(--bo-accent-text)]" /> : null}
-      </span>
+      {current ? (
+        <Icon name="check" className="size-4 shrink-0 text-[var(--bo-accent-text)]" />
+      ) : null}
     </>
   );
   return (

@@ -103,7 +103,7 @@ const PAGES = Promise.resolve<TabPinMenuItems>({
   kind: "listed",
   items: [
     { id: "home", label: "Home", detail: null, to: "/pages/home" },
-    { id: "reports/operations", label: "Operations", detail: "reports", to: "/pages/operations" },
+    { id: "reports/operations", label: "Operations", detail: "reports/", to: "/pages/operations" },
   ],
 });
 const NO_PAGES = Promise.resolve<TabPinMenuItems>({ kind: "listed", items: [] });
