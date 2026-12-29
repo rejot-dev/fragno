@@ -11,6 +11,7 @@ import {
   type BackofficeScopeSelection,
 } from "@/backoffice-runtime/resolved-scope";
 import { backofficeRouteScopePath } from "@/backoffice-runtime/route-scope";
+import { useAskAgent } from "@/components/backoffice/ask-agent";
 import { SECTION_ICONS } from "@/components/backoffice/section-icons";
 
 import type { PageSources } from "../pages/load.server";
@@ -27,6 +28,10 @@ export type DashboardTab =
   | { kind: "map" }
   | { kind: "page"; name: string };
 
+// Left unsent in the assistant's composer, so the person can say what the page should show first.
+const FIRST_PAGE_REQUEST =
+  "Build my first page for this workspace's dashboard. Ask me what it should show, then make it.";
+
 export function DashboardTabs({
   selectedScope,
   active,
@@ -38,6 +43,7 @@ export function DashboardTabs({
   pageSources: Promise<PageSources>;
 }) {
   const scope = backofficeRouteScopeFromResolvedScope(selectedScope);
+  const askAgent = useAskAgent();
   const pinned = usePinnedPages(backofficeRouteScopePath(scope));
   const { unpinMissing } = pinned;
   const openName = active.kind === "page" ? active.name : null;
@@ -121,15 +127,32 @@ export function DashboardTabs({
               pinned.unpin(item.id);
             }
           }}
-          empty={{
-            title: "No pages yet",
-            description: (
-              <>
-                Save a <TabPinMenuCode>.page.js</TabPinMenuCode> file in{" "}
-                <TabPinMenuCode>/workspace</TabPinMenuCode> to open it here.
-              </>
-            ),
-          }}
+          empty={
+            // Outside the shell no agent drawer opens, so only the file can make a page.
+            askAgent === null
+              ? {
+                  title: "No pages yet",
+                  description: (
+                    <>
+                      Save a <TabPinMenuCode>.page.js</TabPinMenuCode> file in{" "}
+                      <TabPinMenuCode>/workspace</TabPinMenuCode> to open it here.
+                    </>
+                  ),
+                  action: null,
+                }
+              : {
+                  title: "No pages yet",
+                  description:
+                    "Pages show your workflows, data, and files the way you want to see them. Your assistant builds them for you.",
+                  action: {
+                    label: "Create one with your assistant",
+                    icon: "message-circle",
+                    onSelect: () => {
+                      askAgent(FIRST_PAGE_REQUEST, selectedScope);
+                    },
+                  },
+                }
+          }
         />
       }
       options={null}
