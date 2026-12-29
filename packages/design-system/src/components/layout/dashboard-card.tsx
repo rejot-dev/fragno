@@ -36,13 +36,15 @@ export function DashboardCard({
           {icon === null ? null : (
             <Icon name={icon} className="size-4 shrink-0 text-[var(--bo-chrome-muted)]" />
           )}
-          <span>
-            {label}
-            {meta === null ? null : (
-              <span className="font-normal text-[var(--bo-muted-2)]"> · {meta}</span>
-            )}
+          <span className="flex items-center gap-space-050">
+            <span>
+              {label}
+              {meta === null ? null : (
+                <span className="font-normal text-[var(--bo-muted-2)]"> · {meta}</span>
+              )}
+            </span>
+            {help === null ? null : <HelpHint text={help} />}
           </span>
-          {help === null ? null : <HelpHint text={help} />}
         </h2>
         {actions}
       </header>
