@@ -53,13 +53,14 @@ export const HELP_HINT_AREA_CLASS_NAME = "group/help-hint-area";
  * The question mark right after a title that explains what it counts. It sits close and small, so
  * it reads as part of the title rather than as one more icon in the row. With a mouse it fades in
  * only while the pointer is over its area, which `HELP_HINT_AREA_CLASS_NAME` marks; a touch
- * screen has no hover, and a keyboard reaches it by focus, so there it stays.
+ * screen has no hover, and a keyboard reaches it by focus, so there it stays. It fades out slower
+ * than it fades in, so it does not vanish the moment the pointer slips past the card's edge.
  */
 export function HelpHint({ text }: { text: string }) {
   return (
     <Hint
       text={text}
-      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] transition-opacity duration-150 ease-out group-focus-within/help-hint-area:opacity-100 group-hover/help-hint-area:opacity-100 hover:text-[var(--bo-fg)] motion-reduce:transition-none pointer-fine:opacity-0"
+      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] transition-opacity duration-600 ease-in group-focus-within/help-hint-area:opacity-100 group-focus-within/help-hint-area:duration-150 group-focus-within/help-hint-area:ease-out group-hover/help-hint-area:opacity-100 group-hover/help-hint-area:duration-150 group-hover/help-hint-area:ease-out hover:text-[var(--bo-fg)] motion-reduce:transition-none pointer-fine:opacity-0"
     >
       <Icon name="help-circle" className="size-3.5" />
     </Hint>
