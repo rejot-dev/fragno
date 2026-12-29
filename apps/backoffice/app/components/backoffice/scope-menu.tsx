@@ -1,4 +1,5 @@
 import { backofficeScopeOrganization } from "@leyway/api/v0/shared/scope";
+import { assistantTintFromId } from "@leyway/design-system/brand/assistant-face";
 import {
   SelectorMenu,
   SelectorMenuPopup,
@@ -140,7 +141,10 @@ const scopeColor = (
   me: BackofficeMeData,
   scopeId: string,
 ): SelectorMenuTile["color"] =>
-  organizationColor(backofficeScopeOrganization(scope)?.organization.id ?? null, me, scopeId);
+  // A personal workspace wears its owner's assistant's colour, which the owner's ID picks.
+  scope.kind === "user"
+    ? { kind: "assistant", tint: assistantTintFromId(scope.userId) }
+    : organizationColor(backofficeScopeOrganization(scope)?.organization.id ?? null, me, scopeId);
 
 export const currentScopeLabel = (
   scope: BackofficeResolvedScope<Organization>,

@@ -1,3 +1,4 @@
+import { assistantTintFromId } from "@leyway/design-system/brand/assistant-face";
 import { PresenceStack } from "@leyway/design-system/feedback/presence-stack";
 import { useEffect } from "react";
 import { useFetcher } from "react-router";
@@ -43,6 +44,8 @@ export function BackofficePresenceIndicator() {
   const nowEpochMs = Date.now();
   const people = (fetcher.data?.members ?? []).map((member) => ({
     id: member.userId,
+    // Their assistant's tint, which their ID picks as it does for their assistant's face.
+    tint: assistantTintFromId(member.userId),
     initials: userInitials(member.email),
     name: userDisplayName(member.email),
     email: member.email,

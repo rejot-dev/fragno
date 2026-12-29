@@ -1,3 +1,4 @@
+import { ASSISTANT_TINTS, AssistantFace, assistantTintFromId } from "../brand/assistant-face";
 import {
   SelectorMenu,
   SelectorMenuButton,
@@ -70,7 +71,7 @@ export function Workspace() {
           layout={{
             kind: "workspace",
             mark: { kind: "icon", icon: "user" },
-            color: { kind: "seeded", seed: "user:niklas" },
+            color: { kind: "assistant", tint: assistantTintFromId("niklas") },
             collapsed: false,
           }}
         />
@@ -85,7 +86,7 @@ export function Workspace() {
             <SelectorMenuOption
               tile={{
                 mark: { kind: "icon", icon: "user" },
-                color: { kind: "seeded", seed: "user:niklas" },
+                color: { kind: "assistant", tint: assistantTintFromId("niklas") },
               }}
               to="/me"
               label="niklas@rejot.dev"
@@ -112,7 +113,7 @@ export function NarrowWorkspace() {
           layout={{
             kind: "workspace",
             mark: { kind: "icon", icon: "user" },
-            color: { kind: "seeded", seed: "user:johanna" },
+            color: { kind: "assistant", tint: assistantTintFromId("johanna") },
             collapsed: false,
           }}
         />
@@ -127,7 +128,7 @@ export function NarrowWorkspace() {
             <SelectorMenuOption
               tile={{
                 mark: { kind: "icon", icon: "user" },
-                color: { kind: "seeded", seed: "user:johanna" },
+                color: { kind: "assistant", tint: assistantTintFromId("johanna") },
               }}
               to="/johanna"
               label="Johanna van der Berg"
@@ -244,5 +245,42 @@ export function Actions() {
         </SelectorMenuPopup>
       </SelectorMenu>
     </div>
+  );
+}
+
+/**
+ * A personal workspace's tile beside its owner's assistant, for every tint the assistant can wear,
+ * in the order people get them. The tile is a lighter take on the face; switch the theme in the
+ * toolbar to check both.
+ */
+export function PersonalWorkspaceTiles() {
+  return (
+    <ol className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-space-150 p-card">
+      {ASSISTANT_TINTS.map((tint, position) => (
+        <li
+          // Positions are the tints' identity: the list never changes order.
+          key={position}
+          className="flex items-center gap-space-150 rounded-[6px] border border-[color:var(--bo-border)] p-space-100"
+        >
+          <div className="flex h-10 w-10 items-stretch">
+            <SelectorMenu onOpenChange={null}>
+              <SelectorMenuTrigger
+                label="Personal"
+                value={`Person ${position + 1}`}
+                ariaLabel={`Switch scope. Current context: Person ${position + 1}`}
+                layout={{
+                  kind: "workspace",
+                  mark: { kind: "icon", icon: "user" },
+                  color: { kind: "assistant", tint },
+                  collapsed: true,
+                }}
+              />
+            </SelectorMenu>
+          </div>
+          <AssistantFace tint={tint} size="bar" motion="resting" />
+          <span className="text-xs text-[var(--bo-muted)]">#{position + 1}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
