@@ -150,7 +150,6 @@ function signedInRedirect(
     ? integrationOAuthReturn({
         request,
         routeScope: workspace.routeScope,
-        connectionId: null,
         outcome: { status: "success" },
       })
     : redirect(returnTo);

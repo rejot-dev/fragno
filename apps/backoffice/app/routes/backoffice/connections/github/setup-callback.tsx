@@ -20,7 +20,6 @@ export async function loader({ request, context, url }: Route.LoaderArgs) {
       ? integrationOAuthReturn({
           request,
           routeScope: { kind: "org", orgSlug: organization.slug },
-          connectionId: null,
           outcome: { status: "error", message },
         })
       : redirect("/backoffice/integrations");

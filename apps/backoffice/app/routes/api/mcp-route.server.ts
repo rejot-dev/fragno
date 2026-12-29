@@ -1,6 +1,5 @@
 import type { McpCommands } from "@/backoffice-runtime/object-registry";
 import type { PublicFragmentRoute } from "@/fragno/public-fragment-route.server";
-import { encodeMcpConnectionId } from "@/fragno/runtime-tools/families/integrations/mcp-integration";
 import {
   MCP_INTERNAL_OAUTH_CALLBACK_PATH,
   MCP_INTERNAL_PREFIX,
@@ -20,11 +19,9 @@ export const mcpPublicRoute = {
     internalCallbackPath: MCP_INTERNAL_OAUTH_CALLBACK_PATH,
     invalidResponse: (message) => new Response(message, { status: 502 }),
     redirect: ({ request, pageScope, status, message }) => {
-      const slug = new URL(request.url).searchParams.get("state")?.split(":")[0]?.trim();
       return integrationOAuthReturn({
         request,
         routeScope: pageScope,
-        connectionId: slug ? encodeMcpConnectionId(slug) : null,
         outcome: status === "success" ? { status } : { status, message: message ?? null },
       });
     },

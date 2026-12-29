@@ -662,17 +662,28 @@ type CatalogRead =
   | { status: "stale"; catalog: Catalog };
 
 /**
- * The catalog the page last read. A read again, such as after a connection changes, keeps the last
- * one in place until it arrives, so the cards keep their names and logos meanwhile; it does not
- * suspend, which would replace the configured sources already shown. A read again that fails keeps
- * them too, but says so. Its caller is keyed by the scope, so a catalog never outlives its scope.
+ * The catalog each scope's Connect last read, by its path, so returning to the page from another
+ * section shows it at once instead of waiting again on discovery and the Connector's gateway.
  */
-function useLatestCatalog(catalog: Promise<Catalog>): CatalogRead {
-  const [read, setRead] = useState<CatalogRead>({ status: "loading" });
+const lastCatalogs = new Map<string, Catalog>();
+
+/**
+ * The catalog the page last read. A read again, such as after a connection changes or on returning
+ * to the page, keeps the last one in place until it arrives, so the cards keep their names and
+ * logos meanwhile; it does not suspend, which would replace the configured sources already shown.
+ * A read again that fails keeps them too, but says so. Its caller is keyed by the scope, so a
+ * catalog never outlives its scope.
+ */
+function useLatestCatalog(catalog: Promise<Catalog>, connectPath: string): CatalogRead {
+  const [read, setRead] = useState<CatalogRead>(() => {
+    const last = lastCatalogs.get(connectPath);
+    return last ? { status: "ready", catalog: last } : { status: "loading" };
+  });
   useEffect(() => {
     let current = true;
     catalog.then(
       (resolved) => {
+        lastCatalogs.set(connectPath, resolved);
         if (current) {
           setRead({ status: "ready", catalog: resolved });
         }
@@ -690,7 +701,7 @@ function useLatestCatalog(catalog: Promise<Catalog>): CatalogRead {
     return () => {
       current = false;
     };
-  }, [catalog]);
+  }, [catalog, connectPath]);
   return read;
 }
 
@@ -723,9 +734,9 @@ function ConnectCatalog({
   catalog: Promise<Catalog>;
   selectedScope: Route.ComponentProps["loaderData"]["selectedScope"];
 }) {
-  const read = useLatestCatalog(catalog);
-  const { source } = useParams();
   const connectPath = integrationsConnectPath(selectedScope);
+  const read = useLatestCatalog(catalog, connectPath);
+  const { source } = useParams();
   const navigation = useNavigation();
   useReadAgainOnConnectionChange(connectionsVersion);
   const sources = listSources(

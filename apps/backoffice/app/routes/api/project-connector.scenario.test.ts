@@ -182,7 +182,7 @@ test("an anonymous OAuth browser return cannot create or forge a Connector accou
           assert(callbackOnlyRedirect.status === 302);
           assert(
             callbackOnlyRedirect.headers.get("location") ===
-              "https://backoffice.example/backoffice/integrations/user/callback-only-user?oauth=returned",
+              "https://backoffice.example/backoffice/integrations/user/callback-only-user/connect?oauth=returned",
           );
           assert(!ctx.runtime.hasObjectInstance(callbackOnlyUser));
 
@@ -197,7 +197,7 @@ test("an anonymous OAuth browser return cannot create or forge a Connector accou
           assert(callback.status === 302);
           assert(
             callback.headers.get("location") ===
-              "https://backoffice.example/backoffice/integrations/user/user-1?oauth=returned",
+              "https://backoffice.example/backoffice/integrations/user/user-1/connect?oauth=returned",
           );
           assert(gateway.control.requestReads === 0);
           const organizationCallback = await callPublicProjectConnector(
@@ -469,7 +469,7 @@ test("public routes authenticate access tokens and reject foreign or non-user sc
   }));
 });
 
-test("a signed-in owner's return confirms the consent its path names and lands on that connection", async () => {
+test("a signed-in owner's return confirms the consent its path names and lands on Connect", async () => {
   await runProjectConnectorScenario((gateway) => ({
     objects: scenarioObjects,
     name: "Connector returns confirm the named consent",
@@ -494,7 +494,7 @@ test("a signed-in owner's return confirms the consent its path names and lands o
           .user.id;
         const accessCookie = await issueBackofficeAccessCookie(ctx, sessionCookie, null);
         const scope = `user:${userId}`;
-        const scopePath = `/backoffice/integrations/user/${userId}`;
+        const scopePath = `/backoffice/integrations/user/${userId}/connect`;
         const mount = `/api/connector/${encodeURIComponent(scope)}`;
         /** Follows a return as the gateway sends it: the start's return URL plus its own query. */
         async function returnFromProvider(returnUri: string, cookie: string | null = accessCookie) {
@@ -539,16 +539,16 @@ test("a signed-in owner's return confirms the consent its path names and lands o
         // Another name's pending consent is never read by this name's return.
         const other = await start("other");
 
-        // Pending consent, and anonymous returns, only navigate to the named connection.
+        // Pending consent, and anonymous returns, only navigate to Integrations.
         gateway.authorize(work.requestId, "returned-account");
         expect(await returnFromProvider(work.returnUri, null)).toEqual({
-          path: `${scopePath}/${workConnectionId}`,
+          path: scopePath,
           oauth: "returned",
           message: null,
           gatewayReads: 0,
         });
         expect(await returnFromProvider(other.returnUri)).toEqual({
-          path: `${scopePath}/${other.connectionId}`,
+          path: scopePath,
           oauth: "returned",
           message: null,
           gatewayReads: 1,
@@ -570,7 +570,7 @@ test("a signed-in owner's return confirms the consent its path names and lands o
         ).toEqual({ path: scopePath, oauth: "returned", message: null, gatewayReads: 0 });
 
         expect(await returnFromProvider(work.returnUri)).toEqual({
-          path: `${scopePath}/${workConnectionId}`,
+          path: scopePath,
           oauth: "success",
           message: null,
           gatewayReads: 1,
@@ -583,7 +583,7 @@ test("a signed-in owner's return confirms the consent its path names and lands o
         personalRequest.status = "failed";
         personalRequest.errorMessage = "Consent was rejected";
         expect(await returnFromProvider(personal.returnUri)).toEqual({
-          path: `${scopePath}/${personal.connectionId}`,
+          path: scopePath,
           oauth: "error",
           message: "Consent was rejected",
           gatewayReads: 1,
@@ -594,14 +594,14 @@ test("a signed-in owner's return confirms the consent its path names and lands o
         assert(otherRequest);
         otherRequest.alias = "mismatched";
         expect(await returnFromProvider(other.returnUri)).toMatchObject({
-          path: `${scopePath}/${other.connectionId}`,
+          path: scopePath,
           oauth: "error",
           message: "Leyway could not confirm this connection. Check its setup again.",
         });
         // A request the gateway no longer knows has expired.
         gateway.requests.delete(other.requestId);
         expect(await returnFromProvider(other.returnUri)).toMatchObject({
-          path: `${scopePath}/${other.connectionId}`,
+          path: scopePath,
           oauth: "error",
           message: "The authorization link expired.",
         });
