@@ -15,6 +15,12 @@ import { Icon } from "../icon";
 import { SidebarNavigation } from "../navigation/navigation";
 import type { NavigationItem } from "../navigation/navigation-item";
 import { BackofficeTabHeader, backofficePageColumnClassName } from "../navigation/tab-header";
+import {
+  TabPinMenu,
+  TabPinMenuCode,
+  type TabPinMenuItem,
+  type TabPinMenuItems,
+} from "../navigation/tab-pin-menu";
 import { DashboardCard } from "./dashboard-card";
 import { DashboardGreeting } from "./dashboard-greeting";
 
@@ -143,6 +149,69 @@ function scaled(buckets: RunOutcomeBucket[], factor: number): RunOutcomeBucket[]
 }
 
 /** `banners` go above the page's tabs, spanning the page, as Backoffice's shell places them. */
+// The pages a workspace's `/workspace` holds, which the Add page menu offers to pin as tabs. The
+// promise stays the same across renders, as a loader's data does.
+const PAGES = Promise.resolve<TabPinMenuItems>({
+  kind: "listed",
+  items: [
+    { id: "home", label: "Home", detail: null, to: "/pages/home" },
+    { id: "reports/operations", label: "Operations", detail: "reports", to: "/pages/operations" },
+  ],
+});
+
+/** The dashboard's tabs: the overview, then the pages pinned beside it from the Add page menu. */
+function DashboardTabs() {
+  const [pinned, setPinned] = useState<readonly TabPinMenuItem[]>([]);
+  return (
+    <BackofficeTabHeader
+      trail={[]}
+      items={[
+        {
+          id: "overview",
+          icon: "grid",
+          label: "Dashboard",
+          to: "/dashboard",
+          groupId: "dashboard",
+          active: true,
+        },
+        ...pinned.map((item) => ({
+          id: `page:${item.id}`,
+          icon: null,
+          label: item.label,
+          to: item.to,
+          groupId: "pages",
+        })),
+      ]}
+      ariaLabel="Dashboard"
+      trailing={
+        <TabPinMenu
+          label="Add page"
+          loading="Loading pages…"
+          icon="file-text"
+          items={PAGES}
+          activeId={null}
+          pinnedIds={pinned.map((item) => item.id)}
+          onPinnedChange={(item, pin) => {
+            setPinned((current) =>
+              pin ? [...current, item] : current.filter((candidate) => candidate.id !== item.id),
+            );
+          }}
+          empty={{
+            title: "No pages yet",
+            description: (
+              <>
+                Save a <TabPinMenuCode>.page.js</TabPinMenuCode> file in{" "}
+                <TabPinMenuCode>/workspace</TabPinMenuCode> to open it here.
+              </>
+            ),
+          }}
+        />
+      }
+      options={null}
+    />
+  );
+}
+
 function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode }) {
   const [now] = useState(() => Date.now());
   const [collapsed, setCollapsed] = useState(false);
@@ -164,15 +233,7 @@ function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode
         />
         <main className="min-w-0 flex-1">
           {banners}
-          <BackofficeTabHeader
-            trail={[]}
-            items={[
-              { id: "overview", icon: "grid", label: "Dashboard", to: "/dashboard", active: true },
-            ]}
-            ariaLabel="Dashboard"
-            trailing={null}
-            options={null}
-          />
+          <DashboardTabs />
           <div
             className={`${backofficePageColumnClassName} @container flex flex-col gap-cards p-pane`}
           >
