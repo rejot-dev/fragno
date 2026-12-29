@@ -60,8 +60,10 @@ export function TrendMetric({
               strokeWidth={2}
             />
           )}
-          <h2 className="text-sm font-semibold text-[var(--bo-fg)]">{title}</h2>
-          <HelpHint text={help} />
+          <span className="flex items-center gap-space-050">
+            <h2 className="text-sm font-semibold text-[var(--bo-fg)]">{title}</h2>
+            <HelpHint text={help} />
+          </span>
         </div>
         <p className="mt-space-050 text-xs text-[var(--bo-muted)]">{description}</p>
       </div>

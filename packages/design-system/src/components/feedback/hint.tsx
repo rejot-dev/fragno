@@ -46,14 +46,17 @@ export function Hint({
   );
 }
 
-/** The question mark beside a title that explains what it counts. */
+/**
+ * The question mark right after a title that explains what it counts. It sits close and small, so
+ * it reads as part of the title rather than as one more icon in the row.
+ */
 export function HelpHint({ text }: { text: string }) {
   return (
     <Hint
       text={text}
-      className="flex size-5 shrink-0 items-center justify-center rounded-full text-[var(--bo-chrome-muted)] hover:text-[var(--bo-fg)]"
+      className="flex size-4 shrink-0 items-center justify-center rounded-full text-[var(--bo-muted-2)] hover:text-[var(--bo-fg)]"
     >
-      <Icon name="help-circle" className="size-4" />
+      <Icon name="help-circle" className="size-3.5" />
     </Hint>
   );
 }
