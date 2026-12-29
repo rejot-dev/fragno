@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { HelpHint } from "../feedback/hint";
+import { HELP_HINT_AREA_CLASS_NAME, HelpHint } from "../feedback/hint";
 import { Icon, type IconName } from "../icon";
 import { Surface } from "./surface";
 
@@ -30,7 +30,12 @@ export function DashboardCard({
   children: ReactNode;
 }) {
   return (
-    <Surface variant="panel" element="section" aria-label={label} className="flex min-w-0 flex-col">
+    <Surface
+      variant="panel"
+      element="section"
+      aria-label={label}
+      className={`${HELP_HINT_AREA_CLASS_NAME} flex min-w-0 flex-col`}
+    >
       <header className="flex min-h-9 items-center justify-between gap-space-150 px-card pt-card">
         <h2 className="flex min-w-0 items-center gap-space-100 text-[13px] font-semibold text-[var(--bo-fg)]">
           {icon === null ? null : (
