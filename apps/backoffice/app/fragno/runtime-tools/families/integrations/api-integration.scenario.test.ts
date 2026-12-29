@@ -315,9 +315,8 @@ async function completeConsent(
     scope,
     `code=${code}&state=${encodeURIComponent(state)}`,
   );
-  const slug = state.slice(0, state.indexOf(":"));
   expect(`${landing.pathname}${landing.search}`).toBe(
-    `/backoffice/integrations/user/${scope.userId}/${encodeURIComponent(`api#${slug}`)}?oauth=success`,
+    `/backoffice/integrations/user/${scope.userId}/connect?oauth=success`,
   );
 }
 
@@ -817,9 +816,7 @@ test("OAuth setup resumes source-owned consent across restarts, native restarts,
             scope,
             "code=forged&state=invoices%3Aforged",
           );
-          expect(forged.pathname).toBe(
-            `/backoffice/integrations/user/${scope.userId}/${encodeURIComponent("api#invoices")}`,
-          );
+          expect(forged.pathname).toBe(`/backoffice/integrations/user/${scope.userId}/connect`);
           assert(forged.searchParams.get("oauth") === "error");
           expect(forged.searchParams.get("message")).toEqual(expect.any(String));
           // The integration's original link remains valid after the native restart.

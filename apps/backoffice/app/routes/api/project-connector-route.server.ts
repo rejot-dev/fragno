@@ -51,7 +51,7 @@ function returnedConnection(suffix: string) {
  * The gateway owns OAuth state, so only the path, set when the attempt started, names the
  * connection. Neither the path nor the gateway's query binds an account: a signed-in owner's
  * return confirms that one name's pending consent with the gateway, as its setup check would, and
- * lands on the connection. Returns naming no connection, and anonymous returns, only navigate.
+ * lands on Connect. Returns naming no connection, and anonymous returns, only navigate.
  */
 async function confirmConnectorReturn({
   request,
@@ -72,7 +72,6 @@ async function confirmConnectorReturn({
       : integrationOAuthReturn({
           request,
           routeScope: pageScope,
-          connectionId: named?.connectionId ?? null,
           outcome,
         });
   if (!named) {

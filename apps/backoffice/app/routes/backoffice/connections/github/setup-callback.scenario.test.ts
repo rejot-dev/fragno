@@ -140,7 +140,7 @@ test("GitHub's install return lands on the organization's GitHub page or reports
             const { cookie } = await signInToOrganization(ctx);
             for (const query of ["installation_id=42", "installation_id=42&state=unknown"]) {
               const landing = await returnFromGitHub(ctx, cookie, query);
-              expect(landing.pathname).toBe(`/backoffice/integrations/org/${orgSlug}`);
+              expect(landing.pathname).toBe(`/backoffice/integrations/org/${orgSlug}/connect`);
               assert(landing.searchParams.get("oauth") === "error");
               expect(landing.searchParams.get("message")).toEqual(expect.any(String));
             }

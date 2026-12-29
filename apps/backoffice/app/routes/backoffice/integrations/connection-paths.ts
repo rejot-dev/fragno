@@ -45,24 +45,20 @@ export function integrationConnectReturn({
 }
 
 /**
- * Provider returns land in Integrations: on the connection's detail view when the callback knows
- * the connection, otherwise on the scope's table. The query only explains the return; the
- * connection's state is the result.
+ * Provider returns land on the scope's sources overview, where the new connection shows among the
+ * rest. The query only explains the return; the connection's state is the result.
  */
 export function integrationOAuthReturn({
   request,
   routeScope,
-  connectionId,
   outcome,
 }: {
   request: Request;
   routeScope: BackofficeRouteScope;
-  connectionId: string | null;
   outcome: IntegrationOAuthOutcome;
 }): Response {
-  const scopePath = `/backoffice/integrations/${backofficeRouteScopePath(routeScope)}`;
   const url = new URL(
-    connectionId === null ? scopePath : `${scopePath}/${encodeURIComponent(connectionId)}`,
+    `/backoffice/integrations/${backofficeRouteScopePath(routeScope)}/connect`,
     request.url,
   );
   url.searchParams.set("oauth", outcome.status);
