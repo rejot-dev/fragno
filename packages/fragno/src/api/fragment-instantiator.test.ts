@@ -669,6 +669,22 @@ describe("fragment-instantiator", () => {
   });
 
   describe("callRoute", () => {
+    it("returns successful invoice JSON with a domain code and message", async () => {
+      const definition = defineFragment("test-fragment").build();
+      const invoice = { code: "00123", message: "فاتورة Dubai" };
+      const route = defineRoute({
+        method: "GET",
+        path: "/invoice",
+        outputSchema: z.object({ code: z.string(), message: z.string() }),
+        handler: async (_input, { json }) => json(invoice),
+      });
+      const fragment = instantiate(definition).withRoutes([route]).withOptions({}).build();
+
+      const response = await fragment.callRoute("GET", "/invoice");
+
+      expect(response).toMatchObject({ type: "json", status: 200, data: invoice });
+    });
+
     it("should call route directly with callRoute", async () => {
       const definition = defineFragment("test-fragment").build();
 

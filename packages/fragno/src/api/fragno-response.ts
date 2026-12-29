@@ -58,8 +58,8 @@ export async function parseFragnoResponse<T>(response: Response): Promise<Fragno
 
   const data = JSON.parse(text);
 
-  // Error response (has message and code, or error and code)
-  if (data && typeof data === "object" && "code" in data) {
+  // Successful payloads can use the same fields for domain data.
+  if (!response.ok && data && typeof data === "object" && "code" in data) {
     if ("message" in data) {
       return {
         type: "error",
