@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "../controls/button";
 import { Field } from "../controls/field";
@@ -9,6 +9,7 @@ import { ListRow, ListRowIcon, RowList } from "../data/list-row";
 import { formatRelativeTime } from "../data/relative-time";
 import { RunOutcomesCard, type RunOutcomeBucket } from "../data/run-outcomes-card";
 import { TrendMetric } from "../data/trend-metric";
+import { NewerBuildBanner } from "../feedback/newer-build-banner";
 import { BackofficeStatusLight } from "../feedback/status-light";
 import { Icon } from "../icon";
 import { SidebarNavigation } from "../navigation/navigation";
@@ -67,8 +68,8 @@ const sidebarItems: NavigationItem[] = [
   { label: "Marketplace", to: "/marketplace", icon: "shopping-bag", active: false },
 ];
 
-/** Whose workspace the dashboard shows: the person's own, or an organization's. */
-type Scope = { kind: "personal" } | { kind: "organization"; name: string };
+/** Whose workspace the dashboard shows: a person's own, or an organization's. */
+type Scope = { kind: "personal"; owner: string } | { kind: "organization"; name: string };
 
 /** A figure the side cards show, with how it grew. */
 type Metric = { value: number; description: string; growth: number };
@@ -84,7 +85,7 @@ type Workspace = {
   attention: boolean;
 };
 
-const PERSONAL: Scope = { kind: "personal" };
+const PERSONAL: Scope = { kind: "personal", owner: "Ada Lovelace" };
 
 /** Busy, with work that needs a look. */
 const NEEDS_ATTENTION: Workspace = {
@@ -127,7 +128,8 @@ function scaled(buckets: RunOutcomeBucket[], factor: number): RunOutcomeBucket[]
   }));
 }
 
-function Page({ workspace }: { workspace: Workspace }) {
+/** `banners` go above the page's tabs, spanning the page, as Backoffice's shell places them. */
+function Page({ workspace, banners }: { workspace: Workspace; banners: ReactNode }) {
   const [now] = useState(() => Date.now());
   const [collapsed, setCollapsed] = useState(false);
   const { interactions, integrations, artifacts, attention } = workspace;
@@ -147,6 +149,7 @@ function Page({ workspace }: { workspace: Workspace }) {
           onCollapsedChange={setCollapsed}
         />
         <main className="min-w-0 flex-1">
+          {banners}
           <BackofficeTabHeader
             trail={[]}
             items={[
@@ -240,7 +243,7 @@ function TopBar({ scope, collapsed }: { scope: Scope; collapsed: boolean }) {
         <SelectorMenu onOpenChange={null}>
           <SelectorMenuTrigger
             label={scope.kind === "organization" ? "Organization" : "Personal"}
-            value={scope.kind === "organization" ? scope.name : "Ada Lovelace"}
+            value={scope.kind === "organization" ? scope.name : scope.owner}
             ariaLabel="Scope"
             layout={{
               kind: "workspace",
@@ -378,7 +381,7 @@ function RowTime({ at, now }: { at: number; now: number }) {
 }
 
 export function NeedsAttention() {
-  return <Page workspace={NEEDS_ATTENTION} />;
+  return <Page workspace={NEEDS_ATTENTION} banners={null} />;
 }
 
 export function AllClear() {
@@ -389,14 +392,43 @@ export function AllClear() {
         integrations: { value: 6, description: "6 ready", growth: 1 },
         attention: false,
       }}
+      banners={null}
     />
   );
 }
 
 export function Fresh() {
-  return <Page workspace={FRESH} />;
+  return <Page workspace={FRESH} banners={null} />;
 }
 
 export function Organization() {
-  return <Page workspace={ORGANIZATION} />;
+  return <Page workspace={ORGANIZATION} banners={null} />;
+}
+
+// After a deploy, another tab opened the new build: the page keeps its last data and asks for a
+// reload, in whichever workspace it shows.
+
+function NewerBuild() {
+  return <NewerBuildBanner onReload={() => undefined} />;
+}
+
+export function Superseded() {
+  return <Page workspace={NEEDS_ATTENTION} banners={<NewerBuild />} />;
+}
+
+/**
+ * An admin of Grace's organization, working in her personal workspace. Only the reload is asked
+ * for: the member workspace banner shows again once the page reloads.
+ */
+export function SupersededInMembersWorkspace() {
+  return (
+    <Page
+      workspace={{ ...NEEDS_ATTENTION, scope: { kind: "personal", owner: "Grace Hopper" } }}
+      banners={<NewerBuild />}
+    />
+  );
+}
+
+export function SupersededInOrganization() {
+  return <Page workspace={ORGANIZATION} banners={<NewerBuild />} />;
 }
