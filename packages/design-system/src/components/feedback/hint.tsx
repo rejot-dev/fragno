@@ -1,11 +1,9 @@
-import { Tooltip } from "@base-ui/react/tooltip";
 import type { ReactNode } from "react";
 
 import { cn } from "../../cn";
 import { Icon } from "../icon";
+import { Tooltip } from "../overlays/tooltip";
 
-// Tooltips portal to the body, so they must clear the sticky top bar and its menus.
-const POPUP_Z_INDEX = 2147483647;
 // Base UI waits 600ms before showing a tooltip; these explain a figure the person is already
 // looking at, so they come up almost at once.
 const HINT_DELAY_MS = 100;
@@ -21,9 +19,9 @@ export function Hint({
   children: ReactNode;
 }) {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        delay={HINT_DELAY_MS}
+    <Tooltip content={text} side="top" delay={HINT_DELAY_MS}>
+      <button
+        type="button"
         aria-label={text}
         className={cn(
           "cursor-help outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bo-accent)]/30",
@@ -31,18 +29,8 @@ export function Hint({
         )}
       >
         {children}
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Positioner side="top" sideOffset={6} style={{ zIndex: POPUP_Z_INDEX }}>
-          <Tooltip.Popup
-            data-backoffice-root
-            className="max-w-64 rounded-[4px] border border-[color:var(--bo-border)] bg-[var(--bo-panel)] px-space-150 py-space-100 text-xs text-[var(--bo-fg)] transition-opacity duration-150 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
-          >
-            {text}
-          </Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+      </button>
+    </Tooltip>
   );
 }
 
