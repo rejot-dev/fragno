@@ -15,12 +15,7 @@ import { Icon } from "../icon";
 import { SidebarNavigation } from "../navigation/navigation";
 import type { NavigationItem } from "../navigation/navigation-item";
 import { BackofficeTabHeader, backofficePageColumnClassName } from "../navigation/tab-header";
-import {
-  TabPinMenu,
-  TabPinMenuCode,
-  type TabPinMenuItem,
-  type TabPinMenuItems,
-} from "../navigation/tab-pin-menu";
+import { TabPinMenu, type TabPinMenuItem, type TabPinMenuItems } from "../navigation/tab-pin-menu";
 import { DashboardCard } from "./dashboard-card";
 import { DashboardGreeting } from "./dashboard-greeting";
 
@@ -200,14 +195,16 @@ function DashboardTabs({ pages }: { pages: Promise<TabPinMenuItems> }) {
               pin ? [...current, item] : current.filter((candidate) => candidate.id !== item.id),
             );
           }}
+          // In the app, the action opens the assistant with a request to build the first page.
           empty={{
             title: "No pages yet",
-            description: (
-              <>
-                Save a <TabPinMenuCode>.page.js</TabPinMenuCode> file in{" "}
-                <TabPinMenuCode>/workspace</TabPinMenuCode> to open it here.
-              </>
-            ),
+            description:
+              "Pages show your workflows, data, and files the way you want to see them. Your assistant builds them for you.",
+            action: {
+              label: "Create one with your assistant",
+              icon: "message-circle",
+              onSelect: () => {},
+            },
           }}
         />
       }

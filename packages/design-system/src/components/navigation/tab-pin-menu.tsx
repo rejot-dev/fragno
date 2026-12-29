@@ -2,6 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import { Suspense, use, type ReactNode } from "react";
 
 import { cn } from "../../cn";
+import { buttonClassName } from "../controls/button";
 import {
   SelectorMenu,
   SelectorMenuGroup,
@@ -37,7 +38,17 @@ type TabPinMenuListProps = {
   activeId: string | null;
   pinnedIds: readonly string[];
   onPinnedChange: (item: TabPinMenuItem, pinned: boolean) => void;
-  empty: { title: string; description: ReactNode };
+  empty: TabPinMenuEmpty;
+};
+
+/**
+ * What the menu says when there is nothing to list, and what it offers to make the first item, or
+ * null when nothing can.
+ */
+export type TabPinMenuEmpty = {
+  title: string;
+  description: ReactNode;
+  action: { label: string; icon: IconName; onSelect: () => void } | null;
 };
 
 /**
@@ -103,6 +114,19 @@ function TabPinMenuList({
           <p className="text-xs leading-5 text-balance text-[var(--bo-muted)]">
             {empty.description}
           </p>
+          {empty.action === null ? null : (
+            // A menu item, so the arrow keys reach it and choosing it closes the menu.
+            <Menu.Item
+              onClick={empty.action.onSelect}
+              className={buttonClassName(
+                "secondary",
+                "mt-space-100 min-h-9 cursor-pointer self-start text-xs data-[highlighted]:bg-[var(--bo-panel-2)]",
+              )}
+            >
+              <Icon name={empty.action.icon} className="size-3.5" />
+              {empty.action.label}
+            </Menu.Item>
+          )}
         </div>
       </div>
     );

@@ -5,6 +5,7 @@ import { BackofficeTabHeader } from "./tab-header";
 import {
   TabPinMenu,
   TabPinMenuCode,
+  type TabPinMenuEmpty,
   type TabPinMenuItem,
   type TabPinMenuItems,
 } from "./tab-pin-menu";
@@ -98,6 +99,7 @@ export function WithPinMenu() {
               pin ? [...current, item] : current.filter((candidate) => candidate.id !== item.id),
             );
           }}
+          empty={fileEmpty}
         />
       }
       options={null}
@@ -106,15 +108,19 @@ export function WithPinMenu() {
 }
 
 export function WithEmptyPinMenu() {
-  return <PinMenuOnly items={noPages} />;
+  return <PinMenuOnly items={noPages} empty={fileEmpty} />;
+}
+
+export function WithEmptyPinMenuOfferingTheAssistant() {
+  return <PinMenuOnly items={noPages} empty={assistantEmpty} />;
 }
 
 export function WithLoadingPinMenu() {
-  return <PinMenuOnly items={pendingPages} />;
+  return <PinMenuOnly items={pendingPages} empty={fileEmpty} />;
 }
 
 export function WithFailedPinMenu() {
-  return <PinMenuOnly items={unlistedPages} />;
+  return <PinMenuOnly items={unlistedPages} empty={fileEmpty} />;
 }
 
 const listedItems: readonly TabPinMenuItem[] = [
@@ -131,30 +137,63 @@ const unlistedPages = Promise.resolve<TabPinMenuItems>({
   message: "Pages could not be listed: timeout.",
 });
 
-function PinMenuOnly({ items }: { items: Promise<TabPinMenuItems> }) {
+function PinMenuOnly({
+  items,
+  empty,
+}: {
+  items: Promise<TabPinMenuItems>;
+  empty: TabPinMenuEmpty;
+}) {
   return (
     <BackofficeTabHeader
       trail={[]}
       items={[{ id: "overview", label: "Overview", icon: null, to: "/dashboard", active: true }]}
       ariaLabel="Dashboard"
       trailing={
-        <PagesMenu items={items} activeId={null} pinnedIds={[]} onPinnedChange={() => {}} />
+        <PagesMenu
+          items={items}
+          activeId={null}
+          pinnedIds={[]}
+          onPinnedChange={() => {}}
+          empty={empty}
+        />
       }
       options={null}
     />
   );
 }
 
+// Where no assistant can build a page, the menu says how to make one by hand.
+const fileEmpty: TabPinMenuEmpty = {
+  title: "No pages yet",
+  description: (
+    <>
+      Save a <TabPinMenuCode>.page.js</TabPinMenuCode> file in{" "}
+      <TabPinMenuCode>/workspace</TabPinMenuCode> to open it here.
+    </>
+  ),
+  action: null,
+};
+
+const assistantEmpty: TabPinMenuEmpty = {
+  title: "No pages yet",
+  description:
+    "Pages show your workflows, data, and files the way you want to see them. Your assistant builds them for you.",
+  action: { label: "Create one with your assistant", icon: "message-circle", onSelect: () => {} },
+};
+
 function PagesMenu({
   items,
   activeId,
   pinnedIds,
   onPinnedChange,
+  empty,
 }: {
   items: Promise<TabPinMenuItems>;
   activeId: string | null;
   pinnedIds: readonly string[];
   onPinnedChange: (item: TabPinMenuItem, pinned: boolean) => void;
+  empty: TabPinMenuEmpty;
 }) {
   return (
     <TabPinMenu
@@ -165,15 +204,7 @@ function PagesMenu({
       activeId={activeId}
       pinnedIds={pinnedIds}
       onPinnedChange={onPinnedChange}
-      empty={{
-        title: "No pages yet",
-        description: (
-          <>
-            Save a <TabPinMenuCode>.page.js</TabPinMenuCode> file in{" "}
-            <TabPinMenuCode>/workspace</TabPinMenuCode> to open it here.
-          </>
-        ),
-      }}
+      empty={empty}
     />
   );
 }

@@ -161,7 +161,7 @@ export function DashboardDemo({
             activeId={null}
             pinnedIds={[]}
             onPinnedChange={() => {}}
-            empty={{ title: "No pages yet", description: null }}
+            empty={{ title: "No pages yet", description: null, action: null }}
           />
         )
       }
