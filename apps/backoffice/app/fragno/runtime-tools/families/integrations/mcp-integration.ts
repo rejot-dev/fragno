@@ -98,6 +98,7 @@ const { $schema: mcpResultDialect, ...mcpResultEnvelope } = mcpToolCallResultSch
   properties: Record<string, unknown>;
 } & Record<string, unknown>;
 
+const TOOL_ERROR_NOTE = "Tool errors return isError: true with an explanation in content.";
 const STRUCTURED_CONTENT_REF = "#/$defs/structuredContent";
 
 /** Points a schema's local references at the location it is embedded under. */
@@ -130,11 +131,12 @@ function mcpActionOutputSchema(
   structuredContentSchema: Record<string, unknown> | null,
 ): Record<string, unknown> {
   if (!structuredContentSchema) {
-    return { $schema: mcpResultDialect, ...mcpResultEnvelope };
+    return { $schema: mcpResultDialect, description: TOOL_ERROR_NOTE, ...mcpResultEnvelope };
   }
   const { $schema: _toolDialect, ...structuredContent } = structuredContentSchema;
   return {
     $schema: mcpResultDialect,
+    description: `${TOOL_ERROR_NOTE} Successful results carry structuredContent matching the tool's output schema.`,
     anyOf: [
       {
         ...mcpResultEnvelope,
@@ -869,6 +871,7 @@ export function createMcpIntegration({
             }
           );
         },
+        instructions: resolved?.cache?.instructions ?? null,
         execute: executeListedAction,
         async actions() {
           return (cachedTools ?? []).map((tool): IntegrationActionImplementation => {
@@ -878,11 +881,7 @@ export function createMcpIntegration({
                 id: tool.name,
                 label: tool.title ?? tool.name,
                 hints: mcpToolHints(tool),
-                description: `${tool.description ?? ""}${
-                  contract.kind === "checked" && tool.outputSchema
-                    ? " Successful results carry structuredContent matching the tool's output schema."
-                    : ""
-                } Tool errors return isError: true with an explanation in content.`.trim(),
+                description: tool.description ?? "",
                 validation:
                   contract.kind === "checked"
                     ? { kind: "checked" }

@@ -739,6 +739,7 @@ export function createEmailIntegration({
         async settings() {
           return null;
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           return [

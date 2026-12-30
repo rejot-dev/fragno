@@ -948,6 +948,7 @@ export function createConnectorIntegration({
         async settings() {
           return null;
         },
+        instructions: null,
         async execute({ actionId, input }) {
           if (actionId === connectorRequestActionId) {
             return await sendRequest(input);

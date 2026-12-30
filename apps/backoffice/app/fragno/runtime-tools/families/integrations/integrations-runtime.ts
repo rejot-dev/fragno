@@ -156,6 +156,13 @@ export function createIntegrationsRuntime({
       const connection = await registry.resolve(context, connectionId);
       return (await connection.actions()).map((action) => action.definition);
     },
+    async clientContract({ connectionId }) {
+      const connection = await registry.resolve(context, connectionId);
+      return {
+        instructions: connection.instructions,
+        actions: (await connection.actions()).map((action) => action.definition),
+      };
+    },
     async execute({ connectionId, actionId, input, unchecked }) {
       const connection = await registry.resolve(context, connectionId);
       return await connection.execute({ actionId, input, unchecked });

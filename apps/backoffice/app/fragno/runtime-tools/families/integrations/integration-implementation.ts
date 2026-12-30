@@ -119,6 +119,11 @@ export interface ResolvedIntegrationConnection {
   state(): Promise<IntegrationConnectionState>;
   details(): Promise<IntegrationConnectionDetails>;
   settings(): Promise<IntegrationConnectionSettings>;
+  /**
+   * The service's own guidance on using the connection, or null. The service writes it, so readers
+   * must be told whose words they are.
+   */
+  readonly instructions: string | null;
   actions(): Promise<readonly IntegrationActionImplementation[]>;
   /**
    * Runs one action, called on the connection. Most sources run it from `actions()` with

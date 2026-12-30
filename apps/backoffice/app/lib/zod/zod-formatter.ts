@@ -501,6 +501,14 @@ export const jsonSchemaToTypeScriptRender = (
 const renderTypeAlias = ({ name, type }: { name: string; type: string }) =>
   `type ${name} = ${type};`;
 
+/**
+ * Keeps text someone else wrote from adding JSDoc tags: the type checker reads one wherever `@`
+ * starts a word, so an embedded `@typedef` would change the module's types.
+ */
+export function escapeJSDocTags(text: string): string {
+  return text.replace(/(^|\s)@/gu, "$1\\@");
+}
+
 const renderJSDocBlock = (lines: string[]) => {
   // Schema text is untrusted for comment syntax; an embedded terminator would end the block.
   const body = lines.join("\n").replaceAll("*/", "*\\/").split("\n");
@@ -532,7 +540,7 @@ export const jsonSchemaToJSDocTypedefs = (schema: JsonSchemaObject, typeName: st
     typeof root.additionalProperties !== "object" &&
     properties.length > 0 &&
     properties.every(([name]) => /^[A-Za-z_$][\w$]*$/u.test(name));
-  const description = root.description?.trim() ? [root.description.trim()] : [];
+  const description = root.description?.trim() ? [escapeJSDocTags(root.description.trim())] : [];
   let rootTypedef: string;
   if (documentsFields) {
     const required = new Set(root.required ?? []);
@@ -541,7 +549,7 @@ export const jsonSchemaToJSDocTypedefs = (schema: JsonSchemaObject, typeName: st
       `@typedef {Object} ${typeName}`,
       ...properties.map(([name, property]) => {
         const fieldDescription = schemaJSDoc(property);
-        return `@property {${renderJsonSchemaType(property, 0, context)}} ${required.has(name) ? name : `[${name}]`}${fieldDescription ? ` ${fieldDescription}` : ""}`;
+        return `@property {${renderJsonSchemaType(property, 0, context)}} ${required.has(name) ? name : `[${name}]`}${fieldDescription ? ` ${escapeJSDocTags(fieldDescription)}` : ""}`;
       }),
     ]);
   } else {

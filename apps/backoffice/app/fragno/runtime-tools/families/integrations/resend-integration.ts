@@ -460,6 +460,7 @@ export function createResendIntegration({
               }
             : null;
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           const resend = createResendRuntime({

@@ -69,6 +69,11 @@ export type IntegrationsRuntime = {
   actions(
     input: z.output<typeof integrationConnectionInputSchema>,
   ): Promise<z.output<typeof integrationActionSchema>[]>;
+  /** What a generated client is rendered from. */
+  clientContract(input: z.output<typeof integrationConnectionInputSchema>): Promise<{
+    instructions: string | null;
+    actions: z.output<typeof integrationActionSchema>[];
+  }>;
   execute(input: z.output<typeof integrationExecuteInputSchema>): Promise<JsonValue>;
   verify(
     input: z.output<typeof integrationConnectionInputSchema>,
@@ -551,7 +556,7 @@ export const integrationsToolFamily = defineBackofficeRuntimeToolFamily({
         return await writeIntegrationClientModule({
           connectionId,
           out,
-          actions: await integrations.actions({ connectionId }),
+          contract: await integrations.clientContract({ connectionId }),
           state: context.runtimes.state,
         });
       },

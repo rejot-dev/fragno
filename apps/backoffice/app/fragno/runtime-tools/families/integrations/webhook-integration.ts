@@ -623,6 +623,7 @@ export function createWebhookIntegration({
             }
           );
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           return [
