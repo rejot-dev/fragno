@@ -333,7 +333,9 @@ function CloseFormButton({ formId }: { formId: string }) {
 
 ### useDeleteForm
 
-Permanently deletes a form. This does not delete associated submissions.
+Permanently deletes a form. A form that has submissions cannot be deleted: the request fails with
+`FORM_HAS_RESPONSES` (409). Delete its submissions first, or close the form to stop accepting new
+ones.
 
 <Callout type="warn">
   Static forms cannot be deleted. Attempting to delete a static form returns a
@@ -348,7 +350,7 @@ Permanently deletes a form. This does not delete associated submissions.
 
 **Returns:** `boolean`
 
-**Error Codes:** `NOT_FOUND`, `STATIC_FORM_READ_ONLY`
+**Error Codes:** `NOT_FOUND`, `STATIC_FORM_READ_ONLY`, `FORM_HAS_RESPONSES`
 
 **Example:**
 
