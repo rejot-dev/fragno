@@ -1,4 +1,5 @@
 import { ChatAssistantMessage, ChatUserMessage } from "@leyway/design-system/agents/chat-message";
+import { appPreviewOrganizationTopBar } from "@leyway/design-system/app-preview/app-preview-chrome";
 import {
   type AppPreviewAgentWork,
   AppPreviewTurn,
@@ -20,7 +21,6 @@ import {
   type AppPreviewFocus,
   AppPreviewShell,
   type AppPreviewTopBar,
-  appPreviewOrganizationTopBar,
 } from "@leyway/design-system/app-preview/app-preview-shell";
 import { ScreenFrame } from "@leyway/design-system/app-preview/screen-frame";
 import { DEFAULT_ASSISTANT_TINT } from "@leyway/design-system/brand/assistant-face";
@@ -64,13 +64,18 @@ function after(duration: number) {
 const ACME_TOP_BAR = appPreviewOrganizationTopBar("Acme");
 
 const DASHBOARD_TABS = [
-  { label: "Overview", active: true },
-  { label: "Activity", active: false },
-  { label: "Workflows", active: false },
-  { label: "Map", active: false },
+  { label: "Overview", icon: null, active: true },
+  { label: "Activity", icon: null, active: false },
+  { label: "Workflows", icon: null, active: false },
+  { label: "Map", icon: null, active: false },
 ];
 
-const CLOSED_DRAWER: AppPreviewDrawer = { open: false, draft: "", conversation: null };
+const CLOSED_DRAWER: AppPreviewDrawer = {
+  open: false,
+  draft: "",
+  conversation: null,
+  composer: null,
+};
 
 const PREVIEW_COPY: Record<Locale, { enlarge: string; shrink: string }> = {
   en: { enlarge: "Enlarge preview", shrink: "Shrink preview" },
@@ -303,6 +308,7 @@ function IntroScreen({ scene }: { scene: IntroScene }) {
       tabsTrailing={null}
       drawer={{
         open: true,
+        composer: null,
         draft: scene.draft,
         conversation: (
           <AppPreviewTurn
@@ -579,6 +585,7 @@ function InvestigateScreen({ scene }: { scene: InvestigateScene }) {
         open: scene.drawer !== "closed",
         // Investigate opens the assistant with the request written out, for the person to add
         // what they know before sending it.
+        composer: null,
         draft: scene.drawer === "draft" ? INVESTIGATE_REQUEST : "",
         conversation: (
           <AppPreviewTurn
@@ -1305,10 +1312,11 @@ function ConnectScreen({ scene }: { scene: ConnectScene }) {
     <AppPreviewShell
       topBar={ACME_TOP_BAR}
       destination="Integrations"
-      tabs={[{ label: "Integrations", active: true }]}
+      tabs={[{ label: "Integrations", icon: null, active: true }]}
       tabsTrailing={null}
       drawer={{
         open: scene.chapter > 0,
+        composer: null,
         draft: "",
         conversation: (
           <>

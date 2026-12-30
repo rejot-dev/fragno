@@ -1,19 +1,30 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
+import { ClientOnly } from "../client-only";
 import { Surface } from "../layout/surface";
-import { AppPreviewComingUpPanel, AppPreviewRecentActivityPanel } from "./app-preview-pages";
+import { APP_PREVIEW_NEW_DASHBOARD_TABS, appPreviewPersonalTopBar } from "./app-preview-chrome";
+import { AppPreviewAddPageMenu, AppPreviewNewDashboard } from "./app-preview-pages";
 import { AppPreviewShell } from "./app-preview-shell";
 
-// Empty panels show no times, so any moment will do.
-const NOW = 0;
-
 /**
- * A page shown while someone sets up their account: their app as it will open, an empty dashboard
- * in their personal workspace, still and blurred behind a card holding the page, with who is signed
+ * A page shown while someone sets up their account: their app as it will open, the new dashboard
+ * of their personal workspace, still and blurred behind a card holding the page, with who is signed
  * in at its foot. The app cannot open yet, as setting up decides where its data is kept, so the
  * picture stands in for it: it cannot be focused or clicked, and assistive technology skips it.
+ * `personName` is who its greeting welcomes.
  */
-export function AppSetupPage({ account, children }: { account: ReactNode; children: ReactNode }) {
+export function AppSetupPage({
+  personName,
+  account,
+  children,
+}: {
+  personName: string;
+  account: ReactNode;
+  children: ReactNode;
+}) {
+  // Read once, so the greeting holds still behind the card. The server's clock and time zone are
+  // not the person's, so only the browser draws what depends on them.
+  const [now] = useState(() => Date.now());
   return (
     <div
       data-backoffice-root
@@ -24,30 +35,22 @@ export function AppSetupPage({ account, children }: { account: ReactNode; childr
             a crushed one. */}
         <div className="h-full min-w-[1000px] blur-[3px]">
           <AppPreviewShell
-            topBar={{
-              scope: {
-                label: "Personal",
-                value: "Your workspace",
-                tile: { mark: { kind: "icon", icon: "user" }, color: { kind: "primary" } },
-                menu: null,
-              },
-              project: { value: null, menu: null },
-              open: null,
-            }}
+            topBar={appPreviewPersonalTopBar()}
             destination="Dashboard"
-            tabs={[
-              { label: "Overview", active: true },
-              { label: "Activity", active: false },
-              { label: "Workflows", active: false },
-              { label: "Map", active: false },
-            ]}
-            tabsTrailing={null}
-            drawer={{ open: false, draft: "", conversation: null }}
+            tabs={APP_PREVIEW_NEW_DASHBOARD_TABS}
+            tabsTrailing={<AppPreviewAddPageMenu />}
+            drawer={{ open: false, draft: "", conversation: null, composer: null }}
             focus="none"
             overlay={null}
           >
-            <AppPreviewComingUpPanel entries={[]} now={NOW} />
-            <AppPreviewRecentActivityPanel activity={[]} now={NOW} />
+            <ClientOnly>
+              <AppPreviewNewDashboard
+                now={now}
+                personName={personName}
+                organization={null}
+                connections={0}
+              />
+            </ClientOnly>
           </AppPreviewShell>
         </div>
         {/* Dims the app as the dialog backdrop does, so the card is what reads. */}

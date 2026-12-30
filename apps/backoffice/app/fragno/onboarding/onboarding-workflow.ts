@@ -28,8 +28,10 @@ function onboardingOrganizationId(userId: string, position: string): string {
  * unless they belong to an organization; and where their Durable Objects are kept, which every
  * organization they set up then shares, unless an organization that created their account fixed it.
  * Fixing it creates their personal scope. Each organization is created as soon as it is named; an
- * agency names its clients one by one until it finishes. It runs in System's Automations, so
- * nothing in the person's own scope exists before its jurisdiction is fixed.
+ * agency names its clients one by one until it finishes. Then the app opens, where the person's
+ * assistant offers to connect an integration and to build a first workflow with it. It runs in
+ * System's Automations, so nothing in the person's own scope exists before its jurisdiction is
+ * fixed.
  */
 export function defineOnboardingWorkflow(config: {
   ownerScope: BackofficeContextScope;
@@ -158,6 +160,15 @@ export function defineOnboardingWorkflow(config: {
             break;
           }
         }
+      }
+      // The app opens once onboarding waits on the assistant, which asks the rest there and hands
+      // what the person asks for to their own assistant; skipping either finishes onboarding.
+      const { integration } = await ask(
+        ONBOARDING_QUESTIONS["connect-integration"],
+        "connect an integration",
+      );
+      if (integration !== null) {
+        await ask(ONBOARDING_QUESTIONS["first-workflow"], "create a first workflow");
       }
       await step.do("finish onboarding", async () => {
         await auth.finishUserOnboarding({ userId });

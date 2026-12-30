@@ -11,9 +11,11 @@ import {
   ChatComposerToolbar,
   chatComposerInputClassName,
 } from "../agents/chat-composer";
+import { ChatStartPanel, ChatStartSuggestions } from "../agents/chat-start";
 import { ChatColumn, ChatThread, ChatViewport, ChatViewportFooter } from "../agents/chat-thread";
 import { ContextUsageMeter } from "../agents/context-usage-meter";
 import { AssistantFace, DEFAULT_ASSISTANT_TINT } from "../brand/assistant-face";
+import { BarButton } from "../controls/bar-button";
 import { IconButton } from "../controls/button";
 import {
   SelectorMenu,
@@ -23,21 +25,30 @@ import {
   SelectorMenuTrigger,
 } from "../controls/selector-menu";
 import { Icon } from "../icon";
-import type { NavigationItem } from "../navigation/navigation-item";
-import { SidebarNavigationItem } from "../navigation/navigation-item";
+import type { NavigationIconName, NavigationItem } from "../navigation/navigation-item";
+import { SidebarNavigationButton, SidebarNavigationItem } from "../navigation/navigation-item";
 import { BackofficeTabHeader, backofficePageColumnClassName } from "../navigation/tab-header";
 import { SideDrawerHeader } from "../overlays/side-drawer";
 
 // The shell renders at a fixed desktop size inside ScreenFrame, which scales it to its screen, so
 // its layout never follows the visitor's viewport: no responsive variants below.
 
+// The app's sections, as Backoffice's sidebar lists them (components/backoffice/sidebar-nav.tsx).
 const NAVIGATION = [
   { label: "Dashboard", to: "/backoffice/dashboard", icon: "grid" },
   { label: "Integrations", to: "/backoffice/integrations", icon: "integrations" },
-  { label: "Files", to: "/backoffice/files", icon: "folder" },
-  { label: "Computers", to: "/backoffice/computers", icon: "monitor" },
+  { label: "Agents", to: "/backoffice/agents", icon: "agents" },
+  { label: "Artifacts", to: "/backoffice/artifacts", icon: "layers" },
+  { label: "Workflows", to: "/backoffice/workflows", icon: "git-branch" },
   { label: "Marketplace", to: "/backoffice/marketplace", icon: "shopping-bag" },
 ] as const satisfies readonly Omit<NavigationItem, "active">[];
+
+/** The places about the workspace, in the sidebar's footer: its files and computers, and Settings. */
+const RESOURCES = {
+  label: "Resources",
+  to: "/backoffice/files",
+  icon: "server",
+} as const satisfies Omit<NavigationItem, "active">;
 
 const SETTINGS = {
   label: "Settings",
@@ -46,9 +57,12 @@ const SETTINGS = {
 } as const satisfies Omit<NavigationItem, "active">;
 
 /** Where the person is in the app: one of the sidebar's destinations. */
-export type AppPreviewDestination = (typeof NAVIGATION)[number]["label"] | typeof SETTINGS.label;
+export type AppPreviewDestination =
+  | (typeof NAVIGATION)[number]["label"]
+  | typeof RESOURCES.label
+  | typeof SETTINGS.label;
 
-export type AppPreviewTab = { label: string; active: boolean };
+export type AppPreviewTab = { label: string; icon: NavigationIconName | null; active: boolean };
 
 /**
  * The top bar's two menus, as the app's scope and project menus show them: what each trigger shows,
@@ -58,30 +72,29 @@ export type AppPreviewTab = { label: string; active: boolean };
 export type AppPreviewTopBar = {
   /** `label` names the kind of scope, as "Organization" or "Personal", over its name. */
   scope: { label: string; value: string; tile: SelectorMenuTile; menu: ReactNode };
-  /** `value` is the current project, or null outside one. */
-  project: { value: string | null; menu: ReactNode };
+  /**
+   * `value` is the current project, or null outside one. Null without a menu where there are no
+   * projects, as in a personal workspace.
+   */
+  project: { value: string | null; menu: ReactNode } | null;
   open: {
     menu: "scope" | "project";
     pointer: { label: string; pressed: boolean } | null;
   } | null;
 };
 
-/** The top bar in the organization named `name`, the person's first, outside a project. */
-export function appPreviewOrganizationTopBar(name: string): AppPreviewTopBar {
-  return {
-    scope: {
-      label: "Organization",
-      value: name,
-      tile: { mark: { kind: "letter", letter: name.charAt(0) }, color: { kind: "primary" } },
-      menu: null,
-    },
-    project: { value: null, menu: null },
-    open: null,
-  };
-}
-
-/** The agent drawer beside the app: whether it is open, what its composer holds, and its thread. */
-export type AppPreviewDrawer = { open: boolean; draft: string; conversation: ReactNode };
+/**
+ * The agent drawer beside the app: whether it is open, what its composer holds, and its thread.
+ * Without a thread, the assistant has had no first turn, so the drawer offers to start one, as the
+ * app's does for someone new. `composer` replaces the thread's still composer, which shows
+ * `draft`, with one the caller runs; null keeps the still one.
+ */
+export type AppPreviewDrawer = {
+  open: boolean;
+  draft: string;
+  conversation: ReactNode | null;
+  composer: ReactNode | null;
+};
 
 /**
  * Where the eye should be. The other side is shaded: the app while the person talks to the agent,
@@ -129,7 +142,7 @@ export function AppPreviewShell({
               trail={[]}
               items={tabs.map((tab) => ({
                 id: tab.label,
-                icon: null,
+                icon: tab.icon,
                 label: tab.label,
                 to: "/backoffice",
                 active: tab.active,
@@ -199,33 +212,35 @@ function TopBar({
           </SelectorMenuPopup>
         </SelectorMenuStill>
       </div>
-      <div
-        data-preview-highlight={picking}
-        className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]"
-      >
-        <SelectorMenuStill
-          open={topBar.open?.menu === "project"}
-          pointer={topBar.open?.menu === "project" ? topBar.open.pointer : null}
+      {topBar.project === null ? null : (
+        <div
+          data-preview-highlight={picking}
+          className="flex w-72 items-stretch border-r border-[color:var(--bo-border)]"
         >
-          <SelectorMenuTrigger
-            label="Project"
-            value={topBar.project.value}
-            ariaLabel="Project"
-            layout={{ kind: "fill" }}
-          />
-          {/* As the app's project menu opens (project-menu.tsx). */}
-          <SelectorMenuPopup
-            anchor="pinned"
-            side="bottom"
-            align="start"
-            height="capped"
-            width="trigger"
-            className="-ml-px min-w-[calc(var(--anchor-width)+2px)]"
+          <SelectorMenuStill
+            open={topBar.open?.menu === "project"}
+            pointer={topBar.open?.menu === "project" ? topBar.open.pointer : null}
           >
-            {topBar.project.menu}
-          </SelectorMenuPopup>
-        </SelectorMenuStill>
-      </div>
+            <SelectorMenuTrigger
+              label="Project"
+              value={topBar.project.value}
+              ariaLabel="Project"
+              layout={{ kind: "fill" }}
+            />
+            {/* As the app's project menu opens (project-menu.tsx). */}
+            <SelectorMenuPopup
+              anchor="pinned"
+              side="bottom"
+              align="start"
+              height="capped"
+              width="trigger"
+              className="-ml-px min-w-[calc(var(--anchor-width)+2px)]"
+            >
+              {topBar.project.menu}
+            </SelectorMenuPopup>
+          </SelectorMenuStill>
+        </div>
+      )}
       <div className="ml-auto flex shrink-0 items-stretch">
         <div className="flex shrink-0 items-center border-l border-[color:var(--bo-border)]">
           <SelectorMenu onOpenChange={null}>
@@ -265,6 +280,14 @@ function Sidebar({ destination }: { destination: AppPreviewDestination }) {
           ))}
         </div>
         <div className="mt-auto flex flex-col gap-space-100 border-t border-[color:var(--bo-border)] px-space-100 py-space-100">
+          <SidebarNavigationButton
+            action={{ label: "Feedback", icon: "message-circle", onClick: () => undefined }}
+            collapsed
+          />
+          <SidebarNavigationItem
+            item={{ ...RESOURCES, active: destination === RESOURCES.label }}
+            collapsed
+          />
           <SidebarNavigationItem
             item={{ ...SETTINGS, active: destination === SETTINGS.label }}
             collapsed
@@ -311,84 +334,169 @@ function AgentDrawer({ drawer, shaded }: { drawer: AppPreviewDrawer; shaded: boo
           Nothing in it is sticky: the screen is scaled, and Safari places a sticky element by the
           scaled size, lifting it off the drawer's bottom. */}
       <div className="absolute inset-y-0 right-0 flex w-[400px] flex-col [&_.sticky]:static">
+        {/* As the app's AgentDrawerHeader draws it beside the page: its own controls, ruled off
+            like the top bar's cells. */}
         <SideDrawerHeader>
-          <span className="flex min-w-0 flex-1 items-center gap-space-050 px-space-100 text-sm font-semibold">
-            Assistant
-            <Icon name="chevron-down" className="size-3.5 text-[var(--bo-muted-2)]" />
-          </span>
-          <IconButton label="Close agent drawer">
-            <Icon name="x" className="size-4" />
-          </IconButton>
+          <div className="flex-1" />
+          <div className="-mr-space-100 flex shrink-0 items-stretch self-stretch">
+            <BarButton
+              side="end"
+              icon="maximize-2"
+              label="Full screen"
+              text={null}
+              pressed={null}
+              onClick={() => undefined}
+            />
+            <BarButton
+              side="end"
+              icon="x"
+              label="Close agent drawer"
+              text={null}
+              pressed={null}
+              onClick={() => undefined}
+            />
+          </div>
         </SideDrawerHeader>
-        <ChatThread>
-          <ChatViewport ref={viewportRef}>
-            <ChatColumn>{drawer.conversation}</ChatColumn>
-          </ChatViewport>
-          {/* After the viewport rather than in it, so a wrapping draft or a growing thread never
+        {drawer.conversation === null ? (
+          <AssistantStart draft={drawer.draft} />
+        ) : (
+          <ChatThread>
+            <ChatViewport ref={viewportRef}>
+              <ChatColumn>{drawer.conversation}</ChatColumn>
+            </ChatViewport>
+            {/* After the viewport rather than in it, so a wrapping draft or a growing thread never
               pushes the composer off the drawer's bottom. Pulled up over the viewport's end, so
               its fade still runs over the last message, and inset like the viewport. */}
-          <div className="relative z-10 -mt-space-300 shrink-0 px-space-200">
-            <ChatViewportFooter alert={null}>
-              <ChatComposer
-                disabled={false}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                }}
-              >
-                <p
-                  className={`${chatComposerInputClassName} ${drawer.draft ? "" : "text-[var(--bo-muted-2)]"}`}
-                >
-                  {drawer.draft || "Message Assistant"}
-                  {drawer.draft ? (
-                    <span className="ml-px inline-block h-[1.1em] w-px translate-y-[0.2em] animate-pulse bg-[var(--bo-fg)]" />
-                  ) : null}
-                </p>
-                {/* The toolbar the app's drawer shows an idle Assistant with: SessionThread's. */}
-                <ChatComposerToolbar
-                  start={
-                    <>
-                      <ChatComposerAttachButton disabled={false} onFiles={() => undefined} />
-                      <ChatComposerModelMenu
-                        disabled={false}
-                        model="claude-opus-5-5"
-                        models={PREVIEW_MODELS}
-                        onModelChange={() => undefined}
-                        effort="medium"
-                        efforts={PREVIEW_EFFORTS}
-                        onEffortChange={() => undefined}
-                      />
-                      <ContextUsageMeter tokens={18_400} contextWindow={200_000} />
-                    </>
-                  }
-                  end={
-                    <>
-                      <ChatComposerDictationButton
-                        state="idle"
-                        aria-label="Dictate"
-                        title="Dictate"
-                      />
-                      <ChatComposerSplit>
-                        <ChatComposerButton tone="accent" joined type="submit">
-                          Send
-                        </ChatComposerButton>
-                        <ChatComposerActionMenu
-                          label="Choose composer action"
-                          mode="message"
-                          modes={PREVIEW_COMPOSER_MODES}
-                          onModeChange={() => undefined}
-                          commands={[]}
-                        />
-                      </ChatComposerSplit>
-                    </>
-                  }
-                />
-              </ChatComposer>
-            </ChatViewportFooter>
-          </div>
-        </ChatThread>
+            <div className="relative z-10 -mt-space-300 shrink-0 px-space-200">
+              <ChatViewportFooter alert={null}>
+                {drawer.composer ?? (
+                  <ChatComposer
+                    disabled={false}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                    }}
+                  >
+                    <ComposerDraft draft={drawer.draft} />
+                    {/* The toolbar the app's drawer shows an idle Assistant with: SessionThread's. */}
+                    <ChatComposerToolbar
+                      start={
+                        <>
+                          <ChatComposerAttachButton disabled={false} onFiles={() => undefined} />
+                          <ChatComposerModelMenu
+                            disabled={false}
+                            model="claude-opus-5-5"
+                            models={PREVIEW_MODELS}
+                            onModelChange={() => undefined}
+                            effort="medium"
+                            efforts={PREVIEW_EFFORTS}
+                            onEffortChange={() => undefined}
+                          />
+                          <ContextUsageMeter tokens={18_400} contextWindow={200_000} />
+                        </>
+                      }
+                      end={
+                        <>
+                          <ChatComposerDictationButton
+                            state="idle"
+                            aria-label="Dictate"
+                            title="Dictate"
+                          />
+                          <ChatComposerSplit>
+                            <ChatComposerButton tone="accent" joined type="submit">
+                              Send
+                            </ChatComposerButton>
+                            <ChatComposerActionMenu
+                              label="Choose composer action"
+                              mode="message"
+                              modes={PREVIEW_COMPOSER_MODES}
+                              onModeChange={() => undefined}
+                              commands={[]}
+                            />
+                          </ChatComposerSplit>
+                        </>
+                      }
+                    />
+                  </ChatComposer>
+                )}
+              </ChatViewportFooter>
+            </div>
+          </ChatThread>
+        )}
       </div>
       <Shade shown={shaded} />
     </aside>
+  );
+}
+
+// The assistant's introduction before its first turn, as Backoffice's agent-start-intro.tsx and
+// agent-definitions.ts give it.
+const ASSISTANT_DESCRIPTION = "General-purpose agent for everything you can use in Leyway.";
+const ASSISTANT_SUGGESTIONS = [
+  "What can you do for me in Leyway?",
+  "Automate a task I do every week",
+  "Walk me through setting up my first workflow",
+];
+
+/** The drawer before the assistant's first turn, as the app's AgentStartComposer draws it. */
+function AssistantStart({ draft }: { draft: string }) {
+  return (
+    <ChatStartPanel
+      mark={<AssistantFace tint={DEFAULT_ASSISTANT_TINT} size="peel" motion="lively" />}
+      title="Assistant"
+      description={ASSISTANT_DESCRIPTION}
+      suggestions={
+        <ChatStartSuggestions
+          suggestions={ASSISTANT_SUGGESTIONS}
+          disabled={false}
+          onPick={() => undefined}
+        />
+      }
+      note={null}
+      alert={null}
+      composer={
+        <ChatComposer
+          disabled={false}
+          onSubmit={(event) => {
+            event.preventDefault();
+          }}
+        >
+          <ComposerDraft draft={draft} />
+          <ChatComposerToolbar
+            start={
+              <>
+                <ChatComposerAttachButton disabled={false} onFiles={() => undefined} />
+                <ChatComposerModelMenu
+                  disabled={false}
+                  model="claude-opus-5-5"
+                  models={PREVIEW_MODELS}
+                  onModelChange={() => undefined}
+                  effort="medium"
+                  efforts={PREVIEW_EFFORTS}
+                  onEffortChange={() => undefined}
+                />
+              </>
+            }
+            end={
+              <ChatComposerButton tone="accent" joined={false} type="submit">
+                Send
+              </ChatComposerButton>
+            }
+          />
+        </ChatComposer>
+      }
+    />
+  );
+}
+
+/** What the composer holds, with the caret after it, or its placeholder while it holds nothing. */
+function ComposerDraft({ draft }: { draft: string }) {
+  return (
+    <p className={`${chatComposerInputClassName} ${draft ? "" : "text-[var(--bo-muted-2)]"}`}>
+      {draft || "Message Assistant"}
+      {draft ? (
+        <span className="ml-px inline-block h-[1.1em] w-px translate-y-[0.2em] animate-pulse bg-[var(--bo-fg)]" />
+      ) : null}
+    </p>
   );
 }
 

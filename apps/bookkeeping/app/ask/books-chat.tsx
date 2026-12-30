@@ -637,6 +637,7 @@ function BooksChatThread({
         onLoadMoreHistory={history.loadMore}
         onRetryHistory={history.retry}
         start={null}
+        followUp={null}
       />
     </AssistantRuntimeProvider>
   );

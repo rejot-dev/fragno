@@ -82,6 +82,7 @@ describe("BackofficeShell resolved scope", () => {
         me={null}
         resolvedScope={resolvedScope}
         administeredMember={null}
+        onboardingGuide={null}
         accessTokenExpiresAt={null}
         automationReplicaSource={Promise.resolve({
           status: "unavailable",

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { appPreviewOrganizationTopBar } from "./app-preview-chrome";
 import { type AppPreviewAgentWork, AppPreviewTurn } from "./app-preview-conversation";
 import { AppPreviewHighlight } from "./app-preview-highlight";
 import {
@@ -10,7 +11,7 @@ import {
   AppPreviewRecentActivityPanel,
 } from "./app-preview-pages";
 import { AppPreviewPlayer } from "./app-preview-player";
-import { AppPreviewShell, appPreviewOrganizationTopBar } from "./app-preview-shell";
+import { AppPreviewShell } from "./app-preview-shell";
 import { ScreenFrame } from "./screen-frame";
 
 export default { title: "App preview" };
@@ -19,10 +20,10 @@ const NOW = Date.UTC(2026, 9, 26, 14, 30);
 const MINUTE = 60_000;
 
 const TABS = [
-  { label: "Overview", active: true },
-  { label: "Activity", active: false },
-  { label: "Workflows", active: false },
-  { label: "Map", active: false },
+  { label: "Overview", icon: null, active: true },
+  { label: "Activity", icon: null, active: false },
+  { label: "Workflows", icon: null, active: false },
+  { label: "Map", icon: null, active: false },
 ];
 
 const ATTENTION: readonly AppPreviewAttention[] = [
@@ -72,7 +73,7 @@ function Overview({ highlighted }: { highlighted: boolean }) {
       destination="Dashboard"
       tabs={TABS}
       tabsTrailing={null}
-      drawer={{ open: false, draft: "", conversation: null }}
+      drawer={{ open: false, draft: "", conversation: null, composer: null }}
       focus="none"
       overlay={null}
     >
@@ -128,10 +129,11 @@ export function AgentDrawer() {
         <AppPreviewShell
           topBar={appPreviewOrganizationTopBar("Acme")}
           destination="Integrations"
-          tabs={[{ label: "All connections", active: true }]}
+          tabs={[{ label: "All connections", icon: null, active: true }]}
           tabsTrailing={null}
           drawer={{
             open: true,
+            composer: null,
             draft: "Also tell #sales",
             conversation: (
               <AppPreviewTurn
@@ -180,6 +182,7 @@ export function Player() {
             tabsTrailing={null}
             drawer={{
               open: true,
+              composer: null,
               draft: "",
               conversation: (
                 <AppPreviewTurn

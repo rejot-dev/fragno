@@ -1,3 +1,4 @@
+import { appPreviewOrganizationTopBar } from "@leyway/design-system/app-preview/app-preview-chrome";
 import {
   AppPreviewTurn,
   type AppPreviewAgentWork,
@@ -8,10 +9,7 @@ import {
   AppPreviewConnections,
   AppPreviewRecentActivityPanel,
 } from "@leyway/design-system/app-preview/app-preview-pages";
-import {
-  AppPreviewShell,
-  appPreviewOrganizationTopBar,
-} from "@leyway/design-system/app-preview/app-preview-shell";
+import { AppPreviewShell } from "@leyway/design-system/app-preview/app-preview-shell";
 import { DataTable } from "@leyway/design-system/data/data-table";
 import { Metric } from "@leyway/design-system/data/metric";
 import { StackedBarChart } from "@leyway/design-system/data/stacked-bar-chart";
@@ -143,12 +141,12 @@ export function DashboardDemo({
       destination={onIntegrations ? "Integrations" : "Dashboard"}
       tabs={
         onIntegrations
-          ? [{ label: "All connections", active: true }]
+          ? [{ label: "All connections", icon: null, active: true }]
           : [
-              { label: "Overview", active: !signupsOpen },
-              { label: "Activity", active: false },
-              { label: "Map", active: false },
-              ...(signupsPinned ? [{ label: "Signups", active: signupsOpen }] : []),
+              { label: "Overview", icon: null, active: !signupsOpen },
+              { label: "Activity", icon: null, active: false },
+              { label: "Map", icon: null, active: false },
+              ...(signupsPinned ? [{ label: "Signups", icon: null, active: signupsOpen }] : []),
             ]
       }
       tabsTrailing={
@@ -167,6 +165,7 @@ export function DashboardDemo({
       }
       drawer={{
         open: scene.drawerOpen,
+        composer: null,
         draft: scene.draft,
         // One conversation across the story: each part's exchange stays where it was, so moving
         // to the next part adds to the thread instead of drawing it again.

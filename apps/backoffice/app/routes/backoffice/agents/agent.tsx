@@ -253,6 +253,7 @@ function PiAgentPage({
             resolvedScope={selectedScope}
             personalScope={personalScope}
             draft={null}
+            guide={null}
           />
         </div>
       </div>

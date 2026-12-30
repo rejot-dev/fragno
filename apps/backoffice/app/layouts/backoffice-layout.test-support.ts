@@ -86,6 +86,7 @@ export function provideBackofficeShellRequest(
     personalScope,
     resolvedScope: routeScope ?? defaultScope,
     administeredMember: null,
+    onboardingGuide: null,
     route: routeScope
       ? {
           status: "resolved",

@@ -24,6 +24,7 @@ import { OtpObject } from "../../../workers/otp-object";
 import { UploadObject } from "../../../workers/upload-object";
 import { loader as meLoader } from "../api/backoffice-me";
 import { loader as installLoader } from "./app-install";
+import { action as assistantGuideAction } from "./assistant-guide";
 import { action as onboardingAction, loader as onboardingLoader } from "./onboarding";
 import { buildBackofficeOnboardingPath } from "./onboarding-path";
 import { action as clientsAction } from "./organization-clients";
@@ -176,6 +177,16 @@ async function answerOnboarding(
   await ctx.drain();
 }
 
+/** Skips what the person's assistant asks to finish onboarding, as its welcome in the app does. */
+async function skipAssistantGuide(ctx: BackofficeScenarioContext, cookie: string) {
+  const path = "/backoffice/assistant-guide";
+  const skipped = await behindBackofficeLayout(assistantGuideAction)(
+    routeRequest(ctx, cookie, path, {}, new URLSearchParams({ intent: "skip" })) as never,
+  );
+  expect(skipped).toEqual({ error: null });
+  await ctx.drain();
+}
+
 async function authUser(ctx: BackofficeScenarioContext, cookie: string) {
   const session = await ctx.runtime.objects.auth
     .singleton()
@@ -216,6 +227,7 @@ test("someone using Backoffice on their own chooses where their workspace is kep
           expect(await openOnboarding(ctx, ctx.vars.cookie, ONBOARDING)).toEqual({
             state: { status: "asking", prompt: { question: "usage" } },
             email: "ada@example.test",
+            name: "ada",
             askAnalytics: true,
             memberOf: [],
             workspaceSetUp: false,
@@ -244,15 +256,12 @@ test("someone using Backoffice on their own chooses where their workspace is kep
             jurisdiction: "eu",
           });
           const me = await authUser(ctx, ctx.vars.cookie);
+          // The app opens, where her assistant asks the rest of onboarding.
           expect(me.user).toMatchObject({
             personalScope: { kind: "user", userId: ctx.vars.userId, jurisdiction: "eu" },
-            onboardedAt: expect.any(Date),
+            onboardedAt: null,
           });
           expect(me.organizations).toEqual([]);
-          // Reported once, though the workflow's step may run again.
-          expect(ctx.telemetry.filter((signal) => signal.kind === "onboarding-finished")).toEqual([
-            expect.objectContaining({ userId: ctx.vars.userId }),
-          ]);
           // The CLI reads where the workspace is kept from the account it signs in to.
           const response = await meLoader(
             routeRequest(ctx, ctx.vars.cookie, "/api/backoffice/me", {}) as never,
@@ -265,6 +274,19 @@ test("someone using Backoffice on their own chooses where their workspace is kep
               location: "/backoffice",
             },
           );
+        }),
+        then.assert("skipping what her assistant asks finishes onboarding", async (ctx) => {
+          // The app reissues her token, which predates her workspace, as it opens.
+          ({ cookie: ctx.vars.cookie } = await openDashboard(ctx, ctx.vars.cookie, {
+            scopeKind: "user",
+            scopeId: ctx.vars.userId,
+          }));
+          await skipAssistantGuide(ctx, ctx.vars.cookie);
+          expect((await authUser(ctx, ctx.vars.cookie)).user.onboardedAt).toEqual(expect.any(Date));
+          // Reported once, though the workflow's step may run again.
+          expect(ctx.telemetry.filter((signal) => signal.kind === "onboarding-finished")).toEqual([
+            expect.objectContaining({ userId: ctx.vars.userId }),
+          ]);
         }),
         then.assert("she withdraws analytics consent in her settings", async (ctx) => {
           const withdrawn = await privacyAction(
@@ -320,9 +342,10 @@ test("someone using Backoffice on their own chooses where their workspace is kep
               name: "Turing Labs",
             });
             const me = await authUser(ctx, cookie);
+            // Their assistant asks the rest of onboarding in the app.
             expect(me.user).toMatchObject({
               personalScope: { kind: "user", jurisdiction: "us" },
-              onboardedAt: expect.any(Date),
+              onboardedAt: null,
             });
             expect(
               me.organizations.map(({ organization, roles }) => ({
@@ -573,6 +596,7 @@ test("someone invited to an organization learns who acts in their workspace, the
           expect(await openOnboarding(ctx, cookie, ONBOARDING)).toEqual({
             state: { status: "asking", prompt: { question: "administration" } },
             email: "bea@acme.test",
+            name: "bea",
             askAnalytics: true,
             memberOf: ["Acme"],
             workspaceSetUp: false,
@@ -598,9 +622,10 @@ test("someone invited to an organization learns who acts in their workspace, the
             location: "/backoffice/dashboard/org/acme",
           });
           const me = await authUser(ctx, cookie);
+          // Her assistant asks the rest of onboarding in the app.
           expect(me.user).toMatchObject({
             personalScope: { kind: "user", jurisdiction: null },
-            onboardedAt: expect.any(Date),
+            onboardedAt: null,
           });
           expect(me.organizations.map(({ organization }) => organization.slug)).toEqual(["acme"]);
         }),
@@ -746,7 +771,8 @@ test("someone an agency added sees who acts in their workspace, and leaves", asy
             }),
           ).toBeNull();
           const me = await authUser(ctx, ctx.vars.cookie);
-          expect(me.user.onboardedAt).toEqual(expect.any(Date));
+          // Her assistant asks the rest of onboarding in the app.
+          expect(me.user.onboardedAt).toBeNull();
           expect(me.organizations).toEqual([]);
         }),
       ],
