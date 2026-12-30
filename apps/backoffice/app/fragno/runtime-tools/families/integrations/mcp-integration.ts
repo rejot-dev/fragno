@@ -7,6 +7,7 @@ import {
   mcpToolCallResultSchema,
   tokenAuthInputSchema,
   type McpAuthStatus,
+  type McpServerInfo,
   type McpTool,
 } from "@fragno-dev/mcp-fragment/types";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
@@ -47,7 +48,10 @@ import {
   describeSchemaViolations,
 } from "./integration-action-json-schema";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
+import {
+  connectionStateOfInspection,
+  type IntegrationConnectionProfile,
+} from "./integration-events";
 import {
   authMethodOfFragmentAuthMode,
   type IntegrationActionImplementation,
@@ -66,6 +70,7 @@ const mcpSetupServerInputSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...mcpServerShape, ...clientCredentialsAuth.shape }),
   z.strictObject({ ...mcpServerShape, ...oauthAuth.shape }),
 ]);
+type McpServerIcon = NonNullable<McpServerInfo["icons"]>[number];
 type McpSetupServerInput = z.output<typeof mcpSetupServerInputSchema>;
 const mcpSetupSecretFields = ["token", "clientSecret"] as const satisfies readonly (
   | keyof z.input<typeof bearerAuth>
@@ -496,6 +501,92 @@ function createMcpAccess(runtime: McpRuntime, context: IntegrationContext) {
 }
 type McpAccess = ReturnType<typeof createMcpAccess>;
 
+/** Icons are drawn at 24 CSS pixels, which high-density screens draw with twice as many. */
+const ICON_PIXELS = 48;
+
+/**
+ * How much of what a server says about itself is kept. It can say anything, at any length, and
+ * browsers download what is kept with every connection event.
+ */
+const PROFILE_LIMITS = { title: 100, description: 500, url: 2048, icons: 32, sizes: 16 };
+
+/** How far an icon is from the size it is drawn at; one too small is worse than any too large. */
+function iconSizeMismatch({ sizes }: McpServerIcon): number {
+  // The spec has clients assume an icon without sizes fits any.
+  const widths = sizes?.length ? sizes.slice(0, PROFILE_LIMITS.sizes) : ["any"];
+  return Math.min(
+    ...widths.map((size) => {
+      const width = size === "any" ? ICON_PIXELS : Number.parseInt(size, 10) || 0;
+      return width >= ICON_PIXELS ? width - ICON_PIXELS : Number.MAX_SAFE_INTEGER - width;
+    }),
+  );
+}
+
+/** The address when it is an `https:` one of reasonable length, or null. */
+function httpsUrl(value: string | undefined): URL | null {
+  if (value === undefined || value.length > PROFILE_LIMITS.url || !URL.canParse(value)) {
+    return null;
+  }
+  const url = new URL(value);
+  return url.protocol === "https:" && url.username === "" && url.password === "" ? url : null;
+}
+
+/**
+ * Whether an icon is on the server's host, or one above or below it, so pages do not send viewers'
+ * requests to someone the server merely names. The spec asks for the same origin, but servers at
+ * `mcp.` commonly keep their icon on their main host. It is no defense against the server itself,
+ * which can redirect from its own host.
+ */
+function isOnServersHost(icon: URL, endpoint: URL): boolean {
+  return (
+    icon.hostname === endpoint.hostname ||
+    endpoint.hostname.endsWith(`.${icon.hostname}`) ||
+    icon.hostname.endsWith(`.${endpoint.hostname}`)
+  );
+}
+
+/** The icon a server publishes for itself that fits each theme, or null for none that may load. */
+function publishedIcon(
+  icons: McpServerIcon[],
+  endpoint: URL,
+): IntegrationConnectionProfile["icon"] {
+  const usable = icons.slice(0, PROFILE_LIMITS.icons).flatMap((icon) => {
+    const url = httpsUrl(icon.src);
+    // The address as parsed: a page would resolve one like `https:icon.svg` against its own.
+    return url !== null && isOnServersHost(url, endpoint) ? [{ ...icon, src: url.href }] : [];
+  });
+  function forTheme(theme: "light" | "dark") {
+    const themeMismatch = (icon: McpServerIcon) =>
+      icon.theme === theme ? 0 : icon.theme === undefined ? 1 : 2;
+    return [...usable].sort(
+      (left, right) =>
+        themeMismatch(left) - themeMismatch(right) ||
+        iconSizeMismatch(left) - iconSizeMismatch(right),
+    )[0];
+  }
+  return usable.length === 0
+    ? null
+    : { lightUrl: forTheme("light").src, darkUrl: forTheme("dark").src };
+}
+
+/** How an MCP server presents itself, of what it says about itself and pages may show. */
+export function mcpConnectionProfile(
+  endpointUrl: string,
+  info: McpServerInfo | null,
+): IntegrationConnectionProfile {
+  return {
+    title: info?.title?.slice(0, PROFILE_LIMITS.title) || null,
+    description: info?.description?.slice(0, PROFILE_LIMITS.description) || null,
+    websiteUrl: httpsUrl(info?.websiteUrl)?.href ?? null,
+    icon: publishedIcon(info?.icons ?? [], new URL(endpointUrl)),
+  };
+}
+
+/** The title people read, from either place the spec lets a server put it; the name is for calls. */
+function mcpToolTitle(tool: McpTool): string | null {
+  return tool.title || tool.annotations?.title || null;
+}
+
 /** The hints a server gives on a tool. Under MCP a tool that writes is one not marked read-only. */
 function mcpToolHints({ annotations }: McpTool): ActionHints {
   const { readOnlyHint, destructiveHint, idempotentHint, openWorldHint } = annotations ?? {};
@@ -857,7 +948,19 @@ export function createMcpIntegration({
         async details() {
           return {
             kind: "mcp",
-            server: resolved && { endpointUrl: resolved.endpointUrl, tools: cachedTools },
+            server: resolved && {
+              endpointUrl: resolved.endpointUrl,
+              tools:
+                cachedTools?.map((tool) => ({
+                  name: tool.name,
+                  title: mcpToolTitle(tool),
+                  description: tool.description ?? "",
+                })) ?? null,
+              profile: mcpConnectionProfile(
+                resolved.endpointUrl,
+                resolved.cache?.serverInfo ?? null,
+              ),
+            },
             authStatus: await access.authStatus(localId),
           };
         },
@@ -872,6 +975,9 @@ export function createMcpIntegration({
           );
         },
         instructions: resolved?.cache?.instructions ?? null,
+        profile: resolved?.cache
+          ? mcpConnectionProfile(resolved.endpointUrl, resolved.cache.serverInfo ?? null)
+          : null,
         execute: executeListedAction,
         async actions() {
           return (cachedTools ?? []).map((tool): IntegrationActionImplementation => {
@@ -879,7 +985,7 @@ export function createMcpIntegration({
             return {
               definition: {
                 id: tool.name,
-                label: tool.title ?? tool.name,
+                label: mcpToolTitle(tool) ?? tool.name,
                 hints: mcpToolHints(tool),
                 description: tool.description ?? "",
                 validation:

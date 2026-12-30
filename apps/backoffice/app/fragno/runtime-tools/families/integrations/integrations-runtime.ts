@@ -11,7 +11,9 @@ import { createConnectorIntegration } from "./connector-integration";
 import { createEmailIntegration } from "./email-integration";
 import { createGitHubIntegration } from "./github-integration";
 import {
+  recordIntegrationConnectionProfile,
   recordIntegrationConnectionState,
+  type IntegrationConnectionProfile,
   type IntegrationConnectionState,
   INTEGRATION_BACKFILL_EVENT_PREFIX,
 } from "./integration-events";
@@ -85,6 +87,12 @@ export function createIntegrationsRuntime({
         service: string;
         state: IntegrationConnectionState | "disconnected";
       }[] = [];
+      const recordedProfiles = new Map(
+        (await automations.listIntegrationConnections()).map(({ connectionId, profile }) => [
+          connectionId,
+          profile,
+        ]),
+      );
       let cursor: string | null = null;
       do {
         const page = await registry.list(context, cursor);
@@ -98,7 +106,8 @@ export function createIntegrationsRuntime({
           );
         }
         for (const { connectionId, integrationId, name, authMethod } of page.connections) {
-          const state = await (await registry.resolve(context, connectionId)).state();
+          const connection = await registry.resolve(context, connectionId);
+          const state = await connection.state();
           await recordIntegrationConnectionState(
             automations,
             {
@@ -115,6 +124,23 @@ export function createIntegrationsRuntime({
             },
             { propagationContext: null },
           );
+          const recorded = recordedProfiles.get(connectionId) ?? null;
+          if (connection.profile && !isSameProfile(connection.profile, recorded)) {
+            await recordIntegrationConnectionProfile(
+              automations,
+              {
+                // Keyed by the profile it replaces, so a rerun records nothing new.
+                id: `${INTEGRATION_BACKFILL_EVENT_PREFIX}${connectionId}:${recorded?.eventId ?? "first"}`,
+                scope: execution.scope,
+                service: integrationId,
+                connectionId,
+                profile: connection.profile,
+                occurredAt: new Date(nowEpochMs()),
+                sequence: null,
+              },
+              { propagationContext: null },
+            );
+          }
           connections.push({ connectionId, service: integrationId, state });
         }
         cursor = page.cursor;
@@ -183,4 +209,18 @@ export function createIntegrationsRuntime({
       return { ...connection.identity, ...(await connection.verify()) };
     },
   };
+}
+
+function isSameProfile(
+  left: IntegrationConnectionProfile,
+  right: IntegrationConnectionProfile | null,
+): boolean {
+  return (
+    right !== null &&
+    left.title === right.title &&
+    left.description === right.description &&
+    left.websiteUrl === right.websiteUrl &&
+    left.icon?.lightUrl === right.icon?.lightUrl &&
+    left.icon?.darkUrl === right.icon?.darkUrl
+  );
 }

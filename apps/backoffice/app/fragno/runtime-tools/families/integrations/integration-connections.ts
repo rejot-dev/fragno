@@ -1,9 +1,12 @@
 import { compareEventOrder } from "@/fragno/automation/event-order";
 
 import {
+  CONNECTION_DESCRIBED,
   connectionEventStates,
   readIntegrationConnectionEvent,
+  type IntegrationConnectionDescribedPayload,
   type IntegrationConnectionLabel,
+  type IntegrationConnectionProfile,
   type IntegrationConnectionState,
   type IntegrationConnectionStatePayload,
 } from "./integration-events";
@@ -65,30 +68,56 @@ export function readIntegrationConnectionStateChange(
     : null;
 }
 
+/** The types of the events a connection's record is read from. */
+export const connectionRecordEventTypes = [
+  ...Object.keys(connectionEventStates),
+  CONNECTION_DESCRIBED,
+];
+
 /** A connection event's state, as `event_state` keeps it. */
 export type IntegrationConnectionEventState = {
-  eventType: keyof typeof connectionEventStates;
   eventId: string;
-  payload: IntegrationConnectionStatePayload;
   occurredAt: Date;
   sequence: string | null;
   storedAt: Date;
-};
+} & (
+  | {
+      eventType: keyof typeof connectionEventStates;
+      payload: IntegrationConnectionStatePayload;
+    }
+  | { eventType: typeof CONNECTION_DESCRIBED; payload: IntegrationConnectionDescribedPayload }
+);
 
 /**
  * Every connection, disconnected ones too, by service and then connection ID, from the states of
  * its events. Each event type keeps a state of its own, so a connection's state is the latest of
  * them, and its label the latest labeled one's: disconnections carry none. The `connections` page
- * relation states this again in SQL; keep the two alike.
+ * relation states this again in SQL; keep the two alike. Its profile, which the relation leaves out,
+ * is the latest since it was last disconnected, as another service can take its address.
  */
 export function integrationConnectionsOfStates(
   states: readonly IntegrationConnectionEventState[],
 ): IntegrationConnectionRecord[] {
   const connections = new Map<string, IntegrationConnectionFold>();
+  const profiles = new Map<string, NonNullable<IntegrationConnectionRecord["profile"]>>();
   const inOrder = [...states].sort(compareEventOrder);
   for (const state of inOrder) {
+    if (state.eventType === CONNECTION_DESCRIBED) {
+      const { connectionId, title, description, websiteUrl, icon } = state.payload;
+      profiles.set(connectionId, {
+        title,
+        description,
+        websiteUrl,
+        icon,
+        eventId: state.eventId,
+      });
+      continue;
+    }
     const change = connectionChangeOfState(state);
     if (change) {
+      if (change.state === "disconnected") {
+        profiles.delete(change.connectionId);
+      }
       connections.set(
         change.connectionId,
         applyIntegrationConnectionChange(connections.get(change.connectionId) ?? null, change),
@@ -96,7 +125,10 @@ export function integrationConnectionsOfStates(
     }
   }
   return [...connections.values()]
-    .map(integrationConnectionRecord)
+    .map((fold) => ({
+      ...integrationConnectionRecord(fold),
+      profile: profiles.get(fold.latest.connectionId) ?? null,
+    }))
     .sort(
       (left, right) =>
         compareText(left.service, right.service) ||
@@ -113,7 +145,10 @@ function connectionChangeOfState({
   eventId,
   payload,
   occurredAt,
-}: IntegrationConnectionEventState): IntegrationConnectionStateChange | null {
+}: Exclude<
+  IntegrationConnectionEventState,
+  { eventType: typeof CONNECTION_DESCRIBED }
+>): IntegrationConnectionStateChange | null {
   const kind = integrationConnectionKind(payload.connectionId);
   return kind
     ? {
@@ -146,6 +181,8 @@ export type IntegrationConnectionRecord = {
   displayName: string;
   /** What kind of connection it is, such as "MCP" or "Native · telegram". */
   kindLabel: string;
+  /** How its service presents itself, and the event that said so; null when it never said. */
+  profile: (IntegrationConnectionProfile & { eventId: string }) | null;
 };
 
 /**
@@ -172,7 +209,7 @@ function applyIntegrationConnectionChange(
 function integrationConnectionRecord({
   latest,
   label,
-}: IntegrationConnectionFold): IntegrationConnectionRecord {
+}: IntegrationConnectionFold): Omit<IntegrationConnectionRecord, "profile"> {
   const name = label?.name ?? null;
   return {
     connectionId: latest.connectionId,
@@ -224,6 +261,18 @@ function integrationConnectionName(
   }
   const [namespace, localId] = splitConnectionId(connection.connectionId);
   return namespace === "backoffice" ? connection.service : localId;
+}
+
+/**
+ * What pages call a connection whose service has a title. An unnamed one is recorded under its
+ * address's local ID, so only that gives way to the title: a name someone chose stays.
+ */
+export function presentedConnectionName(
+  { connectionId, name }: { connectionId: string; name: string },
+  title: string | null,
+): string {
+  const [, localId] = splitConnectionId(connectionId);
+  return title !== null && name === localId ? title : name;
 }
 
 function splitConnectionId(connectionId: string) {

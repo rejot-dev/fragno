@@ -54,9 +54,11 @@ import { piAgentActor } from "@/fragno/pi/agent/pi-agent-actor";
 import { piAgentNotificationEvent } from "@/fragno/pi/agent/pi-agent-contract";
 import { createPiManagerRuntime } from "@/fragno/pi/manager/pi-manager-runtime";
 import {
+  CONNECTION_PROFILE_RESERVED,
   INTEGRATION_BACKFILL_EVENT_PREFIX,
   INTEGRATIONS_EVENT_SOURCE,
   isIntegrationConnectionEvent,
+  isIntegrationConnectionProfileEvent,
   WORKERS_AI_CONNECTION_ID,
 } from "@/fragno/runtime-tools/families/integrations/integration-events";
 
@@ -1104,6 +1106,10 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
               );
             }
             const { causation } = event;
+            // `events.fire` refuses them too; what a source records has no cause in Automations.
+            if (isIntegrationConnectionProfileEvent(event) && causation.kind !== "origin") {
+              throw new AutomationEventDefinitionValidationError(CONNECTION_PROFILE_RESERVED);
+            }
             if (
               causation.kind === "forward" &&
               forwardNeedsAccept(causation.from.scope, config.ownerScope) &&

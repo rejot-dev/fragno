@@ -75,6 +75,25 @@ export type IntegrationConnectionStatePayload = {
   service: string;
 } & ({} | IntegrationConnectionLabel);
 
+// Pages load a profile's icon and link to its website, so it holds none but secure addresses.
+const integrationConnectionProfileShape = {
+  title: z.string().nullable().describe("What the service calls itself."),
+  description: z.string().nullable(),
+  websiteUrl: z.url({ protocol: /^https$/ }).nullable(),
+  icon: z
+    .strictObject({
+      lightUrl: z.url({ protocol: /^https$/ }),
+      darkUrl: z.url({ protocol: /^https$/ }),
+    })
+    .nullable()
+    .describe("The service's own icon for each theme; the URLs match when it has one for both."),
+};
+
+/** How a connection's service presents itself, in its own words; null where it says nothing. */
+export type IntegrationConnectionProfile = z.output<
+  z.ZodObject<typeof integrationConnectionProfileShape>
+>;
+
 const integrationConnectionSubjectSchema = z.object({
   scope: z.looseObject({ kind: z.string().min(1) }),
   orgId: z.string().min(1).optional(),
@@ -90,6 +109,27 @@ export const connectionEventStates = {
   "connection.unavailable": "unavailable",
   "connection.disconnected": "disconnected",
 } as const satisfies Record<string, IntegrationConnectionState | "disconnected">;
+
+/** Reports how a connection's service presents itself, and nothing about the connection's state. */
+export const CONNECTION_DESCRIBED = "connection.described";
+
+/** What the state of a `connection.described` event holds. */
+export type IntegrationConnectionDescribedPayload = {
+  connectionId: string;
+  service: string;
+} & IntegrationConnectionProfile;
+
+/**
+ * Whether an event describes a connection. Pages load a profile's icon, and only the connection's
+ * source can check it against the service's address. So unlike a connection's state, nobody may fire
+ * one, and no route may forward or reclassify an event into one.
+ */
+export function isIntegrationConnectionProfileEvent(type: { source: string; eventType: string }) {
+  return type.source === INTEGRATIONS_EVENT_SOURCE && type.eventType === CONNECTION_DESCRIBED;
+}
+
+export const CONNECTION_PROFILE_RESERVED =
+  "integrations connection.described events are reserved: only a connection's source records how its service presents itself.";
 
 /** Whether events of this type report a connection's state. */
 export function isIntegrationConnectionEvent(type: { source: string; eventType: string }) {
@@ -179,47 +219,114 @@ export const integrationConnectionEvents = [
 ] as const;
 
 /**
+ * Separate from the state events, so learning a service's icon never runs what is routed on a
+ * connection becoming ready.
+ */
+export const integrationConnectionDescribedEvent = {
+  source: INTEGRATIONS_EVENT_SOURCE,
+  eventType: CONNECTION_DESCRIBED,
+  label: "Integration connection described",
+  description:
+    "The connection's service said how it presents itself: its title, description, website, and icon, in its own words. MCP servers do, when Leyway first reaches them and when any of it changes. It says nothing about whether the connection works.",
+  payloadSchema: z.strictObject({
+    ...integrationConnectionPayloadShape,
+    ...integrationConnectionProfileShape,
+  }),
+  subjectSchema: integrationConnectionSubjectSchema,
+  example: {
+    connectionId: "mcp#docs",
+    service: "mcp",
+    title: "Acme Docs",
+    description: "Search Acme's documentation.",
+    websiteUrl: "https://docs.acme.example",
+    icon: {
+      lightUrl: "https://docs.acme.example/icon.svg",
+      darkUrl: "https://docs.acme.example/icon-dark.svg",
+    },
+  },
+  keyPath: INTEGRATION_CONNECTION_KEY_PATH,
+} as const;
+
+/**
  * Records a state change reported by the source that owns the connection. Sources call this from
  * their own durable hooks, because native pages, OAuth callbacks, and provider webhooks change
  * connections without passing through integrations.*.
  */
 export async function recordIntegrationConnectionState(
   automations: Pick<AutomationsCommands, "ingestEvent">,
-  change: {
-    /** Unique per source change, such as the durable hook ID, so redelivery records one event. */
-    id: string;
-    scope: BackofficeContextScope;
-    service: string;
-    connectionId: string;
-    occurredAt: Date;
-    /** The durable hook's `order`, when a hook records the change; see `AutomationEvent.sequence`. */
-    sequence: string | null;
-  } & (
-    | { state: IntegrationConnectionState; label: IntegrationConnectionLabel }
-    | { state: "disconnected" }
-  ),
+  change: ConnectionReport &
+    (
+      | { state: IntegrationConnectionState; label: IntegrationConnectionLabel }
+      | { state: "disconnected" }
+    ),
+  context: BackofficeRpcContext,
+) {
+  await ingestConnectionEvent(
+    automations,
+    `connection.${change.state}`,
+    change,
+    {
+      connectionId: change.connectionId,
+      service: change.service,
+      ...(change.state === "disconnected" ? {} : change.label),
+    } satisfies IntegrationConnectionStatePayload,
+    context,
+  );
+}
+
+type ConnectionReport = {
+  /** Unique per source change, such as the durable hook ID, so redelivery records one event. */
+  id: string;
+  scope: BackofficeContextScope;
+  service: string;
+  connectionId: string;
+  occurredAt: Date;
+  /** The durable hook's `order`, when a hook records the change; see `AutomationEvent.sequence`. */
+  sequence: string | null;
+};
+
+/** Records how the connection's service presents itself, as its source learned it. */
+export async function recordIntegrationConnectionProfile(
+  automations: Pick<AutomationsCommands, "ingestEvent">,
+  report: ConnectionReport & { profile: IntegrationConnectionProfile },
+  context: BackofficeRpcContext,
+) {
+  await ingestConnectionEvent(
+    automations,
+    CONNECTION_DESCRIBED,
+    report,
+    {
+      connectionId: report.connectionId,
+      service: report.service,
+      ...report.profile,
+    } satisfies IntegrationConnectionDescribedPayload,
+    context,
+  );
+}
+
+async function ingestConnectionEvent(
+  automations: Pick<AutomationsCommands, "ingestEvent">,
+  eventType: string,
+  report: ConnectionReport,
+  payload: Record<string, unknown>,
   context: BackofficeRpcContext,
 ) {
   await automations.ingestEvent(
     {
-      id: `${change.id}:connection.${change.state}`,
+      id: `${report.id}:${eventType}`,
       scopeRestriction: null,
-      scope: change.scope,
+      scope: report.scope,
       source: INTEGRATIONS_EVENT_SOURCE,
-      eventType: `connection.${change.state}`,
-      occurredAt: change.occurredAt.toISOString(),
-      sequence: change.sequence,
-      payload: {
-        connectionId: change.connectionId,
-        service: change.service,
-        ...(change.state === "disconnected" ? {} : change.label),
-      } satisfies IntegrationConnectionStatePayload,
+      eventType,
+      occurredAt: report.occurredAt.toISOString(),
+      sequence: report.sequence,
+      payload,
       allocation: UNALLOCATED,
       actors: { initiator: AUTOMATION_SYSTEM_INITIATOR, principal: null, delegation: [] },
       subject: {
-        scope: change.scope,
-        service: change.service,
-        connectionId: change.connectionId,
+        scope: report.scope,
+        service: report.service,
+        connectionId: report.connectionId,
       },
       causation: { kind: "origin" },
     },

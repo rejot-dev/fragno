@@ -237,6 +237,7 @@ export function createWorkersAiIntegration({
           return null;
         },
         instructions: null,
+        profile: null,
         execute: executeListedAction,
         async actions() {
           const unavailable = unavailableReason(context);

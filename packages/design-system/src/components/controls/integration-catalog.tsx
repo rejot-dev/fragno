@@ -10,8 +10,6 @@ import {
 import { Link } from "react-router";
 
 import { cn } from "../../cn";
-import { CornerMark } from "../feedback/corner-mark";
-import { Icon, type IconName } from "../icon";
 import {
   CATALOG_CARD_FOCUS,
   CATALOG_CARD_RESTING,
@@ -20,11 +18,7 @@ import {
   CardCatalogList,
 } from "../layout/card-catalog";
 import { Input } from "./input";
-
-/** A logo the integration publishes, or a symbol for an integration that has none. */
-export type IntegrationCatalogIcon =
-  | { kind: "image"; url: string }
-  | { kind: "symbol"; name: IconName };
+import { IntegrationIcon, type IntegrationCatalogIcon } from "./integration-icon";
 
 export type IntegrationCatalogItem = {
   id: string;
@@ -105,24 +99,6 @@ function groupByPrimaryCategory(
     groups.set(category.id, group);
   }
   return [...groups.values()].sort((a, b) => compareCategories(a, b, leadingCategoryIds));
-}
-
-/** An integration's icon; one that needs attention has a warning border and triangle. */
-function IntegrationIcon({ icon, marked }: { icon: IntegrationCatalogIcon; marked: boolean }) {
-  return (
-    <span
-      className={`relative flex size-10 shrink-0 items-center justify-center rounded-[4px] border bg-[var(--bo-selected-bg)] ${
-        marked ? "border-amber-500" : "border-[color:var(--bo-selected-border)]"
-      }`}
-    >
-      {icon.kind === "image" ? (
-        <img src={icon.url} alt="" loading="lazy" className="size-6 object-contain" />
-      ) : (
-        <Icon name={icon.name} className="size-5 text-[var(--bo-muted)]" />
-      )}
-      {marked ? <CornerMark /> : null}
-    </span>
-  );
 }
 
 function IntegrationSummary({ item }: { item: IntegrationCatalogItem }) {

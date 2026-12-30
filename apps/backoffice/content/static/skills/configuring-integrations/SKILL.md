@@ -265,6 +265,8 @@ Every source reports connection state as automation events with `source: "integr
 - `connection.unavailable`: the connection exists but cannot be used, for example while consent is
   pending, after credentials were cleared, or while a GitHub installation is suspended.
 - `connection.disconnected`: the connection was removed.
+- `connection.described`: the service said how it presents itself, such as its title and icon. MCP
+  servers do; it says nothing about the connection's state.
 
 They fire for changes made anywhere, including native pages, OAuth callbacks, and provider webhooks,
 and can repeat. Each payload names the `connectionId` and `service`, and a ready or unavailable one

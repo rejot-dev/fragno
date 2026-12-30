@@ -34,6 +34,10 @@ import { rethrowAutomationEventDefinitionFailure } from "../../automation/event-
 import { packageOfEventSource } from "../../automation/package-event-source";
 import { createAutomationsRouteCaller } from "../../automation/route-callers";
 import type { EventRuntime } from "./event";
+import {
+  CONNECTION_PROFILE_RESERVED,
+  isIntegrationConnectionProfileEvent,
+} from "./integrations/integration-events";
 
 export type { EventRuntime };
 
@@ -313,6 +317,9 @@ export function createEventRuntime(options: CreateEventRuntimeOptions): EventRun
       const nextSource = emittedEventSource ?? source ?? parentEvent?.source;
       if (!nextSource) {
         throw new Error("events.fire source is required without a parent automation event.");
+      }
+      if (isIntegrationConnectionProfileEvent({ source: nextSource, eventType })) {
+        throw new BackofficeForbiddenError(CONNECTION_PROFILE_RESERVED);
       }
       const packageListingId = packageOfEventSource(nextSource);
       if (packageListingId !== null) {

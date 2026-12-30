@@ -645,6 +645,7 @@ export function createGitHubIntegration({
         // Repository access changes in the GitHub App installation, not through a replacement.
         settings: async () => null,
         instructions: null,
+        profile: null,
         execute: executeListedAction,
         async actions() {
           return [

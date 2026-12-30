@@ -317,6 +317,7 @@ export function createAppIntegration({
         // The installation, not a stored configuration, is what changes this connection.
         settings: async () => null,
         instructions: null,
+        profile: null,
         execute: executeListedAction,
         async actions() {
           const actions = callableActions(connection, scope);

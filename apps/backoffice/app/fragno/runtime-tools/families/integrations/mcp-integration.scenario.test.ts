@@ -285,7 +285,7 @@ function createDelegatedExecution(
 }
 
 /** Every connection event recorded for one address, sorted so repeated states can be counted. */
-async function connectionEventTypes(
+async function connectionStateEventTypes(
   ctx: BackofficeScenarioContext,
   scope: BackofficeContextScope,
   connectionId: string,
@@ -297,7 +297,10 @@ async function connectionEventTypes(
   return automationEventListResultSchema
     .parse(await response.json())
     .events.filter(
-      (event) => event.source === "integrations" && event.subject?.connectionId === connectionId,
+      (event) =>
+        event.source === "integrations" &&
+        event.eventType !== "connection.described" &&
+        event.subject?.connectionId === connectionId,
     )
     .map((event) => event.eventType)
     .sort();
@@ -934,7 +937,7 @@ test("an access token without a refresh token reports unavailable when it expire
       }),
       runner.drain(),
       then.assert("setup reports the pending consent, then the token", async (ctx) => {
-        expect(await connectionEventTypes(ctx, scope, connectionId)).toEqual([
+        expect(await connectionStateEventTypes(ctx, scope, connectionId)).toEqual([
           "connection.ready",
           "connection.unavailable",
         ]);
@@ -954,7 +957,7 @@ test("an access token without a refresh token reports unavailable when it expire
       when.time.advance("40 minutes"),
       runner.drain(),
       then.assert("the replaced token's expiry reports nothing", async (ctx) => {
-        expect(await connectionEventTypes(ctx, scope, connectionId)).toEqual([
+        expect(await connectionStateEventTypes(ctx, scope, connectionId)).toEqual([
           "connection.ready",
           "connection.ready",
           "connection.unavailable",
@@ -964,7 +967,7 @@ test("an access token without a refresh token reports unavailable when it expire
       when.time.advance("30 minutes"),
       runner.drain(),
       then.assert("the current token's expiry reports the connection unavailable", async (ctx) => {
-        expect(await connectionEventTypes(ctx, scope, connectionId)).toEqual([
+        expect(await connectionStateEventTypes(ctx, scope, connectionId)).toEqual([
           "connection.ready",
           "connection.ready",
           "connection.unavailable",

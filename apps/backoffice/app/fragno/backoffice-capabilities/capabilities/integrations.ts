@@ -1,5 +1,8 @@
 import type { BackofficeCapability } from "@/fragno/backoffice-capabilities/backoffice-capabilities";
-import { integrationConnectionEvents } from "@/fragno/runtime-tools/families/integrations/integration-events";
+import {
+  integrationConnectionDescribedEvent,
+  integrationConnectionEvents,
+} from "@/fragno/runtime-tools/families/integrations/integration-events";
 
 export const integrationsCapability: BackofficeCapability = {
   id: "integrations",
@@ -15,6 +18,6 @@ export const integrationsCapability: BackofficeCapability = {
     actionProviders: [],
     skillPaths: [],
     externalEntities: [],
-    automationEvents: integrationConnectionEvents,
+    automationEvents: [...integrationConnectionEvents, integrationConnectionDescribedEvent],
   },
 };

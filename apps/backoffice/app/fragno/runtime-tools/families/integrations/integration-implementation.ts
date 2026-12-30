@@ -1,5 +1,5 @@
 import type { ApiAuthStatus, ApiConnection, WebhookEndpoint } from "@fragno-dev/api-fragment/types";
-import type { McpAuthStatus, McpTool } from "@fragno-dev/mcp-fragment/types";
+import type { McpAuthStatus } from "@fragno-dev/mcp-fragment/types";
 import type {
   IntegrationAuthMethod,
   IntegrationAction,
@@ -21,7 +21,10 @@ import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 
 import type { IntegrationConnectionNamespace } from "./integration-connections";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import type { IntegrationConnectionState } from "./integration-events";
+import type {
+  IntegrationConnectionProfile,
+  IntegrationConnectionState,
+} from "./integration-events";
 
 /** Implementations receive established execution authority, never caller-selected ownership. */
 export type IntegrationContext = {
@@ -86,7 +89,11 @@ export type IntegrationConnectionDetails =
   | { kind: "webhook"; endpoint: WebhookEndpoint | null; publicUrl: string | null }
   | {
       kind: "mcp";
-      server: { endpointUrl: string; tools: McpTool[] | null } | null;
+      server: {
+        endpointUrl: string;
+        tools: { name: string; title: string | null; description: string }[] | null;
+        profile: IntegrationConnectionProfile;
+      } | null;
       authStatus: McpAuthStatus | null;
     }
   | {
@@ -124,6 +131,8 @@ export interface ResolvedIntegrationConnection {
    * must be told whose words they are.
    */
   readonly instructions: string | null;
+  /** How the service presents itself, or null for one that says nothing of itself. */
+  readonly profile: IntegrationConnectionProfile | null;
   actions(): Promise<readonly IntegrationActionImplementation[]>;
   /**
    * Runs one action, called on the connection. Most sources run it from `actions()` with

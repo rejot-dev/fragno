@@ -24,9 +24,15 @@ import {
   type DurableHookQueueOptions,
 } from "@/fragno/durable-hooks";
 import { createMcpServer, type McpConfig, type McpFragment } from "@/fragno/mcp";
-import { recordIntegrationConnectionState } from "@/fragno/runtime-tools/families/integrations/integration-events";
+import {
+  recordIntegrationConnectionProfile,
+  recordIntegrationConnectionState,
+} from "@/fragno/runtime-tools/families/integrations/integration-events";
 import { authMethodOfFragmentAuthMode } from "@/fragno/runtime-tools/families/integrations/integration-implementation";
-import { encodeMcpConnectionId } from "@/fragno/runtime-tools/families/integrations/mcp-integration";
+import {
+  encodeMcpConnectionId,
+  mcpConnectionProfile,
+} from "@/fragno/runtime-tools/families/integrations/mcp-integration";
 import {
   isScopedPublicOAuthRedirectUriAllowed,
   MCP_PUBLIC_PREFIX,
@@ -154,6 +160,24 @@ export class McpObject extends RpcTarget implements McpCommands {
             service: "mcp",
             connectionId: encodeMcpConnectionId(payload.serverId),
             state: "disconnected",
+            occurredAt: context.createdAt,
+            sequence: context.order,
+          },
+          { propagationContext: context.capturePropagationContext() },
+        );
+      },
+      onServerInfoChanged: async ({ serverId, server }, context) => {
+        if (server === null) {
+          return;
+        }
+        await recordIntegrationConnectionProfile(
+          this.#runtimeServices.objects.automations.for(ownerScope).commands,
+          {
+            id: context.hookId.toString(),
+            scope: ownerScope,
+            service: "mcp",
+            connectionId: encodeMcpConnectionId(serverId),
+            profile: mcpConnectionProfile(server.endpointUrl, server.info),
             occurredAt: context.createdAt,
             sequence: context.order,
           },

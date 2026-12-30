@@ -410,6 +410,7 @@ export function createTelegramIntegration({
           return configured ? { botUsername: config?.botUsername ?? null } : null;
         },
         instructions: null,
+        profile: null,
         execute: executeListedAction,
         async actions() {
           const telegram = createTelegramRuntime({

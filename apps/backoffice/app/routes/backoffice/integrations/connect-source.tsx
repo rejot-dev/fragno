@@ -17,6 +17,7 @@ import {
   integrationConnectionKind,
   type IntegrationConnectionKind,
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
+import type { IntegrationConnectionProfile } from "@/fragno/runtime-tools/families/integrations/integration-events";
 
 import type { action as connectAction } from "./connect";
 import { integrationConnectionPath } from "./connection-paths";
@@ -40,6 +41,8 @@ export type SourceConnection = {
   kind: IntegrationConnectionKind;
   /** Whether it works yet; one waiting on a sign-in or a key is saved, but not ready. */
   ready: boolean;
+  /** How its service presents itself, or null when it never said. */
+  profile: IntegrationConnectionProfile | null;
 };
 
 /** What people call each way a source is connected. */
