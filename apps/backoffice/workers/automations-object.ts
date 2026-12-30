@@ -262,6 +262,24 @@ type OnboardingReading =
   | { status: "asking"; prompt: OnboardingPrompt; round: number }
   | { status: "outdated" };
 
+/**
+ * The first workflow onboarding offers, from the integration the person asked to connect: onboarding
+ * offers it only once they named one.
+ */
+function firstWorkflowPrompt(
+  asked: readonly { payload: unknown; createdAt: Date }[],
+): OnboardingPrompt {
+  const last = asked.at(-1);
+  if (!last) {
+    throw new Error("Onboarding offers a first workflow without an integration to connect.");
+  }
+  const { integration } = ONBOARDING_QUESTIONS["connect-integration"].schema.parse(last.payload);
+  if (integration === null) {
+    throw new Error("Onboarding offers a first workflow after the person skipped connecting.");
+  }
+  return { question: "first-workflow", integration, askedAt: last.createdAt };
+}
+
 type MarketplaceWorkflowOperation = {
   label: "publication" | "ingestion";
   failedErrorName: "MarketplacePublicationFailed" | "MarketplaceIngestionFailed";
@@ -681,11 +699,27 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
           );
         // An answer is stored before the workflow takes it, and the instance keeps waiting until
         // then: the question is answered, so setup is under way.
-        if (
-          history.events.some(
-            ({ type, consumedByStepKey }) => type === waitEventType && consumedByStepKey === null,
-          )
-        ) {
+        const pending = history.events.find(
+          ({ type, consumedByStepKey }) => type === waitEventType && consumedByStepKey === null,
+        );
+        if (pending) {
+          // The assistant's questions are answered in the app, which shows what follows them as
+          // soon as the answer is sent, before the workflow takes it.
+          if (question === "connect-integration") {
+            const { integration } = ONBOARDING_QUESTIONS["connect-integration"].schema.parse(
+              pending.payload,
+            );
+            return integration === null
+              ? { status: "complete" }
+              : {
+                  status: "asking",
+                  prompt: { question: "first-workflow", integration, askedAt: pending.createdAt },
+                  round: 1,
+                };
+          }
+          if (question === "first-workflow") {
+            return { status: "complete" };
+          }
           return { status: "setting-up" };
         }
         const round = taken(waitEventType).length + 1;
@@ -698,7 +732,9 @@ export class AutomationsObject extends RpcTarget implements AutomationsCommands 
             ? { question, client: round }
             : question === "more-clients"
               ? { question, clients: clients() }
-              : { question };
+              : question === "first-workflow"
+                ? firstWorkflowPrompt(taken(ONBOARDING_QUESTIONS["connect-integration"].event))
+                : { question };
         return { status: "asking", prompt, round };
       }
       case "active":

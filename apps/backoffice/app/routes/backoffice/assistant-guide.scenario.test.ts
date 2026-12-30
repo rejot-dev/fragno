@@ -76,12 +76,36 @@ async function answerGuide(ctx: Ctx, form: Record<string, string>) {
   return result;
 }
 
-async function guideStage(ctx: Ctx) {
+/** Answers onboarding's questions as its page does, on their own and with no jurisdiction. */
+async function answerOnboardingQuestions(ctx: Ctx) {
+  const automations = ctx.runtime.objects.automations.singleton().commands;
+  await automations.startUserOnboarding({ userId: ctx.vars.userId });
+  await ctx.drain();
+  await automations.answerUserOnboarding({
+    userId: ctx.vars.userId,
+    answer: { question: "usage", answer: { usage: "personal" } },
+  });
+  await ctx.drain();
+  await automations.answerUserOnboarding({
+    userId: ctx.vars.userId,
+    answer: { question: "jurisdiction", answer: { jurisdiction: null } },
+  });
+  await ctx.drain();
+}
+
+/** What onboarding asks now, or null once it asks nothing, and whether it finished. */
+async function onboarding(ctx: Ctx) {
+  const state = await ctx.runtime.objects.automations
+    .singleton()
+    .commands.startUserOnboarding({ userId: ctx.vars.userId });
   const me = await ctx.runtime.objects.auth
     .singleton()
     .commands.getBackofficeMe({ userId: ctx.vars.userId, activeOrganizationId: null });
   assert(me);
-  return me.user.assistantGuide.stage;
+  return {
+    asks: state.status === "asking" ? state.prompt.question : null,
+    finished: me.user.onboardedAt !== null,
+  };
 }
 
 /** What the person asked their own assistant. */
@@ -117,7 +141,7 @@ async function userMessages(ctx: Ctx): Promise<string[]> {
 
 const env = { AUTH_EMAIL_VERIFICATION_ENABLED: "false", BACKOFFICE_APP_ORIGINS: ORIGIN };
 
-test("the assistant guides someone new from connecting a tool to their first workflow", async () => {
+test("the assistant finishes onboarding someone new, from an integration to their first workflow", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects,
@@ -127,50 +151,52 @@ test("the assistant guides someone new from connecting a tool to their first wor
       steps: ({ when, then }) => [
         when.auth.signUp({
           email: "ada@example.test",
-          onboarding: "guided",
+          onboarding: "pending",
           captureSessionCookieAs: "session",
         }),
-        then.assert("onboarding leaves Ada to her assistant's welcome", async (ctx) => {
-          ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session);
-          ctx.vars.cookie = await withBackofficeAccessToken(ctx, ctx.vars.session, null);
-          assert.equal(await guideStage(ctx), "welcome");
-        }),
-        then.assert("the tool she names goes to her real assistant to connect", async (ctx) => {
-          expect(await answerGuide(ctx, { intent: "connect", tool: " Gmail " })).toEqual({
-            error: null,
-          });
-          expect(await userMessages(ctx)).toEqual(["Help me connect Gmail."]);
-          assert.equal(await guideStage(ctx), "connecting");
-        }),
         then.assert(
-          "once connected, what her first workflow should do goes to it too, naming the connection",
+          "once Ada answers onboarding's questions, her assistant asks the rest",
           async (ctx) => {
-            expect(
-              await answerGuide(ctx, {
-                intent: "workflow",
-                description: "Save invoices that arrive and ask me to approve them",
-                connectionId: "connector#gmail",
-                connectionName: "Gmail",
-              }),
-            ).toEqual({ error: null });
-            const messages = await userMessages(ctx);
-            expect(messages).toHaveLength(2);
-            expect(messages[1]).toMatch(
-              /^I just connected Gmail \(connection connector#gmail\)\. Build my first workflow with it: Save invoices that arrive and ask me to approve them\n/u,
-            );
-            assert.equal(await guideStage(ctx), "finished");
+            ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session);
+            await answerOnboardingQuestions(ctx);
+            ctx.vars.cookie = await withBackofficeAccessToken(ctx, ctx.vars.session, null);
+            expect(await onboarding(ctx)).toEqual({ asks: "connect-integration", finished: false });
           },
         ),
-        then.assert("a finished guide stays finished", async (ctx) => {
-          await answerGuide(ctx, { intent: "skip" });
-          assert.equal(await guideStage(ctx), "finished");
+        then.assert(
+          "the integration she names goes to her real assistant to connect",
+          async (ctx) => {
+            expect(await answerGuide(ctx, { intent: "connect", integration: " Gmail " })).toEqual({
+              error: null,
+            });
+            expect(await userMessages(ctx)).toEqual(["Help me connect Gmail."]);
+            expect(await onboarding(ctx)).toEqual({ asks: "first-workflow", finished: false });
+          },
+        ),
+        then.assert("a page left on the welcome asks her assistant nothing more", async (ctx) => {
+          const stale = await answerGuide(ctx, { intent: "connect", integration: "Outlook" });
+          expect(stale).toMatchObject({ init: { status: 409 } });
+          expect(await userMessages(ctx)).toEqual(["Help me connect Gmail."]);
         }),
+        then.assert(
+          "once connected, her first workflow goes to it too, which finishes onboarding",
+          async (ctx) => {
+            expect(await answerGuide(ctx, { intent: "workflow", connection: "Gmail" })).toEqual({
+              error: null,
+            });
+            expect(await userMessages(ctx)).toEqual([
+              "Help me connect Gmail.",
+              "Help me create my first workflow with Gmail. Ask me what it should do first.",
+            ]);
+            expect(await onboarding(ctx)).toEqual({ asks: null, finished: true });
+          },
+        ),
       ],
     }),
   );
 });
 
-test("someone new skips the assistant's guide without asking it anything", async () => {
+test("someone new skips their assistant's welcome without asking it anything", async () => {
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects,
@@ -179,30 +205,25 @@ test("someone new skips the assistant's guide without asking it anything", async
       vars: (): Vars => ({ session: "", cookie: "", userId: "" }),
       steps: ({ when, then }) => [
         when.auth.signUp({
-          email: "pending@example.test",
+          email: "grace@example.test",
           onboarding: "pending",
           captureSessionCookieAs: "session",
         }),
-        then.assert("someone who signs up starts at the welcome, onboarding first", async (ctx) => {
+        then.assert("an answer the assistant did not ask for is refused", async (ctx) => {
           ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session);
-          assert.equal(await guideStage(ctx), "welcome");
-        }),
-        when.auth.signUp({
-          email: "grace@example.test",
-          onboarding: "guided",
-          captureSessionCookieAs: "session",
-        }),
-        then.assert("Grace skips, and her assistant was asked nothing", async (ctx) => {
-          ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session);
+          await answerOnboardingQuestions(ctx);
           ctx.vars.cookie = await withBackofficeAccessToken(ctx, ctx.vars.session, null);
-          expect(await answerGuide(ctx, { intent: "skip" })).toEqual({ error: null });
-          assert.equal(await guideStage(ctx), "finished");
-          expect(await userMessages(ctx)).toEqual([]);
-        }),
-        then.assert("an answer the guide did not ask for is refused", async (ctx) => {
-          const refused = await answerGuide(ctx, { intent: "connect", tool: "" });
+          const refused = await answerGuide(ctx, { intent: "connect", integration: "" });
           expect(refused).toMatchObject({ data: { error: "Answer the assistant's question." } });
         }),
+        then.assert(
+          "Grace skips, which finishes onboarding, and her assistant was asked nothing",
+          async (ctx) => {
+            expect(await answerGuide(ctx, { intent: "skip" })).toEqual({ error: null });
+            expect(await onboarding(ctx)).toEqual({ asks: null, finished: true });
+            expect(await userMessages(ctx)).toEqual([]);
+          },
+        ),
       ],
     }),
   );

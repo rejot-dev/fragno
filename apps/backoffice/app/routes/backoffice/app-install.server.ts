@@ -22,6 +22,7 @@ import type { AppInstallationOwner } from "@/fragno/app-installations/contracts"
 import { BackofficeAppDomainError, requireBackofficeAppOperationValue } from "@/fragno/apps/errors";
 import type { BackofficeMeData } from "@/fragno/auth/contracts";
 import { createAutomationsRouteCaller } from "@/fragno/automation/route-callers";
+import { readAppOnboarding } from "@/fragno/onboarding/app-onboarding.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
 
 import { buildBackofficeOnboardingPath } from "./onboarding-path";
@@ -128,7 +129,8 @@ export async function requireOnboardedAppUser(
   if (!me) {
     throw new Error("The signed-in user does not exist.");
   }
-  if (me.user.onboardedAt === null) {
+  // Someone the assistant still guides through onboarding has the app, so installs apps too.
+  if ((await readAppOnboarding(context, me)).status === "onboarding") {
     throw redirect(buildBackofficeOnboardingPath(`${url.pathname}${url.search}`), {
       headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" },
     });

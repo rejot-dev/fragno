@@ -28,6 +28,7 @@ import {
 import { scheduleBackofficeTokenRefresh } from "@/fragno/auth/browser-auth.client";
 import type { AdministeredMember, BackofficeMeData } from "@/fragno/auth/contracts";
 import type { AutomationProjectList } from "@/fragno/automation/project-list";
+import type { OnboardingGuideStep } from "@/fragno/onboarding/contracts";
 import { assistantRequest } from "@/routes/backoffice/agents/assistant-request";
 import { piAgentsPath } from "@/routes/backoffice/agents/path";
 import { isBackofficeSystemAdministrator } from "@/routes/backoffice/scope-labels";
@@ -68,6 +69,8 @@ type BackofficeShellProps = {
   me: BackofficeMeData | null;
   resolvedScope: BackofficeShellResolvedScope | null;
   administeredMember: AdministeredMember | null;
+  /** The question the person's assistant asks to finish their onboarding; null once it is done. */
+  onboardingGuide: OnboardingGuideStep | null;
   accessTokenExpiresAt: string | null;
   automationReplicaSource: CurrentBackofficeContext["automationReplicaSource"] | null;
   /** The project owner's projects, streamed in after the page; null without a project owner. */
@@ -274,6 +277,7 @@ function useKeyboardClosingMark(shellRef: RefObject<HTMLDivElement | null>) {
 function BackofficeShellFrame({
   children,
   me,
+  onboardingGuide,
   resolvedScope,
   administeredMember,
   accessTokenExpiresAt,
@@ -306,10 +310,11 @@ function BackofficeShellFrame({
             ),
             resolveScope: resolveScopeFor(me, personalScope),
             sitesDomain,
-            guide: { guide: me.user.assistantGuide, personName: me.user.name },
+            guide:
+              onboardingGuide === null ? null : { step: onboardingGuide, personName: me.user.name },
           }
         : null,
-    [me, personalScope, sitesDomain],
+    [me, personalScope, sitesDomain, onboardingGuide],
   );
   const drawerAgentPath = assistant?.agentPath ?? null;
   // The assistant the drawer's conversation already read its data for: it stays mounted while

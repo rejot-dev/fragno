@@ -48,6 +48,22 @@ export const ONBOARDING_QUESTIONS = {
     event: "onboarding.more-clients",
     schema: z.strictObject({ more: z.boolean() }),
   },
+  /**
+   * Asked by the person's assistant once the app opens: the integration it helps them connect, or
+   * null when they skip the rest of onboarding.
+   */
+  "connect-integration": {
+    event: "onboarding.connect-integration",
+    schema: z.strictObject({ integration: z.string().trim().min(1).max(200).nullable() }),
+  },
+  /**
+   * Asked by the assistant once an integration is connected: the connection it builds a first
+   * workflow with, or null when they skip it.
+   */
+  "first-workflow": {
+    event: "onboarding.first-workflow",
+    schema: z.strictObject({ connection: z.string().trim().min(1).max(200).nullable() }),
+  },
 } as const;
 
 export type OnboardingQuestion = keyof typeof ONBOARDING_QUESTIONS;
@@ -70,28 +86,43 @@ export type OnboardingAnswer = {
  */
 export type OnboardingPrompt =
   | {
-      question: "administration" | "usage" | "jurisdiction" | "organization-name" | "agency-name";
+      question:
+        | "administration"
+        | "usage"
+        | "jurisdiction"
+        | "organization-name"
+        | "agency-name"
+        | "connect-integration";
     }
+  | OnboardingFirstWorkflowPrompt
   | { question: "client-name"; client: number }
   | { question: "more-clients"; clients: string[] };
 
 /**
- * How far the assistant has guided a person since onboarding opened the app: it welcomes them and
- * offers to connect a tool, then, once they asked it to connect one, offers to build a workflow with
- * the connection; skipping or declining at any point finishes it, as building one does.
+ * The questions the person's assistant asks in the app rather than the onboarding page: onboarding
+ * opens the app before them, and finishes once they are answered.
  */
-export const ASSISTANT_GUIDE_STAGES = ["welcome", "connecting", "finished"] as const;
-
-export type AssistantGuideStage = (typeof ASSISTANT_GUIDE_STAGES)[number];
+export type OnboardingGuideQuestion = "connect-integration" | "first-workflow";
 
 /**
- * The guide as the person's account records it. While connecting, `since` is when they asked their
- * assistant to connect a tool: only a connection made after it is the one the guide waits for.
+ * The first workflow, offered once the integration the person asked to connect is: the one they
+ * named, and when they asked, which tell their connection from others.
  */
-export type AssistantGuide =
-  | { stage: "welcome" }
-  | { stage: "connecting"; since: Date }
-  | { stage: "finished" };
+type OnboardingFirstWorkflowPrompt = {
+  question: "first-workflow";
+  integration: string;
+  askedAt: Date;
+};
+
+/** What the assistant asks to finish onboarding. */
+export type OnboardingGuideStep =
+  | { question: "connect-integration" }
+  | OnboardingFirstWorkflowPrompt;
+
+/** Where onboarding leaves a person who reaches the app: still to answer the assistant, or done. */
+export type AppOnboarding =
+  | { status: "onboarding" }
+  | { status: "open"; guide: OnboardingGuideStep | null };
 
 /** Where a person's onboarding stands, as its workflow instance records it. */
 export type UserOnboardingState =

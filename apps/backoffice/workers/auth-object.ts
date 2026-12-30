@@ -164,7 +164,6 @@ import {
   type DurableHookQueueResponse,
   type DurableHookSummary,
 } from "@/fragno/durable-hooks";
-import type { AssistantGuide, AssistantGuideStage } from "@/fragno/onboarding/contracts";
 import { nextNumberedSlug } from "@/lib/numbered-slug";
 import { BACKOFFICE_LOGIN_PATH } from "@/routes/backoffice/auth-navigation";
 
@@ -273,9 +272,6 @@ export type AuthDatabase = BetterAuthDurableHooksDatabase & {
     jurisdictionFixedAt: StoredDate | null;
     analyticsConsent: AnalyticsConsent | null;
     analyticsConsentAt: StoredDate | null;
-    assistantGuide: AssistantGuideStage;
-    /** When the guide last moved on; null for the welcome, where it starts. */
-    assistantGuideAt: StoredDate | null;
   };
   session: {
     id: string;
@@ -407,23 +403,6 @@ const parseOrganizationMetadata = (
   }
 };
 
-/** The guide as the user's row records it, which only `advanceAssistantGuide` moves on. */
-const toAssistantGuide = (user: StoreUser): AssistantGuide => {
-  switch (user.assistantGuide) {
-    case "welcome":
-    case "finished":
-      return { stage: user.assistantGuide };
-    case "connecting":
-      if (user.assistantGuideAt === null) {
-        throw new Error(`User '${user.id}' is connecting without a time it started.`);
-      }
-      return { stage: "connecting", since: toDate(user.assistantGuideAt) };
-  }
-  throw new Error(`User '${user.id}' has an unsupported assistant guide.`, {
-    cause: user.assistantGuide satisfies never,
-  });
-};
-
 const toAuthUser = (user: StoreUser): AuthUser => ({
   id: user.id,
   name: user.name,
@@ -433,7 +412,6 @@ const toAuthUser = (user: StoreUser): AuthUser => ({
   banned: normalizeBoolean(user.banned),
   onboardedAt: user.onboardedAt === null ? null : toDate(user.onboardedAt),
   analyticsConsent: user.analyticsConsent,
-  assistantGuide: toAssistantGuide(user),
   personalScope: backofficePersonalScope(user),
   createdAt: toDate(user.createdAt),
   updatedAt: toDate(user.updatedAt),
@@ -2308,32 +2286,6 @@ export class AuthObject implements AuthCommands {
     });
   }
 
-  /** Records how far the assistant has guided the user; finished stays finished. */
-  async advanceAssistantGuide(input: {
-    userId: string;
-    stage: Exclude<AssistantGuideStage, "welcome">;
-  }): Promise<void> {
-    const { adapter } = await this.#authContext();
-    await adapter.transaction(async (transaction) => {
-      const user = await transaction.findOne<StoreUser>({
-        model: "user",
-        where: [{ field: "id", value: input.userId }],
-      });
-      if (!user) {
-        throw new Error(`The assistant's guide could not find user '${input.userId}'.`);
-      }
-      if (user.assistantGuide === "finished") {
-        return;
-      }
-      const now = new Date();
-      await transaction.update<StoreUser>({
-        model: "user",
-        where: [{ field: "id", value: input.userId }],
-        update: { assistantGuide: input.stage, assistantGuideAt: now, updatedAt: now },
-      });
-    });
-  }
-
   async listPersonalWorkspaceAdministrations(input: {
     userId: string;
   }): Promise<PersonalWorkspaceAdministration[]> {
@@ -3210,8 +3162,6 @@ export class AuthObject implements AuthCommands {
             onboardedAt: null,
             analyticsConsent: null,
             analyticsConsentAt: null,
-            assistantGuide: "welcome",
-            assistantGuideAt: null,
             createdAt: now,
             updatedAt: now,
           },
@@ -3665,12 +3615,9 @@ export class AuthObject implements AuthCommands {
     await Promise.all(
       (fixture.removedMembers ?? []).map((member) => this.#removeScenarioMember(member)),
     );
-    await Promise.all([
-      ...(fixture.onboardedEmails ?? []).map((email) =>
-        this.#onboardScenarioUser(email, "finished"),
-      ),
-      ...(fixture.guidedEmails ?? []).map((email) => this.#onboardScenarioUser(email, "welcome")),
-    ]);
+    await Promise.all(
+      (fixture.onboardedEmails ?? []).map((email) => this.#onboardScenarioUser(email)),
+    );
     // Scenario fixtures establish starting state; lifecycle behavior is exercised by scenario steps.
     await deleteBetterAuthDurableHooksForFixture(this.#database, {
       userIds: (fixture.users ?? []).map((user) => user.id),
@@ -3713,8 +3660,6 @@ export class AuthObject implements AuthCommands {
           ...values,
           onboardedAt: now,
           jurisdictionFixedAt: now,
-          assistantGuide: "finished",
-          assistantGuideAt: now,
           createdAt: now,
         },
         forceAllowId: true,
@@ -3722,19 +3667,13 @@ export class AuthObject implements AuthCommands {
     }
   }
 
-  async #onboardScenarioUser(email: string, assistantGuide: AssistantGuideStage) {
+  async #onboardScenarioUser(email: string) {
     const { adapter } = await this.#authContext();
     const now = new Date();
     await adapter.update<StoreUser>({
       model: "user",
       where: [{ field: "email", value: email.toLowerCase() }],
-      update: {
-        onboardedAt: now,
-        jurisdictionFixedAt: now,
-        assistantGuide,
-        assistantGuideAt: assistantGuide === "welcome" ? null : now,
-        updatedAt: now,
-      },
+      update: { onboardedAt: now, jurisdictionFixedAt: now, updatedAt: now },
     });
   }
 

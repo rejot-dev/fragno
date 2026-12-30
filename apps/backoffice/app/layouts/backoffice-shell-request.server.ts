@@ -36,6 +36,8 @@ import type {
   Organization,
 } from "@/fragno/auth/contracts";
 import { requireBackofficePrincipal } from "@/fragno/auth/request-auth.server";
+import { readAppOnboarding } from "@/fragno/onboarding/app-onboarding.server";
+import type { OnboardingGuideStep } from "@/fragno/onboarding/contracts";
 import { recordBackofficeRequestScope } from "@/posthog.server";
 import { toExternalId } from "@/routes/backoffice/automations/data";
 import { lookupAutomationProject } from "@/routes/backoffice/automations/project-lookup.server";
@@ -77,6 +79,8 @@ export type BackofficeShellRequest = {
   resolvedScope: BackofficePageResolvedScope;
   /** Whose personal workspace the shell renders, when it is a member's the user administers. */
   administeredMember: AdministeredMember | null;
+  /** The question the person's assistant asks to finish their onboarding; null once it is done. */
+  onboardingGuide: OnboardingGuideStep | null;
   route: BackofficeRouteScope;
   accessTokenExpiresAt: Date;
 };
@@ -107,10 +111,12 @@ export async function establishBackofficeShellRequest(
   const { request, context, params } = args;
   const authenticatedRequest = getBackofficeAuthenticatedRequest(context);
   const { me } = authenticatedRequest;
-  // Backoffice opens nothing but onboarding until the person finishes it, which fixes where their
-  // personal scope is kept: the shell opens that scope, so it must not before then.
+  // Backoffice opens nothing but onboarding until the person answers its questions, which fix
+  // where their personal scope is kept: the shell opens that scope, so it must not before then.
+  // The assistant asks the rest in the app.
   const { personalScope } = me.user;
-  if (me.user.onboardedAt === null || personalScope === null) {
+  const onboarding = await readAppOnboarding(context, me);
+  if (onboarding.status === "onboarding" || personalScope === null) {
     throw redirect(BACKOFFICE_ONBOARDING_PATH);
   }
   const principal = await requireBackofficePrincipal(request, context);
@@ -251,6 +257,7 @@ export async function establishBackofficeShellRequest(
     personalScope,
     resolvedScope,
     administeredMember,
+    onboardingGuide: onboarding.guide,
     route,
     accessTokenExpiresAt: authenticatedRequest.accessTokenExpiresAt,
   });

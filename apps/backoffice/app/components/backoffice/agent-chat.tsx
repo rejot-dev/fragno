@@ -91,7 +91,7 @@ export function AgentDrawerScope({
           resolvedScope={personalScope}
           personalScope
           draft={draft}
-          guide={assistant.guide}
+          guide={assistant.guide === null ? null : { ...assistant.guide, inView: open }}
         />
       </PageScopeContext>
     </CurrentBackofficeProvider>
@@ -122,20 +122,20 @@ export function AgentChat({
   /** Whether `resolvedScope` is the person's own, where the main agent is their assistant. */
   personalScope: boolean;
   draft: ComposerDraft | null;
-  /** The assistant's guide where it guides, in the drawer; null elsewhere. */
+  /** The question the assistant asks to finish onboarding, in the drawer; null elsewhere. */
   guide: AssistantGuideFor | null;
 }) {
-  // Answering the guide's welcome moves it on, and the layout's data brings the new stage in the
-  // same render as the answer, which unmounts the welcome. A tool handed to the assistant started
-  // it, so its conversation, read again, replaces the start.
-  const stage = guide?.guide.stage ?? null;
-  const previousStage = useRef(stage);
+  // Answering the welcome moves onboarding on, and the layout's data brings the next question in
+  // the same render as the answer, which unmounts the welcome. An integration handed to the
+  // assistant started it, so its conversation, read again, replaces the start.
+  const question = guide?.step.question ?? null;
+  const previousQuestion = useRef(question);
   useEffect(() => {
-    if (previousStage.current === "welcome" && stage !== "welcome") {
+    if (previousQuestion.current === "connect-integration" && question !== "connect-integration") {
       reload();
     }
-    previousStage.current = stage;
-  }, [stage, reload]);
+    previousQuestion.current = question;
+  }, [question, reload]);
   if (state.status !== "ready") {
     return (
       <>
@@ -169,15 +169,18 @@ export function AgentChat({
     );
   }
   const tint = piAgentTint(agent.agentName, resolvedScope, personalScope);
-  // The welcome hands a tool to the assistant, which moves the guide on to connecting before the
-  // chat, read again, shows the assistant started. Until then the welcome stays, as it was, so the
-  // start panel does not flash in between.
-  if (
-    !agent.provisioned &&
-    (guide?.guide.stage === "welcome" || guide?.guide.stage === "connecting") &&
-    tint !== null
-  ) {
-    return <AssistantGuideWelcome header={header} tint={tint} personName={guide.personName} />;
+  // The welcome hands an integration to the assistant, which moves onboarding on to the first
+  // workflow before the chat, read again, shows the assistant started. Until then the welcome
+  // stays, as it was, so the start panel does not flash in between.
+  if (!agent.provisioned && guide !== null && tint !== null) {
+    return (
+      <AssistantGuideWelcome
+        header={header}
+        tint={tint}
+        personName={guide.personName}
+        inView={guide.inView}
+      />
+    );
   }
   if (!agent.provisioned) {
     return (
@@ -199,6 +202,8 @@ export function AgentChat({
       </>
     );
   }
+  const firstWorkflow =
+    guide?.step.question === "first-workflow" ? { step: guide.step, inView: guide.inView } : null;
   return (
     <AgentConversation
       agent={agent}
@@ -211,9 +216,16 @@ export function AgentChat({
       resolvedScope={resolvedScope}
       personalScope={personalScope}
       followUp={
-        guide?.guide.stage === "connecting" && tint !== null ? (
-          <AssistantGuideFollowUp tint={tint} since={guide.guide.since} />
-        ) : null
+        firstWorkflow !== null && tint !== null
+          ? (turn) => (
+              <AssistantGuideFollowUp
+                tint={tint}
+                step={firstWorkflow.step}
+                assistantAnswered={turn === "answered"}
+                inView={firstWorkflow.inView}
+              />
+            )
+          : null
       }
     />
   );

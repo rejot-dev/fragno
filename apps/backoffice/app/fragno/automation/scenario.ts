@@ -716,11 +716,8 @@ type ScenarioValue<TVars extends ScenarioVars, TValue> =
 type AuthSignUpInput = {
   email: string;
   password?: string;
-  /**
-   * Leaves the user to onboard, which the scenario then does, or onboards them as onboarding leaves
-   * people, with the assistant still to guide them; others start established, guide finished.
-   */
-  onboarding?: "pending" | "guided";
+  /** Leaves the user to onboard, which the scenario then does; others start onboarded. */
+  onboarding?: "pending";
   captureSessionCookieAs?: string;
   // Session cookies are origin-bound: plain-HTTP origins get insecure cookie names.
   origin?: string;
@@ -3028,11 +3025,7 @@ const buildStepBuilders = <
           if (input.onboarding !== "pending") {
             await ctx.runtime.objects.auth
               .singleton()
-              .commands.applyScenarioFixture(
-                input.onboarding === "guided"
-                  ? { guidedEmails: [input.email] }
-                  : { onboardedEmails: [input.email] },
-              );
+              .commands.applyScenarioFixture({ onboardedEmails: [input.email] });
           }
           if (input.captureSessionCookieAs) {
             const cookie = scenarioAuthCookie(response);

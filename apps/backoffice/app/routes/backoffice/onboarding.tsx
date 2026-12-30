@@ -22,6 +22,7 @@ import { getBackofficeMe } from "@/fragno/auth/auth-server";
 import { reopenWithBackofficeCredential } from "@/fragno/auth/browser-credential.server";
 import type { AnalyticsConsent, BackofficeMeData } from "@/fragno/auth/contracts";
 import { useBackofficeSignOut } from "@/fragno/auth/use-backoffice-sign-out";
+import { appOnboardingOf } from "@/fragno/onboarding/app-onboarding.server";
 import {
   ONBOARDING_QUESTIONS,
   type OnboardingAnswer,
@@ -70,6 +71,10 @@ export async function loader(args: Route.LoaderArgs) {
     throw redirect(onboardedLandingPath(me, args.url));
   }
   const state = await systemAutomations(args.context).startUserOnboarding({ userId: me.user.id });
+  // The assistant asks the rest of onboarding in the app.
+  if (appOnboardingOf(state).status === "open") {
+    throw redirect(onboardedLandingPath(me, args.url));
+  }
   if (state.status === "asking") {
     // Sent again when the page reloads: a funnel counts people, who each saw the question once.
     captureBackofficeServerEvent(args.context, {
@@ -274,6 +279,10 @@ function onboardingStepView(
           return { kind: "client-name", client: state.prompt.client };
         case "more-clients":
           return { kind: "more-clients", clients: state.prompt.clients };
+        // The app asks these, and the loader sends the person there.
+        case "connect-integration":
+        case "first-workflow":
+          return { kind: "setting-up" };
         default:
           throw new Error("Unsupported onboarding question.", {
             cause: state.prompt satisfies never,

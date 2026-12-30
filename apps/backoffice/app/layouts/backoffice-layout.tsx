@@ -49,7 +49,7 @@ export default function BackofficeLayoutRoute(props: Route.ComponentProps) {
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const shellRequest = getBackofficeShellRequest(context);
-  const { me, resolvedScope, administeredMember } = shellRequest;
+  const { me, resolvedScope, administeredMember, onboardingGuide } = shellRequest;
   const accessTokenExpiresAt = shellRequest.accessTokenExpiresAt.toISOString();
 
   // The project menu lists the projects beside the workspace, which their owner stores. Only the
@@ -84,6 +84,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     accessTokenExpiresAt,
     resolvedScope,
     administeredMember,
+    onboardingGuide,
     automationReplicaSource,
     projectList,
     scopeProbe,

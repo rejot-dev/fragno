@@ -21,14 +21,8 @@ function createMigrationDatabase(): Kysely<unknown> {
   return database;
 }
 
-// v7 is the committed schema before the assistant guided users after onboarding.
-const V7_SCHEMA = betterAuthSchemaSql.replace(
-  ',\n  "analyticsConsentAt" date,\n  "assistantGuide" text NOT NULL DEFAULT \'welcome\',\n  "assistantGuideAt" date',
-  ',\n  "analyticsConsentAt" date',
-);
-
 // v6 is the committed schema before users chose whether to allow analytics.
-const V6_SCHEMA = V7_SCHEMA.replace(
+const V6_SCHEMA = betterAuthSchemaSql.replace(
   ',\n  "jurisdictionFixedAt" date,\n  "analyticsConsent" text,\n  "analyticsConsentAt" date',
   ',\n  "jurisdictionFixedAt" date',
 );
@@ -178,7 +172,6 @@ describe("Backoffice Better Auth SQL migrations", () => {
     ["better-auth-v4", V4_SCHEMA],
     ["better-auth-v5", V5_SCHEMA],
     ["better-auth-v6", V6_SCHEMA],
-    ["better-auth-v7", V7_SCHEMA],
   ])("upgrades a %s database to the schema a new database gets", async (version, schema) => {
     const database = createMigrationDatabase();
     for (const statement of schema.trim().slice(0, -1).split(/;\n\n/u)) {
@@ -234,24 +227,6 @@ describe("Backoffice Better Auth SQL migrations", () => {
     expect(users.rows).toEqual([{ analyticsConsent: "granted", analyticsConsentAt: null }]);
   });
 
-  test("leaves users who signed up before the assistant guided anyone unguided", async () => {
-    const database = createMigrationDatabase();
-    for (const statement of V7_SCHEMA.trim().slice(0, -1).split(/;\n\n/u)) {
-      await sql.raw(statement).execute(database);
-    }
-    await sql`
-      INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
-      VALUES ('existing', 'Existing', 'existing@example.test', 1, '2026-01-01', '2026-01-01')
-    `.execute(database);
-
-    await applyBackofficeBetterAuthSchemaMigrations(database, "better-auth-v7");
-
-    const users = await sql<{ assistantGuide: string; assistantGuideAt: string | null }>`
-      SELECT "assistantGuide", "assistantGuideAt" FROM "user"
-    `.execute(database);
-    expect(users.rows).toEqual([{ assistantGuide: "finished", assistantGuideAt: null }]);
-  });
-
   test("rejects an installed schema version without a committed migration path", async () => {
     const database = createMigrationDatabase();
 
@@ -260,6 +235,6 @@ describe("Backoffice Better Auth SQL migrations", () => {
     ).rejects.toThrow(
       "Backoffice Better Auth schema version 'better-auth-unknown' has no migration path.",
     );
-    expect(BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION).toBe("better-auth-v8");
+    expect(BACKOFFICE_BETTER_AUTH_SCHEMA_VERSION).toBe("better-auth-v7");
   });
 });

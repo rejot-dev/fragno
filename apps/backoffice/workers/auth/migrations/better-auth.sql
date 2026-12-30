@@ -14,9 +14,7 @@ CREATE TABLE "user" (
   "onboardedAt" date,
   "jurisdictionFixedAt" date,
   "analyticsConsent" text,
-  "analyticsConsentAt" date,
-  "assistantGuide" text NOT NULL DEFAULT 'welcome',
-  "assistantGuideAt" date
+  "analyticsConsentAt" date
 );
 
 CREATE TABLE "session" (

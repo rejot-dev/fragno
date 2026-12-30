@@ -33,6 +33,7 @@ export default function BackofficeLayout({
     accessTokenExpiresAt,
     resolvedScope,
     administeredMember,
+    onboardingGuide,
     automationReplicaSource,
     projectList,
     scopeProbe,
@@ -60,6 +61,7 @@ export default function BackofficeLayout({
       me={me}
       resolvedScope={resolvedScope}
       administeredMember={administeredMember}
+      onboardingGuide={onboardingGuide}
       accessTokenExpiresAt={accessTokenExpiresAt}
       automationReplicaSource={automationReplicaSource}
       projectList={projectList}
@@ -108,6 +110,7 @@ export function ErrorBoundary() {
       me={layoutData?.me ?? null}
       resolvedScope={layoutData?.resolvedScope ?? null}
       administeredMember={layoutData?.administeredMember ?? null}
+      onboardingGuide={layoutData?.onboardingGuide ?? null}
       accessTokenExpiresAt={layoutData?.accessTokenExpiresAt ?? null}
       automationReplicaSource={layoutData?.automationReplicaSource ?? null}
       projectList={layoutData?.projectList ?? null}
