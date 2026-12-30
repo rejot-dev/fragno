@@ -6,6 +6,7 @@ import type { CodemodeExecutor } from "@fragno-dev/codemode/execution/codemode-a
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 import { automationEventListResultSchema, type AutomationEvent } from "@leyway/api/v0/events";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import type { BackofficeRootOwner, BackofficeScopeIdNames } from "@leyway/api/v0/shared/scope";
 import { z } from "zod";
@@ -410,6 +411,7 @@ test("a run's tool calls and their I/O are readable while it runs and expire wit
         name: "wait",
         activity: { label: "Test", target: () => null },
         description: "Wait until the test opens the gate.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({}),
         outputSchema: z.object({}),
@@ -425,6 +427,7 @@ test("a run's tool calls and their I/O are readable while it runs and expire wit
           name: "secret",
           activity: { label: "Test", target: () => null },
           description: "Return a credential once.",
+          hints: ACTION_HINTS.reads,
           requiredPermissions: [],
           inputSchema: z.object({}),
           outputSchema: z.object({ secret: z.string() }),
@@ -441,6 +444,7 @@ test("a run's tool calls and their I/O are readable while it runs and expire wit
         name: "echo",
         activity: { label: "Test", target: () => null },
         description: "Return the input.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({ n: z.number() }),
         outputSchema: z.object({ n: z.number() }),
@@ -920,6 +924,7 @@ test("a scope's eleventh concurrent run waits for its turn instead of failing", 
         name: "wait",
         activity: { label: "Test", target: () => null },
         description: "Wait until the test opens the gate.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({}),
         outputSchema: z.object({}),
@@ -997,6 +1002,7 @@ test("ten runs that each await js.run or js.build finish on their own slots", as
         name: "wait",
         activity: { label: "Test", target: () => null },
         description: "Wait until every slot holds a run.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({}),
         outputSchema: z.object({}),

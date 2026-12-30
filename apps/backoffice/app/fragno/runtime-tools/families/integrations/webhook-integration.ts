@@ -11,6 +11,7 @@ import {
 import { webhookVerificationConfigSchema } from "@fragno-dev/api-fragment/webhooks/verification";
 import { createRouteCaller } from "@fragno-dev/core/api";
 import type { IntegrationAuthMethod, IntegrationInspection } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -84,6 +85,7 @@ const webhookEndpointDescriptionSchema = z.strictObject({
 const webhookDescribeActionDefinition = checkedIntegrationActionDefinition({
   id: "endpoint.describe",
   label: "Describe endpoint",
+  hints: ACTION_HINTS.reads,
   description:
     "Read the endpoint's webhook URL, status, contract, and latest delivery outcomes. Stored secrets are named by reference, never returned.",
   input: z.strictObject({}),
@@ -102,6 +104,7 @@ const webhookDeliveryGetOutputSchema = webhookDeliveryOutputSchema.extend({
 const webhookDeliveryGetActionDefinition = checkedIntegrationActionDefinition({
   id: "delivery.get",
   label: "Read delivery",
+  hints: ACTION_HINTS.reads,
   description:
     "Read a delivery this endpoint accepted, with its redacted headers and query and its JSON body. Stored api.webhook.received events omit them. Deliveries are kept for a week after they are processed.",
   input: webhookDeliveryGetInputSchema,

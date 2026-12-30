@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 export const commandResultSchema = z.lazy(() =>
@@ -90,12 +91,14 @@ const startInputSchema = z.lazy(() =>
 export const sandboxOperations = {
   "sandbox.start": {
     description: "Start a Cloudflare sandbox for the current scope.",
+    hints: ACTION_HINTS.ensures,
     permissions: [BACKOFFICE_PERMISSION.sandbox.modify],
     input: startInputSchema,
     output: sandboxSummarySchema,
   },
   "sandbox.list": {
     description: "List Cloudflare sandboxes for the current scope.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.sandbox.read],
     input: z.void(),
     output: z.lazy(() => z.array(sandboxSummarySchema)),
@@ -103,6 +106,7 @@ export const sandboxOperations = {
   "sandbox.kill": {
     description:
       "Save a Cloudflare sandbox's workspace and stop it. Starting the same sandbox ID resumes the workspace.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.sandbox.modify],
     input: z.lazy(() => z.object({ sandboxId: z.string().trim().min(1) })),
     output: z.lazy(() =>
@@ -111,6 +115,7 @@ export const sandboxOperations = {
   },
   "sandbox.exec": {
     description: "Execute a command in a Cloudflare sandbox.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.sandbox.modify],
     input: execInputSchema,
     output: commandResultSchema,

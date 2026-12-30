@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { dateTimeStringOutputSchema } from "./shared/datetime";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
@@ -76,6 +77,7 @@ export const workflowRetryFailedStepResultSchema = z.lazy(() =>
 export const workflowOperations = {
   "workflow.instances.create": {
     description: "Start a saved durable workflow from its source path.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.workflow.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -94,6 +96,7 @@ export const workflowOperations = {
   },
   "workflow.instances.send-event": {
     description: "Send an event to a durable workflow instance.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.workflow.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -106,6 +109,7 @@ export const workflowOperations = {
   },
   "workflow.instances.retry-failed-step": {
     description: "Retry the failed top-level step of an errored durable workflow instance.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.workflow.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -117,6 +121,7 @@ export const workflowOperations = {
   },
   "workflow.instances.terminate": {
     description: "Terminate a durable workflow instance that has not ended yet.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.workflow.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -127,6 +132,7 @@ export const workflowOperations = {
   },
   "workflow.instances.list": {
     description: "List durable saved-workflow instances.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.workflow.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -140,6 +146,7 @@ export const workflowOperations = {
   "workflow.instances.get": {
     description:
       "Get durable workflow instance details. waitingFor lists the event types it waits for, which sendEvent delivers; an event already sent and not yet taken is not listed again.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.workflow.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -150,6 +157,7 @@ export const workflowOperations = {
   },
   "workflow.instances.show": {
     description: "Show a durable workflow instance to the user as a card in the conversation.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.workflow.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -160,6 +168,7 @@ export const workflowOperations = {
   },
   "workflow.instances.history": {
     description: "Get durable workflow step, event, and emission history.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.workflow.read],
     input: z.lazy(() =>
       z.strictObject({

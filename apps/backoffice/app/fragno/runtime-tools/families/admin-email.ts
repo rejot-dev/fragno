@@ -1,3 +1,4 @@
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
@@ -15,6 +16,7 @@ const assignEmailAddressTool = defineBackofficeRuntimeTool({
   activity: { label: "Assign email address", target: (input) => input.userId },
   description:
     "Give a person an email address at the name you choose, such as wilco for wilco@ley.run, or three random words without a name. A person without an address gets one, ready to receive; a person with one moves to the new address, such as after spam, and the old one stops receiving at once. People keep one address for good and cannot choose or replace it themselves. An address is issued once: a replaced one never comes back, to anyone.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.usersManage],
   inputSchema: z.strictObject({
     userId: z.string().trim().min(1),
@@ -101,6 +103,8 @@ function defineEmailSendingTool({
     name,
     activity: { label, target: (input) => input.userId },
     description,
+    // Setting the same state again changes nothing, but suspending stops the person's email.
+    hints: suspended ? ACTION_HINTS.replaces : ACTION_HINTS.ensures,
     requiredPermissions: [BACKOFFICE_PERMISSION.admin.usersManage],
     inputSchema: z.strictObject({ userId: z.string().trim().min(1) }),
     outputSchema: z.strictObject({ userId: z.string(), sendingSuspended: z.boolean() }),

@@ -6,6 +6,7 @@ import {
   automationActorsSchema,
   automationStewardSchema,
 } from "./automation";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { type BackofficeAllocation, storedBackofficeAllocationSchema } from "./shared/allocation";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 import { type BackofficeContextScope, backofficeContextScopeSchema } from "./shared/scope";
@@ -630,6 +631,7 @@ export const eventsOperations = {
   "events.fire": {
     description:
       "Fire an automation event for the current context or a selected target scope. Sources starting with `app:` belong to installed apps, and only an app's own credential emits them. With an `idempotencyKey`, firing it again stores nothing more and returns the first event's receipt.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.events.emit],
     input: eventEmitInputSchema,
     output: eventEmitOutputSchema,
@@ -637,6 +639,7 @@ export const eventsOperations = {
   "events.list": {
     description:
       "List stored automation events in the current scope, newest first, each with the routes it matched and where they stand. With ofType, only one source's events of one type.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: eventListInputSchema,
     output: automationEventListResultSchema,
@@ -644,6 +647,7 @@ export const eventsOperations = {
   "events.get": {
     description:
       "Get one stored automation event by id in the current scope, with each route it matched and where that route stands: about to act, retrying after an error, completed with what it did, or failed for good. Null when the scope has no event with that id, including one deleted since, as events are 30 days after they were stored.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: z.lazy(() => z.object({ id: z.string().trim().min(1) })),
     output: z.lazy(() => automationEventDetailSchema.nullable()),
@@ -651,6 +655,7 @@ export const eventsOperations = {
   "events.routes.list": {
     description:
       "List the routes in one state on stored events in the current scope, such as those that failed for good or are retrying, each with the event it matched, newest match first. Use events.get for the whole event.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: automationEventRoutesListInputSchema,
     output: automationEventRoutesListResultSchema,
@@ -658,6 +663,7 @@ export const eventsOperations = {
   "events.routes.retry": {
     description:
       "Retry a route that failed for good on a stored event, with a fresh set of attempts. The route acts as it was when the event matched it, with the route's current permissions, so retry after fixing what it depends on, such as a missing workflow run or permission; changes to the route's action apply only to new events. Returns the route, now pending, or null when the event did not match it.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: z.lazy(() =>
       z.object({ eventId: z.string().trim().min(1), routeId: z.string().trim().min(1) }),
@@ -667,6 +673,7 @@ export const eventsOperations = {
   "events.state.list": {
     description:
       "List an event type's state, which the event_state relation holds: for a type whose definition has a keyPath, each key's latest event, ordered by key. Each state names the key path its key was read with.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: automationEventStateListInputSchema,
     output: automationEventStateListResultSchema,
@@ -674,6 +681,7 @@ export const eventsOperations = {
   "events.state.get": {
     description:
       "Get the state of up to 50 keys of an event type: each key's latest event, as the event_state relation holds it, such as whether one incident's triage is running. Keys without state are left out.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: automationEventStateGetInputSchema,
     output: automationEventStateGetResultSchema,
@@ -681,6 +689,7 @@ export const eventsOperations = {
   "events.state.delete": {
     description:
       "Delete the state of an event type's keys, such as keys read with a key path the type no longer has. The events stay. A key's next event starts its state again.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.events.manage],
     input: automationEventStateDeleteInputSchema,
     output: automationEventStateDeleteResultSchema,
@@ -688,18 +697,21 @@ export const eventsOperations = {
   "events.catalog.list": {
     description:
       "List known automation event source/type pairs from the Backoffice capability registry.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: z.void(),
     output: automationEventsCatalogListOutputSchema,
   },
   "events.catalog.get": {
     description: "Get one automation event descriptor and its JSON schemas.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.events.read],
     input: automationEventCatalogGetInputSchema,
     output: z.lazy(() => automationEventDescriptorSchema.nullable()),
   },
   "events.catalog.create": {
     description: "Create a scoped dynamic automation event definition with optional JSON schemas.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.events.manage],
     input: automationEventDefinitionCreateInputSchema,
     output: automationEventDefinitionSchema,
@@ -707,6 +719,7 @@ export const eventsOperations = {
   "events.catalog.update": {
     description:
       "Change a scoped dynamic automation event definition; the patch names only the fields that change. Returns null when the scope defines no such type.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.events.manage],
     input: automationEventDefinitionUpdateInputSchema,
     output: z.lazy(() => automationEventDefinitionSchema.nullable()),

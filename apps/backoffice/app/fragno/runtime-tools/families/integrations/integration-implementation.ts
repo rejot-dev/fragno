@@ -11,6 +11,7 @@ import type {
   IntegrationOverview,
   IntegrationSetupProgress,
 } from "@leyway/api/v0/integrations";
+import type { ActionHints } from "@leyway/api/v0/shared/action-hints";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { z } from "zod";
 
@@ -57,6 +58,7 @@ export interface IntegrationActionImplementation {
 export function checkedIntegrationActionDefinition(action: {
   id: string;
   label: string;
+  hints: ActionHints;
   description: string;
   input: z.ZodType;
   output: z.ZodType;
@@ -66,6 +68,7 @@ export function checkedIntegrationActionDefinition(action: {
     (definition ??= {
       id: action.id,
       label: action.label,
+      hints: action.hints,
       description: action.description,
       validation: { kind: "checked" },
       inputSchema: z.toJSONSchema(action.input, { io: "input" }),

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { isoDateTimeOutputSchema } from "./shared/datetime";
 import { FILE_ROOTS } from "./shared/file-system";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
@@ -75,6 +76,7 @@ export type AcceptedShare = z.output<typeof acceptedShareSchema>;
 export const sharesOperations = {
   "shares.create": {
     description: `Share a /workspace folder, or the blobs under a key prefix, with another scope, read-only and without copying. The other scope reads it at ${FILE_ROOTS.shared}/<name>/ once it accepts the share with shares.accept, until either scope revokes it. A download URL created from a shared blob still works until it expires.`,
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -86,6 +88,7 @@ export const sharesOperations = {
   },
   "shares.accept": {
     description: `Accept a folder or blobs another scope shared with this one, so this scope reads them at ${FILE_ROOTS.shared}/<name>/. Accepting a share again returns it under the name it has.`,
+    hints: ACTION_HINTS.ensures,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -102,6 +105,7 @@ export const sharesOperations = {
   },
   "shares.list": {
     description: "List what this scope shared with other scopes and the shares it accepted.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() => z.strictObject({})),
     output: z.lazy(() =>
@@ -113,6 +117,7 @@ export const sharesOperations = {
   },
   "shares.revoke": {
     description: `End a share: revoking one this scope shared stops the other scope reading it, and revoking one this scope accepted removes it from ${FILE_ROOTS.shared}.`,
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() => z.strictObject({ shareId: z.string().trim().min(1) })),
     output: z.void(),

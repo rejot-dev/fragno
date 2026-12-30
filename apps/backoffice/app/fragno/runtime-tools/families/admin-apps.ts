@@ -3,6 +3,7 @@ import {
   appMemberReachSchema,
   appTrustSchema,
 } from "@leyway/api/v0/apps";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import {
@@ -60,6 +61,7 @@ const createAppTool = defineBackofficeRuntimeTool({
   activity: { label: "Register app", target: (input) => input.slug },
   description:
     "Register a Backoffice app for an existing Better Auth OAuth client. Does not provision OAuth credentials or install the app.",
+  hints: ACTION_HINTS.adds,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsManage],
   inputSchema: backofficeAppRegistrationInputSchema.extend({
     requestedMemberReach: appMemberReachSchema.default({ kind: "none" }),
@@ -136,6 +138,7 @@ const updateAppActionsTool = defineBackofficeRuntimeTool({
   activity: { label: "Update app actions", target: (input) => input.appId },
   description:
     "Replace a registered app's action declaration. A changed declaration gets a new revision; installations approve it before new or changed actions run, unless its changeApproval is automatic.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsManage],
   inputSchema: backofficeAppActionsUpdateInputSchema,
   outputSchema: backofficeAppActionsUpdateResultSchema,
@@ -181,6 +184,7 @@ const updateAppPermissionsTool = defineBackofficeRuntimeTool({
   activity: { label: "Update app permissions", target: (input) => input.appId },
   description:
     "Replace the permissions a registered app requests, and whether it asks organizations for their members' personal workspaces. A first-party app's installations follow the new request within a minute. A third-party app's installations keep the access their owner approved: an added permission or member reach applies once an owner grants it (apps.installations.update or the install page), and a removed one stays granted until an owner changes the installation's access.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsManage],
   inputSchema: backofficeAppPermissionsUpdateInputSchema,
   outputSchema: backofficeAppPermissionsUpdateResultSchema,
@@ -247,6 +251,7 @@ const updateAppTrustTool = defineBackofficeRuntimeTool({
   activity: { label: "Update app trust", target: (input) => input.appId },
   description:
     "Set whether Backoffice operates a registered app. A first-party app is authorized without a consent screen and cannot be revoked by users, is linked to organizations without a permission review, lets anyone sign up through it, has Backoffice's sign-in speak in its name (its branding), and may call the provisioning operations it is granted.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsManage],
   inputSchema: backofficeAppTrustUpdateInputSchema,
   outputSchema: backofficeAppTrustUpdateResultSchema,
@@ -294,6 +299,7 @@ const updateAppPublishersTool = defineBackofficeRuntimeTool({
   activity: { label: "Update app publishers", target: (input) => input.appId },
   description:
     "Set which CI jobs may publish a registered app without an administrator, through the publishing API: replace its actions at the endpoint you set, and publish its Marketplace packages. Installations approve each changed declaration, unless you made it automatic (changeApproval automatic): then a publisher's changes apply to every installation at once. A publisher never adds or moves the endpoint, nor makes a declaration automatic. A GitHub Actions publisher is the jobs of one repository that run in one of its environments; protect that environment, as any workflow in the repository may name it. Requested permissions and trust stay with administrators.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsManage],
   inputSchema: backofficeAppPublishersUpdateInputSchema,
   outputSchema: backofficeAppPublishersUpdateResultSchema,
@@ -348,6 +354,7 @@ const listAppsTool = defineBackofficeRuntimeTool({
   activity: { label: "List registered apps", target: () => null },
   description:
     "List global Backoffice app registrations using cursor pagination. Does not expose OAuth credentials or organization installations.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.appsRead],
   inputSchema: listAppsInputSchema,
   outputSchema: backofficeAppPageSchema,

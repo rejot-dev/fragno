@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 export const externalIdentitySchema = z.lazy(() =>
@@ -33,6 +34,7 @@ const identityClaimRecordSchema = z.lazy(() =>
 export const otpOperations = {
   "otp.identity.create-claim": {
     description: "Create a short-lived identity claim URL for the trusted external initiator.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.otp.create],
     input: createClaimInputSchema,
     output: identityClaimRecordSchema,

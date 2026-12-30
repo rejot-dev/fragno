@@ -1,4 +1,5 @@
 import type { IntegrationInspection } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS, type ActionHints } from "@leyway/api/v0/shared/action-hints";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
@@ -47,6 +48,7 @@ const WORKERS_AI_MODELS = (
     {
       id: "@cf/cloudflare/clairic",
       label: "Clairic",
+      hints: ACTION_HINTS.reads,
       description:
         "Read text and up to four images into typed fields. Each answer's `type` matches its field's: values come with a best guess and a confidence, estimates and forecasts with a distribution.",
       input: clairicInputSchema,
@@ -56,6 +58,7 @@ const WORKERS_AI_MODELS = (
   ] satisfies {
     id: string;
     label: string;
+    hints: ActionHints;
     description: string;
     input: z.ZodType<Record<string, JsonValue>>;
     output: z.ZodType<JsonValue>;

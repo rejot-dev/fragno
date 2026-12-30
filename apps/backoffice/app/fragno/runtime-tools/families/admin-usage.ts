@@ -1,4 +1,5 @@
 import { backofficeApiV0 } from "@leyway/api/v0";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficePublicScopeCodec,
@@ -73,6 +74,7 @@ const scopeUsageTool = defineBackofficeRuntimeTool({
   },
   description:
     "Read what any scope used in a UTC month, from its owner's ledger: each meter's usage for work in the scope itself, not in its projects or apps, and what AI cost its costliest workflow files. Costs are in nano-USD.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: usagePermissions,
   inputSchema: z.strictObject({
     scope: publicScopeSchema,

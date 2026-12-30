@@ -9,6 +9,7 @@ import {
   defineWorkflow,
   type WorkflowsRegistry,
 } from "@fragno-dev/workflows/workflow";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
@@ -439,6 +440,7 @@ describe("codemode workflow execution", () => {
       name: "twice",
       activity: { label: "Test", target: () => null },
       description: "Double a number.",
+      hints: ACTION_HINTS.reads,
       requiredPermissions: [],
       inputSchema: z.object({ value: z.number() }),
       outputSchema: z.object({ value: z.number() }),
@@ -706,6 +708,7 @@ describe("codemode workflow execution", () => {
           name: "send",
           activity: { label: "Test", target: () => null },
           description: "Send the running workflow a command.",
+          hints: ACTION_HINTS.reads,
           requiredPermissions: [],
           inputSchema: z.object({ n: z.number() }),
           outputSchema: z.object({ sent: z.boolean() }),

@@ -7,6 +7,7 @@ import {
   organizationRecordSchema,
   type OrganizationMemberPage,
 } from "@leyway/api/v0/organization";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import {
   directoryPageInputSchema,
   type DirectoryPageInput,
@@ -288,6 +289,7 @@ const verifyUserEmailTool = defineBackofficeRuntimeTool({
   activity: { label: "Verify email address", target: (input) => input.email },
   description:
     "Mark a user's email address as verified without sending a verification email, for example on a deployment without email delivery.",
+  hints: ACTION_HINTS.ensures,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.usersManage],
   inputSchema: z.strictObject({ email: z.string().trim().toLowerCase().pipe(z.email()) }),
   outputSchema: z.strictObject({
@@ -346,6 +348,7 @@ const createOrganizationTool = defineBackofficeRuntimeTool({
   name: "orgCreate",
   activity: { label: "Create organization", target: (input) => input.name },
   description: "Create an organization and assign its owner.",
+  hints: ACTION_HINTS.adds,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: createOrganizationInputSchema,
   outputSchema: organizationCreatedRecordSchema,
@@ -396,6 +399,7 @@ const listOrganizationsTool = defineBackofficeRuntimeTool({
   name: "orgList",
   activity: { label: "List organizations", target: () => null },
   description: "List every organization, using cursor pagination.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: directoryPageInputSchema,
   outputSchema: organizationPageSchema,
@@ -440,6 +444,7 @@ const getOrganizationTool = defineBackofficeRuntimeTool({
   name: "orgGet",
   activity: { label: "Read organization", target: (input) => input.organizationSlug },
   description: "Read one organization by slug, with the organization managing it, if any.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.strictObject({ organizationSlug: z.string().trim().min(1) }),
   outputSchema: adminOrganizationDetailsSchema,
@@ -470,6 +475,7 @@ const listOrganizationMembersTool = defineBackofficeRuntimeTool({
   name: "orgMembersList",
   activity: { label: "List organization members", target: (input) => input.organizationSlug },
   description: "List members of any organization with their roles, using cursor pagination.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.lazy(() =>
     directoryPageInputSchema._zod.innerType.extend({ organizationSlug: z.string().trim().min(1) }),
@@ -524,6 +530,7 @@ const addOrganizationMemberTool = defineBackofficeRuntimeTool({
     target: (input) => `${input.userEmail} to ${input.organizationSlug}`,
   },
   description: "Add a user to an organization with explicit roles.",
+  hints: ACTION_HINTS.ensures,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: addOrganizationMemberInputSchema,
   outputSchema: organizationMemberChangeRecordSchema,
@@ -573,6 +580,7 @@ const provisionOrganizationMemberTool = defineBackofficeRuntimeTool({
   },
   description:
     "Add someone to an organization without their signing up: an address without an account gets one, its personal workspace kept in the organization's jurisdiction, with no password or linked GitHub; an existing account is added directly. A created account gets no verification email: they sign in once admin.usersVerifyEmail verifies the address, with GitHub or a password set through password reset.",
+  hints: ACTION_HINTS.adds,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.strictObject({
     organizationSlug: z.string().trim().min(1),
@@ -635,6 +643,7 @@ const removeOrganizationMemberTool = defineBackofficeRuntimeTool({
     target: (input) => `${input.userEmail} from ${input.organizationSlug}`,
   },
   description: "Remove a user from an organization.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: removeOrganizationMemberInputSchema,
   outputSchema: organizationMemberChangeRecordSchema,
@@ -675,6 +684,7 @@ const setOrganizationManagerTool = defineBackofficeRuntimeTool({
   },
   description:
     "Let the members of a managing organization, such as an agency, act in an organization: in its workspace, its projects, and, as its owners and admins, its members' personal workspaces. They act with their role in the managing organization, owners as admins, without becoming members. It replaces any previous managing organization and does not chain.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.strictObject({
     organizationSlug: z.string().trim().min(1),
@@ -716,6 +726,7 @@ const clearOrganizationManagerTool = defineBackofficeRuntimeTool({
   activity: { label: "Clear organization manager", target: (input) => input.organizationSlug },
   description:
     "End an organization's management: only its own members act in it again, effective for new credentials and deferred work at once.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.strictObject({ organizationSlug: z.string().trim().min(1) }),
   outputSchema: organizationManagerRecordSchema,
@@ -747,6 +758,7 @@ const publishOrganizationProjectWiringTool = defineBackofficeRuntimeTool({
   activity: { label: "Ask projects for their wiring", target: (input) => input.organizationSlug },
   description:
     "Ask each of an organization's active projects to tell the organization how it is wired, which its Map draws the project from. Projects tell their organization whenever their wiring changes; this tells it for projects that have not changed since. Safe to repeat.",
+  hints: ACTION_HINTS.ensures,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.organizationsManage],
   inputSchema: z.strictObject({ organizationSlug: z.string().trim().min(1) }),
   outputSchema: z.strictObject({ asked: z.number().int().nonnegative() }),

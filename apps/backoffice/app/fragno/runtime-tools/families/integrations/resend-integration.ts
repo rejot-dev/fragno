@@ -1,5 +1,10 @@
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
 import {
+  ACTION_HINTS,
+  reachingOutside,
+  type ActionHints,
+} from "@leyway/api/v0/shared/action-hints";
+import {
   isoDateTimeOutputSchema,
   nullableIsoDateTimeOutputSchema,
 } from "@leyway/api/v0/shared/datetime";
@@ -121,6 +126,7 @@ function defineResendAction<
 >(action: {
   id: string;
   label: string;
+  hints: ActionHints;
   description: string;
   input: TInput;
   output: TOutput;
@@ -144,6 +150,7 @@ const resendActions = [
   defineResendAction({
     id: "threads.list",
     label: "List threads",
+    hints: ACTION_HINTS.reads,
     description: "List email threads, most recent activity first by default.",
     input: z.strictObject(pageInputShape),
     output: z.strictObject({
@@ -156,6 +163,7 @@ const resendActions = [
   defineResendAction({
     id: "threads.get",
     label: "Read thread",
+    hints: ACTION_HINTS.reads,
     description: "Read a thread with one page of its messages and a Markdown transcript.",
     input: z.strictObject({ threadId: z.string().trim().min(1), ...pageInputShape }),
     output: z.strictObject({
@@ -170,6 +178,7 @@ const resendActions = [
   defineResendAction({
     id: "threads.create",
     label: "Send email",
+    hints: reachingOutside(ACTION_HINTS.adds),
     description:
       "Send a new plain-text email from the account's default sender, starting a thread its replies join. Show the person the email and get their confirmation first, unless they built this automation to send it.",
     input: z.strictObject({
@@ -183,6 +192,7 @@ const resendActions = [
   defineResendAction({
     id: "threads.reply",
     label: "Reply to thread",
+    hints: reachingOutside(ACTION_HINTS.adds),
     description:
       "Send a plain-text reply to the latest inbound message's reply-to address, or its sender.",
     input: z.strictObject({

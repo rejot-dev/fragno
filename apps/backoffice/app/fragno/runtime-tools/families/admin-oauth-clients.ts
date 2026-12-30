@@ -1,3 +1,4 @@
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 
 import {
@@ -40,6 +41,7 @@ const createOAuthClientTool = defineBackofficeRuntimeTool(
     activity: { label: "Create OAuth client", target: (input) => input.name },
     description:
       "Create an Auth-owned authorization-code OAuth web or native client for the current System administrator. Confidential clients return an initial secret and may use client credentials; public clients use PKCE without a secret. Does not register or install a Backoffice app.",
+    hints: ACTION_HINTS.adds,
     requiredPermissions: [BACKOFFICE_PERMISSION.admin.oauthClientsManage],
     inputSchema: backofficeOAuthClientCreateInputSchema,
     outputSchema: backofficeOAuthClientCreateResultSchema,
@@ -130,6 +132,7 @@ const listOAuthClientsTool = defineBackofficeRuntimeTool({
   activity: { label: "List OAuth clients", target: () => null },
   description:
     "List the global Auth-owned OAuth client catalog, including other owners and the internal Codemode client, using cursor pagination. Never exposes credentials or credential hashes.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.oauthClientsRead],
   inputSchema: backofficeOAuthClientListInputSchema,
   outputSchema: backofficeOAuthClientPageSchema,
@@ -218,6 +221,7 @@ const updateOAuthClientTool = defineBackofficeRuntimeTool({
   activity: { label: "Update OAuth client", target: (input) => input.clientId },
   description:
     "Replace the redirect URIs, OAuth scopes, and client-credentials access of an OAuth client owned by the current System administrator. Widened scopes apply to new authorizations only; existing users authorize again.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.oauthClientsManage],
   inputSchema: backofficeOAuthClientUpdateInputSchema,
   outputSchema: backofficeOAuthClientUpdateResultSchema,
@@ -291,6 +295,7 @@ const rotateOAuthClientSecretTool = defineBackofficeRuntimeTool(
     activity: { label: "Rotate OAuth client secret", target: (input) => input.clientId },
     description:
       "Replace the secret of a confidential OAuth client owned by the current System administrator. The previous secret stops working immediately; the new one is returned once.",
+    hints: ACTION_HINTS.changes,
     requiredPermissions: [BACKOFFICE_PERMISSION.admin.oauthClientsManage],
     inputSchema: backofficeOAuthClientRotateSecretInputSchema,
     outputSchema: backofficeOAuthClientRotateSecretResultSchema,

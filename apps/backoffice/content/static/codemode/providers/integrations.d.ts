@@ -3,61 +3,73 @@ type IntegrationsCodemodeProvider = {
   /**
    * Discover available services and unconfigured services in the selected scope. Service availability does not prove live health.
    * Requires `integrations.read`.
+   * @remarks Read-only.
    */
   discover(): Promise<IntegrationsDiscoverOutput>;
   /**
    * List existing configured connections in the selected scope, one cursor page at a time. Deterministic IDs reuse source-owned identities; configuration does not imply live access.
    * Requires `integrations.read`.
+   * @remarks Read-only.
    */
   list(input: IntegrationsListInput): Promise<IntegrationsListOutput>;
   /**
    * Inspect source-owned connection configuration, its stored non-secret settings, and available evidence without performing a live health check. The connection ID resolves only within the selected scope.
    * Requires `integrations.read`.
+   * @remarks Read-only.
    */
   get(input: IntegrationsGetInput): Promise<IntegrationsGetOutput>;
   /**
    * Read current requirements or submit input for a deterministic connection address. Setup is source-owned; this operation retains no attempt state or independent binding. Ready connections keep their configuration and credentials; reconfigure replaces them. Input may move setup to another address the same source derives from it, such as a new connection name; the progress names the address it describes.
    * Requires `integrations.manage`.
+   * @remarks Writes without overwriting or deleting; idempotent; reaches outside systems.
    */
   setup(input: IntegrationsSetupInput): Promise<IntegrationsSetupOutput>;
   /**
    * Read replacement requirements or submit replacement configuration or credentials for an existing connection. Build the replacement from integrations.get settings so unchanged values carry over. Submission replaces source-owned state; continue with setup checks until ready. A missing connection needs setup.
    * Requires `integrations.manage`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   reconfigure(input: IntegrationsReconfigureInput): Promise<IntegrationsReconfigureOutput>;
   /**
    * Remove a connection's source-owned configuration and credentials in the selected scope. The address stays valid for a later setup. Requires confirm to repeat the connection ID.
    * Requires `integrations.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent; reaches outside systems.
    */
   disconnect(input: IntegrationsDisconnectInput): Promise<IntegrationsDisconnectOutput>;
   /**
    * Record every configured connection's current state in the selected scope as an integrations.connection.ready or connection.unavailable event, for connections that existed before those events were recorded. Routes on those events run for each new event. Events carry each connection's name and auth method. A rerun records a connection again only when its state, name, or auth method differs from every earlier backfill of it, so a rerun adds names to connections recorded before events carried them. A connection last recorded ready or unavailable at an address no source owns anymore, because its integration was removed, is recorded as connection.disconnected, once.
    * Requires `integrations.manage`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   backfillConnectionEvents(): Promise<IntegrationsBackfillConnectionEventsOutput>;
   /**
    * Discover the selected connection's supported actions and authoritative input/output contracts without executing them. Never infer schemas from action IDs.
    * Requires `integrations.read`.
+   * @remarks Read-only.
    */
   actions(input: IntegrationsActionsInput): Promise<IntegrationsActionsOutput>;
   /**
    * Execute an explicit connection action with JSON input/output, validated against its live contracts (input only for input-checked actions) and service permissions. Unchecked actions run only with unchecked: true. Binary inputs are schema-declared byte arrays; results retain the action's domain and asynchronous semantics.
    * Requires `integrations.execute`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   execute(input: IntegrationsExecuteInput): Promise<IntegrationsExecuteOutput>;
   /**
    * Ask the user for a connection's secrets in a form card in your reply, then submit them with input as setup or reconfigure. Secrets reach a connection only this way, never through the conversation. Name only fields from the check's secretFields, and leave them out of input.
    * Requires `integrations.manage`.
+   * @remarks Writes without overwriting or deleting.
    */
   requestInput(input: IntegrationsRequestInputInput): Promise<IntegrationsRequestInputOutput>;
   /**
    * Write a JavaScript module with one typed async function per action of the selected connection, for codemode and saved modules to import. Each function calls integrations.execute; its JSDoc types snapshot the action contracts, so regenerate after the connection's actions change.
    * Requires `integrations.read` and `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   generateClient(input: IntegrationsGenerateClientInput): Promise<IntegrationsGenerateClientOutput>;
   /**
    * Perform explicit supported live checks without authorizing the connection or executing service actions. Return timestamped evidence, not blanket health or retained verification state.
    * Requires `integrations.manage`.
+   * @remarks Writes without overwriting or deleting; idempotent; reaches outside systems.
    */
   verify(input: IntegrationsVerifyInput): Promise<IntegrationsVerifyOutput>;
 };
@@ -230,10 +242,30 @@ type IntegrationAction = {
   id: string;
   label: string;
   description: string;
+  hints: ActionHints;
   validation: IntegrationActionValidation;
   inputSchema: IntegrationJsonSchema;
   /** Describes the action's own result, including any asynchronous job handle. */
   outputSchema: IntegrationJsonSchema;
+};
+type ActionHints = {
+  effect:
+    | {
+        kind: "unstated";
+      }
+    | {
+        /** Changes nothing. */
+        kind: "reads";
+      }
+    | {
+        kind: "writes";
+        /** Whether it can overwrite, delete, or stop something; null when unstated. */
+        destructive: boolean | null;
+        /** Whether repeating the same call changes nothing more; null when unstated. */
+        idempotent: boolean | null;
+      };
+  /** Whether it reaches systems outside the service; null when unstated. */
+  external: boolean | null;
 };
 type IntegrationActionValidation =
   | {

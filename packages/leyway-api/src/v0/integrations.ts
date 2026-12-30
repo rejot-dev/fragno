@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, actionHintsSchema, reachingOutside } from "./shared/action-hints";
 import { isoDateTimeOutputSchema } from "./shared/datetime";
 import { jsonValueSchema } from "./shared/json";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
@@ -443,6 +444,7 @@ export const integrationActionSchema = z
       id: z.string().min(1).describe("Action identity returned by actions for this connection."),
       label: z.string(),
       description: z.string(),
+      hints: actionHintsSchema,
       validation: integrationActionValidationSchema,
       inputSchema: integrationJsonSchemaSchema,
       outputSchema: integrationJsonSchemaSchema.describe(
@@ -536,6 +538,7 @@ export const integrationsOperations = {
   "integrations.discover": {
     description:
       "Discover available services and unconfigured services in the selected scope. Service availability does not prove live health.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.integrations.read],
     input: z.void(),
     output: z.lazy(() => z.array(integrationOverviewSchema)),
@@ -543,6 +546,7 @@ export const integrationsOperations = {
   "integrations.list": {
     description:
       "List existing configured connections in the selected scope, one cursor page at a time. Deterministic IDs reuse source-owned identities; configuration does not imply live access.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.integrations.read],
     input: integrationListInputSchema,
     output: integrationListOutputSchema,
@@ -550,6 +554,7 @@ export const integrationsOperations = {
   "integrations.get": {
     description:
       "Inspect source-owned connection configuration, its stored non-secret settings, and available evidence without performing a live health check. The connection ID resolves only within the selected scope.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.integrations.read],
     input: integrationConnectionInputSchema,
     output: inspectedIntegrationConnectionSchema,
@@ -557,6 +562,7 @@ export const integrationsOperations = {
   "integrations.setup": {
     description:
       "Read current requirements or submit input for a deterministic connection address. Setup is source-owned; this operation retains no attempt state or independent binding. Ready connections keep their configuration and credentials; reconfigure replaces them. Input may move setup to another address the same source derives from it, such as a new connection name; the progress names the address it describes.",
+    hints: reachingOutside(ACTION_HINTS.ensures),
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: integrationSetupInputSchema,
     output: integrationSetupProgressSchema,
@@ -564,6 +570,8 @@ export const integrationsOperations = {
   "integrations.reconfigure": {
     description:
       "Read replacement requirements or submit replacement configuration or credentials for an existing connection. Build the replacement from integrations.get settings so unchanged values carry over. Submission replaces source-owned state; continue with setup checks until ready. A missing connection needs setup.",
+    // Repeating it starts OAuth consent over, which ends a link the person may be following.
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: integrationSetupInputSchema,
     output: integrationSetupProgressSchema,
@@ -571,6 +579,7 @@ export const integrationsOperations = {
   "integrations.requestInput": {
     description:
       "Ask the user for a connection's secrets in a form card in your reply, then submit them with input as setup or reconfigure. Secrets reach a connection only this way, never through the conversation. Name only fields from the check's secretFields, and leave them out of input.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: integrationRequestInputSchema,
     output: integrationInputRequestSchema,
@@ -578,6 +587,7 @@ export const integrationsOperations = {
   "integrations.disconnect": {
     description:
       "Remove a connection's source-owned configuration and credentials in the selected scope. The address stays valid for a later setup. Requires confirm to repeat the connection ID.",
+    hints: reachingOutside(ACTION_HINTS.replaces),
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: integrationDisconnectInputSchema,
     output: integrationDisconnectResultSchema,
@@ -585,6 +595,7 @@ export const integrationsOperations = {
   "integrations.backfillConnectionEvents": {
     description:
       "Record every configured connection's current state in the selected scope as an integrations.connection.ready or connection.unavailable event, for connections that existed before those events were recorded. Routes on those events run for each new event. Events carry each connection's name and auth method. A rerun records a connection again only when its state, name, or auth method differs from every earlier backfill of it, so a rerun adds names to connections recorded before events carried them. A connection last recorded ready or unavailable at an address no source owns anymore, because its integration was removed, is recorded as connection.disconnected, once.",
+    hints: ACTION_HINTS.ensures,
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: z.void(),
     output: integrationConnectionEventsBackfillResultSchema,
@@ -592,6 +603,7 @@ export const integrationsOperations = {
   "integrations.actions": {
     description:
       "Discover the selected connection's supported actions and authoritative input/output contracts without executing them. Never infer schemas from action IDs.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.integrations.read],
     input: integrationConnectionInputSchema,
     output: z.lazy(() => z.array(integrationActionSchema)),
@@ -599,6 +611,7 @@ export const integrationsOperations = {
   "integrations.execute": {
     description:
       "Execute an explicit connection action with JSON input/output, validated against its live contracts (input only for input-checked actions) and service permissions. Unchecked actions run only with unchecked: true. Binary inputs are schema-declared byte arrays; results retain the action's domain and asynchronous semantics.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.integrations.execute],
     input: integrationExecuteInputSchema,
     output: jsonValueSchema.meta({ codemodeType: "JsonValue" }),
@@ -606,6 +619,7 @@ export const integrationsOperations = {
   "integrations.generateClient": {
     description:
       "Write a JavaScript module with one typed async function per action of the selected connection, for codemode and saved modules to import. Each function calls integrations.execute; its JSDoc types snapshot the action contracts, so regenerate after the connection's actions change.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.integrations.read, BACKOFFICE_PERMISSION.upload.modify],
     input: integrationGenerateClientInputSchema,
     output: integrationClientSchema,
@@ -613,6 +627,8 @@ export const integrationsOperations = {
   "integrations.verify": {
     description:
       "Perform explicit supported live checks without authorizing the connection or executing service actions. Return timestamped evidence, not blanket health or retained verification state.",
+    // A check stores what it learns: refreshed tokens, tools, and what the service says of itself.
+    hints: reachingOutside(ACTION_HINTS.ensures),
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: integrationConnectionInputSchema,
     output: integrationConnectionSchema,

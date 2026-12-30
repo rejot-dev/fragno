@@ -4,6 +4,7 @@ import type { BackofficeApiOperation } from "../api";
 import { automationRouteCreateInputSchema } from "./automation";
 import { automationEventDefinitionCreateInputSchema } from "./events";
 import { piAgentDefinitionCreateSchema } from "./pi";
+import { ACTION_HINTS } from "./shared/action-hints";
 import {
   FILE_ROOTS,
   isNormalizedPath,
@@ -692,6 +693,7 @@ export const marketplaceOperations = {
   "marketplace.search": {
     description:
       "Search published package metadata in the public Marketplace, in the current organization's Marketplace with organization visibility, or, for an installed app, in its app's Marketplace with app visibility. Follow nextCursor while hasNextPage is true, even when a candidate page has no matches.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.marketplace.read],
     input: marketplaceSearchInputSchema,
     output: marketplaceSearchResultSchema,
@@ -699,6 +701,7 @@ export const marketplaceOperations = {
   "marketplace.view": {
     description:
       "Inspect published package metadata and cursor-paginated releases in the public Marketplace, in the current organization's Marketplace with organization visibility, or, for an installed app, in its app's Marketplace with app visibility. `release` is what installing one release (the latest unless version is given) sets up: the permissions to approve with packages.install, and the routes, event definitions, and agents it defines. Its routes' start_workflow paths are relative to the installation folder.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.marketplace.read],
     input: marketplaceViewInputSchema,
     output: marketplaceViewResultSchema,
@@ -706,6 +709,7 @@ export const marketplaceOperations = {
   "marketplace.publish": {
     description:
       "Publish a captured package from a root manifest.json containing name @<organization-slug>/<package-slug>. Public visibility publishes to the public Marketplace; organization visibility publishes to the owning organization's members-only Marketplace. Versions are immutable by default; System may explicitly replace them. Dry runs write nothing. Author and version overrides require System context.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.marketplace.publish],
     input: marketplacePublishInputSchema,
     output: marketplacePublishResultSchema,
@@ -713,6 +717,7 @@ export const marketplaceOperations = {
   // Curation authority depends on the scope, so the runtime checks it beyond the read permission.
   "marketplace.featured": {
     description: `List every feature entry with its state: active, scheduled, expired, or hidden (the listing is no longer published). ${MARKETPLACE_CURATION_AUTHORITY}`,
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.marketplace.read],
     input: z.lazy(() => z.strictObject({})),
     output: marketplaceFeaturedResultSchema,
@@ -845,6 +850,7 @@ export const packagesOperations = {
   "packages.install": {
     description:
       "Start the Marketplace installation workflow in the current workspace at a required folder under /workspace. Installs from the public Marketplace, from the installing organization's Marketplace with organization visibility, or, for an installed app, from its app's Marketplace with app visibility. Installation is asynchronous: follow workflowInstanceId with packages.status. Pass the release's declared permissions, which marketplace.view returns, to approve them; the install is refused unless they match exactly, and you must hold each one. A workspace holds one installation per listing: installing another version upgrades it in place, replacing and removing files that still match the installed version, keeping edits to files the new version ships unchanged, and fails without changes if a file it would replace was edited. Installing the installed version again re-runs its install workflow, which is how its settings are changed. Omit version to use the latest release.",
+    hints: ACTION_HINTS.changes,
     permissions: [BACKOFFICE_PERMISSION.packages.install],
     input: packagesInstallInputSchema,
     output: packagesInstallResultSchema,
@@ -852,12 +858,14 @@ export const packagesOperations = {
   "packages.status": {
     description:
       "Get where an installation started with packages.install stands, by the workflowInstanceId and workflowScope it returned, or null when this workspace has no such installation. A complete run has recorded the installation, which packages.get reads; a failed one says why. installer is the package's own install workflow, null for packages without one or until it starts. While it waits, such as for the package's settings, read the event types it waits for with workflow.getInstance and send them with workflow.sendEvent, both in the workflowScope organization.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.packages.read],
     input: packagesStatusInputSchema,
     output: z.lazy(() => packageInstallStatusSchema.nullable()),
   },
   "packages.ls": {
     description: "List the package installations in the current workspace.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.packages.read],
     input: z.lazy(() => z.strictObject({})),
     output: z.lazy(() => z.object({ installations: z.array(packageInstallationSchema) })),
@@ -865,6 +873,7 @@ export const packagesOperations = {
   "packages.get": {
     description:
       "Get one package installation in the current workspace, including its settings, or null when the listing is not installed. Package workflows read their settings this way.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.packages.read],
     input: packageListingInputSchema,
     output: z.lazy(() => packageInstallationSchema.nullable()),
@@ -872,12 +881,14 @@ export const packagesOperations = {
   "packages.uninstall": {
     description:
       "Uninstall a package from the current workspace: delete the agents, routes, and event definitions it manages and its installation record. Its files stay in its installation folder. Uninstalling a listing that is not installed changes nothing and returns null. A package an app installed from its Marketplace is uninstalled only by that app while it is installed and reaches the workspace; otherwise, uninstall the app.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.packages.install],
     input: packageListingInputSchema,
     output: z.lazy(() => packageUninstallationSchema.nullable()),
   },
   "packages.importLegacy": {
     description: `Import the installations recorded in the legacy workspace file ${WORKSPACE_PATHS.marketplaceLock}, from before Backoffice kept installation records, then delete the file. Installing into a workspace that still has it is refused. Imported installations approve no permissions and have no settings until the package is installed again, and routes and agents their old install scripts wrote stay members' until then. A listing that already has an installation keeps it. A listing the file records in several folders is a conflict: it is not imported, and the file stays, until keep names the one folder to import; the other folders' files stay where they are. If the file changes while importing, it stays and lock is changed; import again to pick up the changes.`,
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.packages.install],
     input: packagesImportLegacyInputSchema,
     output: packagesImportLegacyResultSchema,

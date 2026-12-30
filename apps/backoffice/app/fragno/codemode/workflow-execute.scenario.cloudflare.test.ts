@@ -5,6 +5,7 @@ import { defineScenario, runScenario } from "@fragno-dev/workflows/scenario";
 import { createWorkflowsTestRuntime } from "@fragno-dev/workflows/test";
 import { defineRemoteWorkflow } from "@fragno-dev/workflows/workflow";
 import { parseBackofficeUiResult } from "@fragno-private/backoffice-ui/result";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
@@ -222,6 +223,7 @@ function defineSideBySideWorkflow(name: string, code: string) {
     name: "wait",
     activity: { label: "Wait", target: () => null },
     description: "Wait a while.",
+    hints: ACTION_HINTS.reads,
     requiredPermissions: [],
     inputSchema: z.object({ ms: z.number(), label: z.string() }),
     outputSchema: z.object({ label: z.string(), call: z.number() }),

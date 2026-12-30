@@ -3,21 +3,25 @@ type StoreCodemodeProvider = {
   /**
    * Get an automation store entry by key.
    * Requires `store.read`.
+   * @remarks Read-only.
    */
   get(input: StoreGetInput): Promise<StoreGetOutput>;
   /**
    * Create or update an automation store entry.
    * Requires `store.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   set(input: StoreSetInput): Promise<StoreSetOutput>;
   /**
    * Delete an automation store entry by key.
    * Requires `store.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   delete(input: StoreDeleteInput): Promise<StoreDeleteOutput>;
   /**
    * List automation store entries, optionally filtered by key prefix.
    * Requires `store.read`.
+   * @remarks Read-only.
    */
   list(input: StoreListInput): Promise<StoreListOutput>;
 };

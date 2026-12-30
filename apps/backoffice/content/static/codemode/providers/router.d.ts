@@ -3,51 +3,61 @@ type RouterCodemodeProvider = {
   /**
    * List database-backed automation routing rules.
    * Requires `router.read`.
+   * @remarks Read-only.
    */
   list(): Promise<RouterListOutput>;
   /**
    * Get one database-backed automation routing rule.
    * Requires `router.read`.
+   * @remarks Read-only.
    */
   get(input: RouterGetInput): Promise<RouterGetOutput>;
   /**
    * Create a database-backed automation routing rule. An installed app may only create notify_app routes to itself, which it then manages.
    * Requires `router.modify`.
+   * @remarks Writes without overwriting or deleting.
    */
   create(input: RouterCreateInput): Promise<RouterCreateOutput>;
   /**
    * Update a database-backed automation routing rule. A route a package or an installed app manages (steward kind 'package' or 'app') only accepts enabling or disabling it; change its definition through its steward.
    * Requires `router.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   update(input: RouterUpdateInput): Promise<RouterUpdateOutput>;
   /**
    * Idempotently delete a database-backed automation route. Routes a package manages are removed by uninstalling the package; members may delete an installed app's routes.
    * Requires `router.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   delete(input: RouterDeleteInput): Promise<RouterDeleteOutput>;
   /**
    * Trigger a scheduled automation route immediately without changing its cadence.
    * Requires `router.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   triggerNow(input: RouterTriggerNowInput): Promise<RouterTriggerNowOutput>;
   /**
    * List the forward accepts of this scope: which scopes of other owners may forward events into it, and which of their events it takes in.
    * Requires `router.read`.
+   * @remarks Read-only.
    */
   acceptsList(): Promise<RouterAcceptsListOutput>;
   /**
    * Let scopes of another owner forward events into this scope. 'from' names the senders: 'members', the personal scopes of the members of the organization that owns this scope, or one 'scope'. The matcher reads the forwarded event, such as $.source, $.eventType, or $.payload fields; null lets every event in. Forwards from System, and from scopes of this scope's own owner, need no accept.
    * Requires `router.modify`.
+   * @remarks Writes without overwriting or deleting.
    */
   acceptsCreate(input: RouterAcceptsCreateInput): Promise<RouterAcceptsCreateOutput>;
   /**
    * Update a forward accept of this scope. Disabling it, or narrowing it, makes the forwards it no longer lets in fail at the scope that sends them.
    * Requires `router.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   acceptsUpdate(input: RouterAcceptsUpdateInput): Promise<RouterAcceptsUpdateOutput>;
   /**
    * Idempotently delete a forward accept of this scope.
    * Requires `router.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   acceptsDelete(input: RouterAcceptsDeleteInput): Promise<RouterAcceptsDeleteOutput>;
 };

@@ -10,6 +10,7 @@ import {
 import { backofficeApiV0 } from "@leyway/api/v0";
 import { blobKeySchema } from "@leyway/api/v0/blobs";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS, reachingOutside } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema, type JsonValue } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -88,6 +89,7 @@ const connectorRequestActionId = "request";
 const connectorRequestActionDefinition = checkedIntegrationActionDefinition({
   id: connectorRequestActionId,
   label: "Send HTTP request",
+  hints: reachingOutside(ACTION_HINTS.changes),
   description:
     "Send one HTTP request to the provider's own API as the connected account, for what its other actions do not cover. The path is relative to the provider's API base URL, such as /me/messages for Outlook on Microsoft Graph; the gateway adds the account's credentials, so send no Authorization header. Upstream errors are returned in the result envelope. JSON and text answers only.",
   input: connectorRequestInputSchema,
@@ -134,6 +136,8 @@ function downloadActionDefinition(action: {
   return {
     id: action.id,
     label: action.name,
+    // Whatever the action does at its provider, it replaces the blob it names.
+    hints: reachingOutside(ACTION_HINTS.changes),
     description: [
       action.description,
       `Leyway stores the file as the blob at ${blobKeyField}, replacing the blob there, and returns it as blob; read it with blobs.*.`,
@@ -982,6 +986,8 @@ export function createConnectorIntegration({
               definition: {
                 id: action.id,
                 label: action.name,
+                // The gateway's catalog says nothing of what an action does.
+                hints: ACTION_HINTS.unstated,
                 description: action.description ?? "",
                 // The gateway checks input; the answer passes as the provider gave it.
                 validation: { kind: "input-checked" },

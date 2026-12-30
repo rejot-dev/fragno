@@ -3,6 +3,7 @@ type OtpCodemodeProvider = {
   /**
    * Create a short-lived identity claim URL for the trusted external initiator.
    * Requires `otp.create`.
+   * @remarks Writes without overwriting or deleting.
    */
   createIdentityClaim(input: OtpCreateIdentityClaimInput): Promise<OtpCreateIdentityClaimOutput>;
 };

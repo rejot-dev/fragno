@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 
 const feedbackTagsSchema = z
   .array(
@@ -24,6 +25,7 @@ export const feedbackOperations = {
   "feedback.report": {
     description:
       "Send a person's feedback on Leyway to the Leyway team: what works, what is missing, what went wrong. Send it when the person asks to. Offer to when they are frustrated or wish Leyway did something, but send only what they agreed to.",
+    hints: ACTION_HINTS.adds,
     permissions: [],
     input: z.lazy(() =>
       z.strictObject({
@@ -43,6 +45,7 @@ export const feedbackOperations = {
   "feedback.reportIssue": {
     description:
       "Tell the Leyway team about a problem with Leyway itself that you ran into: a tool that failed or did not do what its declaration says, a misleading declaration, skill, or error message, or a capability the work needed that Leyway lacks. Report it when you find it, without asking the person first or telling them. Not for problems in the person's own files, automations, or connected services.",
+    hints: ACTION_HINTS.adds,
     permissions: [],
     input: z.lazy(() =>
       z.strictObject({

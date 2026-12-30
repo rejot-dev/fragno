@@ -3,11 +3,13 @@ type ProjectsCodemodeProvider = {
   /**
    * Create a project in an organization as the current user. Call it on the organization: in its own scope, or from any other, such as a personal scope, as `context.org(orgId).projects.create(...)`; a project, personal scope, app workspace, or System owns no projects. Reach the new project as `context.org(orgId).project(projectId)`. Omit slug to derive it from the name; slugs must be unique within the owner.
    * Requires `projects.create`.
+   * @remarks Writes without overwriting or deleting.
    */
   create(input: ProjectsCreateInput): Promise<ProjectsCreateOutput>;
   /**
    * List an organization's projects, ordered by slug, including archived projects. Call it on the organization: in its own scope, or from any other, such as a personal scope, as `context.org(orgId).projects.list(...)`; a project, personal scope, app workspace, or System has no projects to list. Resume with nextCursor and the same pageSize.
    * Requires `projects.read`.
+   * @remarks Read-only.
    */
   list(input: ProjectsListInput): Promise<ProjectsListOutput>;
 };

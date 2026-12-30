@@ -1,4 +1,5 @@
 import { DEFAULT_IMAGE_LIMITS, type ImageProcessor } from "@earendil-works/pi-durable/tools";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { pathInputSchema } from "@leyway/api/v0/state";
 import { z } from "zod";
@@ -203,6 +204,7 @@ const viewImageTool = defineBackofficeRuntimeTool({
   name: "viewImage",
   activity: { label: "View image", target: (input) => input.path },
   description: `Look at a PNG, JPEG, or WebP image in state yourself: it follows the program's output in your tool result. Only agents can view images. One larger than ${DEFAULT_IMAGE_LIMITS.maxWidth}×${DEFAULT_IMAGE_LIMITS.maxHeight} pixels, or than the bytes the program's earlier views left, is scaled down, and \`resizedFrom\` gives its size before, to map coordinates back. One program views at most ${MAX_VIEWED_IMAGES} images.`,
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.upload.read],
   inputSchema: pathInputSchema,
   outputSchema: z.object({

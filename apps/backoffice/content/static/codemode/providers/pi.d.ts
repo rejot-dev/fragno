@@ -3,91 +3,109 @@ type PiCodemodeProvider = {
   /**
    * List the built-in agents and the agents defined in the current scope.
    * Requires `pi.read`.
+   * @remarks Read-only.
    */
   listAgents(input: PiListAgentsInput): Promise<PiListAgentsOutput>;
   /**
    * Get one defined agent, and whether its conversation is provisioned: its first prompt provisions it, and `pi.agent.watch` opens only then.
    * Requires `pi.read`.
+   * @remarks Read-only.
    */
   getAgent(input: PiGetAgentInput): Promise<PiGetAgentOutput>;
   /**
    * Read the most recent messages of a started agent's conversation, oldest first, by the agent's name; call `pi.listAgents` to find the agent a request means rather than assuming it is you: what users said and the agent answered, without thinking, tool calls, or tool results. Like the chat, it reads from the agent's newest compaction or clear on, with the compaction's summary where it was made. Pass the returned `before` to read further back; it is null at the newest compaction or clear, or the conversation's start. To read a prompt's answer, use `pi.getPrompt`. Pass `subagent` to read one of the agent's subagents instead.
    * Requires `pi.read`.
+   * @remarks Read-only.
    */
   listMessages(input: PiListMessagesInput): Promise<PiListMessagesOutput>;
   /**
    * Read a page of a started agent's whole conversation, compactions and clears included, as Pi Durable's entries with thinking, tool calls, and tool results: an entry ID range in one order, newest first by default. `pi.agent.watch`'s view holds only the newest entries; a chat loads the rest with this, as Pi Durable's `ConversationTranscript` asks its loader. Read further from the last entry's ID while `more` is true. To read what was said since the newest compaction, use `pi.agent.messages`. Pass `subagent` to read one of the agent's subagents instead.
    * Requires `pi.read`.
+   * @remarks Read-only.
    */
   listHistory(input: PiListHistoryInput): Promise<PiListHistoryOutput>;
   /**
    * What a started agent's conversation, or one of its subagents', does with its tools, by the agent's name: each tool it ran, oldest first, including those still running, and for each codemode run the calls it made, such as the skills it loaded, the files it read, and the integration actions it ran. Like the chat, it reads from the agent's newest compaction or clear on. Pass `subagent` to read a subagent, by the request ID that started it.
    * Requires `pi.read`.
+   * @remarks Read-only.
    */
   getActivity(input: PiGetActivityInput): Promise<PiGetActivityOutput>;
   /**
    * A ticket that opens the `pi.agent.watch` WebSocket for one agent, with your permissions, as the `ticket` query parameter instead of a bearer credential: for an app's browser, which cannot send WebSocket headers. Connect within a minute; the socket stays open after the ticket expires, and reconnecting needs a new one. An app's ticket opens the socket only from its registered origins.
    * Requires `pi.read`.
+   * @remarks Writes without overwriting or deleting.
    */
   getWatchTicket(input: PiGetWatchTicketInput): Promise<PiGetWatchTicketOutput>;
   /**
    * Write a started agent's conversation to a JSONL file, by the agent's name; call `pi.listAgents` to find the agent a request means rather than assuming it is you. The file holds a header line, then the durable entries oldest first, including thinking, tool calls, and tool results. Like the chat, it holds the entries from the agent's newest compaction or clear on, with that compaction or clear; pass `history` for every entry.
    * Requires `pi.read` and `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   exportConversation(input: PiExportConversationInput): Promise<PiExportConversationOutput>;
   /**
    * Transcribe each of an agent's subagents that ended, by the agent's name: for subagents that ended before the agent transcribed its subagents itself, which it does for each one that ends from then on. Each subagent's prose is written to /workspace/agents/<agent>/subagents/<requestId>.md, by the request ID that started it, continuing in <requestId>.2.md and on past 1.9 MB: what it was asked and answered, with the input of each tool it called and what failed, after frontmatter naming its request ID, who asked, and how it ended. A file that exists is left as it is, so edits are kept. Its durable entries, including thinking, tool calls, and tool results, are stored as JSONL blobs at agents/<agent>/subagents/<requestId>.jsonl, continuing in <requestId>.2.jsonl and on past 8 MiB, after a header line with the same; a rerun stores the same bytes again. Subagents a stop ended before their prompt said nothing and are left out. Returns each subagent it transcribed with its files' paths and its blobs' keys.
    * Requires `pi.read` and `upload.modify`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   archiveSubagents(input: PiArchiveSubagentsInput): Promise<PiArchiveSubagentsOutput>;
   /**
    * Define an agent in the current scope. Use permissions ["*"] unless the agent should be limited: each turn already runs with the prompter's permissions, and the grants only narrow them.
    * Requires `pi.manage`.
+   * @remarks Writes without overwriting or deleting.
    */
   createAgent(input: PiCreateAgentInput): Promise<PiCreateAgentOutput>;
   /**
    * Replace an agent's whole definition, including its permissions (["*"] narrows nothing). The agent keeps its conversation; the new definition applies from its next turn. Only agents whose `steward` is members change this way: a package's agents change when it is installed again, and built-in agents never.
    * Requires `pi.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   updateAgent(input: PiUpdateAgentInput): Promise<PiUpdateAgentOutput>;
   /**
    * Idempotently delete an agent's definition, if members are its steward; uninstalling a package deletes its agents. Its stored conversation is kept and resumes if the name is defined again.
    * Requires `pi.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   deleteAgent(input: PiDeleteAgentInput): Promise<PiDeleteAgentOutput>;
   /**
    * Reload the skills an agent is offered, by the agent's name: read the frontmatter of every SKILL.md under /static/skills, the skills folders of /workspace, and the folders its definition names, and offer those from its next turn. Until then a new or edited skill is not offered, though an edited one's body is read as it is now. Returns the skills it offers and the files it could not read.
    * Requires `pi.read` and `pi.modify`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   reloadAgent(input: PiReloadAgentInput): Promise<PiReloadAgentOutput>;
   /**
    * List the skills an agent finds as the files are now, by the agent's name: every SKILL.md under /static/skills, the skills folders of /workspace, and the folders its definition names, each with where it was found and whether it is offered, disabled by the definition's `disabledSkills`, hidden, or replaced by a skill of the same name. The agent sees changes from its next reload. Lists only for a caller who may read files.
    * Requires `pi.read` and `upload.read`.
+   * @remarks Read-only.
    */
   listAgentSkills(input: PiListAgentSkillsInput): Promise<PiListAgentSkillsOutput>;
   /**
    * Durably queue a prompt for an agent, or steer its running turn, and return a receipt saying which. A request ID still queued is not queued twice. The prompt's outcome is recorded as a pi turn.completed, turn.failed, turn.aborted, or queue.dropped event, each with the request ID in its subject. With `subagent`, the prompt runs in a new conversation of the agent instead of its own, and ends with it. With `notifyWhenDone`, that event is also delivered to the calling agent as a notification; read the answer with `pi.getPrompt` in the prompted agent's scope. The turn runs with the caller's current permissions, narrowed by the agent's definition. Usage belongs to the agent scope's root owner, independently of the caller or their active organization.
    * Requires `pi.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   submitPrompt(input: PiSubmitPromptInput): Promise<PiSubmitPromptOutput>;
   /**
    * Where a prompt submitted with a request ID stands: queued, running, completed with the answer's text, or failed with the reason it will not be answered. Null when the agent never received the request. A subagent's prompt is found by its request ID too.
    * Requires `pi.read`.
+   * @remarks Read-only.
    */
   getPrompt(input: PiGetPromptInput): Promise<PiGetPromptOutput>;
   /**
    * Stop an agent: abort its running turn and background work, and pause its queue. Queued and new prompts wait until `pi.agent.resume`, or a prompt submitted with `whenPaused: "resume"`, resumes it.
    * Requires `pi.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   stopAgent(input: PiStopAgentInput): Promise<PiStopAgentOutput>;
   /**
    * Resume an agent someone stopped: its paused queue starts again with its oldest prompt, and its waiting subagents start.
    * Requires `pi.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent; reaches outside systems.
    */
   resumeAgent(input: PiResumeAgentInput): Promise<PiResumeAgentOutput>;
   /**
    * Record the scope's defined agents as pi agent.* events, for agents defined before those events were recorded, so views and routes built on the events see every agent. For each agent the events record missing, deleted, or with a different definition, it records agent.created or agent.updated with the current definition, and for each agent they record that is no longer defined, agent.deleted. Routes on those events run for each new event. A rerun records nothing new. Built-in agents are left out: they are defined in every scope. Returns the events it recorded.
    * Requires `pi.manage`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   backfillAgentEvents(input: PiBackfillAgentEventsInput): Promise<PiBackfillAgentEventsOutput>;
 };

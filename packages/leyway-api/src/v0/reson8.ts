@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 /** The audio stays in the workspace; callers name the file rather than sending its bytes. */
@@ -57,6 +58,7 @@ export type Reson8RealtimeTicket = z.output<typeof reson8RealtimeTicketSchema>;
 export const reson8Operations = {
   "reson8.prerecorded.transcribe": {
     description: "Transcribe a prerecorded audio file from the workspace with Reson8.",
+    hints: reachingOutside(ACTION_HINTS.reads),
     permissions: [BACKOFFICE_PERMISSION.reson8.transcribe, BACKOFFICE_PERMISSION.upload.read],
     input: reson8TranscribeInputSchema,
     output: reson8TranscriptionSchema,
@@ -64,6 +66,7 @@ export const reson8Operations = {
   "reson8.realtime.ticket": {
     description:
       "A ticket that opens the `reson8.realtime.stream` WebSocket in this scope, with your permissions, as the `ticket` query parameter instead of a bearer credential: for an app's browser, which cannot send WebSocket headers. Connect within a minute; the socket stays open after the ticket expires. An app's ticket opens the socket only from its registered origins. The stream relays Reson8's realtime transcription: send audio as binary frames of raw 16-bit little-endian PCM (query `encoding=pcm_s16le`, `sample_rate`, and `channels`) and `{\"type\":\"flush_request\"}` text frames, and read Reson8's transcript messages. Backoffice records the audio's duration and its cost at Reson8's price, in euros, for the scope's owner and the allocation the ticket was asked with.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.reson8.transcribe],
     input: z.void(),
     output: reson8RealtimeTicketSchema,

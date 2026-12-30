@@ -1,6 +1,7 @@
 import type { AppActionTokenClaims } from "@leyway/api/v0/app-actions";
 import type { BackofficeApp } from "@leyway/api/v0/apps";
 import type { IntegrationConnection, IntegrationInspection } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { backofficeScopeRootOwner } from "@leyway/api/v0/shared/scope";
 
 import { isBackofficeUnavailableError } from "@/backoffice-runtime/kernel";
@@ -329,6 +330,8 @@ export function createAppIntegration({
               definition: {
                 id: action.id,
                 label: action.label,
+                // App declarations carry no hints.
+                hints: ACTION_HINTS.unstated,
                 description: action.description,
                 validation: { kind: "checked" },
                 inputSchema: action.inputSchema,

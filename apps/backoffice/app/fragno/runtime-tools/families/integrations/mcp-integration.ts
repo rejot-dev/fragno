@@ -10,6 +10,7 @@ import {
   type McpTool,
 } from "@fragno-dev/mcp-fragment/types";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import type { ActionHints } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -493,6 +494,26 @@ function createMcpAccess(runtime: McpRuntime, context: IntegrationContext) {
 }
 type McpAccess = ReturnType<typeof createMcpAccess>;
 
+/** The hints a server gives on a tool. Under MCP a tool that writes is one not marked read-only. */
+function mcpToolHints({ annotations }: McpTool): ActionHints {
+  const { readOnlyHint, destructiveHint, idempotentHint, openWorldHint } = annotations ?? {};
+  const statesEffect = [readOnlyHint, destructiveHint, idempotentHint].some(
+    (hint) => hint !== undefined,
+  );
+  return {
+    effect: readOnlyHint
+      ? { kind: "reads" }
+      : statesEffect
+        ? {
+            kind: "writes",
+            destructive: destructiveHint ?? null,
+            idempotent: idempotentHint ?? null,
+          }
+        : { kind: "unstated" },
+    external: openWorldHint ?? null,
+  };
+}
+
 /** Projects scoped MCP Fragment servers; configuration, credentials, OAuth, and tools stay in the source. */
 export function createMcpIntegration({
   runtime,
@@ -856,6 +877,7 @@ export function createMcpIntegration({
               definition: {
                 id: tool.name,
                 label: tool.title ?? tool.name,
+                hints: mcpToolHints(tool),
                 description: `${tool.description ?? ""}${
                   contract.kind === "checked" && tool.outputSchema
                     ? " Successful results carry structuredContent matching the tool's output schema."

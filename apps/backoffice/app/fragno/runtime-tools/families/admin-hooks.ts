@@ -1,3 +1,4 @@
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficePublicScopeCodec,
@@ -124,6 +125,7 @@ const listHooksTool = defineBackofficeRuntimeTool({
   activity: { label: "List durable hooks", target },
   description:
     "List one object's durable hooks in any scope, without their payloads: all of them newest first, or those of one status most recently attempted first. Fails with `<Object> has no durable hooks in <scope>` for an object the scope does not have or has not set up.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: hookPermissions,
   inputSchema: z.strictObject({
     ...addressFields,
@@ -189,6 +191,7 @@ const getHookTool = defineBackofficeRuntimeTool({
   activity: { label: "Read durable hook", target: ({ hookId }) => hookId },
   description:
     "Read one durable hook, with its error and payload. An Automations ingest hook's payload is the event envelope, so the event's own payload is at payload.payload.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: hookPermissions,
   inputSchema: z.strictObject(hookFields),
   outputSchema: hookSchema.nullable(),
@@ -220,6 +223,7 @@ const failHookTool = defineBackofficeRuntimeTool({
   activity: { label: "Mark durable hook failed", target: ({ hookId }) => hookId },
   description:
     "Mark a pending or processing durable hook failed, so it never runs again, such as a hook that takes its object down whenever it runs. Its own failure handling does not run, and an attempt still running loses its outcome. Reports `failed`, `not_active` for a hook that already settled, or `not_found`.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: hookPermissions,
   inputSchema: z.strictObject(hookFields),
   outputSchema: z.strictObject({ result: z.enum(["failed", "not_active", "not_found"]) }),
@@ -248,6 +252,7 @@ const wakeHooksTool = defineBackofficeRuntimeTool({
   activity: { label: "Wake durable hooks", target },
   description:
     "Fire an object's alarm now, which runs its due hooks and schedules its next alarm: recovers an object whose alarm was lost. Firing it early is harmless.",
+  hints: ACTION_HINTS.ensures,
   requiredPermissions: hookPermissions,
   inputSchema: z.strictObject(addressFields),
   outputSchema: z.strictObject({ woke: z.literal(true) }),

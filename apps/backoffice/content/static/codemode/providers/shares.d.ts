@@ -3,21 +3,25 @@ type SharesCodemodeProvider = {
   /**
    * Share a /workspace folder, or the blobs under a key prefix, with another scope, read-only and without copying. The other scope reads it at /shared/<name>/ once it accepts the share with shares.accept, until either scope revokes it. A download URL created from a shared blob still works until it expires.
    * Requires `upload.read`.
+   * @remarks Writes without overwriting or deleting.
    */
   create(input: SharesCreateInput): Promise<SharesCreateOutput>;
   /**
    * Accept a folder or blobs another scope shared with this one, so this scope reads them at /shared/<name>/. Accepting a share again returns it under the name it has.
    * Requires `upload.modify`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   accept(input: SharesAcceptInput): Promise<SharesAcceptOutput>;
   /**
    * List what this scope shared with other scopes and the shares it accepted.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   list(input: SharesListInput): Promise<SharesListOutput>;
   /**
    * End a share: revoking one this scope shared stops the other scope reading it, and revoking one this scope accepted removes it from /shared.
    * Requires `upload.read`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   revoke(input: SharesRevokeInput): Promise<void>;
 };
