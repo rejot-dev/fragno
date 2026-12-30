@@ -319,7 +319,6 @@ describe("upload client helpers", () => {
 
       await expect(
         helpers.hydrateSearchMatches(["workspace/src/workflows.ts"], ["createWorkflow"], {
-          excludedTerms: [],
           maxBytes,
         }),
       ).rejects.toThrow("Search byte budget must be a positive number");

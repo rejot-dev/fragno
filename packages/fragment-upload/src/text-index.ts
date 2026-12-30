@@ -4,21 +4,6 @@ export type TextIndexOptions = {
    * still removes its index. Turning it back on indexes files as they are next written.
    */
   enabled?: boolean;
-  minTermLength?: number;
-  maxTermLength?: number;
-  /**
-   * Most distinct terms a file's index holds; defaults to 2,000. A file with more is not indexed,
-   * and search scans it instead. One indexing run writes and deletes up to this many rows, so it
-   * bounds the memory indexing takes.
-   */
-  maxTerms?: number;
-};
-
-export type BuiltTextIndex = {
-  contentHash: string;
-  byteLength: number;
-  /** Each distinct term's number of occurrences, or null when the file has more than `maxTerms`. */
-  termCounts: Map<string, number> | null;
 };
 
 export type StateSearchOptions = {
@@ -46,13 +31,6 @@ export type StateTextMatch = {
   contextAfter: string[];
 };
 
-const DEFAULT_MIN_TERM_LENGTH = 2;
-const DEFAULT_MAX_TERM_LENGTH = 128;
-const DEFAULT_MAX_TERMS = 2_000;
-
-export function textIndexMaxTerms(options: TextIndexOptions) {
-  return options.maxTerms ?? DEFAULT_MAX_TERMS;
-}
 export const MAX_SEARCH_LINE_TEXT_LENGTH = 2048;
 export const MAX_SEARCH_CONTEXT_LINE_LENGTH = 256;
 const TEXT_CONTENT_TYPES = [
@@ -65,109 +43,9 @@ const TEXT_CONTENT_TYPES = [
   "image/svg+xml",
 ];
 
-const tokenPattern = /[\p{L}\p{N}_$]+/gu;
-
-export const normalizeTextIndexTerm = (term: string) => term.normalize("NFKC").toLowerCase();
-
-export const extractTextIndexTerms = (
-  text: string,
-  options: Pick<TextIndexOptions, "minTermLength" | "maxTermLength"> = {},
-): string[] => {
-  const minTermLength = options.minTermLength ?? DEFAULT_MIN_TERM_LENGTH;
-  const maxTermLength = options.maxTermLength ?? DEFAULT_MAX_TERM_LENGTH;
-  const terms: string[] = [];
-
-  for (const match of text.matchAll(tokenPattern)) {
-    const rawTerm = match[0];
-    if (rawTerm.length < minTermLength || rawTerm.length > maxTermLength) {
-      continue;
-    }
-    terms.push(normalizeTextIndexTerm(rawTerm));
-  }
-
-  return terms;
-};
-
-/**
- * Picks the indexed term whose files are a superset of the files containing `keyword`. Terms
- * delimited on both sides inside the keyword are whole tokens in every matching file; an edge term
- * may continue past the keyword, as in `Connection` inside `createConnection`, so it is a fallback.
- * Null means the keyword has no indexable term and every file is a candidate.
- */
-export const selectSearchCandidateTerm = (
-  keyword: string,
-  options: Pick<TextIndexOptions, "minTermLength" | "maxTermLength"> = {},
-): string | null => {
-  const minTermLength = options.minTermLength ?? DEFAULT_MIN_TERM_LENGTH;
-  const maxTermLength = options.maxTermLength ?? DEFAULT_MAX_TERM_LENGTH;
-  let interior: string | null = null;
-  let edge: string | null = null;
-
-  for (const match of keyword.matchAll(tokenPattern)) {
-    const rawTerm = match[0];
-    if (rawTerm.length < minTermLength || rawTerm.length > maxTermLength) {
-      continue;
-    }
-    const start = match.index ?? 0;
-    const isInterior = start > 0 && start + rawTerm.length < keyword.length;
-    const term = normalizeTextIndexTerm(rawTerm);
-    if (isInterior && term.length > (interior?.length ?? 0)) {
-      interior = term;
-    }
-    if (!isInterior && term.length > (edge?.length ?? 0)) {
-      edge = term;
-    }
-  }
-
-  return interior ?? edge;
-};
-
 export const shouldIndexContentType = (contentType: string): boolean => {
   const normalized = contentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
   return normalized.startsWith("text/") || TEXT_CONTENT_TYPES.includes(normalized);
-};
-
-const hashBytes = (bytes: Uint8Array) => {
-  let hash = 0xcbf29ce484222325n;
-  const prime = 0x100000001b3n;
-  const mask = 0xffffffffffffffffn;
-
-  for (const byte of bytes) {
-    hash ^= BigInt(byte);
-    hash = (hash * prime) & mask;
-  }
-
-  return hash.toString(16).padStart(16, "0");
-};
-
-export const buildTextIndex = (
-  bytes: Uint8Array,
-  options: TextIndexOptions = {},
-): BuiltTextIndex => {
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-  const minTermLength = options.minTermLength ?? DEFAULT_MIN_TERM_LENGTH;
-  const maxTermLength = options.maxTermLength ?? DEFAULT_MAX_TERM_LENGTH;
-  const maxTerms = textIndexMaxTerms(options);
-  const index = { contentHash: hashBytes(bytes), byteLength: bytes.byteLength };
-  const termCounts = new Map<string, number>();
-
-  for (const match of text.matchAll(tokenPattern)) {
-    const rawTerm = match[0];
-    if (rawTerm.length < minTermLength || rawTerm.length > maxTermLength) {
-      continue;
-    }
-
-    const term = normalizeTextIndexTerm(rawTerm);
-    const count = termCounts.get(term) ?? 0;
-    // Stops at the first term past the limit, so a file of countless distinct terms, such as a
-    // log of IDs, never holds them all in memory.
-    if (count === 0 && termCounts.size === maxTerms) {
-      return { ...index, termCounts: null };
-    }
-    termCounts.set(term, count + 1);
-  }
-
-  return { ...index, termCounts };
 };
 
 const isWordCharacter = (value: string) => /[\p{L}\p{N}_$]/u.test(value);

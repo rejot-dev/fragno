@@ -1315,7 +1315,6 @@ describe("upload file routes", async () => {
       body: {
         candidateKeys: ["workspace/file.txt"],
         keywords: ["workflow"],
-        excludedTerms: [],
         searchOffset: 30 * 1024 * 1024 + 1,
         maxBytes: 30 * 1024 * 1024,
       },
@@ -1330,7 +1329,6 @@ describe("upload file routes", async () => {
       body: {
         candidateKeys: ["workspace/file.txt"],
         keywords: ["workflow"],
-        excludedTerms: [],
         maxBytes: 30 * 1024 * 1024 + 1,
       },
     });

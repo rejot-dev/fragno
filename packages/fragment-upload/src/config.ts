@@ -11,6 +11,12 @@ export type FileHookPayload = {
   contentType: string;
 };
 
+/** The content a file's text filter should describe; a run for content since replaced does nothing. */
+export type TextIndexHookPayload = {
+  fileKey: FileKey;
+  objectKey: string;
+};
+
 export type UploadTimeoutPayload = {
   uploadId: string;
   fileKey: FileKey;

@@ -228,5 +228,20 @@ export const uploadSchema = schema("upload", (s) => {
           .addColumn("indexState", column("string").defaultTo("indexed"))
           .createIndex("idx_file_text_document_index_state_key", ["indexState", "key"]);
       })
+      // Terms gave way to one filter per document, which also finds keywords inside words.
+      .dropTable("file_text_term")
+      .alterTable("file_text_document", (t) =>
+        t
+          .dropIndex("idx_file_text_document_index_state_key")
+          .dropColumn("indexState")
+          .dropColumn("contentHash")
+          // Null, at version 0, until the document's filter is built; search scans its file meanwhile.
+          .addColumn("filter", column("binary").nullable())
+          .addColumn("filterVersion", column("integer").defaultTo(0))
+          // "small" | "large": search reads small filters in larger pages.
+          .addColumn("sizeClass", column("string").defaultTo("small"))
+          .createIndex("idx_file_text_document_size_class_key", ["sizeClass", "key"])
+          .createIndex("idx_file_text_document_filter_version_key", ["filterVersion", "key"]),
+      )
   );
 });

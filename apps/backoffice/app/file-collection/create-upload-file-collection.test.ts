@@ -152,7 +152,7 @@ describe("Upload file collection", () => {
     const firstPage = await collection.searchFiles("**", ["needle"], { maxMatches: 1 });
     assert(firstPage.cursor);
     expect(JSON.parse(Buffer.from(firstPage.cursor, "base64url").toString("utf8"))).toMatchObject({
-      version: 4,
+      version: 5,
       candidateOffset: 0,
       searchOffset: 7,
     });

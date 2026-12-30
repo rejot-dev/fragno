@@ -11,12 +11,12 @@ import { MAX_FILE_EDIT_TEXT_BYTES } from "../services/files";
 import { resolveFileKeyInput } from "../services/helpers";
 import { MAX_PREPARED_FILE_BATCH_ENTRIES } from "../services/uploads";
 import {
-  extractTextIndexTerms,
-  getStaticGlobPrefix,
-  globToRegExp,
-  searchTextContent,
-  selectSearchCandidateTerm,
-} from "../text-index";
+  TEXT_FILTER_PAGE_ROWS,
+  TEXT_FILTER_VERSION,
+  textFilterMayContain,
+  textFilterProbe,
+} from "../text-filter";
+import { getStaticGlobPrefix, globToRegExp, searchTextContent } from "../text-index";
 import {
   checksumSchema,
   fileMetadataSchema,
@@ -150,23 +150,41 @@ const stateSearchOptionsSchema = z.object({
 
 const MAX_SEARCH_KEYWORDS = 8;
 
-// Candidates come from one index pass per keyword; `indexCursor` resumes within `pass`.
-const searchCandidateCursorSchema = z.object({
-  pass: z.number().int().nonnegative().max(MAX_SEARCH_KEYWORDS),
-  indexCursor: z.string().optional(),
-});
+// Search resumes after the last key it read, in both size classes.
+
+/**
+ * Orders keys as SQLite's binary collation orders the index: by code point. UTF-16 code units
+ * order the same, except that a surrogate, which starts every code point past U+FFFF, sorts before
+ * U+E000 to U+FFFF, so those move below the surrogates.
+ */
+function compareKeys(a: string, b: string): number {
+  const length = Math.min(a.length, b.length);
+  for (let index = 0; index < length; index += 1) {
+    const x = a.charCodeAt(index);
+    const y = b.charCodeAt(index);
+    if (x !== y) {
+      return codePointRank(x) - codePointRank(y);
+    }
+  }
+  return a.length - b.length;
+}
+
+function codePointRank(codeUnit: number): number {
+  if (codeUnit >= 0xe000) {
+    return codeUnit - 0x800;
+  }
+  return codeUnit >= 0xd800 ? codeUnit + 0x2000 : codeUnit;
+}
 
 const searchFilesSchema = z.object({
   glob: z.string().min(1).max(512),
   keywords: z.array(z.string().min(1).max(512)).min(1).max(MAX_SEARCH_KEYWORDS),
   options: stateSearchOptionsSchema.optional(),
-  maxCandidateFiles: z.number().int().min(1).max(500).optional(),
-  cursor: searchCandidateCursorSchema.optional(),
+  cursor: z.object({ afterKey: z.string() }).optional(),
 });
 
 const searchFileCandidateSchema = z.object({
   key: z.string(),
-  count: z.number(),
   /** The indexed content's size, so callers can hydrate as many candidates as their budget scans. */
   byteLength: z.number(),
 });
@@ -176,8 +194,6 @@ const MAX_SEARCH_HYDRATION_BYTES = 30 * 1024 * 1024;
 const hydrateSearchMatchesSchema = z.object({
   candidateKeys: z.array(z.string().min(1)).min(1).max(500),
   keywords: z.array(z.string().min(1).max(512)).min(1).max(MAX_SEARCH_KEYWORDS),
-  /** Files containing any of these index terms were candidates of an earlier pass. */
-  excludedTerms: z.array(z.string()).max(MAX_SEARCH_KEYWORDS),
   options: stateSearchOptionsSchema.optional(),
   searchOffset: z.number().int().nonnegative().max(MAX_SEARCH_HYDRATION_BYTES).optional(),
   maxBytes: z.number().int().positive().max(MAX_SEARCH_HYDRATION_BYTES),
@@ -610,10 +626,7 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
         inputSchema: searchFilesSchema,
         outputSchema: z.object({
           candidates: z.array(searchFileCandidateSchema),
-          candidateFiles: z.number(),
-          /** Pass these to hydration so files from earlier passes are not matched twice. */
-          excludedTerms: z.array(z.string()),
-          cursor: searchCandidateCursorSchema.optional(),
+          cursor: z.object({ afterKey: z.string() }).optional(),
           hasMoreCandidates: z.boolean(),
         }),
         errorCodes,
@@ -638,140 +651,82 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
             );
           }
 
-          const candidateTerms = payload.keywords.map((keyword) =>
-            selectSearchCandidateTerm(keyword, config.textIndex),
+          const probes = payload.keywords.map((keyword) =>
+            textFilterProbe(keyword, options.caseSensitive ?? false),
           );
-          // A keyword without an indexable term can occur in any file, so one full-document pass
-          // then covers every keyword. Otherwise a pass per term, then one over the files the index
-          // does not hold, which hydration scans whole.
-          const passTerms = candidateTerms.every((term): term is string => term !== null)
-            ? [...new Set(candidateTerms)]
-            : null;
-          const passCount = passTerms ? passTerms.length + 1 : 1;
-          const cursor = payload.cursor ?? { pass: 0 };
-          if (cursor.pass >= passCount) {
-            return handleServiceError(
-              new UploadServiceError("INVALID_REQUEST", "The search cursor has no such pass."),
-              error,
-            );
-          }
-          const searchTerm = passTerms?.[cursor.pass];
+          const afterKey = payload.cursor?.afterKey;
           const globPrefix = getStaticGlobPrefix(payload.glob);
           const globPattern = globToRegExp(payload.glob);
-          const maxCandidateFiles = payload.maxCandidateFiles ?? 200;
 
-          const pageTermCandidates = async (term: string) => {
-            const [page, unindexed] = await this.handlerTx()
-              .retrieve(({ forSchema }) =>
-                forSchema(uploadSchema)
-                  .findWithCursor("file_text_term", (b) => {
-                    const query = b
-                      .whereIndex("idx_file_text_term_term_key", (eb) =>
-                        eb.and(eb("term", "=", term), eb("key", "starts with", globPrefix)),
-                      )
-                      .orderByIndex("idx_file_text_term_term_key", "asc")
-                      .pageSize(maxCandidateFiles)
-                      .select(["documentId", "term", "key", "count"])
-                      .joinOne("document", "file_text_document", (document) =>
-                        document
-                          .onIndex("primary", (eb) => eb("id", "=", eb.parent("documentId")))
-                          .select(["key", "byteLength", "indexState"]),
-                      );
+          // Each class's filters are read in pages of a bounded size. Both pages start after the
+          // same key, in the same retrieval, so a file whose filter changes class between pages
+          // is read exactly once.
+          const [small, large] = await this.handlerTx()
+            .retrieve(({ forSchema }) =>
+              forSchema(uploadSchema)
+                .find("file_text_document", (b) =>
+                  b
+                    .whereIndex("idx_file_text_document_size_class_key", (eb) =>
+                      eb.and(
+                        eb("sizeClass", "=", "small"),
+                        eb("key", "starts with", globPrefix),
+                        afterKey === undefined || eb("key", ">", afterKey),
+                      ),
+                    )
+                    .orderByIndex("idx_file_text_document_size_class_key", "asc")
+                    // One more, to tell whether the class goes on past this page.
+                    .pageSize(TEXT_FILTER_PAGE_ROWS.small + 1)
+                    .select(["key", "byteLength", "filter", "filterVersion"]),
+                )
+                .find("file_text_document", (b) =>
+                  b
+                    .whereIndex("idx_file_text_document_size_class_key", (eb) =>
+                      eb.and(
+                        eb("sizeClass", "=", "large"),
+                        eb("key", "starts with", globPrefix),
+                        afterKey === undefined || eb("key", ">", afterKey),
+                      ),
+                    )
+                    .orderByIndex("idx_file_text_document_size_class_key", "asc")
+                    .pageSize(TEXT_FILTER_PAGE_ROWS.large + 1)
+                    .select(["key", "byteLength", "filter", "filterVersion"]),
+                ),
+            )
+            .execute();
 
-                    return cursor.indexCursor ? query.after(cursor.indexCursor) : query;
-                  })
-                  // Whether the pass over files the index does not hold has any to find, so a
-                  // search without them ends with its last term.
-                  .find("file_text_document", (b) =>
-                    b
-                      .whereIndex("idx_file_text_document_index_state_key", (eb) =>
-                        eb.and(
-                          eb("indexState", "=", "unindexed"),
-                          eb("key", "starts with", globPrefix),
-                        ),
-                      )
-                      .select(["key"])
-                      .pageSize(1),
-                  ),
-              )
-              .execute();
-
-            return {
-              unindexedFiles: unindexed.length > 0,
-              candidates: page.items.flatMap((candidate) => {
-                const document = candidate.document;
-                // An unindexed document's leftover terms are being deleted; the last pass has it.
-                if (document?.indexState !== "indexed" || !globPattern.test(document.key)) {
-                  return [];
-                }
-                return [
-                  {
-                    key: document.key,
-                    count: candidate.count,
-                    byteLength: Number(document.byteLength),
-                  },
-                ];
-              }),
-              cursor: page.cursor?.encode(),
-              hasMoreCandidates: page.hasNextPage,
-            };
-          };
-
-          const pageDocumentCandidates = async (documents: "all" | "unindexed") => {
-            const [page] = await this.handlerTx()
-              .retrieve(({ forSchema }) =>
-                forSchema(uploadSchema).findWithCursor("file_text_document", (b) => {
-                  const query =
-                    documents === "all"
-                      ? b
-                          .whereIndex("idx_file_text_document_key", (eb) =>
-                            eb("key", "starts with", globPrefix),
-                          )
-                          .orderByIndex("idx_file_text_document_key", "asc")
-                      : b
-                          .whereIndex("idx_file_text_document_index_state_key", (eb) =>
-                            eb.and(
-                              eb("indexState", "=", "unindexed"),
-                              eb("key", "starts with", globPrefix),
-                            ),
-                          )
-                          .orderByIndex("idx_file_text_document_index_state_key", "asc");
-                  const page = query.pageSize(maxCandidateFiles);
-                  return cursor.indexCursor ? page.after(cursor.indexCursor) : page;
-                }),
-              )
-              .execute();
-
-            return {
-              unindexedFiles: false,
-              candidates: page.items.flatMap((document) =>
-                globPattern.test(document.key)
-                  ? [{ key: document.key, count: 0, byteLength: Number(document.byteLength) }]
-                  : [],
-              ),
-              cursor: page.cursor?.encode(),
-              hasMoreCandidates: page.hasNextPage,
-            };
-          };
-
-          const candidatePage = searchTerm
-            ? await pageTermCandidates(searchTerm)
-            : await pageDocumentCandidates(passTerms ? "unindexed" : "all");
-
-          const candidates = candidatePage.candidates;
-          const nextPass = cursor.pass + 1;
-          const nextCursor = candidatePage.hasMoreCandidates
-            ? { pass: cursor.pass, indexCursor: candidatePage.cursor }
-            : nextPass < passCount &&
-                (nextPass !== passTerms?.length || candidatePage.unindexedFiles)
-              ? { pass: nextPass }
-              : undefined;
+          // The pages cover the keys up to the first of their ends; past it, only one class was
+          // read, and the next page reads it again.
+          const ends = [
+            ...(small.length > TEXT_FILTER_PAGE_ROWS.small
+              ? [small[TEXT_FILTER_PAGE_ROWS.small - 1].key]
+              : []),
+            ...(large.length > TEXT_FILTER_PAGE_ROWS.large
+              ? [large[TEXT_FILTER_PAGE_ROWS.large - 1].key]
+              : []),
+          ];
+          const end = ends.reduce<string | null>(
+            (first, key) => (first === null || compareKeys(key, first) < 0 ? key : first),
+            null,
+          );
+          const candidates = [...small, ...large]
+            .filter((document) => end === null || compareKeys(document.key, end) <= 0)
+            .sort((a, b) => compareKeys(a.key, b.key))
+            .flatMap((document) => {
+              if (!globPattern.test(document.key)) {
+                return [];
+              }
+              // A document without a current filter is scanned, until its filter is built.
+              const filter =
+                document.filterVersion === TEXT_FILTER_VERSION ? document.filter : null;
+              if (filter && !probes.some((probe) => textFilterMayContain(filter, probe))) {
+                return [];
+              }
+              return [{ key: document.key, byteLength: Number(document.byteLength) }];
+            });
+          const nextCursor = end === null ? undefined : { afterKey: end };
 
           return json({
             candidates,
-            candidateFiles: candidates.length,
-            // Files the index does not hold were no term pass's candidates, so none are excluded.
-            excludedTerms: searchTerm ? (passTerms?.slice(0, cursor.pass) ?? []) : [],
             ...(nextCursor ? { cursor: nextCursor } : {}),
             hasMoreCandidates: nextCursor !== undefined,
           });
@@ -832,6 +787,8 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
                   .whereIndex("idx_file_text_document_key", (eb) =>
                     eb("key", "in", payload.candidateKeys),
                   )
+                  // Not the filter, which can be larger than the content it describes.
+                  .select(["key", "objectKey", "byteLength"])
                   .joinOne("object", "storage_object", (object) =>
                     object
                       .onIndex("idx_storage_object_key", (eb) =>
@@ -846,7 +803,6 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
 
           const documentsByKey = new Map(documents.map((document) => [document.key, document]));
           const maxBytes = BigInt(payload.maxBytes);
-          const excludedTerms = new Set(payload.excludedTerms);
           const matches = [];
           const skippedCandidates: Array<{
             key: string;
@@ -897,14 +853,6 @@ export const fileRoutesFactory = defineRoutes(uploadFragmentDefinition).create(
             scannedFiles += 1;
             scannedBytes += document.byteLength;
             const text = new TextDecoder().decode(content);
-            if (
-              excludedTerms.size > 0 &&
-              extractTextIndexTerms(text, config.textIndex).some((term) => excludedTerms.has(term))
-            ) {
-              consumedCandidates += 1;
-              currentCandidateSearchOffset = 0;
-              continue;
-            }
             const remainingMatches: number = maxMatches - matches.length;
             const candidateMatches: ReturnType<typeof searchTextContent> = searchTextContent(
               document.key,

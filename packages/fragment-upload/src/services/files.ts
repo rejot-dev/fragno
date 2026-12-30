@@ -11,6 +11,7 @@ import {
   type FileEditOperation,
 } from "../file-edits";
 import { uploadSchema } from "../schema";
+import { TEXT_FILTER_VERSION } from "../text-filter";
 import type {
   FileStatus,
   FileVisibility,
@@ -467,6 +468,33 @@ export const createFileServices = (config: UploadFragmentConfig) => {
           );
 
           return updatedFile;
+        })
+        .build();
+    },
+
+    /**
+     * Requests the index run for the first document without a current filter, which goes on to
+     * the next, so filters from before an upgrade are rebuilt without waiting for a write. One
+     * indexed read when every filter is current; meant to be called whenever the fragment starts.
+     */
+    requestStaleTextFilters: function (this: UploadServiceContext) {
+      return this.serviceTx(uploadSchema)
+        .retrieve((uow) =>
+          uow.findFirst("file_text_document", (b) =>
+            b
+              .whereIndex("idx_file_text_document_filter_version_key", (eb) =>
+                eb("filterVersion", "<", TEXT_FILTER_VERSION),
+              )
+              .select(["key", "objectKey"]),
+          ),
+        )
+        .mutate(({ uow, retrieveResult: [stale] }) => {
+          if (stale && config.textIndex?.enabled) {
+            uow.triggerHook("onFileTextIndexRequested", {
+              fileKey: stale.key,
+              objectKey: stale.objectKey,
+            });
+          }
         })
         .build();
     },
