@@ -70,5 +70,8 @@ export const mcpSchema = schema("mcp-fragment", (s) => {
       t
         .addColumn("discoveryPayload", column("text").nullable())
         .addColumn("clientPayload", column("text").nullable()),
+    )
+    .alterTable("server_connection_cache", (t) =>
+      t.addColumn("instructions", column("text").nullable()),
     );
 });

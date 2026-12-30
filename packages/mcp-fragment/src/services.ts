@@ -5,7 +5,12 @@ import {
   type OAuthTokens,
 } from "@modelcontextprotocol/client";
 
-import { parseSecretPayload, stringifySecretPayload, type McpClientAuth } from "./mcp-api";
+import {
+  parseSecretPayload,
+  stringifySecretPayload,
+  type McpClientAuth,
+  type McpConnectionMetadata,
+} from "./mcp-api";
 import type { AuthConfig, McpAuthStatus, McpFragmentConfig } from "./mcp-types";
 import {
   BufferedOAuthClientProvider,
@@ -604,4 +609,15 @@ export async function resolveMcpOperationAuth(args: {
       authExpiresAt: tokenExpiry(tokens),
     },
   };
+}
+
+/** Whether an operation found the server saying something else about itself than was cached. */
+export function isServerInfoChanged(
+  cache: { serverInfo: unknown } | null,
+  metadata: McpConnectionMetadata,
+): boolean {
+  return (
+    cache === null ||
+    JSON.stringify(cache.serverInfo ?? null) !== JSON.stringify(metadata.serverInfo ?? null)
+  );
 }

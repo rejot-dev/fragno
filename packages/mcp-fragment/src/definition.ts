@@ -2,7 +2,7 @@ import { defineFragment } from "@fragno-dev/core";
 import { withDatabase, type HookContext, type HookFn } from "@fragno-dev/db";
 
 import { listMcpTools } from "./mcp-api";
-import type { McpFragmentConfig as BaseMcpFragmentConfig } from "./mcp-types";
+import type { McpFragmentConfig as BaseMcpFragmentConfig, McpServerInfo } from "./mcp-types";
 import { mcpSchema } from "./schema";
 import {
   createOAuthCallbackSnapshot,
@@ -10,6 +10,7 @@ import {
   createOAuthStartSnapshot,
   isCompletableOAuthState,
   isMcpAuthReady,
+  isServerInfoChanged,
   mcpAuthReadyUntil,
   resolveMcpOperationAuth,
   resolveOAuthStartClient,
@@ -44,6 +45,18 @@ export interface McpServerReadinessChange extends McpServerReadinessChangedPaylo
   server: { name: string | null; authMode: string } | null;
 }
 
+export interface McpServerInfoChangedPayload {
+  serverId: string;
+}
+
+/**
+ * What a server says about itself, read at delivery like a readiness change's server. Its `info` is
+ * null while the server says nothing or was not reached yet, and `server` after it was deleted.
+ */
+export interface McpServerInfoChange extends McpServerInfoChangedPayload {
+  server: { endpointUrl: string; info: McpServerInfo | null } | null;
+}
+
 export interface McpFragmentHooksConfig {
   onServerConfigurationChanged?: (
     payload: McpServerConfigurationChangedPayload,
@@ -60,6 +73,15 @@ export interface McpFragmentHooksConfig {
    */
   onServerReadinessChanged?: (
     payload: McpServerReadinessChange,
+    context: HookContext,
+  ) => Promise<void> | void;
+  /**
+   * Fires when an operation finds the server's `serverInfo` changed, and whenever nothing was cached
+   * to compare it with, as after creation or replaced configuration. Also fires when the endpoint
+   * is replaced, as what the old server said does not describe the new one.
+   */
+  onServerInfoChanged?: (
+    payload: McpServerInfoChange,
     context: HookContext,
   ) => Promise<void> | void;
 }
@@ -82,6 +104,7 @@ export type McpHooksMap = {
   onServerConfigurationChanged: HookFn<McpServerConfigurationChangedPayload>;
   onServerConfigurationDeleted: HookFn<McpServerConfigurationDeletedPayload>;
   onServerReadinessChanged: HookFn<McpServerReadinessChangedPayload>;
+  onServerInfoChanged: HookFn<McpServerInfoChangedPayload>;
 };
 
 /** Expiry changes readiness without a write, so a write that starts the countdown schedules it. */
@@ -223,12 +246,17 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
             });
           }
 
+          if (isServerInfoChanged(cache, preparedOperation.toolsOperation.metadata)) {
+            uow.triggerHook("onServerInfoChanged", { serverId });
+          }
+
           uow.delete("server_connection_cache", serverId);
           uow.create("server_connection_cache", {
             id: serverId,
             serverId,
             protocolVersion: preparedOperation.toolsOperation.metadata.protocolVersion ?? null,
             serverInfo: preparedOperation.toolsOperation.metadata.serverInfo ?? null,
+            instructions: preparedOperation.toolsOperation.metadata.instructions ?? null,
             capabilities: preparedOperation.toolsOperation.metadata.capabilities ?? null,
             tools,
           });
@@ -257,6 +285,29 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
         .transformRetrieve(([server]) => server && { name: server.name, authMode: server.authMode })
         .execute();
       await config.onServerReadinessChanged?.({ ...payload, server }, this);
+    }),
+    onServerInfoChanged: defineHook(async function (payload) {
+      const server = await this.handlerTx()
+        .retrieve(({ forSchema }) =>
+          forSchema(mcpSchema)
+            .findFirst("server_configuration", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", payload.serverId)),
+            )
+            .findFirst("server_connection_cache", (b) =>
+              b.whereIndex("primary", (eb) => eb("id", "=", payload.serverId)),
+            ),
+        )
+        .transformRetrieve(([server, cache]) =>
+          server
+            ? {
+                endpointUrl: server.endpointUrl,
+                // Cached server info comes from the SDK's validated handshake.
+                info: (cache?.serverInfo ?? null) as McpServerInfo | null,
+              }
+            : null,
+        )
+        .execute();
+      await config.onServerInfoChanged?.({ ...payload, server }, this);
     }),
     internalAuthExpired: defineHook(async function ({ serverId, expiresAt }) {
       const expired = await this.handlerTx()

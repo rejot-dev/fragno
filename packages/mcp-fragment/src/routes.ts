@@ -16,6 +16,7 @@ import {
   mcpAuthStatusSchema,
   mcpOAuthPendingSchema,
   mcpOAuthRedirectUriSchema,
+  mcpServerInfoSchema,
   mcpToolCallResultSchema,
   mcpToolSchema,
   oauthStartInputSchema,
@@ -23,12 +24,14 @@ import {
   tokenAuthInputSchema,
   toolCallInputSchema,
   type AuthConfig,
+  type McpServerInfo,
   type McpTool,
 } from "./mcp-types";
 import { mcpSchema } from "./schema";
 import {
   createMcpOperationAuth,
   isMcpAuthReady,
+  isServerInfoChanged,
   projectMcpAuthStatus,
   pendingOAuthLink,
   withoutOAuthConsent,
@@ -38,7 +41,8 @@ import {
 
 const serverConnectionCacheOutputSchema = z.object({
   protocolVersion: z.string().nullable().optional(),
-  serverInfo: z.unknown().nullable().optional(),
+  serverInfo: mcpServerInfoSchema.nullable().optional(),
+  instructions: z.string().nullable().optional(),
   capabilities: z.unknown().nullable().optional(),
   tools: z.array(mcpToolSchema).nullable().optional(),
   updatedAt: z.union([z.string(), z.date()]).optional(),
@@ -62,6 +66,7 @@ function publicServer(
   cache?: {
     protocolVersion?: string | null;
     serverInfo?: unknown;
+    instructions?: string | null;
     capabilities?: unknown;
     tools?: unknown;
     updatedAt?: Date;
@@ -76,7 +81,9 @@ function publicServer(
       ? {
           cache: {
             protocolVersion: cache.protocolVersion ?? null,
-            serverInfo: cache.serverInfo ?? null,
+            // Cached server info comes from the SDK's validated handshake.
+            serverInfo: (cache.serverInfo ?? null) as McpServerInfo | null,
+            instructions: cache.instructions ?? null,
             capabilities: cache.capabilities ?? null,
             // Cached tools come from the SDK's validated tools/list result.
             tools: Array.isArray(cache.tools) ? (cache.tools as McpTool[]) : null,
@@ -287,6 +294,11 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
               }
               if (cache) {
                 uow.delete("server_connection_cache", cache.id);
+              }
+              // The old server's words must not stand for the new one, which may stay unreached
+              // until someone consents.
+              if (replaced.endpointUrl !== server.endpointUrl) {
+                uow.triggerHook("onServerInfoChanged", { serverId: pathParams.slug });
               }
               if (body.auth.type !== "oauth") {
                 uow.triggerHook("internalRefreshServerConfiguration", {
@@ -882,12 +894,16 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                   current: { tools },
                 });
               }
+              if (isServerInfoChanged(cache, preparedOperation.toolsOperation.metadata)) {
+                uow.triggerHook("onServerInfoChanged", { serverId });
+              }
               uow.delete("server_connection_cache", serverId);
               uow.create("server_connection_cache", {
                 id: serverId,
                 serverId,
                 protocolVersion: preparedOperation.toolsOperation.metadata.protocolVersion ?? null,
                 serverInfo: preparedOperation.toolsOperation.metadata.serverInfo ?? null,
+                instructions: preparedOperation.toolsOperation.metadata.instructions ?? null,
                 capabilities: preparedOperation.toolsOperation.metadata.capabilities ?? null,
                 tools,
               });
@@ -1047,12 +1063,16 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                   };
                 }
 
+                if (isServerInfoChanged(cache, toolOperation.metadata)) {
+                  uow.triggerHook("onServerInfoChanged", { serverId: pathParams.slug });
+                }
                 if (cache) {
                   uow.update("server_connection_cache", cache.id, (b) =>
                     b
                       .set({
                         protocolVersion: toolOperation.metadata.protocolVersion ?? null,
                         serverInfo: toolOperation.metadata.serverInfo ?? null,
+                        instructions: toolOperation.metadata.instructions ?? null,
                         capabilities: toolOperation.metadata.capabilities ?? null,
                         updatedAt: b.now(),
                       })
@@ -1064,6 +1084,7 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                     serverId: pathParams.slug,
                     protocolVersion: toolOperation.metadata.protocolVersion ?? null,
                     serverInfo: toolOperation.metadata.serverInfo ?? null,
+                    instructions: toolOperation.metadata.instructions ?? null,
                     capabilities: toolOperation.metadata.capabilities ?? null,
                     tools: null,
                   });

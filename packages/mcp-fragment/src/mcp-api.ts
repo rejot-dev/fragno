@@ -5,7 +5,7 @@ import {
   type OAuthClientProvider,
 } from "@modelcontextprotocol/client";
 
-import type { McpFragmentConfig, McpToolCallResult } from "./mcp-types";
+import type { McpFragmentConfig, McpServerInfo, McpToolCallResult } from "./mcp-types";
 
 export interface StoredServerAuth {
   mode: string;
@@ -14,7 +14,8 @@ export interface StoredServerAuth {
 
 export interface McpConnectionMetadata {
   protocolVersion?: string;
-  serverInfo?: unknown;
+  serverInfo?: McpServerInfo;
+  instructions?: string;
   capabilities?: unknown;
 }
 
@@ -96,6 +97,7 @@ async function withMcpClient<T, TAuthChanges = unknown>(args: {
     const metadata: McpConnectionMetadata = {
       protocolVersion: client.getNegotiatedProtocolVersion(),
       serverInfo: client.getServerVersion(),
+      instructions: client.getInstructions(),
       capabilities,
     };
     const result = await args.operation(client);

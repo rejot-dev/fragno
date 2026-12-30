@@ -18,6 +18,7 @@ const bearerToken = "secret";
 const oauthRedirectUri = "https://app.test/oauth/callback";
 const oauthClientMetadataUrl = "https://app.test/oauth/client-metadata.json";
 const onServerConfigurationChanged = vi.fn();
+const onServerInfoChanged = vi.fn();
 const onServerConfigurationDeleted = vi.fn();
 const onServerReadinessChanged = vi.fn();
 
@@ -54,6 +55,7 @@ const buildMcpTest = async (options: { allowedOAuthRedirectUris?: (url: URL) => 
           ...(allowedOAuthRedirectUris ? { allowedOAuthRedirectUris } : {}),
           oauthClientMetadataUrl: () => new URL(oauthClientMetadataUrl),
           onServerConfigurationChanged,
+          onServerInfoChanged,
           onServerConfigurationDeleted,
           onServerReadinessChanged,
         })
@@ -481,6 +483,7 @@ describe("mcp-fragment", () => {
         protocolVersion: "2026-07-28",
         enableJsonResponse,
         requiredBearerToken: bearerToken,
+        instructions: "Call echo first.",
       });
       try {
         await createServer(fragment, {
@@ -511,6 +514,7 @@ describe("mcp-fragment", () => {
         expect(cache).toMatchObject({
           protocolVersion: "2026-07-28",
           serverInfo: { name: "fragno-test-mcp-server" },
+          instructions: "Call echo first.",
           capabilities: { tools: {} },
           tools: refreshed.data.tools,
         });
@@ -520,6 +524,7 @@ describe("mcp-fragment", () => {
         assert(read.type === "json");
         expect(read.data.cache).toMatchObject({
           protocolVersion: "2026-07-28",
+          instructions: "Call echo first.",
           tools: refreshed.data.tools,
         });
       } finally {
@@ -715,6 +720,21 @@ describe("mcp-fragment", () => {
       },
       expect.objectContaining({ idempotencyKey: expect.any(String), hookId: expect.any(Object) }),
     );
+
+    // Refreshing again finds the server saying the same about itself, so it reports it once.
+    await fragment.callRoute("POST", "/servers/:slug/refresh", {
+      pathParams: { slug: "auto-refresh-tools" },
+    });
+    await drainDurableHooks(fragment);
+    expect(onServerInfoChanged.mock.calls.map(([payload]) => payload)).toEqual([
+      {
+        serverId: "auto-refresh-tools",
+        server: {
+          endpointUrl: jsonMcpServer.endpointUrl,
+          info: expect.objectContaining({ name: "fragno-test-mcp-server" }),
+        },
+      },
+    ]);
   });
 
   test("does not refresh OAuth server configuration before OAuth completes", async () => {
@@ -1244,6 +1264,7 @@ describe("mcp-fragment", () => {
       auth: { type: "bearer", token: "wrong" },
     });
     await drainDurableHooks(fragment);
+    onServerInfoChanged.mockClear();
     const replaced = await fragment.callRoute("PUT", "/servers/:slug/configuration", {
       pathParams: { slug },
       body: {
@@ -1266,6 +1287,11 @@ describe("mcp-fragment", () => {
     });
     expect(await readConnectionCache(setup.fragments.mcp, slug)).toBeNull();
     expect(await readStatus()).toEqual({ mode: "oauth", state: "consent-required" });
+    // The new server is unreached until consent, and the old one's info does not describe it.
+    await drainDurableHooks(fragment);
+    expect(onServerInfoChanged.mock.calls.map(([payload]) => payload)).toEqual([
+      { serverId: slug, server: { endpointUrl: staticOAuthMcpServer.endpointUrl, info: null } },
+    ]);
 
     await complete(await consent(false));
     expect(await readStatus()).toEqual({ mode: "oauth", state: "authorized" });
