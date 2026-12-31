@@ -81,8 +81,9 @@ failure.
   different tool list.
 - `onServerInfoChanged` receives `{ serverId, server: { endpointUrl, info } }` when an operation
   finds the server's `serverInfo` changed, or had none cached to compare it with, and when the
-  endpoint is replaced, with `info` null until the new server is reached. `info` is what the server
-  says about itself, so treat its icons and links as untrusted.
+  endpoint is replaced, with `info` null until the new server is reached. A tool call that finds it
+  changed queues a refresh, which reports it. `info` is what the server says about itself, so treat
+  its icons and links as untrusted.
 - `onServerConfigurationDeleted` receives `{ serverId }` when a server is deleted.
 
 ## CLI

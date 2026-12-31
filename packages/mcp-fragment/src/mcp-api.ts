@@ -34,7 +34,13 @@ export type McpOperationResult<T, TAuthChanges = unknown> =
       metadata: McpConnectionMetadata;
       authChanges?: TAuthChanges;
     }
-  | { ok: false; error: unknown; authChanges?: TAuthChanges };
+  | {
+      ok: false;
+      error: unknown;
+      /** Whether the server may have run the operation; false when connecting already failed. */
+      mayHaveRun: boolean;
+      authChanges?: TAuthChanges;
+    };
 
 export function assertAllowedEndpoint(endpointUrl: string, config: McpFragmentConfig) {
   const url = new URL(endpointUrl);
@@ -90,6 +96,7 @@ async function withMcpClient<T, TAuthChanges = unknown>(args: {
     authProvider: authProvider(args.auth),
   });
 
+  let mayHaveRun = false;
   try {
     await client.connect(transport, { timeout: args.timeoutMs });
     const capabilities = client.getServerCapabilities();
@@ -100,10 +107,11 @@ async function withMcpClient<T, TAuthChanges = unknown>(args: {
       instructions: client.getInstructions(),
       capabilities,
     };
+    mayHaveRun = true;
     const result = await args.operation(client);
     return { ok: true, result, metadata, authChanges: await readAuthChanges(args.auth) };
   } catch (error) {
-    return { ok: false, error, authChanges: await readAuthChanges(args.auth) };
+    return { ok: false, error, mayHaveRun, authChanges: await readAuthChanges(args.auth) };
   } finally {
     await transport.close().catch(() => undefined);
     await client.close().catch(() => undefined);

@@ -1,7 +1,9 @@
-import { defineFragment } from "@fragno-dev/core";
-import { withDatabase, type HookContext, type HookFn } from "@fragno-dev/db";
+import type { FragnoId } from "@fragno-dev/db/schema";
 
-import { listMcpTools } from "./mcp-api";
+import { defineFragment } from "@fragno-dev/core";
+import { withDatabase, type HookContext, type HookFn, type TypedUnitOfWork } from "@fragno-dev/db";
+
+import { listMcpTools, type McpConnectionMetadata } from "./mcp-api";
 import type { McpFragmentConfig as BaseMcpFragmentConfig, McpServerInfo } from "./mcp-types";
 import { mcpSchema } from "./schema";
 import {
@@ -10,7 +12,6 @@ import {
   createOAuthStartSnapshot,
   isCompletableOAuthState,
   isMcpAuthReady,
-  isServerInfoChanged,
   mcpAuthReadyUntil,
   resolveMcpOperationAuth,
   resolveOAuthStartClient,
@@ -106,6 +107,52 @@ export type McpHooksMap = {
   onServerReadinessChanged: HookFn<McpServerReadinessChangedPayload>;
   onServerInfoChanged: HookFn<McpServerInfoChangedPayload>;
 };
+
+/**
+ * Caches what a refresh found and reports what changed. The cached row is checked, so of refreshes
+ * that overlap only one reports a change; the others run again, find it cached, and write nothing.
+ */
+export function recordMcpRefresh(
+  uow: Pick<
+    TypedUnitOfWork<typeof mcpSchema, [], unknown, McpHooksMap>,
+    "create" | "delete" | "triggerHook"
+  >,
+  serverId: string,
+  cache:
+    | ({ id: FragnoId } & Record<
+        "protocolVersion" | "serverInfo" | "instructions" | "capabilities" | "tools",
+        unknown
+      >)
+    | null,
+  { metadata, tools }: { metadata: McpConnectionMetadata; tools: unknown[] },
+) {
+  const found = {
+    protocolVersion: metadata.protocolVersion ?? null,
+    serverInfo: metadata.serverInfo ?? null,
+    instructions: metadata.instructions ?? null,
+    capabilities: metadata.capabilities ?? null,
+    tools,
+  };
+  const isCached = (column: keyof typeof found) =>
+    cache !== null && JSON.stringify(cache[column]) === JSON.stringify(found[column]);
+  if (!isCached("tools")) {
+    uow.triggerHook("onServerConfigurationChanged", { serverId, current: { tools } });
+  }
+  if (!isCached("serverInfo")) {
+    uow.triggerHook("onServerInfoChanged", { serverId });
+  }
+  if ((Object.keys(found) as (keyof typeof found)[]).every(isCached)) {
+    return;
+  }
+  if (cache) {
+    uow.delete("server_connection_cache", cache.id, (b) => b.check());
+  }
+  uow.create(
+    "server_connection_cache",
+    { id: serverId, serverId, ...found },
+    { retryOnUniqueConflict: () => true },
+  );
+}
 
 /** Expiry changes readiness without a write, so a write that starts the countdown schedules it. */
 export function scheduleMcpAuthExpiry(
@@ -238,26 +285,8 @@ export const mcpFragmentDefinition = defineFragment<McpFragmentConfig>("mcp-frag
           const tools = Array.isArray(preparedOperation.toolsOperation.result.tools)
             ? preparedOperation.toolsOperation.result.tools
             : [];
-          const previousTools = Array.isArray(cache?.tools) ? cache.tools : null;
-          if (!previousTools || JSON.stringify(previousTools) !== JSON.stringify(tools)) {
-            uow.triggerHook("onServerConfigurationChanged", {
-              serverId,
-              current: { tools },
-            });
-          }
-
-          if (isServerInfoChanged(cache, preparedOperation.toolsOperation.metadata)) {
-            uow.triggerHook("onServerInfoChanged", { serverId });
-          }
-
-          uow.delete("server_connection_cache", serverId);
-          uow.create("server_connection_cache", {
-            id: serverId,
-            serverId,
-            protocolVersion: preparedOperation.toolsOperation.metadata.protocolVersion ?? null,
-            serverInfo: preparedOperation.toolsOperation.metadata.serverInfo ?? null,
-            instructions: preparedOperation.toolsOperation.metadata.instructions ?? null,
-            capabilities: preparedOperation.toolsOperation.metadata.capabilities ?? null,
+          recordMcpRefresh(uow, serverId, cache, {
+            metadata: preparedOperation.toolsOperation.metadata,
             tools,
           });
 

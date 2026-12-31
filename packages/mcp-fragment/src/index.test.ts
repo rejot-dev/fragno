@@ -737,6 +737,109 @@ describe("mcp-fragment", () => {
     ]);
   });
 
+  test.for([
+    { name: "with nothing cached", isCached: false },
+    { name: "with other info cached", isCached: true },
+  ])("refreshes that overlap report a server once, $name", async ({ isCached }) => {
+    const slug = isCached ? "overlap-cached" : "overlap-uncached";
+    await createServer(fragment, { slug, endpointUrl: jsonMcpServer.endpointUrl });
+    if (isCached) {
+      const uow = setup.fragments.mcp.db.createUnitOfWork("seed-old-cache").forSchema(mcpSchema);
+      uow.create("server_connection_cache", {
+        id: slug,
+        serverId: slug,
+        protocolVersion: null,
+        serverInfo: null,
+        capabilities: null,
+        tools: null,
+      });
+      const { success } = await uow.executeMutations();
+      assert(success);
+    }
+    // More refreshes than a conflict retries, so those that lose must have nothing left to write.
+    const refreshes = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        fragment.callRoute("POST", "/servers/:slug/refresh", { pathParams: { slug } }),
+      ),
+    );
+    for (const refreshed of refreshes) {
+      assert(refreshed.type === "json" && refreshed.data.ok);
+    }
+    // Runs the refresh that creating the server queued, too.
+    await drainDurableHooks(fragment);
+    expect(onServerInfoChanged).toHaveBeenCalledTimes(1);
+    expect(onServerConfigurationChanged).toHaveBeenCalledTimes(1);
+  });
+
+  test.for([
+    { name: "that need no credentials", credentials: null },
+    // Each call finds no token, gets one, and saves it, so all but the first conflict.
+    { name: "that each acquire a token", credentials: "shared-access-token" },
+  ])("runs tools called in parallel once each, $name", async ({ credentials }) => {
+    const slug = credentials === null ? "parallel-calls" : "parallel-token-calls";
+    const ran: string[] = [];
+    let answer = () => {};
+    const allRan = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const orders = ["a", "b", "c"];
+    const server = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      enableJsonResponse: true,
+      ...(credentials === null
+        ? {}
+        : {
+            oauth: true,
+            requiredBearerToken: credentials,
+            requiredClientId: "machine-client",
+            requiredClientSecret: "machine-secret",
+          }),
+      tools: [
+        {
+          name: "order",
+          inputSchema: { type: "object", properties: { id: { type: "string" } } },
+          call: async ({ id }) => {
+            ran.push(String(id));
+            // Every call is under way before any is answered, so none sees what another saved.
+            if (ran.length >= orders.length) {
+              answer();
+            }
+            await allRan;
+            return { content: [{ type: "text", text: String(id) }] };
+          },
+        },
+      ],
+    });
+    try {
+      await createServer(fragment, {
+        slug,
+        endpointUrl: server.endpointUrl,
+        auth:
+          credentials === null
+            ? { type: "none" }
+            : {
+                type: "client_credentials",
+                clientId: "machine-client",
+                clientSecret: "machine-secret",
+              },
+      });
+      const answers = await Promise.all(
+        orders.map(async (id) => {
+          const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+            pathParams: { slug },
+            body: { name: "order", arguments: { id } },
+          });
+          assert(called.type === "json", JSON.stringify(called));
+          return called.data.content;
+        }),
+      );
+      expect(answers).toEqual(orders.map((id) => [{ type: "text", text: id }]));
+      expect(ran.toSorted((left, right) => left.localeCompare(right))).toEqual(orders);
+    } finally {
+      await server.close();
+    }
+  });
+
   test("does not refresh OAuth server configuration before OAuth completes", async () => {
     await createServer(fragment, {
       slug: "oauth-waits-for-callback",
@@ -942,27 +1045,6 @@ describe("mcp-fragment", () => {
         current: { tools: refreshed.data.tools },
       },
       expect.objectContaining({ idempotencyKey: expect.any(String), hookId: expect.any(Object) }),
-    );
-  });
-
-  test("caches connection metadata when calling a tool without listing tools", async () => {
-    await createServer(fragment, {
-      slug: "tool-call-cache",
-      endpointUrl: jsonMcpServer.endpointUrl,
-    });
-
-    const result = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
-      pathParams: { slug: "tool-call-cache" },
-      body: { name: "echo", arguments: { text: "metadata" } },
-    });
-    assert(result.type === "json");
-
-    const cache = await readConnectionCache(setup.fragments.mcp, "tool-call-cache");
-    expect(cache).toEqual(
-      expect.objectContaining({
-        protocolVersion: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        tools: null,
-      }),
     );
   });
 

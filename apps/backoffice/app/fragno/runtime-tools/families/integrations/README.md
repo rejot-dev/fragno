@@ -442,20 +442,21 @@ is a diagnosis, not proof that the provider is misconfigured.
 
 MCP `ready` means auth is usable, not that tools are known. The Fragment discovers tools in a
 background refresh after credentials are stored or consent completes, so actions can be empty
-briefly. The same refresh caches what the server publishes about itself. The Fragment reports a
-change to it, which is recorded as `connection.described`: its title, description, website, and
-icon, as `mcpConnectionProfile` bounds them. Pages read the profile from that event, like a
-connection's label, so Connect asks no source for it. Only sources record it: `events.fire` refuses
-it, and ingestion refuses one a route forwards or reclassifies, as only the source knows the
-server's address to check the icon against. Replacing the endpoint clears it until the new server is
-reached. Requests Connect writes to the agent name the connection by its address, never by its
-title. It is separate from `connection.ready` so that learning an icon runs no automation again.
-Icons must be `https:` and on the server's host, or one above or below it, and browsers load them
-from there without a referrer; Backoffice keeps no copy. Instructions reach agents only through a
-generated client, and a tool's annotations as its action's `hints`. All of it is the server's own
-claim, so nothing decides permissions or validation by it. Setup does not wait for that refresh: a
-failed refresh records no outcome, so a pending state could never resolve. Inspection says when
-tools have not been discovered, and verify discovers them on demand.
+briefly. The same refresh caches what the server publishes about itself. A tool call that finds it
+changed queues another, and writes no cache itself, as calls in parallel would conflict over it. The
+Fragment reports a change to it, which is recorded as `connection.described`: its title,
+description, website, and icon, as `mcpConnectionProfile` bounds them. Pages read the profile from
+that event, like a connection's label, so Connect asks no source for it. Only sources record it:
+`events.fire` refuses it, and ingestion refuses one a route forwards or reclassifies, as only the
+source knows the server's address to check the icon against. Replacing the endpoint clears it until
+the new server is reached. Requests Connect writes to the agent name the connection by its address,
+never by its title. It is separate from `connection.ready` so that learning an icon runs no
+automation again. Icons must be `https:` and on the server's host, or one above or below it, and
+browsers load them from there without a referrer; Backoffice keeps no copy. Instructions reach
+agents only through a generated client, and a tool's annotations as its action's `hints`. All of it
+is the server's own claim, so nothing decides permissions or validation by it. Setup does not wait
+for that refresh: a failed refresh records no outcome, so a pending state could never resolve.
+Inspection says when tools have not been discovered, and verify discovers them on demand.
 
 A future source without preassignable names or another authoritative pre-authorization identity
 needs an explicit interface decision. Do not invent an account ID, encode private continuation state
