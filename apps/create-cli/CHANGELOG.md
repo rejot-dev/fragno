@@ -1,5 +1,12 @@
 # create-fragno
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [37e7140]
+  - @fragno-dev/create@0.1.9
+
 ## 0.1.8
 
 ### Patch Changes

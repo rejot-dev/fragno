@@ -1,6 +1,6 @@
 {
   "name": "@fragno-dev/cloudflare-fragment",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Fragno Cloudflare Workers for Platforms deployment fragment",
   "keywords": [
     "fragno",

@@ -1,5 +1,23 @@
 # @fragno-dev/pi-harness
 
+## 0.0.6
+
+### Patch Changes
+
+- Updated dependencies [daeb54e]
+- Updated dependencies [5e0e540]
+- Updated dependencies [d041ec7]
+- Updated dependencies [9861d8d]
+- Updated dependencies [f9cd5b0]
+- Updated dependencies [717d32f]
+- Updated dependencies [5e0e540]
+- Updated dependencies [af683f4]
+- Updated dependencies [af683f4]
+- Updated dependencies [af683f4]
+  - @fragno-dev/workflows@0.1.2
+  - @fragno-dev/db@0.5.2
+  - @fragno-dev/lofi@0.1.2
+
 ## 0.0.5
 
 ### Patch Changes

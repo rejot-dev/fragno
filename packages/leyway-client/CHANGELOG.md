@@ -1,5 +1,28 @@
 # @leyway/client
 
+## 0.1.2
+
+### Patch Changes
+
+- d5f9a82: feat: `@leyway/client/server-url` exports the rules for a Leyway server's URL, so clients
+  outside Node.js, such as the Leyway mobile app, select and reach a server the way the CLI does.
+- 42390d2: feat: `leyway docs` lists the pages of the Leyway docs and `leyway docs <page>` prints
+  one as markdown, in English or with `--lang nl` in Dutch, without signing in. The client reads
+  them with `listBackofficeDocs` and `fetchBackofficeDocsPage`.
+- 376247c: feat: the System scope has a `/workspace` like every other scope, which the client now
+  uploads to and downloads from. `FILE_ROOTS.system` and `SYSTEM_PATHS` are removed, and agent
+  exports write under `/workspace` only; use `FILE_ROOTS.workspace` and `WORKSPACE_PATHS` instead.
+- Updated dependencies [d041ec7]
+- Updated dependencies [58b3b5d]
+- Updated dependencies [57a006f]
+- Updated dependencies [38826a9]
+- Updated dependencies [de078ae]
+- Updated dependencies [a92b8d7]
+- Updated dependencies [376247c]
+- Updated dependencies [717d32f]
+  - @fragno-dev/db@0.5.2
+  - @leyway/api@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

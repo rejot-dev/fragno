@@ -1,5 +1,22 @@
 # @fragno-dev/api-fragment
 
+## 0.1.2
+
+### Patch Changes
+
+- 073fc23: feat: A request's body can be `{ type: "url", url, contentType }`: a file to upload, read
+  from an HTTP(S) URL that needs no credentials, such as a presigned storage URL. The bytes stream
+  from that URL to the provider with the length it states, and the connection's credentials go only
+  to the provider. It goes in a POST, PUT, or PATCH.
+- 16ed634: feat: `onConnectionReadinessChanged` and `onServerReadinessChanged` also fire when a
+  write changes the connection's or server's name or auth mode, so consumers that show readiness
+  with them stay current.
+- 16ed634: feat: `onWebhookEndpointChanged` updates carry `previous`, the endpoint before the write,
+  in place of `previousStatus`. To migrate, read `previous.status` where you read `previousStatus`.
+- Updated dependencies [d041ec7]
+- Updated dependencies [717d32f]
+  - @fragno-dev/db@0.5.2
+
 ## 0.1.1
 
 ### Patch Changes

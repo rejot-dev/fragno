@@ -1,5 +1,13 @@
 # @fragno-dev/upload
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [d041ec7]
+- Updated dependencies [717d32f]
+  - @fragno-dev/db@0.5.2
+
 ## 0.2.1
 
 ### Patch Changes

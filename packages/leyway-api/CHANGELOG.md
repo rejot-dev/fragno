@@ -1,5 +1,37 @@
 # @leyway/api
 
+## 0.3.0
+
+### Minor Changes
+
+- 57a006f: feat: `marketplaceSiteCatalogSchema`, `marketplaceSiteListingSchema`, and
+  `marketplaceSiteListingRefsSchema` describe what Leyway's public site reads to show the public
+  Marketplace: the featured listings or a page of search results, one listing, and every listing's
+  ref.
+- de078ae: feat!: Backoffice relays and records Reson8 realtime transcription.
+  `reson8.realtime.token` is replaced by `reson8.realtime.ticket`, which opens the new
+  `reson8.realtime.stream` WebSocket. Transcription is recorded at Reson8's price in euros
+  (`BACKOFFICE_TRANSCRIPTION_METERS`), and `BillingAiCost` gains `transcription`, its audio and
+  cost, apart from the nano-USD total.
+
+### Patch Changes
+
+- 58b3b5d: feat: a Marketplace listing shows its latest release's pictures.
+  `marketplaceListingMediaSchema` names a release's icon and screenshots, each with alt text, as
+  `.png`, `.jpg`, or `.webp` files under `.marketplace/`; published listings carry them as `media`,
+  and `MARKETPLACE_NO_MEDIA` is what a listing without pictures has.
+- 38826a9: feat: `pi.prompt.submit` gives a prompt without a request ID a UUIDv7, so generated IDs
+  sort by time.
+- a92b8d7: feat!: a subagent's transcript is named by the request ID that started it, at
+  `/workspace/agents/<agent>/subagents/<requestId>.md`, continuing in `<requestId>.2.md`, so whoever
+  submits the prompt knows the file without searching. A subagent's request ID must now hold only
+  letters, digits, `_`, `:`, and `-`, and not be only a number: prefix one like `42`, as in
+  `issue-42`. `piSubagentRequestIdSchema` validates one. Older transcripts keep their numbered
+  names.
+- 376247c: feat: the System scope has a `/workspace` like every other scope, which the client now
+  uploads to and downloads from. `FILE_ROOTS.system` and `SYSTEM_PATHS` are removed, and agent
+  exports write under `/workspace` only; use `FILE_ROOTS.workspace` and `WORKSPACE_PATHS` instead.
+
 ## 0.2.0
 
 ### Minor Changes
