@@ -174,13 +174,18 @@ export default function BackofficeIntegrationConnectionDetail({
                     : "—",
                 },
                 { label: "Authorization", value: connection.authorization.status },
-                ...connection.checks.map((check) => ({
-                  label: check.label,
-                  value:
-                    check.status === "not-checked"
-                      ? `not checked: ${check.reason}`
-                      : `${check.status} at ${formatTimestamp(check.checkedAt)}: ${check.message}`,
-                })),
+                // Opening the page runs no check, so most have no result to show here; what stands in
+                // a check's way is in the next steps.
+                ...connection.checks.flatMap((check) =>
+                  check.status === "not-checked"
+                    ? []
+                    : [
+                        {
+                          label: check.label,
+                          value: `${check.status} at ${formatTimestamp(check.checkedAt)}: ${check.message}`,
+                        },
+                      ],
+                ),
               ]}
             />
             {connection.nextSteps.length > 0 ? (
