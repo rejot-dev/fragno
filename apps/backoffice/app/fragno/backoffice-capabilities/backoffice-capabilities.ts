@@ -164,7 +164,7 @@ export function listCapabilityEventSources() {
   );
 }
 
-export function listAutomationEventDescriptors() {
+function describeAutomationEvents() {
   return backofficeCapabilities.flatMap((capability) =>
     capability.contributions.automationEvents.map((event) => ({
       ...event,
@@ -174,6 +174,14 @@ export function listAutomationEventDescriptors() {
       subjectSchema: zodSchemaToJsonSchema(event.subjectSchema),
     })),
   );
+}
+
+let automationEventDescriptors: Readonly<ReturnType<typeof describeAutomationEvents>> | null = null;
+
+/** Converting the schemas takes milliseconds, and every Automations object starts by listing them. */
+export function listAutomationEventDescriptors() {
+  automationEventDescriptors ??= describeAutomationEvents();
+  return automationEventDescriptors;
 }
 
 export const AUTOMATION_SOURCES = {
