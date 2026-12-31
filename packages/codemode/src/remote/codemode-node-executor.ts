@@ -24,11 +24,14 @@ import {
 } from "./codemode-activation-settlement";
 import { codemodeActivationWallTimeMs } from "./codemode-bridge-execution";
 
-/** Opens one authenticated Cap'n Web session per activation; never retries or loads guest code. */
-export function createCodemodeNodeExecutor(config: {
-  url: string;
-  apiKey: string;
-}): CodemodeExecutor {
+/**
+ * Opens one authenticated Cap'n Web session per activation; never retries or loads guest code.
+ * Tests shorten the drain timeout, which they would otherwise have to wait out.
+ */
+export function createCodemodeNodeExecutor(
+  config: { url: string; apiKey: string },
+  { hostDrainTimeoutMs }: { hostDrainTimeoutMs: number } = CODEMODE_LIMITS,
+): CodemodeExecutor {
   const url = createCloudflareBridgeWebSocketUrl(config.url, CODEMODE_EXECUTION_HTTP_PATH);
   if (!config.apiKey.trim()) {
     throw new Error("Codemode bridge API key must not be empty.");
@@ -127,7 +130,7 @@ export function createCodemodeNodeExecutor(config: {
       const terminal: CodemodeActivationTerminal = received.received
         ? bridgeAnswerTerminal(codemodeBridgeAnswerSchema.parse(received.value))
         : { type: "interrupted", cause: received.cause };
-      const completion = await settleCodemodeActivation(host, terminal);
+      const completion = await settleCodemodeActivation(host, terminal, hostDrainTimeoutMs);
       outcome = completion.status;
       return completion;
     } finally {

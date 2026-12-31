@@ -237,6 +237,72 @@ test("interruption preserves host retry scheduling without falsely committing to
   );
 });
 
+test("a step may outlast the drain timeout while its sibling sleeps", async () => {
+  const hostDrainTimeoutMs = 250;
+  const scope = { kind: "org" as const, orgId: "org-1", jurisdiction: null };
+  const execution = createBackofficeSystemExecution(scope);
+  await runBackofficeScenario(
+    defineBackofficeScenario({
+      objects: scenarioObjects,
+      name: "a step outlasts the drain timeout beside a sleeping sibling",
+      env: { codemode: createCodemodeNodeExecutor(server, { hostDrainTimeoutMs }) },
+      files: backofficeFiles.custom({
+        workspace: {
+          // The sleep leaves the tick nothing else to wait for while "slow" runs on past the host's
+          // drain timeout, then calls tools.
+          "automations/remote-side-by-side.workflow.js": `export default defineWorkflow({ name: "remote-side-by-side" }, async (_event, step) => {
+        return await Promise.all([
+          step.sleep("nap", "1 minute").then(() => "rested"),
+          step.do("slow", async () => {
+            await new Promise((resolve) => setTimeout(resolve, ${hostDrainTimeoutMs + 750}));
+            const previous = await context.current.store.get({ key: "slow-runs" });
+            await context.current.store.set({ key: "slow-runs", value: String(Number(previous?.value ?? 0) + 1) });
+            return "slow";
+          }),
+        ]);
+      });`,
+        },
+      }),
+      setup: ({ given }) => [given.organization.exists({ id: "org-1", name: "Ada Labs" })],
+      steps: ({ when, then }) => [
+        when.workflow.createInstance({
+          orgId: "org-1",
+          path: "/workspace/automations/remote-side-by-side.workflow.js",
+          remoteWorkflowName: "remote-side-by-side",
+          instanceId: "remote-side-by-side-1",
+          event: {
+            id: "side-by-side-event",
+            scopeRestriction: null,
+            allocation: UNALLOCATED,
+            scope,
+            source: "scenario",
+            eventType: "remote.side-by-side.requested",
+            occurredAt: "2026-09-29T00:00:00Z",
+            sequence: null,
+            payload: {},
+            actors: execution.actors,
+            causation: { kind: "origin" },
+          },
+        }),
+        then.workflow.instance({
+          remoteWorkflowName: "remote-side-by-side",
+          instanceId: "remote-side-by-side-1",
+          status: "waiting",
+        }),
+        then.store.entry({ orgId: "org-1", key: "slow-runs", value: "1" }),
+        when.time.advance("1 minute"),
+        then.workflow.instance({
+          remoteWorkflowName: "remote-side-by-side",
+          instanceId: "remote-side-by-side-1",
+          status: "complete",
+          output: ["rested", "slow"],
+        }),
+        then.store.entry({ orgId: "org-1", key: "slow-runs", value: "1" }),
+      ],
+    }),
+  );
+});
+
 test("permanent guest failures bypass the real Node runner's configured retry policy", async () => {
   const { runtimeEnv: env } = createNodeBackofficeRuntimeConfiguration({
     bridgeUrl: server.url,

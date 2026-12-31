@@ -1,4 +1,3 @@
-import { CODEMODE_LIMITS } from "../codemode-limits";
 import type {
   CodemodeBridgeAnswer,
   CodemodeCompletion,
@@ -27,6 +26,7 @@ export function bridgeAnswerTerminal(answer: CodemodeBridgeAnswer): CodemodeActi
 export async function settleCodemodeActivation(
   host: CodemodeHost,
   terminal: CodemodeActivationTerminal,
+  hostDrainTimeoutMs: number,
 ): Promise<CodemodeCompletion | CodemodeInterruption> {
   // A completion reported before revocation holds would let the guest's tools outlive it.
   await host.close();
@@ -37,7 +37,7 @@ export async function settleCodemodeActivation(
       new Promise<never>((_resolve, reject) => {
         drainTimer = setTimeout(() => {
           reject(new CodemodeInterruptedError("CODEMODE_HOST_DRAIN_TIMED_OUT"));
-        }, CODEMODE_LIMITS.hostDrainTimeoutMs);
+        }, hostDrainTimeoutMs);
       }),
     ]);
   } finally {

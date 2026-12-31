@@ -61,7 +61,7 @@ export function createCodemodeServiceExecutor(
           type: "interrupted",
           cause: received.error instanceof Error ? received.error.message : String(received.error),
         };
-    return await settleCodemodeActivation(host, terminal);
+    return await settleCodemodeActivation(host, terminal, CODEMODE_LIMITS.hostDrainTimeoutMs);
   };
 }
 

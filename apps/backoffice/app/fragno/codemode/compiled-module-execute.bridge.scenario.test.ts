@@ -3,7 +3,7 @@ import { afterAll, beforeAll, assert, expect, test } from "vitest";
 import { once } from "node:events";
 import { createServer, createConnection, type Socket } from "node:net";
 
-import { CODEMODE_LIMITS } from "@fragno-dev/codemode/codemode-limits";
+import type { CodemodeExecutor } from "@fragno-dev/codemode/execution/codemode-activation-contract";
 import { createCodemodeNodeExecutor } from "@fragno-dev/codemode/remote/codemode-node-executor";
 import { createCodemodeTestServer } from "@fragno-dev/codemode/testing/codemode-test-server";
 
@@ -29,13 +29,35 @@ afterAll(async () => {
   await server?.close();
 });
 
+/** Runs compiled modules under timeouts short enough to wait out. */
+function createShortTimeoutExecutor(
+  bridge: { url: string; apiKey: string },
+  timeouts: { moduleTimeoutMs: number; hostDrainTimeoutMs: number },
+): CodemodeExecutor {
+  const execute = createCodemodeNodeExecutor(bridge, timeouts);
+  return async (activation, host) =>
+    await execute(
+      activation.kind === "compiled"
+        ? { ...activation, timeoutMs: timeouts.moduleTimeoutMs }
+        : activation,
+      host,
+    );
+}
+
 for (const interruption of ["parent cancellation", "activation deadline"] as const) {
+  const timeouts = { moduleTimeoutMs: 2_000, hostDrainTimeoutMs: 500 };
+  // Cancellation interrupts the module at once; its deadline does so only once it passes.
+  const interruptedWithinMs =
+    (interruption === "parent cancellation" ? 0 : timeouts.moduleTimeoutMs) +
+    timeouts.hostDrainTimeoutMs +
+    5_000;
+
   test(`compiled module ${interruption} bounds draining while retaining an in-flight workspace read`, async () => {
     await runBackofficeScenario(
       defineBackofficeScenario({
         objects: scenarioObjects,
         name: `bounded module drain: ${interruption}`,
-        env: { codemode: createCodemodeNodeExecutor(server) },
+        env: { codemode: createShortTimeoutExecutor(server, timeouts) },
         setup: ({ given }) => [
           given.organization.exists({ id: "org-1" }),
           given.codemode.writeFile({
@@ -133,11 +155,7 @@ for (const interruption of ["parent cancellation", "activation deadline"] as con
                   new Promise<never>((_resolve, reject) => {
                     watchdog = setTimeout(
                       () => reject(new Error("Caller waited indefinitely for the workspace read")),
-                      (interruption === "parent cancellation"
-                        ? 0
-                        : CODEMODE_LIMITS.connectTimeoutMs + 10_000) +
-                        CODEMODE_LIMITS.hostDrainTimeoutMs +
-                        2_000,
+                      interruptedWithinMs,
                     );
                   }),
                 ]);
@@ -147,14 +165,7 @@ for (const interruption of ["parent cancellation", "activation deadline"] as con
                     : "CODEMODE_HOST_DRAIN_TIMED_OUT",
                 );
                 assert.equal(settled, false);
-                assert(
-                  Date.now() - interruptedAt <
-                    (interruption === "parent cancellation"
-                      ? 0
-                      : CODEMODE_LIMITS.connectTimeoutMs + 10_000) +
-                      CODEMODE_LIMITS.hostDrainTimeoutMs +
-                      2_000,
-                );
+                assert(Date.now() - interruptedAt < interruptedWithinMs);
               } finally {
                 if (watchdog !== null) {
                   clearTimeout(watchdog);
@@ -169,7 +180,7 @@ for (const interruption of ["parent cancellation", "activation deadline"] as con
         ],
       }),
     );
-  }, 35_000);
+  });
 }
 
 test("remote compiled execution keeps its full guest timeout after a delayed WebSocket connection", async () => {
@@ -207,10 +218,11 @@ test("remote compiled execution keeps its full guest timeout after a delayed Web
         objects: scenarioObjects,
         name: "remote connection budget is independent of execution budget",
         env: {
-          codemode: createCodemodeNodeExecutor({
-            url: `http://127.0.0.1:${address.port}`,
-            apiKey: server.apiKey,
-          }),
+          // Connecting and the guest's work each fit the module's timeout, but not together.
+          codemode: createShortTimeoutExecutor(
+            { url: `http://127.0.0.1:${address.port}`, apiKey: server.apiKey },
+            { moduleTimeoutMs: 3_000, hostDrainTimeoutMs: 500 },
+          ),
         },
         setup: ({ given }) => [
           given.organization.exists({ id: "org-1" }),
@@ -222,7 +234,7 @@ test("remote compiled execution keeps its full guest timeout after a delayed Web
         ],
         steps: ({ then }) => [
           then.assert(
-            "two seconds connecting plus nine seconds of guest work completes",
+            "two seconds connecting plus two seconds of guest work completes",
             async ({ runtime }) => {
               const context = createRouteBackedRuntimeContext({
                 emitter: { kind: "caller" },
@@ -250,7 +262,7 @@ test("remote compiled execution keeps its full guest timeout after a delayed Web
                       name: "workspace",
                       fns: {
                         readTextFile: async () => {
-                          await new Promise<void>((resolve) => setTimeout(resolve, 9_000));
+                          await new Promise<void>((resolve) => setTimeout(resolve, 2_000));
                           return await context.stateBackend.readFile("/workspace/guidance.txt");
                         },
                       },
@@ -288,4 +300,4 @@ test("remote compiled execution keeps its full guest timeout after a delayed Web
       proxy.close((error) => (error ? reject(error) : resolve())),
     );
   }
-}, 30_000);
+});
