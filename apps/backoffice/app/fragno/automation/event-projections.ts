@@ -9,13 +9,11 @@ import {
   type PiAgentEventState,
 } from "@/fragno/pi/agent/pi-agent-records";
 import {
+  connectionRecordEventTypes,
   integrationConnectionsOfStates,
   type IntegrationConnectionEventState,
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
-import {
-  INTEGRATIONS_EVENT_SOURCE,
-  integrationConnectionEvents,
-} from "@/fragno/runtime-tools/families/integrations/integration-events";
+import { INTEGRATIONS_EVENT_SOURCE } from "@/fragno/runtime-tools/families/integrations/integration-events";
 
 import { STATE_INDEX } from "./event-state";
 import { automationFragmentSchema } from "./schema";
@@ -63,11 +61,7 @@ export const createEventProjectionServices = (
             b.whereIndex(STATE_INDEX, (eb) =>
               eb.and(
                 eb("source", "=", INTEGRATIONS_EVENT_SOURCE),
-                eb(
-                  "eventType",
-                  "in",
-                  integrationConnectionEvents.map(({ eventType }) => eventType),
-                ),
+                eb("eventType", "in", connectionRecordEventTypes),
               ),
             ),
           ),

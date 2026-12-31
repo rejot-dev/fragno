@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { Bash, InMemoryFs } from "just-bash";
@@ -69,6 +70,7 @@ describe("runtime tool authorization", () => {
       name: "testModify",
       activity: { label: "Test", target: () => null },
       description: "Test store permissions.",
+      hints: ACTION_HINTS.reads,
       requiredPermissions: [BACKOFFICE_PERMISSION.store.read, BACKOFFICE_PERMISSION.store.modify],
       inputSchema: z.object({}),
       outputSchema: z.object({ ok: z.boolean() }),
@@ -109,6 +111,7 @@ describe("runtime tool authorization", () => {
       name: "identityResolve",
       activity: { label: "Test", target: () => null },
       description: "Resolve an identity.",
+      hints: ACTION_HINTS.reads,
       requiredPermissions: [BACKOFFICE_PERMISSION.identity.resolve],
       inputSchema: z.object({ subjectId: z.string() }),
       outputSchema: z.object({ ok: z.boolean() }),
@@ -142,6 +145,7 @@ describe("runtime tool authorization", () => {
       name: "testBash",
       activity: { label: "Test", target: () => null },
       description: "Test custom Bash adapter authorization.",
+      hints: ACTION_HINTS.reads,
       requiredPermissions: [BACKOFFICE_PERMISSION.internal.manage],
       inputSchema: z.object({}),
       outputSchema: z.object({ ok: z.boolean() }),

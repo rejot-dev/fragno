@@ -3,6 +3,7 @@ import {
   Server,
   WebStandardStreamableHTTPServerTransport,
   type CallToolResult,
+  type Implementation,
   type Tool,
 } from "@modelcontextprotocol/server";
 
@@ -11,6 +12,7 @@ export interface TestMcpTool {
   name: string;
   title?: string;
   description?: string;
+  annotations?: Tool["annotations"];
   inputSchema: Tool["inputSchema"];
   outputSchema?: Tool["outputSchema"];
   call: (args: Record<string, unknown>) => CallToolResult | Promise<CallToolResult>;
@@ -22,6 +24,10 @@ export interface TestMcpServerOptions {
   requiredBearerToken?: string;
   enableJsonResponse?: boolean;
   tools?: readonly TestMcpTool[];
+  /** What the server says of itself besides its name and version; nothing unless set. */
+  about?: Omit<Implementation, "name" | "version">;
+  /** The server's guidance on using it; none unless set. */
+  instructions?: string;
   oauth?: boolean;
   disableDynamicRegistration?: boolean;
   /** Registered client IDs are this prefix and a counter; `test-client-` until set. */
@@ -145,11 +151,14 @@ async function hasExpectedClientAuth(
   );
 }
 
-function createMcpProtocolServer(tools: readonly TestMcpTool[]) {
+function createMcpProtocolServer(
+  tools: readonly TestMcpTool[],
+  { about, instructions }: Pick<TestMcpServerOptions, "about" | "instructions">,
+) {
   // oxlint-disable-next-line typescript/no-deprecated -- Raw JSON Schemas need the low-level server.
   const server = new Server(
-    { name: "fragno-test-mcp-server", version: "1.0.0" },
-    { capabilities: tools.length > 0 ? { tools: {} } : {} },
+    { name: "fragno-test-mcp-server", version: "1.0.0", ...about },
+    { capabilities: tools.length > 0 ? { tools: {} } : {}, instructions },
   );
   if (tools.length > 0) {
     server.setRequestHandler("tools/list", () => ({
@@ -242,7 +251,7 @@ export function createTestMcpServer(
   options: TestMcpServerOptions = { protocolVersion: "2026-07-28" },
 ): TestMcpServer {
   const tools = options.tools ?? [echoTool];
-  const modernHandler = createMcpHandler(() => createMcpProtocolServer(tools), {
+  const modernHandler = createMcpHandler(() => createMcpProtocolServer(tools, options), {
     legacy: "reject",
     responseMode: options.enableJsonResponse ? "auto" : "sse",
   });
@@ -269,7 +278,7 @@ export function createTestMcpServer(
       (await isDocumentedClient(fetchClientMetadataDocument, clientId, null)));
 
   async function createSession() {
-    const server = createMcpProtocolServer(tools);
+    const server = createMcpProtocolServer(tools, options);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: () => crypto.randomUUID(),
       onsessioninitialized: (sessionId) => {

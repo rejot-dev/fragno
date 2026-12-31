@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 export const idSchema = z.lazy(() =>
@@ -114,24 +115,28 @@ export type AutomationStoreDeleteResult = z.infer<typeof automationStoreDeleteRe
 export const storeOperations = {
   "store.get": {
     description: "Get an automation store entry by key.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.store.read],
     input: z.lazy(() => z.strictObject({ key: z.string().trim().min(1) })),
     output: z.lazy(() => automationStoreEntrySchema.nullable()),
   },
   "store.set": {
     description: "Create or update an automation store entry.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.store.modify],
     input: automationStoreSetInputSchema,
     output: automationStoreSetResultSchema,
   },
   "store.list": {
     description: "List automation store entries, optionally filtered by key prefix.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.store.read],
     input: automationStoreListInputSchema,
     output: z.lazy(() => z.array(automationStoreEntrySchema)),
   },
   "store.delete": {
     description: "Delete an automation store entry by key.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.store.modify],
     input: z.lazy(() => z.strictObject({ key: z.string().trim().min(1) })),
     output: z.lazy(() => automationStoreDeleteResultSchema.nullable()),

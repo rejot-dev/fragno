@@ -4,6 +4,7 @@ import type {
   IntegrationInspection,
   IntegrationSetupProgress,
 } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS, reachingOutside } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -21,7 +22,6 @@ import { startGitHubSignIn } from "@/fragno/github-access";
 
 import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
@@ -58,6 +58,7 @@ const githubPullsListOutputSchema = z.strictObject({
 const githubPullsListActionDefinition = checkedIntegrationActionDefinition({
   id: "pulls.list",
   label: "List pull requests",
+  hints: reachingOutside(ACTION_HINTS.reads),
   description: "List pull requests in this repository through the GitHub App installation.",
   input: githubPullsListInputSchema,
   output: githubPullsListOutputSchema,
@@ -69,6 +70,7 @@ const githubAccessTokenOutputSchema = z.strictObject({
 const githubAccessTokenActionDefinition = checkedIntegrationActionDefinition({
   id: "repository.access-token.create",
   label: "Create repository access token",
+  hints: reachingOutside(ACTION_HINTS.adds),
   description:
     "Create a short-lived token that can only read this repository's contents, e.g. to clone it with https://x-access-token:<token>@github.com/owner/repo.git.",
   input: z.strictObject({}),
@@ -97,6 +99,7 @@ const githubApiRequestOutputSchema = z.strictObject({
 const githubApiRequestActionDefinition = checkedIntegrationActionDefinition({
   id: "api.request",
   label: "Call the GitHub REST API",
+  hints: reachingOutside(ACTION_HINTS.changes),
   description:
     "Send a GitHub REST API request about this repository, using the app's installation permissions restricted to this repository. Paths outside /repos/{owner}/{repo} are rejected.",
   input: githubApiRequestInputSchema,
@@ -120,6 +123,7 @@ const githubDeliveryOutputSchema = z.strictObject({
 const githubDeliveryGetActionDefinition = checkedIntegrationActionDefinition({
   id: "delivery.get",
   label: "Read webhook delivery",
+  hints: ACTION_HINTS.reads,
   description:
     "Read a GitHub webhook delivery this workspace received, with the body GitHub sent. Stored github.webhook.received events omit it. Deliveries are kept for a week after they are processed.",
   input: githubDeliveryGetInputSchema,
@@ -635,10 +639,10 @@ export function createGitHubIntegration({
       return {
         identity,
         inspect,
-        state: async () => connectionStateOfInspection(await inspect()),
         details: async () => ({ kind: "native" }),
         // Repository access changes in the GitHub App installation, not through a replacement.
         settings: async () => null,
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           return [

@@ -289,13 +289,20 @@ await step.do("use selected provider response", async () => {
 });
 ```
 
-A race can include waits, such as an event against a sleep that acts as a deadline. A waiting step's
-promise stays pending until a later passage resumes it, so a branch that waits holds back only the
-code awaiting it.
+A race can include waits. A waiting step's promise stays pending until a later passage resumes it,
+so a branch that waits holds back only the code awaiting it.
 
 When a passage runs late and several waits in a race are already due, the wait that fell due first
 wins, as it would have on time: a sleep falls due at its deadline, an event when it was sent. Waits
 that fell due at the same moment settle in the order the code called them.
+
+To wait for an event until a deadline, prefer `step.waitForEvent` with a `timeout` to racing it
+against a sleep. It says the same in one step:
+
+```ts
+// Throws `WaitForEventTimeoutError` only if no approval was sent within a day.
+const approval = await step.waitForEvent("approval", { type: "approval", timeout: "1 day" });
+```
 
 The losing branch is not cancelled: a step it already started finishes in the same passage, and a
 wait it reached stays waiting. Keep every branch idempotent all the same: a step that fails runs

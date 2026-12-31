@@ -3,36 +3,43 @@ type AccountCodemodeProvider = {
   /**
    * Read your own Backoffice account profile.
    * Requires `account.read`.
+   * @remarks Read-only.
    */
   me(): Promise<AccountMeOutput>;
   /**
    * Change the display name on your own Backoffice account.
    * Requires `account.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   profileUpdate(input: AccountProfileUpdateInput): Promise<AccountProfileUpdateOutput>;
   /**
    * List the organizations you belong to and your roles in each.
    * Requires `account.read`.
+   * @remarks Read-only.
    */
   orgsList(): Promise<AccountOrgsListOutput>;
   /**
    * List pending, unexpired organization invitations addressed to your email.
    * Requires `account.read`.
+   * @remarks Read-only.
    */
   invitationsList(): Promise<AccountInvitationsListOutput>;
   /**
    * Accept a pending organization invitation addressed to your email.
    * Requires `account.manage`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   invitationsAccept(input: AccountInvitationsAcceptInput): Promise<AccountInvitationsAcceptOutput>;
   /**
    * Leave an organization you belong to, which ends its owners' and admins' access to your personal workspace, and its managing organization's. An organization's only owner cannot leave it, unless another organization manages it.
    * Requires `account.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   orgsLeave(input: AccountOrgsLeaveInput): Promise<AccountOrgsLeaveOutput>;
   /**
    * List OAuth applications you have authorized and their granted scopes, using cursor pagination. Never exposes tokens.
    * Requires `account.read`.
+   * @remarks Read-only.
    */
   applicationsList(input: AccountApplicationsListInput): Promise<AccountApplicationsListOutput>;
 };

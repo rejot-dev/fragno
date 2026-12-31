@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { defineRoutes } from "@fragno-dev/core";
 
-import { mcpFragmentDefinition, scheduleMcpAuthExpiry } from "./definition";
+import { mcpFragmentDefinition, recordMcpRefresh, scheduleMcpAuthExpiry } from "./definition";
 import { buildAuthDiagnostics, errorMessage, refreshOutputSchema } from "./diagnostics";
 import {
   assertAllowedEndpoint,
@@ -16,6 +16,7 @@ import {
   mcpAuthStatusSchema,
   mcpOAuthPendingSchema,
   mcpOAuthRedirectUriSchema,
+  mcpServerInfoSchema,
   mcpToolCallResultSchema,
   mcpToolSchema,
   oauthStartInputSchema,
@@ -23,12 +24,14 @@ import {
   tokenAuthInputSchema,
   toolCallInputSchema,
   type AuthConfig,
+  type McpServerInfo,
   type McpTool,
 } from "./mcp-types";
 import { mcpSchema } from "./schema";
 import {
   createMcpOperationAuth,
   isMcpAuthReady,
+  isServerMetadataStale,
   projectMcpAuthStatus,
   pendingOAuthLink,
   withoutOAuthConsent,
@@ -38,7 +41,8 @@ import {
 
 const serverConnectionCacheOutputSchema = z.object({
   protocolVersion: z.string().nullable().optional(),
-  serverInfo: z.unknown().nullable().optional(),
+  serverInfo: mcpServerInfoSchema.nullable().optional(),
+  instructions: z.string().nullable().optional(),
   capabilities: z.unknown().nullable().optional(),
   tools: z.array(mcpToolSchema).nullable().optional(),
   updatedAt: z.union([z.string(), z.date()]).optional(),
@@ -62,6 +66,7 @@ function publicServer(
   cache?: {
     protocolVersion?: string | null;
     serverInfo?: unknown;
+    instructions?: string | null;
     capabilities?: unknown;
     tools?: unknown;
     updatedAt?: Date;
@@ -76,7 +81,9 @@ function publicServer(
       ? {
           cache: {
             protocolVersion: cache.protocolVersion ?? null,
-            serverInfo: cache.serverInfo ?? null,
+            // Cached server info comes from the SDK's validated handshake.
+            serverInfo: (cache.serverInfo ?? null) as McpServerInfo | null,
+            instructions: cache.instructions ?? null,
             capabilities: cache.capabilities ?? null,
             // Cached tools come from the SDK's validated tools/list result.
             tools: Array.isArray(cache.tools) ? (cache.tools as McpTool[]) : null,
@@ -288,6 +295,10 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
               if (cache) {
                 uow.delete("server_connection_cache", cache.id);
               }
+              // What the server said before must not stand for the replacement, which may stay
+              // unreached until someone consents. A server can present itself by account, so new
+              // credentials for the same endpoint count too.
+              uow.triggerHook("onServerInfoChanged", { serverId: pathParams.slug });
               if (body.auth.type !== "oauth") {
                 uow.triggerHook("internalRefreshServerConfiguration", {
                   serverId: pathParams.slug,
@@ -876,19 +887,8 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
               const tools = Array.isArray(preparedOperation.toolsOperation.result.tools)
                 ? preparedOperation.toolsOperation.result.tools
                 : [];
-              if (!previousTools || JSON.stringify(previousTools) !== JSON.stringify(tools)) {
-                uow.triggerHook("onServerConfigurationChanged", {
-                  serverId,
-                  current: { tools },
-                });
-              }
-              uow.delete("server_connection_cache", serverId);
-              uow.create("server_connection_cache", {
-                id: serverId,
-                serverId,
-                protocolVersion: preparedOperation.toolsOperation.metadata.protocolVersion ?? null,
-                serverInfo: preparedOperation.toolsOperation.metadata.serverInfo ?? null,
-                capabilities: preparedOperation.toolsOperation.metadata.capabilities ?? null,
+              recordMcpRefresh(uow, serverId, cache, {
+                metadata: preparedOperation.toolsOperation.metadata,
                 tools,
               });
 
@@ -943,6 +943,7 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                   toolOperation: Awaited<ReturnType<typeof callMcpTool<AuthPersistenceChanges>>>;
                 }
               | undefined;
+            let isRetryAfterCall = false;
 
             const result = await this.handlerTx()
               .retrieve(({ forSchema }) =>
@@ -960,6 +961,12 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                   ),
               )
               .afterRetrieve(async (_uow, [server, secrets]) => {
+                // Credentials that changed during the call retry this transaction, and a tool that
+                // may have run must not run again.
+                if (prepared && (prepared.toolOperation.ok || prepared.toolOperation.mayHaveRun)) {
+                  isRetryAfterCall = true;
+                  return;
+                }
                 if (!server) {
                   return;
                 }
@@ -980,6 +987,10 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                 };
               })
               .mutate(({ forSchema, retrieveResult: [server, secrets, cache] }) => {
+                // The credentials stored during the call are newer than those it used, so they stay.
+                if (prepared && isRetryAfterCall) {
+                  return { found: true as const, operation: prepared.toolOperation };
+                }
                 if (!server) {
                   return { found: false as const };
                 }
@@ -997,13 +1008,18 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                     );
                     return;
                   }
-                  uow.create("secret", {
-                    id: `${preparedOperation.serverId}:${kind}`,
-                    serverId: preparedOperation.serverId,
-                    kind,
-                    payload,
-                    expiresAt,
-                  });
+                  uow.create(
+                    "secret",
+                    {
+                      id: `${preparedOperation.serverId}:${kind}`,
+                      serverId: preparedOperation.serverId,
+                      kind,
+                      payload,
+                      expiresAt,
+                    },
+                    // A call running in parallel may store the first one, which is then kept.
+                    { retryOnUniqueConflict: () => true },
+                  );
                 };
 
                 if (preparedOperation.authChanges) {
@@ -1037,51 +1053,24 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
                 }
 
                 const toolOperation = preparedOperation.toolOperation;
-                if (!toolOperation.ok) {
-                  return {
-                    found: true as const,
-                    error:
-                      toolOperation.error instanceof Error
-                        ? toolOperation.error.message
-                        : String(toolOperation.error),
-                  };
-                }
-
-                if (cache) {
-                  uow.update("server_connection_cache", cache.id, (b) =>
-                    b
-                      .set({
-                        protocolVersion: toolOperation.metadata.protocolVersion ?? null,
-                        serverInfo: toolOperation.metadata.serverInfo ?? null,
-                        capabilities: toolOperation.metadata.capabilities ?? null,
-                        updatedAt: b.now(),
-                      })
-                      .check(),
-                  );
-                } else {
-                  uow.create("server_connection_cache", {
-                    id: pathParams.slug,
-                    serverId: pathParams.slug,
-                    protocolVersion: toolOperation.metadata.protocolVersion ?? null,
-                    serverInfo: toolOperation.metadata.serverInfo ?? null,
-                    capabilities: toolOperation.metadata.capabilities ?? null,
-                    tools: null,
+                // Only a refresh writes the cache: calls that wrote it would conflict with each other.
+                if (toolOperation.ok && isServerMetadataStale(cache, toolOperation.metadata)) {
+                  uow.triggerHook("internalRefreshServerConfiguration", {
+                    serverId: preparedOperation.serverId,
                   });
                 }
-                return { found: true as const, result: toolOperation.result };
+                return { found: true as const, operation: toolOperation };
               })
               .execute();
 
             if (!result.found) {
               return error({ code: "SERVER_NOT_FOUND", message: "MCP server not found" }, 404);
             }
-            if ("error" in result) {
-              return error(
-                { code: "MCP_ERROR", message: result.error ?? "MCP operation failed" },
-                502,
-              );
+            const { operation } = result;
+            if (!operation.ok) {
+              return error({ code: "MCP_ERROR", message: errorMessage(operation.error) }, 502);
             }
-            return json(result.result);
+            return json(operation.result);
           } catch (err) {
             return error({ code: "MCP_ERROR", message: (err as Error).message }, 502);
           }

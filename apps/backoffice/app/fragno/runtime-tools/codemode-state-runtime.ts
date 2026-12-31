@@ -1,4 +1,5 @@
 import type { ToolProvider } from "@fragno-dev/codemode/runtime-api";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { pathInputSchema, type FileLinkInput } from "@leyway/api/v0/state";
 import { z } from "zod";
@@ -81,6 +82,7 @@ export const codemodeStateToolFamily = defineBackofficeRuntimeToolFamily<StateTo
       callableFromSites: true,
       activity: { label: "Read file", target: (input) => input.path },
       description: "Read a file from codemode state as bytes.",
+      hints: ACTION_HINTS.reads,
       requiredPermissions: [BACKOFFICE_PERMISSION.upload.read],
       inputSchema: pathInputSchema,
       outputSchema: codemodeBytesSchema,
@@ -102,6 +104,7 @@ export const codemodeStateToolFamily = defineBackofficeRuntimeToolFamily<StateTo
       name: "writeFileBytes",
       activity: { label: "Save file", target: (input) => input.path },
       description: "Write bytes to mutable codemode state.",
+      hints: ACTION_HINTS.replaces,
       requiredPermissions: [BACKOFFICE_PERMISSION.upload.modify],
       inputSchema: z.strictObject({
         path: z.string(),
@@ -118,6 +121,7 @@ export const codemodeStateToolFamily = defineBackofficeRuntimeToolFamily<StateTo
       name: "appendFile",
       activity: { label: "Append to file", target: (input) => input.path },
       description: "Append text or bytes to a file in mutable codemode state.",
+      hints: ACTION_HINTS.adds,
       requiredPermissions: [BACKOFFICE_PERMISSION.upload.modify],
       inputSchema: z.strictObject({
         path: z.string(),

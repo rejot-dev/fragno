@@ -1,3 +1,5 @@
+import { describeActionHints } from "@leyway/api/v0/shared/action-hints";
+
 import { zodSchemaToTypeScriptRender } from "@/lib/zod/zod-formatter";
 
 import type { AutomationCommandOptionSpec } from "./automation-types";
@@ -58,14 +60,16 @@ const typeNameFor = (tool: AnyBackofficeRuntimeTool, suffix: "Input" | "Output")
 
 // Route and workflow grants name these permissions, so agents read the grants a call needs here.
 function describeCodemodeTool(tool: AnyBackofficeRuntimeTool) {
-  const description = tool.reference?.codemode?.description ?? tool.description;
+  const description = (tool.reference?.codemode?.description ?? tool.description).trimEnd();
+  const hints = describeActionHints(tool.hints);
+  const remarks = hints === null ? "" : `\n@remarks ${hints}.`;
   if (tool.requiredPermissions.length === 0) {
-    return description;
+    return `${description}${remarks}`;
   }
   const permissions = tool.requiredPermissions
     .map(({ namespace, permission }) => `\`${namespace}.${permission}\``)
     .join(" and ");
-  return `${description.trimEnd()}\nRequires ${permissions}.`;
+  return `${description}\nRequires ${permissions}.${remarks}`;
 }
 
 export const toRuntimeToolReference = (tool: AnyBackofficeRuntimeTool): RuntimeToolReference => {

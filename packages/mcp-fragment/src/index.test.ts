@@ -18,6 +18,7 @@ const bearerToken = "secret";
 const oauthRedirectUri = "https://app.test/oauth/callback";
 const oauthClientMetadataUrl = "https://app.test/oauth/client-metadata.json";
 const onServerConfigurationChanged = vi.fn();
+const onServerInfoChanged = vi.fn();
 const onServerConfigurationDeleted = vi.fn();
 const onServerReadinessChanged = vi.fn();
 
@@ -54,6 +55,7 @@ const buildMcpTest = async (options: { allowedOAuthRedirectUris?: (url: URL) => 
           ...(allowedOAuthRedirectUris ? { allowedOAuthRedirectUris } : {}),
           oauthClientMetadataUrl: () => new URL(oauthClientMetadataUrl),
           onServerConfigurationChanged,
+          onServerInfoChanged,
           onServerConfigurationDeleted,
           onServerReadinessChanged,
         })
@@ -481,6 +483,7 @@ describe("mcp-fragment", () => {
         protocolVersion: "2026-07-28",
         enableJsonResponse,
         requiredBearerToken: bearerToken,
+        instructions: "Call echo first.",
       });
       try {
         await createServer(fragment, {
@@ -511,6 +514,7 @@ describe("mcp-fragment", () => {
         expect(cache).toMatchObject({
           protocolVersion: "2026-07-28",
           serverInfo: { name: "fragno-test-mcp-server" },
+          instructions: "Call echo first.",
           capabilities: { tools: {} },
           tools: refreshed.data.tools,
         });
@@ -520,6 +524,7 @@ describe("mcp-fragment", () => {
         assert(read.type === "json");
         expect(read.data.cache).toMatchObject({
           protocolVersion: "2026-07-28",
+          instructions: "Call echo first.",
           tools: refreshed.data.tools,
         });
       } finally {
@@ -715,6 +720,170 @@ describe("mcp-fragment", () => {
       },
       expect.objectContaining({ idempotencyKey: expect.any(String), hookId: expect.any(Object) }),
     );
+
+    // Refreshing again finds the server saying the same about itself, so it reports it once.
+    await fragment.callRoute("POST", "/servers/:slug/refresh", {
+      pathParams: { slug: "auto-refresh-tools" },
+    });
+    await drainDurableHooks(fragment);
+    expect(onServerInfoChanged.mock.calls.map(([payload]) => payload)).toEqual([
+      {
+        serverId: "auto-refresh-tools",
+        server: {
+          endpointUrl: jsonMcpServer.endpointUrl,
+          info: expect.objectContaining({ name: "fragno-test-mcp-server" }),
+        },
+      },
+    ]);
+  });
+
+  test("refreshes a server cached before its info was reported once, on the next use", async () => {
+    const slug = "cached-before-upgrade";
+    await createServer(fragment, { slug, endpointUrl: jsonMcpServer.endpointUrl });
+    await drainDurableHooks(fragment);
+    const cache = await readConnectionCache(setup.fragments.mcp, slug);
+    assert(cache);
+    // As a row the upgrade added the column to: the info is there, and nobody was told. A tool list
+    // from back then can be outdated too.
+    const uow = setup.fragments.mcp.db.createUnitOfWork("seed-old-cache").forSchema(mcpSchema);
+    uow.update("server_connection_cache", cache.id, (b) =>
+      b.set({ serverInfoReported: false, tools: [{ name: "outdated" }] }),
+    );
+    const { success } = await uow.executeMutations();
+    assert(success);
+    onServerInfoChanged.mockClear();
+    onServerReadinessChanged.mockClear();
+
+    const use = async () => {
+      const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+        pathParams: { slug },
+        body: { name: "echo", arguments: { text: "used" } },
+      });
+      assert(called.type === "json");
+      await drainDurableHooks(fragment);
+    };
+    await use();
+    await use();
+    await fragment.callRoute("POST", "/servers/:slug/refresh", { pathParams: { slug } });
+    await drainDurableHooks(fragment);
+
+    expect(onServerInfoChanged.mock.calls.map(([payload]) => payload)).toEqual([
+      {
+        serverId: slug,
+        server: {
+          endpointUrl: jsonMcpServer.endpointUrl,
+          info: expect.objectContaining({ name: "fragno-test-mcp-server" }),
+        },
+      },
+    ]);
+    // Learning it is no change of state, which would run what waits for a connection again.
+    expect(onServerReadinessChanged).not.toHaveBeenCalled();
+    expect(await readConnectionCache(setup.fragments.mcp, slug)).toMatchObject({
+      tools: [{ name: "echo" }],
+    });
+  });
+
+  test.for([
+    { name: "with nothing cached", isCached: false },
+    { name: "with other info cached", isCached: true },
+  ])("refreshes that overlap report a server once, $name", async ({ isCached }) => {
+    const slug = isCached ? "overlap-cached" : "overlap-uncached";
+    await createServer(fragment, { slug, endpointUrl: jsonMcpServer.endpointUrl });
+    if (isCached) {
+      const uow = setup.fragments.mcp.db.createUnitOfWork("seed-old-cache").forSchema(mcpSchema);
+      uow.create("server_connection_cache", {
+        id: slug,
+        serverId: slug,
+        protocolVersion: null,
+        serverInfo: null,
+        capabilities: null,
+        tools: null,
+      });
+      const { success } = await uow.executeMutations();
+      assert(success);
+    }
+    // More refreshes than a conflict retries, so those that lose must have nothing left to write.
+    const refreshes = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        fragment.callRoute("POST", "/servers/:slug/refresh", { pathParams: { slug } }),
+      ),
+    );
+    for (const refreshed of refreshes) {
+      assert(refreshed.type === "json" && refreshed.data.ok);
+    }
+    // Runs the refresh that creating the server queued, too.
+    await drainDurableHooks(fragment);
+    expect(onServerInfoChanged).toHaveBeenCalledTimes(1);
+    expect(onServerConfigurationChanged).toHaveBeenCalledTimes(1);
+  });
+
+  test.for([
+    { name: "that need no credentials", credentials: null },
+    // Each call finds no token, gets one, and saves it, so all but the first conflict.
+    { name: "that each acquire a token", credentials: "shared-access-token" },
+  ])("runs tools called in parallel once each, $name", async ({ credentials }) => {
+    const slug = credentials === null ? "parallel-calls" : "parallel-token-calls";
+    const ran: string[] = [];
+    let answer = () => {};
+    const allRan = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const orders = ["a", "b", "c"];
+    const server = await startStreamableHttpTestMcpServer({
+      protocolVersion: "2026-07-28",
+      enableJsonResponse: true,
+      ...(credentials === null
+        ? {}
+        : {
+            oauth: true,
+            requiredBearerToken: credentials,
+            requiredClientId: "machine-client",
+            requiredClientSecret: "machine-secret",
+          }),
+      tools: [
+        {
+          name: "order",
+          inputSchema: { type: "object", properties: { id: { type: "string" } } },
+          call: async ({ id }) => {
+            ran.push(String(id));
+            // Every call is under way before any is answered, so none sees what another saved.
+            if (ran.length >= orders.length) {
+              answer();
+            }
+            await allRan;
+            return { content: [{ type: "text", text: String(id) }] };
+          },
+        },
+      ],
+    });
+    try {
+      await createServer(fragment, {
+        slug,
+        endpointUrl: server.endpointUrl,
+        auth:
+          credentials === null
+            ? { type: "none" }
+            : {
+                type: "client_credentials",
+                clientId: "machine-client",
+                clientSecret: "machine-secret",
+              },
+      });
+      const answers = await Promise.all(
+        orders.map(async (id) => {
+          const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+            pathParams: { slug },
+            body: { name: "order", arguments: { id } },
+          });
+          assert(called.type === "json", JSON.stringify(called));
+          return called.data.content;
+        }),
+      );
+      expect(answers).toEqual(orders.map((id) => [{ type: "text", text: id }]));
+      expect(ran.toSorted((left, right) => left.localeCompare(right))).toEqual(orders);
+    } finally {
+      await server.close();
+    }
   });
 
   test("does not refresh OAuth server configuration before OAuth completes", async () => {
@@ -922,27 +1091,6 @@ describe("mcp-fragment", () => {
         current: { tools: refreshed.data.tools },
       },
       expect.objectContaining({ idempotencyKey: expect.any(String), hookId: expect.any(Object) }),
-    );
-  });
-
-  test("caches connection metadata when calling a tool without listing tools", async () => {
-    await createServer(fragment, {
-      slug: "tool-call-cache",
-      endpointUrl: jsonMcpServer.endpointUrl,
-    });
-
-    const result = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
-      pathParams: { slug: "tool-call-cache" },
-      body: { name: "echo", arguments: { text: "metadata" } },
-    });
-    assert(result.type === "json");
-
-    const cache = await readConnectionCache(setup.fragments.mcp, "tool-call-cache");
-    expect(cache).toEqual(
-      expect.objectContaining({
-        protocolVersion: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        tools: null,
-      }),
     );
   });
 
@@ -1244,6 +1392,7 @@ describe("mcp-fragment", () => {
       auth: { type: "bearer", token: "wrong" },
     });
     await drainDurableHooks(fragment);
+    onServerInfoChanged.mockClear();
     const replaced = await fragment.callRoute("PUT", "/servers/:slug/configuration", {
       pathParams: { slug },
       body: {
@@ -1266,6 +1415,11 @@ describe("mcp-fragment", () => {
     });
     expect(await readConnectionCache(setup.fragments.mcp, slug)).toBeNull();
     expect(await readStatus()).toEqual({ mode: "oauth", state: "consent-required" });
+    // The new server is unreached until consent, and the old one's info does not describe it.
+    await drainDurableHooks(fragment);
+    expect(onServerInfoChanged.mock.calls.map(([payload]) => payload)).toEqual([
+      { serverId: slug, server: { endpointUrl: staticOAuthMcpServer.endpointUrl, info: null } },
+    ]);
 
     await complete(await consent(false));
     expect(await readStatus()).toEqual({ mode: "oauth", state: "authorized" });

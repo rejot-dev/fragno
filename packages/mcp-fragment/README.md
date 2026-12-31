@@ -15,9 +15,10 @@ protocol (including **2025-11-25**). Both JSON and SSE responses over Streamable
 It does not implement the separate legacy HTTP+SSE transport.
 
 Tool listing follows all cursor pages before replacing the cached tool list. Tool metadata,
-including output schemas and icons, is preserved. `McpTool` mirrors the protocol's tool definition,
-including the required `inputSchema`. Structured tool results may be objects, arrays, primitives, or
-`null`; protocol-only result envelopes are handled by the SDK.
+including output schemas, annotations, and icons, is preserved. The server's `serverInfo` and
+`instructions` are cached with it. `McpTool` mirrors the protocol's tool definition, including the
+required `inputSchema`. Structured tool results may be objects, arrays, primitives, or `null`;
+protocol-only result envelopes are handled by the SDK.
 
 Protocol support does not enable optional MCP features outside this package's tools-only scope, such
 as elicitation, sampling, subscriptions, or the tasks extension.
@@ -78,6 +79,12 @@ failure.
   without a write does not trigger it.
 - `onServerConfigurationChanged` receives `{ serverId, current: { tools } }` when a refresh finds a
   different tool list.
+- `onServerInfoChanged` receives `{ serverId, server: { endpointUrl, info } }` when an operation
+  finds the server's `serverInfo` changed, or had none reported to compare it with, and when the
+  configuration is replaced, with `info` null until the server is reached again. A tool call that
+  finds it changed queues a refresh, which reports it. Servers cached before this hook existed are
+  reported by the next operation that reaches them. `info` is what the server says about itself, so
+  treat its icons and links as untrusted.
 - `onServerConfigurationDeleted` receives `{ serverId }` when a server is deleted.
 
 ## CLI

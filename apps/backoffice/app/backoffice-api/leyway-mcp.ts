@@ -109,7 +109,20 @@ export async function serveLeywayMcp(
   const mcp = createMcpHandler(
     () => {
       const server = new McpServer(
-        { name: "leyway", version: "v0" },
+        {
+          name: "leyway",
+          version: "v0",
+          title: "Leyway",
+          description:
+            "Describe how your business runs, and agents write it as workflows that run the same way every time.",
+          websiteUrl: "https://leyway.com",
+          // On the server's own origin, which clients may require of icons; the PNG is for those
+          // that show no SVG.
+          icons: [
+            { src: `${url.origin}/favicon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+            { src: `${url.origin}/pwa-512x512.png`, mimeType: "image/png", sizes: ["512x512"] },
+          ],
+        },
         {
           instructions: withNotice(
             "Read the Codemode guide at leyway://codemode/SYSTEM.md before your first run. " +
@@ -139,9 +152,17 @@ export async function serveLeywayMcp(
       server.registerTool(
         "codemode",
         {
+          title: "Run Codemode",
           description: withNotice(codemodeToolDescription, notice),
           inputSchema: backofficeCodemodeInputSchema,
           outputSchema: codemodeOutputSchema,
+          // A program can call every tool its user can, so it is hinted as the most it could do.
+          annotations: {
+            readOnlyHint: false,
+            destructiveHint: true,
+            idempotentHint: false,
+            openWorldHint: true,
+          },
         },
         async (body) => {
           const startedAt = Date.now();
@@ -169,6 +190,7 @@ export async function serveLeywayMcp(
       server.registerTool(
         "docs",
         {
+          title: "Read the docs",
           description: docsToolDescription,
           inputSchema: docsInputSchema,
           annotations: { readOnlyHint: true, openWorldHint: false },

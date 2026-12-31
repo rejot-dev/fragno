@@ -15,6 +15,7 @@ import {
 import { createRouteCaller } from "@fragno-dev/core/api";
 import { blobKeySchema } from "@leyway/api/v0/blobs";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS, reachingOutside } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -35,7 +36,6 @@ import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors"
 import { resolveRuntimePublicScopePathSegment } from "../../runtime-public-scope";
 import { createBlobsRuntime } from "../blobs-runtime";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   authMethodOfFragmentAuthMode,
   checkedIntegrationActionDefinition,
@@ -94,6 +94,7 @@ const apiConnectionDescriptionSchema = z.strictObject({
 const apiDescribeActionDefinition = checkedIntegrationActionDefinition({
   id: "connection.describe",
   label: "Describe connection",
+  hints: ACTION_HINTS.reads,
   description:
     "Read the stored base URL, auth mode, connection status, and sanitized auth state without contacting the provider. Request paths are relative to this base URL.",
   input: z.strictObject({}),
@@ -116,6 +117,7 @@ type ApiIntegrationRequestInput = z.output<typeof apiIntegrationRequestInputSche
 const apiRequestActionDefinition = checkedIntegrationActionDefinition({
   id: "request",
   label: "Send HTTP request",
+  hints: reachingOutside(ACTION_HINTS.changes),
   description:
     "Send one HTTP request relative to the connection's base URL, which connection.describe returns, with its stored authentication. The body is JSON, text, or a blob of this scope, such as a file to upload. Upstream errors are returned in the result envelope.",
   input: apiIntegrationRequestInputSchema,
@@ -687,9 +689,6 @@ export function createApiIntegration({
         async inspect() {
           return inspectApiAuth(await access.authStatus(localId));
         },
-        async state() {
-          return connectionStateOfInspection(inspectApiAuth(await access.authStatus(localId)));
-        },
         async details() {
           return {
             kind: "api",
@@ -719,6 +718,7 @@ export function createApiIntegration({
               : {}),
           };
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           return [

@@ -1,3 +1,4 @@
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
@@ -124,6 +125,7 @@ const getUsageLimitsTool = defineBackofficeRuntimeTool({
   },
   description:
     "Read an organization's or a user's effective usage limits, current usage, and default or custom settings for the current UTC month.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: usageLimitPermissions,
   inputSchema: usageLimitOwnerInputSchema.transform(selectUsageLimitOwner),
   outputSchema: usageLimitsSchema,
@@ -163,6 +165,7 @@ const setUsageLimitTool = defineBackofficeRuntimeTool({
   },
   description:
     "Set an organization's or a user's monthly limit on a metered resource: ai.cost.total, the cost of models and Workers AI in USD, or email.sent, the emails a person sends from their own address. Once the owner's usage this UTC month reaches it, new agent prompts and model calls, or new emails, are refused; work already running finishes. `default` restores the deployment's limit.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: usageLimitPermissions,
   inputSchema: setUsageLimitInputSchema,
   outputSchema: usageLimitsSchema,

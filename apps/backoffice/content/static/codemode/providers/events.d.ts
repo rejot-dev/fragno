@@ -3,61 +3,73 @@ type EventsCodemodeProvider = {
   /**
    * Fire an automation event for the current context or a selected target scope. Sources starting with `app:` belong to installed apps, and only an app's own credential emits them. With an `idempotencyKey`, firing it again stores nothing more and returns the first event's receipt.
    * Requires `events.emit`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   fire(input: EventsFireInput): Promise<EventsFireOutput>;
   /**
    * List stored automation events in the current scope, newest first, each with the routes it matched and where they stand. With ofType, only one source's events of one type.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   list(input: EventsListInput): Promise<EventsListOutput>;
   /**
    * Get one stored automation event by id in the current scope, with each route it matched and where that route stands: about to act, retrying after an error, completed with what it did, or failed for good. Null when the scope has no event with that id, including one deleted since, as events are 30 days after they were stored.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   get(input: EventsGetInput): Promise<EventsGetOutput>;
   /**
    * List the routes in one state on stored events in the current scope, such as those that failed for good or are retrying, each with the event it matched, newest match first. Use events.get for the whole event.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   routesList(input: EventsRoutesListInput): Promise<EventsRoutesListOutput>;
   /**
    * List an event type's state, which the event_state relation holds: for a type whose definition has a keyPath, each key's latest event, ordered by key. Each state names the key path its key was read with.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   stateList(input: EventsStateListInput): Promise<EventsStateListOutput>;
   /**
    * Get the state of up to 50 keys of an event type: each key's latest event, as the event_state relation holds it, such as whether one incident's triage is running. Keys without state are left out.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   stateGet(input: EventsStateGetInput): Promise<EventsStateGetOutput>;
   /**
    * Retry a route that failed for good on a stored event, with a fresh set of attempts. The route acts as it was when the event matched it, with the route's current permissions, so retry after fixing what it depends on, such as a missing workflow run or permission; changes to the route's action apply only to new events. Returns the route, now pending, or null when the event did not match it.
    * Requires `router.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   routesRetry(input: EventsRoutesRetryInput): Promise<EventsRoutesRetryOutput>;
   /**
    * Delete the state of an event type's keys, such as keys read with a key path the type no longer has. The events stay. A key's next event starts its state again.
    * Requires `events.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   stateDelete(input: EventsStateDeleteInput): Promise<EventsStateDeleteOutput>;
   /**
    * List known automation event source/type pairs from the Backoffice capability registry.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   catalogList(): Promise<EventsCatalogListOutput>;
   /**
    * Get one automation event descriptor and its JSON schemas.
    * Requires `events.read`.
+   * @remarks Read-only.
    */
   catalogGet(input: EventsCatalogGetInput): Promise<EventsCatalogGetOutput>;
   /**
    * Create a scoped dynamic automation event definition with optional JSON schemas.
    * Requires `events.manage`.
+   * @remarks Writes without overwriting or deleting.
    */
   catalogCreate(input: EventsCatalogCreateInput): Promise<EventsCatalogCreateOutput>;
   /**
    * Change a scoped dynamic automation event definition; the patch names only the fields that change. Returns null when the scope defines no such type.
    * Requires `events.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   catalogUpdate(input: EventsCatalogUpdateInput): Promise<EventsCatalogUpdateOutput>;
 };

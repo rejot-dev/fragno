@@ -23,6 +23,7 @@ import {
   type PiAgentTurnRecord,
 } from "@/fragno/pi/agent/pi-agent-records";
 import {
+  connectionRecordEventTypes,
   integrationConnectionsOfStates,
   readIntegrationConnectionStateChange,
   type IntegrationConnectionEventState,
@@ -616,12 +617,11 @@ export function readIntegrationConnections(
   reader: LofiSqliteReader,
 ): IntegrationConnectionRecord[] {
   const state = automationFragmentSchema.tables.automation_event_state.columns;
-  const eventTypes = integrationConnectionEvents.map(({ eventType }) => eventType);
   const states = reader.query({
     sql: `SELECT "eventType", "eventId", "payload", "occurredAt", "sequence", "storedAt"
           FROM ${automationTable("automation_event_state")}
-          WHERE "source" = ? AND "eventType" IN (${eventTypes.map(() => "?").join(", ")})`,
-    params: [INTEGRATIONS_EVENT_SOURCE, ...eventTypes],
+          WHERE "source" = ? AND "eventType" IN (${connectionRecordEventTypes.map(() => "?").join(", ")})`,
+    params: [INTEGRATIONS_EVENT_SOURCE, ...connectionRecordEventTypes],
     columns: {
       eventType: state.eventType,
       eventId: state.eventId,

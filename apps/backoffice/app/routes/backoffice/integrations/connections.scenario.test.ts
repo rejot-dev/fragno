@@ -173,7 +173,8 @@ test("the integrations section shows each connection's reported state and source
                FROM "connections" ORDER BY "service", "connectionId"`,
             ),
           ).toEqual(
-            connections.map((connection) => ({
+            // The relation leaves out how a connection's service presents itself.
+            connections.map(({ profile: _profile, ...connection }) => ({
               ...connection,
               changedAt: connection.changedAt.getTime(),
             })),

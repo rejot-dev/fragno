@@ -1,3 +1,4 @@
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import {
   backofficePublicScopeCodec,
@@ -100,6 +101,7 @@ function adminOverrideTools(spec: {
       name: `${spec.method}Get`,
       activity: { label: `Get ${spec.noun}`, target: ({ scope, key }) => `${key} in ${scope}` },
       description: `Get one ${spec.noun}'s value in a scope, its default, and the overrides that decide it.`,
+      hints: ACTION_HINTS.reads,
       requiredPermissions: overridePermissions,
       inputSchema: z.strictObject(keyFields),
       outputSchema: statusSchema,
@@ -124,6 +126,7 @@ function adminOverrideTools(spec: {
       name: `${spec.method}Set`,
       activity: { label: `Set ${spec.noun}`, target: ({ scope, key }) => `${key} in ${scope}` },
       description: `Override a ${spec.noun} on a scope. The most specific override on a scope's chain decides: project, then app, then organization or user, then system.`,
+      hints: ACTION_HINTS.replaces,
       requiredPermissions: overridePermissions,
       inputSchema: z.strictObject({
         ...keyFields,
@@ -172,6 +175,7 @@ function adminOverrideTools(spec: {
       name: `${spec.method}Clear`,
       activity: { label: `Clear ${spec.noun}`, target: ({ scope, key }) => `${key} in ${scope}` },
       description: `Clear a scope's ${spec.noun} override, so the scopes that own it decide again.`,
+      hints: ACTION_HINTS.replaces,
       requiredPermissions: overridePermissions,
       inputSchema: z.strictObject(keyFields),
       outputSchema: statusSchema,
@@ -196,6 +200,7 @@ function adminOverrideTools(spec: {
       name: `${spec.method}List`,
       activity: { label: `List ${spec.noun}s`, target: ({ scope }) => scope },
       description: `List the ${spec.noun}s and their values in a scope.`,
+      hints: ACTION_HINTS.reads,
       requiredPermissions: overridePermissions,
       inputSchema: z.strictObject(scopeFields),
       outputSchema: z.array(statusSchema),

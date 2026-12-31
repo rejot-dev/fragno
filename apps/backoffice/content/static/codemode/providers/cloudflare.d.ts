@@ -3,6 +3,7 @@ type CloudflareCodemodeProvider = {
   /**
    * Capture a page as a PDF or screenshot with Cloudflare Browser Run.
    * Requires `cloudflare.browserRun`.
+   * @remarks Read-only; reaches outside systems.
    */
   browserRunCapture(
     input: CloudflareBrowserRunCaptureInput,
@@ -10,6 +11,7 @@ type CloudflareCodemodeProvider = {
   /**
    * Start, inspect, or cancel a Cloudflare Browser Run crawl job.
    * Requires `cloudflare.browserRun`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   browserRunCrawl(input: CloudflareBrowserRunCrawlInput): Promise<CloudflareBrowserRunCrawlOutput>;
 };

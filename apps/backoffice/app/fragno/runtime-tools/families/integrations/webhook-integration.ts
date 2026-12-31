@@ -11,6 +11,7 @@ import {
 import { webhookVerificationConfigSchema } from "@fragno-dev/api-fragment/webhooks/verification";
 import { createRouteCaller } from "@fragno-dev/core/api";
 import type { IntegrationAuthMethod, IntegrationInspection } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -31,7 +32,6 @@ import { apiPublicAddress, apiWebhookPublicUrl } from "@/fragno/scoped-public-fr
 import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors";
 import { resolveRuntimePublicScopePathSegment } from "../../runtime-public-scope";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import type { IntegrationConnectionState } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
@@ -84,6 +84,7 @@ const webhookEndpointDescriptionSchema = z.strictObject({
 const webhookDescribeActionDefinition = checkedIntegrationActionDefinition({
   id: "endpoint.describe",
   label: "Describe endpoint",
+  hints: ACTION_HINTS.reads,
   description:
     "Read the endpoint's webhook URL, status, contract, and latest delivery outcomes. Stored secrets are named by reference, never returned.",
   input: z.strictObject({}),
@@ -102,6 +103,7 @@ const webhookDeliveryGetOutputSchema = webhookDeliveryOutputSchema.extend({
 const webhookDeliveryGetActionDefinition = checkedIntegrationActionDefinition({
   id: "delivery.get",
   label: "Read delivery",
+  hints: ACTION_HINTS.reads,
   description:
     "Read a delivery this endpoint accepted, with its redacted headers and query and its JSON body. Stored api.webhook.received events omit them. Deliveries are kept for a week after they are processed.",
   input: webhookDeliveryGetInputSchema,
@@ -596,11 +598,6 @@ export function createWebhookIntegration({
           authMethod: resolved && authMethodOfWebhookAuth(resolved.authConfig),
         },
         inspect,
-        // A disabled endpoint keeps its configuration and secret but rejects deliveries, which
-        // inspection alone cannot express; the endpoint hook reports it the same way.
-        async state(): Promise<IntegrationConnectionState> {
-          return (await access.endpoint(localId))?.status === "active" ? "ready" : "unavailable";
-        },
         async details() {
           const [endpoint, publicUrl] = await Promise.all([
             access.endpoint(localId),
@@ -620,6 +617,7 @@ export function createWebhookIntegration({
             }
           );
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           return [

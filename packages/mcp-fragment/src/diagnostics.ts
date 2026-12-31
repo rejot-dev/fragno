@@ -1,12 +1,13 @@
 import { z } from "zod";
 
 import { parseSecretPayload } from "./mcp-api";
-import { mcpToolSchema } from "./mcp-types";
+import { mcpServerInfoSchema, mcpToolSchema } from "./mcp-types";
 import type { AuthPersistenceChanges } from "./services";
 
 const serverConnectionCacheOutputSchema = z.object({
   protocolVersion: z.string().nullable().optional(),
-  serverInfo: z.unknown().nullable().optional(),
+  serverInfo: mcpServerInfoSchema.nullable().optional(),
+  instructions: z.string().nullable().optional(),
   capabilities: z.unknown().nullable().optional(),
   tools: z.array(mcpToolSchema).nullable().optional(),
   updatedAt: z.union([z.string(), z.date()]).optional(),
@@ -44,7 +45,7 @@ export const refreshOutputSchema = z.object({
     listToolsOk: z.boolean(),
     toolCount: z.number().nullable(),
     protocolVersion: z.string().nullable(),
-    serverInfo: z.unknown().nullable(),
+    serverInfo: mcpServerInfoSchema.nullable(),
     capabilities: z.unknown().nullable(),
   }),
   cache: z.object({

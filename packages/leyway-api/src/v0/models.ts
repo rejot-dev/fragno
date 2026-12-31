@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
 import { blobKeySchema } from "./blobs";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { FILE_ROOTS, isNormalizedPathIn } from "./shared/file-system";
 import { jsonValueSchema } from "./shared/json";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
@@ -233,6 +234,7 @@ export const modelsOperations = {
       "triage, and filtering; it does not generate text. Independent questions about the same " +
       "state and images belong in one call. Images require upload.read; text-only calls do not. " +
       "Each call is billed by input tokens, including image tokens.",
+    hints: reachingOutside(ACTION_HINTS.reads),
     permissions: [BACKOFFICE_PERMISSION.models.classify],
     input: modelsClassifyInputSchema,
     output: modelsClassifyOutputSchema,
@@ -243,6 +245,7 @@ export const modelsOperations = {
       "workspace. Generation can take up to two minutes, longer than an immediate codemode run " +
       "is allowed, so call it inside a workflow step. References require upload.read. Each " +
       "call is billed by input and output tokens, which grow with references, size, and quality.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.models.generateImage, BACKOFFICE_PERMISSION.upload.modify],
     input: modelsGenerateImageInputSchema,
     output: modelsGenerateImageOutputSchema,
@@ -255,6 +258,7 @@ export const modelsOperations = {
       "context. A long document can take longer than an immediate codemode run is allowed, so " +
       "call it inside a workflow step. Each call is billed by input and output tokens, " +
       "including every page and image.",
+    hints: reachingOutside(ACTION_HINTS.reads),
     permissions: [BACKOFFICE_PERMISSION.models.extract],
     input: modelsExtractInputSchema,
     output: modelsExtractOutputSchema,

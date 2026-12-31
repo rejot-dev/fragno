@@ -3,21 +3,25 @@ type SandboxCodemodeProvider = {
   /**
    * Start a Cloudflare sandbox for the current scope.
    * Requires `sandbox.modify`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   startSandbox(input: SandboxStartSandboxInput): Promise<SandboxStartSandboxOutput>;
   /**
    * List Cloudflare sandboxes for the current scope.
    * Requires `sandbox.read`.
+   * @remarks Read-only.
    */
   listSandboxes(): Promise<SandboxListSandboxesOutput>;
   /**
    * Save a Cloudflare sandbox's workspace and stop it. Starting the same sandbox ID resumes the workspace.
    * Requires `sandbox.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   killSandbox(input: SandboxKillSandboxInput): Promise<SandboxKillSandboxOutput>;
   /**
    * Execute a command in a Cloudflare sandbox.
    * Requires `sandbox.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   executeCommand(input: SandboxExecuteCommandInput): Promise<SandboxExecuteCommandOutput>;
 };

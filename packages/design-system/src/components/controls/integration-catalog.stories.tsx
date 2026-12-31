@@ -4,6 +4,10 @@ import { ActionItem } from "./action-item";
 import { IconButton } from "./button";
 import { IntegrationCatalog, type IntegrationCatalogItem } from "./integration-catalog";
 
+function themedMark(color: string) {
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="${color}" stroke-width="4"/></svg>`)}`;
+}
+
 export default { title: "Controls/Integration catalog" };
 
 const communication = { id: "communication", label: "Communication" };
@@ -83,6 +87,34 @@ const ITEMS: IntegrationCatalogItem[] = [
     categories: [developerTools],
     attention: null,
     to: "#webhook",
+  },
+  {
+    id: "crm",
+    label: "Internal CRM",
+    description: "An MCP server that publishes an icon of its own for each theme.",
+    icon: {
+      kind: "published",
+      lightUrl: themedMark("#1f2937"),
+      darkUrl: themedMark("#f9fafb"),
+      fallback: "tool",
+    },
+    categories: [configured],
+    attention: null,
+    to: "#crm",
+  },
+  {
+    id: "erp",
+    label: "Internal ERP",
+    description: "An MCP server whose icon does not load.",
+    icon: {
+      kind: "published",
+      lightUrl: "https://icons.invalid/erp.svg",
+      darkUrl: "https://icons.invalid/erp.svg",
+      fallback: "tool",
+    },
+    categories: [configured],
+    attention: null,
+    to: "#erp",
   },
   {
     id: "custom",

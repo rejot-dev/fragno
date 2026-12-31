@@ -1,3 +1,4 @@
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
@@ -40,6 +41,7 @@ const createAccessCodeTool = defineBackofficeRuntimeTool({
   activity: { label: "Create access code", target: (input) => input.label },
   description:
     "Create an access code that lets people create their own Backoffice accounts, with GitHub or a password, and return its sign-up link. The code is random, or made from the label with codeSource 'label'.",
+  hints: ACTION_HINTS.adds,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.accessCodesManage],
   inputSchema: createAccessCodeInputSchema.extend({
     codeSource: createAccessCodeInputSchema.shape.codeSource.default("random"),
@@ -103,6 +105,7 @@ const listAccessCodesTool = defineBackofficeRuntimeTool({
   activity: { label: "List access codes", target: () => null },
   description:
     "List access codes for signing up, newest first, with their codes and sign-up links, using cursor pagination.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.accessCodesManage],
   inputSchema: z.strictObject({
     pageSize: z.number().int().min(1).max(ACCESS_CODE_MAX_PAGE_SIZE).default(25),
@@ -171,6 +174,7 @@ const listAccessCodeRedemptionsTool = defineBackofficeRuntimeTool({
   activity: { label: "List access code sign-ups", target: (input) => input.code },
   description:
     "List the accounts an access code admitted, by email, newest first, using cursor pagination.",
+  hints: ACTION_HINTS.reads,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.accessCodesManage],
   inputSchema: z.strictObject({
     code: z.string().min(1),
@@ -249,6 +253,7 @@ const revokeAccessCodeTool = defineBackofficeRuntimeTool({
   activity: { label: "Revoke access code", target: (input) => input.accessCodeId },
   description:
     "Revoke an access code so it creates no more accounts. Accounts it already created stay.",
+  hints: ACTION_HINTS.replaces,
   requiredPermissions: [BACKOFFICE_PERMISSION.admin.accessCodesManage],
   inputSchema: revokeAccessCodeInputSchema,
   outputSchema: accessCodeRecordSchema,

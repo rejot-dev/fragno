@@ -375,8 +375,8 @@ function findInstanceState<THooks extends HooksMap>(
  * once the tick ran past its budget, the tick ends, and a new tick continues from what it
  * committed.
  *
- * A conflict, from another tick or from an application row a step's mutation checks, leaves the
- * writes to the tick's own commit, whose retries tell the two apart.
+ * A conflict, from another tick or from an application row a step's mutation checks, fails the
+ * tick like its own commit's conflict would: its transaction retries from a fresh read.
  */
 async function commitCheckpoint(
   mutations: RunnerMutationBuffer,
@@ -421,10 +421,9 @@ async function commitCheckpoint(
       // failed. The tick stops here and fails its own hook, whose retry replays from these writes.
       throw new WorkflowTickNotificationError(error);
     }
-    if (error instanceof ConcurrencyConflictError) {
-      return "rejected";
-    }
-    throw writing ? new WorkflowCheckpointWriteError(error) : error;
+    throw writing && !(error instanceof ConcurrencyConflictError)
+      ? new WorkflowCheckpointWriteError(error)
+      : error;
   }
 
   // A failed read fails the tick, and its durable hook retries it.

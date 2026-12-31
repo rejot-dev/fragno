@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import {
   BACKOFFICE_ALLOCATION_MAX_SEGMENTS,
   backofficeAllocationAxisSchema,
@@ -247,6 +248,7 @@ export const billingOperations = {
   "billing.allocations.branch": {
     description:
       "Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: the node's cost in each period it is read in; and in each period its children are read in, which may be fewer, such as only the latest of a history, what of it is allocated to the node itself and what its costliest children over those periods cost, the rest summed; all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.billing.readAllocations],
     input: billingAllocationBranchInputSchema,
     output: billingAllocationBranchOutputSchema,
@@ -254,6 +256,7 @@ export const billingOperations = {
   "billing.allocations.node": {
     description:
       "Deprecated: use billing.allocations.branch, which reads a node's children in fewer periods than the node. Read what AI cost at one node of the tree an installed app allocates its usage on with the Leyway-Allocation header, in the ledger of the organization or user that owns the current scope, which paid for it: for each period, the node's cost, what of it is allocated to the node itself, and the cost of its costliest children over the periods that rank them, the rest summed, all by kind of work, in nano-USD. Reading a child's path reads that child in turn. Only an installed app's credential reads it, and only its own allocations.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.billing.readAllocations],
     input: billingAllocationNodeInputSchema,
     output: billingAllocationNodeOutputSchema,
@@ -261,6 +264,7 @@ export const billingOperations = {
   "billing.usage.scope": {
     description:
       "Read what the current scope used in a UTC month, from the ledger of the organization or person that owns it and pays for it: each meter's usage for work in this scope itself, not in its projects or apps, and what AI cost its costliest workflow files. Costs are in nano-USD. Read another scope's usage through its scoped context. Summing the scopes a caller reads totals only those: usage in scopes it cannot read or list, such as deleted projects, is in none of them.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.billing.readUsage],
     input: billingUsageInputSchema,
     output: billingScopeUsageOutputSchema,

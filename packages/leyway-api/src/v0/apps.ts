@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
 import { backofficeProvisioningPermissionSchema } from "./provisioning";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 import { backofficePermissionRequirementSchema } from "./shared/permissions";
 import { backofficeRootOwnerSchema } from "./shared/scope";
@@ -421,6 +422,7 @@ export const appsOperations = {
   "apps.get": {
     description:
       "Review a registered app's requested permissions and declared actions before approving an installation.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.apps.read],
     input: backofficeAppLookupInputSchema,
     output: z.lazy(() => backofficeAppSchema.nullable()),
@@ -428,6 +430,7 @@ export const appsOperations = {
   "apps.install": {
     description:
       "Approve an app installation in the selected organization or personal scope, limited to explicit permissions and resources, and approve the app's declared actions at the reviewed revision. Installer identity comes from the authenticated user.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.apps.manage],
     input: backofficeAppInstallInputSchema,
     output: backofficeAppInstallationMutationResultSchema,
@@ -435,6 +438,7 @@ export const appsOperations = {
   "apps.installations.get": {
     description:
       "Inspect one app installation in the selected organization or personal scope, including approved grants.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.apps.read],
     input: backofficeAppLookupInputSchema,
     output: z.lazy(() => backofficeAppInstallationSchema.nullable()),
@@ -442,6 +446,7 @@ export const appsOperations = {
   "apps.installations.list": {
     description:
       "List the selected organization's or personal scope's active and uninstalled apps using cursor pagination. Does not expose other owners or OAuth credentials.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.apps.read],
     input: z.lazy(() =>
       backofficeAppInstallationPageInputSchema._zod.innerType.extend({
@@ -455,6 +460,7 @@ export const appsOperations = {
   "apps.installations.update": {
     description:
       "Replace an active installation's approved permissions and resources. Takes effect immediately, including for issued app credentials. Does not change installer attribution.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.apps.manage],
     input: backofficeAppInstallationAccessInputSchema,
     output: backofficeAppInstallationMutationResultSchema,
@@ -462,6 +468,7 @@ export const appsOperations = {
   "apps.installations.approveActions": {
     description:
       "Approve an app's current action declaration for the selected owner's installation, so its new and changed actions run. Only needed when the app's changeApproval is installation.",
+    hints: ACTION_HINTS.ensures,
     permissions: [BACKOFFICE_PERMISSION.apps.manage],
     input: backofficeAppInstallationActionsApprovalInputSchema,
     output: backofficeAppInstallationMutationResultSchema,
@@ -469,6 +476,7 @@ export const appsOperations = {
   "apps.uninstall": {
     description:
       "Uninstall an app in the selected organization or personal scope, clearing approved grants and its linked account while retaining installation identity. Immediately invalidates app credentials. Does not revoke personal OAuth consent.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.apps.manage],
     input: backofficeAppLookupInputSchema,
     output: backofficeAppInstallationMutationResultSchema,

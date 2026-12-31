@@ -3,41 +3,49 @@ type WorkflowCodemodeProvider = {
   /**
    * Start a saved .workflow.js file by path. Inline defineWorkflow declarations start automatically.
    * Requires `workflow.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   createInstance(input: WorkflowCreateInstanceInput): Promise<WorkflowCreateInstanceOutput>;
   /**
    * List durable saved-workflow instances.
    * Requires `workflow.read`.
+   * @remarks Read-only.
    */
   listInstances(input: WorkflowListInstancesInput): Promise<WorkflowListInstancesOutput>;
   /**
    * Get durable workflow instance details. waitingFor lists the event types it waits for, which sendEvent delivers; an event already sent and not yet taken is not listed again.
    * Requires `workflow.read`.
+   * @remarks Read-only.
    */
   getInstance(input: WorkflowGetInstanceInput): Promise<WorkflowGetInstanceOutput>;
   /**
    * Show a run of a saved workflow in this scope as a card in your reply: its steps, every interface they return, such as a form it waits on, and its output, live, as an inline workflow shows. Only from an agent's turn; show a run in another scope through its context handle, such as `context.org(orgId).workflow.showInstance(...)`.
    * Requires `workflow.read`.
+   * @remarks Writes without overwriting or deleting.
    */
   showInstance(input: WorkflowShowInstanceInput): Promise<WorkflowShowInstanceOutput>;
   /**
    * Get durable workflow step, event, and emission history.
    * Requires `workflow.read`.
+   * @remarks Read-only.
    */
   getHistory(input: WorkflowGetHistoryInput): Promise<WorkflowGetHistoryOutput>;
   /**
    * Send an event to a waiting durable workflow instance.
    * Requires `workflow.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   sendEvent(input: WorkflowSendEventInput): Promise<WorkflowSendEventOutput>;
   /**
    * Retry an errored instance's failed top-level step.
    * Requires `workflow.modify`.
+   * @remarks Can overwrite, delete, or stop things; reaches outside systems.
    */
   retryFailedStep(input: WorkflowRetryFailedStepInput): Promise<WorkflowRetryFailedStepOutput>;
   /**
    * Terminate a saved workflow's run that has not ended, such as one left waiting for an event that will never come. A terminated run cannot resume.
    * Requires `workflow.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   terminateInstance(
     input: WorkflowTerminateInstanceInput,

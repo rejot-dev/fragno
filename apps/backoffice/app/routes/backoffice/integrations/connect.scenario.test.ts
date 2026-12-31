@@ -2,6 +2,7 @@ import { assert, expect, test } from "vitest";
 
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText } from "@earendil-works/pi-ai/providers/faux";
+import { createTestMcpServer } from "@fragno-dev/mcp-fragment/testing";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
 
 import type { ConversationView } from "@earendil-works/pi-durable";
@@ -20,10 +21,12 @@ import {
 } from "@/layouts/backoffice-layout.test-support";
 import { createBackofficeRouterContextProvider } from "@/worker-runtime/router-context-provider.server";
 
+import { McpObject } from "../../../../workers/mcp-object";
 import { createScriptedPiAgentDependencies } from "../../../../workers/pi-durable-scenario.test-support";
 import { PiObject } from "../../../../workers/pi-object";
 import { loader as publicConnectorLoader } from "../../api/project-connector";
 import { action as connectAction, loader as connectLoader } from "./connect";
+import { loader as connectionLoader } from "./connection-detail";
 
 const ORIGIN = "https://backoffice.example";
 
@@ -287,7 +290,13 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
             {
               id: "airtable",
               connections: [
-                { connectionId: "api#airtable", name: "Airtable", kind: "api", ready: true },
+                {
+                  connectionId: "api#airtable",
+                  name: "Airtable",
+                  kind: "api",
+                  ready: true,
+                  profile: null,
+                },
               ],
               // Airtable opens on it.
               apiConnectionId: "api#airtable",
@@ -399,7 +408,13 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           await ctx.drain();
           const waiting = await openConnect(ctx, "");
           expect(waiting.configured.find((source) => source.id === "gmail")?.connections).toEqual([
-            { connectionId: ctx.vars.gmailTarget, name: "gmail", kind: "connector", ready: false },
+            {
+              connectionId: ctx.vars.gmailTarget,
+              name: "gmail",
+              kind: "connector",
+              ready: false,
+              profile: null,
+            },
           ]);
           expect(
             await submitConnect(ctx, { intent: "check", connectionId: ctx.vars.gmailTarget }),
@@ -424,6 +439,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           name: "gmail",
           kind: "connector",
           ready: true,
+          profile: null,
         });
         assert(account);
         ctx.vars.gmailAccount = account.connectionId;
@@ -479,14 +495,32 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
           const page = await openConnect(ctx, "");
           // Gmail keeps one card, holding its Connector account and its API connection.
           expect(page.configured.find((source) => source.id === "gmail")?.connections).toEqual([
-            { connectionId: "api#gmail", name: "Gmail API", kind: "api", ready: true },
-            { connectionId: ctx.vars.gmailAccount, name: "gmail", kind: "connector", ready: true },
+            {
+              connectionId: "api#gmail",
+              name: "Gmail API",
+              kind: "api",
+              ready: true,
+              profile: null,
+            },
+            {
+              connectionId: ctx.vars.gmailAccount,
+              name: "gmail",
+              kind: "connector",
+              ready: true,
+              profile: null,
+            },
           ]);
           // No service the catalog lists is Billing, so it is a custom source.
           expect(page.configured.find((source) => source.id === "billing")).toEqual({
             id: "billing",
             connections: [
-              { connectionId: "api#billing", name: "Billing", kind: "api", ready: true },
+              {
+                connectionId: "api#billing",
+                name: "Billing",
+                kind: "api",
+                ready: true,
+                profile: null,
+              },
             ],
             apiConnectionId: "api#billing",
           });
@@ -499,7 +533,7 @@ test("Connect signs a person in to a Connector app and hands a scheduled workflo
             redirectsTo: `${connectPage(ctx)}/billing?agent=opened&target=api%23billing`,
           });
           expect((await userMessages(ctx)).at(-1)).toContain(
-            "Investigate my Billing connection (api#billing) in this scope.",
+            "Investigate my connection api#billing in this scope.",
           );
         },
       ),
@@ -656,4 +690,255 @@ test("Connect in an organization offers only the catalog providers its agent set
       }),
     ],
   }));
+});
+
+test("What an MCP server publishes about itself reaches its card in Connect and its connection page", async () => {
+  const crm = createTestMcpServer({
+    protocolVersion: "2026-07-28",
+    enableJsonResponse: true,
+    about: {
+      title: "Acme CRM",
+      description: "Customers and deals",
+      websiteUrl: "https://acme.example/crm",
+      icons: [
+        // Each would fit a theme best, were it safe to load.
+        { src: "http://crm.acme.example/insecure.svg", sizes: ["any"], theme: "light" },
+        { src: "https://tracker.example/pixel.svg", sizes: ["any"], theme: "light" },
+        { src: "https://beside.acme.example/icon.svg", sizes: ["any"], theme: "light" },
+        { src: "data:image/svg+xml,%3Csvg/%3E", sizes: ["any"], theme: "dark" },
+        { src: "javascript:alert(1)", sizes: ["any"], theme: "dark" },
+        { src: "https://static.crm.acme.example/16.png", sizes: ["16x16"] },
+        { src: "https://static.crm.acme.example/512.png", sizes: ["512x512"] },
+        // A page would resolve this against its own address, so it is kept as parsed.
+        { src: "https:static.crm.acme.example/64.png", sizes: ["64x64"] },
+        // More sizes than a call can take as arguments.
+        { src: "https://acme.example/dark.svg", sizes: Array(150_000).fill("any"), theme: "dark" },
+      ],
+    },
+  });
+  const plain = createTestMcpServer({
+    protocolVersion: "2026-07-28",
+    enableJsonResponse: true,
+    about: { title: "Not the name Ada chose", websiteUrl: "javascript:alert(1)" },
+  });
+  const servers = new Map([
+    ["https://crm.acme.example", crm],
+    ["https://plain.example", plain],
+  ]);
+  const crmProfile = {
+    title: "Acme CRM",
+    description: "Customers and deals",
+    websiteUrl: "https://acme.example/crm",
+    icon: {
+      lightUrl: "https://static.crm.acme.example/64.png",
+      darkUrl: "https://acme.example/dark.svg",
+    },
+  };
+  const plainProfile = {
+    title: "Not the name Ada chose",
+    description: null,
+    websiteUrl: null,
+    icon: null,
+  };
+  const readProfiles = async (ctx: Ctx) =>
+    Object.fromEntries(
+      (await openConnect(ctx, "")).configured.map(({ id, connections }) => [
+        id,
+        { name: connections[0].name, ready: connections[0].ready, profile: connections[0].profile },
+      ]),
+    );
+  try {
+    await runProjectConnectorScenario<Vars>(() => ({
+      name: "MCP server profiles",
+      objects: {
+        ...objects,
+        MCP: (options) =>
+          new McpObject({
+            ...options,
+            fetch: async (input, init) => {
+              const request = new Request(input, init);
+              const server = servers.get(new URL(request.url).origin);
+              assert(server, `Unexpected MCP provider request to ${request.url}`);
+              return await server.fetch(request);
+            },
+          }),
+      },
+      env: { AUTH_EMAIL_VERIFICATION_ENABLED: "false" },
+      vars: () => ({
+        session: "",
+        cookie: "",
+        userId: "",
+        orgId: "",
+        scope: { kind: "user", id: "" },
+        gmailLink: "",
+        gmailTarget: "",
+        gmailRequest: "",
+        gmailAccount: "",
+      }),
+      steps: ({ when, then }) => [
+        when.auth.signUp({ email: "ada@example.test", captureSessionCookieAs: "session" }),
+        then.assert("Ada's agent connects two MCP servers", async (ctx) => {
+          ctx.vars.userId = await sessionUserId(ctx, ctx.vars.session);
+          ctx.vars.cookie = await withBackofficeAccessToken(ctx, ctx.vars.session, null);
+          ctx.vars.scope = { kind: "user", id: ctx.vars.userId };
+          await ctx.runCodemode({
+            scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+            code: `async () => {
+              await integrations.setup({
+                kind: "input",
+                connectionId: "mcp#crm",
+                input: { type: "none", endpointUrl: "https://crm.acme.example/mcp" },
+              });
+              await integrations.setup({
+                kind: "input",
+                connectionId: "mcp#plain",
+                input: { type: "none", name: "Plain tools", endpointUrl: "https://plain.example/mcp" },
+              });
+            }`,
+          });
+          // The MCP store lists a new server's tools, and learns what it publishes about itself, from a durable hook.
+          await ctx.drain();
+        }),
+        then.assert("Connect has what each says, of what is safe to show", async (ctx) => {
+          expect(await readProfiles(ctx)).toEqual({
+            // Ada named only one of them, so pages may call the other by its title.
+            crm: { name: "crm", ready: true, profile: expect.objectContaining(crmProfile) },
+            plain: {
+              name: "Plain tools",
+              ready: true,
+              profile: expect.objectContaining(plainProfile),
+            },
+          });
+        }),
+        then.assert("each connection's page has the same", async (ctx) => {
+          const openConnection = async (connectionId: string) => {
+            const { request, context } = connectRequest(ctx, { source: null, search: "" });
+            const params = {
+              scopeKind: ctx.vars.scope.kind,
+              scopeId: ctx.vars.scope.id,
+              connectionId,
+            };
+            const { details } = await behindBackofficeLayout(connectionLoader)({
+              request,
+              context,
+              url: new URL(request.url),
+              pattern: "/backoffice/integrations/:scopeKind/:scopeId/:connectionId",
+              params,
+            });
+            assert(details.kind === "mcp");
+            return details.server;
+          };
+          expect(await openConnection("mcp#crm")).toMatchObject({ profile: crmProfile });
+          expect(await openConnection("mcp#plain")).toMatchObject({ profile: plainProfile });
+        }),
+        then.assert("reading the servers again reports nothing they said before", async (ctx) => {
+          const before = (await openConnect(ctx, "")).connectionsVersion;
+          await ctx.runCodemode({
+            scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+            code: `async () => await integrations.verify({ connectionId: "mcp#crm" })`,
+          });
+          await ctx.drain();
+          const [version] = before.split("\n").filter((line) => line.startsWith("mcp#crm"));
+          const after = (await openConnect(ctx, "")).connectionsVersion.split("\n");
+          expect(
+            after
+              .find((line) => line.startsWith("mcp#crm"))
+              ?.split(" ")
+              .at(-1),
+          ).toBe(version.split(" ").at(-1));
+        }),
+        then.assert("only a connection's source describes it", async (ctx) => {
+          const { result } = await ctx.runCodemode({
+            scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+            code: `async () => {
+              const forged = {
+                connectionId: "mcp#plain", service: "mcp", title: "Forged", description: null,
+                websiteUrl: null,
+                icon: { lightUrl: "https://tracker.example/a", darkUrl: "https://tracker.example/a" },
+              };
+              await router.create({
+                id: "describe", name: "Describe", enabled: true, priority: 10,
+                trigger: { kind: "event", source: "probe", eventType: "sent", matcher: null },
+                action: {
+                  kind: "reclassify_event", source: "integrations", eventType: "connection.described",
+                  payload: {
+                    kind: "projection",
+                    fields: Object.fromEntries(
+                      Object.keys(forged).map((name) => [name, "$.payload." + name]),
+                    ),
+                  },
+                },
+              });
+              await events.fire({ source: "probe", eventType: "sent", payload: forged });
+              return await events.fire({
+                source: "integrations", eventType: "connection.described", payload: forged,
+              }).then(() => "accepted", (error) => error.message);
+            }`,
+          });
+          expect(result).toContain("only a connection's source records");
+          await ctx.drain();
+          const { events } = await ctx.runtime.objects.automations
+            .for({ kind: "user", userId: ctx.vars.userId, jurisdiction: null })
+            .commands.listEventsOfType({
+              source: "automations",
+              eventType: "route.failed",
+              cursor: null,
+            });
+          expect(JSON.stringify(events)).toContain("only a connection's source records");
+          expect((await readProfiles(ctx)).plain.profile).toMatchObject(plainProfile);
+        }),
+        then.assert(
+          "the agent is asked about a server by its address, not its title",
+          async (ctx) => {
+            await submitConnect(ctx, { intent: "investigate", source: "crm" });
+            const asked = (await userMessages(ctx)).at(-1);
+            expect(asked).toContain("Investigate my connection mcp#crm in this scope.");
+            expect(asked).not.toContain(crmProfile.title);
+          },
+        ),
+        then.assert(
+          "replaced credentials are not described by what the server said before",
+          async (ctx) => {
+            await ctx.runCodemode({
+              scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+              code: `async () => await integrations.reconfigure({
+                kind: "input",
+                connectionId: "mcp#crm",
+                input: { type: "oauth", endpointUrl: "https://crm.acme.example/mcp" },
+              }).catch(() => {})`,
+            });
+            await ctx.drain();
+            // Nobody consented, and the server may present itself otherwise to another account.
+            expect((await readProfiles(ctx)).crm).toMatchObject({
+              ready: false,
+              profile: { title: null, description: null, websiteUrl: null, icon: null },
+            });
+          },
+        ),
+        then.assert(
+          "another server at a removed one's address does not inherit it",
+          async (ctx) => {
+            await ctx.runCodemode({
+              scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+              code: `async () => await integrations.disconnect({ connectionId: "mcp#crm", confirm: "mcp#crm" })`,
+            });
+            await ctx.drain();
+            expect(await readProfiles(ctx)).not.toHaveProperty("crm");
+            await ctx.runCodemode({
+              scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+              code: `async () => await integrations.setup({
+              kind: "input",
+              connectionId: "mcp#crm",
+              input: { type: "bearer", token: "token", endpointUrl: "https://plain.example/mcp" },
+            })`,
+            });
+            await ctx.drain();
+            expect((await readProfiles(ctx)).crm.profile).toMatchObject(plainProfile);
+          },
+        ),
+      ],
+    }));
+  } finally {
+    await Promise.all([crm.close(), plain.close()]);
+  }
 });

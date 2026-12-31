@@ -134,7 +134,8 @@ event per agent and per connection, and reads put them together from those state
   latest event must carry its highest revision.
 - A connection (`integrationConnectionsOfStates` in
   `../runtime-tools/families/integrations/integration-connections.ts`) takes its state from its
-  latest event, and its label from the latest labeled one.
+  latest event, its label from the latest labeled one, and its profile from its
+  `connection.described` event unless it was disconnected since.
 
 Events expire 30 days after they were stored (`../automation/event-expiry.ts`): a sweep, at most
 daily as the Automations object starts or wakes, deletes them with the route dispatches they matched
@@ -300,7 +301,8 @@ download the outbox again.
 - **Any event of a type changes its state.** An agent with `events.emit` can fire `pi` and
   `integrations` events, and an event naming an agent or connection in its payload changes what the
   views show of it until the next real event: an agent's definition and counts, or a connection's
-  state and name. Turns, calls, and definitions stay the manager's and the sources'.
+  state and name, though not its profile. Turns, calls, and definitions stay the manager's and the
+  sources'.
 - **Ties break by storage order.** Of two events in the same millisecond, states and the reads that
   merge them keep the one stored later, and of two stored in the same millisecond the higher ID
   (`compareEventOrder` in `../automation/event-order.ts`, which the SQL views state again). Origins

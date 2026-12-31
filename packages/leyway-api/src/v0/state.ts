@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { base64BytesSchema } from "./shared/bytes";
 import { isoDateTimeOutputSchema } from "./shared/datetime";
 import { FILE_ROOTS } from "./shared/file-system";
@@ -179,18 +180,21 @@ export type FileLink = z.output<typeof fileLinkSchema>;
 export const stateOperations = {
   "state.readFileBytes": {
     description: "Read a file from the scope's state as base64-encoded bytes.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: base64BytesSchema,
   },
   "state.writeFileBytes": {
     description: "Write base64-encoded bytes to a file in the scope's state.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() => z.strictObject({ path: z.string(), content: base64BytesSchema })),
     output: z.void(),
   },
   "state.appendFile": {
     description: "Append UTF-8 text, or base64-encoded bytes, to a file in the scope's state.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -203,12 +207,14 @@ export const stateOperations = {
   },
   "state.readFile": {
     description: "Read a UTF-8 text file from codemode state.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: z.lazy(() => z.string()),
   },
   "state.writeFile": {
     description: "Write a UTF-8 text file to mutable codemode state.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -220,36 +226,42 @@ export const stateOperations = {
   },
   "state.exists": {
     description: "Check whether a codemode state path exists.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: z.lazy(() => z.boolean()),
   },
   "state.stat": {
     description: "Read metadata for a codemode state path.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: statOutputSchema,
   },
   "state.lstat": {
     description: "Read metadata for a codemode state path without following links.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: statOutputSchema,
   },
   "state.mkdir": {
     description: "Create a directory in mutable codemode state.",
+    hints: ACTION_HINTS.ensures,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: pathInputSchema,
     output: z.void(),
   },
   "state.readdir": {
     description: "List the names directly below a codemode state directory.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: z.lazy(() => z.array(z.string())),
   },
   "state.readdirWithFileTypes": {
     description: "List names and entry types directly below a codemode state directory.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: z.lazy(() =>
@@ -263,6 +275,7 @@ export const stateOperations = {
   },
   "state.rm": {
     description: "Remove a file or empty directory from mutable codemode state.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -278,6 +291,7 @@ export const stateOperations = {
   },
   "state.cp": {
     description: "Copy one file within mutable codemode state.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.read, BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -289,6 +303,7 @@ export const stateOperations = {
   },
   "state.mv": {
     description: "Move one file within mutable codemode state.",
+    hints: ACTION_HINTS.changes,
     permissions: [BACKOFFICE_PERMISSION.upload.read, BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -300,12 +315,14 @@ export const stateOperations = {
   },
   "state.realpath": {
     description: "Resolve and validate a codemode state path.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: z.lazy(() => z.string()),
   },
   "state.resolvePath": {
     description: "Resolve a path against a base path without accessing storage.",
+    hints: ACTION_HINTS.reads,
     permissions: [],
     input: z.lazy(() =>
       z.strictObject({
@@ -317,6 +334,7 @@ export const stateOperations = {
   },
   "state.glob": {
     description: "Find codemode state paths matching a glob pattern.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -327,12 +345,14 @@ export const stateOperations = {
   },
   "state.readJson": {
     description: "Read and parse a JSON file from codemode state.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: pathInputSchema,
     output: jsonValueSchema,
   },
   "state.writeJson": {
     description: "Serialize and write a JSON value to mutable codemode state.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -349,6 +369,7 @@ export const stateOperations = {
   },
   "state.applyEdits": {
     description: "Atomically apply text and JSON edits to mutable codemode state files.",
+    hints: ACTION_HINTS.changes,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: z.lazy(() =>
       z.strictObject({
@@ -364,6 +385,7 @@ export const stateOperations = {
   },
   "state.searchText": {
     description: "Search for text within one codemode state file.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -377,6 +399,7 @@ export const stateOperations = {
   "state.searchFiles": {
     description:
       "Search codemode state files matching a glob pattern for lines containing any of the keywords.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -398,6 +421,7 @@ export const stateOperations = {
   },
   "state.hashFile": {
     description: "Hash the bytes of one codemode state file.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() =>
       z.strictObject({
@@ -410,12 +434,14 @@ export const stateOperations = {
   "state.createDownloadLink": {
     description:
       'Create a temporary URL that reads workspace files without credentials. Give `url` to people and services outside Backoffice; browsers download the file. Sandbox commands use `sandboxUrl`. A file path links the file: `curl -sS --fail-with-body "$sandboxUrl" -o file`. A folder or glob links an uncompressed tar archive of up to 500 matching files named relative to `root`: `curl -sS --fail-with-body "$sandboxUrl" | tar -x -C dir`. When the archive response has an X-Next-Cursor header, request the URL again with ?cursor=<value> for the next files. Anyone holding the URL can read these files until it expires.',
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: fileLinkInputSchema,
     output: fileLinkSchema,
   },
   "state.createUploadLink": {
     description: `Create a temporary URL that writes workspace files without credentials. Give \`url\` to services outside Backoffice; sandbox commands use \`sandboxUrl\`. Writes replace existing files. Each file may be at most ${STATE_FILE_MAX_BYTES} bytes. A file path accepts the file: \`curl -sS --fail-with-body -H "Expect:" -T file "$sandboxUrl"\`. A folder or glob accepts an uncompressed tar archive of at most 200 regular files and 25 MB, without symlinks, whose entry names are relative to \`root\` and must match: \`tar -ch -C dir . | curl -sS --fail-with-body -H "Expect:" -T - "$sandboxUrl"\`. Push only the files the task produced, never a whole project; an archive is written all-or-nothing. A successful write returns \`{"fileCount","sizeBytes"}\`. Anyone holding the URL can write these files until it expires.`,
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.upload.modify],
     input: fileLinkInputSchema,
     output: fileLinkSchema,

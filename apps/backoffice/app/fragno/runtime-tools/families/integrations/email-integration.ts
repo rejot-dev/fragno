@@ -1,4 +1,5 @@
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS, reachingOutside } from "@leyway/api/v0/shared/action-hints";
 import { isoDateTimeOutputSchema } from "@leyway/api/v0/shared/datetime";
 import {
   BACKOFFICE_PERMISSION,
@@ -39,7 +40,6 @@ import { bytesToBase64 } from "@/lib/base64";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import type { IntegrationConnectionState } from "./integration-events";
 import { recordIntegrationConnectionState } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
@@ -84,6 +84,7 @@ const messageGetOutputSchema = z.strictObject({
 const messageGetActionDefinition = checkedIntegrationActionDefinition({
   id: "message.get",
   label: "Read email",
+  hints: ACTION_HINTS.reads,
   description:
     "Read a received email whole: its headers, plain-text and HTML bodies, and attachments.",
   input: messageGetInputSchema,
@@ -104,6 +105,7 @@ const attachmentGetOutputSchema = z.strictObject({
 const attachmentGetActionDefinition = checkedIntegrationActionDefinition({
   id: "attachment.get",
   label: "Get attachment",
+  hints: ACTION_HINTS.reads,
   description:
     "Get a short-lived download URL for an attachment of a received email. Download it right away; a later download needs a new URL.",
   input: attachmentGetInputSchema,
@@ -156,6 +158,7 @@ const messageSendToSelfInputSchema = z.strictObject({
 const messageSendToSelfActionDefinition = checkedIntegrationActionDefinition({
   id: "message.sendToSelf",
   label: "Email yourself",
+  hints: reachingOutside(ACTION_HINTS.adds),
   description:
     "Send a plain-text email from this person's address to their own verified account email, such as a summary or a workspace file. It counts toward their monthly email.sent limit.",
   input: messageSendToSelfInputSchema,
@@ -167,6 +170,7 @@ const messageSendInputSchema = messageSendToSelfInputSchema.extend({
 const messageSendActionDefinition = checkedIntegrationActionDefinition({
   id: "message.send",
   label: "Send email",
+  hints: reachingOutside(ACTION_HINTS.adds),
   description:
     "Send a plain-text email from this person's address to any address. Only addresses an administrator allowed to email anyone (the email.recipients entitlement) may; others email themselves with message.sendToSelf or reply to verified senders. It needs the email.send permission and counts toward the monthly email.sent limit. Show the person the email and get their confirmation first, unless they built this automation to send it.",
   input: messageSendInputSchema,
@@ -191,6 +195,7 @@ const messageReplyInputSchema = z.strictObject({
 const messageReplyActionDefinition = checkedIntegrationActionDefinition({
   id: "message.reply",
   label: "Reply to email",
+  hints: reachingOutside(ACTION_HINTS.adds),
   description:
     "Reply in plain text from this person's address to an email it received, at the sender's address. Only verified senders (senderVerified) get replies. It needs the email.send permission and counts toward the monthly email.sent limit. Show the person the reply and get their confirmation first, unless they built this automation to reply.",
   input: messageReplyInputSchema,
@@ -714,10 +719,6 @@ export function createEmailIntegration({
           authMethod: "none",
         },
         inspect,
-        async state(): Promise<IntegrationConnectionState> {
-          const current = await access.read();
-          return current !== null && !current.paused ? "ready" : "unavailable";
-        },
         async details() {
           const current = await access.read();
           return {
@@ -733,6 +734,7 @@ export function createEmailIntegration({
         async settings() {
           return null;
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           return [

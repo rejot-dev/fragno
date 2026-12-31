@@ -17,9 +17,27 @@ export function McpConnectionDetails({
       </DetailSection>
     );
   }
+  const { description, websiteUrl } = server.profile;
   return (
     <>
       <DetailSection title="MCP server">
+        {description || websiteUrl ? (
+          <div className="space-y-space-050 border-b border-[color:var(--bo-border)] px-space-100 py-space-100 text-xs">
+            {description ? (
+              <p className="text-pretty text-[var(--bo-muted)]">{description}</p>
+            ) : null}
+            {websiteUrl ? (
+              <a
+                href={websiteUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="break-all text-[var(--bo-accent)] hover:underline"
+              >
+                {websiteUrl}
+              </a>
+            ) : null}
+          </div>
+        ) : null}
         <AutomationDetailRows
           layout="inspector"
           rows={[
@@ -42,7 +60,7 @@ export function McpConnectionDetails({
                   key={tool.name}
                   className="space-y-space-050 border border-[color:var(--bo-border)] px-space-100 py-space-100"
                 >
-                  <p className="font-mono text-[11px] text-[var(--bo-fg)]">{tool.name}</p>
+                  <ToolHeading title={tool.title} name={tool.name} />
                   {tool.description ? (
                     <p
                       className="line-clamp-3 text-xs text-pretty text-[var(--bo-muted)]"
@@ -58,5 +76,17 @@ export function McpConnectionDetails({
         )}
       </DetailSection>
     </>
+  );
+}
+
+/** The title leads where a server gives one; the name stays, as calls and grants use it. */
+function ToolHeading({ title, name }: { title: string | null; name: string }) {
+  return title === null ? (
+    <p className="font-mono text-[11px] text-[var(--bo-fg)]">{name}</p>
+  ) : (
+    <div>
+      <p className="text-xs font-medium text-[var(--bo-fg)]">{title}</p>
+      <p className="font-mono text-[11px] text-[var(--bo-muted)]">{name}</p>
+    </div>
   );
 }

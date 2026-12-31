@@ -1,5 +1,5 @@
 import type { ApiAuthStatus, ApiConnection, WebhookEndpoint } from "@fragno-dev/api-fragment/types";
-import type { McpAuthStatus, McpTool } from "@fragno-dev/mcp-fragment/types";
+import type { McpAuthStatus } from "@fragno-dev/mcp-fragment/types";
 import type {
   IntegrationAuthMethod,
   IntegrationAction,
@@ -11,6 +11,7 @@ import type {
   IntegrationOverview,
   IntegrationSetupProgress,
 } from "@leyway/api/v0/integrations";
+import type { ActionHints } from "@leyway/api/v0/shared/action-hints";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { z } from "zod";
 
@@ -20,7 +21,7 @@ import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 
 import type { IntegrationConnectionNamespace } from "./integration-connections";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import type { IntegrationConnectionState } from "./integration-events";
+import type { IntegrationConnectionProfile } from "./integration-events";
 
 /** Implementations receive established execution authority, never caller-selected ownership. */
 export type IntegrationContext = {
@@ -57,6 +58,7 @@ export interface IntegrationActionImplementation {
 export function checkedIntegrationActionDefinition(action: {
   id: string;
   label: string;
+  hints: ActionHints;
   description: string;
   input: z.ZodType;
   output: z.ZodType;
@@ -66,6 +68,7 @@ export function checkedIntegrationActionDefinition(action: {
     (definition ??= {
       id: action.id,
       label: action.label,
+      hints: action.hints,
       description: action.description,
       validation: { kind: "checked" },
       inputSchema: z.toJSONSchema(action.input, { io: "input" }),
@@ -83,7 +86,11 @@ export type IntegrationConnectionDetails =
   | { kind: "webhook"; endpoint: WebhookEndpoint | null; publicUrl: string | null }
   | {
       kind: "mcp";
-      server: { endpointUrl: string; tools: McpTool[] | null } | null;
+      server: {
+        endpointUrl: string;
+        tools: { name: string; title: string | null; description: string }[] | null;
+        profile: IntegrationConnectionProfile;
+      } | null;
       authStatus: McpAuthStatus | null;
     }
   | {
@@ -112,10 +119,13 @@ export interface ResolvedIntegrationConnection {
     "connectionId" | "integrationId" | "name" | "authMethod"
   >;
   inspect(): Promise<IntegrationInspection>;
-  /** The state this source's integrations.connection.* events report for the connection now. */
-  state(): Promise<IntegrationConnectionState>;
   details(): Promise<IntegrationConnectionDetails>;
   settings(): Promise<IntegrationConnectionSettings>;
+  /**
+   * The service's own guidance on using the connection, or null. The service writes it, so readers
+   * must be told whose words they are.
+   */
+  readonly instructions: string | null;
   actions(): Promise<readonly IntegrationActionImplementation[]>;
   /**
    * Runs one action, called on the connection. Most sources run it from `actions()` with

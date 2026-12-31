@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { isNormalizedPathIn } from "./shared/file-system";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
@@ -332,6 +333,7 @@ export const artifactsOperations = {
   "artifacts.pages.build": {
     description:
       "Build a /workspace/**/<name>.page.js page as Backoffice does when it is opened, without providers, and report its error. The build is cached for viewers.",
+    hints: ACTION_HINTS.ensures,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: artifactPageBuildInputSchema,
     output: artifactPageBuildOutputSchema,
@@ -339,6 +341,7 @@ export const artifactsOperations = {
   "artifacts.sites.build": {
     description:
       "Build a /workspace/**/<name>.site directory and serve the build in place of the previous one. worker.js default-exports { fetch(request, env) } and receives every request; env.ASSETS.fetch(request) answers with the file under public/ at the request's path, with index.html for a path ending in /. A site without worker.js serves its files. worker.js imports saved .js modules by path, not packages, and the Worker reaches no network. Building a site with worker.js also requires reading the scope's automation data: workflow.read, events.read, router.read, projects.read, store.read, connections.read, and pi.read.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.read, BACKOFFICE_PERMISSION.upload.modify],
     input: artifactSiteBuildInputSchema,
     output: artifactSiteBuildOutputSchema,
@@ -346,6 +349,7 @@ export const artifactsOperations = {
   "artifacts.sites.dataStatus": {
     description:
       "Report the copy of this scope's automation data that site Workers read with env.DATA.sql. Check it when a site answers 503 or shows old data: it tells whether sites can read the data yet, how far its first copy got, when it last applied a change, its last error, and when it retries.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: z.lazy(() => z.strictObject({})),
     output: artifactSiteDataStatusOutputSchema,
@@ -353,6 +357,7 @@ export const artifactsOperations = {
   "artifacts.sites.logs": {
     description:
       "Read what a site's Worker logged and threw, oldest first, for the latest requests that logged, threw, exceeded a limit, or answered 5xx, and every request a link's visits made. Read them after building a site and requesting it, after a browser or service opened a link to it, and when a site fails or answers wrongly. A request shows here shortly after its answer. Requests are kept for a day, the latest 200 per site.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read, ...ARTIFACT_SITE_DATA_PERMISSIONS],
     input: artifactSiteLogsInputSchema,
     output: z.lazy(() =>
@@ -369,6 +374,7 @@ export const artifactsOperations = {
   "artifacts.sites.request": {
     description:
       "Request a built site as a viewer would, and return its answer with what its Worker logged, threw, and fired while answering. A site that does not answer within 15 seconds fails the request. Request the routes a site's pages call and its / after building it, before handing it to the user. The request reaches the site's latest build, reads the scope's data as the site does, and appears in the site's logs like any other.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.upload.read, ...ARTIFACT_SITE_DATA_PERMISSIONS],
     input: artifactSiteRequestInputSchema,
     output: artifactSiteResponseSchema,
@@ -376,6 +382,7 @@ export const artifactsOperations = {
   "artifacts.sites.link": {
     description:
       "Create a temporary URL that opens a built site without signing in, at the page `url` names, for browsers and services outside Backoffice: cloudflare.browserRunCapture, web.extract, and cloudflare.browserRunCrawl take it as their url, and curl follows it with a cookie jar: `curl -sSL -c jar -b jar \"$url\"`. Each opening is a visit, whose requests reach the site's latest build and whose Worker's events are kept rather than fired; artifacts.siteLogs({ path, link }) reads them. Anyone holding the URL can open the site as `viewer` until it expires, in 10 minutes, while you may still request the site; a browser that opened it stays its visit until it signs out at /__ley/sign-out.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.upload.read, ...ARTIFACT_SITE_DATA_PERMISSIONS],
     input: artifactSiteLinkInputSchema,
     output: artifactSiteLinkOutputSchema,

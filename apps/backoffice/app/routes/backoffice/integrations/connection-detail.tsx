@@ -1,5 +1,6 @@
 import type { LofiSqliteClient } from "@fragno-dev/lofi/sqlite";
 import { integrationConnectionIdSchema } from "@leyway/api/v0/integrations";
+import { IntegrationIcon } from "@leyway/design-system/controls/integration-icon";
 import { Surface } from "@leyway/design-system/layout/surface";
 import { isRouteErrorResponse, useNavigation, useOutletContext } from "react-router";
 
@@ -9,7 +10,10 @@ import {
 } from "@/backoffice-runtime/kernel";
 import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 import { useAutomationRead } from "@/fragno/automation/lofi/replica";
-import { describeIntegrationConnectionKind } from "@/fragno/runtime-tools/families/integrations/integration-connections";
+import {
+  describeIntegrationConnectionKind,
+  presentedConnectionName,
+} from "@/fragno/runtime-tools/families/integrations/integration-connections";
 import { createIntegrationsRuntime } from "@/fragno/runtime-tools/families/integrations/integrations-runtime";
 import { requireRouteScope } from "@/layouts/backoffice-shell-request.server";
 import { BackofficeWorkerContext } from "@/worker-runtime/router-context";
@@ -96,14 +100,26 @@ export default function BackofficeIntegrationConnectionDetail({
         element="header"
         className="flex items-start justify-between gap-space-100 p-space-150"
       >
-        <div className="min-w-0 space-y-space-050">
-          <p className="text-xs text-[var(--bo-muted)]">
-            {current ? describeIntegrationConnectionKind(current) : connection.integrationId}
-          </p>
-          <h2 className="truncate text-xl font-semibold text-[var(--bo-fg)]">{connection.name}</h2>
-          <p className="font-mono text-[11px] break-all text-[var(--bo-muted)]">
-            {connection.connectionId}
-          </p>
+        <div className="flex min-w-0 items-start gap-space-150">
+          {details.kind === "mcp" && details.server?.profile.icon ? (
+            <IntegrationIcon
+              icon={{ kind: "published", ...details.server.profile.icon, fallback: "cpu" }}
+              marked={false}
+            />
+          ) : null}
+          <div className="min-w-0 space-y-space-050">
+            <p className="text-xs text-[var(--bo-muted)]">
+              {current ? describeIntegrationConnectionKind(current) : connection.integrationId}
+            </p>
+            <h2 className="truncate text-xl font-semibold text-[var(--bo-fg)]">
+              {details.kind === "mcp" && details.server
+                ? presentedConnectionName(connection, details.server.profile.title)
+                : connection.name}
+            </h2>
+            <p className="font-mono text-[11px] break-all text-[var(--bo-muted)]">
+              {connection.connectionId}
+            </p>
+          </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-space-100">
           {current ? <IntegrationConnectionStateLight state={current.state} /> : null}
@@ -158,13 +174,18 @@ export default function BackofficeIntegrationConnectionDetail({
                     : "—",
                 },
                 { label: "Authorization", value: connection.authorization.status },
-                ...connection.checks.map((check) => ({
-                  label: check.label,
-                  value:
-                    check.status === "not-checked"
-                      ? `not checked: ${check.reason}`
-                      : `${check.status} at ${formatTimestamp(check.checkedAt)}: ${check.message}`,
-                })),
+                // Opening the page runs no check, so most have no result to show here; what stands in
+                // a check's way is in the next steps.
+                ...connection.checks.flatMap((check) =>
+                  check.status === "not-checked"
+                    ? []
+                    : [
+                        {
+                          label: check.label,
+                          value: `${check.status} at ${formatTimestamp(check.checkedAt)}: ${check.message}`,
+                        },
+                      ],
+                ),
               ]}
             />
             {connection.nextSteps.length > 0 ? (

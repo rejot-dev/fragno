@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { directoryPageInputSchema } from "./shared/pagination";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 import { backofficeJurisdictionSchema } from "./shared/scope";
@@ -140,12 +141,14 @@ export const organizationOperations = {
   "org.get": {
     description:
       "Read the current organization, your roles in it, and whether you act here as a member or through the organization managing it. List every organization you belong to with account.orgs.list.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.org.read],
     input: z.void(),
     output: organizationAccessRecordSchema,
   },
   "org.update": {
     description: "Rename the current organization. Requires the owner or admin role.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.org.manage],
     input: z.lazy(() => z.strictObject({ name: z.string().trim().min(1) })),
     output: organizationRecordSchema,
@@ -153,6 +156,7 @@ export const organizationOperations = {
   "org.members.list": {
     description:
       "List members of the current organization with their roles, using cursor pagination.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.org.read],
     input: directoryPageInputSchema,
     output: organizationMemberPageSchema,
@@ -160,6 +164,7 @@ export const organizationOperations = {
   "org.invitations.list": {
     description:
       "List pending, unexpired invitations to the current organization with their shareable links, using cursor pagination.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.org.read],
     input: directoryPageInputSchema,
     output: organizationInvitationLinkPageSchema,
@@ -167,6 +172,7 @@ export const organizationOperations = {
   "org.invitations.create": {
     description:
       "Invite an email address to the current organization and return a shareable link. Invitations are not emailed. Requires the owner or admin role; only owners may invite owners.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.org.manage],
     input: z.lazy(() =>
       z.strictObject({
@@ -179,6 +185,7 @@ export const organizationOperations = {
   "org.members.provision": {
     description:
       "Add someone to the current organization without their signing up. An address without an account gets one and is a member at once, its personal workspace kept where the organization keeps its own, for you to set up; no verification email is sent, so they sign in once an administrator verifies the address, with GitHub or a password set through password reset, and onboarding then tells them who can act in their workspace, letting them leave. An address with an account is invited instead, and the invitation link returned. Requires the owner or admin role, and the members.provision entitlement; only owners may add owners, and the organization managing this one adds an owner only while it has none.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.org.manage],
     input: z.lazy(() =>
       z.strictObject({

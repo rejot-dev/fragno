@@ -17,6 +17,7 @@ export type McpConfig = Pick<
   | "oauthClientMetadataUrl"
   | "onServerConfigurationChanged"
   | "onServerConfigurationDeleted"
+  | "onServerInfoChanged"
   | "onServerReadinessChanged"
 >;
 
@@ -32,6 +33,7 @@ export function createMcpServer(
       oauthClientMetadataUrl: config.oauthClientMetadataUrl,
       onServerConfigurationChanged: config.onServerConfigurationChanged,
       onServerConfigurationDeleted: config.onServerConfigurationDeleted,
+      onServerInfoChanged: config.onServerInfoChanged,
       onServerReadinessChanged: config.onServerReadinessChanged,
     },
     {

@@ -3,31 +3,37 @@ type OrgCodemodeProvider = {
   /**
    * Read the current organization, your roles in it, and whether you act here as a member or through the organization managing it. List every organization you belong to with account.orgs.list.
    * Requires `org.read`.
+   * @remarks Read-only.
    */
   get(): Promise<OrgGetOutput>;
   /**
    * Rename the current organization. Requires the owner or admin role.
    * Requires `org.manage`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   update(input: OrgUpdateInput): Promise<OrgUpdateOutput>;
   /**
    * List members of the current organization with their roles, using cursor pagination.
    * Requires `org.read`.
+   * @remarks Read-only.
    */
   membersList(input: OrgMembersListInput): Promise<OrgMembersListOutput>;
   /**
    * Add someone to the current organization without their signing up. An address without an account gets one and is a member at once, its personal workspace kept where the organization keeps its own, for you to set up; no verification email is sent, so they sign in once an administrator verifies the address, with GitHub or a password set through password reset, and onboarding then tells them who can act in their workspace, letting them leave. An address with an account is invited instead, and the invitation link returned. Requires the owner or admin role, and the members.provision entitlement; only owners may add owners, and the organization managing this one adds an owner only while it has none.
    * Requires `org.manage`.
+   * @remarks Writes without overwriting or deleting.
    */
   membersProvision(input: OrgMembersProvisionInput): Promise<OrgMembersProvisionOutput>;
   /**
    * List pending, unexpired invitations to the current organization with their shareable links, using cursor pagination.
    * Requires `org.read`.
+   * @remarks Read-only.
    */
   invitationsList(input: OrgInvitationsListInput): Promise<OrgInvitationsListOutput>;
   /**
    * Invite an email address to the current organization and return a shareable link. Invitations are not emailed. Requires the owner or admin role; only owners may invite owners.
    * Requires `org.manage`.
+   * @remarks Writes without overwriting or deleting.
    */
   invitationsCreate(input: OrgInvitationsCreateInput): Promise<OrgInvitationsCreateOutput>;
 };

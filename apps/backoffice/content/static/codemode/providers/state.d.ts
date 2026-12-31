@@ -3,56 +3,67 @@ type StateCodemodeProvider = {
   /**
    * Read a UTF-8 text file from codemode state.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   readFile(input: StateReadFileInput): Promise<string>;
   /**
    * Read a file from codemode state as bytes.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   readFileBytes(input: StateReadFileBytesInput): Promise<StateReadFileBytesOutput>;
   /**
    * Write a UTF-8 text file to mutable codemode state.
    * Requires `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   writeFile(input: StateWriteFileInput): Promise<void>;
   /**
    * Write bytes to mutable codemode state.
    * Requires `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   writeFileBytes(input: StateWriteFileBytesInput): Promise<void>;
   /**
    * Append text or bytes to a file in mutable codemode state.
    * Requires `upload.modify`.
+   * @remarks Writes without overwriting or deleting.
    */
   appendFile(input: StateAppendFileInput): Promise<void>;
   /**
    * Check whether a codemode state path exists.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   exists(input: StateExistsInput): Promise<boolean>;
   /**
    * Read metadata for a codemode state path.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   stat(input: StateStatInput): Promise<StateStatOutput>;
   /**
    * Read metadata for a codemode state path without following links.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   lstat(input: StateLstatInput): Promise<StateLstatOutput>;
   /**
    * Create a directory in mutable codemode state.
    * Requires `upload.modify`.
+   * @remarks Writes without overwriting or deleting; idempotent.
    */
   mkdir(input: StateMkdirInput): Promise<void>;
   /**
    * List the names directly below a codemode state directory.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   readdir(input: StateReaddirInput): Promise<StateReaddirOutput>;
   /**
    * List names and entry types directly below a codemode state directory.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   readdirWithFileTypes(
     input: StateReaddirWithFileTypesInput,
@@ -60,73 +71,90 @@ type StateCodemodeProvider = {
   /**
    * Remove a file or empty directory from mutable codemode state.
    * Requires `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   rm(input: StateRmInput): Promise<void>;
   /**
    * Copy one file within mutable codemode state.
    * Requires `upload.read` and `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   cp(input: StateCpInput): Promise<void>;
   /**
    * Move one file within mutable codemode state.
    * Requires `upload.read` and `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things.
    */
   mv(input: StateMvInput): Promise<void>;
   /**
    * Resolve and validate a codemode state path.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   realpath(input: StateRealpathInput): Promise<string>;
-  /** Resolve a path against a base path without accessing storage. */
+  /**
+   * Resolve a path against a base path without accessing storage.
+   * @remarks Read-only.
+   */
   resolvePath(input: StateResolvePathInput): Promise<string>;
   /**
    * Find codemode state paths matching a glob pattern.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   glob(input: StateGlobInput): Promise<StateGlobOutput>;
   /**
    * Read and parse a JSON file from codemode state.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   readJson(input: StateReadJsonInput): Promise<StateReadJsonOutput>;
   /**
    * Serialize and write a JSON value to mutable codemode state.
    * Requires `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things; idempotent.
    */
   writeJson(input: StateWriteJsonInput): Promise<void>;
   /**
    * Atomically apply text and JSON edits to mutable codemode state files.
    * Requires `upload.modify`.
+   * @remarks Can overwrite, delete, or stop things.
    */
   applyEdits(input: StateApplyEditsInput): Promise<StateApplyEditsOutput>;
   /**
    * Search for text within one codemode state file.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   searchText(input: StateSearchTextInput): Promise<StateSearchTextOutput>;
   /**
    * Search codemode state files matching a glob pattern for lines containing any of the keywords.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   searchFiles(input: StateSearchFilesInput): Promise<StateSearchFilesOutput>;
   /**
    * Hash the bytes of one codemode state file.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   hashFile(input: StateHashFileInput): Promise<string>;
   /**
    * Create a temporary URL that reads workspace files without credentials. Give `url` to people and services outside Backoffice; browsers download the file. Sandbox commands use `sandboxUrl`. A file path links the file: `curl -sS --fail-with-body "$sandboxUrl" -o file`. A folder or glob links an uncompressed tar archive of up to 500 matching files named relative to `root`: `curl -sS --fail-with-body "$sandboxUrl" | tar -x -C dir`. When the archive response has an X-Next-Cursor header, request the URL again with ?cursor=<value> for the next files. Anyone holding the URL can read these files until it expires.
    * Requires `upload.read`.
+   * @remarks Writes without overwriting or deleting.
    */
   createDownloadLink(input: StateCreateDownloadLinkInput): Promise<StateCreateDownloadLinkOutput>;
   /**
    * Create a temporary URL that writes workspace files without credentials. Give `url` to services outside Backoffice; sandbox commands use `sandboxUrl`. Writes replace existing files. Each file may be at most 1900000 bytes. A file path accepts the file: `curl -sS --fail-with-body -H "Expect:" -T file "$sandboxUrl"`. A folder or glob accepts an uncompressed tar archive of at most 200 regular files and 25 MB, without symlinks, whose entry names are relative to `root` and must match: `tar -ch -C dir . | curl -sS --fail-with-body -H "Expect:" -T - "$sandboxUrl"`. Push only the files the task produced, never a whole project; an archive is written all-or-nothing. A successful write returns `{"fileCount","sizeBytes"}`. Anyone holding the URL can write these files until it expires.
    * Requires `upload.modify`.
+   * @remarks Writes without overwriting or deleting.
    */
   createUploadLink(input: StateCreateUploadLinkInput): Promise<StateCreateUploadLinkOutput>;
   /**
    * Look at a PNG, JPEG, or WebP image in state yourself: it follows the program's output in your tool result. Only agents can view images. One larger than 2000×2000 pixels, or than the bytes the program's earlier views left, is scaled down, and `resizedFrom` gives its size before, to map coordinates back. One program views at most 8 images.
    * Requires `upload.read`.
+   * @remarks Read-only.
    */
   viewImage(input: StateViewImageInput): Promise<StateViewImageOutput>;
 };

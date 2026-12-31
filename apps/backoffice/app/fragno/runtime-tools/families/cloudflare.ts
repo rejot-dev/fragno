@@ -5,6 +5,7 @@ import {
   type BrowserRunCaptureInput,
   type BrowserRunCrawlActionInput,
 } from "@fragno-dev/cloudflare-fragment/browser-run";
+import { ACTION_HINTS, reachingOutside } from "@leyway/api/v0/shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
 
@@ -102,6 +103,7 @@ const browserRunCaptureTool = defineBackofficeRuntimeTool({
     target: (input) => ("url" in input.input ? input.input.url : null),
   },
   description: "Capture a page as a PDF or screenshot with Cloudflare Browser Run.",
+  hints: reachingOutside(ACTION_HINTS.reads),
   requiredPermissions: [BACKOFFICE_PERMISSION.cloudflare.browserRun],
   inputSchema: browserRunCaptureInputSchema,
   outputSchema: browserRunCaptureResultSchema,
@@ -174,6 +176,7 @@ const browserRunCrawlTool = defineBackofficeRuntimeTool({
     target: (input) => (input.action === "start" ? input.input.url : input.jobId),
   },
   description: "Start, inspect, or cancel a Cloudflare Browser Run crawl job.",
+  hints: reachingOutside(ACTION_HINTS.changes),
   requiredPermissions: [BACKOFFICE_PERMISSION.cloudflare.browserRun],
   inputSchema: browserRunCrawlActionInputSchema,
   outputSchema: browserRunCrawlActionResultSchema,

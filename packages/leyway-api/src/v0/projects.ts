@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { directoryPageInputSchema } from "./shared/pagination";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
@@ -67,6 +68,7 @@ export const projectsOperations = {
   "projects.list": {
     description:
       "List an organization's projects, ordered by slug, including archived projects. Call it on the organization: in its own scope, or from any other, such as a personal scope, as `context.org(orgId).projects.list(...)`; a project, personal scope, app workspace, or System has no projects to list. Resume with nextCursor and the same pageSize.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.projects.read],
     input: directoryPageInputSchema,
     output: projectPageSchema,
@@ -74,6 +76,7 @@ export const projectsOperations = {
   "projects.create": {
     description:
       "Create a project in an organization as the current user. Call it on the organization: in its own scope, or from any other, such as a personal scope, as `context.org(orgId).projects.create(...)`; a project, personal scope, app workspace, or System owns no projects. Reach the new project as `context.org(orgId).project(projectId)`. Omit slug to derive it from the name; slugs must be unique within the owner.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.projects.create],
     input: projectCreateInputSchema,
     output: projectCreateResultSchema,

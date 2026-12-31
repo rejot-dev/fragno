@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 import { STATE_FILE_MAX_BYTES } from "./state";
 
@@ -82,6 +83,7 @@ const webDownloadOutputSchema = z.lazy(() =>
 export const webOperations = {
   "web.extract": {
     description: "Extract page content or Markdown from a URL or HTML.",
+    hints: reachingOutside(ACTION_HINTS.reads),
     permissions: [BACKOFFICE_PERMISSION.cloudflare.browserRun],
     input: webExtractInputSchema,
     output: webExtractResultSchema,
@@ -90,6 +92,7 @@ export const webOperations = {
     description:
       "Search the web for up to 10 pages, each with its URL, title, and description. Each search " +
       "is billed to the scope's owner and counts toward its ai.cost.total limit.",
+    hints: reachingOutside(ACTION_HINTS.reads),
     permissions: [BACKOFFICE_PERMISSION.web.search],
     input: webSearchInputSchema,
     output: webSearchOutputSchema,
@@ -99,6 +102,7 @@ export const webOperations = {
       "Download a file from a public https URL into the workspace. The request carries no " +
       "credentials, follows up to 5 redirects, and stops after 30 seconds; hosts given as an IP " +
       `address or localhost are refused, and so is a file above ${STATE_FILE_MAX_BYTES} bytes, the most a workspace file holds.`,
+    hints: reachingOutside(ACTION_HINTS.replaces),
     permissions: [BACKOFFICE_PERMISSION.web.download, BACKOFFICE_PERMISSION.upload.modify],
     input: webDownloadInputSchema,
     output: webDownloadOutputSchema,

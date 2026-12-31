@@ -1,4 +1,5 @@
 import type { IntegrationInspection } from "@leyway/api/v0/integrations";
+import { ACTION_HINTS, type ActionHints } from "@leyway/api/v0/shared/action-hints";
 import type { JsonValue } from "@leyway/api/v0/shared/json";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
@@ -12,11 +13,7 @@ import {
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import {
-  connectionStateOfInspection,
-  recordIntegrationConnectionState,
-  WORKERS_AI_CONNECTION_ID,
-} from "./integration-events";
+import { recordIntegrationConnectionState, WORKERS_AI_CONNECTION_ID } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationActionImplementation,
@@ -47,6 +44,7 @@ const WORKERS_AI_MODELS = (
     {
       id: "@cf/cloudflare/clairic",
       label: "Clairic",
+      hints: ACTION_HINTS.reads,
       description:
         "Read text and up to four images into typed fields. Each answer's `type` matches its field's: values come with a best guess and a confidence, estimates and forecasts with a distribution.",
       input: clairicInputSchema,
@@ -56,6 +54,7 @@ const WORKERS_AI_MODELS = (
   ] satisfies {
     id: string;
     label: string;
+    hints: ActionHints;
     description: string;
     input: z.ZodType<Record<string, JsonValue>>;
     output: z.ZodType<JsonValue>;
@@ -220,9 +219,6 @@ export function createWorkersAiIntegration({
         async inspect() {
           return inspectWorkersAi(unavailableReason(context));
         },
-        async state() {
-          return connectionStateOfInspection(inspectWorkersAi(unavailableReason(context)));
-        },
         async details() {
           return {
             kind: "summary",
@@ -233,6 +229,7 @@ export function createWorkersAiIntegration({
         async settings() {
           return null;
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           const unavailable = unavailableReason(context);

@@ -94,8 +94,40 @@ export const mcpToolSchema = z.looseObject({
   description: z.string().optional(),
   inputSchema: z.record(z.string(), z.unknown()),
   outputSchema: z.record(z.string(), z.unknown()).optional(),
-  annotations: z.record(z.string(), z.unknown()).optional(),
+  /** What the server says of the tool's behavior. Hints, which a server can get wrong or fake. */
+  annotations: z
+    .looseObject({
+      title: z.string().optional(),
+      readOnlyHint: z.boolean().optional(),
+      destructiveHint: z.boolean().optional(),
+      idempotentHint: z.boolean().optional(),
+      openWorldHint: z.boolean().optional(),
+    })
+    .optional(),
   _meta: z.record(z.string(), z.unknown()).optional(),
+});
+
+/**
+ * Mirrors the MCP protocol's implementation definition, whose optional members are defined by the
+ * spec. A server says these things about itself, so nothing here is safe to load or render as is:
+ * an icon's `src` can be any string.
+ */
+export const mcpServerInfoSchema = z.looseObject({
+  name: z.string(),
+  version: z.string(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  websiteUrl: z.string().optional(),
+  icons: z
+    .array(
+      z.looseObject({
+        src: z.string(),
+        mimeType: z.string().optional(),
+        sizes: z.array(z.string()).optional(),
+        theme: z.enum(["light", "dark"]).optional(),
+      }),
+    )
+    .optional(),
 });
 
 /** Tool errors are results the model should see; transport and auth failures are route errors. */
@@ -152,4 +184,5 @@ export type ToolCallInput = z.infer<typeof toolCallInputSchema>;
 export type McpAuthStatus = z.infer<typeof mcpAuthStatusSchema>;
 export type McpOAuthPending = z.infer<typeof mcpOAuthPendingSchema>;
 export type McpTool = z.infer<typeof mcpToolSchema>;
+export type McpServerInfo = z.infer<typeof mcpServerInfoSchema>;
 export type McpToolCallResult = z.infer<typeof mcpToolCallResultSchema>;

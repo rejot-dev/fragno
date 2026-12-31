@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
 import { integrationConnectionIdSchema } from "./integrations";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import {
   BACKOFFICE_PERMISSION,
   backofficePermissionRequirementSchema,
@@ -985,12 +986,14 @@ export type AutomationRouteUpdateInput = z.infer<typeof automationRouteUpdateInp
 export const automationRouterOperations = {
   "router.list": {
     description: "List database-backed automation routing rules.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.router.read],
     input: z.void(),
     output: z.lazy(() => z.array(automationRouteSchema)),
   },
   "router.get": {
     description: "Get one database-backed automation routing rule.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.router.read],
     input: z.lazy(() => z.object({ id: z.string().trim().min(1) })),
     output: z.lazy(() => automationRouteSchema.nullable()),
@@ -998,6 +1001,7 @@ export const automationRouterOperations = {
   "router.create": {
     description:
       "Create a database-backed automation routing rule. An installed app may only create notify_app routes to itself, which it then manages.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: automationRouteCreateInputSchema,
     output: automationRouteSchema,
@@ -1005,6 +1009,7 @@ export const automationRouterOperations = {
   "router.update": {
     description:
       "Update a database-backed automation routing rule. A route a package or an installed app manages (steward kind 'package' or 'app') only accepts enabling or disabling it; change its definition through its steward.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: automationRouteUpdateInputSchema,
     output: z.lazy(() => automationRouteSchema.nullable()),
@@ -1012,12 +1017,14 @@ export const automationRouterOperations = {
   "router.delete": {
     description:
       "Idempotently delete a database-backed automation route. Routes a package manages are removed by uninstalling the package; members may delete an installed app's routes.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: z.lazy(() => z.object({ id: z.string().trim().min(1) })),
     output: z.lazy(() => z.object({ deleted: z.literal(true) })),
   },
   "router.trigger-now": {
     description: "Trigger a scheduled automation route immediately without changing its cadence.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: z.lazy(() => z.object({ id: z.string().trim().min(1) })),
     output: z.lazy(() => z.object({ accepted: z.literal(true), eventId: z.string() }).nullable()),
@@ -1025,6 +1032,7 @@ export const automationRouterOperations = {
   "router.accepts.list": {
     description:
       "List the forward accepts of this scope: which scopes of other owners may forward events into it, and which of their events it takes in.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.router.read],
     input: z.void(),
     output: z.lazy(() => z.array(automationForwardAcceptSchema)),
@@ -1032,6 +1040,7 @@ export const automationRouterOperations = {
   "router.accepts.create": {
     description:
       "Let scopes of another owner forward events into this scope. 'from' names the senders: 'members', the personal scopes of the members of the organization that owns this scope, or one 'scope'. The matcher reads the forwarded event, such as $.source, $.eventType, or $.payload fields; null lets every event in. Forwards from System, and from scopes of this scope's own owner, need no accept.",
+    hints: ACTION_HINTS.adds,
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: automationForwardAcceptCreateInputSchema,
     output: z.lazy(() => automationForwardAcceptSchema),
@@ -1039,12 +1048,14 @@ export const automationRouterOperations = {
   "router.accepts.update": {
     description:
       "Update a forward accept of this scope. Disabling it, or narrowing it, makes the forwards it no longer lets in fail at the scope that sends them.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: automationForwardAcceptUpdateInputSchema,
     output: z.lazy(() => automationForwardAcceptSchema.nullable()),
   },
   "router.accepts.delete": {
     description: "Idempotently delete a forward accept of this scope.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.router.modify],
     input: z.lazy(() => z.object({ id: z.string().trim().min(1) })),
     output: z.lazy(() => z.object({ deleted: z.literal(true) })),

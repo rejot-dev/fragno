@@ -387,7 +387,6 @@ test("an app workspace, which has no PiManager, reports Workers AI unavailable",
               cursor: null,
             });
             const connection = await integration.resolve(context, "workers-ai");
-            assert((await connection.state()) === "unavailable");
             expect(await connection.verify()).toMatchObject({
               configuration: { status: "missing" },
               nextSteps: [reason],

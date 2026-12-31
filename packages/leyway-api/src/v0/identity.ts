@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 const resolveExternalIdentityInputSchema = z.lazy(() =>
@@ -54,6 +55,7 @@ export const identityOperations = {
   "identity.external.resolve": {
     description:
       "Resolve an active external identity binding so the workflow can choose its internal user.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.identity.resolve],
     input: resolveExternalIdentityInputSchema,
     output: resolveExternalIdentityOutputSchema,
@@ -61,6 +63,7 @@ export const identityOperations = {
   "identity.external.list": {
     description:
       "List external identities bound to users in the current scope, active and revoked, ordered by source, type, and id.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.identity.read],
     input: listExternalIdentitiesInputSchema,
     output: listExternalIdentitiesOutputSchema,

@@ -1,9 +1,7 @@
 import type { IntegrationOverview } from "@leyway/api/v0/integrations";
 import { IconButton } from "@leyway/design-system/controls/button";
-import {
-  IntegrationCatalog,
-  type IntegrationCatalogIcon,
-} from "@leyway/design-system/controls/integration-catalog";
+import { IntegrationCatalog } from "@leyway/design-system/controls/integration-catalog";
+import type { IntegrationCatalogIcon } from "@leyway/design-system/controls/integration-icon";
 import { InlineAlert } from "@leyway/design-system/feedback/inline-alert";
 import { PaneMessage, PaneSpinner } from "@leyway/design-system/feedback/pane-message";
 import { Icon, type IconName } from "@leyway/design-system/icon";
@@ -30,6 +28,7 @@ import { useAutomationRead, useCurrentAutomationReplica } from "@/fragno/automat
 import { MAIN_PI_AGENT_NAME } from "@/fragno/pi/agent/pi-agent-name";
 import {
   integrationConnectionKind,
+  presentedConnectionName,
   type IntegrationConnectionKind,
   type IntegrationConnectionRecord,
 } from "@/fragno/runtime-tools/families/integrations/integration-connections";
@@ -127,6 +126,7 @@ function configuredSources(records: readonly IntegrationConnectionRecord[]): Con
         name: record.name ?? record.displayName,
         kind: record.kind,
         ready: record.state === "ready",
+        profile: record.profile,
       },
     ]);
   }
@@ -245,6 +245,12 @@ type Catalog = Awaited<ReturnType<typeof readCatalog>>;
 type ListedSource = {
   id: string;
   label: string;
+  /**
+   * What the catalog calls it, or null for a custom source. Requests to the agent use no other
+   * name: a custom source's label can be its server's own words, which the agent would read as the
+   * person's.
+   */
+  catalogName: string | null;
   description: string;
   icon: IntegrationCatalogIcon;
   categories: readonly { id: string; label: string }[];
@@ -264,7 +270,9 @@ function capitalized(name: string): string {
  * Every source the page lists: the configured ones first, by ID, then the catalog's others, by
  * name. A configured source the catalog does not list is a custom one, named by its first
  * connection. Until the catalog arrives, each configured source is named by its ID; once it does,
- * its card takes the catalog's name, logo, and description in place, as Configured sorts by ID.
+ * its card takes the catalog's name, logo, and description in place, as Configured sorts by ID. Only
+ * a custom source shows how its service presents itself: any server can be set up at an address
+ * that names a source the catalog lists, and must not change how that source looks.
  */
 function listSources(
   configured: readonly ConfiguredSource[],
@@ -280,6 +288,7 @@ function listSources(
     catalogued.set(service.id, {
       id: service.id,
       label: capitalized(service.label),
+      catalogName: capitalized(service.label),
       description: service.description,
       icon: service.iconUrl
         ? { kind: "image", url: service.iconUrl }
@@ -295,6 +304,7 @@ function listSources(
     catalogued.set(provider.id, {
       id: provider.id,
       label: capitalized(provider.label),
+      catalogName: capitalized(provider.label),
       description: provider.description,
       icon: provider.iconUrl
         ? { kind: "image", url: provider.iconUrl }
@@ -310,11 +320,22 @@ function listSources(
     if (listed) {
       return { ...listed, categories: [CONFIGURED, ...listed.categories] };
     }
+    const [first] = connections;
+    // Until the catalog arrives, whether it lists the source is unknown.
+    const profile = catalog === null ? null : first.profile;
     return {
       id,
-      label: capitalized(catalog === null ? id : connections[0].name),
-      description: describeConnections(connections),
-      icon: { kind: "symbol", name: "tool" },
+      label: capitalized(
+        catalog === null ? id : presentedConnectionName(first, profile?.title ?? null),
+      ),
+      catalogName: null,
+      // The addresses stay, so a search finds the source by them.
+      description: [profile?.description?.replace(/\.?$/, "."), describeConnections(connections)]
+        .filter(Boolean)
+        .join(" "),
+      icon: profile?.icon
+        ? { kind: "published", ...profile.icon, fallback: "tool" }
+        : { kind: "symbol", name: "tool" },
       categories: catalog === null ? [CONFIGURED] : [CONFIGURED, CUSTOM],
       connections,
       target: apiConnectionId,
@@ -403,9 +424,11 @@ export function shouldRevalidate(args: ShouldRevalidateFunctionArgs): boolean {
  * Which state of the scope's connections a catalog was read in. Each change is a new event, so the
  * latest event of every connection marks it; the replica's connections fold the same events.
  */
-function connectionsVersion(records: readonly { connectionId: string; eventId: string }[]) {
+function connectionsVersion(
+  records: readonly Pick<IntegrationConnectionRecord, "connectionId" | "eventId" | "profile">[],
+) {
   return records
-    .map(({ connectionId, eventId }) => `${connectionId} ${eventId}`)
+    .map(({ connectionId, eventId, profile }) => `${connectionId} ${eventId} ${profile?.eventId}`)
     .sort()
     .join("\n");
 }
@@ -455,8 +478,8 @@ function setsUpAsApiIntegration(provider: {
  * a catalog provider, by its API connection. It only reports, because the person may just be
  * curious; fixing waits for their go-ahead.
  */
-function investigatePrompt(label: string, subject: string): string {
-  return `Investigate my ${label} connection (${subject}) in this scope. Follow the configuring-integrations skill: inspect its configuration and authorization with integrations.get, prove it still has access with integrations.verify or one read-only request, and tell me what works and what I should fix. Change nothing without asking me.`;
+function investigatePrompt(source: ListedSource): string {
+  return `Investigate my ${connectionSubject(source)} in this scope. Follow the configuring-integrations skill: inspect its configuration and authorization with integrations.get, prove it still has access with integrations.verify or one read-only request, and tell me what works and what I should fix. Change nothing without asking me.`;
 }
 
 /**
@@ -464,8 +487,8 @@ function investigatePrompt(label: string, subject: string): string {
  * should change. The person reads this message in the conversation, so how to show them, and the
  * question, are left to the configuring-integrations skill.
  */
-function settingsPrompt(label: string, subject: string): string {
-  return `Show me the settings of my ${label} connection (${subject}).`;
+function settingsPrompt(source: ListedSource): string {
+  return `Show me the settings of my ${connectionSubject(source)}.`;
 }
 
 /**
@@ -486,26 +509,29 @@ function connectPrompt(provider: { service: string; displayName: string }): stri
 // connection it starts from. Connector apps and API connections cannot push events, so it runs on
 // a schedule.
 function workflowPrompt({
-  service,
+  catalogName,
   connectionId,
   timeZone,
 }: {
-  service: string;
+  catalogName: string | null;
   connectionId: string;
   timeZone: string;
 }): string {
   return [
-    `I just connected ${service} (connection ${connectionId}) and want to build a workflow with it.`,
+    `I just connected ${catalogName === null ? connectionId : `${catalogName} (connection ${connectionId})`} and want to build a workflow with it.`,
     "",
-    `Before building anything, ask me what it should do and how often it should run. ${service} cannot notify Backoffice of new activity, so the workflow runs on a schedule; suggest one that fits. My time zone is ${timeZone}.`,
+    `Before building anything, ask me what it should do and how often it should run. ${catalogName ?? "It"} cannot notify Backoffice of new activity, so the workflow runs on a schedule; suggest one that fits. My time zone is ${timeZone}.`,
     "",
     "Then follow the building-automations skill: save the workflow under /workspace/automations and route a schedule to it. Scheduled routes need explicit delegated-user grants, so grant only what the workflow uses. Tell me what you built.",
   ].join("\n");
 }
 
-/** The connections a prompt names its source by: `api#airtable`, or several. */
-function connectionSubject(connections: readonly SourceConnection[]): string {
-  return connections.map((connection) => connection.connectionId).join(", ");
+/** What a prompt names a source by: `Airtable connection (api#airtable)`, or its addresses alone. */
+function connectionSubject({ catalogName, connections }: ListedSource): string {
+  const addresses = connections.map((connection) => connection.connectionId).join(", ");
+  return catalogName === null
+    ? `connection ${addresses}`
+    : `${catalogName} connection (${addresses})`;
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -585,7 +611,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     }
     const timeZone = form.get("timeZone");
     content = workflowPrompt({
-      service: source.label,
+      catalogName: source.catalogName,
       connectionId,
       timeZone: typeof timeZone === "string" && timeZone !== "" ? timeZone : "UTC",
     });
@@ -601,10 +627,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (!investigated || investigated.connections.length === 0) {
       return data({ error: "Choose a connected source." }, { status: 400 });
     }
-    content = (intent === "investigate" ? investigatePrompt : settingsPrompt)(
-      investigated.label,
-      connectionSubject(investigated.connections),
-    );
+    content = (intent === "investigate" ? investigatePrompt : settingsPrompt)(investigated);
     // The source opens again on the account it was showing, which `target` names.
     const search = new URLSearchParams({ agent: "opened" });
     if (investigated.target !== null) {

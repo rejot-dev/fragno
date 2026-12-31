@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { ACTION_HINTS } from "@leyway/api/v0/shared/action-hints";
 import { Bash, InMemoryFs } from "just-bash";
 import { z } from "zod";
 
@@ -164,6 +165,7 @@ describe("createBackofficeBashCommands", () => {
         name: "echo",
         activity: { label: "Test", target: () => null },
         description: "Echo a value.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({ value: z.string().min(1) }),
         outputSchema: z.object({ value: z.string() }),
@@ -198,6 +200,7 @@ describe("createBackofficeBashCommands", () => {
         name: "echo",
         activity: { label: "Test", target: () => null },
         description: "Echo a value.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({ value: z.string().min(1) }),
         outputSchema: z.object({ value: z.string() }),
@@ -227,6 +230,7 @@ describe("createBackofficeBashCommands", () => {
         name: "echo",
         activity: { label: "Test", target: () => null },
         description: "Echo a value.",
+        hints: ACTION_HINTS.reads,
         requiredPermissions: [],
         inputSchema: z.object({ value: z.string().min(1) }),
         outputSchema: z.object({ value: z.string().min(1) }),

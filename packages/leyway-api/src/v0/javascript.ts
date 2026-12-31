@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BackofficeApiOperation } from "../api";
+import { ACTION_HINTS, reachingOutside } from "./shared/action-hints";
 import { BACKOFFICE_PERMISSION } from "./shared/permissions";
 
 /** One console call, unprefixed; `codemode` lines come from the runtime rather than the guest. */
@@ -227,6 +228,7 @@ export const javascriptOperations = {
   "js.build": {
     description:
       "Compile a saved JavaScript ES module into a reusable built JSON module under /workspace without executing or activating it. Consumers validate exports.",
+    hints: ACTION_HINTS.replaces,
     permissions: [BACKOFFICE_PERMISSION.upload.read, BACKOFFICE_PERMISSION.upload.modify],
     input: javaScriptBuildInputSchema,
     output: javaScriptBuildOutputSchema,
@@ -234,6 +236,7 @@ export const javascriptOperations = {
   "js.check": {
     description:
       "Type check a standalone JavaScript file under /static or /workspace against static declarations.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: javaScriptFileInputSchema,
     output: javaScriptCheckOutputSchema,
@@ -241,6 +244,7 @@ export const javascriptOperations = {
   "js.runs.list": {
     description:
       "List codemode runs in the current scope, newest first, with their status and what they ran. Lists only runs readable with js.runs.get, so a page can hold fewer runs than its limit (1-20; defaults to 20). Runs are kept for 7 days.",
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: javaScriptRunsListInputSchema,
     output: javaScriptRunsListOutputSchema,
@@ -249,6 +253,7 @@ export const javascriptOperations = {
     description:
       "Show one codemode run in the current scope: its outcome, console logs, and every tool call it made with summaries of their input and output, recorded as they happen. Readable only with at least the authority the run had: same principal, no extra delegation, no narrower scope restriction. Runs are kept for 7 days.",
     // The runtime also requires the reader to hold at least the run's authority.
+    hints: ACTION_HINTS.reads,
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: javaScriptRunsGetInputSchema,
     output: javaScriptRunsGetOutputSchema,
@@ -256,6 +261,7 @@ export const javascriptOperations = {
   "js.run": {
     description:
       "Run top-level statements in a saved .js source file or a built .json module under /static or /workspace. Ignores exports; built modules run without compilation and startup errors are returned.",
+    hints: reachingOutside(ACTION_HINTS.changes),
     permissions: [BACKOFFICE_PERMISSION.upload.read],
     input: javaScriptFileInputSchema,
     output: javaScriptRunOutputSchema,

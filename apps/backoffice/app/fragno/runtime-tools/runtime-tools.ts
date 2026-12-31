@@ -1,5 +1,6 @@
 import type { ToolProvider } from "@fragno-dev/codemode/runtime-api";
 import { backofficeApiV0 } from "@leyway/api/v0";
+import type { ActionHints } from "@leyway/api/v0/shared/action-hints";
 import { UNALLOCATED } from "@leyway/api/v0/shared/allocation";
 import type { BackofficePermissionRequirement } from "@leyway/api/v0/shared/permissions";
 import type { BackofficeContextScope } from "@leyway/api/v0/shared/scope";
@@ -157,6 +158,7 @@ export type BackofficeRuntimeTool<
   name: string;
   capabilityId?: BackofficeCapabilityId;
   description: string;
+  hints: ActionHints;
   activity: BackofficeRuntimeToolActivity<z.output<TInputSchema>>;
   /** Every listed permission is required in the execution's scope. */
   requiredPermissions: readonly BackofficePermissionRequirement[];
@@ -197,14 +199,16 @@ export function backofficeApiOperationToolFields<TId extends keyof BackofficeApi
 ): {
   id: TId;
   description: string;
+  hints: ActionHints;
   requiredPermissions: BackofficeApiOperations[TId]["permissions"];
   inputSchema: BackofficeApiOperations[TId]["input"];
   outputSchema: BackofficeApiOperations[TId]["output"];
 } {
-  const { description, permissions, input, output } = backofficeApiV0.operations[id];
+  const { description, hints, permissions, input, output } = backofficeApiV0.operations[id];
   return {
     id,
     description,
+    hints,
     requiredPermissions: permissions,
     inputSchema: input,
     outputSchema: output,

@@ -7,9 +7,11 @@ import {
   mcpToolCallResultSchema,
   tokenAuthInputSchema,
   type McpAuthStatus,
+  type McpServerInfo,
   type McpTool,
 } from "@fragno-dev/mcp-fragment/types";
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import type { ActionHints } from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema } from "@leyway/api/v0/shared/json";
 import {
   BACKOFFICE_PERMISSION,
@@ -46,7 +48,7 @@ import {
   describeSchemaViolations,
 } from "./integration-action-json-schema";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
+import { type IntegrationConnectionProfile } from "./integration-events";
 import {
   authMethodOfFragmentAuthMode,
   type IntegrationActionImplementation,
@@ -65,6 +67,7 @@ const mcpSetupServerInputSchema = z.discriminatedUnion("type", [
   z.strictObject({ ...mcpServerShape, ...clientCredentialsAuth.shape }),
   z.strictObject({ ...mcpServerShape, ...oauthAuth.shape }),
 ]);
+type McpServerIcon = NonNullable<McpServerInfo["icons"]>[number];
 type McpSetupServerInput = z.output<typeof mcpSetupServerInputSchema>;
 const mcpSetupSecretFields = ["token", "clientSecret"] as const satisfies readonly (
   | keyof z.input<typeof bearerAuth>
@@ -97,6 +100,7 @@ const { $schema: mcpResultDialect, ...mcpResultEnvelope } = mcpToolCallResultSch
   properties: Record<string, unknown>;
 } & Record<string, unknown>;
 
+const TOOL_ERROR_NOTE = "Tool errors return isError: true with an explanation in content.";
 const STRUCTURED_CONTENT_REF = "#/$defs/structuredContent";
 
 /** Points a schema's local references at the location it is embedded under. */
@@ -129,11 +133,12 @@ function mcpActionOutputSchema(
   structuredContentSchema: Record<string, unknown> | null,
 ): Record<string, unknown> {
   if (!structuredContentSchema) {
-    return { $schema: mcpResultDialect, ...mcpResultEnvelope };
+    return { $schema: mcpResultDialect, description: TOOL_ERROR_NOTE, ...mcpResultEnvelope };
   }
   const { $schema: _toolDialect, ...structuredContent } = structuredContentSchema;
   return {
     $schema: mcpResultDialect,
+    description: `${TOOL_ERROR_NOTE} Successful results carry structuredContent matching the tool's output schema.`,
     anyOf: [
       {
         ...mcpResultEnvelope,
@@ -295,201 +300,318 @@ function serverBody(slug: string, { name, endpointUrl, ...auth }: McpSetupServer
   return { slug, ...(name === undefined ? {} : { name }), endpointUrl, auth };
 }
 
+type McpRuntime = Pick<BackofficeRuntimeServices, "objects" | "config">;
+
+function isMcpAvailable(runtime: McpRuntime, scope: BackofficeContextScope) {
+  return runtime.config.bindings.mcp && isBackofficeObjectAvailableInContext("MCP", scope);
+}
+
+function createMcpAccess(runtime: McpRuntime, context: IntegrationContext) {
+  if (!isMcpAvailable(runtime, context.execution.scope)) {
+    throw new BackofficeUnavailableError(
+      "MCP integration requires an available organization, user, or project MCP store.",
+    );
+  }
+  const object = context.kernel.scoped("MCP", context.execution.scope, runtime.objects.mcp);
+  const transport = authorizedBackofficeObjectHttp(object.http, context.execution);
+  const callRoute = createRouteCaller<McpFragment>({
+    baseUrl: "https://mcp.do",
+    mountRoute: "/api/mcp",
+    fetch: transport.fetch.bind(transport),
+  });
+  type McpRouteResponse = Awaited<ReturnType<typeof callRoute>>;
+  function invoke<TResult>(
+    operation: BackofficePermissionRequirement,
+    resource: Record<string, string>,
+    execute: () => Promise<TResult>,
+  ) {
+    return context.kernel.invoke({
+      execution: context.execution,
+      operation,
+      resource: { capabilityId: "mcp", ...resource },
+      execute,
+    });
+  }
+  function fail(response: McpRouteResponse): never {
+    return throwOnRouteRuntimeError(response, {
+      runtimeLabel: "MCP integration",
+      label: "MCP source operation",
+    });
+  }
+  function isServerNotFound(response: McpRouteResponse) {
+    return (
+      response.type === "error" &&
+      response.status === 404 &&
+      response.error.code === "SERVER_NOT_FOUND"
+    );
+  }
+  async function authStatus(slug: string): Promise<McpAuthStatus | null> {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.read, { slug }, () =>
+      callRoute("GET", "/servers/:slug/auth/status", { pathParams: { slug } }),
+    );
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return response.data;
+    }
+    return isServerNotFound(response) ? null : fail(response);
+  }
+  async function server(slug: string) {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.read, { slug }, () =>
+      callRoute("GET", "/servers/:slug", { pathParams: { slug } }),
+    );
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return response.data;
+    }
+    return isServerNotFound(response) ? null : fail(response);
+  }
+  async function servers() {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.read, {}, () =>
+      callRoute("GET", "/servers"),
+    );
+    return response.type === "json" && isSuccessStatus(response.status)
+      ? response.data.servers
+      : fail(response);
+  }
+  async function pendingAuthorizationUrl(slug: string): Promise<string | null> {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
+      callRoute("GET", "/servers/:slug/auth/pending", { pathParams: { slug } }),
+    );
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return response.data.pending?.authorizationUrl ?? null;
+    }
+    return fail(response);
+  }
+  /** Fixed per scope, so callers can register it before the OAuth app exists. */
+  async function oauthCallbackUrl(): Promise<string | null> {
+    if (runtime.config.docsPublicBaseUrl === undefined) {
+      return null;
+    }
+    return mcpPublicAddress(
+      runtime.config.docsPublicBaseUrl,
+      await resolveRuntimePublicScopePathSegment(runtime, context.execution.scope, "MCP"),
+    ).oauthRedirectUri;
+  }
+  /** Fails when the server's OAuth discovery or registration rejects the start. */
+  async function startOAuth(
+    slug: string,
+    discardTokens: boolean,
+  ): Promise<
+    { status: "started"; authorizationUrl: string } | { status: "failed"; callbackUrl: string }
+  > {
+    const redirectUri = await oauthCallbackUrl();
+    if (redirectUri === null) {
+      throw new BackofficeUnavailableError(describeCallback(null));
+    }
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
+      callRoute("POST", "/servers/:slug/auth/start", {
+        pathParams: { slug },
+        query: { [MCP_OAUTH_REDIRECT_URI_QUERY_PARAMETER]: redirectUri },
+        body: { discardTokens },
+      }),
+    );
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return { status: "started", authorizationUrl: response.data.authorizationUrl };
+    }
+    if (response.type === "error" && response.error.code === "OAUTH_ERROR") {
+      return { status: "failed", callbackUrl: redirectUri };
+    }
+    return fail(response);
+  }
+  async function createServer(slug: string, values: McpSetupServerInput) {
+    return await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
+      callRoute("POST", "/servers", { body: serverBody(slug, values) }),
+    );
+  }
+  async function replaceConfiguration(slug: string, values: McpSetupServerInput) {
+    const { slug: _slug, ...body } = serverBody(slug, values);
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
+      callRoute("PUT", "/servers/:slug/configuration", { pathParams: { slug }, body }),
+    );
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return true;
+    }
+    return isServerNotFound(response) ? false : fail(response);
+  }
+  async function deleteServer(slug: string) {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
+      callRoute("DELETE", "/servers/:slug", { pathParams: { slug } }),
+    );
+    if (isSuccessStatus(response.status)) {
+      return true;
+    }
+    return isServerNotFound(response) ? false : fail(response);
+  }
+  async function setToken(slug: string, token: string) {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
+      callRoute("POST", "/servers/:slug/auth/token", { pathParams: { slug }, body: { token } }),
+    );
+    if (!(response.type === "json" && isSuccessStatus(response.status))) {
+      fail(response);
+    }
+  }
+  async function refresh(slug: string) {
+    const response = await invoke(BACKOFFICE_PERMISSION.connections.read, { slug }, () =>
+      callRoute("POST", "/servers/:slug/refresh", { pathParams: { slug } }),
+    );
+    // A receiving-object denial is an execution failure, not evidence about server health.
+    throwOnBackofficeRouteAuthorizationError(response);
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return response.data;
+    }
+    return isServerNotFound(response) ? null : fail(response);
+  }
+  async function callTool(
+    slug: string,
+    name: string,
+    args: Record<string, z.output<typeof jsonValueSchema>>,
+  ) {
+    const response = await invoke(
+      BACKOFFICE_PERMISSION.integrations.execute,
+      { slug, tool: name },
+      () =>
+        callRoute("POST", "/servers/:slug/tools/execute", {
+          pathParams: { slug },
+          body: { name, arguments: args },
+        }),
+    );
+    if (response.type === "json" && isSuccessStatus(response.status)) {
+      return response.data;
+    }
+    return fail(response);
+  }
+  return {
+    callRoute,
+    invoke,
+    fail,
+    authStatus,
+    server,
+    servers,
+    pendingAuthorizationUrl,
+    oauthCallbackUrl,
+    startOAuth,
+    createServer,
+    replaceConfiguration,
+    deleteServer,
+    setToken,
+    refresh,
+    callTool,
+  };
+}
+type McpAccess = ReturnType<typeof createMcpAccess>;
+
+/** Icons are drawn at 24 CSS pixels, which high-density screens draw with twice as many. */
+const ICON_PIXELS = 48;
+
+/**
+ * How much of what a server says about itself is kept. It can say anything, at any length, and
+ * browsers download what is kept with every connection event.
+ */
+const PROFILE_LIMITS = { title: 100, description: 500, url: 2048, icons: 32, sizes: 16 };
+
+/** How far an icon is from the size it is drawn at; one too small is worse than any too large. */
+function iconSizeMismatch({ sizes }: McpServerIcon): number {
+  // The spec has clients assume an icon without sizes fits any.
+  const widths = sizes?.length ? sizes.slice(0, PROFILE_LIMITS.sizes) : ["any"];
+  return Math.min(
+    ...widths.map((size) => {
+      const width = size === "any" ? ICON_PIXELS : Number.parseInt(size, 10) || 0;
+      return width >= ICON_PIXELS ? width - ICON_PIXELS : Number.MAX_SAFE_INTEGER - width;
+    }),
+  );
+}
+
+/** The address when it is an `https:` one of reasonable length, or null. */
+function httpsUrl(value: string | undefined): URL | null {
+  if (value === undefined || value.length > PROFILE_LIMITS.url || !URL.canParse(value)) {
+    return null;
+  }
+  const url = new URL(value);
+  return url.protocol === "https:" && url.username === "" && url.password === "" ? url : null;
+}
+
+/**
+ * Whether an icon is on the server's host, or one above or below it, so pages do not send viewers'
+ * requests to someone the server merely names. The spec asks for the same origin, but servers at
+ * `mcp.` commonly keep their icon on their main host. It is no defense against the server itself,
+ * which can redirect from its own host.
+ */
+function isOnServersHost(icon: URL, endpoint: URL): boolean {
+  return (
+    icon.hostname === endpoint.hostname ||
+    endpoint.hostname.endsWith(`.${icon.hostname}`) ||
+    icon.hostname.endsWith(`.${endpoint.hostname}`)
+  );
+}
+
+/** The icon a server publishes for itself that fits each theme, or null for none that may load. */
+function publishedIcon(
+  icons: McpServerIcon[],
+  endpoint: URL,
+): IntegrationConnectionProfile["icon"] {
+  const usable = icons.slice(0, PROFILE_LIMITS.icons).flatMap((icon) => {
+    const url = httpsUrl(icon.src);
+    // The address as parsed: a page would resolve one like `https:icon.svg` against its own.
+    return url !== null && isOnServersHost(url, endpoint) ? [{ ...icon, src: url.href }] : [];
+  });
+  function forTheme(theme: "light" | "dark") {
+    const themeMismatch = (icon: McpServerIcon) =>
+      icon.theme === theme ? 0 : icon.theme === undefined ? 1 : 2;
+    return [...usable].sort(
+      (left, right) =>
+        themeMismatch(left) - themeMismatch(right) ||
+        iconSizeMismatch(left) - iconSizeMismatch(right),
+    )[0];
+  }
+  return usable.length === 0
+    ? null
+    : { lightUrl: forTheme("light").src, darkUrl: forTheme("dark").src };
+}
+
+/** How an MCP server presents itself, of what it says about itself and pages may show. */
+export function mcpConnectionProfile(
+  endpointUrl: string,
+  info: McpServerInfo | null,
+): IntegrationConnectionProfile {
+  return {
+    title: info?.title?.slice(0, PROFILE_LIMITS.title) || null,
+    description: info?.description?.slice(0, PROFILE_LIMITS.description) || null,
+    websiteUrl: httpsUrl(info?.websiteUrl)?.href ?? null,
+    icon: publishedIcon(info?.icons ?? [], new URL(endpointUrl)),
+  };
+}
+
+/** The title people read, from either place the spec lets a server put it; the name is for calls. */
+function mcpToolTitle(tool: McpTool): string | null {
+  return tool.title || tool.annotations?.title || null;
+}
+
+/** The hints a server gives on a tool. Under MCP a tool that writes is one not marked read-only. */
+function mcpToolHints({ annotations }: McpTool): ActionHints {
+  const { readOnlyHint, destructiveHint, idempotentHint, openWorldHint } = annotations ?? {};
+  const statesEffect = [readOnlyHint, destructiveHint, idempotentHint].some(
+    (hint) => hint !== undefined,
+  );
+  return {
+    effect: readOnlyHint
+      ? { kind: "reads" }
+      : statesEffect
+        ? {
+            kind: "writes",
+            destructive: destructiveHint ?? null,
+            idempotent: idempotentHint ?? null,
+          }
+        : { kind: "unstated" },
+    external: openWorldHint ?? null,
+  };
+}
+
 /** Projects scoped MCP Fragment servers; configuration, credentials, OAuth, and tools stay in the source. */
 export function createMcpIntegration({
   runtime,
   nowEpochMs,
 }: {
-  runtime: Pick<BackofficeRuntimeServices, "objects" | "config">;
+  runtime: McpRuntime;
   nowEpochMs: () => number;
 }): IntegrationImplementation {
-  function isMcpAvailable(scope: BackofficeContextScope) {
-    return runtime.config.bindings.mcp && isBackofficeObjectAvailableInContext("MCP", scope);
-  }
-
-  function createMcpAccess(context: IntegrationContext) {
-    if (!isMcpAvailable(context.execution.scope)) {
-      throw new BackofficeUnavailableError(
-        "MCP integration requires an available organization, user, or project MCP store.",
-      );
-    }
-    const object = context.kernel.scoped("MCP", context.execution.scope, runtime.objects.mcp);
-    const transport = authorizedBackofficeObjectHttp(object.http, context.execution);
-    const callRoute = createRouteCaller<McpFragment>({
-      baseUrl: "https://mcp.do",
-      mountRoute: "/api/mcp",
-      fetch: transport.fetch.bind(transport),
-    });
-    type McpRouteResponse = Awaited<ReturnType<typeof callRoute>>;
-    function invoke<TResult>(
-      operation: BackofficePermissionRequirement,
-      resource: Record<string, string>,
-      execute: () => Promise<TResult>,
-    ) {
-      return context.kernel.invoke({
-        execution: context.execution,
-        operation,
-        resource: { capabilityId: "mcp", ...resource },
-        execute,
-      });
-    }
-    function fail(response: McpRouteResponse): never {
-      return throwOnRouteRuntimeError(response, {
-        runtimeLabel: "MCP integration",
-        label: "MCP source operation",
-      });
-    }
-    function isServerNotFound(response: McpRouteResponse) {
-      return (
-        response.type === "error" &&
-        response.status === 404 &&
-        response.error.code === "SERVER_NOT_FOUND"
-      );
-    }
-    async function authStatus(slug: string): Promise<McpAuthStatus | null> {
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.read, { slug }, () =>
-        callRoute("GET", "/servers/:slug/auth/status", { pathParams: { slug } }),
-      );
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return response.data;
-      }
-      return isServerNotFound(response) ? null : fail(response);
-    }
-    async function server(slug: string) {
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.read, { slug }, () =>
-        callRoute("GET", "/servers/:slug", { pathParams: { slug } }),
-      );
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return response.data;
-      }
-      return isServerNotFound(response) ? null : fail(response);
-    }
-    async function pendingAuthorizationUrl(slug: string): Promise<string | null> {
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
-        callRoute("GET", "/servers/:slug/auth/pending", { pathParams: { slug } }),
-      );
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return response.data.pending?.authorizationUrl ?? null;
-      }
-      return fail(response);
-    }
-    /** Fixed per scope, so callers can register it before the OAuth app exists. */
-    async function oauthCallbackUrl(): Promise<string | null> {
-      if (runtime.config.docsPublicBaseUrl === undefined) {
-        return null;
-      }
-      return mcpPublicAddress(
-        runtime.config.docsPublicBaseUrl,
-        await resolveRuntimePublicScopePathSegment(runtime, context.execution.scope, "MCP"),
-      ).oauthRedirectUri;
-    }
-    /** Fails when the server's OAuth discovery or registration rejects the start. */
-    async function startOAuth(
-      slug: string,
-      discardTokens: boolean,
-    ): Promise<
-      { status: "started"; authorizationUrl: string } | { status: "failed"; callbackUrl: string }
-    > {
-      const redirectUri = await oauthCallbackUrl();
-      if (redirectUri === null) {
-        throw new BackofficeUnavailableError(describeCallback(null));
-      }
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
-        callRoute("POST", "/servers/:slug/auth/start", {
-          pathParams: { slug },
-          query: { [MCP_OAUTH_REDIRECT_URI_QUERY_PARAMETER]: redirectUri },
-          body: { discardTokens },
-        }),
-      );
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return { status: "started", authorizationUrl: response.data.authorizationUrl };
-      }
-      if (response.type === "error" && response.error.code === "OAUTH_ERROR") {
-        return { status: "failed", callbackUrl: redirectUri };
-      }
-      return fail(response);
-    }
-    async function createServer(slug: string, values: McpSetupServerInput) {
-      return await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
-        callRoute("POST", "/servers", { body: serverBody(slug, values) }),
-      );
-    }
-    async function replaceConfiguration(slug: string, values: McpSetupServerInput) {
-      const { slug: _slug, ...body } = serverBody(slug, values);
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
-        callRoute("PUT", "/servers/:slug/configuration", { pathParams: { slug }, body }),
-      );
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return true;
-      }
-      return isServerNotFound(response) ? false : fail(response);
-    }
-    async function deleteServer(slug: string) {
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
-        callRoute("DELETE", "/servers/:slug", { pathParams: { slug } }),
-      );
-      if (isSuccessStatus(response.status)) {
-        return true;
-      }
-      return isServerNotFound(response) ? false : fail(response);
-    }
-    async function setToken(slug: string, token: string) {
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.manage, { slug }, () =>
-        callRoute("POST", "/servers/:slug/auth/token", { pathParams: { slug }, body: { token } }),
-      );
-      if (!(response.type === "json" && isSuccessStatus(response.status))) {
-        fail(response);
-      }
-    }
-    async function refresh(slug: string) {
-      const response = await invoke(BACKOFFICE_PERMISSION.connections.read, { slug }, () =>
-        callRoute("POST", "/servers/:slug/refresh", { pathParams: { slug } }),
-      );
-      // A receiving-object denial is an execution failure, not evidence about server health.
-      throwOnBackofficeRouteAuthorizationError(response);
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return response.data;
-      }
-      return isServerNotFound(response) ? null : fail(response);
-    }
-    async function callTool(
-      slug: string,
-      name: string,
-      args: Record<string, z.output<typeof jsonValueSchema>>,
-    ) {
-      const response = await invoke(
-        BACKOFFICE_PERMISSION.integrations.execute,
-        { slug, tool: name },
-        () =>
-          callRoute("POST", "/servers/:slug/tools/execute", {
-            pathParams: { slug },
-            body: { name, arguments: args },
-          }),
-      );
-      if (response.type === "json" && isSuccessStatus(response.status)) {
-        return response.data;
-      }
-      return fail(response);
-    }
-    return {
-      callRoute,
-      invoke,
-      fail,
-      authStatus,
-      server,
-      pendingAuthorizationUrl,
-      oauthCallbackUrl,
-      startOAuth,
-      createServer,
-      replaceConfiguration,
-      deleteServer,
-      setToken,
-      refresh,
-      callTool,
-    };
-  }
-  type McpAccess = ReturnType<typeof createMcpAccess>;
-
   /**
    * Null when structured content conforms to the tool's output schema. Providers change schemas
    * without notice and the tool has already run, so a result failing the cached schema is checked
@@ -641,10 +763,10 @@ export function createMcpIntegration({
       kind: "supported",
       async run(context, { localId, operation }) {
         const connectionId = encodeMcpConnectionId(localId);
-        if (!isMcpAvailable(context.execution.scope)) {
+        if (!isMcpAvailable(runtime, context.execution.scope)) {
           return unavailable(connectionId);
         }
-        const access = createMcpAccess(context);
+        const access = createMcpAccess(runtime, context);
         const input =
           operation.kind === "check"
             ? ({ submitted: false } as const)
@@ -694,10 +816,10 @@ export function createMcpIntegration({
       kind: "supported",
       async run(context, { localId, operation }) {
         const connectionId = encodeMcpConnectionId(localId);
-        if (!isMcpAvailable(context.execution.scope)) {
+        if (!isMcpAvailable(runtime, context.execution.scope)) {
           return unavailable(connectionId);
         }
-        const access = createMcpAccess(context);
+        const access = createMcpAccess(runtime, context);
         const status = await access.authStatus(localId);
         if (status === null) {
           return {
@@ -742,7 +864,7 @@ export function createMcpIntegration({
     disconnect: {
       kind: "supported",
       async run(context, { localId }) {
-        const removed = await createMcpAccess(context).deleteServer(localId);
+        const removed = await createMcpAccess(runtime, context).deleteServer(localId);
         return {
           connectionId: encodeMcpConnectionId(localId),
           status: removed ? "disconnected" : "not-configured",
@@ -761,7 +883,7 @@ export function createMcpIntegration({
           connectionCardinality: "multiple",
           availability: !runtime.config.bindings.mcp
             ? { status: "unavailable", reason: "The MCP object binding is unavailable." }
-            : isMcpAvailable(context.execution.scope)
+            : isMcpAvailable(runtime, context.execution.scope)
               ? { status: "available" }
               : {
                   status: "unavailable",
@@ -780,18 +902,12 @@ export function createMcpIntegration({
       if (cursor !== null) {
         throw new Error("MCP integration listing cursor is invalid.");
       }
-      if (!isMcpAvailable(context.execution.scope)) {
+      if (!isMcpAvailable(runtime, context.execution.scope)) {
         return { connections: [], cursor: null };
       }
-      const access = createMcpAccess(context);
-      const response = await access.invoke(BACKOFFICE_PERMISSION.connections.read, {}, () =>
-        access.callRoute("GET", "/servers"),
-      );
-      if (response.type !== "json" || !isSuccessStatus(response.status)) {
-        return access.fail(response);
-      }
+      const access = createMcpAccess(runtime, context);
       return {
-        connections: response.data.servers.map((server) => ({
+        connections: (await access.servers()).map((server) => ({
           connectionId: encodeMcpConnectionId(server.slug),
           integrationId: mcpIntegrationId,
           name: server.name ?? server.slug,
@@ -808,7 +924,7 @@ export function createMcpIntegration({
       };
     },
     async resolve(context, localId) {
-      const access = createMcpAccess(context);
+      const access = createMcpAccess(runtime, context);
       const resolved = await access.server(localId);
       const cachedTools = resolved?.cache?.tools ?? null;
       return {
@@ -821,15 +937,22 @@ export function createMcpIntegration({
         async inspect() {
           return inspectMcpServer(await access.authStatus(localId), cachedTools);
         },
-        async state() {
-          return connectionStateOfInspection(
-            inspectMcpServer(await access.authStatus(localId), cachedTools),
-          );
-        },
         async details() {
           return {
             kind: "mcp",
-            server: resolved && { endpointUrl: resolved.endpointUrl, tools: cachedTools },
+            server: resolved && {
+              endpointUrl: resolved.endpointUrl,
+              tools:
+                cachedTools?.map((tool) => ({
+                  name: tool.name,
+                  title: mcpToolTitle(tool),
+                  description: tool.description ?? "",
+                })) ?? null,
+              profile: mcpConnectionProfile(
+                resolved.endpointUrl,
+                resolved.cache?.serverInfo ?? null,
+              ),
+            },
             authStatus: await access.authStatus(localId),
           };
         },
@@ -843,6 +966,7 @@ export function createMcpIntegration({
             }
           );
         },
+        instructions: resolved?.cache?.instructions ?? null,
         execute: executeListedAction,
         async actions() {
           return (cachedTools ?? []).map((tool): IntegrationActionImplementation => {
@@ -850,12 +974,9 @@ export function createMcpIntegration({
             return {
               definition: {
                 id: tool.name,
-                label: tool.title ?? tool.name,
-                description: `${tool.description ?? ""}${
-                  contract.kind === "checked" && tool.outputSchema
-                    ? " Successful results carry structuredContent matching the tool's output schema."
-                    : ""
-                } Tool errors return isError: true with an explanation in content.`.trim(),
+                label: mcpToolTitle(tool) ?? tool.name,
+                hints: mcpToolHints(tool),
+                description: tool.description ?? "",
                 validation:
                   contract.kind === "checked"
                     ? { kind: "checked" }

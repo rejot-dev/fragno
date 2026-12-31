@@ -3206,6 +3206,36 @@ describe("Workflows Runner", () => {
     });
   });
 
+  test("a step whose callback throws an error named like the runner's suspension fails", async () => {
+    const harness = await createWorkflowsTestHarness({
+      workflows: {
+        IMPOSTOR: defineWorkflow({ name: "impostor-suspension-workflow" }, async (_event, step) => {
+          await step.do("throws an impostor", () => {
+            throw Object.assign(new Error("not a suspension"), {
+              name: "RunnerStepSuspended",
+              reason: { type: "sleep", stepKey: "do:throws an impostor", delayMs: null },
+            });
+          });
+        }),
+      },
+      adapter: { type: "in-memory" },
+      testBuilder: buildDatabaseFragmentsTest(),
+      autoTickHooks: false,
+    });
+    const instanceId = await harness.createInstance("IMPOSTOR");
+
+    await harness.tick({
+      workflowName: "impostor-suspension-workflow",
+      instanceId,
+      reason: "create",
+    });
+
+    await expect(harness.getStatus("IMPOSTOR", instanceId)).resolves.toMatchObject({
+      status: "errored",
+      error: { name: "RunnerStepSuspended", message: "not a suspension" },
+    });
+  });
+
   test("a tick of a waiting instance with nothing due runs no workflow code", async () => {
     let passages = 0;
     const harness = await createWorkflowsTestHarness({

@@ -1,4 +1,9 @@
 import type { IntegrationInspection, IntegrationSetupProgress } from "@leyway/api/v0/integrations";
+import {
+  ACTION_HINTS,
+  reachingOutside,
+  type ActionHints,
+} from "@leyway/api/v0/shared/action-hints";
 import { jsonValueSchema, type JsonValue } from "@leyway/api/v0/shared/json";
 import { BACKOFFICE_PERMISSION } from "@leyway/api/v0/shared/permissions";
 import { z } from "zod";
@@ -10,7 +15,6 @@ import { generateTelegramWebhookSecretToken } from "@/fragno/telegram-webhook-se
 import { createTelegramRuntime } from "../telegram-runtime";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationActionImplementation,
@@ -59,6 +63,7 @@ function defineTelegramAction<
 >(action: {
   id: string;
   label: string;
+  hints: ActionHints;
   description: string;
   input: TInput;
   output: TOutput;
@@ -85,6 +90,7 @@ const telegramActions = [
   defineTelegramAction({
     id: "messages.send",
     label: "Send message",
+    hints: reachingOutside(ACTION_HINTS.adds),
     description: "Queue a message to a Telegram chat the bot can reach.",
     input: z.strictObject({
       chatId: z.string().trim().min(1).describe("Telegram chat ID from message.received."),
@@ -99,6 +105,7 @@ const telegramActions = [
   defineTelegramAction({
     id: "messages.edit",
     label: "Edit message",
+    hints: reachingOutside(ACTION_HINTS.replaces),
     description: "Queue an edit of a message the bot sent.",
     input: z.strictObject({
       chatId: z.string().trim().min(1).describe("Telegram chat ID from message.received."),
@@ -113,6 +120,7 @@ const telegramActions = [
   defineTelegramAction({
     id: "chat-actions.send",
     label: "Send chat action",
+    hints: reachingOutside(ACTION_HINTS.adds),
     description: "Show a typing indicator in a Telegram chat.",
     input: z.strictObject({
       chatId: z.string().trim().min(1).describe("Telegram chat ID from message.received."),
@@ -124,6 +132,7 @@ const telegramActions = [
   defineTelegramAction({
     id: "request",
     label: "Call Bot API method",
+    hints: reachingOutside(ACTION_HINTS.changes),
     description:
       "Call any Telegram Bot API method with the bot's stored token, such as sendDocument with a public PDF URL. The payload uses the Bot API's own parameter names, such as chat_id. sendMessage and editMessageText are rejected; use messages.send and messages.edit so the conversation is recorded. Webhook methods, getUpdates, logOut, and close are rejected because Backoffice owns the webhook. Telegram's errors are returned in the result envelope.",
     input: z.strictObject({
@@ -155,6 +164,7 @@ const telegramActions = [
   defineTelegramAction({
     id: "files.get",
     label: "Get file metadata",
+    hints: reachingOutside(ACTION_HINTS.reads),
     description: "Resolve a received attachment's metadata.",
     input: fileIdInputSchema,
     output: fileMetadataOutputSchema,
@@ -163,6 +173,7 @@ const telegramActions = [
   defineTelegramAction({
     id: "files.download",
     label: "Download file",
+    hints: reachingOutside(ACTION_HINTS.reads),
     description: "Download a received attachment's bytes.",
     input: fileIdInputSchema,
     output: z.strictObject({
@@ -385,11 +396,6 @@ export function createTelegramIntegration({
         async inspect() {
           return inspectTelegramConfiguration(await readConfigured(context));
         },
-        async state() {
-          return connectionStateOfInspection(
-            inspectTelegramConfiguration(await readConfigured(context)),
-          );
-        },
         async details() {
           return { kind: "native" };
         },
@@ -397,6 +403,7 @@ export function createTelegramIntegration({
           const { configured, config } = await readConfiguration(context);
           return configured ? { botUsername: config?.botUsername ?? null } : null;
         },
+        instructions: null,
         execute: executeListedAction,
         async actions() {
           const telegram = createTelegramRuntime({

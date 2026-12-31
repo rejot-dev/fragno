@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import type { ActionHints } from "./v0/shared/action-hints";
+
 /** A permission named by its namespace, e.g. `{ namespace: "events", permission: "emit" }`. */
 export type BackofficeApiPermission = { readonly namespace: string; readonly permission: string };
 
@@ -15,6 +17,7 @@ export type BackofficeApiOperation<
   TOutput extends z.ZodType = z.ZodType,
 > = {
   description: string;
+  hints: ActionHints;
   permissions: readonly BackofficeApiPermission[];
   input: TInput;
   output: TOutput;
