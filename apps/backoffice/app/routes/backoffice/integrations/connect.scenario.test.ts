@@ -835,10 +835,7 @@ test("What an MCP server publishes about itself reaches its card in Connect and 
           const before = (await openConnect(ctx, "")).connectionsVersion;
           await ctx.runCodemode({
             scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
-            code: `async () => {
-              await integrations.verify({ connectionId: "mcp#crm" });
-              await integrations.backfillConnectionEvents();
-            }`,
+            code: `async () => await integrations.verify({ connectionId: "mcp#crm" })`,
           });
           await ctx.drain();
           const [version] = before.split("\n").filter((line) => line.startsWith("mcp#crm"));
@@ -899,22 +896,25 @@ test("What an MCP server publishes about itself reaches its card in Connect and 
             expect(asked).not.toContain(crmProfile.title);
           },
         ),
-        then.assert("a replaced endpoint is not described by the server before it", async (ctx) => {
-          await ctx.runCodemode({
-            scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
-            code: `async () => await integrations.reconfigure({
+        then.assert(
+          "replaced credentials are not described by what the server said before",
+          async (ctx) => {
+            await ctx.runCodemode({
+              scope: { kind: "user", userId: ctx.vars.userId, jurisdiction: null },
+              code: `async () => await integrations.reconfigure({
                 kind: "input",
                 connectionId: "mcp#crm",
-                input: { type: "oauth", endpointUrl: "https://plain.example/mcp" },
+                input: { type: "oauth", endpointUrl: "https://crm.acme.example/mcp" },
               }).catch(() => {})`,
-          });
-          await ctx.drain();
-          // Nobody consented, so the new server has not said anything yet.
-          expect((await readProfiles(ctx)).crm).toMatchObject({
-            ready: false,
-            profile: { title: null, description: null, websiteUrl: null, icon: null },
-          });
-        }),
+            });
+            await ctx.drain();
+            // Nobody consented, and the server may present itself otherwise to another account.
+            expect((await readProfiles(ctx)).crm).toMatchObject({
+              ready: false,
+              profile: { title: null, description: null, websiteUrl: null, icon: null },
+            });
+          },
+        ),
         then.assert(
           "another server at a removed one's address does not inherit it",
           async (ctx) => {

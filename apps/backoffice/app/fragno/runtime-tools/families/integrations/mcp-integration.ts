@@ -975,9 +975,6 @@ export function createMcpIntegration({
           );
         },
         instructions: resolved?.cache?.instructions ?? null,
-        profile: resolved?.cache
-          ? mcpConnectionProfile(resolved.endpointUrl, resolved.cache.serverInfo ?? null)
-          : null,
         execute: executeListedAction,
         async actions() {
           return (cachedTools ?? []).map((tool): IntegrationActionImplementation => {

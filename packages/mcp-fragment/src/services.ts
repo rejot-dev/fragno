@@ -611,13 +611,14 @@ export async function resolveMcpOperationAuth(args: {
   };
 }
 
-/** Whether the server describes itself otherwise than was cached, so it needs a refresh. */
+/** Whether the server describes itself otherwise than was cached or reported, so it needs a refresh. */
 export function isServerMetadataStale(
-  cache: { serverInfo: unknown; instructions: string | null } | null,
+  cache: { serverInfo: unknown; serverInfoReported: boolean; instructions: string | null } | null,
   metadata: McpConnectionMetadata,
 ): boolean {
   return (
     cache === null ||
+    !cache.serverInfoReported ||
     JSON.stringify(cache.serverInfo) !== JSON.stringify(metadata.serverInfo ?? null) ||
     cache.instructions !== (metadata.instructions ?? null)
   );

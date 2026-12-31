@@ -131,8 +131,6 @@ export interface ResolvedIntegrationConnection {
    * must be told whose words they are.
    */
   readonly instructions: string | null;
-  /** How the service presents itself, or null for one that says nothing of itself. */
-  readonly profile: IntegrationConnectionProfile | null;
   actions(): Promise<readonly IntegrationActionImplementation[]>;
   /**
    * Runs one action, called on the connection. Most sources run it from `actions()` with

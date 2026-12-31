@@ -295,11 +295,10 @@ export const mcpRoutesFactory = defineRoutes(mcpFragmentDefinition).create(
               if (cache) {
                 uow.delete("server_connection_cache", cache.id);
               }
-              // The old server's words must not stand for the new one, which may stay unreached
-              // until someone consents.
-              if (replaced.endpointUrl !== server.endpointUrl) {
-                uow.triggerHook("onServerInfoChanged", { serverId: pathParams.slug });
-              }
+              // What the server said before must not stand for the replacement, which may stay
+              // unreached until someone consents. A server can present itself by account, so new
+              // credentials for the same endpoint count too.
+              uow.triggerHook("onServerInfoChanged", { serverId: pathParams.slug });
               if (body.auth.type !== "oauth") {
                 uow.triggerHook("internalRefreshServerConfiguration", {
                   serverId: pathParams.slug,

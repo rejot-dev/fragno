@@ -624,7 +624,6 @@ export function createWebhookIntegration({
           );
         },
         instructions: null,
-        profile: null,
         execute: executeListedAction,
         async actions() {
           return [

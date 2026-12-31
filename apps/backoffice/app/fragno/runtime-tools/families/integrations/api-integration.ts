@@ -723,7 +723,6 @@ export function createApiIntegration({
           };
         },
         instructions: null,
-        profile: null,
         execute: executeListedAction,
         async actions() {
           return [

@@ -80,10 +80,11 @@ failure.
 - `onServerConfigurationChanged` receives `{ serverId, current: { tools } }` when a refresh finds a
   different tool list.
 - `onServerInfoChanged` receives `{ serverId, server: { endpointUrl, info } }` when an operation
-  finds the server's `serverInfo` changed, or had none cached to compare it with, and when the
-  endpoint is replaced, with `info` null until the new server is reached. A tool call that finds it
-  changed queues a refresh, which reports it. `info` is what the server says about itself, so treat
-  its icons and links as untrusted.
+  finds the server's `serverInfo` changed, or had none reported to compare it with, and when the
+  configuration is replaced, with `info` null until the server is reached again. A tool call that
+  finds it changed queues a refresh, which reports it. Servers cached before this hook existed are
+  reported by the next operation that reaches them. `info` is what the server says about itself, so
+  treat its icons and links as untrusted.
 - `onServerConfigurationDeleted` receives `{ serverId }` when a server is deleted.
 
 ## CLI

@@ -740,7 +740,6 @@ export function createEmailIntegration({
           return null;
         },
         instructions: null,
-        profile: null,
         execute: executeListedAction,
         async actions() {
           return [

@@ -737,6 +737,52 @@ describe("mcp-fragment", () => {
     ]);
   });
 
+  test("refreshes a server cached before its info was reported once, on the next use", async () => {
+    const slug = "cached-before-upgrade";
+    await createServer(fragment, { slug, endpointUrl: jsonMcpServer.endpointUrl });
+    await drainDurableHooks(fragment);
+    const cache = await readConnectionCache(setup.fragments.mcp, slug);
+    assert(cache);
+    // As a row the upgrade added the column to: the info is there, and nobody was told. A tool list
+    // from back then can be outdated too.
+    const uow = setup.fragments.mcp.db.createUnitOfWork("seed-old-cache").forSchema(mcpSchema);
+    uow.update("server_connection_cache", cache.id, (b) =>
+      b.set({ serverInfoReported: false, tools: [{ name: "outdated" }] }),
+    );
+    const { success } = await uow.executeMutations();
+    assert(success);
+    onServerInfoChanged.mockClear();
+    onServerReadinessChanged.mockClear();
+
+    const use = async () => {
+      const called = await fragment.callRoute("POST", "/servers/:slug/tools/execute", {
+        pathParams: { slug },
+        body: { name: "echo", arguments: { text: "used" } },
+      });
+      assert(called.type === "json");
+      await drainDurableHooks(fragment);
+    };
+    await use();
+    await use();
+    await fragment.callRoute("POST", "/servers/:slug/refresh", { pathParams: { slug } });
+    await drainDurableHooks(fragment);
+
+    expect(onServerInfoChanged.mock.calls.map(([payload]) => payload)).toEqual([
+      {
+        serverId: slug,
+        server: {
+          endpointUrl: jsonMcpServer.endpointUrl,
+          info: expect.objectContaining({ name: "fragno-test-mcp-server" }),
+        },
+      },
+    ]);
+    // Learning it is no change of state, which would run what waits for a connection again.
+    expect(onServerReadinessChanged).not.toHaveBeenCalled();
+    expect(await readConnectionCache(setup.fragments.mcp, slug)).toMatchObject({
+      tools: [{ name: "echo" }],
+    });
+  });
+
   test.for([
     { name: "with nothing cached", isCached: false },
     { name: "with other info cached", isCached: true },

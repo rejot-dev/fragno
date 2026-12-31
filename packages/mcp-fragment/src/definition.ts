@@ -77,9 +77,9 @@ export interface McpFragmentHooksConfig {
     context: HookContext,
   ) => Promise<void> | void;
   /**
-   * Fires when an operation finds the server's `serverInfo` changed, and whenever nothing was cached
-   * to compare it with, as after creation or replaced configuration. Also fires when the endpoint
-   * is replaced, as what the old server said does not describe the new one.
+   * Fires when an operation finds the server's `serverInfo` changed, and whenever nothing reported
+   * was cached to compare it with, as after creation or an upgrade. Also fires when the
+   * configuration is replaced, as what the server said before may not describe the replacement.
    */
   onServerInfoChanged?: (
     payload: McpServerInfoChange,
@@ -120,7 +120,12 @@ export function recordMcpRefresh(
   serverId: string,
   cache:
     | ({ id: FragnoId } & Record<
-        "protocolVersion" | "serverInfo" | "instructions" | "capabilities" | "tools",
+        | "protocolVersion"
+        | "serverInfo"
+        | "serverInfoReported"
+        | "instructions"
+        | "capabilities"
+        | "tools",
         unknown
       >)
     | null,
@@ -129,6 +134,7 @@ export function recordMcpRefresh(
   const found = {
     protocolVersion: metadata.protocolVersion ?? null,
     serverInfo: metadata.serverInfo ?? null,
+    serverInfoReported: true,
     instructions: metadata.instructions ?? null,
     capabilities: metadata.capabilities ?? null,
     tools,
@@ -138,7 +144,7 @@ export function recordMcpRefresh(
   if (!isCached("tools")) {
     uow.triggerHook("onServerConfigurationChanged", { serverId, current: { tools } });
   }
-  if (!isCached("serverInfo")) {
+  if (!isCached("serverInfo") || !isCached("serverInfoReported")) {
     uow.triggerHook("onServerInfoChanged", { serverId });
   }
   if ((Object.keys(found) as (keyof typeof found)[]).every(isCached)) {
