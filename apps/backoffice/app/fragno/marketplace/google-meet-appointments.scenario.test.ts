@@ -23,6 +23,7 @@ import { createWorkflowsRouteCaller } from "@/fragno/automation/route-callers";
 import {
   backofficeFiles,
   defineBackofficeScenario,
+  publishBundledMarketplaceReleases,
   runBackofficeScenario,
   type BackofficeScenarioContext,
   type BackofficeScenarioDefinitionInput,
@@ -343,8 +344,12 @@ async function shellFor(
   return (await createInteractiveBashHost({ context })).bash;
 }
 
-async function publishPackage(ctx: BackofficeScenarioContext) {
-  await ctx.runtime.objects.automations.singleton().commands.requestStaticMarketplacePublications();
+function publishPackage(versions: readonly string[]) {
+  return (ctx: BackofficeScenarioContext) =>
+    publishBundledMarketplaceReleases(
+      ctx,
+      versions.map((version) => ({ slug: "google-meet-appointments", version })),
+    );
 }
 
 /** The owner connects their Google Calendar through the connector, consenting at the gateway. */
@@ -509,7 +514,7 @@ test("a member schedules, moves, re-invites, and cancels a Google Meet appointme
         given.organization.exists({ id: ORG_SCOPE.orgId, name: "Ada Clinic" }),
       ],
       steps: ({ when, then, runner }) => [
-        then.assert("publish the package", publishPackage),
+        then.assert("publish the package", publishPackage([LATEST_VERSION])),
         runner.drain(),
         then.assert("an organization starts installing the package", async (ctx) => {
           ctx.vars.installation = await install(ctx, ORG_SCOPE, LATEST_VERSION);
@@ -800,7 +805,7 @@ test("visitors book free slots on the booking site, one upcoming call per email"
         given.organization.exists({ id: ORG_SCOPE.orgId, name: "Ada Clinic" }),
       ],
       steps: ({ when, then, runner }) => [
-        then.assert("publish the package", publishPackage),
+        then.assert("publish the package", publishPackage(["1.0.0", LATEST_VERSION])),
         runner.drain(),
         // Installs the first release, to upgrade the configured site from it.
         then.assert("connect Google Calendar and install the package", async (ctx) => {

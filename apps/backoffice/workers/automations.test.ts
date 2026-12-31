@@ -37,6 +37,7 @@ import {
   createAutomationsRouteCaller,
   createWorkflowsRouteCaller,
 } from "@/fragno/automation/route-callers";
+import { publishBundledMarketplaceReleases } from "@/fragno/automation/scenario";
 import { inlineWorkflowProgram } from "@/fragno/codemode/workflow-program";
 import { marketplaceListingId } from "@/fragno/marketplace/owner";
 import { getStaticMarketplaceEntry } from "@/fragno/marketplace/static-entries";
@@ -1181,7 +1182,9 @@ describe("Automations object scope binding", () => {
         orgId: "org-1",
         jurisdiction: null,
       });
-      await runtime.objects.automations.singleton().commands.requestStaticMarketplacePublications();
+      await publishBundledMarketplaceReleases({ runtime }, [
+        { slug: "telegram-test-command", version: USER_WORKSPACE_INGESTION_TEST_VERSION },
+      ]);
       await runtime.drain();
 
       const listingId = marketplaceListingId({
@@ -1267,7 +1270,9 @@ describe("Automations object scope binding", () => {
         orgId: "org-1",
         jurisdiction: null,
       });
-      await runtime.objects.automations.singleton().commands.requestStaticMarketplacePublications();
+      await publishBundledMarketplaceReleases({ runtime }, [
+        { slug: "telegram-test-command", version: USER_WORKSPACE_INGESTION_TEST_VERSION },
+      ]);
       await runtime.drain();
 
       const listingId = marketplaceListingId({
