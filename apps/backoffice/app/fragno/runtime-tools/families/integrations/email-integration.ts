@@ -40,7 +40,6 @@ import { bytesToBase64 } from "@/lib/base64";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import type { IntegrationConnectionState } from "./integration-events";
 import { recordIntegrationConnectionState } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
@@ -720,10 +719,6 @@ export function createEmailIntegration({
           authMethod: "none",
         },
         inspect,
-        async state(): Promise<IntegrationConnectionState> {
-          const current = await access.read();
-          return current !== null && !current.paused ? "ready" : "unavailable";
-        },
         async details() {
           const current = await access.read();
           return {

@@ -22,7 +22,6 @@ import { startGitHubSignIn } from "@/fragno/github-access";
 
 import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
@@ -640,7 +639,6 @@ export function createGitHubIntegration({
       return {
         identity,
         inspect,
-        state: async () => connectionStateOfInspection(await inspect()),
         details: async () => ({ kind: "native" }),
         // Repository access changes in the GitHub App installation, not through a replacement.
         settings: async () => null,

@@ -300,20 +300,6 @@ export const integrationDisconnectResultSchema = z
 /** Disconnect results never retain a removed connection's configuration. */
 export type IntegrationDisconnectResult = z.output<typeof integrationDisconnectResultSchema>;
 
-export const integrationConnectionEventsBackfillResultSchema = z
-  .lazy(() =>
-    z.strictObject({
-      connections: z.array(
-        z.strictObject({
-          connectionId: integrationConnectionIdSchema,
-          service: integrationIdSchema,
-          state: z.enum(["ready", "unavailable", "disconnected"]),
-        }),
-      ),
-    }),
-  )
-  .meta({ id: "IntegrationConnectionEventsBackfillResult" });
-
 /** Integration discovery reports service availability in the selected scope, not live health. */
 export const integrationOverviewSchema = z
   .lazy(() =>
@@ -591,14 +577,6 @@ export const integrationsOperations = {
     permissions: [BACKOFFICE_PERMISSION.integrations.manage],
     input: integrationDisconnectInputSchema,
     output: integrationDisconnectResultSchema,
-  },
-  "integrations.backfillConnectionEvents": {
-    description:
-      "Record every configured connection's current state in the selected scope as an integrations.connection.ready or connection.unavailable event, for connections that existed before those events were recorded. Routes on those events run for each new event. Events carry each connection's name and auth method. A rerun records a connection again only when its state, name, or auth method differs from every earlier backfill of it, so a rerun adds names to connections recorded before events carried them. A connection last recorded ready or unavailable at an address no source owns anymore, because its integration was removed, is recorded as connection.disconnected, once.",
-    hints: ACTION_HINTS.ensures,
-    permissions: [BACKOFFICE_PERMISSION.integrations.manage],
-    input: z.void(),
-    output: integrationConnectionEventsBackfillResultSchema,
   },
   "integrations.actions": {
     description:

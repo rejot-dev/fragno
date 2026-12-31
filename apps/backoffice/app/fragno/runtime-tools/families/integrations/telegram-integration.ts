@@ -15,7 +15,6 @@ import { generateTelegramWebhookSecretToken } from "@/fragno/telegram-webhook-se
 import { createTelegramRuntime } from "../telegram-runtime";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationActionImplementation,
@@ -396,11 +395,6 @@ export function createTelegramIntegration({
         identity: telegramConnectionIdentity,
         async inspect() {
           return inspectTelegramConfiguration(await readConfigured(context));
-        },
-        async state() {
-          return connectionStateOfInspection(
-            inspectTelegramConfiguration(await readConfigured(context)),
-          );
         },
         async details() {
           return { kind: "native" };

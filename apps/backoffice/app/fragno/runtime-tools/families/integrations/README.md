@@ -46,22 +46,12 @@ Fragments, Durable Objects, ownership, and configuration controls.
 - `disconnect({ connectionId, confirm })`: remove source-owned configuration and credentials.
   `confirm` repeats the address. The result is `disconnected` or `not-configured`; the address stays
   valid for a later setup.
-- `backfillConnectionEvents()`: record every listed connection's current state as an
-  `integrations.connection.*` event, for connections created before sources reported their state.
-  Each source answers through `state()`, the same state its own events report; a disabled webhook
-  endpoint, for example, is unavailable although its configuration is complete. Event IDs are stable
-  per connection, state, and label, so a rerun records nothing for unchanged connections but records
-  a renamed connection, or one recorded before events carried labels. A removed source records
-  nothing as it goes, so its connections' last `ready` or `unavailable` events would stand
-  indefinitely. The backfill also reads each connection's latest recorded state, and records
-  `connection.disconnected` for one at an address no registered source claims. That event's ID names
-  the state it closes, so a rerun records it once.
 
 Ready and unavailable events carry the connection's label, its `name` and `authMethod` as `list()`
 reports them, so the Integrations and Dashboard pages read connections from local events without
 calling sources. Disconnections carry none; views keep a removed connection's earlier label, and
 fall back to its address for events recorded before labels. A rename that leaves the state unchanged
-records no event; a backfill picks it up.
+records the state again, with the new name.
 
 Each source declares setup, reconfigure, and disconnect as `supported` or `unsupported`; an
 unsupported operation fails with its reason. `connect` and `continueSetup` are not registered. There

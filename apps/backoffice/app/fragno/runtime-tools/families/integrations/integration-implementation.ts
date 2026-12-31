@@ -21,10 +21,7 @@ import { BackofficeOperationError } from "@/backoffice-runtime/operation-error";
 
 import type { IntegrationConnectionNamespace } from "./integration-connections";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import type {
-  IntegrationConnectionProfile,
-  IntegrationConnectionState,
-} from "./integration-events";
+import type { IntegrationConnectionProfile } from "./integration-events";
 
 /** Implementations receive established execution authority, never caller-selected ownership. */
 export type IntegrationContext = {
@@ -122,8 +119,6 @@ export interface ResolvedIntegrationConnection {
     "connectionId" | "integrationId" | "name" | "authMethod"
   >;
   inspect(): Promise<IntegrationInspection>;
-  /** The state this source's integrations.connection.* events report for the connection now. */
-  state(): Promise<IntegrationConnectionState>;
   details(): Promise<IntegrationConnectionDetails>;
   settings(): Promise<IntegrationConnectionSettings>;
   /**

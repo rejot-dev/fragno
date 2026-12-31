@@ -13,11 +13,7 @@ import {
 import type { BackofficeRuntimeServices } from "@/backoffice-runtime/runtime-services";
 
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import {
-  connectionStateOfInspection,
-  recordIntegrationConnectionState,
-  WORKERS_AI_CONNECTION_ID,
-} from "./integration-events";
+import { recordIntegrationConnectionState, WORKERS_AI_CONNECTION_ID } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationActionImplementation,
@@ -222,9 +218,6 @@ export function createWorkersAiIntegration({
         identity: workersAiConnectionIdentity,
         async inspect() {
           return inspectWorkersAi(unavailableReason(context));
-        },
-        async state() {
-          return connectionStateOfInspection(inspectWorkersAi(unavailableReason(context)));
         },
         async details() {
           return {

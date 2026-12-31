@@ -36,7 +36,6 @@ import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors"
 import { resolveRuntimePublicScopePathSegment } from "../../runtime-public-scope";
 import { createBlobsRuntime } from "../blobs-runtime";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   authMethodOfFragmentAuthMode,
   checkedIntegrationActionDefinition,
@@ -689,9 +688,6 @@ export function createApiIntegration({
         },
         async inspect() {
           return inspectApiAuth(await access.authStatus(localId));
-        },
-        async state() {
-          return connectionStateOfInspection(inspectApiAuth(await access.authStatus(localId)));
         },
         async details() {
           return {

@@ -48,10 +48,7 @@ import {
   describeSchemaViolations,
 } from "./integration-action-json-schema";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import {
-  connectionStateOfInspection,
-  type IntegrationConnectionProfile,
-} from "./integration-events";
+import { type IntegrationConnectionProfile } from "./integration-events";
 import {
   authMethodOfFragmentAuthMode,
   type IntegrationActionImplementation,
@@ -939,11 +936,6 @@ export function createMcpIntegration({
         },
         async inspect() {
           return inspectMcpServer(await access.authStatus(localId), cachedTools);
-        },
-        async state() {
-          return connectionStateOfInspection(
-            inspectMcpServer(await access.authStatus(localId), cachedTools),
-          );
         },
         async details() {
           return {

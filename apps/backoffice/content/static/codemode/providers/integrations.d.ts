@@ -37,12 +37,6 @@ type IntegrationsCodemodeProvider = {
    */
   disconnect(input: IntegrationsDisconnectInput): Promise<IntegrationsDisconnectOutput>;
   /**
-   * Record every configured connection's current state in the selected scope as an integrations.connection.ready or connection.unavailable event, for connections that existed before those events were recorded. Routes on those events run for each new event. Events carry each connection's name and auth method. A rerun records a connection again only when its state, name, or auth method differs from every earlier backfill of it, so a rerun adds names to connections recorded before events carried them. A connection last recorded ready or unavailable at an address no source owns anymore, because its integration was removed, is recorded as connection.disconnected, once.
-   * Requires `integrations.manage`.
-   * @remarks Writes without overwriting or deleting; idempotent.
-   */
-  backfillConnectionEvents(): Promise<IntegrationsBackfillConnectionEventsOutput>;
-  /**
    * Discover the selected connection's supported actions and authoritative input/output contracts without executing them. Never infer schemas from action IDs.
    * Requires `integrations.read`.
    * @remarks Read-only.
@@ -230,13 +224,6 @@ type IntegrationDisconnectResult = {
   /** Not-configured means nothing was stored at this address in the selected scope. */
   status: "disconnected" | "not-configured";
 };
-type IntegrationConnectionEventsBackfillResult = {
-  connections: {
-    connectionId: IntegrationConnectionId;
-    service: IntegrationId;
-    state: "ready" | "unavailable" | "disconnected";
-  }[];
-};
 type IntegrationAction = {
   /** Action identity returned by actions for this connection. */
   id: string;
@@ -353,7 +340,6 @@ type IntegrationsDisconnectInput = {
   confirm: IntegrationConnectionId;
 };
 type IntegrationsDisconnectOutput = IntegrationDisconnectResult;
-type IntegrationsBackfillConnectionEventsOutput = IntegrationConnectionEventsBackfillResult;
 type IntegrationsActionsInput = {
   connectionId: IntegrationConnectionId;
 };

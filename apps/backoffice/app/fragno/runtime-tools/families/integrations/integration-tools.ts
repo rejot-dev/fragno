@@ -1,7 +1,6 @@
 import {
   integrationActionSchema,
   integrationGenerateClientInputSchema,
-  integrationConnectionEventsBackfillResultSchema,
   integrationConnectionInputSchema,
   integrationConnectionSchema,
   inspectedIntegrationConnectionSchema,
@@ -63,9 +62,6 @@ export type IntegrationsRuntime = {
     connection: z.output<typeof integrationConnectionSchema>;
     details: IntegrationConnectionDetails;
   }>;
-  backfillConnectionEvents(): Promise<
-    z.output<typeof integrationConnectionEventsBackfillResultSchema>
-  >;
   actions(
     input: z.output<typeof integrationConnectionInputSchema>,
   ): Promise<z.output<typeof integrationActionSchema>[]>;
@@ -419,27 +415,6 @@ export const integrationsToolFamily = defineBackofficeRuntimeToolFamily({
               confirm: { required: true, read: readOpaqueStringOption },
             },
           ),
-          format: formatIntegrationCommandOutput,
-        },
-      },
-    }),
-    defineBackofficeRuntimeTool({
-      ...backofficeApiOperationToolFields("integrations.backfillConnectionEvents"),
-      namespace: "integrations",
-      name: "backfillConnectionEvents",
-      activity: { label: "Record connection states", target: () => null },
-      execute: async (_input, context: IntegrationsToolContext) =>
-        await requireIntegrationsRuntime(context).backfillConnectionEvents(),
-      adapters: {
-        bash: {
-          command: "integrations.backfillConnectionEvents",
-          help: {
-            summary:
-              "Record each configured connection's current state as an integrations.connection.* event.",
-            options: [],
-            examples: ["integrations.backfillConnectionEvents --format json"],
-          },
-          parse: defineNoInputArgsParser("integrations.backfillConnectionEvents"),
           format: formatIntegrationCommandOutput,
         },
       },

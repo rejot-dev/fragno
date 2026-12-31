@@ -45,7 +45,6 @@ import {
   encodeConnectorConnectionId,
 } from "./connector-connection-id";
 import type { IntegrationSetupOperation } from "./integration-contracts";
-import { connectionStateOfInspection } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationActionImplementation,
@@ -931,9 +930,6 @@ export function createConnectorIntegration({
         },
         async inspect() {
           return inspectConnectorAccount(account);
-        },
-        async state() {
-          return connectionStateOfInspection(inspectConnectorAccount(account));
         },
         async details() {
           return {

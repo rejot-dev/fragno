@@ -55,7 +55,6 @@ import { piAgentNotificationEvent } from "@/fragno/pi/agent/pi-agent-contract";
 import { createPiManagerRuntime } from "@/fragno/pi/manager/pi-manager-runtime";
 import {
   CONNECTION_PROFILE_RESERVED,
-  INTEGRATION_BACKFILL_EVENT_PREFIX,
   INTEGRATIONS_EVENT_SOURCE,
   isIntegrationConnectionEvent,
   isIntegrationConnectionProfileEvent,
@@ -1174,14 +1173,13 @@ export const automationFragmentDefinition = defineFragment<AutomationFragmentCon
           this.handlerTx.bind(this),
           builtIn?.keyPath ?? null,
         );
-        // A connection's first ready state is someone setting it up. A backfill records states
-        // that were already so, and Workers AI is every scope's without anyone connecting it. A
-        // retry finds the state kept, so this is told once.
+        // A connection's first ready state is someone setting it up, except Workers AI's, which
+        // every scope has without anyone connecting it. A retry finds the state kept, so this is
+        // told once.
         if (
           firstOfKey &&
           entry.source === INTEGRATIONS_EVENT_SOURCE &&
           entry.eventType === "connection.ready" &&
-          !entry.eventId.startsWith(INTEGRATION_BACKFILL_EVENT_PREFIX) &&
           entry.key !== WORKERS_AI_CONNECTION_ID
         ) {
           await config.onIntegrationConnected?.(entry.key);

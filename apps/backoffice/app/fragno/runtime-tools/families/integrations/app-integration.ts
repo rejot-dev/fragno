@@ -308,7 +308,6 @@ export function createAppIntegration({
       return {
         identity,
         inspect,
-        state: async () => connectionStateOfInspection(await inspect()),
         details: async () => ({
           kind: "summary",
           summary:

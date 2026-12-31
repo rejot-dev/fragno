@@ -32,7 +32,6 @@ import { apiPublicAddress, apiWebhookPublicUrl } from "@/fragno/scoped-public-fr
 import { isSuccessStatus, throwOnRouteRuntimeError } from "../../runtime-errors";
 import { resolveRuntimePublicScopePathSegment } from "../../runtime-public-scope";
 import { INTEGRATION_CATEGORY } from "./integration-categories";
-import type { IntegrationConnectionState } from "./integration-events";
 import {
   checkedIntegrationActionDefinition,
   type IntegrationContext,
@@ -599,11 +598,6 @@ export function createWebhookIntegration({
           authMethod: resolved && authMethodOfWebhookAuth(resolved.authConfig),
         },
         inspect,
-        // A disabled endpoint keeps its configuration and secret but rejects deliveries, which
-        // inspection alone cannot express; the endpoint hook reports it the same way.
-        async state(): Promise<IntegrationConnectionState> {
-          return (await access.endpoint(localId))?.status === "active" ? "ready" : "unavailable";
-        },
         async details() {
           const [endpoint, publicUrl] = await Promise.all([
             access.endpoint(localId),
