@@ -1,6 +1,7 @@
 import { assert, expect, test } from "vitest";
 
 import { allLocalObjects } from "@/backoffice-runtime/all-local-objects";
+import { compileNodeFrontend } from "@/backoffice-runtime/dynamic-workers/compile-node-frontend";
 import {
   defineBackofficeScenario,
   runBackofficeScenario,
@@ -71,7 +72,7 @@ test("a site's frontend is built with the npm packages it lists and Tailwind CSS
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects: allLocalObjects,
-      env: { SITES_ENABLED: "true" },
+      env: { SITES_ENABLED: "true", frontendCompiler: compileNodeFrontend },
       name: "a booking page built on the design system",
       setup: ({ given }) => [
         given.organization.exists({ id: orgId }),
@@ -185,7 +186,7 @@ test("the building-sites skill's starter builds into a page on the design system
   await runBackofficeScenario(
     defineBackofficeScenario({
       objects: allLocalObjects,
-      env: { SITES_ENABLED: "true" },
+      env: { SITES_ENABLED: "true", frontendCompiler: compileNodeFrontend },
       name: "an agent copies the starter site, fills in its versions, and builds it",
       setup: ({ given }) => [given.organization.exists({ id: orgId })],
       steps: ({ then }) => [

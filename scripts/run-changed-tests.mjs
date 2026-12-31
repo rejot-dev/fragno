@@ -1,6 +1,7 @@
 // Runs the package's Vitest tests affected by changes since the Turbo SCM base. Import-graph
-// selection only sees this package's own source files, so anything else that changed runs the full
-// suite. Selection is never authoritative: `test` on main still runs every test.
+// selection only sees source files: this package's own, and those of dependencies it loads from
+// source. Anything else that changed runs the full suite. Selection is never authoritative: `test`
+// on main still runs every test.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, relative, resolve, sep } from "node:path";
@@ -22,7 +23,12 @@ const importGraphExtensions = new Set([
   ".jsx",
   ".mjs",
   ".cjs",
+  ".css",
 ]);
+// Bundles sites with the workspace packages on disk, which the import graph does not see. A test
+// that imports it may depend on any file of a package loaded from source.
+const sourceBundler =
+  "apps/backoffice/app/backoffice-runtime/dynamic-workers/compile-node-frontend.ts";
 // Coverage of a partial run is meaningless and slows it down. Arguments pass through to Vitest,
 // such as `--project` filters.
 const vitestOptions = [
@@ -81,15 +87,30 @@ function isInside(file, directory) {
   return file.startsWith(`${directory}/`);
 }
 
+/**
+ * Whether tests load this package's source files rather than its build. A built package's tests
+ * load `dist`, which the import graph cannot trace back to the source that changed.
+ */
+function isLoadedFromSource(directory) {
+  const { exports } = JSON.parse(
+    readFileSync(resolve(repositoryRoot, directory, "package.json"), "utf8"),
+  );
+  function pointsAtSource(target) {
+    return typeof target === "string"
+      ? target.startsWith("./src/")
+      : Object.values(target ?? {}).every(pointsAtSource);
+  }
+  return exports !== undefined && pointsAtSource(exports);
+}
+
 /** Returns why the import graph cannot select tests for these changes, or null if it can. */
-function fullRunReason(files) {
-  const workspaces = workspacePaths();
+function fullRunReason(files, workspaces, sourceDirectories) {
   for (const file of files) {
     // Markdown is documentation unless the package's `forceRerunTriggers` match it.
     if (extname(file) === ".md") {
       continue;
     }
-    if (isInside(file, packagePath)) {
+    if (sourceDirectories.some((directory) => isInside(file, directory))) {
       if (!existsSync(resolve(repositoryRoot, file))) {
         return `${file} was deleted`;
       }
@@ -139,22 +160,32 @@ function run(args) {
 function runChangedTests() {
   const base = process.env.TURBO_SCM_BASE ?? "main";
   const files = changedFiles(base);
-  const reason = fullRunReason(files);
+  const workspaces = workspacePaths();
+  const sourceDirectories = [packagePath, ...workspaces.dependencies.filter(isLoadedFromSource)];
+  const reason = fullRunReason(files, workspaces, sourceDirectories);
   if (reason) {
     console.log(`Running all tests: ${reason}.`);
     return run(["vitest", ...vitestOptions]);
   }
 
-  const ownFiles = files
-    .filter((file) => isInside(file, packagePath))
-    .map((file) => resolve(repositoryRoot, file));
-  if (ownFiles.length === 0) {
+  const sourceFiles = files.filter((file) =>
+    sourceDirectories.some((directory) => isInside(file, directory)),
+  );
+  if (sourceFiles.length === 0) {
     console.log(`No changes affect this package's tests since ${base}.`);
     return 0;
   }
-  console.log(`Running tests related to ${ownFiles.length} changed files since ${base}.`);
+  console.log(`Running tests related to ${sourceFiles.length} changed files since ${base}.`);
+  const relatedFiles = sourceFiles.every((file) => isInside(file, packagePath))
+    ? sourceFiles
+    : [...sourceFiles, sourceBundler];
   // `forceRerunTriggers` widens this to the full suite for files the import graph cannot see.
-  return run(["vitest", "related", ...vitestOptions, ...ownFiles]);
+  return run([
+    "vitest",
+    "related",
+    ...vitestOptions,
+    ...relatedFiles.map((file) => resolve(repositoryRoot, file)),
+  ]);
 }
 
 process.exit(runChangedTests());

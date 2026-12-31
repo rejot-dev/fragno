@@ -15,6 +15,8 @@ export default mergeConfig(
       forceRerunTriggers: [
         ...configDefaults.forceRerunTriggers,
         resolveConfig("./vitest.*.ts"),
+        // Vitest records the config files it bundles, but loads this package's natively.
+        resolveConfig("../../packages-private/vitest-config/**"),
         resolveConfig("./tests/wrangler.vitest.jsonc"),
         resolveConfig("./content/**"),
         // Run as a subprocess by `scripts/run-worker-release.test.ts`.

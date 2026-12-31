@@ -117,9 +117,11 @@ Examples:
 The root `test:changed` task depends on `test`, so most packages simply run their full, cached
 `test`. Only Backoffice, whose suite is slow, defines a `test:changed` script and overrides the
 task's `dependsOn` to drop `test`. Its script, `scripts/run-changed-tests.mjs`, runs the tests whose
-imports reach a changed Backoffice file, including uncommitted and untracked files. It runs the full
-suite instead when a dependency package, a repository file outside the workspaces, a deleted file,
-or a non-code file changed. Markdown is ignored unless a trigger matches.
+imports reach a changed file of Backoffice or of a package it loads from source, such as the design
+system, including uncommitted and untracked files. A package counts as loaded from source when all
+its `exports` point into `src`. It runs the full suite instead when a built dependency package, a
+repository file outside the workspaces, a deleted file, or a file that is neither code nor a
+stylesheet changed. Markdown is ignored unless a trigger matches.
 
 Vitest records the modules each Backoffice test file loads (`experimental.recordDependencies`) in
 `apps/backoffice/node_modules/.vite/vitest/*/dependencies.json`, and selection reads those records
@@ -131,6 +133,10 @@ main still runs it. CI saves main's records and restores the merge base's record
 Selection follows imports, so a Backoffice test that reaches a file another way needs that file in
 `forceRerunTriggers` in `apps/backoffice/vitest.config.ts`. This covers `?raw` and
 `import.meta.glob` imports, files read with `fs`, and tests that run code in a subprocess.
+
+A scenario that builds a site's frontend bundles workspace packages from disk, so it passes
+`compileNodeFrontend` in its `env`. The import tells `test:changed` to run it when a package loaded
+from source changes.
 
 Backoffice's `test:changed` never runs the `cloudflare` Vitest project (`*.cloudflare.test.ts`),
 because it is slow. Its Workers load Durable Objects from the Wrangler entry point, so import-graph

@@ -17,6 +17,7 @@ import {
   createBackofficeSystemExecution,
   createBackofficeUserExecution,
 } from "@/backoffice-runtime/context";
+import { compileNodeFrontend } from "@/backoffice-runtime/dynamic-workers/compile-node-frontend";
 import { BackofficeKernel } from "@/backoffice-runtime/kernel";
 import { CODEMODE_WORKFLOW } from "@/fragno/automation/engine/codemode-invocation";
 import { createWorkflowsRouteCaller } from "@/fragno/automation/route-callers";
@@ -796,7 +797,7 @@ test("visitors book free slots on the booking site, one upcoming call per email"
   }>((google, gateway) => {
     return {
       objects: allLocalObjects,
-      env: { SITES_ENABLED: "true" },
+      env: { SITES_ENABLED: "true", frontendCompiler: compileNodeFrontend },
       name: "Visitors book Google Meet calls through the package's booking site",
       files: backofficeFiles.workspace(),
       vars: () => ({ slots: [], requests: [], upgrade: null }),
