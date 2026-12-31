@@ -10,8 +10,6 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
-      // Turbo runs other package suites concurrently; leave CPU capacity for them.
-      maxWorkers: "50%",
       // `test:changed` and watch mode select tests through imports. Tests reach these files through
       // `?raw`, `import.meta.glob`, or `fs` instead, so a change to them runs every test.
       forceRerunTriggers: [
