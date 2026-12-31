@@ -1,6 +1,6 @@
 {
   "name": "@leyway/design-system",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Leyway design system: theme tokens, component styles, and React components.",
   "keywords": [
     "design-system",

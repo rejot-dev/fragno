@@ -1,5 +1,11 @@
 # @fragno-dev/create
 
+## 0.1.9
+
+### Patch Changes
+
+- 37e7140: chore: new fragment projects use pnpm 12.31.0
+
 ## 0.1.8
 
 ### Patch Changes
